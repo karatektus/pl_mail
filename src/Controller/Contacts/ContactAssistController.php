@@ -188,6 +188,7 @@ final class ContactAssistController extends AbstractController
             'de'    => 'DE',
             'fr'    => 'FR',
             'zh'    => 'CN',
+            'ja'    => 'JP',
             default => null,
         };
     }

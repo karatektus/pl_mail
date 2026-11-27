@@ -27,7 +27,7 @@ use Symfony\Component\Yaml\Yaml;
 final class SwipeActionTest extends KernelTestCase
 {
     /** The locales the shipped catalogue carries; a key missing from one is a gap a user would see. */
-    private const array LOCALES = ['de', 'en', 'en_PI', 'fr', 'zh_CN'];
+    private const array LOCALES = ['de', 'en', 'en_PI', 'fr', 'ja', 'zh_CN'];
 
     public function testTheCaseSetIsExactlyTheSixTheDesignAllows(): void
     {
