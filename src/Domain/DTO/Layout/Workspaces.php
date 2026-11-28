@@ -21,6 +21,18 @@ final readonly class Workspaces
     /** As many as ⌥1–⌥9 can reach. */
     public const int MAX = 9;
 
+    /**
+     * The shape of the document, written as `v` with every save.
+     *
+     * 2 is the first that knows PaneKind::Insights. A document without `v`
+     * was saved before the insight strip became a pane, when every list wore
+     * it; WorkspaceStore gives such a document's lists the pane above them
+     * when it reads it, so nobody loses the strip by updating. Once saved
+     * with `v`, what the user arranged is what they get, the insights pane
+     * closed included.
+     */
+    public const int VERSION = 2;
+
     /** @param list<Workspace> $all */
     public function __construct(
         public array $all,
@@ -124,12 +136,13 @@ final readonly class Workspaces
         }, $all);
     }
 
-    /** @return array{workspaces: list<array<string, mixed>>, active: int} */
+    /** @return array{workspaces: list<array<string, mixed>>, active: int, v: int} */
     public function toArray(): array
     {
         return [
             'workspaces' => array_map(static fn (Workspace $workspace): array => $workspace->toArray(), $this->all),
             'active'     => $this->activeIndex,
+            'v'          => self::VERSION,
         ];
     }
 

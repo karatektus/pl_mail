@@ -95,10 +95,10 @@ final class WorkspaceShellTest extends WebTestCase
 
         self::assertCount(1, $body->filter('.layout-split[data-layout-split="s1"][data-dir="row"]'));
         self::assertSame(['list', 'message'], $body->filter('[data-layout-pane]')->each(static fn (Crawler $pane): string => (string) $pane->attr('data-layout-pane')));
-        self::assertSame(['calendar', 'contacts', 'tasks'], $park->filter('[data-layout-pane]')->each(static fn (Crawler $pane): string => (string) $pane->attr('data-layout-pane')));
+        self::assertSame(['calendar', 'contacts', 'tasks', 'insights'], $park->filter('[data-layout-pane]')->each(static fn (Crawler $pane): string => (string) $pane->attr('data-layout-pane')));
 
         // Parked panes cost nothing: an empty lazy frame each.
-        self::assertCount(3, $park->filter('turbo-frame[data-layout-lazy]'));
+        self::assertCount(4, $park->filter('turbo-frame[data-layout-lazy]'));
         self::assertSame('flex-grow: 0.4', (string) $body->filter('.layout-cell')->first()->attr('style'));
     }
 
@@ -247,9 +247,15 @@ final class WorkspaceShellTest extends WebTestCase
     }
 
     /** @param array<string, mixed> $document */
+    /**
+     * Stored as the page saves it today, at the current Workspaces::VERSION:
+     * a document without one is from before the insights pane, and gets that
+     * pane above its lists when it is read (WorkspaceStore::withInsights),
+     * which is not what these tests are about.
+     */
     private function store(User $user, array $document): void
     {
-        $user->setSetting(User::SETTING_WORKSPACES, $document);
+        $user->setSetting(User::SETTING_WORKSPACES, $document + ['v' => Workspaces::VERSION]);
         static::getContainer()->get(EntityManagerInterface::class)->flush();
     }
 
@@ -300,7 +306,7 @@ final class WorkspaceShellTest extends WebTestCase
             $document['workspaces'],
         );
 
-        return $document;
+        return $document + ['v' => Workspaces::VERSION];
     }
 
     private function stored(): ?array

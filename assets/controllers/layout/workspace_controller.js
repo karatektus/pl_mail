@@ -129,7 +129,7 @@ export default class extends Controller {
     static NARROW = "(max-width: 1023px)";
 
     /** The order a split or the tray offers new panes in, when it has to pick. */
-    static OFFER = ["message", "calendar", "contacts", "tasks", "list"];
+    static OFFER = ["message", "calendar", "contacts", "tasks", "list", "insights"];
 
     /**
      * The Layout menu's shapes: how many slots each has and how to build its
@@ -203,6 +203,11 @@ export default class extends Controller {
         this.narrow = window.matchMedia(this.constructor.NARROW);
         this._onNarrow = () => this.#arrange();
         this.narrow.addEventListener("change", this._onNarrow);
+
+        // A pane whose content decides whether it is shown (Happening soon,
+        // insight--pane) has changed its mind: its tab comes or goes below lg.
+        this._onPaneContent = () => this.#arrange();
+        this.element.addEventListener("layout:pane-content", this._onPaneContent);
 
         this.maxKind = this.rootTarget.dataset.layoutMax ?? null;
         this.focusKind = this.#kinds()[0] ?? "list";
@@ -327,6 +332,7 @@ export default class extends Controller {
         window.removeEventListener("pagehide", this._onLeave);
         this.element.removeEventListener("click", this._onViewPick, true);
         this.narrow.removeEventListener("change", this._onNarrow);
+        this.element.removeEventListener("layout:pane-content", this._onPaneContent);
         this.rootTarget.removeEventListener("pointerdown", this._onFocus, true);
         this.rootTarget.removeEventListener("focusin", this._onFocus);
         this.rootTarget.removeEventListener("pointermove", this._onHover);
@@ -519,8 +525,9 @@ export default class extends Controller {
 
             split.sizes[index] = share * nextBefore / total;
             split.sizes[index + 1] = share - split.sizes[index];
-            before.style.flexGrow = split.sizes[index].toFixed(4);
-            after.style.flexGrow = split.sizes[index + 1].toFixed(4);
+            this.#grow(before, split.sizes[index]);
+            this.#grow(after, split.sizes[index + 1]);
+            this.#foldShares();
             this.#updateEditSizes();
         };
 
@@ -572,8 +579,9 @@ export default class extends Controller {
 
         split.sizes[index] = Math.min(share - min, Math.max(min, split.sizes[index] + step));
         split.sizes[index + 1] = share - split.sizes[index];
-        before.style.flexGrow = split.sizes[index].toFixed(4);
-        after.style.flexGrow = split.sizes[index + 1].toFixed(4);
+        this.#grow(before, split.sizes[index]);
+        this.#grow(after, split.sizes[index + 1]);
+        this.#foldShares();
         this.#updateEditSizes();
         this.#rememberSizes(split);
     }
@@ -589,8 +597,9 @@ export default class extends Controller {
 
         split.sizes[index] = half;
         split.sizes[index + 1] = half;
-        before.style.flexGrow = half.toFixed(4);
-        after.style.flexGrow = half.toFixed(4);
+        this.#grow(before, half);
+        this.#grow(after, half);
+        this.#foldShares();
         this.#updateEditSizes();
         this.#rememberSizes(split);
     }
@@ -648,7 +657,7 @@ export default class extends Controller {
     pickShape({ params: { shape } }) {
         const spec = this.constructor.SHAPES[shape];
         const current = this.#kinds();
-        const rest = ["list", "message", "calendar", "contacts", "tasks"].filter((kind) => false === current.includes(kind));
+        const rest = ["list", "message", "calendar", "contacts", "tasks", "insights"].filter((kind) => false === current.includes(kind));
 
         this.shapePick = { shape, kinds: [...current, ...rest].slice(0, spec.slots) };
         this.#fillLayoutMenu(this.popover);
@@ -737,6 +746,8 @@ export default class extends Controller {
         this.nameInputTarget.value = this.#workspace().name;
         this.deleteButtonTarget.hidden = this.doc.workspaces.length < 2;
         this.#decorate();
+        // A folded pane is shown in edit mode, at its share (#foldShares).
+        this.#foldShares();
         this.nameInputTarget.focus({ preventScroll: true });
     }
 
@@ -1509,6 +1520,11 @@ export default class extends Controller {
         }
     }
 
+    /** Whether a pane that comes and goes has nothing to show (insight--pane). */
+    #isEmpty(kind) {
+        return true === this.slots.get(kind)?.hasAttribute("data-pane-empty");
+    }
+
     #isBorrowed(kind) {
         return null !== this.maxKind && kind === this.maxKind && false === this.#kinds().includes(kind);
     }
@@ -1756,7 +1772,8 @@ export default class extends Controller {
 
         const share = row.sizes.reduce((sum, value) => sum + value, 0);
         row.sizes = widths.map((cellWidth) => share * cellWidth / total);
-        cells.forEach((cell, i) => { cell.style.flexGrow = row.sizes[i].toFixed(4); });
+        cells.forEach((cell, i) => this.#grow(cell, row.sizes[i]));
+        this.#foldShares();
         this.#rememberSizes(row);
     }
 
@@ -1795,6 +1812,12 @@ export default class extends Controller {
 
     #slotMin(kind, row) {
         const slot = this.#slot(kind);
+
+        // Folded away, it takes no room to leave (see app.css); edit mode
+        // shows it, and there it needs its room like any other.
+        if (null === this.editing && this.#isEmpty(kind)) {
+            return 0;
+        }
 
         return Number(row ? slot?.dataset.minW : slot?.dataset.minH) || 200;
     }
@@ -2469,7 +2492,7 @@ export default class extends Controller {
 
             const cell = document.createElement("div");
             cell.className = "layout-cell";
-            cell.style.flexGrow = sizes[i].toFixed(4);
+            this.#grow(cell, sizes[i]);
             cell.append(this.#build(child));
             el.append(cell);
         });
@@ -2510,8 +2533,9 @@ export default class extends Controller {
             this.rootTarget.dataset.layoutMax = this.maxKind;
         }
 
-        // Below lg: one pane at a time. The message is never a tab.
-        const tabs = present.filter((kind) => "message" !== kind);
+        // Below lg: one pane at a time. The message is never a tab, and a
+        // pane with nothing to show (data-pane-empty) is not one until it has.
+        const tabs = present.filter((kind) => "message" !== kind && false === this.#isEmpty(kind));
 
         if (false === tabs.includes(this.tabKind)) {
             this.tabKind = tabs[0] ?? present[0];
@@ -2543,8 +2567,47 @@ export default class extends Controller {
             }
         }
 
+        this.#foldShares();
+
         document.dispatchEvent(new CustomEvent("layout:changed"));
         window.dispatchEvent(new CustomEvent("side-pane:changed"));
+    }
+
+    /**
+     * A cell's share of its split: kept in `data-share` and drawn as its
+     * flex-grow. Kept apart from the flex-grow because #foldShares may draw
+     * something else there for a while.
+     */
+    #grow(cell, share) {
+        cell.dataset.share = String(share);
+        cell.style.flexGrow = share.toFixed(4);
+    }
+
+    /**
+     * The shares of a split with a folded pane in it (data-pane-empty, see
+     * app.css), drawn so the cells left on screen still fill it.
+     *
+     * The shares add up to one, and a flex container whose grows add up to
+     * less than one hands out only that fraction of its room: fold a pane
+     * with a fifth and the panes beside it filled four fifths, with nothing
+     * after them. So the open cells are drawn at their shares over what is
+     * still open, which keeps their proportions to each other. Only drawn:
+     * the shares themselves (data-share, the layout, the device's cookie)
+     * are untouched, so the pane opens again at the size it had. Not in edit
+     * mode, which shows the folded pane at its share.
+     */
+    #foldShares() {
+        this.bodyTarget.querySelectorAll(".layout-split").forEach((el) => {
+            const cells = [...el.children].filter((child) => child.classList.contains("layout-cell"));
+            const shares = cells.map((cell) => Number(cell.dataset.share ?? parseFloat(cell.style.flexGrow)) || 0);
+            const folded = cells.map((cell) => null === this.editing && null !== cell.querySelector(":scope > [data-pane-empty]"));
+            const open = shares.reduce((sum, share, i) => (folded[i] ? sum : sum + share), 0);
+            const scale = folded.includes(true) && open > 0 ? 1 / open : 1;
+
+            cells.forEach((cell, i) => {
+                cell.style.flexGrow = (folded[i] ? shares[i] : shares[i] * scale).toFixed(4);
+            });
+        });
     }
 
     /**
@@ -2586,6 +2649,16 @@ export default class extends Controller {
             button.setAttribute("data-layout--workspace-kind-param", kind);
             button.setAttribute("aria-pressed", kind === current ? "true" : "false");
             button.append(this.#icon(kind), document.createTextNode(this.#name(kind)));
+
+            // How many things a pane that comes and goes has to say.
+            const count = this.slots.get(kind)?.dataset.paneCount;
+
+            if (count && "0" !== count) {
+                const badge = document.createElement("span");
+                badge.className = "layout-tab-badge";
+                badge.textContent = count;
+                button.append(badge);
+            }
 
             return button;
         }));
@@ -2986,6 +3059,7 @@ export default class extends Controller {
             slot.querySelector(":scope > .layout-edit-card")?.remove();
             slot.removeAttribute("data-edit-selected");
         });
+        this.#foldShares();
     }
 
     // ── Private: dragging in edit mode ────────────────────────────────────

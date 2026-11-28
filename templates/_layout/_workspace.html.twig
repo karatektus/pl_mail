@@ -31,12 +31,25 @@ falling back to the workspace's own proportions.
         {{ bodies[node.key] }}
     {% else %}
         {% set sizes = layout.sizes(node) %}
+        {# Happening soon starts out folded (data-pane-empty), so the cells
+           beside it are drawn at their shares over what is open, as
+           layout--workspace#foldShares draws them, or they would fill only
+           what their shares add up to until the script connects. The share
+           itself is `data-share`. #}
+        {% set open = 0 %}
+        {% for child in node.children %}
+            {% if not (child.kind is defined and child.kind.value == 'insights') %}
+                {% set open = open + sizes[loop.index0] %}
+            {% endif %}
+        {% endfor %}
+        {% set scale = open > 0 ? 1 / open : 1 %}
         <div class="layout-split" data-layout-split="{{ node.id }}" data-dir="{{ node.direction.value }}">
             {% for child in node.children %}
                 {% if not loop.first %}
                     {{ workspace.divider(node) }}
                 {% endif %}
-                <div class="layout-cell" style="flex-grow: {{ sizes[loop.index0]|round(4) }}">
+                {% set folded = child.kind is defined and child.kind.value == 'insights' %}
+                <div class="layout-cell" data-share="{{ sizes[loop.index0] }}" style="flex-grow: {{ (folded ? sizes[loop.index0] : sizes[loop.index0] * scale)|round(4) }}">
                     {{ workspace.node(child, bodies) }}
                 </div>
             {% endfor %}

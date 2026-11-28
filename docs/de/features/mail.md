@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:b38c2ceb7fa762cc43ad7e3c1b32e86608e11d06 -->
+<!-- translated-from: features/mail.md sha1:1af04ef4db3873587a843a9020de480cce0040de -->
 
 # Mail
 
@@ -446,7 +446,7 @@ eine Konversation, in der etwas gefunden wurde, zeigt ihre Karten außerdem in e
 **In dieser Konversation gefunden** über den Nachrichten.
 
 Mail im Spam ergibt keine Karten, auch nicht Mail, die du später dorthin verschiebst: Ihre Karten
-verschwinden aus dem Panel und aus der Leiste über der Mailliste, und eine Spam-Konversation zeigt
+verschwinden aus dem Panel und aus dem Bereich „Steht bald an“, und eine Spam-Konversation zeigt
 keine über ihren Nachrichten — eine gefälschte Versandbenachrichtigung ist genau das, was Spam
 nachahmt. **Kein Spam** (oder das Verschieben in den Posteingang) holt sie zurück. Der Papierkorb ist
 etwas anderes: Wer eine Versandbestätigung löscht, hält das Paket nicht auf, also bleiben ihre Karten.
@@ -481,27 +481,35 @@ eine Zustellung, die noch kommt. Und eine Nummer, die als etwas anderes beschrif
 "Order number", "Reference" oder "Bestellnummer", gilt nicht als Sendungsnummer, auch wenn sie so
 aussieht.
 
-### Die Leiste über der Mailliste
+### Der Bereich „Steht bald an“
 
-Datierte Insights erscheinen außerdem als Band direkt über der Mailliste — höchstens drei, das
-Nächste zuerst, jeweils mit dem, was es ist, wann es ist, und der einen Schaltfläche, die sich
-lohnt (**Verfolgen**, oder die Sache auf GitHub). Es ist dieselbe Menge, die auch das Radar-Panel
-führt, nur dort gesagt, wo du ohnehin bist: Das Panel beantwortet "Was steht an?", wenn du danach
-suchst — das Band sagt dir, dass ein Paket in Zustellung ist, wenn du nicht gesucht hast.
+Datierte Insights erscheinen außerdem im Bereich **Steht bald an**: höchstens drei, das Nächste
+zuerst, jeweils mit dem, was es ist, wann es ist, und der einen Schaltfläche, die sich lohnt
+(**Verfolgen**, oder die Sache auf GitHub). Es ist dieselbe Menge, die auch das Radar-Panel führt,
+nur dort gesagt, wo du ohnehin bist: Das Panel beantwortet "Was steht an?", wenn du danach suchst,
+der Bereich sagt dir, dass ein Paket in Zustellung ist, wenn du nicht gesucht hast.
 
-Das Band hält sich selbst aktuell. Findet ein Durchlauf etwas Neues, aktualisiert es sich an Ort
+Er ist ein Bereich wie die anderen in einem [Arbeitsbereich](workspaces.md): teile ihn, verschiebe
+ihn, setz ihn neben die Liste oder unter den Kalender, oder schließ ihn über sein `⋯`-Menü. Auch ein
+Arbeitsbereich ohne Mailliste kann ihn zeigen. Neue Konten und Arbeitsbereiche, die gespeichert
+wurden, bevor er ein Bereich war, haben ihn über der Mailliste, wo er früher als Leiste stand.
+
+**Solange er nichts zu sagen hat, nimmt er keinen Platz ein.** An einem gewöhnlichen Tag ohne
+Anstehendes klappt er weg, und die Bereiche daneben füllen seinen Platz; sobald etwas auftaucht,
+kommt er von selbst zurück, in der Größe, die du ihm gegeben hast. Im Bearbeitungsmodus ist er immer
+zu sehen, damit du ihn dort verschieben oder schließen kannst. Auf dem Telefon ist er ein Tab, mit
+einem Zähler für seine Karten, und nur, solange er welche hat.
+
+Der Bereich hält sich selbst aktuell. Findet ein Durchlauf etwas Neues, aktualisiert er sich an Ort
 und Stelle, ohne Neuladen und ohne dass du auf einer bestimmten Seite sein musst.
 
-**Das ✕ am Band heißt "gerade nicht", nicht "nie".** Blendest du es aus, bleibt es weg, bis ein
-Insight auftaucht, das es dir noch nie gezeigt hat — ein Paket, das morgen losgeht, holt es zurück,
-das eben Weggewischte bleibt fort. Dauerhaft ist das Ausblenden einer einzelnen Karte über ihr
-`⋮`-Menü, und wenn die letzte Karte geht, geht das Band mit. Ganz loswerden kannst du es mit einem
-Schalter unter **Einstellungen → Radar**; der blendet nur das Band aus — die Fakten werden weiter
-gelesen und landen weiter im Radar-Panel und in der Konversation.
-
-Das Band nimmt Höhe und nie Breite: Keine Spalte gibt dafür ein Pixel her, es wird erst geholt,
-wenn die Mail schon auf dem Schirm ist, und an einem gewöhnlichen Tag, an dem es nichts zu sagen
-gibt, ist es gar nicht da.
+**Das ✕ in seiner Kopfzeile heißt "gerade nicht", nicht "nie".** Es blendet die Karten aus, bis ein
+Insight auftaucht, das der Bereich dir noch nie gezeigt hat: Ein Paket, das morgen losgeht, holt ihn
+zurück, das eben Weggewischte bleibt fort. Dauerhaft ist das Ausblenden einer einzelnen Karte über
+ihr `⋮`-Menü, und wenn die letzte Karte geht, klappt der Bereich weg. Ganz loswerden kannst du ihn,
+indem du ihn schließt, oder mit dem Schalter unter **Einstellungen → Radar**, der ihn überall leer
+lässt; die Fakten werden so oder so weiter gelesen und landen weiter im Radar-Panel und in der
+Konversation.
 
 Das Auslesen ist deterministisch und lokal. Es läuft auf deinem eigenen Server, gegen
 Absender-Domains, Header und feste Muster — Sendungsnummern, Flugcodes, `#123` —, ohne

@@ -1,12 +1,14 @@
 {#
 insight/_pane.html.twig
 ─────────────────────────────────────────────────────────────────────────────
-The insight strip: a band of up to three cards above the mail list, saying the
-thing before the mail that carries it does — a parcel out for delivery, a
-flight tomorrow, a pull request waiting on eyes.
+Happening soon: up to three cards saying the thing before the mail that
+carries it does — a parcel out for delivery, a flight tomorrow, a pull request
+waiting on eyes.
 
-Rendered alone, as the whole response of the lazy `app_insight_pane` fragment,
-into the frame the mailbox layout leaves for it.
+Rendered alone, as the whole response of the `app_insight_pane` fragment, into
+the frame of the Happening soon PANE (PaneKind::Insights, in
+_layout/_mailbox.html.twig). It used to be a band drawn inside the mail list's
+pane; it is a pane of its own now, which the user places like any other.
 
 Accepts:
   rows  list<MailInsight>  from InsightPane::rowsFor(), soonest first, already
@@ -15,89 +17,55 @@ Accepts:
         away. This template applies none of those rules and re-checks none of
         them; it renders what it is given.
 
-An empty `rows` renders NOTHING — no heading, no empty state, no bordered box.
-That is not politeness, it is the deal InsightPane's class doc strikes with
-HappeningSoonController: this band is allowed above the list only because it
-costs nothing on the days it has nothing to say, and those are most days for
-most people. An "on your radar" box saying it looked and found nothing would
-spend attention above the inbox every morning to report an absence.
-
-The frame element itself is still rendered in that case, and has to be: it is
-what Turbo swaps the lazy load into, and a response without it is a frame that
-never finishes loading. Empty, it has no content and therefore no height.
-
-HEIGHT, not width. The strip is a band above the list rather than a column
-beside it, so no pane loses a pixel it had — that is the answer InsightPane
-gives to the objection on the record against a fourth region, and it is why
-everything below is sized by its content and nothing here grows.
+An empty `rows` still renders the pane's header and a quiet empty state, but
+the user does not see them on an ordinary day: `data-insight-count="0"` tells
+insight--pane to keep the pane `data-pane-empty`, which folds its cell away so
+the panes beside it take the room. That is the deal InsightPane's class doc
+strikes with HappeningSoonController, kept: nothing is spent on the days with
+nothing to say, and those are most days for most people. The header and the
+empty state are for the few places a pane is shown whatever it holds: edit
+mode, where it has to be there to be moved or closed, full width, and a
+workspace of nothing else.
 
 The card vocabulary is _insight_strip's and the radar panel's, deliberately:
 the same kind chip, the same status tones, the same one primary action. Three
 visual languages for one object would make a parcel look like three different
 things depending on where the user met it.
 
-No Stimulus scope here. insight--pane is mounted on the FRAME the mailbox
-renders (_layout/_mailbox.html.twig), which outlives every load of this
-fragment, and both CSRF tokens ride on it. It used to be mounted on the band
-below, which meant that a strip empty at page load had no controller, so
-nothing listened for `insights.changed`, and a parcel found later never
-appeared until a reload. The actions on the buttons below still reach it,
-because a Stimulus action resolves to the nearest ancestor of its identifier.
+No Stimulus scope here. insight--pane is mounted on the pane's section, which
+outlives every load of this fragment, and both CSRF tokens ride on it. The
+actions on the buttons below still reach it, because a Stimulus action
+resolves to the nearest ancestor carrying its identifier.
 #}
 
 {% set rows = rows|default([]) %}
 
 <turbo-frame id="insight_pane">
-    {% if rows is not empty %}
-        <div data-insight-pane
-             {# Its own card, beside the mail card rather than on it.
+    <div data-insight-count="{{ rows|length }}" class="flex flex-col flex-1 min-h-0">
 
-                This was a box drawn inside .main-pane for two releases, and
-                drawing separation was never going to be enough: a child of the
-                mail card reads as that card's header however it is styled. The
-                layout now gives the strip and the mail card a column of their
-                own (see _layout/_mailbox.html.twig), so the chrome here is the
-                chrome of a PANE — the same border, radius and soft surface the
-                sidebar and the calendar pane wear, on the app background,
-                with the column's gutter doing the separating.
+        <div class="pane-header flex items-center gap-2 pl-4 pr-2 border-b border-line shrink-0">
+            <h2 class="flex-1 min-w-0 truncate text-sm font-semibold text-ink">
+                {{ 'insights.pane.heading'|trans }}
+            </h2>
 
-                `pane` and not a hand-assembled lookalike: it is the utility
-                the topbar and the sidebar already wear, so the surface, the
-                blur, the border, the radius and the two-layer shadow are the
-                app's one definition of what a pane looks like rather than a
-                second opinion that drifts. The first version reached for
-                shadow-pop, which is the MENU shadow — built for something
-                floating over the page — and the strip read as a dropdown
-                parked above the mail instead of as a pane beside it.
-
-                No `shell-chrome`: that marks furniture, and the flat layout
-                strips its card so only the mail pane keeps a box. This is
-                content sitting beside that box and keeps its own. #}
-             {# The gutter to the mail pane belongs to this element and not
-                to the column, so an absent strip leaves no gap behind it. #}
-             class="shrink-0 pane px-3 py-2 mb-gutter">
-
-            <div class="flex items-center justify-between gap-2">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-faint">
-                    {{ 'insights.pane.heading'|trans }}
-                </p>
-
+            {% if rows is not empty %}
                 <button type="button"
                         data-action="click->insight--pane#dismissPane"
                         data-insight-pane-dismiss
                         aria-label="{{ 'insights.pane.dismiss_all'|trans }}"
                         title="{{ 'insights.pane.dismiss_all'|trans }}"
-                        {# 28px rounded squares, the row's ⋮ as well: the
-                           narrow size of the app's icon-btn (#678). Pulled
-                           into the row's margin so the band, whose claim is
-                           that it costs little height, is no taller for it. #}
-                        class="-mr-1 -my-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg
-                               text-ink-faint hover:bg-hover hover:text-ink transition-colors">
+                        class="icon-btn">
                     <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
                 </button>
-            </div>
+            {% endif %}
 
-            <ul class="mt-1.5 divide-y divide-line" data-insight-list>
+            {% include '_partials/_pane_controls.html.twig' only %}
+        </div>
+
+    {% if rows is not empty %}
+        <div data-insight-pane class="flex-1 min-h-0 overflow-y-auto px-3 py-1">
+
+            <ul class="divide-y divide-line" data-insight-list>
                 {% for insight in rows %}
                     {% set trackingUrl = insight.payload.trackingUrl|default(null) %}
                     {% set externalUrl = insight.payload.url|default(null) %}
@@ -204,7 +172,7 @@ because a Stimulus action resolves to the nearest ancestor of its identifier.
                            two different scopes — "this one" and "all of them" — which
                            is the press nobody can take back. Behind a `⋮` the item
                            can say which it is. #}
-                        <div class="relative shrink-0" data-controller="ui--dropdown">
+                        <div class="relative shrink-0" data-controller="ui--dropdown" data-ui--dropdown-place-value="below">
                             <button type="button"
                                     data-action="click->ui--dropdown#toggle"
                                     aria-label="{{ 'insights.pane.more'|trans }}"
@@ -233,5 +201,12 @@ because a Stimulus action resolves to the nearest ancestor of its identifier.
                 {% endfor %}
             </ul>
         </div>
+    {% else %}
+        <div data-insight-empty class="flex flex-1 flex-col items-center justify-center gap-2 px-6 py-4 text-center">
+            <i class="fa-regular fa-calendar-check text-xl text-ink-faint" aria-hidden="true"></i>
+            <p class="text-sm text-ink-muted">{{ 'calendar.soon.empty'|trans }}</p>
+        </div>
     {% endif %}
+
+    </div>
 </turbo-frame>

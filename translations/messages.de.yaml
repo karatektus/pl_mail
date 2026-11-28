@@ -3228,6 +3228,7 @@ layout:
     pane:
         calendar: "Kalender"
         contacts: "Kontakte"
+        insights: "Steht bald an"
         list: "Mailliste"
         message: "Nachricht"
         tasks: "Aufgaben"
@@ -5007,13 +5008,14 @@ settings:
             ticket: Tickets
             ticket_hint: Veranstaltungstickets und Buchungen mit Datum.
         heading: Insights
-        pane: Streifen über der Mailliste
+        pane: Bereich „Steht bald an“
         pane_hint: >-
             Zeigt dein nächstes Paket, deinen nächsten Flug oder dein
-            nächstes Ticket in einem Band über dem Posteingang. Schaltest
-            du ihn aus, verschwindet nur das Band — plMail liest diese
-            Angaben weiterhin aus deinen Mails, und du findest sie unter
-            „Demnächst“ in der oberen Leiste und an der Mail selbst.
+            nächstes Ticket im Bereich „Steht bald an“, wo immer er in einem
+            Arbeitsbereich liegt. Solange es nichts zu zeigen gibt, nimmt er
+            keinen Platz ein. Schaltest du ihn aus, bleibt nur dieser Bereich
+            leer — plMail liest diese Angaben weiter aus deinen Mails, und sie
+            bleiben im Radar und an der Nachricht.
         seg:
             'off': 'Aus'
             'on': 'An'

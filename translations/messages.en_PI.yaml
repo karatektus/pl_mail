@@ -3106,6 +3106,7 @@ layout:
     pane:
         calendar: "Cap'n's log"
         contacts: "Crew roster"
+        insights: "Soon upon ye"
         list: "Bottle rack"
         message: "Message in a bottle"
         tasks: "Chores"
@@ -4806,12 +4807,13 @@ settings:
             ticket: Passage papers
             ticket_hint: "Tickets an' bookin's with a date writ on them."
         heading: The spyglass
-        pane: "Banner o'er the mail list"
+        pane: "Soon upon ye pane"
         pane_hint: >-
-            Hoists yer next cargo, passage or ticket on a banner above the
-            inbox. Strikin' it lowers the banner an' nothin' else — plMail
-            still spies those facts in yer post, an' they bide in the
-            spyglass an' on the mail itself.
+            Hoists yer next cargo, passage or ticket in the Soon upon ye pane,
+            wherever ye stow it. It takes no room while there be naught to
+            show. Strikin' it leaves that pane bare an' nothin' else — plMail
+            still spies those facts in yer post, an' they bide in the radar
+            an' on the letter.
         seg:
             'off': 'Nay'
             'on': 'Aye'

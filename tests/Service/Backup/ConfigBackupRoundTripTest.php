@@ -56,6 +56,7 @@ final class ConfigBackupRoundTripTest extends KernelTestCase
             ['id' => 'w2', 'name' => 'Planning', 'layout' => ['t' => 'pane', 'kind' => 'calendar'], 'groups' => null, 'sidebar' => null, 'targets' => [], 'missing' => 'edge'],
         ],
         'active' => 1,
+        'v'      => Workspaces::VERSION,
     ];
 
     private const string EMAIL = 'audit@round-trip.test';

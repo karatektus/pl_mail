@@ -1,8 +1,10 @@
 # Workspaces
 
-The area beside the sidebar is yours to arrange. It holds five kinds of pane — the **Mail list**, the
-**Message**, the **Calendar**, **Contacts** and **Tasks** — side by side, above and below each
-other, in any order. An arrangement is a **workspace**, and you can keep up to nine of them, for
+The area beside the sidebar is yours to arrange. It holds six kinds of pane — the **Mail list**, the
+**Message**, the **Calendar**, **Contacts**, **Tasks** and **Happening soon** — side by side, above
+and below each other, in any order. Happening soon is the one that comes and goes by itself: it
+folds away while it has nothing to show and comes back when it has (see
+[Mail → The Happening soon pane](mail.md#the-happening-soon-pane)). An arrangement is a **workspace**, and you can keep up to nine of them, for
 example one for going through new mail and one for planning the week.
 
 Each pane appears at most once in a workspace, except the calendar: a workspace can show up to four

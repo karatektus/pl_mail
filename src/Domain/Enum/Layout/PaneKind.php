@@ -7,7 +7,7 @@ namespace App\Domain\Enum\Layout;
 /**
  * What a pane in a workspace shows (#755).
  *
- * Five, and each at most once per workspace — except the calendar, which may
+ * Six, and each at most once per workspace — except the calendar, which may
  * appear up to Workspace::MAX_CALENDARS times, each on a view of its own (this
  * week beside this month), told apart by an id (LayoutPane). The mail list is
  * the reason for "at most once": it is bound to the page's address, the list
@@ -37,6 +37,18 @@ enum PaneKind: string
     case Tasks = 'tasks';
 
     /**
+     * What the mail is about to make happen: a parcel out for delivery, a
+     * flight tomorrow (MailInsight, InsightPane). It used to be a band drawn
+     * inside the mail list's pane; a pane of its own can go wherever the user
+     * puts it, in a workspace with no list too.
+     *
+     * The one pane that comes and goes by itself: with nothing to show it
+     * takes no room (its cell is collapsed, see "Workspaces" in app.css), so
+     * it costs nothing on the days that are most days.
+     */
+    case Insights = 'insights';
+
+    /**
      * The narrowest this pane is usable at, in CSS pixels.
      *
      * A divider stops here and a split that would put a pane below it is
@@ -55,6 +67,8 @@ enum PaneKind: string
             self::Calendar => 320,
             self::Contacts => 368,
             self::Tasks    => 320,
+            // Three rows of a title, a date and one button.
+            self::Insights => 260,
         };
     }
 
@@ -69,6 +83,8 @@ enum PaneKind: string
             self::List, self::Message   => 220,
             self::Calendar              => 260,
             self::Contacts, self::Tasks => 200,
+            // The heading and one row: it is sized to say a little.
+            self::Insights              => 96,
         };
     }
 
@@ -87,6 +103,7 @@ enum PaneKind: string
             self::Calendar => 'fa-regular fa-calendar',
             self::Contacts => 'fa-regular fa-address-book',
             self::Tasks    => 'fa-solid fa-list-check',
+            self::Insights => 'fa-regular fa-bell',
         };
     }
 }
