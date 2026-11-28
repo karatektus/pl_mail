@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./support/test";
-import { TEST_USER, consoleCommand } from "./support/config";
-import { col, only, pane, row, useWorkspace } from "./support/workspace";
+import { TEST_USER, consoleCommand, consoleOutput } from "./support/config";
+import { col, only, pane, row, useWorkspace, useWorkspaces } from "./support/workspace";
 
 /**
  * Happening soon, the insights pane (PaneKind::Insights).
@@ -146,6 +146,39 @@ test.describe("the Happening soon pane", () => {
         await nudge(page);
 
         await expect(insights.locator("[data-insight-card]")).toHaveText(/E2E next parcel/);
+    });
+
+    // Which accounts each workspace shows is InsightPaneRenderTest's (PHPUnit).
+    // This is the switch: to other groups the page draws the pane again from
+    // the redraw stream, which is not a frame load, and the pane must still
+    // notice it has something to say. One account in both, so the parcel is
+    // in both; the groups only differ to make the switch a redraw.
+    test("a switch to other account groups draws it again", async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+
+        const group = Number(/\b(\d+)\b/.exec(consoleOutput(
+            `dbal:run-sql "SELECT MIN(id) AS id FROM unified_inbox WHERE usr_id = (SELECT id FROM \\"user\\" WHERE email = '${TEST_USER.email}')"`,
+        ))?.[1]);
+        expect(group).toBeGreaterThan(0);
+
+        await useWorkspaces(page, [
+            { name: "Everything", layout: col("insights", "list") },
+            { name: "Grouped", layout: col("insights", "list"), groups: [group] },
+        ], 0);
+
+        const insights = pane(page, "insights");
+        await expect(frameOf(page)).toHaveAttribute("complete", "");
+        await expect(insights).toBeHidden();
+
+        // Landed without a nudge: only the switch's redraw can show it.
+        landParcel("E2E parcel seen on a switch");
+
+        const redrawn = page.waitForResponse((response) => /\/layout\/workspace\/[^/]+\/redraw/.test(response.url()));
+        await page.locator("[data-layout--workspace-target='workspaceTabs'] button").filter({ hasText: "Grouped" }).click();
+        expect(decodeURIComponent((await redrawn).url())).toContain("insight_pane /insights/pane");
+
+        await expect(insights).toBeVisible();
+        await expect(insights.locator("[data-insight-card]")).toHaveText(/E2E parcel seen on a switch/);
     });
 
     test("a workspace of nothing else shows that there is nothing", async ({ page }) => {

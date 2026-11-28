@@ -148,6 +148,27 @@ final class InsightPaneTest extends TestCase
         new InsightPane($repository)->rowsFor($user, $this->now);
     }
 
+    /**
+     * The workspace's accounts travel into the query, and null — a workspace
+     * that shows every account — travels as null rather than as an empty
+     * list, which would match nothing.
+     */
+    public function testTheWorkspacesAccountsNarrowTheQuery(): void
+    {
+        $user = $this->user();
+
+        $repository = $this->createMock(MailInsightRepository::class);
+        $repository
+            ->expects(self::exactly(2))
+            ->method('upcomingForUser')
+            ->with($user, $this->now, self::anything(), self::anything(), InsightPane::MAX_ROWS, self::logicalOr([4, 7], null))
+            ->willReturn([]);
+
+        $pane = new InsightPane($repository);
+        $pane->rowsFor($user, $this->now, [4, 7]);
+        $pane->rowsFor($user, $this->now);
+    }
+
     /** Three, and the constant is the number every reader must agree on. */
     public function testTheStripCarriesNoMoreThanMaxRows(): void
     {

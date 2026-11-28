@@ -217,6 +217,32 @@ final class MailInsightRepositoryTest extends KernelTestCase
     }
 
     /**
+     * A workspace of some accounts (#826) sees only theirs; null is every
+     * account; and an id that is another user's finds nothing, because the
+     * user's own condition stays.
+     */
+    public function testTheAccountsAskedForNarrowTheUpcomingList(): void
+    {
+        $this->datedCard('parcel:first', null);
+
+        $first         = $this->account;
+        $this->account = $this->seedAccount();
+        $this->datedCard('parcel:second', null);
+
+        $now = new DateTimeImmutable(self::NOW, new DateTimeZone('UTC'));
+        $for = fn (?array $ids): array => $this->dedupeKeys($this->repository()->upcomingForUser($this->user, $now, accountIds: $ids));
+
+        self::assertSame(['stub:parcel:second'], $for([(int) $this->account->id]));
+        self::assertSame(['stub:parcel:first'], $for([(int) $first->id]));
+        self::assertSame(['stub:parcel:second', 'stub:parcel:first'], $for(null));
+
+        $this->user = $this->seedUser();
+        $other      = $this->seedAccount();
+
+        self::assertSame([], $this->dedupeKeys($this->repository()->upcomingForUser($first->usr, $now, accountIds: [(int) $other->id])));
+    }
+
+    /**
      * @return list<MailInsight>
      */
     private function upcoming(): array

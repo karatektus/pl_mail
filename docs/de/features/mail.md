@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:1af04ef4db3873587a843a9020de480cce0040de -->
+<!-- translated-from: features/mail.md sha1:726629486f3450c73307c78dbf0c61fd5b71092f -->
 
 # Mail
 
@@ -491,8 +491,11 @@ der Bereich sagt dir, dass ein Paket in Zustellung ist, wenn du nicht gesucht ha
 
 Er ist ein Bereich wie die anderen in einem [Arbeitsbereich](workspaces.md): teile ihn, verschiebe
 ihn, setz ihn neben die Liste oder unter den Kalender, oder schließ ihn über sein `⋯`-Menü. Auch ein
-Arbeitsbereich ohne Mailliste kann ihn zeigen. Neue Konten und Arbeitsbereiche, die gespeichert
-wurden, bevor er ein Bereich war, haben ihn über der Mailliste, wo er früher als Leiste stand.
+Arbeitsbereich ohne Mailliste kann ihn zeigen. Er zeigt die Konten des Arbeitsbereichs: in einem
+Arbeitsbereich mit [Kontogruppen](workspaces.md#konten-seitenleiste-und-was-neu-ist) nur deren
+Insights, in einem, der alle Konten zeigt, die aller Konten. Neue Konten und Arbeitsbereiche, die
+gespeichert wurden, bevor er ein Bereich war, haben ihn über der Mailliste, wo er früher als Leiste
+stand.
 
 **Solange er nichts zu sagen hat, nimmt er keinen Platz ein.** An einem gewöhnlichen Tag ohne
 Anstehendes klappt er weg, und die Bereiche daneben füllen seinen Platz; sobald etwas auftaucht,

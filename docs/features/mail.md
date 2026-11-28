@@ -445,9 +445,11 @@ GitHub). It is the same set the radar panel holds, said where you already are: t
 when you did not.
 
 It is a pane like the others in a [workspace](workspaces.md): split it, move it, put it beside the
-list or under the calendar, or close it from its `⋯` menu. A workspace with no mail list can show
-it too. New accounts, and workspaces saved before it was a pane, have it above the mail list, where
-it used to be drawn as a strip.
+list or under the calendar, or close it from its `⋯` menu. A workspace with no mail list can show it
+too. It shows the workspace's accounts: in a workspace of some [account
+groups](workspaces.md#accounts-sidebar-and-what-is-new) only their insights, and every account's in
+one that shows every account. New accounts, and workspaces saved before it was a pane, have it above
+the mail list, where it used to be drawn as a strip.
 
 **It takes no room while it has nothing to say.** On the ordinary day with nothing coming up the
 pane folds away and the panes beside it fill its space; it comes back on its own when something

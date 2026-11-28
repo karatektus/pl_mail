@@ -7,6 +7,7 @@ namespace App\Controller\Insight;
 use App\Controller\ChecksCsrf;
 use App\Entity\User\User;
 use App\Service\Insight\InsightPane;
+use App\Service\Layout\WorkspaceScope;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
@@ -19,8 +20,8 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * The strip of insights above the mail list: the fragment that draws it, and
- * the button that waves it away.
+ * The Happening soon pane: the fragment that draws it, for the accounts of
+ * the workspace on screen (WorkspaceScope), and the button that waves it away.
  *
  * Whether it draws at all is not decided here. {@see InsightPane} owns that
  * sentence — off-switch, emptiness, dismissal — because the answer has three
@@ -50,14 +51,16 @@ final class InsightPaneController extends AbstractController
     use ChecksCsrf;
 
     public function __construct(
-        private readonly InsightPane $pane,
+        private readonly InsightPane    $pane,
+        private readonly WorkspaceScope $scope,
     ) {
     }
 
     /**
      * The fragment. Cheap by construction: the switch is read off the settings
-     * bag already in memory on the User, so a user who turned the strip off
-     * never reaches the database at all, and everybody else pays one windowed,
+     * bag already in memory on the User, so a user who turned the pane off
+     * never reaches the database at all, and everybody else pays the
+     * workspace's accounts (memoised for the request) and one windowed,
      * three-row query. When it comes back empty the template renders nothing,
      * which is the common case and the one that has to stay free.
      *
@@ -73,7 +76,9 @@ final class InsightPaneController extends AbstractController
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 
         return $this->render('insight/_pane.html.twig', [
-            'rows' => $this->pane->rowsFor($user, $now),
+            // The scope only past the switch: resolving a workspace's groups
+            // to accounts is a query, and switched off stays free.
+            'rows' => true === $this->pane->isDisabledFor($user) ? [] : $this->pane->rowsFor($user, $now, $this->scope->accountIds($user)),
         ]);
     }
 

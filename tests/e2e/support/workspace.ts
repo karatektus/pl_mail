@@ -22,8 +22,16 @@ export async function useWorkspace(page: Page, layout: Layout): Promise<void> {
     await useWorkspaces(page, [{ name: "Mail", layout }], 0);
 }
 
-/** Several workspaces, `active` the one drawn; otherwise as useWorkspace(). */
-export async function useWorkspaces(page: Page, workspaces: Array<{ name: string; layout: Layout }>, active: number): Promise<void> {
+/**
+ * Several workspaces, `active` the one drawn; otherwise as useWorkspace().
+ * `groups` are account group (unified_inbox) ids, for a workspace of some
+ * accounts (#783).
+ */
+export async function useWorkspaces(
+    page: Page,
+    workspaces: Array<{ name: string; layout: Layout; groups?: number[] }>,
+    active: number,
+): Promise<void> {
     await page.context().clearCookies({ name: "plmail_layout" });
     await page.goto("/mail/inbox");
 

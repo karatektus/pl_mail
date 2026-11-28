@@ -86,6 +86,15 @@ final class WorkspaceRedrawTest extends WebTestCase
         self::assertSame(0, $this->reread()->getSetting(User::SETTING_WORKSPACES)['active'], 'the switch is saved by its own request');
     }
 
+    /** The Happening soon pane follows a workspace's accounts too (#826), so a switch draws it again. */
+    public function testTheHappeningSoonPaneIsDrawnAgain(): void
+    {
+        $streams = $this->redraw('mail', ['insight_pane /insights/pane']);
+
+        self::assertSame(['update:insight_pane'], $streams);
+        self::assertCount(1, $this->template('insight_pane')->filter('[data-insight-count]'));
+    }
+
     public function testOnlyTheRoutesAWorkspaceNarrowsAreFollowed(): void
     {
         $streams = $this->redraw('mail', [

@@ -29,11 +29,12 @@ use Throwable;
  * Everything a workspace switch draws again, in one Turbo Stream (#783).
  *
  * A switch to other account groups or another sidebar changes the sidebar,
- * the mail list and the calendar and tasks panes. Reloaded frame by frame,
- * each changed when its own answer came, after the switch's save — the old
- * mail and the old sidebar stayed up, then changed one after another. Here
- * the page names the frames it will show and where each points, and gets back
- * one stream that fills them all; Turbo applies it in one go.
+ * the mail list and the calendar, tasks and Happening soon panes. Reloaded
+ * frame by frame, each changed when its own answer came, after the switch's
+ * save — the old mail and the old sidebar stayed up, then changed one after
+ * another. Here the page names the frames it will show and where each
+ * points, and gets back one stream that fills them all; Turbo applies it in
+ * one go.
  *
  * Nothing here renders a pane: each frame is drawn by the route that always
  * draws it, as a sub-request with the frame's Turbo-Frame header, for the
@@ -58,6 +59,7 @@ final class WorkspaceRedrawController extends AbstractController
         'app_mail_trash', 'app_mail_spam', 'app_mail_archive', 'app_mail_snoozed', 'app_mail_search',
         'app_calendar_pane', 'app_calendar_view',
         'app_tasks_index',
+        'app_insight_pane',
     ];
 
     /** More than one page could ever show. */

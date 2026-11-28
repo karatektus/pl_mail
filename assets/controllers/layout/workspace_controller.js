@@ -1888,10 +1888,10 @@ export default class extends Controller {
     /**
      * The frames a switch to `workspace` draws again, each with where it will
      * point (#783): both sidebar frames, the mail list where the page is on a
-     * list, and its calendar and tasks panes — where each was left in that
-     * workspace (#paneState), else where it is, else where it starts. The
-     * same answer before the switch (a hovered tab) as during it, so what was
-     * fetched ahead is what the click asks for.
+     * list, and its calendar, tasks and Happening soon panes — where each was
+     * left in that workspace (#paneState), else where it is, else where it
+     * starts. The same answer before the switch (a hovered tab) as during it,
+     * so what was fetched ahead is what the click asks for.
      *
      * @return {Array<[string, string]>} frame id and path
      */
@@ -1918,7 +1918,7 @@ export default class extends Controller {
         const states = this.#paneStates()[workspace.id] ?? {};
 
         for (const key of leaves(workspace.layout)) {
-            if (false === ["calendar", "tasks"].includes(kindOf(key))) {
+            if (false === ["calendar", "tasks", "insights"].includes(kindOf(key))) {
                 continue;
             }
 

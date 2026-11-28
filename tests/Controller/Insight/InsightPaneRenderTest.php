@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller\Insight;
 
+use App\Domain\DTO\Layout\Workspaces;
 use App\Domain\Enum\Insight\InsightKind;
 use App\Entity\Insight\MailInsight;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Service\Insight\InsightPane;
+use App\Service\Mail\UnifiedInboxes;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * Happening soon, the insights pane, as MARKUP: what `insight/_pane.html.twig`
@@ -197,6 +200,43 @@ final class InsightPaneRenderTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('[data-insight-card]'));
         self::assertCount(0, $crawler->filter('[data-controller~="insight--pane"]'));
+    }
+
+    /**
+     * The pane shows the accounts of the workspace on screen (#826): a
+     * workspace of one account group only that group's insights, one of
+     * every account all of them. The same rule the mail list keeps to, from
+     * the same place (WorkspaceScope).
+     */
+    public function testThePaneKeepsToTheActiveWorkspacesAccounts(): void
+    {
+        $client = $this->signIn();
+
+        $home = $this->account;
+        $work = $this->seedAccount($this->user);
+
+        $this->insight($home, InsightKind::Parcel, 'Home parcel', $this->now->modify('+1 day'));
+        $this->insight($work, InsightKind::Parcel, 'Work parcel', $this->now->modify('+2 days'));
+
+        $inboxes = static::getContainer()->get(UnifiedInboxes::class);
+        $group   = $inboxes->create($this->user, 'Work', 'inbox');
+        $inboxes->assign($this->user, $work, $group);
+
+        $titles = function (int $active) use ($client, $group): array {
+            $this->user->setSetting(User::SETTING_WORKSPACES, ['v' => Workspaces::VERSION, 'workspaces' => [
+                ['id' => 'all', 'name' => 'Everything', 'layout' => ['t' => 'pane', 'kind' => 'insights']],
+                ['id' => 'work', 'name' => 'Work', 'layout' => ['t' => 'pane', 'kind' => 'insights'], 'groups' => [(int) $group->id]],
+            ], 'active' => $active]);
+            $this->em->flush();
+
+            $crawler = $client->request('GET', '/insights/pane');
+            self::assertResponseIsSuccessful();
+
+            return $crawler->filter('[data-insight-card]')->each(static fn (Crawler $card): string => (string) $card->filter('p.font-semibold')->attr('title'));
+        };
+
+        self::assertSame(['Work parcel'], $titles(1));
+        self::assertSame(['Home parcel', 'Work parcel'], $titles(0));
     }
 
     // ── Fixtures ──────────────────────────────────────────────────────────

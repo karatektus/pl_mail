@@ -445,8 +445,7 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
                          data-pane-empty
                          data-layout-src="{{ path('app_insight_pane') }}"
                          data-controller="insight--pane"
-                         data-action="turbo:frame-load->insight--pane#loaded"
-                         data-insight--pane-token-value="{{ csrf_token('insight-dismiss') }}"
+                                     data-insight--pane-token-value="{{ csrf_token('insight-dismiss') }}"
                          data-insight--pane-pane-token-value="{{ csrf_token('insight-pane-dismiss') }}"
                          data-insight--pane-pane-url-value="{{ path('app_insight_pane_dismiss') }}">
                     <div class="main-pane layout-card flex flex-col flex-1 overflow-hidden min-w-0">

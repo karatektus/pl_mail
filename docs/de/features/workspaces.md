@@ -1,4 +1,4 @@
-<!-- translated-from: features/workspaces.md sha1:584a9b55172b879e33f28fa26a3b61e9901c7b5c -->
+<!-- translated-from: features/workspaces.md sha1:a33e9c5ea296cd2d94ab570c3220759a43c182ac -->
 
 # Arbeitsbereiche
 
@@ -105,10 +105,11 @@ Rest der Bearbeitung.
 
 - **Kontogruppen** bestimmen, welche Konten der Arbeitsbereich zeigt. Wählst du keine, zeigt er alle
   Konten, wie bisher. Wählst du eine oder mehrere, halten sich die Mailliste, **Markiert**,
-  **Ungelesen** und die übrigen Listen, die Zeilen und Zähler der Seitenleiste und das erste **Von**
-  beim Verfassen an ihre Konten. Eine Liste, die ihr Konto nennt (der Posteingang eines Kontos, seine
-  Alle E-Mails), zeigt, was sie nennt. Die Gruppen sind die unter **Einstellungen → Posteingang →
-  Kontogruppen**: eine oder mehrere je Arbeitsbereich, und ein Konto kann in mehreren Gruppen sein.
+  **Ungelesen** und die übrigen Listen, die Zeilen und Zähler der Seitenleiste, der Bereich **Steht
+  bald an** und das erste **Von** beim Verfassen an ihre Konten. Eine Liste, die ihr Konto nennt
+  (der Posteingang eines Kontos, seine Alle E-Mails), zeigt, was sie nennt. Die Gruppen sind die
+  unter **Einstellungen → Posteingang → Kontogruppen**: eine oder mehrere je Arbeitsbereich, und ein
+  Konto kann in mehreren Gruppen sein.
 - **Seitenleiste** ist **Mail (eingebaut)** — die Seitenleiste, die plMail immer hatte —, **Keine
   Seitenleiste** oder eine eigene. **Neue Seitenleiste…** beginnt eine leere, **Kopie der
   Mail-Seitenleiste…** eine mit denselben Zeilen. Eine eigene Seitenleiste ist eine Liste von
