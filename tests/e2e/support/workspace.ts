@@ -58,7 +58,7 @@ export type Layout =
     | { t: "pane"; kind: Kind; id?: string }
     | { t: "split"; id: string; dir: "row" | "col"; sizes: number[]; children: Layout[] };
 
-export type Kind = "list" | "message" | "calendar" | "contacts" | "tasks";
+export type Kind = "list" | "message" | "calendar" | "contacts" | "tasks" | "insights";
 
 let splits = 0;
 

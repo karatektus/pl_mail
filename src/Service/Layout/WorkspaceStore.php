@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Layout;
 
 use App\Domain\DTO\Layout\LayoutNode;
+use App\Domain\DTO\Layout\LayoutPane;
 use App\Domain\DTO\Layout\Workspace;
 use App\Domain\DTO\Layout\Workspaces;
 use App\Domain\Enum\Layout\PaneKind;
@@ -62,7 +63,16 @@ final readonly class WorkspaceStore
      */
     public function load(User $user): Workspaces
     {
-        $workspaces = Workspaces::fromArray($user->getSetting(User::SETTING_WORKSPACES)) ?? $this->initial($user);
+        $stored     = $user->getSetting(User::SETTING_WORKSPACES);
+        $workspaces = Workspaces::fromArray($stored);
+
+        // The first workspace, and any document from before the insights pane,
+        // get it above their lists (withInsights).
+        if (null === $workspaces) {
+            $workspaces = $this->withInsights($user, $this->initial($user));
+        } elseif (false === is_int($stored['v'] ?? null) || $stored['v'] < Workspaces::VERSION) {
+            $workspaces = $this->withInsights($user, $workspaces);
+        }
         $pinned     = $this->pin->pinned();
 
         if (null !== $pinned) {
@@ -137,6 +147,55 @@ final readonly class WorkspaceStore
         $name = $this->translator->trans('layout.workspace.first_name');
 
         return new Workspaces([new Workspace('w1', $name, $root)], 0);
+    }
+
+    /**
+     * The insights pane above each workspace's mail list, where the strip was
+     * drawn before it was a pane of its own — for a document saved before
+     * that (Workspaces::VERSION) and for the first workspace of all.
+     *
+     * Nothing is written, as with initial(): every read derives the same
+     * answer until the page saves, and from then the document says `v` and
+     * this is never asked again. Not for somebody who had switched the strip
+     * off (User::SETTING_INSIGHT_PANE_DISABLED), who would otherwise find a
+     * pane they had said no to, and not in a workspace that already has one.
+     * A fifth of the column: three rows on a laptop, and nothing at all on
+     * the days with nothing to say, when the pane folds away.
+     */
+    public function withInsights(User $user, Workspaces $workspaces): Workspaces
+    {
+        if (true === $user->getSetting(User::SETTING_INSIGHT_PANE_DISABLED, false)) {
+            return $workspaces;
+        }
+
+        $all = array_map(static function (Workspace $workspace): Workspace {
+            if (false === $workspace->has(PaneKind::List) || true === $workspace->has(PaneKind::Insights)) {
+                return $workspace;
+            }
+
+            $id = 'insights';
+
+            for ($n = 2; $workspace->root->hasSplit($id); ++$n) {
+                $id = 'insights' . $n;
+            }
+
+            $upgraded = $workspace->withRoot($workspace->root->mapPanes(
+                static fn (LayoutPane $pane): LayoutNode => PaneKind::List === $pane->kind
+                    ? LayoutNode::split($id, SplitDirection::Column, [LayoutNode::pane(PaneKind::Insights), $pane], [0.2, 0.8])
+                    : $pane,
+            ));
+
+            // Through the parser, as anything stored is: a list that was
+            // already in a column is now a column inside a column, which the
+            // parser flattens into one, and a share it would refuse (a list
+            // already a sliver) leaves the workspace as it was. JSON, because
+            // toArray() writes `targets` as an object for the page.
+            $reparsed = Workspace::fromArray(json_decode((string) json_encode($upgraded->toArray()), true));
+
+            return $reparsed ?? $workspace;
+        }, $workspaces->all);
+
+        return new Workspaces($all, $workspaces->activeIndex);
     }
 
     // ── Private ───────────────────────────────────────────────────────────────

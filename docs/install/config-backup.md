@@ -198,7 +198,7 @@ to the host that did the syncing; and **avatars, background images and a saved h
 signature**, which are filenames in a storage volume this file does not carry — restoring the name
 of a picture that is not there is worse than restoring nothing. Two read markers stay behind for the
 same reason a bookmark does not travel with a book: **when you last looked at the log page**, and
-**when you last dismissed the insight strip** (the choice to switch that strip off does travel).
+**when you last dismissed the Happening soon pane** (the choice to switch it off does travel).
 **Trusted image senders** — the addresses you have told plMail it may load pictures from — are not
 carried either; images go back to blocked, which is the safe direction, and the decision is one
 click each as the mail arrives. Soft-deleted users are not exported: `deletedAt` is a

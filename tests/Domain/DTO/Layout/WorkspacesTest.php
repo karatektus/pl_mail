@@ -35,7 +35,7 @@ final class WorkspacesTest extends TestCase
         $workspaces = Workspaces::fromArray($document);
 
         self::assertNotNull($workspaces);
-        self::assertEquals($document, $workspaces->toArray());
+        self::assertEquals($document + ['v' => Workspaces::VERSION], $workspaces->toArray(), 'written back with the shape it is now');
     }
 
     public function testADocumentFromBeforeSidebarsReadsAsBefore(): void
@@ -208,7 +208,7 @@ final class WorkspacesTest extends TestCase
         $workspaces = Workspaces::fromArray(self::document([self::workspace('w1', 'A', self::row('s1', [self::pane('list'), self::pane('tasks')], [1, 1]))]));
 
         self::assertNotNull($workspaces);
-        self::assertSame([PaneKind::Message, PaneKind::Calendar, PaneKind::Contacts], $workspaces->active()->absentKinds());
+        self::assertSame([PaneKind::Message, PaneKind::Calendar, PaneKind::Contacts, PaneKind::Insights], $workspaces->active()->absentKinds());
     }
 
     // ── Fixtures ─────────────────────────────────────────────────────────────

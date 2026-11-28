@@ -2883,6 +2883,33 @@
     }
 }
 
+/* ── A pane with nothing to show folds away ─────────────────────────────────
+   Happening soon (PaneKind::Insights) is `data-pane-empty` while it has no
+   rows (insight--pane), and then its cell goes, with the divider that
+   separated it, so the panes beside it take its share. The divider before it,
+   or after it when it comes first. Back where a pane has to be seen whatever
+   it holds: edit mode, which is where it is moved or closed, and full width.
+   A workspace of nothing else has no cell to fold and shows its empty state.
+   Below lg the cell is `display: contents` and the pane is never the current
+   tab while empty (layout--workspace), so this does no harm there. */
+.layout-cell:has(> [data-pane-empty]),
+.layout-divider:has(+ .layout-cell > [data-pane-empty]),
+.layout-cell:first-child:has(> [data-pane-empty]) + .layout-divider {
+    display: none;
+}
+
+[data-layout-editing] .layout-cell:has(> [data-pane-empty]),
+[data-layout-editing] .layout-divider:has(+ .layout-cell > [data-pane-empty]),
+[data-layout-editing] .layout-cell:first-child:has(> [data-pane-empty]) + .layout-divider {
+    display: flex;
+}
+
+@media (min-width: 1024px) {
+    [data-layout-max] .layout-cell:has(> [data-pane-empty][data-maxed]) {
+        display: flex;
+    }
+}
+
 /* ── Below lg: one pane at a time ────────────────────────────────────────── */
 .layout-tabs {
     display: flex;
@@ -2912,6 +2939,27 @@
     background-color: var(--color-accent);
     border-color: transparent;
     color: var(--color-accent-ink);
+}
+
+/* How many things Happening soon has to say, on its tab (layout--workspace).
+   Inline in the pill rather than pinned to its corner like a workspace tab's
+   count: the strip scrolls sideways, and a corner badge would be clipped by it. */
+.layout-tab-badge {
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.375rem;
+    border-radius: 9999px;
+    background-color: var(--color-accent);
+    color: var(--color-accent-ink);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    text-align: center;
+}
+
+.layout-tab[aria-pressed="true"] .layout-tab-badge {
+    background-color: var(--color-accent-ink);
+    color: var(--color-accent);
 }
 
 @media (min-width: 1024px) {

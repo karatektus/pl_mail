@@ -404,7 +404,7 @@ up in the calendar's **Happening Soon** panel, under **On your radar**; a conver
 something also shows its cards in a **Found in this conversation** strip above the messages.
 
 Mail in Spam yields no cards, and neither does mail you move there later: its cards leave the panel
-and the strip above the mail list, and a spam conversation shows none above its messages, because a
+and the Happening soon pane, and a spam conversation shows none above its messages, because a
 fake delivery notice is exactly what spam imitates. **Not spam** (or moving it to the inbox) brings
 them back. The bin is different: deleting a shipping confirmation does not stop the parcel, so its
 cards stay.
@@ -436,26 +436,33 @@ be delivered", "scheduled to be delivered" or "when it's delivered" are about a 
 come. And a number labelled as something else, such as "Order number", "Reference" or
 "Bestellnummer", is not taken for a tracking number even when it has the same shape.
 
-### The strip above the mail list
+### The Happening soon pane
 
-Dated insights also appear as a band directly above the mail list — up to three of them, soonest
-first, each with what it is, when it is, and the one button worth having (**Track package**, or the
-thing on GitHub). It is the same set the radar panel holds, said where you already are: the panel
-answers "what is coming up?" for someone who went looking, the strip tells you a parcel is out for
-delivery when you did not.
+Dated insights also appear in the **Happening soon** pane: up to three of them, soonest first, each
+with what it is, when it is, and the one button worth having (**Track package**, or the thing on
+GitHub). It is the same set the radar panel holds, said where you already are: the panel answers
+"what is coming up?" for someone who went looking, the pane tells you a parcel is out for delivery
+when you did not.
 
-The band updates itself. A sync that finds something new refreshes it in place, with no reload and
+It is a pane like the others in a [workspace](workspaces.md): split it, move it, put it beside the
+list or under the calendar, or close it from its `⋯` menu. A workspace with no mail list can show
+it too. New accounts, and workspaces saved before it was a pane, have it above the mail list, where
+it used to be drawn as a strip.
+
+**It takes no room while it has nothing to say.** On the ordinary day with nothing coming up the
+pane folds away and the panes beside it fill its space; it comes back on its own when something
+turns up, at the size you gave it. Edit mode always shows it, so it can be moved or closed there.
+On a phone it is a tab, with a badge counting its cards, and only while it has some.
+
+The pane updates itself. A sync that finds something new refreshes it in place, with no reload and
 no page you have to be on.
 
-**The ✕ on the band means "not now", not "never".** Dismissing it hides the strip until an insight
-it has never shown you is extracted — a parcel that ships tomorrow brings it back, while the one
+**The ✕ in its header means "not now", not "never".** It hides the cards until an insight the pane
+has never shown you is extracted: a parcel that ships tomorrow brings the pane back, while the one
 you just waved away stays gone. Dismissing a single card through its `⋮` menu is the permanent
-one, and when the last card goes the band goes with it. To be rid of it altogether there is a
-switch under **Settings → Insights**; switching it off hides the band only — the facts are still
-read, and still reach the radar panel and the conversation strip.
-
-The band takes height and never width: no pane gives up a pixel for it, it is only fetched after
-the mail is on screen, and on the ordinary day when there is nothing to say it is not there at all.
+one, and when the last card goes the pane folds. To be rid of it altogether, close the pane, or use
+the switch under **Settings → Insights**, which keeps the pane empty everywhere; the facts are still
+read either way, and still reach the radar panel and the conversation strip.
 
 Extraction is deterministic and local. It runs on your own server against sender domains, headers
 and regular shapes — tracking numbers, flight codes, `#123` — with no cloud service and no model:

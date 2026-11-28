@@ -3224,6 +3224,7 @@ layout:
     pane:
         calendar: "Calendar"
         contacts: "Contacts"
+        insights: "Happening soon"
         list: "Mail list"
         message: "Message"
         tasks: "Tasks"
@@ -4990,12 +4991,13 @@ settings:
             ticket: Tickets
             ticket_hint: Event tickets and bookings with a date attached.
         heading: Insights
-        pane: Strip above the mail list
+        pane: Happening soon pane
         pane_hint: >-
-            Shows the next parcel, flight or ticket in a band above your
-            inbox. Switching it off hides that band and nothing else —
-            plMail still reads those facts out of your mail, and they stay
-            in the radar panel and on the mail itself.
+            Shows the next parcel, flight or ticket in the Happening soon pane,
+            wherever you put it in a workspace. It takes no room while there
+            is nothing to show. Switching it off keeps that pane empty and
+            nothing else — plMail still reads those facts out of your mail,
+            and they stay in the radar panel and on the message.
         seg:
             'off': 'Off'
             'on': 'On'

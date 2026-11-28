@@ -1,10 +1,12 @@
-<!-- translated-from: features/workspaces.md sha1:1433b5c999a362df1c731cf64bc820d6f418b003 -->
+<!-- translated-from: features/workspaces.md sha1:584a9b55172b879e33f28fa26a3b61e9901c7b5c -->
 
 # Arbeitsbereiche
 
-Die Fläche neben der Seitenleiste ordnest du selbst an. Sie fasst fünf Arten von Bereichen — die
-**Mailliste**, die **Nachricht**, den **Kalender**, die **Kontakte** und die **Aufgaben** —
-nebeneinander, über- und untereinander, in beliebiger Reihenfolge. Eine Anordnung ist ein
+Die Fläche neben der Seitenleiste ordnest du selbst an. Sie fasst sechs Arten von Bereichen — die
+**Mailliste**, die **Nachricht**, den **Kalender**, die **Kontakte**, die **Aufgaben** und **Steht
+bald an** — nebeneinander, über- und untereinander, in beliebiger Reihenfolge. Steht bald an ist der
+eine, der von selbst kommt und geht: Er klappt weg, solange er nichts zu zeigen hat, und kommt
+zurück, sobald er etwas hat (siehe [Mail → Der Bereich „Steht bald an“](mail.md#der-bereich-steht-bald-an)). Eine Anordnung ist ein
 **Arbeitsbereich**, und du kannst bis zu neun davon behalten, zum Beispiel einen zum Abarbeiten neuer
 Mail und einen zum Planen der Woche.
 

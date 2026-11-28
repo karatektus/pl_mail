@@ -228,8 +228,10 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
         {% set beside = 'message' in present and maxKind != 'list' %}
         {# Below lg, the pane shown first: the page's own, else the list, else
            whatever comes first that is not the message (the message is never
-           a tab — it opens in place of the list there). #}
-        {% set tabKinds = present|filter(kind => kind != 'message') %}
+           a tab — it opens in place of the list there). Nor Happening soon,
+           here: it is a tab only once it has something to say, which the
+           page learns after the fact, so layout--workspace adds its tab then. #}
+        {% set tabKinds = present|filter(kind => kind != 'message' and kind != 'insights') %}
         {% set firstTab = fullPane ?? ('list' in present ? 'list' : (tabKinds|first ?: present|first)) %}
         {% set paneOpen = 'true' == block('pane_open')|trim %}
 
@@ -249,30 +251,9 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
 
         {% set bodies = {} %}
 
-        {# ── The mail list ───────────────────────────────────────────────
-           The insight strip, then the list's card. Two cards rather than a
-           band inside one, so the strip carries its own border and sits on the
-           app background the way every pane does. The strip's frame is lazy
-           and renders nothing when there is nothing to say; its separation is
-           the strip's own margin (insight/_pane.html.twig), so an absent strip
-           costs no gap. #}
+        {# ── The mail list ─────────────────────────────────────────────── #}
         {% set listBody %}
             <section class="layout-pane flex flex-col min-w-0 min-h-0" {{ workspace.attrs(kinds.list) }} {{ maxKind == 'list' ? 'data-maxed' }} {{ firstTab == 'list' ? 'data-tab-current' }}>
-                {# insight--pane on the frame, not inside it: the frame is the
-                   one element every reload of the strip keeps, so the
-                   controller is there to hear `insights.changed` even when
-                   the strip loaded empty. The tokens cost no query. #}
-                <turbo-frame id="insight_pane"
-                             class="shrink-0"
-                             src="{{ path('app_insight_pane') }}"
-                             loading="lazy"
-                             {% if app.user %}
-                             data-controller="insight--pane"
-                             data-insight--pane-token-value="{{ csrf_token('insight-dismiss') }}"
-                             data-insight--pane-pane-token-value="{{ csrf_token('insight-pane-dismiss') }}"
-                             data-insight--pane-pane-url-value="{{ path('app_insight_pane_dismiss') }}"
-                             {% endif %}></turbo-frame>
-
                 {# `data-reading-open` is the one thing that varies within a
                    layout: a message is open. The thread page renders it
                    directly; everywhere else mail--mail-pane sets and clears it
@@ -438,7 +419,46 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
                 {% set furtherCalendars = furtherCalendars|merge({ (key): furtherBody }) %}
             {% endfor %}
 
-            {% set bodies = bodies|merge({ message: messageBody, calendar: calendarBody, contacts: contactsBody, tasks: tasksBody })|merge(furtherCalendars) %}
+            {# ── Happening soon (the insights) ───────────────────────────
+               A pane of its own, wherever the workspace puts it. It used to
+               be a band drawn inside the mail list's pane, which tied it to
+               the list: no list, no strip; a list in a short cell, a strip
+               that ate it; a message opened in the list's place, a strip on
+               top of the message.
+
+               It is the one pane that comes and goes by itself. It starts
+               out `data-pane-empty`, which folds its cell away (see
+               "Workspaces" in app.css), and insight--pane takes that off
+               once its frame has loaded something to say. So a mailbox load
+               still pays nothing for it, and the days with nothing to say
+               cost no room at all.
+
+               The frame is eager rather than lazy where the pane is on
+               screen, because a folded pane is never in view and a lazy
+               frame would wait for it forever. Parked, it has no src until
+               layout--workspace places the pane and points it at
+               `data-layout-src`. insight--pane is on the section, which a
+               reload of the frame keeps, so it is there to hear
+               `insights.changed` even when the frame loaded empty. #}
+            {% set insightsBody %}
+                <section class="layout-pane flex flex-col min-w-0 min-h-0" {{ workspace.attrs(kinds.insights) }} {{ maxKind == 'insights' ? 'data-maxed' }} {{ firstTab == 'insights' ? 'data-tab-current' }}
+                         data-pane-empty
+                         data-layout-src="{{ path('app_insight_pane') }}"
+                         data-controller="insight--pane"
+                         data-action="turbo:frame-load->insight--pane#loaded"
+                         data-insight--pane-token-value="{{ csrf_token('insight-dismiss') }}"
+                         data-insight--pane-pane-token-value="{{ csrf_token('insight-pane-dismiss') }}"
+                         data-insight--pane-pane-url-value="{{ path('app_insight_pane_dismiss') }}">
+                    <div class="main-pane layout-card flex flex-col flex-1 overflow-hidden min-w-0">
+                        <turbo-frame id="insight_pane"
+                                     class="flex flex-col flex-1 min-h-0"
+                                     data-insight--pane-target="frame"
+                                     {% if 'insights' in present %}src="{{ path('app_insight_pane') }}"{% else %}data-layout-lazy{% endif %}></turbo-frame>
+                    </div>
+                </section>
+            {% endset %}
+
+            {% set bodies = bodies|merge({ message: messageBody, calendar: calendarBody, contacts: contactsBody, tasks: tasksBody, insights: insightsBody })|merge(furtherCalendars) %}
         {% endif %}
 
         <div class="shell-frame flex h-full flex-col p-gutter gap-gutter"
