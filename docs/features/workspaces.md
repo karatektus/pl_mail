@@ -92,10 +92,10 @@ saved with **Save workspace**, like the rest of the edit.
 
 - **Account groups** decide which accounts the workspace shows. Pick none and it shows every
   account, as before. Pick one or more and the mail list, **Starred**, **Unread** and the other
-  lists, the sidebar's rows and counts, and Compose's first **From** keep to their accounts. A list
-  that names its account (one account's inbox, its All Mail) shows what it names. The groups are the
-  ones under **Settings → Inbox → Account groups**: one or more per workspace, and an account can be
-  in several groups.
+  lists, the sidebar's rows and counts, the **Happening soon** pane, and Compose's first **From**
+  keep to their accounts. A list that names its account (one account's inbox, its All Mail) shows
+  what it names. The groups are the ones under **Settings → Inbox → Account groups**: one or more
+  per workspace, and an account can be in several groups.
 - **Sidebar** is **Mail (built in)** — the sidebar plMail always had — **No sidebar**, or one of your
   own. **New sidebar…** starts an empty one and **Copy of the Mail sidebar…** one with the same rows.
   A sidebar of your own is a list of rows: fixed links (a system row such as **Starred**, an

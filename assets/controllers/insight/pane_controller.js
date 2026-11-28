@@ -19,9 +19,15 @@ import { requestFailed } from "../../request_errors.js";
  * The section carries `data-pane-empty` while it has no rows, which folds its
  * cell away in a workspace (see "Workspaces" in app.css) and keeps its tab off
  * the strip below lg. It starts out empty, so nothing flashes open before the
- * first load; every load (`loaded`) and every dismissal says again from what
- * is now in the frame, and tells layout--workspace with `layout:pane-content`
- * so the tab strip can follow. `data-pane-count` is the tab's badge.
+ * first load; whatever changes the frame's contents says again from what is
+ * now in it, and tells layout--workspace with `layout:pane-content` so the tab
+ * strip can follow. `data-pane-count` is the tab's badge.
+ *
+ * Watched with a MutationObserver rather than on `turbo:frame-load`, because
+ * not every fill is a frame load: a workspace switch to other account groups
+ * fills this frame from WorkspaceRedrawController's stream, which Turbo
+ * renders without one. The pane shows the workspace's accounts, so that fill
+ * is the one that most often turns it from empty to not.
  *
  * Values:
  *   token      — CSRF for `insight-dismiss`, the per-row endpoint
@@ -99,6 +105,10 @@ export default class extends Controller {
     };
 
     connect() {
+        this.#observer = new MutationObserver(() => this.#count());
+        this.#observer.observe(this.frameTarget, { childList: true, subtree: true });
+        this.#count();
+
         this.#busy = false;
         this.#missed = false;
         this.#stale = false;
@@ -117,15 +127,9 @@ export default class extends Controller {
     }
 
     disconnect() {
+        this.#observer.disconnect();
         document.removeEventListener(CHANGED_EVENT, this.#onChanged);
         document.removeEventListener("layout:changed", this.#onLayout);
-    }
-
-    /** The frame has drawn rows, or none: say which (turbo:frame-load). */
-    loaded(event) {
-        if (event.target === this.frameTarget) {
-            this.#count();
-        }
     }
 
     /** The ✕ in the header: every row, until something new turns up. */
@@ -159,6 +163,7 @@ export default class extends Controller {
     #stale;
     #onChanged;
     #onLayout;
+    #observer;
 
     /**
      * POSTs a dismissal and says whether it stuck.
