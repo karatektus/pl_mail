@@ -27,6 +27,8 @@ Every pane has a **⋯** button at the end of its header. Its menu does everythi
   full-width row (up, down) at that edge of the window.
 - **Full width** gives the pane the whole area; **Back to the layout** (also the ↙ button in its
   header) returns it.
+- **Minimise**, **Hide pane** and **Show on demand**: see [Minimised, hidden and on
+  demand](#minimised-hidden-and-on-demand).
 - **Close pane** removes it from the workspace. The last pane cannot be closed; use **Show
   instead**.
 
@@ -42,6 +44,8 @@ on it makes the two sides equal.
 | ⌥ \\ and ⌥ - | Split the focused pane right, or below |
 | ⌥ ↩ | Full width, and back |
 | ⌥ W | Close the focused pane |
+| ⌥ M | Minimise the focused pane, and open it again |
+| ⌥ H | Hide the focused pane |
 | ⌥ 1 … ⌥ 9 | Switch to workspace 1 to 9 |
 | ⌥ E | Edit the workspace, and save it |
 | ⌥ L | Open the Layout menu |
@@ -49,6 +53,33 @@ on it makes the two sides equal.
 The focused pane is the one under the mouse, or the one you last clicked or moved to with ⌥ and an
 arrow. A pane that a shortcut moves out from under the mouse stays focused, so ⌥ ⇧ ← twice moves the
 same pane twice, until you move the mouse again. None of them act while you are typing in a field.
+
+## Minimised, hidden and on demand
+
+A pane you want only now and then does not have to be closed and put back.
+
+- **Minimise** folds it to a bar where it is: a strip across a column of panes, a narrow rail down a
+  row of them. The panes beside it take the room. The bar shows the pane's name and how many things
+  it holds; **Happening soon** also says what is next, as in *3 coming up · next: Parcel — Today ·
+  14:00*. Click the bar to open the pane again.
+- **Hide pane** takes it off the screen altogether, and the panes beside it fill its space. A
+  button for it appears in the top bar, next to **Layout**; press it to bring the pane back where it
+  was, at the size it had.
+- **Show on demand** makes that the pane's normal state: it keeps its place in the workspace and
+  its button in the top bar, and is hidden until you press the button — the way the calendar button
+  worked before workspaces. Pressed, the button is highlighted and pressing it again hides the pane.
+  In edit mode each pane's card has the same **Show on demand** switch.
+
+A pane that is hidden or minimised opens by itself when something asks for it: a calendar or task
+list chosen in the sidebar, **Add to contacts**, or **Full width**. plMail does not let you hide or
+minimise the last pane left open, or put every pane on demand.
+
+Show on demand belongs to the workspace and is saved with it. Which panes are minimised or hidden
+right now belongs to the device, like the divider positions: a laptop can keep the calendar hidden
+while a large monitor shows it. A sidebar of your own can carry the same switch as a row: add
+**Calendar**, **Contacts**, **Tasks** or **Happening soon** from **Show or hide a pane** in the
+sidebar editor. Below 1024 pixels, where the panes are tabs, a hidden or minimised pane is simply
+a tab like the others.
 
 ## Without a Message pane
 
@@ -102,7 +133,8 @@ saved with **Save workspace**, like the rest of the edit.
   account's inbox, an account group, a label, a calendar, a task list), headings, the clock, and
   rows that grow by themselves (**Inboxes**, **Accounts and their folders**, **All labels**, **All
   calendars**, **All task lists**), which show what you have now, narrowed to the workspace's
-  accounts. Sidebars are shared: two workspaces can use one, and changing it changes it in both.
+  accounts, and rows that show or hide a pane (see [Minimised, hidden and on
+  demand](#minimised-hidden-and-on-demand)). Sidebars are shared: two workspaces can use one, and changing it changes it in both.
 - **Sidebar links open in** chooses which calendar a calendar or task list row opens in, when the
   workspace has more than one. **When this workspace has no pane for a link** either switches to a
   workspace that has one, preferably one showing that account, or adds the pane at the right-hand
@@ -141,8 +173,9 @@ groups and sidebars — belong to your account and are the same in every browser
 are part of a [configuration backup](../install/config-backup.md); which calendar or task list
 without an account is in which workspace is not, and those go back to the first.
 
-Where you dragged the dividers, and which pane is at full width, belong to the device: a laptop and
-a large monitor can keep their own sizes of the same workspace. A new device starts from the
+Where you dragged the dividers, which pane is at full width, and which panes are minimised or
+hidden belong to the device: a laptop and a large monitor can keep their own sizes of the same
+workspace. A new device starts from the
 proportions the workspace was saved with.
 
 Each workspace's panes are its own. A calendar remembers its view for your account, so a month in
@@ -177,8 +210,9 @@ and their pages (`/contacts`, `/tasks`) show the pane at full width.
   the workspace as you arranged it.
 - **On `/contacts` and `/tasks`, leaving full width goes to the Inbox.** Those pages draw one pane
   and no list behind it, so there is no layout to go back to in place.
-- **Sizes are kept in a cookie of this browser.** Clearing the site's cookies, or a private
-  window, starts from the proportions the workspace was saved with. The workspaces themselves are
+- **Sizes are kept in a cookie of this browser,** and so is which panes are minimised or hidden.
+  Clearing the site's cookies, or a private window, starts from the proportions the workspace was
+  saved with, every pane open but those shown on demand. The workspaces themselves are
   not affected.
 - **In edit mode a pane can be narrower than it can be used at,** because moving panes around
   passes through such states. Saving gives each such pane room from its neighbours where they have

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Layout;
 
 use App\Domain\DTO\Layout\Sidebar;
+use App\Domain\Enum\Layout\PaneKind;
 use App\Domain\Enum\Mail\SidebarRow;
 use App\Entity\Calendar\Calendar;
 use App\Entity\Mail\Account;
@@ -31,6 +32,7 @@ use App\Twig\UnifiedInboxExtension;
  *   ['t' => 'cal',   'calendar' => Calendar, 'home' => ?string]  home: a local calendar's workspace
  *   ['t' => 'tasks', 'list' => TaskList, 'home' => ?string]
  *   ['t' => 'head',  'text' => string]
+ *   ['t' => 'pane',  'kind' => PaneKind]      shows or hides that pane
  *   ['t' => 'accounts']                      the account list, which has its own partial
  *
  * A live block becomes the rows it holds now, narrowed to the workspace's
@@ -80,6 +82,11 @@ final readonly class SidebarRows
 
             case 'clock':
                 return [['t' => 'clock']];
+
+            case 'pane':
+                $kind = PaneKind::tryFrom((string) $entry['kind']);
+
+                return null === $kind ? [] : [['t' => 'pane', 'kind' => $kind]];
 
             case 'sys':
                 $row = SidebarRow::tryFrom((string) $entry['row']);
@@ -200,7 +207,13 @@ final readonly class SidebarRows
         $calendars = array_map(static fn (Calendar $calendar): array => ['entry' => ['t' => 'cal', 'cal' => (int) $calendar->id], 'name' => $calendar->name], $this->calendars->findForUser($user));
         $lists     = array_map(static fn (TaskList $list): array => ['entry' => ['t' => 'tasks', 'list' => (int) $list->id], 'name' => $list->name], $this->taskLists->findForUser($user));
 
+        $panes = array_map(
+            static fn (string $kind): array => ['entry' => ['t' => 'pane', 'kind' => $kind], 'name' => 'key:layout.pane.' . $kind],
+            Sidebar::TOGGLES,
+        );
+
         return [
+            'panes'     => $panes,
             'other'     => [['entry' => ['t' => 'clock'], 'name' => 'key:layout.sidebar.clock']],
             'blocks'    => $blocks,
             'mail'      => $mail,

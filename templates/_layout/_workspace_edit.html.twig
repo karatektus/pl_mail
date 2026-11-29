@@ -163,6 +163,26 @@ on their own keyboard.
             <span class="flex-1" data-label-restore hidden>{{ 'layout.menu.restore'|trans }}</span>
             <kbd class="kbd" data-alt-key>⌥↩</kbd>
         </button>
+        <button type="button" role="menuitem" class="layout-menu-item" data-menu-minimise data-action="layout--workspace#minimiseFromMenu">
+            <i class="fa-solid fa-window-minimize w-4 text-center text-ink-faint" aria-hidden="true"></i>
+            <span class="flex-1" data-label-minimise>{{ 'layout.menu.minimise'|trans }}</span>
+            <span class="flex-1" data-label-unminimise hidden>{{ 'layout.menu.unminimise'|trans }}</span>
+            <kbd class="kbd" data-alt-key>⌥M</kbd>
+        </button>
+        <button type="button" role="menuitem" class="layout-menu-item" data-menu-hide data-action="layout--workspace#hideFromMenu">
+            <i class="fa-solid fa-eye-slash w-4 text-center text-ink-faint" aria-hidden="true"></i>
+            <span class="flex-1">{{ 'layout.menu.hide'|trans }}</span>
+            <kbd class="kbd" data-alt-key>⌥H</kbd>
+        </button>
+        {# A pane shown on demand keeps its place, hidden until its button in
+           the top bar (or a sidebar row) asks for it. Stored with the
+           workspace, unlike Minimise and Hide, which are this device's. #}
+        <button type="button" role="menuitemcheckbox" aria-checked="false" class="layout-menu-item" data-menu-demand data-action="layout--workspace#demandFromMenu">
+            <i class="fa-solid fa-toggle-on w-4 text-center text-ink-faint" aria-hidden="true"></i>
+            <span class="flex-1">{{ 'layout.menu.on_demand'|trans }}</span>
+            <i class="fa-solid fa-check text-xs layout-menu-check" aria-hidden="true"></i>
+        </button>
+        <hr class="layout-menu-rule">
         <button type="button" role="menuitem" class="layout-menu-item" data-menu-close data-action="layout--workspace#closeFromMenu">
             <i class="fa-solid fa-xmark w-4 text-center text-ink-faint" aria-hidden="true"></i>
             <span class="flex-1">{{ 'layout.menu.close'|trans }}</span>
@@ -272,6 +292,10 @@ on their own keyboard.
             <span class="layout-edit-icon"><i data-edit-icon aria-hidden="true"></i></span>
             <span class="layout-edit-name" data-edit-name></span>
             <span class="layout-edit-size" data-edit-size></span>
+            <label class="layout-edit-demand" title="{{ 'layout.edit.on_demand_help'|trans }}">
+                <input type="checkbox" data-edit-demand data-action="change->layout--workspace#demandInEdit">
+                {{ 'layout.menu.on_demand'|trans }}
+            </label>
         </div>
         <button type="button" class="layout-edge layout-edge-right" data-edge
                 data-action="layout--workspace#edgeSplit" data-layout--workspace-direction-param="row">

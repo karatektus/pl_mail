@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Twig;
 
 use App\Domain\DTO\Layout\DeviceLayout;
+use App\Domain\DTO\Layout\LayoutPane;
 use App\Domain\DTO\Layout\LayoutSplit;
 use App\Domain\DTO\Layout\Sidebar;
 use App\Domain\DTO\Layout\Workspace;
 use App\Domain\DTO\Layout\Workspaces;
 use App\Domain\Enum\Layout\PaneKind;
+use App\Domain\Enum\Layout\PaneState;
 use App\Entity\User\User;
 use App\Service\Layout\SidebarRows;
 use App\Service\Layout\SidebarStore;
@@ -186,6 +188,56 @@ class LayoutGlobal implements ResetInterface
         $key = $this->device()->maximized($this->getActive()->id);
 
         return null !== $key && $this->getActive()->hasKey($key) ? $key : null;
+    }
+
+    /**
+     * What a pane of the active workspace is on this device, by key, as the
+     * page's data-pane-state: open, min or hidden (PaneState).
+     */
+    public function paneState(string $key): string
+    {
+        foreach ($this->getActive()->root->panes() as $pane) {
+            if ($pane->key() === $key) {
+                return $this->device()->paneState($this->getActive()->id, $pane)->attribute();
+            }
+        }
+
+        return PaneState::Open->attribute();
+    }
+
+    /**
+     * The panes of the active workspace that get a button in the top bar:
+     * those shown on demand, and any other this device has hidden, which
+     * would have no way back otherwise.
+     *
+     * @return list<LayoutPane>
+     */
+    public function getToggles(): array
+    {
+        $active = $this->getActive();
+
+        return array_values(array_filter(
+            $active->root->panes(),
+            fn (LayoutPane $pane): bool => $pane->demand || PaneState::Hidden === $this->device()->paneState($active->id, $pane),
+        ));
+    }
+
+    /**
+     * Whether the active workspace has a pane of that kind on screen on this
+     * device — in its layout and not hidden. What a sidebar row that shows and
+     * hides the pane draws as pressed.
+     */
+    public function isShown(string $kind): bool
+    {
+        $active = $this->getActive();
+
+        foreach ($active->root->panes() as $pane) {
+            if ($pane->kind->value === $kind && PaneState::Hidden !== $this->device()->paneState($active->id, $pane)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return list<PaneKind> */

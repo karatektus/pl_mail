@@ -31,14 +31,15 @@ falling back to the workspace's own proportions.
         {{ bodies[node.key] }}
     {% else %}
         {% set sizes = layout.sizes(node) %}
-        {# Happening soon starts out folded (data-pane-empty), so the cells
-           beside it are drawn at their shares over what is open, as
+        {# A pane that takes no room — Happening soon, which starts out folded
+           (data-pane-empty), one this device has hidden, one minimised to its
+           bar — leaves the cells beside it to fill the split, as
            layout--workspace#foldShares draws them, or they would fill only
            what their shares add up to until the script connects. The share
            itself is `data-share`. #}
         {% set open = 0 %}
         {% for child in node.children %}
-            {% if not (child.kind is defined and child.kind.value == 'insights') %}
+            {% if workspace.folds(child) is empty %}
                 {% set open = open + sizes[loop.index0] %}
             {% endif %}
         {% endfor %}
@@ -48,7 +49,7 @@ falling back to the workspace's own proportions.
                 {% if not loop.first %}
                     {{ workspace.divider(node) }}
                 {% endif %}
-                {% set folded = child.kind is defined and child.kind.value == 'insights' %}
+                {% set folded = workspace.folds(child) is not empty %}
                 <div class="layout-cell" data-share="{{ sizes[loop.index0] }}" style="flex-grow: {{ (folded ? sizes[loop.index0] : sizes[loop.index0] * scale)|round(4) }}">
                     {{ workspace.node(child, bodies) }}
                 </div>
@@ -56,6 +57,17 @@ falling back to the workspace's own proportions.
         </div>
     {% endif %}
 {% endmacro %}
+
+{#
+Whether a child of a split takes none of its share on first paint: a pane
+that is Happening soon (folded until it has something to say), or one this
+device has hidden or minimised (LayoutGlobal::paneState()). A macro's output
+is markup, which is always an object, so the answer is "1" or nothing and the
+caller tests it with `is empty`.
+#}
+{% macro folds(child) -%}
+    {%- if child.kind is defined and (child.kind.value == 'insights' or layout.paneState(child.key) != 'open') -%}1{%- endif -%}
+{%- endmacro %}
 
 {#
 The boundary between two cells. A separator rather than a button: it has a
@@ -82,5 +94,26 @@ stops at and what a split must leave room for (PaneKind::minWidth(),
 minHeight()). The section and its content are the caller's.
 #}
 {% macro attrs(kind, key = null) -%}
-    data-layout-pane="{{ key ?? kind.value }}" data-pane-kind="{{ kind.value }}" data-min-w="{{ kind.minWidth }}" data-min-h="{{ kind.minHeight }}" aria-label="{{ kind.transKey|trans }}"
+    data-layout-pane="{{ key ?? kind.value }}" data-pane-kind="{{ kind.value }}" data-min-w="{{ kind.minWidth }}" data-min-h="{{ kind.minHeight }}" aria-label="{{ kind.transKey|trans }}" data-pane-state="{{ app.user ? layout.paneState(key ?? kind.value) : 'open' }}"
+{%- endmacro %}
+
+{#
+A pane's bar: what it is while minimised (data-pane-state="min"), and shown
+only then (see "Minimised and hidden panes" in app.css). Every pane has one,
+first in its section, so minimising any of them is one attribute and no
+markup. Across a column of panes it is a strip with the pane's name, the
+line its pane writes into `data-pane-summary` and its count; down a row of
+them, a rail with the icon and the count. A click anywhere on it opens the
+pane again. layout--workspace fills the summary and the count.
+#}
+{% macro bar(kind) -%}
+    <button type="button" class="layout-pane-bar" data-pane-bar
+            data-action="layout--workspace#unminimise"
+            title="{{ 'layout.menu.unminimise'|trans }}">
+        <i class="{{ kind.icon }} layout-pane-bar-icon" aria-hidden="true"></i>
+        <span class="layout-pane-bar-name">{{ kind.transKey|trans }}</span>
+        <span class="layout-pane-bar-summary" data-pane-bar-summary></span>
+        <span class="layout-pane-bar-count" data-pane-bar-count hidden></span>
+        <i class="fa-solid fa-chevron-down layout-pane-bar-chevron" aria-hidden="true"></i>
+    </button>
 {%- endmacro %}

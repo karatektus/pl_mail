@@ -127,6 +127,34 @@ final class InsightPaneRenderTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-pane-menu-button]'));
     }
 
+    /**
+     * The line a minimised pane's bar shows (#791): how many, and the first
+     * of them by its title. Pinned by the title, which is fixture data, not
+     * by the catalogue's words around it.
+     */
+    public function testThePaneCarriesTheSummaryItsBarShowsWhileMinimised(): void
+    {
+        $client = $this->signIn();
+        $this->parcel();
+        $this->ticket();
+
+        $crawler = $client->request('GET', '/insights/pane');
+        $summary = (string) $crawler->filter('[data-insight-count="2"]')->attr('data-pane-summary');
+
+        self::assertStringContainsString('2', $summary);
+        self::assertStringContainsString('DHL parcel from Zalando', $summary);
+        self::assertStringNotContainsString("\n", $summary);
+    }
+
+    public function testAnEmptyPaneHasNoSummary(): void
+    {
+        $client = $this->signIn();
+
+        $crawler = $client->request('GET', '/insights/pane');
+
+        self::assertSame('', $crawler->filter('[data-insight-count="0"]')->attr('data-pane-summary'));
+    }
+
     /** More than fits is not the template's problem, but nor may it draw more than it was given. */
     public function testTheStripDrawsNoMoreRowsThanItIsHanded(): void
     {

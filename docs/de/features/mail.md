@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:726629486f3450c73307c78dbf0c61fd5b71092f -->
+<!-- translated-from: features/mail.md sha1:32fa30c62794893d744be45e18224d9f36221441 -->
 
 # Mail
 
@@ -513,6 +513,13 @@ ihr `⋮`-Menü, und wenn die letzte Karte geht, klappt der Bereich weg. Ganz lo
 indem du ihn schließt, oder mit dem Schalter unter **Einstellungen → Radar**, der ihn überall leer
 lässt; die Fakten werden so oder so weiter gelesen und landen weiter im Radar-Panel und in der
 Konversation.
+
+**Wieder zeigen** unter **Einstellungen → Radar** nimmt das ✕ zurück, sodass die ausgeblendeten
+Karten zurückkommen, ohne auf eine neue zu warten; die Schaltfläche ist da, solange etwas so
+ausgeblendet ist. Willst du den Bereich auf dem Bildschirm behalten, aber klein, minimier ihn
+stattdessen (`⌥ M`, oder **Minimieren** in seinem `⋯`-Menü): Er klappt auf eine Zeile zusammen, etwa
+*3 stehen an · als Nächstes: Paket — Heute · 14:00*, und ein Klick öffnet ihn wieder. Siehe
+[Arbeitsbereiche → Minimiert, ausgeblendet und bei Bedarf](workspaces.md#minimiert-ausgeblendet-und-bei-bedarf).
 
 Das Auslesen ist deterministisch und lokal. Es läuft auf deinem eigenen Server, gegen
 Absender-Domains, Header und feste Muster — Sendungsnummern, Flugcodes, `#123` —, ohne

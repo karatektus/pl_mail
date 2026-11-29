@@ -1,4 +1,4 @@
-<!-- translated-from: features/workspaces.md sha1:a33e9c5ea296cd2d94ab570c3220759a43c182ac -->
+<!-- translated-from: features/workspaces.md sha1:800d5ef38b0ac3ec6c5f7ac77964877b12f397f7 -->
 
 # Arbeitsbereiche
 
@@ -35,6 +35,8 @@ diesen Bereich:
   diesem Rand des Fensters.
 - **Volle Breite** gibt dem Bereich die ganze Fläche; **Zurück zum Layout** (auch die Schaltfläche ↙
   in seiner Kopfzeile) stellt ihn wieder zurück.
+- **Minimieren**, **Bereich ausblenden** und **Bei Bedarf zeigen**: siehe [Minimiert, ausgeblendet
+  und bei Bedarf](#minimiert-ausgeblendet-und-bei-bedarf).
 - **Bereich schließen** nimmt ihn aus dem Arbeitsbereich. Den letzten Bereich kannst du nicht
   schließen; nimm **Stattdessen zeigen**.
 
@@ -50,6 +52,8 @@ die Pfeiltasten. Ein Doppelklick darauf macht beide Seiten gleich groß.
 | ⌥ \\ und ⌥ - | Den fokussierten Bereich rechts oder darunter teilen |
 | ⌥ ↩ | Volle Breite, und zurück |
 | ⌥ W | Den fokussierten Bereich schließen |
+| ⌥ M | Den fokussierten Bereich minimieren, und wieder öffnen |
+| ⌥ H | Den fokussierten Bereich ausblenden |
 | ⌥ 1 … ⌥ 9 | Zu Arbeitsbereich 1 bis 9 wechseln |
 | ⌥ E | Den Arbeitsbereich bearbeiten, und speichern |
 | ⌥ L | Das Layout-Menü öffnen |
@@ -58,6 +62,37 @@ Der fokussierte Bereich ist der unter der Maus, oder der, den du zuletzt angekli
 einem Pfeil erreicht hast. Ein Bereich, den ein Kürzel unter der Maus wegschiebt, bleibt fokussiert —
 ⌥ ⇧ ← zweimal verschiebt denselben Bereich zweimal —, bis du die Maus wieder bewegst. Keine davon
 wirkt, während du in einem Feld tippst.
+
+## Minimiert, ausgeblendet und bei Bedarf
+
+Einen Bereich, den du nur ab und zu brauchst, musst du nicht schließen und wieder einsetzen.
+
+- **Minimieren** klappt ihn an seinem Platz zu einer Leiste zusammen: ein Streifen quer über eine
+  Spalte von Bereichen, eine schmale Schiene in einer Reihe von Bereichen. Die Bereiche daneben
+  bekommen den Platz. Die Leiste zeigt den Namen des Bereichs und wie viel er enthält; **Steht bald
+  an** sagt außerdem, was als Nächstes kommt, etwa *3 stehen an · als Nächstes: Paket — Heute ·
+  14:00*. Ein Klick auf die Leiste öffnet den Bereich wieder.
+- **Bereich ausblenden** nimmt ihn ganz vom Bildschirm, und die Bereiche daneben füllen seinen
+  Platz. In der oberen Leiste erscheint neben **Layout** eine Schaltfläche für ihn; drück sie, und der
+  Bereich kommt an seinen Platz zurück, in der Größe, die er hatte.
+- **Bei Bedarf zeigen** macht das zum normalen Zustand des Bereichs: Er behält seinen Platz im
+  Arbeitsbereich und seine Schaltfläche in der oberen Leiste und bleibt ausgeblendet, bis du die
+  Schaltfläche drückst — so wie die Kalender-Schaltfläche vor den Arbeitsbereichen. Gedrückt ist die
+  Schaltfläche hervorgehoben, und ein weiterer Druck blendet den Bereich wieder aus. Im
+  Bearbeitungsmodus hat die Karte jedes Bereichs denselben Schalter **Bei Bedarf zeigen**.
+
+Ein ausgeblendeter oder minimierter Bereich öffnet sich von selbst, wenn etwas nach ihm fragt: ein
+Kalender oder eine Aufgabenliste aus der Seitenleiste, **Zu Kontakten hinzufügen** oder **Volle
+Breite**. Den letzten offenen Bereich kannst du nicht ausblenden oder minimieren, und du kannst nicht
+alle Bereiche auf „bei Bedarf“ stellen.
+
+„Bei Bedarf zeigen“ gehört zum Arbeitsbereich und wird mit ihm gespeichert. Welche Bereiche gerade
+minimiert oder ausgeblendet sind, gehört wie die Trennerpositionen zum Gerät: Ein Laptop kann den
+Kalender ausgeblendet lassen, während ein großer Monitor ihn zeigt. Eine eigene Seitenleiste kann
+denselben Schalter als Zeile tragen: Füg im Seitenleisten-Editor **Kalender**, **Kontakte**,
+**Aufgaben** oder **Steht bald an** aus **Bereich zeigen oder ausblenden** hinzu. Unter 1024 Pixeln,
+wo die Bereiche Tabs sind, ist ein ausgeblendeter oder minimierter Bereich einfach ein Tab wie die
+anderen.
 
 ## Ohne Bereich Nachricht
 
@@ -117,7 +152,8 @@ Rest der Bearbeitung.
   Kontogruppe, ein Label, ein Kalender, eine Aufgabenliste), Überschriften, die Uhr und Zeilen, die
   von selbst wachsen (**Posteingänge**, **Konten und ihre Ordner**, **Alle Labels**, **Alle
   Kalender**, **Alle Aufgabenlisten**). Die zeigen, was du gerade hast, auf die Konten des
-  Arbeitsbereichs beschränkt. Seitenleisten werden geteilt: Zwei Arbeitsbereiche können eine
+  Arbeitsbereichs beschränkt. Dazu kommen Zeilen, die einen Bereich zeigen oder ausblenden (siehe
+  [Minimiert, ausgeblendet und bei Bedarf](#minimiert-ausgeblendet-und-bei-bedarf)). Seitenleisten werden geteilt: Zwei Arbeitsbereiche können eine
   benutzen, und änderst du sie, ändert sie sich in beiden.
 - **Links der Seitenleiste öffnen in** wählt, in welchem Kalender eine Kalender- oder
   Aufgabenlisten-Zeile öffnet, wenn der Arbeitsbereich mehr als einen hat. **Wenn dieser
@@ -162,8 +198,9 @@ dich anmeldest. Sie sind Teil einer [Konfigurationssicherung](../install/config-
 welchem Arbeitsbereich ein Kalender oder eine Aufgabenliste ohne Konto liegt, nicht — die kommen in
 den ersten zurück.
 
-Wohin du die Trenner gezogen hast und welcher Bereich in voller Breite ist, gehört zum Gerät: Ein
-Laptop und ein großer Monitor können eigene Größen für denselben Arbeitsbereich behalten. Ein neues
+Wohin du die Trenner gezogen hast, welcher Bereich in voller Breite ist und welche Bereiche minimiert
+oder ausgeblendet sind, gehört zum Gerät: Ein Laptop und ein großer Monitor können eigene Größen für
+denselben Arbeitsbereich behalten. Ein neues
 Gerät startet mit den Anteilen, mit denen der Arbeitsbereich gespeichert wurde.
 
 Die Bereiche jedes Arbeitsbereichs gehören ihm. Ein Kalender merkt sich seine Ansicht für dein Konto,
@@ -203,9 +240,10 @@ Bereich in voller Breite.
 - **Auf `/contacts` und `/tasks` führt das Verlassen der vollen Breite zum Posteingang.** Diese
   Seiten zeichnen einen Bereich und keine Liste dahinter, also gibt es kein Layout, zu dem es an Ort
   und Stelle zurückgehen könnte.
-- **Die Größen stehen in einem Cookie dieses Browsers.** Löschst du die Cookies der Seite, oder in
-  einem privaten Fenster, beginnst du mit den Anteilen, mit denen der Arbeitsbereich gespeichert
-  wurde. Die Arbeitsbereiche selbst sind davon nicht betroffen.
+- **Die Größen stehen in einem Cookie dieses Browsers,** ebenso, welche Bereiche minimiert oder
+  ausgeblendet sind. Löschst du die Cookies der Seite, oder in einem privaten Fenster, beginnst du mit
+  den Anteilen, mit denen der Arbeitsbereich gespeichert wurde, und jeder Bereich ist offen außer
+  denen, die bei Bedarf gezeigt werden. Die Arbeitsbereiche selbst sind davon nicht betroffen.
 - **Im Bearbeitungsmodus kann ein Bereich schmaler sein, als er sich benutzen lässt,** weil das
   Umstellen durch solche Zustände führt. Beim Speichern bekommt jeder solche Bereich Platz von seinen
   Nachbarn, wo die welchen übrig haben; in einem kleinen Fenster reicht das vielleicht nicht, und ein

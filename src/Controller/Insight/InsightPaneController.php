@@ -116,4 +116,29 @@ final class InsightPaneController extends AbstractController
 
         return $this->json(['ok' => true]);
     }
+
+    /**
+     * "Show again" (#791): the ✕ taken back, so every card the pane holds is
+     * shown again without waiting for a new one. Settings → Insights offers
+     * it while there is a dismissal to take back; the pane itself cannot,
+     * because a dismissed pane is folded away.
+     *
+     * A form post, answered with a redirect to the page it came from (the
+     * settings page), so it works without a script; the pane on that
+     * device's next mailbox load draws the cards.
+     */
+    #[Route('/pane/restore', name: 'pane_restore', methods: ['POST'])]
+    public function restore(Request $request, EntityManagerInterface $em, #[CurrentUser] User $user): Response
+    {
+        $this->assertCsrf($request, 'insight-pane-dismiss');
+
+        $user->setSetting(User::SETTING_INSIGHT_PANE_DISMISSED_AT, null);
+        $em->flush();
+
+        $back = $request->headers->get('referer');
+
+        return null !== $back && str_starts_with($back, $request->getSchemeAndHttpHost() . '/')
+            ? $this->redirect($back, Response::HTTP_SEE_OTHER)
+            : $this->redirectToRoute('app_settings_index', [], Response::HTTP_SEE_OTHER);
+    }
 }

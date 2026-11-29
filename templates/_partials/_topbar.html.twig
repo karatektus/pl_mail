@@ -473,6 +473,28 @@
             <i class="fa-solid fa-table-columns text-base" aria-hidden="true"></i>
             <span class="max-xl:sr-only">{{ 'layout.menu.layout'|trans }}</span>
         </button>
+        {# The panes this workspace shows on demand, and any this device has
+           hidden: one button each, pressed while the pane is on screen. The
+           same switch as the old calendar button, for every pane that wants
+           one, and drawn only for those — a workspace that shows everything
+           all the time has no buttons here. layout--workspace redraws them
+           when a pane is put on demand, hidden or shown. #}
+        <div class="pane-toggles max-lg:hidden" role="group"
+             aria-label="{{ 'layout.toggles.label'|trans }}"
+             data-layout--workspace-target="paneToggles">
+            {% for pane in layout.toggles %}
+                {% set _state = layout.paneState(pane.key) %}
+                <button type="button"
+                        class="pane-toggle"
+                        data-action="layout--workspace#togglePane"
+                        data-layout--workspace-key-param="{{ pane.key }}"
+                        aria-pressed="{{ _state == 'hidden' ? 'false' : 'true' }}"
+                        title="{{ (_state == 'hidden' ? 'layout.toggles.show' : 'layout.toggles.hide')|trans({ '%pane%': pane.kind.transKey|trans }) }}">
+                    <i class="{{ pane.kind.icon }} text-sm" aria-hidden="true"></i>
+                    <span class="max-xl:sr-only">{{ pane.kind.transKey|trans }}</span>
+                </button>
+            {% endfor %}
+        </div>
     {% endif %}
     </div>
 

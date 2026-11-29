@@ -2657,6 +2657,7 @@ insights:
         dismiss_all: 隐藏此栏
         heading: 近期安排
         more: 更多操作
+        summary: "%count% 项即将到来 · 下一项：%title% — %when%"
         when:
             today: 今天
             tomorrow: 明天
@@ -2879,6 +2880,7 @@ layout:
         hint: "点击窗格以选中它。拖动手柄移动它，或从托盘把窗格拖到边缘。"
         kind: "此窗格显示的内容"
         name: "工作区名称"
+        on_demand_help: "隐藏，直到顶栏中的按钮将其显示"
         percent_high: "高 %n%%"
         percent_wide: "宽 %n%%"
         remove: "移除窗格"
@@ -2891,14 +2893,17 @@ layout:
         all_shown: "所有窗格都已显示。"
         close: "关闭窗格"
         full_width: "全宽"
+        hide: "隐藏面板"
         label: "窗格菜单"
         layout: "布局"
         layout_title: "工作区和布局（⌥L）"
+        minimise: "最小化"
         move: "移动"
         move_down: "向下"
         move_left: "向左"
         move_right: "向右"
         move_up: "向上"
+        on_demand: "按需显示"
         restore: "返回布局"
         show_instead: "改为显示"
         show_instead_heading: "在此窗格中显示"
@@ -2906,6 +2911,7 @@ layout:
         split_col_heading: "在下方新建窗格"
         split_row: "向右拆分"
         split_row_heading: "在右侧新建窗格"
+        unminimise: "打开面板"
     pane:
         calendar: "日历"
         contacts: "联系人"
@@ -2944,6 +2950,7 @@ layout:
             labels: "标签"
             mail: "邮件"
             other: "其他"
+            panes: "显示或隐藏面板"
             tasks: "任务列表"
         groups: "账户组"
         groups_help: "此工作区显示的内容：邮件列表、星标和未读、侧边栏及其计数，以及标签页上的新内容数量。"
@@ -2992,11 +2999,17 @@ layout:
         at_edge: "该窗格已在那一侧边缘。"
         deleted: "已删除“%name%”。"
         edit_first: "请先保存或取消正在编辑的工作区。"
+        last_shown: "这是屏幕上的最后一个面板。请保持打开，或先显示另一个面板。"
         no_list: "此工作区没有邮件列表，因此以全宽显示。"
         no_room: "%pane% 旁空间不足。请先把它调大，或关闭一个窗格。"
+        on_demand: "%pane%现在按需显示：顶栏中的按钮可隐藏并重新显示它。"
         only_pane: "这是唯一的窗格。可用“改为显示”换成其他内容。"
         save_failed: "布局未能保存。此页面保持现状；重新加载可查看已保存的布局。"
         saved: "已保存“%name%”。"
+    toggles:
+        hide: "隐藏%pane%"
+        label: "按需显示的面板"
+        show: "显示%pane%"
     workspace:
         first_name: "邮件"
         more: "其他工作区"
@@ -4379,7 +4392,9 @@ settings:
             ticket_hint: '带有日期的活动门票和预订。'
         heading: '邮件要点'
         pane: '“近期安排”面板'
+        pane_dismissed: "该面板已用 ✕ 隐藏，直到有新内容出现。"
         pane_hint: '在“近期安排”面板中显示下一个包裹、航班或票务信息，面板可放在工作区的任意位置；没有内容时不占空间。关闭后只让这个面板保持空白；plMail 仍会从邮件中提取这些信息，并在雷达面板和邮件中保留。'
+        pane_restore: "重新显示"
         seg:
             'off': '关闭'
             'on': '开启'

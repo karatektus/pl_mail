@@ -128,6 +128,71 @@ final class WorkspaceShellTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.layout-split[data-dir="col"]'));
     }
 
+    /** A pane shown on demand is saved with its flag, and only a pane may carry it (#791). */
+    public function testAPaneOnDemandIsSavedWithTheWorkspace(): void
+    {
+        [$client] = $this->signedIn();
+        $document = self::LIST_AND_MESSAGE;
+        $document['workspaces'][0]['layout']['children'][1]['demand'] = true;
+
+        $this->post($client, $document, $this->token($client));
+
+        self::assertSame(200, $client->getResponse()->getStatusCode());
+        self::assertEquals(self::saved($document), $this->stored());
+    }
+
+    /**
+     * Hidden until asked for: the pane is drawn in its place, folded, its
+     * neighbour drawn at the whole row, and its button is in the top bar.
+     */
+    public function testAPaneOnDemandIsDrawnHiddenWithItsButtonInTheTopBar(): void
+    {
+        [$client, $user] = $this->signedIn();
+        $document = self::LIST_AND_MESSAGE;
+        $document['workspaces'][0]['layout']['children'][1]['demand'] = true;
+        $this->store($user, $document);
+
+        $crawler = $client->request('GET', '/mail/inbox');
+        $body    = $crawler->filter('[data-layout--workspace-target="body"]');
+
+        self::assertSame('hidden', $body->filter('[data-layout-pane="message"]')->attr('data-pane-state'));
+        self::assertSame('open', $body->filter('[data-layout-pane="list"]')->attr('data-pane-state'));
+        self::assertSame('flex-grow: 1', (string) $body->filter('.layout-cell')->first()->attr('style'));
+
+        $toggles = $crawler->filter('[data-layout--workspace-target="paneToggles"] [data-layout--workspace-key-param]');
+        self::assertSame(['message'], $toggles->each(static fn (Crawler $button): string => (string) $button->attr('data-layout--workspace-key-param')));
+        self::assertSame('false', $toggles->attr('aria-pressed'));
+    }
+
+    /** What the device says wins: a pane on demand it opened is open, one it minimised is a bar. */
+    public function testTheDevicesPaneStatesAreDrawnFromItsCookie(): void
+    {
+        [$client, $user] = $this->signedIn();
+        $document = self::LIST_AND_MESSAGE;
+        $document['workspaces'][0]['layout']['children'][1]['demand'] = true;
+        $this->store($user, $document);
+        $client->getCookieJar()->set(new Cookie(DeviceLayout::COOKIE, '{"w1":{"p":{"message":"o","list":"m"}}}'));
+
+        $crawler = $client->request('GET', '/mail/inbox');
+        $body    = $crawler->filter('[data-layout--workspace-target="body"]');
+
+        self::assertSame('min', $body->filter('[data-layout-pane="list"]')->attr('data-pane-state'));
+        self::assertSame('open', $body->filter('[data-layout-pane="message"]')->attr('data-pane-state'));
+        self::assertCount(1, $body->filter('[data-layout-pane="list"] > [data-pane-bar]'));
+        self::assertSame('true', $crawler->filter('[data-layout--workspace-target="paneToggles"] [data-layout--workspace-key-param="message"]')->attr('aria-pressed'));
+    }
+
+    /** A workspace that shows every pane all the time has no buttons in the top bar. */
+    public function testWithoutPanesOnDemandTheTopBarHasNoButtons(): void
+    {
+        [$client, $user] = $this->signedIn();
+        $this->store($user, self::LIST_AND_MESSAGE);
+
+        $crawler = $client->request('GET', '/mail/inbox');
+
+        self::assertCount(0, $crawler->filter('[data-layout--workspace-target="paneToggles"] button'));
+    }
+
     public function testTheDevicesSizesAndFullWidthAreDrawnFromItsCookie(): void
     {
         [$client, $user] = $this->signedIn();
