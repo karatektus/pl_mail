@@ -202,6 +202,28 @@ export default class extends Controller {
         this.write(this.editing(), this.clamp(at, this.bounds()));
     }
 
+    /** Whether the side being set is the end of an all-day event. */
+    allDayEnd() {
+        return true === this.allDayBox?.checked && "end" === this.side && this.hasEndTarget;
+    }
+
+    /**
+     * The last day an all-day event covers, as that day's midnight. Its end is
+     * stored exclusive, so an end at midnight belongs to the day before — and
+     * never before the start's own day, which an end still carrying the hours
+     * of a timed event (ticked all-day a moment ago) could otherwise be.
+     */
+    lastDay(end, start) {
+        if (null === end) {
+            return null;
+        }
+        let day = Math.floor((end - 1) / DAY);
+        if (null !== start) {
+            day = Math.max(day, Math.floor(start / DAY));
+        }
+        return day * DAY;
+    }
+
     // ── The panel's buttons ──────────────────────────────────────────────────
 
     pick(event) {
@@ -221,7 +243,14 @@ export default class extends Controller {
 
         switch (when) {
             case "day":
-                this.put(n * DAY + clockOf(at));
+                // An all-day end is stored as the midnight AFTER its last day
+                // (exclusive, as the server snaps it and iCalendar writes it),
+                // while the strip shows the last day itself.
+                if (this.allDayEnd()) {
+                    this.put((n + 1) * DAY);
+                } else {
+                    this.put(n * DAY + clockOf(at));
+                }
                 this.month = false;
                 break;
             case "month":
@@ -304,10 +333,10 @@ export default class extends Controller {
             this.card(this.startCardTarget, !editingEnd, this.startTarget, start, null, allDay);
         }
         if (this.hasEndCardTarget) {
-            this.card(this.endCardTarget, editingEnd, this.endTarget, end, start, allDay);
+            this.card(this.endCardTarget, editingEnd, this.endTarget, allDay ? this.lastDay(end, start) : end, start, allDay);
         }
 
-        const at = editingEnd ? end : start;
+        const at = editingEnd ? (allDay ? this.lastDay(end, start) : end) : start;
         if (null === at) {
             this.panelTarget.replaceChildren();
             return;
