@@ -970,8 +970,18 @@ export default class extends Controller {
         this.#toast(this.stringsValue.deleted.replace("%name%", name));
     }
 
+    /**
+     * A click on a pane's card in edit mode selects that pane.
+     *
+     * Not a click on one of the card's own controls. The "Show on demand"
+     * checkbox is one (#791): its click bubbled here, #decorate() redrew the
+     * card from the stored layout — the box unticked, since the change had not
+     * been made yet — and the change event then fired with the box already
+     * off. The box could not be ticked at all. The label is skipped as well,
+     * since a click on it is passed on to the box as a second click.
+     */
     selectPane(event) {
-        if (event.target.closest("select, button")) {
+        if (event.target.closest("select, button, input, label")) {
             return;
         }
 
