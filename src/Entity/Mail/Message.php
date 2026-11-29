@@ -87,6 +87,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_message_ai_categorised', columns: ['ai_categorised_at'], options: ['where' => "(ai_categorised_at IS NOT NULL)"])]
 #[ORM\Index(name: 'idx_message_category_held', columns: ['category_held_at'], options: ['where' => "(category_held_at IS NOT NULL)"])]
 #[ORM\Index(name: 'idx_message_flags_touched_at', columns: ['flags_touched_at'], options: ['where' => "(flags_touched_at IS NOT NULL)"])]
+#[ORM\Index(name: 'idx_message_labels_touched_at', columns: ['labels_touched_at'], options: ['where' => "(labels_touched_at IS NOT NULL)"])]
 #[ORM\Index(name: 'idx_message_unseen_mailbox', columns: ['mailbox_id'], options: ['where' => "(seen_at IS NULL)"])]
 #[ORM\Index(name: 'idx_message_search_vector_pending', columns: ['id'], options: ['where' => '(search_vector IS NULL)'])]
 #[ORM\Index(name: 'idx_message_epoch_ghost', columns: ['id'], options: ['where' => "(received_at < '1971-01-01 00:00:00'::timestamp without time zone)"])]
@@ -350,6 +351,30 @@ class Message extends MessageModel
      */
     #[ORM\Column(nullable: true)]
     public ?DateTimeImmutable $flagsTouchedAt = null;
+
+    /**
+     * When a local label change — archive, trash, spam, restore, a label put
+     * on or taken off — was queued for Gmail and not yet confirmed (#810).
+     *
+     * $flagsTouchedAt's counterpart, for the same race. Gmail re-reads a
+     * message whenever its history says it changed, on a worker of its own,
+     * and nothing orders that re-read after the batchModify carrying the local
+     * change: opening a conversation and trashing it at once let the re-read
+     * the opening's push asked for land in between, write Gmail's still-old
+     * labels back, and put the conversation in the Inbox until the next push.
+     *
+     * Written by LabelChangePropagator where the Gmail job is queued; cleared
+     * by ApplyGmailLabelsHandler when batchModify succeeds, or by a re-read
+     * that finds Gmail already agreeing. While set, a re-read keeps the row's
+     * own labels (SyncGmailMessageBatchHandler::enrichExisting), and after
+     * ThreadStatusUpdater::PENDING_GRACE_MINUTES it stops: a change that never
+     * arrived is not to freeze the row against Gmail for good.
+     *
+     * Separate from $flagsTouchedAt because the two settle separately — a read
+     * in flight is no reason to distrust Gmail about a label, nor the reverse.
+     */
+    #[ORM\Column(nullable: true)]
+    public ?DateTimeImmutable $labelsTouchedAt = null;
 
     #[ORM\Column(type: 'json', nullable: true)]
     public ?array $inReplyTo = [];

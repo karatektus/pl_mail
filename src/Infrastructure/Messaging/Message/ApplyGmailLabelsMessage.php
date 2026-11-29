@@ -17,6 +17,11 @@ namespace App\Infrastructure\Messaging\Message;
  * @param int[]        $messageIds  local Message entity ids
  * @param list<string> $add
  * @param list<string> $remove
+ * @param \DateTimeImmutable|null $queuedAt when the change was queued. A
+ *        success clears the echo guards (Message::$flagsTouchedAt and
+ *        $labelsTouchedAt) only on rows whose guard is no newer than this, so
+ *        a job does not vouch for a later change still on its way (#810).
+ *        Null on a job queued before it existed, which clears neither.
  */
 readonly class ApplyGmailLabelsMessage
 {
@@ -25,5 +30,6 @@ readonly class ApplyGmailLabelsMessage
         public array $messageIds,
         public array $add = [],
         public array $remove = [],
+        public ?\DateTimeImmutable $queuedAt = null,
     ) {}
 }

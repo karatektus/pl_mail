@@ -614,6 +614,91 @@ final readonly class SyncGmailMessageBatchHandler
     }
 
     /**
+     * Whether a re-read must leave the row's labels as they are (#810).
+     *
+     * Yes while a local label change is on its way to Gmail and Gmail does not
+     * show it yet: the re-read was asked for before the change landed — the
+     * push that opening a conversation sends, say, with the conversation
+     * trashed a second later — so its answer is the state the user just left,
+     * and writing it back is the conversation reappearing in the Inbox until
+     * the next push takes it away again. That next push brings a re-read of
+     * its own, which settles it.
+     *
+     * The guard goes once Gmail agrees, whichever job got it there, and once
+     * the grace window has passed: a change that never arrived must not keep
+     * the row from Gmail for good. ApplyGmailLabelsHandler clears it too, the
+     * moment batchModify succeeds.
+     *
+     * @param list<string> $labelIds
+     */
+    private function keepsLocalLabels(Message $existing, array $labelIds, Account $carrier, bool $placementIsLocal): bool
+    {
+        $pending = $existing->labelsTouchedAt;
+
+        if (null === $pending) {
+            return false;
+        }
+
+        $cutoff = new DateTimeImmutable('-' . ThreadStatusUpdater::PENDING_GRACE_MINUTES . ' minutes');
+
+        if ($pending > $cutoff && false === $this->messageBuilder->translatedLabelsAgree($existing, $labelIds, $carrier, $placementIsLocal)) {
+            $this->logger->info('SyncGmailMessageBatch: kept a label change Gmail has not confirmed yet', [
+                'messageId' => $existing->id,
+                'touchedAt' => $pending->format(DATE_ATOM),
+            ]);
+
+            return true;
+        }
+
+        $existing->labelsTouchedAt = null;
+
+        return false;
+    }
+
+    /**
+     * Gmail's labels onto the row, and the inbox category they decide.
+     *
+     * @param list<string> $labelIds
+     */
+    private function applyGmailLabels(Message $existing, array $labelIds, Account $target, Account $carrier, bool $placementIsLocal): void
+    {
+        $existing->gmailLabelIds = $labelIds;
+
+        // A sibling's IMAP copy keeps its placement: the folder it is in decides
+        // Inbox, Trash and Spam, not what Gmail did with its own copy.
+        $this->messageBuilder->applyTranslatedLabels($existing, $labelIds, $target, $carrier, $placementIsLocal);
+
+        // ## Recategorise, because the line above changed the only signal
+        //
+        // On a Gmail row the categorizer reads nothing but the CATEGORY_*
+        // labels, and those have just been overwritten with Gmail's current
+        // answer. Without this, category keeps whatever ingest computed —
+        // and Gmail re-classifies after delivery, as well as every time the
+        // user moves mail between tabs, so that answer goes stale on exactly
+        // the mail this re-fetch exists to keep current.
+        //
+        // The drift was visible: the message view explains the category live
+        // from the labels, while the inbox tabs filter on the thread's stored
+        // column. A relabelled promotion said "Gmail said so: CATEGORY_
+        // PROMOTIONS" in the reading pane and sat in Primary in the list,
+        // until the next `app:backfill category` run.
+        //
+        // Empty correspondent map on purpose: gmailLabelIds is non-null by the
+        // line above, so the categorizer takes its Gmail branch and never
+        // reaches the correspondence override that map feeds.
+        // The reader's own preference, which is what decides whether Gmail's
+        // labels are authoritative here at all. Without it this path would
+        // re-derive the category from the shipped default and quietly undo the
+        // choice of anybody who asked plMail to overrule Google — on the very
+        // account where they asked for it.
+        $existing->category = $this->categorizer->categorize(
+            $existing,
+            [],
+            $existing->account->usr?->categorySorting,
+        );
+    }
+
+    /**
      * Merge the Gmail copy's knowledge onto an existing row: gmailId (covers it
      * under the user-scoped dedup from now on), gmailLabelIds, the inbox
      * category those labels decide, and the carrier's labels translated onto
@@ -673,40 +758,13 @@ final readonly class SyncGmailMessageBatchHandler
             $existing->gmailCarrierAccount = $carrier;
         }
 
-        $existing->gmailLabelIds = $labelIds;
-
-        // A sibling's IMAP copy keeps its placement: the folder it is in decides
-        // Inbox, Trash and Spam, not what Gmail did with its own copy.
-        $this->messageBuilder->applyTranslatedLabels($existing, $labelIds, $target, $carrier, false === $ownsFlags);
-
-        // ## Recategorise, because the line above changed the only signal
-        //
-        // On a Gmail row the categorizer reads nothing but the CATEGORY_*
-        // labels, and those have just been overwritten with Gmail's current
-        // answer. Without this, category keeps whatever ingest computed —
-        // and Gmail re-classifies after delivery, as well as every time the
-        // user moves mail between tabs, so that answer goes stale on exactly
-        // the mail this re-fetch exists to keep current.
-        //
-        // The drift was visible: the message view explains the category live
-        // from the labels, while the inbox tabs filter on the thread's stored
-        // column. A relabelled promotion said "Gmail said so: CATEGORY_
-        // PROMOTIONS" in the reading pane and sat in Primary in the list,
-        // until the next `app:backfill category` run.
-        //
-        // Empty correspondent map on purpose: gmailLabelIds is non-null by the
-        // line above, so the categorizer takes its Gmail branch and never
-        // reaches the correspondence override that map feeds.
-        // The reader's own preference, which is what decides whether Gmail's
-        // labels are authoritative here at all. Without it this path would
-        // re-derive the category from the shipped default and quietly undo the
-        // choice of anybody who asked plMail to overrule Google — on the very
-        // account where they asked for it.
-        $existing->category = $this->categorizer->categorize(
-            $existing,
-            [],
-            $existing->account->usr?->categorySorting,
-        );
+        // A local label change Gmail has not confirmed yet (#810): this answer
+        // predates it, so the row keeps its own labels — and the category they
+        // decide — until the re-read that follows the change. See
+        // keepsLocalLabels().
+        if (false === $this->keepsLocalLabels($existing, $labelIds, $carrier, false === $ownsFlags)) {
+            $this->applyGmailLabels($existing, $labelIds, $target, $carrier, false === $ownsFlags);
+        }
 
         if (true === $ownsFlags) {
             // A stored draft whose message now carries SENT and no longer
