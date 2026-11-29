@@ -15,6 +15,7 @@ use App\Repository\Mail\Account\AccountRepository;
 use App\Service\Mail\AccountCreator;
 use App\Service\Mail\AccountServiceSwitch;
 use App\Service\Mail\AliasSeeder;
+use App\Service\Mail\GmailApiClient;
 use App\Service\Push\PushSubscriptionRegistry;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -40,6 +41,7 @@ final readonly class OAuthAccountLinker
         private AccountCreator           $accountCreator,
         private MessageBusInterface      $bus,
         private AccountServiceSwitch     $switch,
+        private GmailApiClient           $gmail,
     ) {
     }
 
@@ -120,6 +122,20 @@ final readonly class OAuthAccountLinker
      * both a Google and a Microsoft account (see upsert()), and re-pointing one
      * at the other would be the same corruption by a slower route.
      *
+     * One way through for Google (#823). The address a sign-in reports is the
+     * Google account's PRIMARY address, and that can change while the mailbox
+     * stays the same one: a Workspace domain renamed, a Gmail address added to
+     * a Google account that had none. The account then could never be
+     * reconnected at all. So when the sign-in names another address, Gmail
+     * itself is asked, with the new token, which mailbox it opens — and if
+     * that is this account's, it is the same mailbox and the reconnect goes
+     * ahead. Not the account's aliases instead: a Gmail account can hold a
+     * verified send-as for an address that is a different Google account's
+     * primary, which is exactly the wrong-account case this guard is for.
+     * $email is left as it is either way. It is what Gmail's push
+     * notifications are matched on (GmailPushController), and those name the
+     * mailbox, not the sign-in.
+     *
      * $services are switched on once the grant is written (#575) — the ones a
      * reconnect asked for, which is how a switch that needed a wider grant
      * ends up on. Services not named are left as they were: a reconnect is a
@@ -136,11 +152,11 @@ final readonly class OAuthAccountLinker
         AccessTokenInterface $token,
         array                $services = [],
     ): Account {
-        if (0 !== strcasecmp(trim($email), trim($account->email))) {
+        if ($provider->value !== $account->oauthProvider) {
             throw new AccountIdentityMismatch($account->email, $email);
         }
 
-        if ($provider->value !== $account->oauthProvider) {
+        if (false === $this->isSameMailbox($account, $provider, $email, $token)) {
             throw new AccountIdentityMismatch($account->email, $email);
         }
 
@@ -240,6 +256,26 @@ final readonly class OAuthAccountLinker
     }
 
     // ── Private ───────────────────────────────────────────────────────────────
+
+    /**
+     * Whether a reconnect's token is for this account's mailbox. See relink().
+     */
+    private function isSameMailbox(Account $account, MailProvider $provider, string $email, AccessTokenInterface $token): bool
+    {
+        $expected = trim((string) $account->email);
+
+        if (0 === strcasecmp(trim($email), $expected)) {
+            return true;
+        }
+
+        if (MailProvider::Google !== $provider) {
+            return false;
+        }
+
+        $mailbox = $this->gmail->mailboxAddressForToken($token->getToken());
+
+        return null !== $mailbox && 0 === strcasecmp($mailbox, $expected);
+    }
 
     /**
      * @param list<AccountService> $services empty for all of them, as link() reads it

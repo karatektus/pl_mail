@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Service\Gmail;
 
 use App\Domain\Enum\Account\AuthType;
+use App\Domain\Enum\Account\EmailAliasSource;
+use App\Domain\Enum\Account\EmailAliasStatus;
 use App\Domain\Enum\Mail\GmailSkipReason;
 use App\Entity\Mail\Account;
+use App\Entity\Mail\EmailAlias;
 use App\Entity\Mail\GmailSkippedMessage;
 use App\Entity\Mail\Message;
 use App\Entity\User\User;
@@ -449,7 +452,94 @@ final class GmailSkippedMessageTest extends KernelTestCase
         self::assertSame(1, $progress->forUser($this->user)[0]->done);
     }
 
+    // ── an address the account was not connected as (#823) ──────────────────
+
+    /**
+     * The report: a Google account whose primary address changed after it
+     * was connected. Gmail lists the new address as its primary send-as, the
+     * old one is switched off, and Account::$email is still the old one.
+     * Mail from another of the user's Gmail accounts arrived Delivered-To
+     * the new address, named nobody by $email, matched that account's Sent
+     * copy by Message-ID, and was left there — never in this inbox.
+     */
+    public function testMailToTheAccountsNewPrimaryAddressIsStoredHereNotLeftWithTheSender(): void
+    {
+        $this->renamePrimary('renamed@custom.test');
+
+        $sibling = $this->seedGmailSibling();
+        $sent    = $this->seedCopy($sibling, 'sibling-sent-id');
+
+        $sent->fromAddress   = 'other@gmail.com';
+        $sent->gmailLabelIds = ['SENT'];
+        $this->em->flush();
+
+        $this->handle(['INBOX', 'UNREAD'], to: 'renamed@custom.test', from: 'other@gmail.com', deliveredTo: 'renamed@custom.test');
+
+        self::assertSame(1, $this->storedCount(), 'in this inbox');
+        self::assertSame(0, $this->skipped->countForAccount($this->account), 'and not written down as held elsewhere');
+
+        $this->em->refresh($sent);
+
+        self::assertSame('sibling-sent-id', $sent->gmailId, 'the sender\'s copy is left as it was');
+    }
+
+    /**
+     * Bcc'd from another of the user's accounts: the headers name nobody,
+     * whatever the addresses. The other account's row is what it SENT, not
+     * a copy of what this mailbox received, so it is no reason to keep the
+     * message out of this inbox.
+     */
+    public function testMailBccdFromAnotherOwnAccountIsNotTakenForThatAccountsCopy(): void
+    {
+        $sibling = $this->seedGmailSibling();
+        $sent    = $this->seedCopy($sibling, 'sibling-sent-id');
+
+        $sent->fromAddress = 'other@gmail.com';
+        $this->em->flush();
+
+        $this->handle(['INBOX'], to: 'someone@elsewhere.test', from: 'other@gmail.com');
+
+        self::assertSame(1, $this->storedCount());
+        self::assertSame(0, $this->skipped->countForAccount($this->account));
+    }
+
+    /**
+     * What the aliases must not do. A Gmail account that sends as the user's
+     * work address holds it as a send-as alias; mail collected for the work
+     * account still belongs to the work account, Gmailify on or off.
+     */
+    public function testASendAsAliasForAnotherAccountsAddressDoesNotTakeItsMail(): void
+    {
+        $this->seedImapSibling();
+        $this->account->addAlias(new EmailAlias($this->account, 'gmail@example.test', EmailAliasSource::Provider, EmailAliasStatus::Primary));
+        $this->account->addAlias(new EmailAlias($this->account, 'me@work.test', EmailAliasSource::Provider));
+        $this->account->gmailifyEnabled = false;
+        $this->em->flush();
+
+        $this->handle(['INBOX'], to: 'me@work.test', deliveredTo: 'gmail@example.test');
+
+        self::assertSame(0, $this->storedCount());
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
+
+    /**
+     * The account's Google primary address is now $address: Gmail lists it
+     * as the default send-as, and the one it was connected as is switched off.
+     * Account::$email is left at the old one, as it is on a real install.
+     */
+    private function renamePrimary(string $address): void
+    {
+        foreach ([
+            new EmailAlias($this->account, (string) $this->account->email, EmailAliasSource::Provider, EmailAliasStatus::Inactive),
+            new EmailAlias($this->account, $address, EmailAliasSource::Provider, EmailAliasStatus::Primary),
+        ] as $alias) {
+            $this->account->addAlias($alias);
+            $this->em->persist($alias);
+        }
+
+        $this->em->flush();
+    }
 
     private function storedCount(): int
     {

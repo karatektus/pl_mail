@@ -16,13 +16,19 @@ use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
 use App\Repository\User\User\UserRepository;
+use App\Service\Gmail\GmailQuotaPacer;
+use App\Service\Mail\GmailApiClient;
 use App\Service\OAuth\OAuthAccountLinker;
+use App\Service\OAuth\OAuthTokenManager;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use League\OAuth2\Client\Token\AccessToken;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
  * Reconnecting an account in place — the repair this whole feature is for.
@@ -54,6 +60,18 @@ final class OAuthAccountRelinkTest extends KernelTestCase
     private OAuthAccountLinker $linker;
     private User $user;
 
+    /**
+     * Gmail's answer to /profile, by access token: the mailbox that token
+     * opens. A token not in here is refused, as Gmail refuses a token that
+     * lacks the mail scope.
+     *
+     * @var array<string,string>
+     */
+    private array $mailboxes = [];
+
+    /** How many times Gmail was asked. */
+    private int $profileRequests = 0;
+
     protected function setUp(): void
     {
         self::bootKernel();
@@ -61,7 +79,7 @@ final class OAuthAccountRelinkTest extends KernelTestCase
         $container        = static::getContainer();
         $this->em         = $container->get(EntityManagerInterface::class);
         $this->connection = $container->get(Connection::class);
-        $this->linker     = $container->get(OAuthAccountLinker::class);
+        $this->linker     = $this->linker();
 
         $user = $container->get(UserRepository::class)->findOneBy(['email' => self::ADMIN_EMAIL]);
 
@@ -248,7 +266,92 @@ final class OAuthAccountRelinkTest extends KernelTestCase
         $this->linker->relink($account, MailProvider::Microsoft, 'crossed@joder.dev', $this->token('fresh-access'));
     }
 
+    // ── a new primary address (#823) ───────────────────────────────────────
+
+    /**
+     * The Google account's primary address changed after the account was
+     * connected — here, a custom domain's address replaced the one it was
+     * added as. Sign-in reports the new one; the mailbox is the same, and
+     * Gmail, asked with the new token, says so. It used to be refused, and
+     * then there was no way to reconnect the account at all.
+     */
+    public function testASignInUnderANewPrimaryAddressReconnectsWhenGmailOpensThisMailbox(): void
+    {
+        $account               = $this->deadAccount('first@joder.dev');
+        $this->mailboxes       = ['fresh-access' => 'first@joder.dev'];
+
+        $this->linker->relink($account, MailProvider::Google, 'renamed@joder.dev', $this->token('fresh-access', 'fresh-refresh'));
+
+        $this->em->clear();
+        $reloaded = $this->em->find(Account::class, $account->id);
+
+        self::assertSame('fresh-refresh', $reloaded->oauthRefreshToken, 'the new grant is written');
+        self::assertNull($reloaded->oauthLastRefreshError, 'and the account is no longer reported broken');
+
+        // Gmail's push notifications name the mailbox, and are matched on
+        // this; changed to the sign-in's address, push would find nobody.
+        self::assertSame('first@joder.dev', $reloaded->email, 'the address it is matched on stays the mailbox\'s');
+    }
+
+    /** The other half: a different address AND a different mailbox. */
+    public function testASignInWhoseTokenOpensAnotherMailboxIsRefused(): void
+    {
+        $account         = $this->deadAccount('mine@joder.dev');
+        $this->mailboxes = ['their-access' => 'someone-else@joder.dev'];
+
+        $this->expectException(AccountIdentityMismatch::class);
+
+        try {
+            $this->linker->relink($account, MailProvider::Google, 'someone-else@joder.dev', $this->token('their-access', 'their-refresh'));
+        } finally {
+            $this->em->clear();
+
+            self::assertSame('stale-refresh', $this->em->find(Account::class, $account->id)->oauthRefreshToken);
+        }
+    }
+
+    /** The address matching is enough on its own; Gmail is not asked. */
+    public function testTheSameAddressDoesNotAskGmail(): void
+    {
+        $account = $this->deadAccount('plain@joder.dev');
+
+        $this->linker->relink($account, MailProvider::Google, 'plain@joder.dev', $this->token('fresh-access'));
+
+        self::assertSame(0, $this->profileRequests);
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
+
+    /** The real linker, with Gmail answering from $this->mailboxes. */
+    private function linker(): OAuthAccountLinker
+    {
+        $container = static::getContainer();
+
+        $http = new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
+            ++$this->profileRequests;
+
+            $authorization = implode(' ', $options['normalized_headers']['authorization'] ?? []);
+            $token         = preg_replace('/^Authorization: Bearer /i', '', $authorization);
+            $mailbox       = $this->mailboxes[$token] ?? null;
+
+            if (null === $mailbox) {
+                return new MockResponse('{"error":{"code":401}}', ['http_code' => 401]);
+            }
+
+            return new MockResponse(json_encode(['emailAddress' => $mailbox, 'historyId' => '1'], JSON_THROW_ON_ERROR));
+        });
+
+        return new OAuthAccountLinker(
+            $container->get('App\Repository\Mail\Account\AccountRepository'),
+            $this->em,
+            $container->get('App\Service\Push\PushSubscriptionRegistry'),
+            $container->get('App\Service\Mail\AliasSeeder'),
+            $container->get('App\Service\Mail\AccountCreator'),
+            $container->get('messenger.default_bus'),
+            $container->get('App\Service\Mail\AccountServiceSwitch'),
+            new GmailApiClient($http, $container->get(OAuthTokenManager::class), new GmailQuotaPacer(new MockClock())),
+        );
+    }
 
     /** An OAuth account in exactly the state the live install was found in. */
     /**
