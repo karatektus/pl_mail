@@ -63,7 +63,7 @@ export async function useWorkspaces(
 }
 
 export type Layout =
-    | { t: "pane"; kind: Kind; id?: string }
+    | { t: "pane"; kind: Kind; id?: string; demand?: true }
     | { t: "split"; id: string; dir: "row" | "col"; sizes: number[]; children: Layout[] };
 
 export type Kind = "list" | "message" | "calendar" | "contacts" | "tasks" | "insights";
@@ -88,6 +88,11 @@ export function col(...parts: Array<Kind | Layout>): Layout {
 /** A calendar after the first: a workspace can show several, each with an id of its own. */
 export function calendar(id: string): Layout {
     return { t: "pane", kind: "calendar", id };
+}
+
+/** A pane shown on demand (#791): in its place, hidden until its top-bar button asks. */
+export function onDemand(kind: Kind): Layout {
+    return { t: "pane", kind, demand: true };
 }
 
 export function only(kind: Kind): Layout {

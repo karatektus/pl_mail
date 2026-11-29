@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\DTO\Layout;
 
 use App\Domain\Enum\Layout\PaneKind;
+use App\Domain\Enum\Layout\PaneState;
 
 /**
  * What this device remembers about a workspace (#755): where the dividers
@@ -19,7 +20,10 @@ use App\Domain\Enum\Layout\PaneKind;
  * the account's proportions and then jump to the device's. The browser writes
  * it (layout--workspace) and the server only reads it:
  *
- *     {"w1": {"s": {"s1": [0.3, 0.7]}, "m": "calendar"}}
+ *     {"w1": {"s": {"s1": [0.3, 0.7]}, "m": "calendar", "p": {"contacts": "o", "insights": "m"}}}
+ *
+ * `p` is what a pane is on this device when it is not what the layout makes
+ * it (paneState()): open, minimised to its bar, or hidden.
  *
  * Every value is checked as untrusted input and anything that does not fit
  * the workspace it claims to belong to is ignored, not repaired: a stale size
@@ -90,6 +94,20 @@ final readonly class DeviceLayout
         }
 
         return null === $id || (PaneKind::Calendar->value === $kind && 1 === preg_match(LayoutPane::ID_PATTERN, $id)) ? $key : null;
+    }
+
+    /**
+     * What a pane of the active workspace is on this device: open, minimised
+     * to its bar, or hidden. Without a word from the device a pane is what the
+     * layout makes it — hidden when it is shown on demand, else open.
+     */
+    public function paneState(string $workspaceId, LayoutPane $pane): PaneState
+    {
+        $states = $this->entry($workspaceId)['p'] ?? null;
+        $stored = is_array($states) ? ($states[$pane->key()] ?? null) : null;
+        $state  = is_string($stored) ? PaneState::tryFrom($stored) : null;
+
+        return $state ?? ($pane->demand ? PaneState::Hidden : PaneState::Open);
     }
 
     // ── Private ───────────────────────────────────────────────────────────────

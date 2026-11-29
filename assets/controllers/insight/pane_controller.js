@@ -274,20 +274,25 @@ export default class extends Controller {
     }
 
     /**
-     * Whether the pane has rows, on the section where the stylesheet and the
-     * tab strip read it, and a word to layout--workspace that it may have
-     * changed.
+     * Whether the pane has rows, how many and the first of them, on the
+     * section where the stylesheet, the tab strip and the pane's bar read it,
+     * and a word to layout--workspace that it may have changed.
      */
     #count() {
         const rows = this.element.querySelectorAll("[data-insight-card]").length;
         const empty = 0 === rows;
+        // The line the pane's bar shows while it is minimised (#791).
+        const summary = 0 === rows ? "" : (this.element.querySelector("[data-pane-summary]")?.dataset.paneSummary ?? "");
 
-        if (empty === this.element.hasAttribute("data-pane-empty") && String(rows) === (this.element.dataset.paneCount ?? "0")) {
+        if (empty === this.element.hasAttribute("data-pane-empty")
+            && String(rows) === (this.element.dataset.paneCount ?? "0")
+            && summary === (this.element.dataset.paneSummary ?? "")) {
             return;
         }
 
         this.element.toggleAttribute("data-pane-empty", empty);
         this.element.dataset.paneCount = String(rows);
+        this.element.dataset.paneSummary = summary;
         this.element.dispatchEvent(new CustomEvent("layout:pane-content", { bubbles: true }));
     }
 

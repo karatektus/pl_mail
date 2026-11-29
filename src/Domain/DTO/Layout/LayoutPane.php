@@ -16,6 +16,13 @@ use App\Domain\Enum\Layout\PaneKind;
  * in the page, where each has its own frame, and in the per-pane view the
  * calendar remembers (User::SETTING_CALENDAR_PANE_VIEWS). key() is that name:
  * the kind, or `calendar~<id>`.
+ *
+ * `demand` marks a pane shown on demand: it keeps its place and its size in
+ * the layout, but is hidden until somebody asks for it — with its button in
+ * the top bar, a sidebar row, or anything else that opens it by name. Which
+ * of those panes is open right now belongs to the device, like the divider
+ * positions (DeviceLayout::paneState()). Stored only when set, so a document
+ * from before it reads and writes exactly as it did.
  */
 final readonly class LayoutPane extends LayoutNode
 {
@@ -25,6 +32,7 @@ final readonly class LayoutPane extends LayoutNode
     public function __construct(
         public PaneKind $kind,
         public ?string  $id = null,
+        public bool     $demand = false,
     ) {
     }
 
@@ -37,22 +45,23 @@ final readonly class LayoutPane extends LayoutNode
      */
     public static function parse(array $data): ?self
     {
-        $kind = PaneKind::tryFrom(is_string($data['kind'] ?? null) ? $data['kind'] : '');
-        $id   = $data['id'] ?? null;
+        $kind   = PaneKind::tryFrom(is_string($data['kind'] ?? null) ? $data['kind'] : '');
+        $id     = $data['id'] ?? null;
+        $demand = true === ($data['demand'] ?? false);
 
         if (null === $kind) {
             return null;
         }
 
         if (null === $id) {
-            return new self($kind);
+            return new self($kind, null, $demand);
         }
 
         if (PaneKind::Calendar !== $kind || false === is_string($id) || 1 !== preg_match(self::ID_PATTERN, $id)) {
             return null;
         }
 
-        return new self($kind, $id);
+        return new self($kind, $id, $demand);
     }
 
     /** The pane's name in the page: its kind, or `calendar~<id>` for a further calendar. */
@@ -63,9 +72,15 @@ final readonly class LayoutPane extends LayoutNode
 
     public function toArray(): array
     {
-        return null === $this->id
+        $array = null === $this->id
             ? ['t' => 'pane', 'kind' => $this->kind->value]
             : ['t' => 'pane', 'kind' => $this->kind->value, 'id' => $this->id];
+
+        if (true === $this->demand) {
+            $array['demand'] = true;
+        }
+
+        return $array;
     }
 
     public function kinds(): array

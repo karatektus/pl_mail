@@ -2971,6 +2971,7 @@ insights:
         dismiss_all: Leiste ausblenden
         heading: Steht bald an
         more: Weitere Aktionen
+        summary: "%count% stehen an · als Nächstes: %title% — %when%"
         when:
             today: Heute
             tomorrow: Morgen
@@ -3198,6 +3199,7 @@ layout:
         hint: "Klick auf einen Bereich, um ihn auszuwählen. Zieh am Griff, um ihn zu verschieben, oder leg einen Bereich aus der Leiste auf einen Rand."
         kind: "Was dieser Bereich zeigt"
         name: "Name des Arbeitsbereichs"
+        on_demand_help: "Ausgeblendet, bis ihn seine Schaltfläche in der oberen Leiste zeigt"
         percent_high: "%n%% hoch"
         percent_wide: "%n%% breit"
         remove: "Bereich entfernen"
@@ -3210,14 +3212,17 @@ layout:
         all_shown: "Alle Bereiche sind schon zu sehen."
         close: "Bereich schließen"
         full_width: "Volle Breite"
+        hide: "Bereich ausblenden"
         label: "Bereichsmenü"
         layout: "Layout"
         layout_title: "Arbeitsbereiche und Layouts (⌥L)"
+        minimise: "Minimieren"
         move: "Verschieben"
         move_down: "Nach unten"
         move_left: "Nach links"
         move_right: "Nach rechts"
         move_up: "Nach oben"
+        on_demand: "Bei Bedarf zeigen"
         restore: "Zurück zum Layout"
         show_instead: "Stattdessen zeigen"
         show_instead_heading: "In diesem Bereich zeigen"
@@ -3225,6 +3230,7 @@ layout:
         split_col_heading: "Neuer Bereich darunter"
         split_row: "Rechts teilen"
         split_row_heading: "Neuer Bereich rechts"
+        unminimise: "Bereich öffnen"
     pane:
         calendar: "Kalender"
         contacts: "Kontakte"
@@ -3263,6 +3269,7 @@ layout:
             labels: "Labels"
             mail: "Mail"
             other: "Sonstiges"
+            panes: "Bereich zeigen oder ausblenden"
             tasks: "Aufgabenlisten"
         groups: "Kontogruppen"
         groups_help: "Was dieser Arbeitsbereich zeigt: die Mailliste, Markiert und Ungelesen, die Seitenleiste mit ihren Zahlen und die Zahl neuer Einträge auf seinem Tab."
@@ -3311,11 +3318,17 @@ layout:
         at_edge: "Dieser Bereich ist schon an diesem Rand."
         deleted: "„%name%“ gelöscht."
         edit_first: "Speichere oder verwirf zuerst den Arbeitsbereich, den du bearbeitest."
+        last_shown: "Das ist der letzte Bereich auf dem Bildschirm. Lass ihn offen oder zeig zuerst einen anderen."
         no_list: "Dieser Arbeitsbereich hat keine Mailliste, deshalb wird sie in voller Breite gezeigt."
         no_room: "Neben %pane% ist nicht genug Platz. Mach den Bereich zuerst größer oder schließ einen anderen."
+        on_demand: "%pane% wird jetzt bei Bedarf gezeigt: Seine Schaltfläche in der oberen Leiste blendet ihn aus und holt ihn zurück."
         only_pane: "Das ist der einzige Bereich. Wähl mit „Stattdessen zeigen“ etwas anderes dafür."
         save_failed: "Das Layout konnte nicht gespeichert werden. Es bleibt auf dieser Seite so; lade neu, um das gespeicherte zu sehen."
         saved: "„%name%“ gespeichert."
+    toggles:
+        hide: "%pane% ausblenden"
+        label: "Bereiche bei Bedarf"
+        show: "%pane% zeigen"
     workspace:
         first_name: "Mail"
         more: "Weitere Arbeitsbereiche"
@@ -5009,6 +5022,7 @@ settings:
             ticket_hint: Veranstaltungstickets und Buchungen mit Datum.
         heading: Insights
         pane: Bereich „Steht bald an“
+        pane_dismissed: "Der Bereich ist mit seinem ✕ ausgeblendet, bis etwas Neues dazukommt."
         pane_hint: >-
             Zeigt dein nächstes Paket, deinen nächsten Flug oder dein
             nächstes Ticket im Bereich „Steht bald an“, wo immer er in einem
@@ -5016,6 +5030,7 @@ settings:
             keinen Platz ein. Schaltest du ihn aus, bleibt nur dieser Bereich
             leer — plMail liest diese Angaben weiter aus deinen Mails, und sie
             bleiben im Radar und an der Nachricht.
+        pane_restore: "Wieder zeigen"
         seg:
             'off': 'Aus'
             'on': 'An'

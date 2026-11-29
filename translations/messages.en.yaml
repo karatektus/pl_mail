@@ -2967,6 +2967,7 @@ insights:
         dismiss_all: Hide this strip
         heading: Happening soon
         more: More actions
+        summary: "%count% coming up · next: %title% — %when%"
         when:
             today: Today
             tomorrow: Tomorrow
@@ -3194,6 +3195,7 @@ layout:
         hint: "Click a pane to select it. Drag its grip to move it, or drop a pane from the tray onto an edge."
         kind: "What this pane shows"
         name: "Workspace name"
+        on_demand_help: "Hidden until its button in the top bar shows it"
         percent_high: "%n%% high"
         percent_wide: "%n%% wide"
         remove: "Remove pane"
@@ -3206,14 +3208,17 @@ layout:
         all_shown: "Every pane is on screen already."
         close: "Close pane"
         full_width: "Full width"
+        hide: "Hide pane"
         label: "Pane menu"
         layout: "Layout"
         layout_title: "Workspaces and layouts (⌥L)"
+        minimise: "Minimise"
         move: "Move"
         move_down: "Down"
         move_left: "Left"
         move_right: "Right"
         move_up: "Up"
+        on_demand: "Show on demand"
         restore: "Back to the layout"
         show_instead: "Show instead"
         show_instead_heading: "Show in this pane"
@@ -3221,6 +3226,7 @@ layout:
         split_col_heading: "New pane below"
         split_row: "Split right"
         split_row_heading: "New pane to the right"
+        unminimise: "Open pane"
     pane:
         calendar: "Calendar"
         contacts: "Contacts"
@@ -3259,6 +3265,7 @@ layout:
             labels: "Labels"
             mail: "Mail"
             other: "Other"
+            panes: "Show or hide a pane"
             tasks: "Task lists"
         groups: "Account groups"
         groups_help: "What this workspace shows: the mail list, Starred and Unread, the sidebar and its counts, and the new count on its tab."
@@ -3307,11 +3314,17 @@ layout:
         at_edge: "That pane is already at that edge."
         deleted: "Deleted “%name%”."
         edit_first: "Save or cancel the workspace you are editing first."
+        last_shown: "This is the last pane on screen. Leave it open, or show another one first."
         no_list: "This workspace has no mail list, so the list is shown at full width."
         no_room: "Not enough room beside %pane%. Make it bigger first, or close a pane."
+        on_demand: "%pane% is shown on demand now: its button in the top bar hides it and brings it back."
         only_pane: "This is the only pane. Pick something else for it with Show instead."
         save_failed: "The layout could not be saved. It stays as it is on this page; reload to see the saved one."
         saved: "Saved “%name%”."
+    toggles:
+        hide: "Hide %pane%"
+        label: "Panes on demand"
+        show: "Show %pane%"
     workspace:
         first_name: "Mail"
         more: "Other workspaces"
@@ -4992,12 +5005,14 @@ settings:
             ticket_hint: Event tickets and bookings with a date attached.
         heading: Insights
         pane: Happening soon pane
+        pane_dismissed: "The pane is hidden with its ✕ until something new turns up."
         pane_hint: >-
             Shows the next parcel, flight or ticket in the Happening soon pane,
             wherever you put it in a workspace. It takes no room while there
             is nothing to show. Switching it off keeps that pane empty and
             nothing else — plMail still reads those facts out of your mail,
             and they stay in the radar panel and on the message.
+        pane_restore: "Show again"
         seg:
             'off': 'Off'
             'on': 'On'

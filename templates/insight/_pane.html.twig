@@ -38,10 +38,67 @@ actions on the buttons below still reach it, because a Stimulus action
 resolves to the nearest ancestor carrying its identifier.
 #}
 
+{#
+When an insight happens, as its card says it: today, tomorrow, a weekday,
+a date, and the time when it has one. Also the "next:" of the summary the
+pane's bar shows while it is minimised (layout--workspace).
+#}
+{% macro when(insight) -%}
+    {% if insight.happensAt is not null %}
+        {# The near-date ladder the message list already
+           uses (see _partials/_thread_row.html.twig):
+           compare whole days as the reader's clock has
+           them, then hand the wording to `intl_date` so
+           German gets its own field order rather than an
+           English pattern with German words in it.
+
+           A week is the width of the ladder because that
+           is how long a weekday name stays unambiguous —
+           "Thursday" nine days out is a puzzle, not a
+           date. #}
+        {% set day     = insight.happensAt|date('Y-m-d') %}
+        {% set today   = 'now'|date('Y-m-d') %}
+        {% set nextDay = 'now'|date_modify('+1 day')|date('Y-m-d') %}
+
+        {% if day == today %}
+            {{ 'insights.pane.when.today'|trans }}
+        {% elseif day == nextDay %}
+            {{ 'insights.pane.when.tomorrow'|trans }}
+        {% elseif day > today and day <= 'now'|date_modify('+6 days')|date('Y-m-d') %}
+            {{ insight.happensAt|intl_date('EEE') }}
+        {% elseif insight.happensAt|date('Y') == 'now'|date('Y') %}
+            {{ insight.happensAt|intl_date('dMMM') }}
+        {% else %}
+            {{ insight.happensAt|intl_date('dMMMy') }}
+        {% endif %}
+
+        {#- A parcel's ETA is a day, not an hour — its
+            midnight is a placeholder, not a time. -#}
+        {%- if insight.happensAt|date('His') != '000000' %} · {{ insight.happensAt|date(clock.time) }}{% endif %}
+    {% else %}
+        {# A guard, not a feature. InsightPane hands
+           this template only DATED rows — the radar
+           panel is where the undated family lives, and
+           a strip about what is coming up has nothing
+           to say about a row with no when. The column
+           is nullable all the same, and a blank line
+           under a title reads as a render that failed,
+           so the kind speaks instead. #}
+        {{ insight.kind.transKey|trans }}
+    {% endif %}
+{%- endmacro %}
+
 {% set rows = rows|default([]) %}
 
 <turbo-frame id="insight_pane">
-    <div data-insight-count="{{ rows|length }}" class="flex flex-col flex-1 min-h-0">
+    {# The line the pane's bar shows while it is minimised (#791): how many,
+       and the first of them. insight--pane hands it to the section. #}
+    {% set summary = rows is empty ? '' : 'insights.pane.summary'|trans({
+        '%count%': rows|length,
+        '%title%': (rows|first).title,
+        '%when%': _self.when(rows|first)|striptags|split("\n")|map(line => line|trim)|filter(line => line is not empty)|join(' '),
+    }) %}
+    <div data-insight-count="{{ rows|length }}" data-pane-summary="{{ summary }}" class="flex flex-col flex-1 min-h-0">
 
         <div class="pane-header flex items-center gap-2 pl-4 pr-2 border-b border-line shrink-0">
             <h2 class="flex-1 min-w-0 truncate text-sm font-semibold text-ink">
@@ -96,48 +153,7 @@ resolves to the nearest ancestor carrying its identifier.
                             </p>
 
                             <p class="truncate text-xs text-ink-faint">
-                                {% if insight.happensAt is not null %}
-                                    {# The near-date ladder the message list already
-                                       uses (see _partials/_thread_row.html.twig):
-                                       compare whole days as the reader's clock has
-                                       them, then hand the wording to `intl_date` so
-                                       German gets its own field order rather than an
-                                       English pattern with German words in it.
-
-                                       A week is the width of the ladder because that
-                                       is how long a weekday name stays unambiguous —
-                                       "Thursday" nine days out is a puzzle, not a
-                                       date. #}
-                                    {% set day     = insight.happensAt|date('Y-m-d') %}
-                                    {% set today   = 'now'|date('Y-m-d') %}
-                                    {% set nextDay = 'now'|date_modify('+1 day')|date('Y-m-d') %}
-
-                                    {% if day == today %}
-                                        {{ 'insights.pane.when.today'|trans }}
-                                    {% elseif day == nextDay %}
-                                        {{ 'insights.pane.when.tomorrow'|trans }}
-                                    {% elseif day > today and day <= 'now'|date_modify('+6 days')|date('Y-m-d') %}
-                                        {{ insight.happensAt|intl_date('EEE') }}
-                                    {% elseif insight.happensAt|date('Y') == 'now'|date('Y') %}
-                                        {{ insight.happensAt|intl_date('dMMM') }}
-                                    {% else %}
-                                        {{ insight.happensAt|intl_date('dMMMy') }}
-                                    {% endif %}
-
-                                    {#- A parcel's ETA is a day, not an hour — its
-                                        midnight is a placeholder, not a time. -#}
-                                    {%- if insight.happensAt|date('His') != '000000' %} · {{ insight.happensAt|date(clock.time) }}{% endif %}
-                                {% else %}
-                                    {# A guard, not a feature. InsightPane hands
-                                       this template only DATED rows — the radar
-                                       panel is where the undated family lives, and
-                                       a strip about what is coming up has nothing
-                                       to say about a row with no when. The column
-                                       is nullable all the same, and a blank line
-                                       under a title reads as a render that failed,
-                                       so the kind speaks instead. #}
-                                    {{ insight.kind.transKey|trans }}
-                                {% endif %}
+                                {{ _self.when(insight) }}
 
                                 {% if statusTone is not null %}
                                     <span data-insight-status="{{ status }}"

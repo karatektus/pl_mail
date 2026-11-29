@@ -2984,6 +2984,7 @@ insights:
         dismiss_all: Masquer ce bandeau
         heading: Bientôt
         more: Plus d’actions
+        summary: "%count% à venir · ensuite : %title% — %when%"
         when:
             today: Aujourd’hui
             tomorrow: Demain
@@ -3211,6 +3212,7 @@ layout:
         hint: "Cliquez sur un volet pour le sélectionner. Faites glisser sa poignée pour le déplacer, ou déposez un volet du plateau sur un bord."
         kind: "Ce que montre ce volet"
         name: "Nom de l'espace de travail"
+        on_demand_help: "Masqué jusqu’à ce que son bouton dans la barre du haut l’affiche"
         percent_high: "%n% % de haut"
         percent_wide: "%n% % de large"
         remove: "Retirer le volet"
@@ -3223,14 +3225,17 @@ layout:
         all_shown: "Tous les volets sont déjà affichés."
         close: "Fermer le volet"
         full_width: "Pleine largeur"
+        hide: "Masquer le volet"
         label: "Menu du volet"
         layout: "Disposition"
         layout_title: "Espaces de travail et dispositions (⌥L)"
+        minimise: "Réduire"
         move: "Déplacer"
         move_down: "Vers le bas"
         move_left: "Vers la gauche"
         move_right: "Vers la droite"
         move_up: "Vers le haut"
+        on_demand: "Afficher à la demande"
         restore: "Revenir à la disposition"
         show_instead: "Afficher à la place"
         show_instead_heading: "Afficher dans ce volet"
@@ -3238,6 +3243,7 @@ layout:
         split_col_heading: "Nouveau volet en dessous"
         split_row: "Scinder à droite"
         split_row_heading: "Nouveau volet à droite"
+        unminimise: "Ouvrir le volet"
     pane:
         calendar: "Agenda"
         contacts: "Contacts"
@@ -3276,6 +3282,7 @@ layout:
             labels: "Libellés"
             mail: "Mail"
             other: "Autre"
+            panes: "Afficher ou masquer un volet"
             tasks: "Listes de tâches"
         groups: "Groupes de comptes"
         groups_help: "Ce que montre cet espace : la liste des messages, Suivis et Non lus, la barre latérale et ses compteurs, et le nombre de nouveautés sur son onglet."
@@ -3324,11 +3331,17 @@ layout:
         at_edge: "Ce volet est déjà sur ce bord."
         deleted: "« %name% » supprimé."
         edit_first: "Enregistrez ou annulez d'abord l'espace de travail en cours de modification."
+        last_shown: "C’est le dernier volet à l’écran. Laissez-le ouvert, ou affichez-en un autre d’abord."
         no_list: "Cet espace de travail n'a pas de liste des messages, elle est donc affichée en pleine largeur."
         no_room: "Pas assez de place à côté de %pane%. Agrandissez-le d'abord ou fermez un volet."
+        on_demand: "%pane% s’affiche désormais à la demande : son bouton dans la barre du haut le masque et le fait revenir."
         only_pane: "C'est le seul volet. Choisissez autre chose pour lui avec Afficher à la place."
         save_failed: "La disposition n'a pas pu être enregistrée. Elle reste ainsi sur cette page ; rechargez pour voir celle enregistrée."
         saved: "« %name% » enregistré."
+    toggles:
+        hide: "Masquer %pane%"
+        label: "Volets à la demande"
+        show: "Afficher %pane%"
     workspace:
         first_name: "Courrier"
         more: "Autres espaces"
@@ -5046,6 +5059,7 @@ settings:
             ticket_hint: Billets et réservations d’événements avec une date.
         heading: Aperçus
         pane: Volet « Bientôt »
+        pane_dismissed: "Le volet est masqué par son ✕ jusqu’à ce que quelque chose de nouveau arrive."
         pane_hint: >-
             Affiche le prochain colis, vol ou billet dans le volet « Bientôt »,
             où que vous l’ayez placé dans un espace de travail. Il ne prend
@@ -5053,6 +5067,7 @@ settings:
             volet vide et rien d’autre — plMail continue de lire ces
             informations dans votre courrier, et elles restent dans le radar et
             sur le message.
+        pane_restore: "Afficher à nouveau"
         seg:
             'off': 'Désactivé'
             'on': 'Activé'

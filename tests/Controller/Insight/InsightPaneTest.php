@@ -150,6 +150,35 @@ final class InsightPaneTest extends WebTestCase
         );
     }
 
+    /** "Show again" in Settings → Insights takes the ✕ back (#791), and the cards come back with it. */
+    public function testShowAgainTakesTheDismissalBack(): void
+    {
+        $client = $this->signIn();
+        $this->parcel('DHL parcel from Zalando');
+        $token = $this->token($client);
+
+        $client->request('POST', '/insights/pane/dismiss', ['_token' => $token]);
+        $client->request('POST', '/insights/pane/restore', ['_token' => $token]);
+
+        self::assertSame(303, $client->getResponse()->getStatusCode());
+        self::assertNull($this->reread($this->user)->getSetting(User::SETTING_INSIGHT_PANE_DISMISSED_AT));
+
+        $client->request('GET', '/insights/pane');
+        self::assertStringContainsString('DHL parcel from Zalando', (string) $client->getResponse()->getContent());
+    }
+
+    public function testATokenlessShowAgainKeepsTheDismissal(): void
+    {
+        $client = $this->signIn();
+        $this->parcel('DHL parcel from Zalando');
+
+        $client->request('POST', '/insights/pane/dismiss', ['_token' => $this->token($client)]);
+        $client->request('POST', '/insights/pane/restore');
+
+        self::assertSame(403, $client->getResponse()->getStatusCode());
+        self::assertIsString($this->reread($this->user)->getSetting(User::SETTING_INSIGHT_PANE_DISMISSED_AT));
+    }
+
     public function testATokenlessDismissWritesNothing(): void
     {
         $client = $this->signIn();

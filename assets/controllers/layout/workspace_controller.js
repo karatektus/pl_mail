@@ -41,6 +41,15 @@ import { askConfirm } from "../../confirm.js";
  * Full width is the device's too, for the same reason: what has the whole
  * screen on a laptop is not what has it on a monitor.
  *
+ * ── Open, minimised, hidden ──────────────────────────────────────────────
+ *
+ * So is what each pane is right now (PaneState, `data-pane-state`): open,
+ * minimised to its bar, or hidden, its cell folded away like an empty
+ * Happening soon. A pane marked `demand` in the layout — shown on demand —
+ * is hidden until something asks for it: its button in the top bar, a
+ * sidebar row, or anything that opens a pane by name. The device keeps only
+ * what differs from that default, in the cookie's `p` (#state).
+ *
  * ── Below lg ─────────────────────────────────────────────────────────────
  *
  * The tree is still the same tree; the stylesheet flattens it, and one pane at
@@ -61,6 +70,7 @@ import { askConfirm } from "../../confirm.js";
  *   root, body, park         — the workspace, its tree, the parked panes
  *   paneTabs, workspaceTabs  — the tab strip below lg, the topbar's tabs
  *   editBar, tray, nameInput, deleteButton, drop — edit mode
+ *   paneToggles              — the top bar's buttons for panes on demand
  *   menuTemplate, layoutTemplate, slotTemplate, overlayTemplate,
  *   iconTemplate             — markup the script copies (_workspace_edit)
  *
@@ -70,7 +80,7 @@ import { askConfirm } from "../../confirm.js";
 export default class extends Controller {
     static targets = [
         "root", "body", "park", "paneTabs", "workspaceTabs",
-        "editBar", "tray", "nameInput", "deleteButton", "drop",
+        "editBar", "tray", "nameInput", "deleteButton", "drop", "paneToggles",
         "menuTemplate", "layoutTemplate", "slotTemplate", "overlayTemplate", "iconTemplate", "calendarTemplate",
     ];
 
@@ -264,7 +274,7 @@ export default class extends Controller {
         // name — "Add to contacts" does, with an open_pane stream (panes.js).
         this._unregister = ["calendar", "contacts", "tasks"].map((kind) => registerPane(kind, {
             available: () => false === this.narrow.matches,
-            isOpen: () => this.#kinds().some((key) => kindOf(key) === kind) && (null === this.maxKind || kind === kindOf(this.maxKind)),
+            isOpen: () => this.#kinds().some((key) => kindOf(key) === kind && "hidden" !== this.#state(key)) && (null === this.maxKind || kind === kindOf(this.maxKind)),
             open: ({ src } = {}) => this.#openByName(kind, src),
             close: () => this.#close(kind),
         }));
@@ -391,6 +401,19 @@ export default class extends Controller {
         menu.querySelector("[data-label-restore]").hidden = false === maxed;
         menu.querySelector("[data-menu-move]").hidden = null !== this.maxKind || onPage;
         menu.querySelector("[data-menu-close]").disabled = present.length < 2 && false === this.#isBorrowed(kind);
+
+        // Minimise, Hide and On demand are for a pane of the layout, not one
+        // borrowed at full width or the page's own.
+        const placed = present.includes(kind) && false === onPage;
+        const minimised = "min" === this.#state(kind);
+        menu.querySelector("[data-menu-minimise]").hidden = false === placed;
+        menu.querySelector("[data-label-minimise]").hidden = minimised;
+        menu.querySelector("[data-label-unminimise]").hidden = false === minimised;
+        menu.querySelector("[data-menu-hide]").hidden = false === placed;
+        const demand = menu.querySelector("[data-menu-demand]");
+        demand.hidden = false === placed;
+        demand.setAttribute("aria-checked", true === this.#paneNode(kind)?.demand ? "true" : "false");
+        demand.classList.toggle("is-current", true === this.#paneNode(kind)?.demand);
         menu.querySelectorAll(".layout-menu-sub:not([data-split-direction]):not([data-menu-move])").forEach((sub) => { sub.hidden = onPage; });
         menu.querySelectorAll("hr").forEach((rule) => { rule.hidden = onPage; });
 
@@ -472,6 +495,85 @@ export default class extends Controller {
         this.#close(this.menuKind);
     }
 
+    minimiseFromMenu() {
+        this.#closePopover();
+        this.#toggleMinimise(this.menuKind);
+    }
+
+    hideFromMenu() {
+        this.#closePopover();
+        this.#setState(this.menuKind, "hidden");
+    }
+
+    demandFromMenu() {
+        this.#closePopover();
+        this.#setDemand(this.menuKind, true !== this.#paneNode(this.menuKind)?.demand);
+    }
+
+    // ── Open, minimised, hidden ───────────────────────────────────────────
+
+    /** A button in the top bar: the pane it names, shown or hidden. */
+    togglePane({ params: { key } }) {
+        if (null === this.#paneNode(key)) {
+            return;
+        }
+
+        this.#setState(key, "hidden" === this.#state(key) ? "open" : "hidden");
+
+        if ("hidden" !== this.#state(key)) {
+            this.focusKind = key;
+            this.#flagFocus(key);
+        }
+    }
+
+    /** A minimised pane's bar, clicked. */
+    unminimise(event) {
+        const key = event.currentTarget.closest("[data-layout-pane]")?.dataset.layoutPane;
+
+        if (key) {
+            this.#setState(key, "open");
+            this.focusKind = key;
+        }
+    }
+
+    /**
+     * A sidebar row that shows and hides a pane (#t: "pane"): the first pane
+     * of that kind in this workspace, opened when it is hidden or minimised
+     * and hidden when it is open. A workspace without one gets it as a
+     * calendar row would — switched to, or added at the edge.
+     */
+    toggleFromSidebar({ params: { kind } }) {
+        const key = this.#kinds().find((other) => kindOf(other) === kind);
+
+        if (undefined === key) {
+            this.openFromSidebar({ params: { kind, src: this.slots.get(kind)?.dataset.layoutSrc ?? "" } });
+
+            return;
+        }
+
+        this.togglePane({ params: { key } });
+    }
+
+    /** The card's "On demand" in edit mode: part of the draft, like the rest. */
+    demandInEdit(event) {
+        const key = event.currentTarget.closest("[data-layout-pane]")?.dataset.layoutPane;
+        const node = key ? this.#paneNode(key) : null;
+
+        if (null === node || null === this.editing) {
+            return;
+        }
+
+        if (event.currentTarget.checked && false === this.#othersShown(key, { demand: true })) {
+            event.currentTarget.checked = false;
+            this.#toast(this.stringsValue.lastShown);
+
+            return;
+        }
+
+        this.#markDemand(node, key, event.currentTarget.checked);
+        this.#drawToggles();
+    }
+
     /** The ↙ in a pane at full width. */
     restore(event) {
         event?.preventDefault();
@@ -498,6 +600,12 @@ export default class extends Controller {
         const { split, index, before, after, row } = this.#dividerContext(divider);
 
         if (null === split || undefined === before || undefined === after) {
+            return;
+        }
+
+        // Beside a minimised pane there is no size to drag (app.css makes the
+        // divider inert; this is the keyboard's and a stray pointer's guard).
+        if ([before, after].some((cell) => null !== cell.querySelector(':scope > [data-pane-state="min"]'))) {
             return;
         }
 
@@ -741,13 +849,15 @@ export default class extends Controller {
         };
 
         this.element.setAttribute("data-layout-editing", "");
+        this.rootTarget.classList.add("is-editing");
         this.editBarTarget.hidden = false;
         this.trayTarget.hidden = false;
         this.nameInputTarget.value = this.#workspace().name;
         this.deleteButtonTarget.hidden = this.doc.workspaces.length < 2;
-        this.#decorate();
-        // A folded pane is shown in edit mode, at its share (#foldShares).
+        // A folded, hidden or minimised pane is shown in edit mode, at its
+        // share (#foldShares) — first, so the cards measure what is drawn.
         this.#foldShares();
+        this.#decorate();
         this.nameInputTarget.focus({ preventScroll: true });
     }
 
@@ -998,6 +1108,10 @@ export default class extends Controller {
             this.#toggleMax(focus);
         } else if ("KeyW" === event.code && false === Boolean(this.editing)) {
             this.#close(focus);
+        } else if ("KeyM" === event.code && false === Boolean(this.editing)) {
+            this.#toggleMinimise(focus);
+        } else if ("KeyH" === event.code && false === Boolean(this.editing)) {
+            this.#setState(focus, "hidden");
         } else if ("KeyE" === event.code) {
             this.editing ? this.saveEdit() : this.edit();
         } else if ("KeyL" === event.code && false === Boolean(this.editing)) {
@@ -1314,6 +1428,10 @@ export default class extends Controller {
 
         if (null !== other) {
             setKey(other.node, at);
+            swapDemand(other.node, target.node);
+        } else {
+            // Something new in this place: on screen, whatever was here was.
+            delete target.node.demand;
         }
 
         setKey(target.node, kind);
@@ -1387,6 +1505,7 @@ export default class extends Controller {
             const b = findPane(root, neighbour);
             setKey(a.node, neighbour);
             setKey(b.node, kind);
+            swapDemand(a.node, b.node);
             this.focusKind = kind;
             this.#commit();
             this.#flagFocus(kind);
@@ -1403,9 +1522,14 @@ export default class extends Controller {
             return;
         }
 
+        const demand = true === this.#paneNode(kind)?.demand;
         this.#remove(kind);
         const pane = paneNode(kind);
         const rest = this.#workspace().layout;
+
+        if (demand) {
+            pane.demand = true;
+        }
         this.#workspace().layout = normalise(split(horizontal ? "row" : "col", before ? [pane, rest] : [rest, pane], before ? [0.3, 0.7] : [0.7, 0.3]));
         this.focusKind = kind;
         this.#commit();
@@ -1489,6 +1613,205 @@ export default class extends Controller {
         return best;
     }
 
+    /** The pane node of `key` in the active workspace, or null. */
+    #paneNode(key) {
+        return findPane(this.#workspace().layout, key)?.node ?? null;
+    }
+
+    /**
+     * What the pane of `key` is on this device: "open", "min" or "hidden"
+     * (PaneState). What the device says, else what the layout makes it.
+     */
+    #state(key) {
+        const stored = this.device[this.#workspace().id]?.p?.[key];
+        const letter = ["o", "m", "h"].includes(stored) ? stored : (true === this.#paneNode(key)?.demand ? "h" : "o");
+
+        return { o: "open", m: "min", h: "hidden" }[letter];
+    }
+
+    /**
+     * Make the pane of `key` open, minimised or hidden on this device. The
+     * cookie keeps only what differs from the layout's default. Refused, with
+     * a word, when nothing would be left open.
+     */
+    #setState(key, state, { quiet = false } = {}) {
+        const node = this.#paneNode(key);
+
+        if (null === node || state === this.#state(key)) {
+            return false;
+        }
+
+        if ("open" !== state && false === this.#othersShown(key)) {
+            this.#toast(this.stringsValue.lastShown);
+
+            return false;
+        }
+
+        const id = this.#workspace().id;
+        const entry = this.device[id] ?? (this.device[id] = {});
+        const letter = { open: "o", min: "m", hidden: "h" }[state];
+        entry.p = entry.p ?? {};
+
+        if (letter === (true === node.demand ? "h" : "o")) {
+            delete entry.p[key];
+        } else {
+            entry.p[key] = letter;
+        }
+
+        this.#writeCookie();
+
+        if (this.maxKind === key && "open" !== state) {
+            this.maxKind = null;
+            this.#rememberMax();
+        }
+
+        if (false === quiet) {
+            this.#arrange();
+        }
+
+        return true;
+    }
+
+    #toggleMinimise(key) {
+        this.#setState(key, "min" === this.#state(key) ? "open" : "min");
+    }
+
+    /**
+     * Whether a pane other than `key` would still be open on screen — or,
+     * with `demand`, still not on demand: the one a workspace opens with.
+     */
+    #othersShown(key, { demand = false } = {}) {
+        return this.#kinds().some((other) => other !== key
+            && (demand ? true !== this.#paneNode(other)?.demand : "open" === this.#state(other))
+            && false === this.#isEmpty(other));
+    }
+
+    /** Asked for by name: a hidden or minimised pane of the layout opens. */
+    #reveal(key) {
+        if (key && null !== this.#paneNode(key) && "open" !== this.#state(key)) {
+            this.#setState(key, "open");
+        }
+    }
+
+    /**
+     * Put the pane of `key` on demand, or take it off. Stored with the
+     * workspace; the pane stays on screen either way, so nothing vanishes
+     * under the pointer — on demand, its button is in the top bar now.
+     */
+    #setDemand(key, demand) {
+        const node = this.#paneNode(key);
+
+        if (null === node) {
+            return;
+        }
+
+        if (demand && false === this.#othersShown(key, { demand: true })) {
+            this.#toast(this.stringsValue.lastShown);
+
+            return;
+        }
+
+        this.#markDemand(node, key, demand);
+        this.#commit();
+
+        if (demand) {
+            this.#toast(this.stringsValue.onDemand.replace("%pane%", this.#name(key)));
+        }
+    }
+
+    /** The flag on the node, and this device's state set so the pane stays as it is on screen. */
+    #markDemand(node, key, demand) {
+        const id = this.#workspace().id;
+        const entry = this.device[id] ?? (this.device[id] = {});
+        const shown = "hidden" !== this.#state(key);
+        entry.p = entry.p ?? {};
+
+        if (demand) {
+            node.demand = true;
+        } else {
+            delete node.demand;
+        }
+
+        // Open stays open: a pane put on demand is "o" until it is hidden; a
+        // pane taken off demand is open by default and needs no entry.
+        if (demand && shown && "min" !== entry.p[key]) {
+            entry.p[key] = "o";
+        } else if (false === demand && "o" === entry.p[key]) {
+            delete entry.p[key];
+        }
+
+        this.#writeCookie();
+    }
+
+    /** A pane's bar: its count, the line its pane wrote, and its title. */
+    #drawBar(slot, key) {
+        const bar = slot.querySelector(":scope > [data-pane-bar]");
+
+        if (null === bar) {
+            return;
+        }
+
+        const summary = slot.dataset.paneSummary ?? "";
+        const count = slot.dataset.paneCount ?? "";
+        const badge = bar.querySelector("[data-pane-bar-count]");
+        const label = [this.#name(key), summary].filter((part) => "" !== part).join(" · ");
+
+        bar.querySelector("[data-pane-bar-summary]").textContent = summary;
+        badge.textContent = count;
+        badge.hidden = "" === count || "0" === count;
+        bar.title = `${label} — ${this.stringsValue.unminimise}`;
+        bar.setAttribute("aria-label", bar.title);
+    }
+
+    /**
+     * The top bar's buttons: one per pane shown on demand or hidden on this
+     * device, pressed while it is on screen. Rebuilt only when the set
+     * changes, so a button just pressed keeps the focus; and the sidebar's
+     * rows that show and hide a pane, pressed the same way.
+     */
+    #drawToggles() {
+        const keys = this.#kinds().filter((key) => true === this.#paneNode(key)?.demand || "hidden" === this.#state(key));
+
+        if (this.hasPaneTogglesTarget) {
+            const box = this.paneTogglesTarget;
+            const current = [...box.querySelectorAll("[data-layout--workspace-key-param]")].map((button) => button.getAttribute("data-layout--workspace-key-param"));
+
+            if (current.join("|") !== keys.join("|")) {
+                box.replaceChildren(...keys.map((key) => {
+                    const button = document.createElement("button");
+                    const label = document.createElement("span");
+                    const icon = this.#icon(key);
+
+                    button.type = "button";
+                    button.className = "pane-toggle";
+                    button.dataset.action = "layout--workspace#togglePane";
+                    button.setAttribute("data-layout--workspace-key-param", key);
+                    icon.classList?.add("text-sm");
+                    label.className = "max-xl:sr-only";
+                    label.textContent = this.#name(key);
+                    button.append(icon, label);
+
+                    return button;
+                }));
+            }
+
+            box.querySelectorAll("[data-layout--workspace-key-param]").forEach((button) => {
+                const key = button.getAttribute("data-layout--workspace-key-param");
+                const shown = "hidden" !== this.#state(key);
+
+                button.setAttribute("aria-pressed", shown ? "true" : "false");
+                button.title = (shown ? this.stringsValue.toggleHide : this.stringsValue.toggleShow).replace("%pane%", this.#name(key));
+            });
+        }
+
+        document.querySelectorAll("[data-sidebar-pane-toggle]").forEach((row) => {
+            const kind = row.dataset.sidebarPaneToggle;
+            const shown = this.#kinds().some((key) => kindOf(key) === kind && "hidden" !== this.#state(key));
+
+            row.setAttribute("aria-pressed", shown ? "true" : "false");
+        });
+    }
+
     #toggleMax(kind) {
         this.#setMax(this.maxKind === kind ? null : kind);
     }
@@ -1510,6 +1833,11 @@ export default class extends Controller {
         // controllers start over, with whatever was being typed in it.
         if (kind === this.maxKind) {
             return;
+        }
+
+        // Full width on a hidden or minimised pane is that pane, open.
+        if (null !== kind && this.#kinds().includes(kind) && "open" !== this.#state(kind)) {
+            this.#setState(kind, "open", { quiet: true });
         }
 
         this.maxKind = kind;
@@ -1598,6 +1926,8 @@ export default class extends Controller {
         } else if (null !== this.maxKind && key !== this.maxKind) {
             this.#setMax(null);
         }
+
+        this.#reveal(key);
 
         const frame = this.#slot(key)?.querySelector("turbo-frame");
 
@@ -2266,6 +2596,8 @@ export default class extends Controller {
             this.#setMax(null);
         }
 
+        this.#reveal(key);
+
         if (frame && src) {
             if (new URL(src, location.href).href === frame.src) {
                 frame.reload();
@@ -2567,6 +2899,20 @@ export default class extends Controller {
             }
         }
 
+        // What each pane is on this device, its bar, and the buttons and
+        // sidebar rows that show and hide it. A parked pane is open: it is
+        // another workspace's business what it is there.
+        this.slots.forEach((slot, key) => {
+            const state = present.includes(key) ? this.#state(key) : "open";
+
+            if (slot.dataset.paneState !== state) {
+                slot.dataset.paneState = state;
+            }
+
+            this.#drawBar(slot, key);
+        });
+        this.#drawToggles();
+
         this.#foldShares();
 
         document.dispatchEvent(new CustomEvent("layout:changed"));
@@ -2584,8 +2930,9 @@ export default class extends Controller {
     }
 
     /**
-     * The shares of a split with a folded pane in it (data-pane-empty, see
-     * app.css), drawn so the cells left on screen still fill it.
+     * The shares of a split with a folded pane in it (data-pane-empty, a
+     * hidden one, or a minimised one at its bar's fixed size; see app.css),
+     * drawn so the cells left on screen still fill it.
      *
      * The shares add up to one, and a flex container whose grows add up to
      * less than one hands out only that fraction of its room: fold a pane
@@ -2597,17 +2944,82 @@ export default class extends Controller {
      * mode, which shows the folded pane at its share.
      */
     #foldShares() {
-        this.bodyTarget.querySelectorAll(".layout-split").forEach((el) => {
-            const cells = [...el.children].filter((child) => child.classList.contains("layout-cell"));
-            const shares = cells.map((cell) => Number(cell.dataset.share ?? parseFloat(cell.style.flexGrow)) || 0);
-            const folded = cells.map((cell) => null === this.editing && null !== cell.querySelector(":scope > [data-pane-empty]"));
-            const open = shares.reduce((sum, share, i) => (folded[i] ? sum : sum + share), 0);
-            const scale = folded.includes(true) && open > 0 ? 1 / open : 1;
+        const root = this.bodyTarget.querySelector(":scope > .layout-split");
 
-            cells.forEach((cell, i) => {
-                cell.style.flexGrow = (folded[i] ? shares[i] : shares[i] * scale).toFixed(4);
-            });
+        if (root) {
+            this.#foldSplit(root);
+        }
+    }
+
+    /**
+     * One split of #foldShares, deepest first, and what the split as a whole
+     * is to its own parent: "open" while any pane in it is, "min" when every
+     * pane left in it is a bar, "folded" when none is left at all. A split of
+     * bars is drawn at its bars' size, and a split of nothing folds away with
+     * the divider beside it, as a single pane would (`data-cell-state`, see
+     * app.css) — or a column of minimised panes would keep its whole share,
+     * blank under its bars.
+     */
+    #foldSplit(el) {
+        const children = [...el.children];
+        const cells = children.filter((child) => child.classList.contains("layout-cell"));
+        const states = cells.map((cell) => {
+            const inner = cell.firstElementChild;
+            let state = "open";
+
+            if (inner?.classList.contains("layout-split")) {
+                state = this.#foldSplit(inner);
+            } else if (inner?.matches('[data-pane-empty], [data-pane-state="hidden"]')) {
+                state = "folded";
+            } else if (inner?.matches('[data-pane-state="min"]')) {
+                state = "min";
+            }
+
+            // In edit mode every pane is shown at its share, and a pane at
+            // full width is drawn wherever it is.
+            if (null !== this.editing || null !== cell.querySelector("[data-maxed]")) {
+                state = "open";
+            }
+
+            if (inner?.classList.contains("layout-split") && "open" !== state) {
+                cell.dataset.cellState = state;
+            } else {
+                delete cell.dataset.cellState;
+            }
+
+            return state;
         });
+
+        const shares = cells.map((cell) => Number(cell.dataset.share ?? parseFloat(cell.style.flexGrow)) || 0);
+        const open = shares.reduce((sum, share, i) => ("open" === states[i] ? sum + share : sum), 0);
+        const scale = states.some((state) => "open" !== state) && open > 0 ? 1 / open : 1;
+
+        cells.forEach((cell, i) => {
+            cell.style.flexGrow = ("open" === states[i] ? shares[i] * scale : shares[i]).toFixed(4);
+        });
+
+        // A divider stands only between two cells still on screen.
+        let seen = false;
+
+        children.forEach((child) => {
+            if (child.classList.contains("layout-divider")) {
+                child.toggleAttribute("data-divider-folded", true);
+            } else if (child.classList.contains("layout-cell") && "folded" !== states[cells.indexOf(child)]) {
+                const before = child.previousElementSibling;
+
+                if (seen && before?.classList.contains("layout-divider")) {
+                    before.removeAttribute("data-divider-folded");
+                }
+
+                seen = true;
+            }
+        });
+
+        if (states.every((state) => "folded" === state)) {
+            return "folded";
+        }
+
+        return states.every((state) => "folded" === state || "min" === state) ? "min" : "open";
     }
 
     /**
@@ -3015,6 +3427,7 @@ export default class extends Controller {
             icon.setAttribute?.("data-edit-icon", "");
             card.querySelector("[data-edit-icon]")?.replaceWith(icon);
             card.querySelector("[data-edit-name]").textContent = this.#name(kind);
+            card.querySelector("[data-edit-demand]").checked = true === this.#paneNode(kind)?.demand;
             slot.toggleAttribute("data-edit-selected", kind === this.editing.selected);
         });
 
@@ -3053,6 +3466,7 @@ export default class extends Controller {
     #leaveEdit() {
         this.editing = null;
         this.element.removeAttribute("data-layout-editing");
+        this.rootTarget.classList.remove("is-editing");
         this.editBarTarget.hidden = true;
         this.trayTarget.hidden = true;
         this.slots.forEach((slot) => {
@@ -3189,11 +3603,17 @@ export default class extends Controller {
             return;
         }
 
+        const pane = paneNode(source.kind);
+
         if (source.existing) {
+            if (true === this.#paneNode(source.kind)?.demand) {
+                pane.demand = true;
+            }
+
             this.#remove(source.kind);
         }
 
-        this.#insertBeside(target, paneNode(source.kind), direction, before, { quiet: true });
+        this.#insertBeside(target, pane, direction, before, { quiet: true });
         this.editing.selected = source.kind;
         this.#render();
     }
@@ -3301,8 +3721,14 @@ export default class extends Controller {
             }
 
             const splits = splitIds(workspace.layout);
+            const keys = leaves(workspace.layout);
             const sizes = Object.fromEntries(Object.entries(entry.s ?? {}).filter(([id]) => splits.has(id)));
-            kept[workspace.id] = { ...(Object.keys(sizes).length ? { s: sizes } : {}), ...(entry.m ? { m: entry.m } : {}) };
+            const states = Object.fromEntries(Object.entries(entry.p ?? {}).filter(([key, state]) => keys.includes(key) && ["o", "m", "h"].includes(state)));
+            kept[workspace.id] = {
+                ...(Object.keys(sizes).length ? { s: sizes } : {}),
+                ...(entry.m ? { m: entry.m } : {}),
+                ...(Object.keys(states).length ? { p: states } : {}),
+            };
         });
 
         this.device = kept;
@@ -3434,6 +3860,23 @@ function paneNode(key) {
     const [kind, id] = String(key).split("~");
 
     return id ? { t: "pane", kind, id } : { t: "pane", kind };
+}
+
+/** A pane's on-demand flag goes with it when a swap rewrites two leaves. */
+function swapDemand(a, b) {
+    const [first, second] = [true === a.demand, true === b.demand];
+
+    if (second) {
+        a.demand = true;
+    } else {
+        delete a.demand;
+    }
+
+    if (first) {
+        b.demand = true;
+    } else {
+        delete b.demand;
+    }
 }
 
 /** Make `node` the pane of `key` (a swap moves panes by rewriting their leaves). */

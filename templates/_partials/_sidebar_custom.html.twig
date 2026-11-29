@@ -98,6 +98,24 @@ one the Mail sidebar uses.
                 <div class="-mx-2 pt-2">
                     {% include '_partials/_sidebar_clock.html.twig' with { _drawerClose: _drawerClose } %}
                 </div>
+            {% elseif row.t == 'pane' %}
+                {# Shows or hides that pane of the workspace on screen
+                   (layout--workspace#toggleFromSidebar), pressed while it is
+                   there. A workspace without one gets it the way a calendar
+                   row would: switched to, or added at the edge. #}
+                <button type="button"
+                        class="nav-item w-full flex items-center gap-2 px-3 rounded-lg transition-colors text-left hover:bg-hover"
+                        data-nav-tier="row"
+                        data-sidebar-row="pane"
+                        data-sidebar-pane-toggle="{{ row.kind.value }}"
+                        aria-pressed="{{ layout.isShown(row.kind.value) ? 'true' : 'false' }}"
+                        data-action="layout--workspace#toggleFromSidebar {{ _drawerClose }}"
+                        data-layout--workspace-kind-param="{{ row.kind.value }}"
+                        title="{{ row.kind.transKey|trans }}">
+                    <i class="{{ row.kind.icon }} w-4" aria-hidden="true"></i>
+                    <span class="rail-hide truncate flex-1">{{ row.kind.transKey|trans }}</span>
+                    <i class="rail-hide fa-solid fa-eye text-[11px] text-ink-faint sidebar-pane-shown" aria-hidden="true"></i>
+                </button>
             {% elseif row.t == 'cal' %}
                 <button type="button"
                         class="nav-item w-full flex items-center gap-2 px-3 rounded-lg transition-colors text-left hover:bg-hover"

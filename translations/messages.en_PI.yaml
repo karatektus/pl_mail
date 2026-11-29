@@ -2851,6 +2851,7 @@ insights:
         dismiss_all: Strike the whole banner
         heading: Soon upon ye
         more: More doings
+        summary: "%count% on the horizon · next: %title% — %when%"
         when:
             today: This very day
             tomorrow: On the morrow
@@ -3076,6 +3077,7 @@ layout:
         hint: "Click a cabin to pick it. Haul its grip to shift it, or drop a cabin from the hold onto an edge."
         kind: "What this cabin shows"
         name: "Name o' the deck"
+        on_demand_help: "Stowed till its button up top hails it"
         percent_high: "%n%% tall"
         percent_wide: "%n%% broad"
         remove: "Clear the cabin"
@@ -3088,14 +3090,17 @@ layout:
         all_shown: "Every cabin be on deck already."
         close: "Batten the cabin"
         full_width: "Full beam"
+        hide: "Stow the pane"
         label: "Cabin orders"
         layout: "Deck plan"
         layout_title: "Decks an' deck plans (⌥L)"
+        minimise: "Reef it in"
         move: "Shift"
         move_down: "Below decks"
         move_left: "To port"
         move_right: "To starboard"
         move_up: "Aloft"
+        on_demand: "Show when hailed"
         restore: "Back to the deck plan"
         show_instead: "Show instead"
         show_instead_heading: "Show in this cabin"
@@ -3103,6 +3108,7 @@ layout:
         split_col_heading: "New cabin below"
         split_row: "Split to starboard"
         split_row_heading: "New cabin to starboard"
+        unminimise: "Unfurl the pane"
     pane:
         calendar: "Cap'n's log"
         contacts: "Crew roster"
@@ -3141,6 +3147,7 @@ layout:
             labels: "Labels"
             mail: "Mail"
             other: "Other"
+            panes: "Hail or stow a pane"
             tasks: "Task lists"
         groups: "Fleets"
         groups_help: "What this berth shows: the mail list, Starred an’ Unread, the sidebar an’ its tallies, an’ the new count on its tab."
@@ -3189,11 +3196,17 @@ layout:
         at_edge: "That cabin be at the rail already."
         deleted: "Scuttled “%name%”."
         edit_first: "Stow or belay the deck ye be refittin' first."
+        last_shown: "That be the last pane on deck. Leave it be, or hail another first."
         no_list: "This deck has no bottle rack, so it be shown full beam."
         no_room: "No room beside %pane%. Make her bigger first, or batten a cabin."
+        on_demand: "%pane% comes when hailed now: its button up top stows it an' brings it back."
         only_pane: "This be the only cabin. Pick somethin' else fer it with Show instead."
         save_failed: "The deck plan could not be stowed. She stays as she be on this page; reload to see the stowed one."
         saved: "Stowed “%name%”."
+    toggles:
+        hide: "Stow %pane%"
+        label: "Panes shown when hailed"
+        show: "Hail %pane%"
     workspace:
         first_name: "Bottles"
         more: "Other berths"
@@ -4808,12 +4821,14 @@ settings:
             ticket_hint: "Tickets an' bookin's with a date writ on them."
         heading: The spyglass
         pane: "Soon upon ye pane"
+        pane_dismissed: "The pane be stowed with its ✕ till somethin' new sails in."
         pane_hint: >-
             Hoists yer next cargo, passage or ticket in the Soon upon ye pane,
             wherever ye stow it. It takes no room while there be naught to
             show. Strikin' it leaves that pane bare an' nothin' else — plMail
             still spies those facts in yer post, an' they bide in the radar
             an' on the letter.
+        pane_restore: "Hail it back"
         seg:
             'off': 'Nay'
             'on': 'Aye'

@@ -254,6 +254,7 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
         {# ── The mail list ─────────────────────────────────────────────── #}
         {% set listBody %}
             <section class="layout-pane flex flex-col min-w-0 min-h-0" {{ workspace.attrs(kinds.list) }} {{ maxKind == 'list' ? 'data-maxed' }} {{ firstTab == 'list' ? 'data-tab-current' }}>
+                {{ workspace.bar(kinds.list) }}
                 {# `data-reading-open` is the one thing that varies within a
                    layout: a message is open. The thread page renders it
                    directly; everywhere else mail--mail-pane sets and clears it
@@ -321,6 +322,7 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
                split, moved or closed. #}
             {% set messageBody %}
                 <section class="layout-pane flex flex-col min-w-0 min-h-0" {{ workspace.attrs(kinds.message) }} {{ maxKind == 'message' ? 'data-maxed' }} {{ firstTab == 'message' ? 'data-tab-current' }}>
+                    {{ workspace.bar(kinds.message) }}
                     <div class="main-pane layout-card flex flex-1 overflow-hidden relative"
                          {% if paneOpen and beside %}data-reading-open{% endif %}>
                         {% if beside %}{{ readingElement }}{% endif %}
@@ -347,6 +349,7 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
             {% set calendarBody %}
                 <section class="layout-pane flex flex-col min-w-0 min-h-0" {{ workspace.attrs(kinds.calendar) }} {{ maxKind == 'calendar' ? 'data-maxed' }} {{ firstTab == 'calendar' ? 'data-tab-current' }}
                          data-layout-src="{{ path('app_calendar_pane') }}">
+                    {{ workspace.bar(kinds.calendar) }}
                     <div class="main-pane layout-card flex flex-col flex-1 overflow-hidden min-w-0">
                         {% if 'calendar' in present %}
                             {{ render(controller('App\\Controller\\Calendar\\CalendarController::pane')) }}
@@ -367,6 +370,7 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
             {% set contactsBody %}
                 <section class="layout-pane flex flex-col min-w-0 min-h-0" {{ workspace.attrs(kinds.contacts) }} {{ maxKind == 'contacts' ? 'data-maxed' }} {{ firstTab == 'contacts' ? 'data-tab-current' }}
                          data-layout-src="{{ path('app_contacts_list') }}">
+                    {{ workspace.bar(kinds.contacts) }}
                     <div class="main-pane layout-card flex flex-col flex-1 overflow-hidden min-w-0">
                         {% block contacts_pane_body %}
                             {% if 'contacts' in present %}
@@ -386,6 +390,7 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
                 <section class="layout-pane flex flex-col min-w-0 min-h-0" {{ workspace.attrs(kinds.tasks) }} {{ maxKind == 'tasks' ? 'data-maxed' }} {{ firstTab == 'tasks' ? 'data-tab-current' }}
                          data-layout-src="{{ path('app_tasks_index') }}"
                          data-controller="tasks--keep-scroll">
+                    {{ workspace.bar(kinds.tasks) }}
                     <div class="main-pane layout-card flex flex-col flex-1 overflow-hidden min-w-0">
                         {% block tasks_pane_body %}
                             {% if 'tasks' in present %}
@@ -411,6 +416,7 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
                 {% set furtherBody %}
                     <section class="layout-pane flex flex-col min-w-0 min-h-0" {{ workspace.attrs(kinds.calendar, key) }} {{ maxKind == key ? 'data-maxed' }} {{ firstTab == key ? 'data-tab-current' }}
                              data-layout-src="{{ path('app_calendar_pane', { pane: paneId }) }}">
+                        {{ workspace.bar(kinds.calendar) }}
                         <div class="main-pane layout-card flex flex-col flex-1 overflow-hidden min-w-0">
                             {{ render(controller('App\\Controller\\Calendar\\CalendarController::pane', {}, { pane: paneId })) }}
                         </div>
@@ -448,6 +454,7 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
                                      data-insight--pane-token-value="{{ csrf_token('insight-dismiss') }}"
                          data-insight--pane-pane-token-value="{{ csrf_token('insight-pane-dismiss') }}"
                          data-insight--pane-pane-url-value="{{ path('app_insight_pane_dismiss') }}">
+                    {{ workspace.bar(kinds.insights) }}
                     <div class="main-pane layout-card flex flex-col flex-1 overflow-hidden min-w-0">
                         <turbo-frame id="insight_pane"
                                      class="flex flex-col flex-1 min-h-0"
@@ -578,6 +585,7 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
                     <template data-layout--workspace-target="calendarTemplate">
                         <section class="layout-pane flex flex-col min-w-0 min-h-0" {{ workspace.attrs(kinds.calendar, '__KEY__') }}
                                  data-layout-src="{{ path('app_calendar_pane') }}?pane=__ID__">
+                            {{ workspace.bar(kinds.calendar) }}
                             <div class="main-pane layout-card flex flex-col flex-1 overflow-hidden min-w-0">
                                 {{ _self.lazyFrame('calendar-pane-frame-__ID__') }}
                             </div>
@@ -729,5 +737,10 @@ which of the two is happening.
         newCount:     'layout.workspace.new'|trans({ '%count%': '%count%' }),
         soon:         'layout.workspace.soon'|trans,
         moreWorkspaces: 'layout.workspace.more'|trans,
+        toggleShow:   'layout.toggles.show'|trans,
+        toggleHide:   'layout.toggles.hide'|trans,
+        lastShown:    'layout.toast.last_shown'|trans,
+        onDemand:     'layout.toast.on_demand'|trans,
+        unminimise:   'layout.menu.unminimise'|trans,
     }|json_encode -}}
 {% endmacro %}

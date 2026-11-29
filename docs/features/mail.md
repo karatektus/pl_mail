@@ -466,6 +466,12 @@ one, and when the last card goes the pane folds. To be rid of it altogether, clo
 the switch under **Settings → Insights**, which keeps the pane empty everywhere; the facts are still
 read either way, and still reach the radar panel and the conversation strip.
 
+**Show again** under **Settings → Insights** takes the ✕ back, so the cards it hid return without
+waiting for a new one; it is there while something is hidden that way. To keep the pane on screen
+but small, minimise it instead (`⌥ M`, or **Minimise** in its `⋯` menu): it folds to one line, such as
+*3 coming up · next: Parcel — Today · 14:00*, and a click opens it again. See [Workspaces →
+Minimised, hidden and on demand](workspaces.md#minimised-hidden-and-on-demand).
+
 Extraction is deterministic and local. It runs on your own server against sender domains, headers
 and regular shapes — tracking numbers, flight codes, `#123` — with no cloud service and no model:
 nothing guesses, and a mail that matches no known shape simply yields nothing. That is a deliberate

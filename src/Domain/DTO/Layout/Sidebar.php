@@ -23,6 +23,7 @@ use App\Domain\Enum\Mail\SidebarRow;
  *   {"t": "tasks", "list": 5}            one task list
  *   {"t": "head",  "text": "Plan"}       a heading
  *   {"t": "clock"}                       the time, the date and what is next
+ *   {"t": "pane",  "kind": "contacts"}   shows or hides that pane of the workspace
  *
  * A live block is whatever it holds right now, so a new label or account
  * shows up without anybody editing the sidebar:
@@ -43,6 +44,13 @@ final readonly class Sidebar
     public const int NAME_MAX_LENGTH = 40;
 
     public const array BLOCKS = ['inboxes', 'accounts', 'labels', 'calendars', 'tasklists'];
+
+    /**
+     * The panes a row can show and hide. Not the list and the message: the
+     * mail is what a sidebar is for, and a row that hid it would leave the
+     * sidebar's own links pointing at nothing.
+     */
+    public const array TOGGLES = ['calendar', 'contacts', 'tasks', 'insights'];
 
     /** @param list<array<string, int|string>> $entries */
     public function __construct(
@@ -112,6 +120,7 @@ final readonly class Sidebar
                 ? ['t' => 'head', 'text' => trim($entry['text'])]
                 : null,
             'clock' => ['t' => 'clock'],
+            'pane'  => in_array($entry['kind'] ?? null, self::TOGGLES, true) ? ['t' => 'pane', 'kind' => (string) $entry['kind']] : null,
             'block' => in_array($entry['b'] ?? null, self::BLOCKS, true) ? ['t' => 'block', 'b' => (string) $entry['b']] : null,
             default => null,
         };
