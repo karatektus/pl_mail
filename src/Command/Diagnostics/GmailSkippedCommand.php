@@ -259,10 +259,9 @@ final class GmailSkippedCommand extends Command
             return 'Sent from an address that is not this account\'s';
         }
 
-        $mine      = $this->addresses->normalise((string) $account->email);
         $delivered = $this->addresses->normalise($row->headers['delivered-to'] ?? '');
 
-        if ('' !== $delivered && $delivered !== $mine) {
+        if ('' !== $delivered && false === in_array($delivered, $this->addresses->ownAddresses($account), true)) {
             return 'Delivered to another address';
         }
 
