@@ -12,6 +12,7 @@ use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\Mail\GmailSkippedMessage\GmailSkippedMessageRepository;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Service\Gmail\GmailAddressFilter;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -42,10 +43,12 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * is SyncGmailMessageBatchHandler::resolveOwningAccount(), and this does not
  * re-run it.
  *
- * `--forget` deletes the record for an account. The next listing then finds
- * those messages missing again and asks for them, which is the way to have
- * them reconsidered after connecting another account or after the rule that
- * declined them has changed.
+ * `--forget` deletes the record for an account and has its next sync list the
+ * mailbox again (Account::reopenBackfill()), which finds those messages
+ * missing and asks for them: the way to have them reconsidered after
+ * connecting another account or after the rule that declined them has
+ * changed. Without the second half an account whose import had finished
+ * never listed again, and forgotten messages stayed missing (#823).
  */
 #[AsCommand(
     name: 'app:gmail:skipped',
@@ -60,6 +63,7 @@ final class GmailSkippedCommand extends Command
         private readonly MessageRepository             $messages,
         private readonly GmailSkippedMessageRepository $skipped,
         private readonly GmailAddressFilter            $addresses,
+        private readonly EntityManagerInterface        $em,
     ) {
         parent::__construct();
     }
@@ -69,7 +73,7 @@ final class GmailSkippedCommand extends Command
         $this
             ->addArgument('account', InputArgument::OPTIONAL, 'A Gmail account, by id or address; leave it out for one line per account')
             ->addOption('list', null, InputOption::VALUE_REQUIRED, 'Also print this many of the messages themselves: id, labels and address headers', '0')
-            ->addOption('forget', null, InputOption::VALUE_NONE, 'Delete the record for the account, so the next listing asks for these messages again');
+            ->addOption('forget', null, InputOption::VALUE_NONE, 'Delete the record for the account and list its mailbox again at the next sync, which asks for these messages again');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -112,9 +116,14 @@ final class GmailSkippedCommand extends Command
         }
 
         if (true === $input->getOption('forget')) {
+            $forgotten = $this->skipped->forget($account);
+
+            $account->reopenBackfill();
+            $this->em->flush();
+
             $io->success(sprintf(
-                'Forgot %d skipped message(s) of %s. The next listing will ask for them again.',
-                $this->skipped->forget($account),
+                'Forgot %d skipped message(s) of %s. Its next sync lists the mailbox again and asks for them.',
+                $forgotten,
                 $account->displayAddress,
             ));
 

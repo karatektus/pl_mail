@@ -124,6 +124,32 @@ final class GmailSkippedCommandTest extends KernelTestCase
     }
 
     /**
+     * Forgetting has the account list its mailbox again (#823): an import
+     * that had finished is followed by Gmail's history alone and never lists
+     * again, and the forgotten messages stayed missing.
+     */
+    public function testForgettingAFinishedImportListsTheMailboxAgain(): void
+    {
+        $this->account->backfillTarget   = 0;
+        $this->account->backfillRanAt    = new \DateTimeImmutable('-5 minutes');
+        $this->account->backfillAttempts = 2;
+        $this->skip('d1', GmailSkipReason::HeldElsewhere, ['INBOX']);
+        $this->em->flush();
+        self::assertFalse($this->account->needsBackfill());
+
+        $output = $this->show('me@gmail.test', ['--forget' => true]);
+
+        self::assertStringContainsString('Forgot 1 skipped message(s)', $output);
+
+        $this->em->clear();
+        $account = $this->em->find(Account::class, $this->account->id);
+        self::assertNotNull($account);
+        self::assertTrue($account->needsBackfill());
+        self::assertNull($account->backfillRanAt, 'the cooldown between listings would hold it back');
+        self::assertSame(0, $account->backfillAttempts);
+    }
+
+    /**
      * @param list<string>          $labels
      * @param array<string, string> $headers
      */

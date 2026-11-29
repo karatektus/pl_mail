@@ -378,9 +378,7 @@ final class GmailApiSyncer
                 // run. It is bounded: newGmailIds() fetches only the ids not
                 // already stored, so a mailbox that lost nothing costs one
                 // listing and dispatches nothing.
-                $account->backfillTarget   = null;
-                $account->backfillRanAt    = null;
-                $account->backfillAttempts = 0;
+                $account->reopenBackfill();
 
                 // Counted, because once is housekeeping and repeatedly is a
                 // fault: a cursor that keeps expiring means this account is not
