@@ -7,7 +7,9 @@ namespace App\Twig;
 use IntlDateFormatter;
 use IntlDatePatternGenerator;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Twig\Environment;
 use Twig\Extension\AbstractExtension;
+use Twig\Extension\CoreExtension;
 use Twig\TwigFilter;
 
 /**
@@ -64,15 +66,35 @@ final class LocaleDateExtension extends AbstractExtension
     public function getFilters(): array
     {
         return [
-            new TwigFilter('intl_date', $this->format(...)),
+            new TwigFilter('intl_date', $this->format(...), ['needs_environment' => true]),
         ];
     }
 
     /**
+     * The zone works as `|date`'s does, so the day and the time of one
+     * timestamp come from the same clock. Left out, it is the one Twig holds —
+     * the reader's, set per request by TwigTimezoneSubscriber. It used to mean
+     * "whatever zone the value carries", which for a Doctrine timestamp is UTC:
+     * mail that arrived at 19:04 in New York, 00:04 UTC the next day, was dated
+     * tomorrow beside a correct "7:04 PM" (#834). Every template that showed a
+     * day and a time had to remember to pass `clock.timezone`, and most did not.
+     *
+     * `false` still keeps the value's own zone, for a value that is a date on a
+     * wall calendar rather than an instant — a release date, a day already in
+     * the calendar owner's zone. Converting one of those moves it a day back
+     * west of UTC.
+     *
+     * A string is read in the target zone, not PHP's, and only then formatted.
+     * That is where this departs from `|date`, deliberately: a day key such as
+     * "2026-11-06" names that day, and reading it as midnight UTC before moving
+     * it into Los Angeles is how the calendar came to head Friday the 6th with
+     * a 5 (#325). An instant written with its own offset keeps it either way.
+     *
      * @param \DateTimeInterface|string|int|null   $date     anything Twig's own date filter accepts
-     * @param \DateTimeZone|string|false|null      $timezone false keeps the date's own zone, as `|date` does
+     * @param \DateTimeZone|string|false|null      $timezone null for Twig's zone, false for the date's own
      */
     public function format(
+        Environment                        $twig,
         \DateTimeInterface|string|int|null $date,
         string                             $skeleton,
         \DateTimeZone|string|false|null    $timezone = null,
@@ -82,12 +104,17 @@ final class LocaleDateExtension extends AbstractExtension
             return '';
         }
 
-        $date = $this->coerce($date);
+        $zone = match (true) {
+            false === $timezone                   => null,
+            null === $timezone                    => $twig->getExtension(CoreExtension::class)->getTimezone(),
+            $timezone instanceof \DateTimeZone    => $timezone,
+            default                               => new \DateTimeZone($timezone),
+        };
 
-        if (false !== $timezone && null !== $timezone) {
-            $date = $date->setTimezone(
-                $timezone instanceof \DateTimeZone ? $timezone : new \DateTimeZone($timezone),
-            );
+        $date = $this->coerce($date, $zone);
+
+        if (null !== $zone) {
+            $date = $date->setTimezone($zone);
         }
 
         $locale ??= $this->locale();
@@ -121,7 +148,7 @@ final class LocaleDateExtension extends AbstractExtension
      * under whoever passed it in — the template hands us the entity's own
      * object, and rendering a date must not edit it.
      */
-    private function coerce(\DateTimeInterface|string|int $date): \DateTimeImmutable
+    private function coerce(\DateTimeInterface|string|int $date, ?\DateTimeZone $zone): \DateTimeImmutable
     {
         if ($date instanceof \DateTimeImmutable) {
             return $date;
@@ -135,8 +162,9 @@ final class LocaleDateExtension extends AbstractExtension
             return (new \DateTimeImmutable())->setTimestamp($date);
         }
 
-        // 'now' and friends, the same strings Twig's date filter takes.
-        return new \DateTimeImmutable($date);
+        // 'now' and friends, the same strings Twig's date filter takes, read
+        // as wall time in the zone they are about to be written in.
+        return new \DateTimeImmutable($date, $zone);
     }
 
     /**
