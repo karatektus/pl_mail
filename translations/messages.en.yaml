@@ -3084,6 +3084,8 @@ jobs:
         snooze: Snoozing
         wake: Bringing back from snooze
         move_to: Moving
+        label: Labelling
+        unlabel: Removing a label
         purge: Deleting for good
         reclassify: Sorting recent mail again
         delete_label: Deleting a label
@@ -6134,6 +6136,7 @@ toolbar:
         offer_action: 'Select all %count%'
         selected: 'All %count% conversations in this view are selected.'
         clear: 'Select only this page'
+        ticked_only: 'Only for conversations you tick, not for a whole view'
     actions:
         archive: Archive
         delete: Delete

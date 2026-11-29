@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:32fa30c62794893d744be45e18224d9f36221441 -->
+<!-- translated-from: features/mail.md sha1:498ec7568c40b2ab43c9cb3a80e961a747273ae3 -->
 
 # Mail
 
@@ -995,8 +995,11 @@ weiterblätterst, und die Zahl neben den Aktionen zählt alles mit. In einer Lis
 eine Seite ist, bietet das Menü außerdem **Alle … in dieser Ansicht** an — das wählt jede
 Unterhaltung darin aus. In Suchergebnissen ist das jede Unterhaltung, die die Wörter der Suche
 gefunden haben; eine, die nur wegen ähnlicher Bedeutung dabei ist, bleibt außen vor. Der eigene
-Posteingang eines einzelnen Kontos bietet es nicht an. **Keine** leert jede Seite, und in einer
-anderen Liste beginnst du wieder ohne Auswahl.
+Posteingang eines einzelnen Kontos bietet es nicht an. Die Auswahl bleibt auch auf den anderen
+Seiten bestehen, und **Label vergeben**, **Verschieben nach**, **Archivieren**, **Löschen**, als
+gelesen oder ungelesen markieren und Zurückstellen laufen dann im Hintergrund über alles.
+**Markieren** und **Anheften** wirken nur auf angehakte Unterhaltungen und sind solange
+ausgegraut. **Keine** leert jede Seite, und in einer anderen Liste beginnst du wieder ohne Auswahl.
 
 Um mehrere Konversationen am Stück auszuwählen, klickst du einen Avatar an, hältst dann Umschalt
 gedrückt und klickst einen anderen: Beide und jede Konversation dazwischen auf der Seite sind

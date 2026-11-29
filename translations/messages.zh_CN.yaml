@@ -2770,6 +2770,8 @@ jobs:
         snooze: 正在设置稍后提醒
         wake: 正在取消稍后提醒并恢复邮件
         move_to: 正在移动
+        label: 正在添加标签
+        unlabel: 正在移除标签
         purge: 正在永久删除
         reclassify: 正在重新分类近期邮件
         delete_label: 正在删除标签
@@ -5377,6 +5379,7 @@ toolbar:
         offer_action: '选择全部 %count% 个会话'
         selected: '已选择此视图中的全部 %count% 个会话。'
         clear: '仅选择本页'
+        ticked_only: '仅适用于勾选的会话，不适用于整个视图'
     actions:
         archive: '归档'
         delete: '删除'

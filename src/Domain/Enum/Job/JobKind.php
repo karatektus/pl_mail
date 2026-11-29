@@ -35,6 +35,14 @@ enum JobKind: string
     case MoveTo = 'move_to';
 
     /**
+     * "Label as" over a whole view (#804), putting a label on or taking it
+     * off. The label travels as a move-to's does (`view.labelId`); which way
+     * is the kind, as read and unread are, so the indicator says which.
+     */
+    case Label   = 'label';
+    case Unlabel = 'unlabel';
+
+    /**
      * Emptying Spam or the bin: every conversation in the view deleted for
      * good. The one kind here whose work cannot be undone, which is why
      * RunBulkStatusHandler checks the user's switch and each conversation's
@@ -122,6 +130,7 @@ enum JobKind: string
             self::Restore                    => 'restore',
             self::Snooze, self::Wake         => 'snooze',
             self::MoveTo                     => 'move-to',
+            self::Label, self::Unlabel       => 'label',
             self::Purge                      => 'purge',
             // Reclassify has no bulk action behind it and no caller that could
             // want one: RunBulkStatusHandler is the only reader of this method
@@ -139,10 +148,20 @@ enum JobKind: string
         return self::MarkRead === $this;
     }
 
-    /** @param bool $wake for `snooze`: true when no wake time was given, which clears the snooze */
-    public static function forAction(string $action, bool $read, bool $wake = false): self
+    /** For a label job: whether the label goes on (Label) or comes off (Unlabel). */
+    public function attachFlag(): bool
+    {
+        return self::Unlabel !== $this;
+    }
+
+    /**
+     * @param bool $wake   for `snooze`: true when no wake time was given, which clears the snooze
+     * @param bool $attach for `label`: false when the label comes off
+     */
+    public static function forAction(string $action, bool $read, bool $wake = false, bool $attach = true): self
     {
         return match ($action) {
+            'label'   => true === $attach ? self::Label : self::Unlabel,
             'read'    => true === $read ? self::MarkRead : self::MarkUnread,
             'snooze'  => true === $wake ? self::Wake : self::Snooze,
             'archive' => self::Archive,

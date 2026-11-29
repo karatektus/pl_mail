@@ -165,6 +165,54 @@ final class RunBulkStatusHandlerTest extends KernelTestCase
     }
 
     /**
+     * "Label as" over a whole view (#804), on and then off again, across the
+     * chunk boundary: the label is an entity the chunk loop's clear detaches,
+     * so the LAST conversation is the one that proves it was re-read.
+     */
+    public function testAWholeViewIsLabelledAndUnlabelled(): void
+    {
+        $messageIds = $this->seedThreads();
+        $label      = $this->labelResolver->customChain(['Receipts'], $this->account);
+
+        self::assertNotNull($label);
+
+        $labelId = (int) $label->id;
+        $last    = $messageIds[array_key_last($messageIds)];
+
+        $names = function () use ($last): array {
+            $this->em->clear();
+            $names = $this->em->find(Message::class, $last)?->labels->map(static fn ($l): string => (string) $l->name)->toArray() ?? [];
+            sort($names);
+
+            return $names;
+        };
+
+        foreach ([[JobKind::Label, ['Inbox', 'Receipts']], [JobKind::Unlabel, ['Inbox']]] as [$kind, $expected]) {
+            // Read again each time round: the clear after the first job
+            // detached the one setUp() made.
+            $user = $this->em->find(User::class, $this->user->id);
+
+            self::assertNotNull($user);
+
+            $job       = new BackgroundJob($user, $kind);
+            $job->view = ['scope' => 'inbox', 'value' => 'primary', 'unreadOnly' => false, 'labelId' => $labelId];
+
+            $this->em->persist($job);
+            $this->em->flush();
+
+            $this->handler()(new RunBulkStatusMessage((int) $job->id));
+
+            $this->em->clear();
+
+            $fresh = $this->em->find(BackgroundJob::class, $job->id);
+
+            self::assertNotNull($fresh);
+            self::assertSame(JobState::Done, $fresh->state, (string) $fresh->failureReason);
+            self::assertSame($expected, $names(), sprintf('%s did not reach the last conversation in the view', $kind->name));
+        }
+    }
+
+    /**
      * A deadlock on the first attempt is retried, not reported as a failure.
      *
      * WHAT CAME OUT OF PRODUCTION

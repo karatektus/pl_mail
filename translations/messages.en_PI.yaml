@@ -2966,6 +2966,8 @@ jobs:
         snooze: Lettin' it drift
         wake: Haulin' it back from the drift
         move_to: Haulin'
+        label: "Flyin' a flag"
+        unlabel: "Strikin' a flag"
         purge: Sendin' to Davy Jones for good
         reclassify: Stowin' recent post again
         delete_label: "Strikin' a flag"
@@ -5908,6 +5910,7 @@ toolbar:
         offer_action: "Choose all %count%"
         selected: "All %count% conversations in this view be chosen."
         clear: "Choose only this page"
+        ticked_only: "Only fer the ones ye tick, not a whole view"
     actions:
         archive: Stow in the hold
         delete: Feed to the fishes

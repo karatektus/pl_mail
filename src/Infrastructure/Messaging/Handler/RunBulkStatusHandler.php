@@ -250,12 +250,13 @@ final readonly class RunBulkStatusHandler
 
         // Scalars, for the reason the thread ids below are: the chunk loop
         // clears the EntityManager, so the job this is read from does not
-        // survive its first pass. Only a move-to job carries a label.
+        // survive its first pass. Only a move-to or label job carries a label.
         $view = [
             'scope'   => (string) $job->view['scope'],
             'value'   => (string) $job->view['value'],
             'labelId' => (int) ($job->view['labelId'] ?? 0),
             'emails'  => $emails,
+            'attach'  => $job->kind->attachFlag(),
         ];
 
         // IDS, NOT ENTITIES, and this is the whole correctness argument for the
@@ -351,7 +352,7 @@ final readonly class RunBulkStatusHandler
      * up, unretried.
      *
      * @param list<int>                                                         $chunk
-     * @param array{scope: string, value: string, labelId: int, emails: bool} $view
+     * @param array{scope: string, value: string, labelId: int, emails: bool, attach: bool} $view
      */
     private function applyWithRetry(array $chunk, string $action, bool $read, int $userId, ?DateTimeImmutable $until, array $view): void
     {
@@ -396,7 +397,7 @@ final readonly class RunBulkStatusHandler
      * alone — applyToEmails().
      *
      * @param list<int>                                                         $threadIds
-     * @param array{scope: string, value: string, labelId: int, emails: bool} $view
+     * @param array{scope: string, value: string, labelId: int, emails: bool, attach: bool} $view
      */
     private function apply(array $threadIds, string $action, bool $read, int $userId, ?DateTimeImmutable $until, array $view): void
     {
@@ -499,6 +500,12 @@ final readonly class RunBulkStatusHandler
             return;
         }
 
+        if ('label' === $action) {
+            $this->label($byAccount, $userId, $view);
+
+            return;
+        }
+
         foreach ($byAccount as $messages) {
             match ($action) {
                 'archive' => $this->status->archive($messages),
@@ -524,7 +531,7 @@ final readonly class RunBulkStatusHandler
      * takes only what is still thrown away.
      *
      * @param list<int>                                                         $messageIds
-     * @param array{scope: string, value: string, labelId: int, emails: bool} $view
+     * @param array{scope: string, value: string, labelId: int, emails: bool, attach: bool} $view
      */
     private function applyToEmails(array $messageIds, string $action, bool $read, int $userId, ?DateTimeImmutable $until, array $view): void
     {
@@ -569,6 +576,12 @@ final readonly class RunBulkStatusHandler
             return;
         }
 
+        if ('label' === $action) {
+            $this->label($byAccount, $userId, $view);
+
+            return;
+        }
+
         foreach ($byAccount as $emails) {
             match ($action) {
                 'snooze'  => null === $until ? $this->snooze->wakeEmails($emails) : $this->snooze->snoozeEmails($emails, $until),
@@ -579,6 +592,33 @@ final readonly class RunBulkStatusHandler
                 'read'    => $this->status->markRead($emails, $read),
                 default   => throw new \LogicException(sprintf('Unknown bulk action "%s".', $action)),
             };
+        }
+
+        $this->em->clear();
+    }
+
+    /**
+     * "Label as" over one chunk of a whole view (#804): the label put on, or
+     * taken off, each account's messages — what BulkStatusController does
+     * for ticked rows, through the same call.
+     *
+     * The label is re-read and re-checked for move-to's reason: the job was
+     * accepted minutes ago, and a label deleted or turned into a system one
+     * since is not one to write.
+     *
+     * @param array<int, list<Message>>                                                      $byAccount
+     * @param array{scope: string, value: string, labelId: int, emails: bool, attach: bool} $view
+     */
+    private function label(array $byAccount, int $userId, array $view): void
+    {
+        $label = $this->labels->find($view['labelId']);
+
+        if (null === $label || (int) $label->usr?->id !== $userId || true === $label->isSystem) {
+            throw new \LogicException('The label this job was started for is no longer one mail can be labelled with.');
+        }
+
+        foreach ($byAccount as $messages) {
+            $this->status->applyLabel($messages, $label, $view['attach'], asCopy: true);
         }
 
         $this->em->clear();
