@@ -71,6 +71,20 @@ const beforeRange = new Map();
  */
 let reach = null;
 
+/**
+ * Whether the selection is the whole list rather than the rows ticked (#804).
+ *
+ * Here rather than on the toolbar, for the reason the carried rows are: the
+ * toolbar is replaced on every page change, and the flag went with it. "All 51
+ * are selected" on page one was nothing on page two, where the 51st row sat
+ * unticked, and nothing again back on page one, which still had its fifty
+ * ticks and no longer said why.
+ *
+ * Every list it is true for ticks every row it draws (restoreSelection), and
+ * anything that unticks one clears it — see mail--list-toolbar#_rowsChanged.
+ */
+let whole = false;
+
 function factsOf(checkbox) {
     const labelled = checkbox.closest("[data-label-ids]");
     const dragged = checkbox.closest("[data-dnd-thread]");
@@ -104,14 +118,28 @@ export function enterView(key) {
         anchor = null;
         reach = null;
         beforeRange.clear();
+        whole = false;
         view = key;
     }
 }
 
-/** Tick the rows on this page that were selected before it was left. */
+/** Whether the whole list is selected, not only what is ticked. */
+export function wholeView() {
+    return whole;
+}
+
+/** Widen the selection to the whole list, or narrow it back to the ticks. */
+export function selectWholeView(on) {
+    whole = true === on;
+}
+
+/**
+ * Tick the rows on this page that were selected before it was left — every
+ * row, when the whole list is.
+ */
 export function restoreSelection() {
     for (const checkbox of document.querySelectorAll(ROW_SELECT)) {
-        if (true === carried.has(checkbox.value)) {
+        if (true === whole || true === carried.has(checkbox.value)) {
             checkbox.checked = true;
         }
     }
@@ -217,11 +245,13 @@ export function pick(box, extend) {
 }
 
 /**
- * Forget the rows that are not on screen. The caller unticks the ones that
- * are — it is the one that knows which list it means.
+ * Forget the rows that are not on screen, and that the whole list was
+ * selected. The caller unticks the ones that are — it is the one that knows
+ * which list it means.
  */
 export function clearSelection() {
     carried.clear();
+    whole = false;
 }
 
 /**

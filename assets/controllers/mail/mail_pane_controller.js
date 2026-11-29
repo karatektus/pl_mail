@@ -4,6 +4,7 @@ import { Idiomorph } from "idiomorph";
 import { leave, makeRoom, motionIsOff } from "../../motion.js";
 import { requestFailed } from "../../request_errors.js";
 import { ownWriteSequence } from "../../mail_writes.js";
+import { wholeView } from "../../mail_selection.js";
 
 // MailboxSpecialUse values (see App\Domain\Enum\MailboxSpecialUse) mapped to
 // the data-sync-scope tokens used by the list templates.
@@ -1262,8 +1263,13 @@ export default class extends Controller {
     }
 
     _restoreSelection(frame, selected) {
+        // A whole-list selection ticks every row, including one the refresh
+        // brought in: it is in the list, so it is in the selection, and an
+        // unticked row would tell the toolbar the reader had taken it out.
+        const whole = wholeView();
+
         frame.querySelectorAll(ROW_SELECT).forEach((checkbox) => {
-            checkbox.checked = selected.has(checkbox.value);
+            checkbox.checked = whole || selected.has(checkbox.value);
         });
 
         // Unconditionally, even for an empty selection: the toolbar's master

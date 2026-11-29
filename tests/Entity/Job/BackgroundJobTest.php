@@ -146,6 +146,18 @@ final class BackgroundJobTest extends TestCase
         self::assertSame(JobKind::Trash, JobKind::forAction('trash', true));
     }
 
+    /** "Label as" over a whole view (#804): one action, the direction is the kind. */
+    public function testTheTwoLabelKindsShareAnActionAndDifferInDirection(): void
+    {
+        self::assertSame('label', JobKind::Label->action());
+        self::assertSame('label', JobKind::Unlabel->action());
+        self::assertTrue(JobKind::Label->attachFlag());
+        self::assertFalse(JobKind::Unlabel->attachFlag());
+
+        self::assertSame(JobKind::Label, JobKind::forAction('label', true));
+        self::assertSame(JobKind::Unlabel, JobKind::forAction('label', true, attach: false));
+    }
+
     private function job(): BackgroundJob
     {
         return new BackgroundJob(new User(), JobKind::MarkRead);

@@ -3088,6 +3088,8 @@ jobs:
         snooze: Zurückstellen
         wake: Zurückholen
         move_to: Verschieben
+        label: Label vergeben
+        unlabel: Label entfernen
         purge: Endgültig löschen
         reclassify: Sortiert neueste Mail neu
         delete_label: Löscht ein Label
@@ -6141,6 +6143,7 @@ toolbar:
         offer_action: 'Alle %count% auswählen'
         selected: 'Alle %count% Unterhaltungen in dieser Ansicht sind ausgewählt.'
         clear: 'Nur diese Seite auswählen'
+        ticked_only: 'Nur für angehakte Unterhaltungen, nicht für eine ganze Ansicht'
     actions:
         archive: Archivieren
         delete: Löschen

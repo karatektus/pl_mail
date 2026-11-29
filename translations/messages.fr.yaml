@@ -3101,6 +3101,8 @@ jobs:
         snooze: Mise en attente
         wake: Retour de mise en attente
         move_to: Déplacement
+        label: "Ajout d'un libellé"
+        unlabel: "Retrait d'un libellé"
         purge: Suppression définitive
         reclassify: Nouveau tri du courrier récent
         delete_label: Suppression d’un libellé
@@ -6171,6 +6173,7 @@ toolbar:
         offer_action: 'Sélectionner les %count%'
         selected: 'Les %count% conversations de cette vue sont sélectionnées.'
         clear: 'Sélectionner uniquement cette page'
+        ticked_only: 'Seulement pour les conversations cochées, pas pour une vue entière'
     actions:
         archive: Archiver
         delete: Supprimer

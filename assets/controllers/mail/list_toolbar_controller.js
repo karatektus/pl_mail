@@ -11,7 +11,7 @@
 import { Controller } from "@hotwired/stimulus";
 import * as Turbo from "@hotwired/turbo";
 import { jsonCsrfHeaders } from "../../csrf.js";
-import { clearSelection, enterView, restoreSelection, rowType, selection } from "../../mail_selection.js";
+import { clearSelection, enterView, restoreSelection, rowType, selectWholeView, selection, wholeView } from "../../mail_selection.js";
 import { announceWrite } from "../../mail_writes.js";
 import { askConfirm } from "../../confirm.js";
 import { requestFailed } from "../../request_errors.js";
@@ -38,6 +38,7 @@ export default class extends Controller {
         "viewBannerText",
         "viewBannerAction",
         "wholeView",        // "All N in this view", in the select menu
+        "tickedOnly",       // More-menu rows that never take a whole view: Star, Pin
     ];
 
     static values = {
@@ -69,8 +70,18 @@ export default class extends Controller {
      * Cleared by anything that changes what is selected, including a bulk
      * action finishing — a person who deleted everything and then clicks
      * Archive must not archive everything that arrived since.
+     *
+     * Kept in assets/mail_selection.js, not on this controller: this toolbar
+     * is a new one on every page of the list, and the flag used to be lost
+     * with the old one (#804).
      */
-    #allInView = false;
+    get #allInView() {
+        return wholeView();
+    }
+
+    set #allInView(on) {
+        selectWholeView(on);
+    }
 
     // ── Lifecycle ─────────────────────────────────────────────────────────
 
@@ -79,8 +90,10 @@ export default class extends Controller {
         // a row checkbox changes.
         this._onRowChange    = this._rowsChanged.bind(this);
         this._onClickOutside = this._closeSelectMenu.bind(this);
+        this._onLabelView    = this._labelWholeView.bind(this);
 
         this.element.addEventListener("mail--list-toolbar:row-changed", this._onRowChange);
+        this.element.addEventListener("mail--label-menu:wholeView", this._onLabelView);
         document.addEventListener("click", this._onClickOutside, { capture: true });
 
         // This toolbar is inside the list frame, so it is a new one on every
@@ -94,6 +107,7 @@ export default class extends Controller {
 
     disconnect() {
         this.element.removeEventListener("mail--list-toolbar:row-changed", this._onRowChange);
+        this.element.removeEventListener("mail--label-menu:wholeView", this._onLabelView);
         document.removeEventListener("click", this._onClickOutside, { capture: true });
     }
 
@@ -364,6 +378,20 @@ export default class extends Controller {
         await this._bulkPost("move-to", role ? { role } : { labelId });
     }
 
+    /**
+     * "Label as", for a whole-list selection (#804). The label menu sends the
+     * ticked rows itself; this is the one case it cannot, and hands over.
+     */
+    async _labelWholeView(event) {
+        const { labelId, attach } = event.detail ?? {};
+
+        if (!labelId || false === this.#allInView) {
+            return;
+        }
+
+        await this._bulkPost("label", { labelId, attach });
+    }
+
     // ── Private ───────────────────────────────────────────────────────────
 
     /**
@@ -573,6 +601,30 @@ export default class extends Controller {
 
         this.#syncViewBanner(allChecked);
         this.#syncWholeViewEntry(all.length);
+        this.#syncTickedOnly();
+    }
+
+    /**
+     * Star and Pin, greyed while the whole view is selected (#804).
+     *
+     * Neither takes a whole view (BulkStatusController::EXPLICIT_ONLY), and
+     * both used to stay pressable and do nothing: no request, no toast, and a
+     * selection that still said "All 51". Disabled, with the reason on hover.
+     */
+    #syncTickedOnly() {
+        const off = this.#allInView;
+        const why = (this.i18nValue ?? {}).tickedOnly ?? "";
+
+        for (const row of this.tickedOnlyTargets) {
+            row.disabled = off;
+            row.toggleAttribute("aria-disabled", off);
+
+            if (true === off && "" !== why) {
+                row.title = why;
+            } else {
+                row.removeAttribute("title");
+            }
+        }
     }
 
     /**

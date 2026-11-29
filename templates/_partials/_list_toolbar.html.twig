@@ -58,14 +58,19 @@ control by what it does and not by where it is drawn, followed by the one that
 closes the menu: ui--dropdown closes on a click OUTSIDE it, and a row is inside.
 `flyout` names the panel a row hands over to — see openFlyout in the controller.
 #}
-{% macro mrow(action, icon, label, extra_classes, flyout) %}
+{#- `ticked_only`: a row that acts on ticked conversations and never on a
+    whole list (Star, Pin). The toolbar disables it while "All N in this view"
+    is selected rather than let it be pressed and do nothing (#804). -#}
+{% macro mrow(action, icon, label, extra_classes, flyout, ticked_only) %}
     <button
         type="button"
         role="menuitem"
         data-action="{{ action }} click->ui--dropdown#close"
         {% if flyout ?? false %}data-mail--list-toolbar-flyout-param="{{ flyout }}"{% endif %}
+        {% if ticked_only ?? false %}data-mail--list-toolbar-target="tickedOnly"{% endif %}
         class="w-full flex items-center gap-2.5 px-3 py-1.5 text-sm text-left whitespace-nowrap
-               text-ink-soft hover:bg-hover transition-colors cursor-pointer {{ extra_classes ?? '' }}"
+               text-ink-soft hover:bg-hover transition-colors cursor-pointer
+               disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent {{ extra_classes ?? '' }}"
     >
         <i class="{{ icon }} w-4 text-center text-[13px] text-ink-muted" aria-hidden="true"></i>
         {{ label }}
@@ -132,6 +137,7 @@ closes the menu: ui--dropdown closes on a click OUTSIDE it, and a row is inside.
         selectAllAction: 'toolbar.view_select.offer_action'|trans,
         allSelected:     'toolbar.view_select.selected'|trans,
         clear:           'toolbar.view_select.clear'|trans,
+        tickedOnly:      'toolbar.view_select.ticked_only'|trans,
         purgeConfirmOne:  'toolbar.purge_confirm.one'|trans,
         purgeConfirmMany: 'toolbar.purge_confirm.many'|trans,
     }|json_encode }}"
@@ -344,10 +350,10 @@ closes the menu: ui--dropdown closes on a click OUTSIDE it, and a row is inside.
                    and the server's bulk star is the one a drop on Starred
                    already uses. It is here for `s` as much as for the pointer:
                    a key presses the control that exists. #}
-                {{ m.mrow('click->mail--list-toolbar#starSelected',       'fa-solid fa-star',          'toolbar.actions.star'|trans) }}
+                {{ m.mrow('click->mail--list-toolbar#starSelected',       'fa-solid fa-star',          'toolbar.actions.star'|trans, '', false, true) }}
                 {# Pin (#654): pins the ticked conversations, or unpins them
                    when all of them are pinned already. `p` presses it. #}
-                {{ m.mrow('click->mail--list-toolbar#pinSelected',        'fa-solid fa-thumbtack',     'toolbar.actions.pin'|trans) }}
+                {{ m.mrow('click->mail--list-toolbar#pinSelected',        'fa-solid fa-thumbtack',     'toolbar.actions.pin'|trans, '', false, true) }}
                 {{ m.mrow('click->mail--list-toolbar#markReadSelected',   'fa-solid fa-envelope-open', 'toolbar.actions.mark_read'|trans) }}
                 {{ m.mrow('click->mail--list-toolbar#markUnreadSelected', 'fa-solid fa-envelope',      'toolbar.actions.mark_unread'|trans) }}
                 {{ m.mrow('click->mail--list-toolbar#openFlyout',         'fa-solid fa-clock',         'toolbar.actions.snooze'|trans, '', 'snooze') }}
