@@ -540,6 +540,36 @@ final class GmailApiClient
     }
 
     /**
+     * The address of the mailbox an access token opens, or null when Gmail
+     * would not say.
+     *
+     * For a token that is not on an account yet: a reconnect asks this before
+     * it writes anything (OAuthAccountLinker::relink()), so there is no
+     * account to refresh against, and nothing to report to the pacer either.
+     * Any failure is null — the token lacking the mail scope, Gmail refusing,
+     * the network — because the only caller treats "could not prove it" as
+     * "refuse", which is the safe answer to all of them.
+     */
+    public function mailboxAddressForToken(string $accessToken): ?string
+    {
+        try {
+            $response = $this->httpClient->request('GET', self::BASE . '/profile', [
+                'auth_bearer' => $accessToken,
+            ]);
+
+            if (200 !== $response->getStatusCode()) {
+                return null;
+            }
+
+            $address = $response->toArray(false)['emailAddress'] ?? null;
+        } catch (HttpException) {
+            return null;
+        }
+
+        return true === is_string($address) && '' !== trim($address) ? trim($address) : null;
+    }
+
+    /**
      * All send-as addresses for a Gmail account — the primary plus any verified
      * custom send-as aliases — from the settings API. This is Gmail's analogue
      * of the Graph profile emails. Covered by the https://mail.google.com/ scope
