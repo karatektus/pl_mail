@@ -3118,7 +3118,12 @@ export default class extends Controller {
 
         status.textContent = text;
         status.classList.remove('text-ink-faint', 'text-danger', 'text-success');
-        status.classList.add(className);
+
+        // classList.add('') throws, and _buildAndSubmit clears the line this
+        // way right before it shows why the message could not be built.
+        if ('' !== className) {
+            status.classList.add(className);
+        }
     }
 
     /**
