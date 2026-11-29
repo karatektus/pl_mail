@@ -1657,6 +1657,28 @@ class Account extends AccountModel
     }
 
     /**
+     * Have the next sync list the whole mailbox again, as a first import does.
+     *
+     * A finished Gmail import (backfillTarget 0) is followed by its history
+     * alone after that, and nothing ever lists the mailbox again. Two things
+     * need it to: a history cursor Gmail has let expire (GmailApiSyncer), and
+     * messages that were declined under a rule that has since changed, once
+     * their record is forgotten (`app:gmail:skipped --forget`, #823). The
+     * listing fetches only the ids neither stored nor declined, so a mailbox
+     * that lost nothing costs one listing and fetches nothing.
+     *
+     * Clears when the last listing ran too, so the cooldown between listings
+     * does not hold this one back.
+     */
+    public function reopenBackfill(): void
+    {
+        $this->backfillTarget    = null;
+        $this->backfillRanAt     = null;
+        $this->backfillAttempts  = 0;
+        $this->backfillPageToken = null;
+    }
+
+    /**
      * Whether a backfill still has ground to cover.
      *
      * Only a backfill that reached 0 — the whole mailbox — is finished. Null is

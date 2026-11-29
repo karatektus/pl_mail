@@ -374,7 +374,7 @@ final readonly class SyncGmailMessageBatchHandler
             if (
                 true === $account->gmailifyEnabled
                 && $targetAccount === $account
-                && false === $this->namesCarrier($labelIds, $headers, $account)
+                && false === $this->namesCarrier($labelIds, $headers, $account, $siblingAccounts)
             ) {
                 $copy = $this->copyOnAnotherAccount($headers, $siblingAccounts);
 
@@ -882,7 +882,7 @@ final readonly class SyncGmailMessageBatchHandler
             return $this->addressFilter->resolveReceivedAccount($headers, $account, $siblingAccounts) ?? $account;
         }
 
-        if (true === $this->addressFilter->isSentByAccount($headers, $account) || false === $gmailifyEnabled) {
+        if (true === $this->addressFilter->isSentByAccount($headers, $account, $siblingAccounts) || false === $gmailifyEnabled) {
             return $account;
         }
 
@@ -903,21 +903,33 @@ final readonly class SyncGmailMessageBatchHandler
      * Whether the headers themselves tie the message to this account, as
      * opposed to its having landed here because nobody else claimed it.
      *
-     * @param list<string>         $labelIds
-     * @param array<string,string> $headers
+     * By any of the account's own addresses, not only the one it was
+     * connected as (#823): a Google account whose primary address changed
+     * receives at the new one, and mail to it named nobody.
+     *
+     * @param list<string>          $labelIds
+     * @param array<string,string>  $headers
+     * @param array<string,Account> $siblingAccounts normalisedEmail → Account
      */
-    private function namesCarrier(array $labelIds, array $headers, Account $account): bool
+    private function namesCarrier(array $labelIds, array $headers, Account $account, array $siblingAccounts): bool
     {
         $written = true === in_array('SENT', $labelIds, true) || true === in_array('DRAFT', $labelIds, true);
 
         return true === $written
-            ? $this->addressFilter->isSentByAccount($headers, $account)
-            : $this->addressFilter->isAddressedToAccount($headers, $account);
+            ? $this->addressFilter->isSentByAccount($headers, $account, $siblingAccounts)
+            : $this->addressFilter->isAddressedToAccount($headers, $account, $siblingAccounts);
     }
 
     /**
      * The same message already stored on another of the user's accounts, by
      * RFC Message-ID, or null.
+     *
+     * Not that account's own sent copy (#823). This is asked about mail in
+     * this mailbox that names nobody — Bcc'd mail, most often — and when
+     * the other account is the one that WROTE it, its row is what it sent,
+     * not a copy of what this mailbox received. Taken for one, a message
+     * one of the user's accounts Bcc'd to another was left on the sender
+     * and never reached the recipient's inbox.
      *
      * @param array<string,string>  $headers
      * @param array<string,Account> $siblingAccounts normalisedEmail → Account; one account can appear under several keys
@@ -941,7 +953,7 @@ final readonly class SyncGmailMessageBatchHandler
 
             $existing = $this->messageThreadingRepository->findOneForAccountByMessageId($sibling, $rfcMessageId);
 
-            if (null !== $existing) {
+            if (null !== $existing && false === $this->isOwnSend($existing, $sibling)) {
                 return $existing;
             }
         }
@@ -949,33 +961,34 @@ final readonly class SyncGmailMessageBatchHandler
         return null;
     }
 
+    /** Whether $owner wrote this row: its From is one of $owner's own addresses. */
+    private function isOwnSend(Message $row, Account $owner): bool
+    {
+        $from = (string) $row->fromAddress;
+
+        if ('' === $from) {
+            return false;
+        }
+
+        return true === in_array($this->addressFilter->normalise($from), $this->addressFilter->ownAddresses($owner), true);
+    }
+
     /**
-     * Build a map of normalised email address → Account for all active
-     * accounts belonging to the same user as $account, excluding $account itself.
+     * Normalised address → Account for all active accounts belonging to the
+     * same user as $account, excluding $account itself. Every address that
+     * is theirs, not only the one each was connected as: see
+     * GmailAddressFilter::siblingMap().
      *
      * @return array<string, Account>
      */
     private function buildSiblingAccountMap(Account $account): array
     {
-        $user     = $account->usr;
-        $siblings = $this->accountRepository->findBy(['usr' => $user, 'mailEnabled' => true]);
-        $map      = [];
+        $siblings = array_filter(
+            $this->accountRepository->findBy(['usr' => $account->usr, 'mailEnabled' => true]),
+            static fn (Account $sibling): bool => $sibling->id !== $account->id,
+        );
 
-        foreach ($siblings as $sibling) {
-            if ($sibling->id === $account->id) {
-                continue;
-            }
-
-            $email = (string) $sibling->email;
-
-            if ('' === $email) {
-                continue;
-            }
-
-            $map[$this->addressFilter->normalise($email)] = $sibling;
-        }
-
-        return $map;
+        return $this->addressFilter->siblingMap($account, $siblings);
     }
 
     /**
