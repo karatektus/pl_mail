@@ -723,12 +723,8 @@ be a worse regression than the one this feature fixes.
                            indistinguishable from an unsent draft nobody
                            promised anything about.
 
-                           The zone is named on `intl_date` because that filter
-                           keeps whatever zone the value carries, and a Doctrine
-                           timestamp carries UTC — so the unqualified call gets
-                           the day wrong either side of midnight. `|date` takes
-                           the environment's, which is already the user's, but
-                           it is spelled out here so the two halves of one
+                           Both filters default to the user's zone (#834); it
+                           is spelled out here so the two halves of one
                            timestamp cannot be read as coming from two clocks. #}
                         {# A row in the bin whose side is one draft. Anywhere
                            else such a row opens the composer, which says what

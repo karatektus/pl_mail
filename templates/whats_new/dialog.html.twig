@@ -35,7 +35,7 @@ Accepts:
         <span class="flex min-w-0 flex-1 flex-col">
             <span class="text-sm">{{ release.tag }}</span>
             {% if release.date %}
-                <span class="text-xs font-normal text-ink-faint">{{ release.date|intl_date('dMMMy') }}</span>
+                <span class="text-xs font-normal text-ink-faint">{{ release.date|intl_date('dMMMy', false) }}</span>
             {% endif %}
         </span>
         {% if count %}
@@ -105,7 +105,7 @@ Accepts:
                             <optgroup label="{{ (topIsNew ? 'whats_new.nav.new' : 'whats_new.nav.current')|trans }}">
                                 {% for release in top %}
                                     <option value="{{ release.tag }}" {{ not feedbackPane and selected and selected.version == release.version ? 'selected' : '' }}>
-                                        {{ release.tag }}{{ release.date ? ' · ' ~ release.date|intl_date('dMMMy') : '' }}
+                                        {{ release.tag }}{{ release.date ? ' · ' ~ release.date|intl_date('dMMMy', false) : '' }}
                                     </option>
                                 {% endfor %}
                             </optgroup>
@@ -113,7 +113,7 @@ Accepts:
                                 <optgroup label="{{ 'whats_new.nav.history'|trans }}">
                                     {% for release in older %}
                                         <option value="{{ release.tag }}" {{ not feedbackPane and selected and selected.version == release.version ? 'selected' : '' }}>
-                                            {{ release.tag }}{{ release.date ? ' · ' ~ release.date|intl_date('dMMMy') : '' }}
+                                            {{ release.tag }}{{ release.date ? ' · ' ~ release.date|intl_date('dMMMy', false) : '' }}
                                         </option>
                                     {% endfor %}
                                 </optgroup>
@@ -130,7 +130,7 @@ Accepts:
                         <header class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                             <h3 class="text-xl font-semibold text-ink">{{ selected.tag }}</h3>
                             <span class="text-xs text-ink-faint">
-                                {%- if selected.date %}{{ selected.date|intl_date('dMMMMy') }} · {% endif -%}
+                                {%- if selected.date %}{{ selected.date|intl_date('dMMMMy', false) }} · {% endif -%}
                                 {{ 'whats_new.changes'|trans({ '%count%': selected.entries|length }) }}
                             </span>
                         </header>
