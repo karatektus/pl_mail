@@ -52,6 +52,12 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final readonly class LabelChangePropagator
 {
+    /**
+     * The Gmail labels that are flags here: read and starred. A job carrying
+     * only these is a flag change, guarded by Message::$flagsTouchedAt; any
+     * other label in it is a label change, guarded by $labelsTouchedAt.
+     */
+    public const array GMAIL_FLAG_LABELS = ['UNREAD', 'STARRED'];
 
     public function __construct(
         private MessageBusInterface $bus,
@@ -700,6 +706,12 @@ final readonly class LabelChangePropagator
         /** @var array<int, int[]> $byAccount accountId → messageIds */
         $byAccount = [];
 
+        // The echo guard for labels (#810), on every row whose change is
+        // actually going to Gmail. Not for a read or a star: those are flags,
+        // and markFlagsInFlight() has already written theirs.
+        $now      = new \DateTimeImmutable();
+        $relabels = [] !== array_diff([...$payload['add'], ...$payload['remove']], self::GMAIL_FLAG_LABELS);
+
         foreach ($messages as $message) {
             $gmailId = $message->gmailId;
 
@@ -713,6 +725,10 @@ final readonly class LabelChangePropagator
                 continue;
             }
 
+            if (true === $relabels) {
+                $message->labelsTouchedAt = $now;
+            }
+
             $byAccount[(int) $account->id][] = (int) $message->id;
         }
 
@@ -722,6 +738,7 @@ final readonly class LabelChangePropagator
                 $messageIds,
                 $payload['add'],
                 $payload['remove'],
+                $now,
             ));
         }
     }

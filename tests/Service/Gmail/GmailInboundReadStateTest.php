@@ -19,7 +19,9 @@ use App\Repository\Mail\GmailSkippedMessage\GmailSkippedMessageRepository;
 use App\Repository\Mail\Message\MessageProviderIdRepository;
 use App\Repository\Mail\Message\MessageThreadingRepository;
 use App\Service\Mail\GmailApiClient;
+use App\Service\Label\LabelResolver;
 use App\Service\Mail\SyncNotifier;
+use App\Service\Mail\ThreadStatusUpdater;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -193,6 +195,76 @@ final class GmailInboundReadStateTest extends KernelTestCase
         self::assertNotNull($message->seenAt, 'the local change is still in flight');
     }
 
+    // ── a label change in flight (#810) ───────────────────────────────────
+
+    /**
+     * Trashed here, and a re-read asked for before the trash reached Gmail
+     * lands in between: Gmail still says INBOX. The reported flicker — the
+     * conversation came back to the Inbox until the next push.
+     */
+    public function testATrashGmailHasNotSeenYetIsNotUndoneByAStaleReRead(): void
+    {
+        $message = $this->seedInInbox();
+
+        $this->trash($message);
+
+        self::assertNotNull($message->labelsTouchedAt, 'queueing the trash for Gmail did not mark it in flight');
+
+        $this->handle(['INBOX']);
+
+        $this->em->refresh($message);
+
+        self::assertFalse($this->wears($message, LabelRole::Inbox), 'the stale re-read put the conversation back in the Inbox');
+        self::assertTrue($this->wears($message, LabelRole::Trash));
+        self::assertNotNull($message->labelsTouchedAt, 'the guard went before Gmail confirmed anything');
+    }
+
+    /** The re-read after the trash lands agrees, and the guard goes. */
+    public function testAReReadThatAgreesClearsTheGuard(): void
+    {
+        $message = $this->seedInInbox();
+
+        $this->trash($message);
+        $this->handle(['TRASH']);
+
+        $this->em->refresh($message);
+
+        self::assertTrue($this->wears($message, LabelRole::Trash));
+        self::assertNull($message->labelsTouchedAt);
+    }
+
+    /**
+     * A change that never arrived does not freeze the row: past the grace
+     * window Gmail's answer is believed again.
+     */
+    public function testAnExpiredGuardLetsGmailSpeakAgain(): void
+    {
+        $message = $this->seedInInbox();
+
+        $this->trash($message);
+
+        $message->labelsTouchedAt = new DateTimeImmutable('-' . (ThreadStatusUpdater::PENDING_GRACE_MINUTES + 1) . ' minutes');
+        $this->em->flush();
+
+        $this->handle(['INBOX']);
+
+        $this->em->refresh($message);
+
+        self::assertTrue($this->wears($message, LabelRole::Inbox));
+        self::assertNull($message->labelsTouchedAt);
+    }
+
+    /** A read in flight is a flag; it is no reason to distrust Gmail's labels. */
+    public function testMarkingReadDoesNotHoldBackLabels(): void
+    {
+        $message = $this->seedInInbox();
+
+        self::getContainer()->get(ThreadStatusUpdater::class)->markRead([$message], true);
+        $this->em->flush();
+
+        self::assertNull($message->labelsTouchedAt);
+    }
+
     /**
      * A gmailId is only unique per account. The "already stored?" lookup was
      * a bare findOneBy(['gmailId']) across the whole install, so another
@@ -302,6 +374,47 @@ final class GmailInboundReadStateTest extends KernelTestCase
         $this->em->flush();
 
         return $requests;
+    }
+
+    /** A message Gmail has reported in the Inbox, as a re-read leaves it. */
+    private function seedInInbox(): Message
+    {
+        // Gmail's INBOX and TRASH as the label sync binds them.
+        $labels = self::getContainer()->get(LabelResolver::class);
+
+        foreach (['INBOX' => LabelRole::Inbox, 'TRASH' => LabelRole::Trash] as $gmailId => $role) {
+            $labels->binding($labels->systemLabel($role, $this->account), $this->account)->gmailLabelId = $gmailId;
+        }
+
+        $this->em->flush();
+
+        $message = $this->seedMessage(seen: true);
+
+        $this->handle(['INBOX']);
+        $this->em->refresh($message);
+
+        self::assertTrue($this->wears($message, LabelRole::Inbox), 'the fixture is not in the Inbox');
+        self::assertNull($message->labelsTouchedAt);
+
+        return $message;
+    }
+
+    /** Trashed the way the trash button does it. */
+    private function trash(Message $message): void
+    {
+        self::getContainer()->get(ThreadStatusUpdater::class)->trash([$message]);
+        $this->em->flush();
+    }
+
+    private function wears(Message $message, LabelRole $role): bool
+    {
+        foreach ($message->labels as $label) {
+            if ($role === $label->role) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function contentId(): string
