@@ -141,4 +141,53 @@ test.describe("panes minimised, hidden and on demand", () => {
 
         clearInsights();
     });
+
+    /**
+     * The "Show on demand" box on a pane's card in edit mode (#791). Its click
+     * reached the card's own click handler, which redrew the card from the
+     * stored layout before the change landed, so the box sprang back unticked
+     * whatever was clicked.
+     */
+    test("the on-demand box on a pane's card in edit mode can be ticked, and saving puts the pane on demand", async ({ page }) => {
+        await useWorkspace(page, row("list", "message", "calendar"));
+
+        const card = pane(page, "calendar").locator(":scope > .layout-edit-card");
+        const box = card.locator("[data-edit-demand]");
+        const edit = async () => {
+            await page.getByRole("button", { name: "Layout" }).click();
+            await page.locator(".layout-presets").getByRole("button", { name: /Edit this workspace/ }).click();
+            await expect(page.locator("[data-layout-editing]")).toHaveCount(1);
+        };
+        const save = async () => {
+            const saved = page.waitForResponse((r) => r.url().endsWith("/layout/workspaces") && "POST" === r.request().method());
+            await page.getByRole("button", { name: "Save workspace" }).click();
+            await saved;
+        };
+
+        await edit();
+        await box.click();
+        await expect(box, "the box sprang back").toBeChecked();
+
+        // The label ticks and unticks it too: a click on it reaches the box.
+        await card.locator(".layout-edit-demand").click();
+        await expect(box).not.toBeChecked();
+        await card.locator(".layout-edit-demand").click();
+        await expect(box).toBeChecked();
+
+        await save();
+
+        // On demand: a button in the top bar, and the pane where it was.
+        await expect(toggle(page, "calendar")).toBeVisible();
+
+        await page.reload();
+        await expect(toggle(page, "calendar")).toBeVisible();
+
+        await edit();
+        await expect(box, "the card reads the saved flag").toBeChecked();
+        await box.click();
+        await expect(box).not.toBeChecked();
+        await save();
+
+        await expect(toggle(page, "calendar")).toHaveCount(0);
+    });
 });
