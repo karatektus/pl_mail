@@ -23,7 +23,7 @@ and never from the server.
 
 {% block body %}
     <turbo-frame id="modal">
-        <template data-ui--modal-frame-title>{{ 'settings.accounts.services.change'|trans({ '%account%': account.displayAddress }) }}</template>
+        <template data-ui--modal-frame-title>{{ 'settings.accounts.services.change'|trans({ '%account%': account.label }) }}</template>
 
         <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4" data-account-services>
             <p class="text-sm text-ink-muted">{{ 'settings.accounts.services.intro'|trans }}</p>
@@ -58,7 +58,7 @@ and never from the server.
                                 <input type="hidden" name="enabled" value="{{ on ? '0' : '1' }}">
                                 <button type="submit" role="switch" aria-checked="{{ on ? 'true' : 'false' }}"
                                         class="w-10 h-8 flex items-center justify-center rounded-lg hover:bg-hover transition-colors cursor-pointer"
-                                        aria-label="{{ (on ? 'settings.accounts.services.turn_off' : 'settings.accounts.services.turn_on')|trans({ '%service%': serviceName, '%account%': account.displayAddress }) }}">
+                                        aria-label="{{ (on ? 'settings.accounts.services.turn_off' : 'settings.accounts.services.turn_on')|trans({ '%service%': serviceName, '%account%': account.label }) }}">
                                     <i class="fa-solid {{ on ? 'fa-toggle-on text-success' : 'fa-toggle-off text-ink-faint' }} text-xl" aria-hidden="true"></i>
                                 </button>
                             </form>
@@ -70,7 +70,7 @@ and never from the server.
             {% if not account.mailEnabled %}
                 <div class="rounded-pane border border-line px-4 py-3 space-y-2">
                     <form method="post" action="{{ path('app_account_purge_mail', { id: account.id }) }}"
-                          data-turbo-confirm="{{ 'settings.accounts.services.purge_confirm'|trans({ '%account%': account.displayAddress }) }}">
+                          data-turbo-confirm="{{ 'settings.accounts.services.purge_confirm'|trans({ '%account%': account.label }) }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('account-purge-mail' ~ account.id) }}">
                         <button type="submit"
                                 class="h-8 px-3 inline-flex items-center gap-2 rounded-lg text-sm font-medium text-danger hover:bg-danger-soft transition-colors cursor-pointer">

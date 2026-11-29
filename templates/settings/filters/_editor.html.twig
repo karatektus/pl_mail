@@ -177,7 +177,7 @@ Variables:
                             <option value="">{{ 'settings.filters.all_accounts'|trans }}</option>
                             {% for account in accounts %}
                                 <option value="{{ account.id }}" {{ rule.account and rule.account.id == account.id ? 'selected' : '' }}>
-                                    {{ account.displayAddress }}
+                                    {{ account.label }}
                                 </option>
                             {% endfor %}
                         </select>

@@ -1063,12 +1063,20 @@ final class MailController extends AbstractController
 
         if (true === $request->request->has('key')) {
             // An unknown key is a bug in our own page, not something to store.
-            if ('peek' !== $request->request->getString('key')) {
+            // The account dots (#673) are the peek's neighbour in the Sidebar
+            // card and answer the same way: with the sidebar redrawn.
+            $key     = $request->request->getString('key');
+            $enabled = $request->request->getBoolean('enabled');
+
+            if ('peek' === $key) {
+                $user->sidebarPeek = $enabled;
+            } elseif ('accountDots' === $key) {
+                $user->sidebarAccountDots = $enabled;
+            } else {
                 return $this->json(['ok' => false], Response::HTTP_BAD_REQUEST);
             }
 
-            $user->sidebarPeek = $request->request->getBoolean('enabled');
-            $peek              = true;
+            $peek = true;
         }
 
         $em->flush();

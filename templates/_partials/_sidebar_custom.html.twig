@@ -86,7 +86,7 @@ one the Mail sidebar uses.
                     <a class="flex-1 min-w-0 flex items-center gap-2" data-nav-tier="row" href="{{ _href }}"
                        {{ macros.list_frame() }} data-ui--sidebar-target="link" data-action="{{ _drawerClose }}" title="{{ row.account.displayAddress }}">
                         <i class="fa-solid fa-at w-4" aria-hidden="true"></i>
-                        <span class="rail-hide truncate">{{ row.account.name ?: row.account.displayAddress }}</span>
+                        <span class="rail-hide truncate">{{ row.account.label }}</span>
                     </a>
                 </div>
             {% elseif row.t == 'accounts' %}

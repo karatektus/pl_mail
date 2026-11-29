@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:498ec7568c40b2ab43c9cb3a80e961a747273ae3 -->
+<!-- translated-from: features/mail.md sha1:4443e0fa137da5711e1879517022ded9feb0c8aa -->
 
 # Mail
 
@@ -56,6 +56,12 @@ abgeschnitten ist, passiert nichts, und **Lange Namen beim Darüberfahren zeigen
 Allgemein → Layout & Bedienung → Seitenleiste schaltet es aus. Die schmale Symbolleiste hat beides
 nicht. Hervorgehoben ist nur die Zeile, auf der du bist; ein übergeordnetes Label bleibt schlicht,
 während eines seiner Unterlabels offen ist.
+
+Jedes Konto in der Seitenleiste hat einen Punkt in seiner [Farbe](accounts.md#die-kontenliste). Bei
+vielen Konten, die du per [Spitzname](accounts.md#spitzname) unterscheidest, helfen die Punkte nicht
+mehr, und **Kontopunkte** an derselben Stelle schaltet sie aus. Das betrifft nur die Seitenleiste:
+Das Dreieck an Nachrichtenzeilen ist **Konto-Ecke** unter [Nachrichtenliste](#was-eine-listenzeile-zeigt),
+ein eigener Schalter.
 
 **Ungelesen** sammelt ungelesene Mails von überall — archivierte und gelabelte Konversationen
 eingeschlossen, ohne Kategorie-Tabs — und lässt nur weg, was du weggeräumt hast: Papierkorb, Spam

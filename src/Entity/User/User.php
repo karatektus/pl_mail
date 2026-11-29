@@ -991,6 +991,15 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     public const string SETTING_SIDEBAR_PEEK = 'sidebar.peek';
 
     /**
+     * Whether the sidebar's account list draws each account's colour dot
+     * (#673). On by default, as it always was; off for somebody who tells many
+     * accounts apart by nickname and finds the dots noise. The sidebar only:
+     * the corner on message rows is MessageList::$accountCorner, a setting of
+     * its own, and Settings → Accounts keeps its dots, which are the picker.
+     */
+    public const string SETTING_SIDEBAR_ACCOUNT_DOTS = 'sidebar.account_dots';
+
+    /**
      * Matches the clamp in ui--sidebar-split; the server is what enforces it.
      *
      * 224 is what `w-56` was before the boundary existed, so nobody's sidebar
@@ -1123,6 +1132,14 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
         get => false !== $this->getSetting(self::SETTING_SIDEBAR_PEEK, true);
         set (bool $peek) {
             $this->setSetting(self::SETTING_SIDEBAR_PEEK, $peek);
+        }
+    }
+
+    /** Virtual, out of the settings bag — see SETTING_SIDEBAR_ACCOUNT_DOTS. */
+    public bool $sidebarAccountDots {
+        get => false !== $this->getSetting(self::SETTING_SIDEBAR_ACCOUNT_DOTS, true);
+        set (bool $dots) {
+            $this->setSetting(self::SETTING_SIDEBAR_ACCOUNT_DOTS, $dots);
         }
     }
 

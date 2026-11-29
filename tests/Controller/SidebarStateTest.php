@@ -110,6 +110,33 @@ final class SidebarStateTest extends WebTestCase
         self::assertStringContainsString('data-sidebar-peek', (string) $client->getResponse()->getContent());
     }
 
+    /**
+     * The sidebar's account dots (#673), beside the peek: remembered, and
+     * answered with the sidebar redrawn without them. The corner on message
+     * rows is a different setting and is not touched.
+     */
+    public function testTheAccountDotsAreRememberedAndRedrawTheSidebar(): void
+    {
+        [$client, $user] = $this->signedIn();
+        $token           = $this->token($client);
+        $corner          = $user->messageList->accountCorner;
+
+        $client->request('POST', self::PATH, ['key' => 'accountDots', 'enabled' => '0', '_token' => $token]);
+
+        self::assertSame(200, $client->getResponse()->getStatusCode());
+        self::assertFalse($this->reread()->sidebarAccountDots);
+        self::assertStringNotContainsString('data-account-dot=', (string) $client->getResponse()->getContent());
+        self::assertSame($corner, $this->reread()->messageList->accountCorner, 'the message-list corner is its own setting');
+
+        $client->request('POST', self::PATH, ['key' => 'accountDots', 'enabled' => '1', '_token' => $token]);
+
+        self::assertTrue($this->reread()->sidebarAccountDots);
+
+        if (0 < count($this->reread()->accounts)) {
+            self::assertStringContainsString('data-account-dot=', (string) $client->getResponse()->getContent());
+        }
+    }
+
     public function testAnUnknownKeyIsRefused(): void
     {
         [$client] = $this->signedIn();

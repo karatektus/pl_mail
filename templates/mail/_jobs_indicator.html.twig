@@ -117,7 +117,7 @@ the record and a missed nudge costs one stale render, never a wrong answer.
                         <li class="rounded-lg px-2 py-2 {{ line.waiting ? '' : 'bg-accent-soft/40' }}" data-import-line>
                             <div class="flex items-baseline justify-between gap-2">
                                 <span class="text-xs font-medium text-ink truncate">
-                                    {{ 'jobs.import.heading'|trans({ '%account%': line.account.displayAddress }) }}
+                                    {{ 'jobs.import.heading'|trans({ '%account%': line.account.label }) }}
                                 </span>
                                 <span class="text-[11px] text-ink-faint tabular-nums shrink-0">
                                     {% if line.total is not null %}

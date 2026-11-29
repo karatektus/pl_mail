@@ -128,15 +128,15 @@ Accepts:
                         {% set _only = (groupsOf[account.id] ?? [])|length <= 1 %}
                         <span class="filter-chip {{ account.mailEnabled ? '' : 'opacity-60' }}" data-group-account="{{ account.id }}"
                               {% if not account.mailEnabled %}title="{{ 'settings.unified_inboxes.account_off'|trans }}"{% endif %}>
-                            <span class="truncate max-w-[16rem]">{{ account.displayAddress }}</span>
+                            <span class="truncate max-w-[16rem]">{{ account.label }}</span>
                             {% if not inbox.isOther %}
                                 <form method="post" action="{{ path('app_settings_inboxes_account', { id: inbox.id }) }}" class="contents">
                                     <input type="hidden" name="_token" value="{{ csrf_token('settings-inboxes') }}">
                                     <input type="hidden" name="account" value="{{ account.id }}">
                                     <input type="hidden" name="do" value="remove">
                                     <button type="submit" class="filter-chip-remove cursor-pointer"
-                                            title="{{ (_only ? 'settings.unified_inboxes.remove_to_other' : 'settings.unified_inboxes.remove_account')|trans({ '%account%': account.displayAddress, '%group%': label }) }}"
-                                            aria-label="{{ 'settings.unified_inboxes.remove_account'|trans({ '%account%': account.displayAddress, '%group%': label }) }}">
+                                            title="{{ (_only ? 'settings.unified_inboxes.remove_to_other' : 'settings.unified_inboxes.remove_account')|trans({ '%account%': account.label, '%group%': label }) }}"
+                                            aria-label="{{ 'settings.unified_inboxes.remove_account'|trans({ '%account%': account.label, '%group%': label }) }}">
                                         <i class="fa-solid fa-xmark text-[10px]" aria-hidden="true"></i>
                                     </button>
                                 </form>
@@ -158,7 +158,7 @@ Accepts:
                                     class="h-7 max-w-[14rem] rounded-full border border-dashed border-line bg-transparent px-2.5 text-xs text-ink-muted hover:text-ink cursor-pointer">
                                 <option value="">+ {{ 'settings.unified_inboxes.add_account_short'|trans }}</option>
                                 {% for account in _free %}
-                                    <option value="{{ account.id }}">{{ account.displayAddress }}</option>
+                                    <option value="{{ account.id }}">{{ account.label }}</option>
                                 {% endfor %}
                             </select>
                         </form>

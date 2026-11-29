@@ -456,7 +456,7 @@ be a worse regression than the one this feature fixes.
        the account's own derived colour, clipped to the lower-left corner; the
        same everywhere it appears, only in a unified multi-account list. #}
     {% if showAccountDot %}
-        {% set accountName = rowAccount.name ?: (rowAccount.email ?: rowAccount.username) %}
+        {% set accountName = rowAccount.label ?: rowAccount.username %}
         {# `data-account-corner` is the whole of this row's part in making the
            corner optional: app.css sets its `display` from --list-corner-display,
            which AppearanceRenderer writes on <html> from the user's setting.

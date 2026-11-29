@@ -39,7 +39,7 @@
                 href="{{ _href }}"
                 data-ui--sidebar-target="link"
                 data-action="{{ _drawerClose }}"
-                aria-label="{{ 'sidebar.accounts.open'|trans({ '%account%': account.displayAddress }) }}"
+                aria-label="{{ 'sidebar.accounts.open'|trans({ '%account%': account.label }) }}"
                 title="{{ account.displayAddress }}"
                 data-nav-tier="row"
                 class="flex items-center gap-2 flex-1 min-w-0"
@@ -64,18 +64,21 @@
                    account, and now says so out loud. The one piece of state it
                    does carry — switched off — is named too, and agrees with the
                    toggle in Settings that put it there. #}
+                {# Not drawn when Settings → Sidebar → Account dots is off (#673). #}
+                {% if app.user is null or app.user.sidebarAccountDots %}
                 {% set dot = account_dot(account) %}
                 {# data-account-dot: the colour menu in Settings previews on it (#638). #}
                 <span data-account-dot="{{ account.id }}" class="w-2 h-2 rounded-full flex-shrink-0 {{ dot.class }}{{ account.mailEnabled ? '' : ' opacity-40' }}"
                       style="{{ dot.style }}"
                       role="img"
                       title="{{ account.mailEnabled
-                          ? 'sidebar.accounts.colour'|trans({ '%account%': account.displayAddress })
-                          : 'sidebar.accounts.colour_disabled'|trans({ '%account%': account.displayAddress }) }}"
+                          ? 'sidebar.accounts.colour'|trans({ '%account%': account.label })
+                          : 'sidebar.accounts.colour_disabled'|trans({ '%account%': account.label }) }}"
                       aria-label="{{ account.mailEnabled
-                          ? 'sidebar.accounts.colour'|trans({ '%account%': account.displayAddress })
-                          : 'sidebar.accounts.colour_disabled'|trans({ '%account%': account.displayAddress }) }}"></span>
-                <span class="truncate text-sm">{{ account.displayAddress }}</span>
+                          ? 'sidebar.accounts.colour'|trans({ '%account%': account.label })
+                          : 'sidebar.accounts.colour_disabled'|trans({ '%account%': account.label }) }}"></span>
+                {% endif %}
+                <span class="truncate text-sm">{{ account.label }}</span>
             </a>
             {# aria-expanded, because this is a disclosure button and which way
                it will go is not visible to a screen reader — nor, since the
@@ -117,8 +120,8 @@
                             aria-haspopup="menu"
                             data-account-menu
                             data-nav-tier="row"
-                            aria-label="{{ 'sidebar.accounts.menu'|trans({ '%account%': account.displayAddress }) }}"
-                            title="{{ 'sidebar.accounts.menu'|trans({ '%account%': account.displayAddress }) }}"
+                            aria-label="{{ 'sidebar.accounts.menu'|trans({ '%account%': account.label }) }}"
+                            title="{{ 'sidebar.accounts.menu'|trans({ '%account%': account.label }) }}"
                             class="relative w-4 h-6 flex items-center justify-center rounded text-ink-faint hover:text-ink hover:bg-hover cursor-pointer transition-colors">
                         <i class="fa-solid fa-ellipsis-vertical text-[11px]" aria-hidden="true"></i>
                     </button>
@@ -126,7 +129,7 @@
                        shows through. It hangs straight under its own account
                        row, so the account is named for screen readers only. #}
                     <div data-ui--dropdown-target="menu" hidden role="menu"
-                         aria-label="{{ 'sidebar.accounts.menu'|trans({ '%account%': account.displayAddress }) }}"
+                         aria-label="{{ 'sidebar.accounts.menu'|trans({ '%account%': account.label }) }}"
                          class="absolute top-full inset-x-0 mt-0.5 z-40 popover [--popover-alpha:1] [--pane-blur:0px] py-1 text-sm">
                         {% for _item in [
                             { route: 'settings_account_folder_new', icon: 'fa-folder-plus', label: 'sidebar.accounts.new_folder'|trans, marker: 'data-account-folder-new' },
@@ -135,7 +138,7 @@
                             <button type="button" role="menuitem"
                                     data-controller="ui--modal"
                                     data-action="click->ui--dropdown#close click->ui--modal#open {{ _drawerClose }}"
-                                    data-ui--modal-title-value="{{ 'settings.accounts.folders.title'|trans({ '%account%': account.displayAddress }) }}"
+                                    data-ui--modal-title-value="{{ 'settings.accounts.folders.title'|trans({ '%account%': account.label }) }}"
                                     data-ui--modal-src-value="{{ path(_item.route, { id: account.id }) }}"
                                     data-ui--modal-size-value="narrow"
                                     {{ _item.marker }}
@@ -149,8 +152,8 @@
             {% endif %}
             <button
                 type="button"
-                aria-label="{{ 'sidebar.accounts.toggle'|trans({ '%account%': account.displayAddress }) }}"
-                title="{{ 'sidebar.accounts.toggle'|trans({ '%account%': account.displayAddress }) }}"
+                aria-label="{{ 'sidebar.accounts.toggle'|trans({ '%account%': account.label }) }}"
+                title="{{ 'sidebar.accounts.toggle'|trans({ '%account%': account.label }) }}"
                 aria-expanded="{{ expanded ? 'true' : 'false' }}"
                 aria-controls="{{ frameId }}"
                 data-settings--account-expand-target="toggle"

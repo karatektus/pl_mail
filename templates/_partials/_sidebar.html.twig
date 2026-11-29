@@ -121,7 +121,7 @@ tree in one read.
     {% if _folderOn is empty %}
         {{ macros.label_dot(label.color) }}
     {% else %}
-        {% set _where = 'sidebar.labels.folder_on'|trans({ '%accounts%': _folderOn|map(a => a.displayAddress)|join(', ') }) %}
+        {% set _where = 'sidebar.labels.folder_on'|trans({ '%accounts%': _folderOn|map(a => a.label)|join(', ') }) %}
         <i class="fa-solid fa-folder w-2.5 text-[10px] text-center shrink-0
             {{ {
             'gray':   'text-ink-faint',

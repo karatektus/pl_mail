@@ -82,7 +82,7 @@ final readonly class AccountRemoval
             'value'          => (string) $account->id,
             'unreadOnly'     => false,
             'accountId'      => $account->id,
-            'accountAddress' => $account->displayAddress,
+            'accountAddress' => $account->label,
         ];
 
         $this->em->persist($job);

@@ -38,7 +38,7 @@ mail/label.html.twig — thread list for a custom label.
         {% if account is defined and account %}
             <span class="filter-chip">
                 <i class="fa-solid fa-at text-[10px] text-ink-faint" aria-hidden="true"></i>
-                <span class="truncate">{{ account.displayAddress }}</span>
+                <span class="truncate">{{ account.label }}</span>
                 <a href="{{ path('app_mail_label', { id: label.id }) }}"
                    class="filter-chip-remove"
                    title="{{ 'label.all_accounts'|trans }}"
