@@ -4,6 +4,7 @@ account:
     colour_set: Th' colours be changed
     form:
         email: Parrot address
+        email_locked: "Th' address be nailed down once th' berth exists. To call it somethin' else, give it a nickname in Settings → Accounts."
         encryption: Cipher
         imap:
             heading: Incomin' — IMAP
@@ -53,6 +54,8 @@ account:
         help: "Where its letters be listed, an’ which berths show it. None ticked puts it in the catch-all fleet."
         legend: "Fleets"
     mail_purge_queued: 'Heavin’ this ship’s letters out o’ plMail. The far port keeps its copy.'
+    nickname_cleared: "Th' berth flies its address again"
+    nickname_set: "Th' berth be renamed"
     oauth:
         calendar_declined: The account be aboard, but ye never granted the almanac — so its calendars will not sync. Sign in again and tick the calendar box when Google asks.
         google: Sail on with Google
@@ -3891,6 +3894,10 @@ settings:
         heading: Th' crew
         make_primary: Name her flagship
         make_primary_explained: 'Send new bottles from %account% by default'
+        nickname:
+            change: "Rename %account%"
+            heading: "Nickname"
+            help: "Flown instead o' th' address in th' sidebar, th' lists an' th' apps. Leave it empty to fly th' address."
         reconnect: Sign on again
         reconnect_explained: 'Sign on to %account% afresh — to grant leave ye once refused, or after changin'' yer word'
         move_down: 'Move %account% down the roster'
@@ -5281,7 +5288,7 @@ settings:
         keyword: "Keyword"
         keywords:
             accent: "colour color highlight"
-            accounts: "imap smtp pop3 jmap server add mailbox"
+            accounts: "imap smtp pop3 jmap server add mailbox nickname rename name"
             ai: "ai artificial intelligence summary writing help model translation translate"
             aliases: "alias identity sender from address"
             app_passwords: "imap smtp client thunderbird token api jmap"
@@ -5316,7 +5323,7 @@ settings:
             sender_pictures: 'avatar picture photo gravatar libravatar bimi logo icon sender likeness flag'
             sharing: "link public booking"
             shortcuts: "keyboard hotkeys keys"
-            sidebar: 'width wide narrow resize haul long names cut short hover more folders'
+            sidebar: 'width wide narrow resize haul long names cut short hover more folders berth dots colours'
             swipe_actions: "swipe gesture phone archive"
             tab_icon: "tab flag favicon new unread tally pinned workspace"
             templates: "canned responses snippets text blocks"
@@ -5491,6 +5498,11 @@ settings:
         show: "Show the shortcuts"
         subheading: "Single keys fer the things ye do all day."
     sidebar:
+        account_dots:
+            hint: "Th' coloured dot beside each berth in th' sidebar. Th' pennant in a row's corner be under Message list."
+            off: "Nay"
+            on: "Aye"
+            title: "Berth colours"
         heading: Sidebar
         hide_note: To hide a folder altogether, switch it off under Labels.
         hint: Ticked folders wait behind More. The rest stay on deck, in the sidebar itself.
@@ -5501,7 +5513,7 @@ settings:
             on: 'Aye'
             title: 'Show long names on hover'
         pinned: The Inbox always stays where it be.
-        subheading: 'How long names show, and which folders be stowed behind More.'
+        subheading: 'How long names show, whether berths fly a colour dot, and which folders be stowed behind More.'
     signature:
         for_alias: 'Yer mark fer %alias%'
         heading: Yer marks

@@ -81,7 +81,7 @@
             <button type="button"
                     data-controller="ui--modal"
                     data-action="click->ui--modal#open"
-                    data-ui--modal-title-value="{{ 'settings.accounts.folders.title'|trans({ '%account%': account.displayAddress }) }}"
+                    data-ui--modal-title-value="{{ 'settings.accounts.folders.title'|trans({ '%account%': account.label }) }}"
                     data-ui--modal-src-value="{{ path('settings_account_folder_new', { id: account.id }) }}"
                     data-ui--modal-size-value="narrow"
                     data-folder-tree-new
@@ -238,7 +238,7 @@
                this account alone. #}
             {% set _others = label.isSystem ? [] : sidebarCounts.accountsOf(label)|filter(a => a.id != account.id) %}
             {% if _others is not empty %}
-                {% set _sharedWith = 'sidebar.labels.shared_with'|trans({ '%accounts%': _others|map(a => a.displayAddress)|join(', ') }) %}
+                {% set _sharedWith = 'sidebar.labels.shared_with'|trans({ '%accounts%': _others|map(a => a.label)|join(', ') }) %}
                 <i class="fa-solid fa-link shrink-0 w-4 text-center text-[9px] text-ink-faint"
                    data-label-shared
                    role="img"
@@ -258,7 +258,7 @@
                 <button type="button"
                         data-controller="ui--modal"
                         data-action="click->ui--modal#open"
-                        data-ui--modal-title-value="{{ 'settings.accounts.folders.title'|trans({ '%account%': account.displayAddress }) }}"
+                        data-ui--modal-title-value="{{ 'settings.accounts.folders.title'|trans({ '%account%': account.label }) }}"
                         data-ui--modal-src-value="{{ path('settings_account_folder_rename_form', { id: account.id, mailbox: _folder.id }) }}"
                         data-ui--modal-size-value="narrow"
                         data-folder-rename

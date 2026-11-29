@@ -36,6 +36,22 @@ class Account extends AccountModel
     public ?string $name = null;
 
     /**
+     * What the user calls this account (#673): "Alerts", "Non-profit",
+     * "Personal". Shown wherever plMail names the account — the sidebar, the
+     * account lists, the corner of a message row, the apps — instead of its
+     * address. See $label.
+     *
+     * Not $name, which is the sender name mail goes out under, and not the
+     * address, which is fixed once the account exists (#666): a nickname is
+     * how an account is renamed without changing who it is. Null shows the
+     * address, as every account did before.
+     */
+    #[ORM\Column(length: self::NICKNAME_MAX_LENGTH, nullable: true)]
+    public ?string $nickname = null;
+
+    public const int NICKNAME_MAX_LENGTH = 40;
+
+    /**
      * Where the account sits in the user's own arrangement of the list.
      *
      * DISPLAY ONLY. It used to decide two other things as well — which account
@@ -1742,6 +1758,18 @@ class Account extends AccountModel
      *
      * Virtual for the same reason as $primaryAlias.
      */
+    /**
+     * The account's name in the interface: its nickname, or its address when
+     * it has none (#673). For naming the account — a list entry, a menu, a
+     * tooltip — and never for an address to send from or match against; that
+     * stays $displayAddress.
+     */
+    public ?string $label {
+        get {
+            return $this->nickname ?? $this->displayAddress;
+        }
+    }
+
     public ?string $displayAddress {
         get {
             $primary = $this->primaryAlias;

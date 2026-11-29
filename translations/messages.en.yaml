@@ -4,6 +4,7 @@ account:
     colour_set: Account colour changed
     form:
         email: Email address
+        email_locked: "The address can't be changed once the account exists. To call the account something else, give it a nickname in Settings → Accounts."
         encryption: Encryption
         imap:
             heading: Incoming — IMAP
@@ -53,6 +54,8 @@ account:
         help: "Where its mail is listed, and which workspaces show it. None ticked puts it in the catch-all group."
         legend: "Account groups"
     mail_purge_queued: 'Removing this account’s mail from plMail. The server keeps its copy.'
+    nickname_cleared: "The account shows its address again"
+    nickname_set: "Account renamed"
     oauth:
         calendar_declined: The account is connected, but calendar access was not granted — so its calendars will not sync. Reconnect it and tick calendar access on Google's consent screen.
         google: Continue with Google
@@ -4042,6 +4045,10 @@ settings:
         heading: Mail accounts
         make_primary: Make primary
         make_primary_explained: 'Send new messages from %account% by default'
+        nickname:
+            change: "Rename %account%"
+            heading: "Nickname"
+            help: "Shown instead of the address in the sidebar, lists and apps. Leave it empty to show the address."
         reconnect: Reconnect
         reconnect_explained: 'Sign in to %account% again — to grant a permission you declined, or after changing your password'
         move_down: 'Move %account% down the list'
@@ -5471,7 +5478,7 @@ settings:
         keyword: "Keyword"
         keywords:
             accent: "colour color highlight"
-            accounts: "imap smtp pop3 jmap server add mailbox"
+            accounts: "imap smtp pop3 jmap server add mailbox nickname rename name"
             ai: "ai artificial intelligence summary writing help model translation translate"
             aliases: "alias identity sender from address"
             app_passwords: "imap smtp client thunderbird token api jmap"
@@ -5506,7 +5513,7 @@ settings:
             sender_pictures: 'avatar picture photo gravatar libravatar bimi logo icon sender'
             sharing: "link public booking"
             shortcuts: "keyboard hotkeys keys"
-            sidebar: 'width wide narrow resize drag long names truncated cut off hover peek more folders'
+            sidebar: 'width wide narrow resize drag long names truncated cut off hover peek more folders account dots colours colors'
             swipe_actions: "swipe gesture phone archive"
             tab_icon: "tab icon favicon new unread count number badge pinned workspace"
             templates: "canned responses snippets text blocks"
@@ -5692,6 +5699,11 @@ settings:
         show: "Show the shortcuts"
         subheading: "Single keys for the things you do all day."
     sidebar:
+        account_dots:
+            hint: "The coloured dot beside each account in the sidebar. The corner on message rows is under Message list."
+            off: "Off"
+            on: "On"
+            title: "Account dots"
         heading: Sidebar
         hide_note: To hide a folder altogether, switch it off under Labels.
         hint: Ticked folders wait behind More. The others stay in the sidebar itself.
@@ -5702,7 +5714,7 @@ settings:
             on: 'On'
             title: 'Show long names on hover'
         pinned: The Inbox always stays where it is.
-        subheading: 'How long names show, and which folders wait behind More.'
+        subheading: 'How long names show, whether accounts have a colour dot, and which folders wait behind More.'
     signature:
         for_alias: 'Signature for %alias%'
         heading: Signatures

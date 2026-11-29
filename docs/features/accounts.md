@@ -168,14 +168,20 @@ contrast against your current theme's background and against plain light and dar
 row is left out when your theme is one of those two). Below 3:1 a row says the colour is faint
 there; you can still save it. Choosing one of the eight again goes back to the palette.
 
+With many accounts the colours stop helping. **Account dots** in Settings → General → Layout &
+controls → Sidebar takes the dots out of the sidebar, and **Account corner** under Message list takes
+the triangle off message rows; the two are separate switches. The swatches here stay, since they are
+how a colour is chosen.
+
 Each row offers:
 
 | Control | Effect |
 |---|---|
+| **Rename** (signature icon) | Gives the account a nickname, shown instead of its address; empty shows the address again — on any account; see [Nickname](#nickname) |
 | **Colour swatch** | Opens the palette and a custom colour; the colour you save is the account's from then on — on any account |
 | **Make primary** | Sends new messages from this account by default — on any row but the primary's |
 | **Mail, calendar and contacts** (switch icon) | Switches receiving, sending, calendar and contacts on or off for this account, and removes synced mail while receiving is off; see [Mail, calendar and contacts](#mail-calendar-and-contacts) |
-| **Edit account** | Server settings and password — password accounts only |
+| **Edit account** | Server settings and password — password accounts only. The address is shown but can't be changed |
 | **Folders** | The account's IMAP folders: switch each on or off, and make, rename or delete your own — IMAP accounts only; see [Folders](#folders) |
 | **Follow Outlook categories** (tags icon) | Off by default; on, a category put on or taken off in Outlook puts the label on or takes it off here — Microsoft accounts only; see [Labels as Outlook categories](#labels-as-outlook-categories) |
 | **Move to offers labels** (open folder icon) | Off by default; on, **Move to** lists this account's labels as well as the inbox, spam and trash, and moving there puts the label on and takes the mail out of the inbox, as Gmail does — Gmail accounts only; see [Move to](mail.md#move-to) |
@@ -205,6 +211,21 @@ because Google is unreachable is a worse outcome than a channel that lapses on i
 week.
 
 On the edit form, leaving the password field blank keeps the stored one.
+
+### Nickname
+
+An account can have a **nickname**, such as "Alerts", "Non-profit" or "Personal", which plMail shows
+wherever it names the account instead of the address: the sidebar, the account lists in Settings, the
+corner of a message row, the filter and label forms, and the Android and iOS apps. Settings still
+shows the address under it. Set it with the **Rename** button on the account's row, on any account,
+Gmail and Outlook ones included; leave the field empty to show the address again. A nickname is up to
+40 characters.
+
+It is separate from the sender name that goes into From:, and from the address itself. **The address
+can't be changed once the account exists.** It used to be editable in **Edit account**, but the
+account went on being shown, and sending, as the address it was added with, so changing it renamed
+nothing. To call an account something else, give it a nickname; to use a different address, add it as
+another account or as an [alias](#sending-aliases).
 
 ### Mail, calendar and contacts
 

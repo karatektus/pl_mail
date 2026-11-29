@@ -50,6 +50,11 @@ hover** in Settings → General → Layout & controls → Sidebar switches it of
 neither. Only the row you are on is highlighted; a parent label stays plain while one of its
 children is open.
 
+Each account in the sidebar has a dot in its [colour](accounts.md#the-account-list). With many
+accounts told apart by [nickname](accounts.md#nickname) the dots stop helping, and **Account dots**
+in the same place switches them off. That is the sidebar only: the triangle on message rows is
+**Account corner** under [Message list](#what-a-list-row-shows), a switch of its own.
+
 **Unread** gathers unread mail from everywhere — archived and labelled conversations included, with
 no category tabs — and leaves out only what you have put away: the bin, spam and anything snoozed.
 Dropping a conversation on it marks the conversation unread and leaves it where it is, which is

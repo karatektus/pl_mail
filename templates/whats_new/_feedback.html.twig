@@ -84,7 +84,7 @@ Nothing about it is hidden from the person sending it.
             <select id="whats-new-account" name="account"
                     class="select-field block h-11 w-full text-base shadow-sm shadow-zinc-950/5 md:h-9 md:text-sm">
                 {% for account in accounts %}
-                    <option value="{{ account.id }}" {{ form.account|default(null) == account.id ? 'selected' : '' }}>{{ account.displayAddress }}</option>
+                    <option value="{{ account.id }}" {{ form.account|default(null) == account.id ? 'selected' : '' }}>{{ account.label }}</option>
                 {% endfor %}
             </select>
         </div>

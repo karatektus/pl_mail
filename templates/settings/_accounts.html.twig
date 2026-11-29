@@ -92,7 +92,7 @@
 
                 <div class="min-w-0 flex-1">
                     <p class="flex items-center gap-2 min-w-0">
-                        <span class="truncate text-sm font-medium text-ink">{{ account.displayAddress }}</span>
+                        <span class="truncate text-sm font-medium text-ink" data-account-label>{{ account.label }}</span>
                         {# Read the flag, not the position. This badge used to
                            be `loop.first`, which made it a statement about
                            whatever order the list happened to arrive in — and
@@ -113,6 +113,10 @@
                     </p>
                     {# The server it sends through when it has no incoming one —
                        an SMTP relay added to send only (#628). #}
+                    {# A nicknamed account still says which address it is (#673). #}
+                    {% if account.nickname is not null %}
+                        <p class="truncate text-xs text-ink-muted" data-account-address>{{ account.displayAddress }}</p>
+                    {% endif %}
                     <p class="truncate text-xs text-ink-faint">{{ account.username }} · {{ account.imapHost ?: account.smtpHost }}</p>
                     {# Said only when something is off, so the common case — an
                        account used for everything — reads as it always did. #}
@@ -161,6 +165,50 @@
                             </button>
                         </form>
                     {% endif %}
+
+                    {# The account's nickname (#673). A menu of its own, as the
+                       colour and the interval are, so OAuth accounts have it
+                       too: the edit modal is closed to them. Blank clears it. #}
+                    {% set renameLabel = 'settings.accounts.nickname.change'|trans({ '%account%': account.label }) %}
+                    <div class="relative" data-controller="ui--dropdown">
+                        <button
+                            type="button"
+                            data-action="click->ui--dropdown#toggle"
+                            aria-haspopup="true"
+                            class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer"
+                            aria-label="{{ renameLabel }}" title="{{ renameLabel }}"
+                            data-account-rename
+                        >
+                            <i class="fa-solid fa-signature text-xs" aria-hidden="true"></i>
+                        </button>
+
+                        <form method="post" action="{{ path('app_account_nickname', { id: account.id }) }}"
+                              data-ui--dropdown-target="menu" hidden data-enter="rise"
+                              role="group" aria-label="{{ renameLabel }}"
+                              class="absolute bottom-full mb-1 right-0 z-30 popover w-[280px] p-3 flex flex-col gap-2 text-left">
+                            <input type="hidden" name="_token" value="{{ csrf_token('account-nickname' ~ account.id) }}">
+                            <label for="account-nickname-{{ account.id }}" class="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                                {{ 'settings.accounts.nickname.heading'|trans }}
+                            </label>
+                            <input type="text" id="account-nickname-{{ account.id }}" name="nickname"
+                                   value="{{ account.nickname }}"
+                                   maxlength="{{ constant('App\\Entity\\Mail\\Account::NICKNAME_MAX_LENGTH') }}"
+                                   placeholder="{{ account.displayAddress }}"
+                                   autocomplete="off"
+                                   class="h-9 px-2.5 rounded-lg text-[13px] bg-field border border-field-border text-ink">
+                            <p class="text-xs text-ink-faint">{{ 'settings.accounts.nickname.help'|trans }}</p>
+                            <div class="flex justify-end gap-2 border-t border-line pt-2.5">
+                                <button type="button" data-action="ui--dropdown#close"
+                                        class="h-8 px-3 rounded-lg text-[13px] text-ink-soft hover:bg-hover transition-colors cursor-pointer">
+                                    {{ 'form.cancel'|trans }}
+                                </button>
+                                <button type="submit"
+                                        class="h-8 px-3.5 rounded-lg text-[13px] font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer">
+                                    {{ 'form.submit'|trans }}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
 
                     {# The colour this account wears on its sidebar dot and on
                        every message row. Offered on every account, OAuth ones

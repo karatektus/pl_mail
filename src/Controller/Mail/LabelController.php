@@ -684,12 +684,12 @@ final class LabelController extends AbstractController
 
         foreach ($label->bindings as $binding) {
             if ($binding->account !== $account) {
-                $others[] = $binding->account->displayAddress;
+                $others[] = $binding->account->label;
             }
         }
 
         if (null === $label->id) {
-            return $this->translator->trans('label.form.account_note.new', ['%account%' => $account->displayAddress]);
+            return $this->translator->trans('label.form.account_note.new', ['%account%' => $account->label]);
         }
 
         // On this account alone: a rename here is a rename, nothing to say.
@@ -698,7 +698,7 @@ final class LabelController extends AbstractController
         }
 
         return $this->translator->trans('label.form.account_note.rename', [
-            '%account%' => $account->displayAddress,
+            '%account%' => $account->label,
             '%others%'  => implode(', ', $others),
             '%name%'    => $label->fullName,
         ]);

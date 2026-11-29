@@ -4,6 +4,7 @@ account:
     colour_set: Couleur du compte modifiée
     form:
         email: Adresse e-mail
+        email_locked: "L’adresse ne peut plus être modifiée une fois le compte créé. Pour donner un autre nom au compte, attribuez-lui un surnom dans Paramètres → Comptes."
         encryption: Chiffrement
         imap:
             heading: Réception — IMAP
@@ -53,6 +54,8 @@ account:
         help: "Où ses messages apparaissent et quels espaces l’affichent. Sans coche, il va dans le groupe fourre-tout."
         legend: "Groupes de comptes"
     mail_purge_queued: 'Suppression du courrier de ce compte dans plMail. Le serveur garde sa copie.'
+    nickname_cleared: "Le compte affiche de nouveau son adresse"
+    nickname_set: "Compte renommé"
     oauth:
         calendar_declined: Le compte est connecté, mais l’accès à l’agenda n’a pas été accordé — ses agendas ne seront donc pas synchronisés. Reconnectez-le et cochez l’accès à l’agenda sur l’écran de consentement de Google.
         google: Continuer avec Google
@@ -4063,6 +4066,10 @@ settings:
         heading: Comptes mail
         make_primary: Définir comme principal
         make_primary_explained: 'Envoyer les nouveaux messages depuis %account% par défaut'
+        nickname:
+            change: "Renommer %account%"
+            heading: "Surnom"
+            help: "Affiché à la place de l’adresse dans la barre latérale, les listes et les applications. Laissez vide pour afficher l’adresse."
         reconnect: Reconnecter
         reconnect_explained: 'Se reconnecter à %account% — pour accorder une autorisation refusée, ou après un changement de mot de passe'
         move_down: 'Descendre %account% dans la liste'
@@ -5534,7 +5541,7 @@ settings:
         keyword: "Mot-clé"
         keywords:
             accent: "couleur accent surbrillance"
-            accounts: "imap smtp pop3 jmap serveur ajouter boîte"
+            accounts: "imap smtp pop3 jmap serveur ajouter boîte surnom renommer nom"
             ai: "ia intelligence artificielle résumé aide rédaction modèle ai traduction traduire translation"
             aliases: "alias identité expéditeur adresse"
             app_passwords: "imap smtp client thunderbird jeton api jmap"
@@ -5569,7 +5576,7 @@ settings:
             sender_pictures: 'avatar image photo gravatar libravatar bimi logo icône expéditeur'
             sharing: "lien public réservation"
             shortcuts: "clavier touches raccourcis"
-            sidebar: 'largeur large étroit redimensionner glisser noms longs coupés survol plus dossiers'
+            sidebar: 'largeur large étroit redimensionner glisser noms longs coupés survol plus dossiers compte pastilles couleurs'
             swipe_actions: "balayer geste téléphone archiver"
             tab_icon: "onglet icône favicon nouveaux non lus nombre épinglé espace de travail"
             templates: "réponses types extraits"
@@ -5758,6 +5765,11 @@ settings:
         show: "Afficher les raccourcis"
         subheading: "Des touches uniques pour ce que vous faites toute la journée."
     sidebar:
+        account_dots:
+            hint: "La pastille colorée à côté de chaque compte dans la barre latérale. Le coin des lignes de messages se règle dans Liste des messages."
+            off: "Désactivé"
+            on: "Activé"
+            title: "Pastilles des comptes"
         heading: Barre latérale
         hide_note: Pour masquer complètement un dossier, désactivez-le dans Libellés.
         hint: Les dossiers cochés attendent derrière « Plus ». Les autres restent dans la barre latérale elle-même.
@@ -5768,7 +5780,7 @@ settings:
             on: 'Activé'
             title: 'Afficher les noms longs au survol'
         pinned: La boîte de réception reste toujours à sa place.
-        subheading: 'L''affichage des noms longs et les dossiers qui attendent derrière « Plus ».'
+        subheading: 'L''affichage des noms longs, la pastille de couleur des comptes et les dossiers qui attendent derrière « Plus ».'
     signature:
         for_alias: 'Signature pour %alias%'
         heading: Signatures

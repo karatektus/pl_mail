@@ -117,6 +117,7 @@ final class AccountController extends AbstractController
         $form = $this->createForm(AccountType::class, $account, [
             'action'           => $this->generateUrl('app_account_edit', ['id' => $account->id]),
             'require_password' => false,
+            'address_locked'   => true,
         ]);
         $form->handleRequest($request);
 
@@ -434,6 +435,36 @@ final class AccountController extends AbstractController
         $this->entityManager->flush();
 
         return $this->streamAccountList($request, 'account.colour_set');
+    }
+
+    /**
+     * What the interface calls this account (#673): Account::$nickname.
+     *
+     * A route of its own beside colour(), for colour()'s reason: edit() is
+     * closed to OAuth accounts, and a Gmail account is as likely to want a
+     * name as any. Trimmed, and blank clears it, so the account goes back to
+     * showing its address. Too long is refused rather than cut, so what is
+     * saved is what was typed.
+     */
+    #[Route('/{id}/nickname', name: 'nickname', methods: ['POST'])]
+    public function nickname(Request $request, Account $account): Response
+    {
+        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+
+        $this->assertCsrf($request, 'account-nickname' . $account->id);
+
+        $this->refuseWhileRemoving($account);
+
+        $nickname = trim((string) $request->request->get('nickname', ''));
+
+        if (mb_strlen($nickname) > Account::NICKNAME_MAX_LENGTH) {
+            throw new BadRequestHttpException(sprintf('A nickname is at most %d characters.', Account::NICKNAME_MAX_LENGTH));
+        }
+
+        $account->nickname = '' === $nickname ? null : $nickname;
+        $this->entityManager->flush();
+
+        return $this->streamAccountList($request, null === $account->nickname ? 'account.nickname_cleared' : 'account.nickname_set');
     }
 
     /**

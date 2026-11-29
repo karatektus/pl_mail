@@ -62,12 +62,20 @@ class AccountType extends AbstractType
                     'data-presets'                      => json_encode($this->presetProvider->toClientArray(), JSON_THROW_ON_ERROR),
                 ],
             ])
+            // Fixed once the account exists (#666). Changing it renamed
+            // nothing: the address the account is shown and sends as is its
+            // primary alias, made from this field when the account was added,
+            // and the edit left that alias as it was. What people wanted was a
+            // different name, which is the nickname (Settings → Accounts).
+            // Disabled, so a submitted value is ignored, not merely hidden.
             ->add('email', TextType::class, [
                 'attr' => [
                     'placeholder' => 'you@example.com',
                     'class' => 'form-input',
                 ] + PasswordManagerIgnore::ATTR,
-                'label' => 'Account label',
+                'label'    => 'account.form.email',
+                'disabled' => $options['address_locked'],
+                'help'     => true === $options['address_locked'] ? 'account.form.email_locked' : null,
             ])
             ->add('username', TextType::class, [
                 'attr' => [
@@ -428,9 +436,12 @@ class AccountType extends AbstractType
         $resolver->setDefaults([
             'data_class'       => Account::class,
             'require_password' => true,
+            // The edit form: the address is shown, and not changed (#666).
+            'address_locked'   => false,
         ]);
 
         $resolver->setAllowedTypes('require_password', 'bool');
+        $resolver->setAllowedTypes('address_locked', 'bool');
     }
 
     /**

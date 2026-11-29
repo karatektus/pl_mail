@@ -478,7 +478,7 @@ final class CalendarSettingsController extends AbstractController
     private function labelFor(CalendarSource $source): string
     {
         if (null !== $source->account) {
-            return (string) $source->account->displayAddress;
+            return (string) $source->account->label;
         }
 
         return null === $source->integration ? '' : $source->integration->name;

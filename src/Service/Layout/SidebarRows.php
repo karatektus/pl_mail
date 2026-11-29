@@ -189,7 +189,7 @@ final readonly class SidebarRows
         $mail = array_map(static fn (SidebarRow $row): array => ['entry' => ['t' => 'sys', 'row' => $row->value], 'name' => 'key:sidebar.nav.' . $row->value], SidebarRow::cases());
 
         foreach ($this->accounts->inMail($user) as $account) {
-            $mail[] = ['entry' => ['t' => 'acc', 'acc' => (int) $account->id], 'name' => (string) ($account->name ?: $account->displayAddress)];
+            $mail[] = ['entry' => ['t' => 'acc', 'acc' => (int) $account->id], 'name' => (string) $account->label];
         }
 
         foreach ($this->inboxes->shown($user) as $inbox) {

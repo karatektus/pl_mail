@@ -31,7 +31,7 @@ inside it.
     } only %}
         {% block before_fields %}
             <div class="space-y-2.5 text-sm leading-snug text-ink-muted" data-label-make-folder>
-                <p>{{ 'label.form.places.make_folder_body'|trans({ '%name%': label|label_name, '%account%': account.displayAddress }) }}</p>
+                <p>{{ 'label.form.places.make_folder_body'|trans({ '%name%': label|label_name, '%account%': account.label }) }}</p>
                 {% if mailCount > 0 %}
                     <p class="text-ink" data-label-make-folder-count="{{ mailCount }}">{{ 'label.form.places.make_folder_mail'|trans({ '%count%': mailCount }) }}</p>
                 {% endif %}

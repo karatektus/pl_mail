@@ -1,4 +1,4 @@
-<!-- translated-from: features/accounts.md sha1:bdb93f5eda92074d5d732b41a23f2c0162de1921 -->
+<!-- translated-from: features/accounts.md sha1:33e4e6d800eb8ac3019bf2a38e22b7d882e70794 -->
 
 # Konten und Aliase
 
@@ -192,14 +192,20 @@ hellen und dunklen (die Zeile „Aktuell“ entfällt, wenn dein Theme einer der
 sagt eine Zeile, dass die Farbe dort blass ist; speichern kannst du sie trotzdem. Wählst du wieder
 eine der acht, gilt wieder die Palette.
 
+Bei vielen Konten helfen die Farben irgendwann nicht mehr. **Kontopunkte** unter Einstellungen →
+Allgemein → Layout & Bedienung → Seitenleiste nimmt die Punkte aus der Seitenleiste, und **Konto-Ecke**
+unter Nachrichtenliste nimmt das Dreieck von den Nachrichtenzeilen; das sind zwei getrennte Schalter.
+Die Farbfelder hier bleiben, denn mit ihnen wählst du eine Farbe.
+
 Jede Zeile bietet:
 
 | Bedienelement | Wirkung |
 |---|---|
+| **Umbenennen** (Unterschrift-Symbol) | Gibt dem Konto einen Spitznamen, der statt seiner Adresse erscheint; leer zeigt wieder die Adresse — bei jedem Konto; siehe [Spitzname](#spitzname) |
 | **Farbfeld** | Öffnet die Palette und eine eigene Farbe; die gespeicherte Farbe gehört dem Konto von da an — bei jedem Konto |
 | **Als primär festlegen** | Verfasst neue Nachrichten künftig aus diesem Konto — in jeder Zeile außer der primären |
 | **E-Mail, Kalender und Kontakte** (Schalter-Symbol) | Schaltet Empfangen, Senden, Kalender und Kontakte für dieses Konto ein oder aus und entfernt synchronisierte E-Mails, solange Empfangen aus ist; siehe [E-Mail, Kalender und Kontakte](#e-mail-kalender-und-kontakte) |
-| **Konto bearbeiten** | Servereinstellungen und Passwort — nur bei Konten mit Passwort |
+| **Konto bearbeiten** | Servereinstellungen und Passwort — nur bei Konten mit Passwort. Die Adresse wird angezeigt, lässt sich aber nicht ändern |
 | **Ordner** | Die IMAP-Ordner des Kontos: jeden ein- oder ausschalten und deine eigenen anlegen, umbenennen oder löschen — nur bei IMAP-Konten; siehe [Ordner](#ordner) |
 | **Outlook-Kategorien folgen** (Schlagwort-Symbol) | Standardmäßig aus; an, setzt eine in Outlook gesetzte oder entfernte Kategorie das Label hier oder nimmt es ab — nur bei Microsoft-Konten; siehe [Labels als Outlook-Kategorien](#labels-als-outlook-kategorien) |
 | **„Verschieben nach“ bietet Labels an** (Symbol geöffneter Ordner) | Standardmäßig aus; an, listet **Verschieben nach** neben Posteingang, Spam und Papierkorb auch die Labels dieses Kontos, und dorthin verschieben setzt das Label und nimmt die Mail aus dem Posteingang, wie in Gmail — nur bei Gmail-Konten; siehe [Verschieben nach](mail.md#verschieben-nach) |
@@ -231,6 +237,22 @@ statt das Entfernen aufzuhalten — denn ein Zurücksetzen, das nicht läuft, we
 erreichbar ist, ist schlimmer als ein Kanal, der binnen einer Woche von selbst abläuft.
 
 Lässt du im Bearbeitungsformular das Passwortfeld leer, bleibt das gespeicherte erhalten.
+
+### Spitzname
+
+Ein Konto kann einen **Spitznamen** haben, etwa „Benachrichtigungen“, „Verein“ oder „Privat“, den plMail
+überall dort statt der Adresse zeigt, wo es das Konto benennt: in der Seitenleiste, in den Kontenlisten
+der Einstellungen, in der Ecke einer Nachrichtenzeile, in den Formularen für Filter und Labels und in
+den Android- und iOS-Apps. Die Einstellungen zeigen die Adresse weiterhin darunter. Du vergibst ihn mit
+dem Knopf **Umbenennen** in der Zeile des Kontos, bei jedem Konto, auch bei Gmail- und Outlook-Konten;
+lässt du das Feld leer, erscheint wieder die Adresse. Ein Spitzname hat bis zu 40 Zeichen.
+
+Er ist unabhängig vom Absendernamen, der ins Von-Feld kommt, und von der Adresse selbst. **Die Adresse
+lässt sich nicht mehr ändern, sobald das Konto besteht.** Früher ging das unter **Konto bearbeiten**,
+aber das Konto wurde weiter mit der Adresse angezeigt und versandte weiter mit ihr, mit der es
+hinzugefügt worden war — eine Änderung benannte also nichts um. Um ein Konto anders zu nennen, gib ihm
+einen Spitznamen; um eine andere Adresse zu nutzen, füge sie als weiteres Konto oder als
+[Absendeadresse](#absendeadressen) hinzu.
 
 ### E-Mail, Kalender und Kontakte
 

@@ -4,6 +4,7 @@ account:
     colour_set: 账户颜色已更改
     form:
         email: 电子邮件地址
+        email_locked: "账户创建后无法更改地址。若要给账户换个名称，请在“设置 → 账户”中为其设置昵称。"
         encryption: 加密方式
         imap:
             heading: '收件 — IMAP'
@@ -53,6 +54,8 @@ account:
         help: "其邮件显示的位置，以及哪些工作区显示它。都不勾选则放入汇总组。"
         legend: "账户组"
     mail_purge_queued: '正在从 plMail 中移除此账户的邮件。服务器上的副本会保留。'
+    nickname_cleared: "账户重新显示其地址"
+    nickname_set: "账户已重命名"
     oauth:
         calendar_declined: '账户已连接，但未获授日历访问权限，因此不会同步该账户的日历。请重新连接，并在 Google 授权页面勾选日历访问权限。'
         google: '使用 Google 继续'
@@ -3643,6 +3646,10 @@ settings:
         heading: '邮件账户'
         make_primary: '设为主要账户'
         make_primary_explained: '默认使用 %account% 发送新邮件'
+        nickname:
+            change: "重命名 %account%"
+            heading: "昵称"
+            help: "在侧边栏、列表和应用中代替地址显示。留空则显示地址。"
         reconnect: '重新连接'
         reconnect_explained: '重新登录 %account%，以授予先前拒绝的权限，或在修改密码后恢复连接'
         move_down: '将 %account% 下移'
@@ -4791,7 +4798,7 @@ settings:
         keyword: "关键词"
         keywords:
             accent: "颜色 强调色 高亮 color"
-            accounts: "imap smtp pop3 jmap 服务器 添加 邮箱"
+            accounts: "imap smtp pop3 jmap 服务器 添加 邮箱 昵称 重命名"
             ai: "ai 人工智能 摘要 写作 帮助 模型 翻译 translation"
             aliases: "别名 身份 发件人 地址"
             app_passwords: "imap smtp 客户端 thunderbird 令牌 api jmap"
@@ -4826,7 +4833,7 @@ settings:
             sender_pictures: '头像 图片 照片 gravatar libravatar bimi 标志 图标 发件人'
             sharing: "链接 公开 预约"
             shortcuts: "键盘 按键 快捷键"
-            sidebar: '宽度 宽 窄 调整 拖动 长名称 截断 悬停 更多 文件夹'
+            sidebar: '宽度 宽 窄 调整 拖动 长名称 截断 悬停 更多 文件夹 账户 圆点 颜色'
             swipe_actions: "滑动 手势 手机 归档"
             tab_icon: "标签页 图标 favicon 新邮件 未读 数字 固定 工作区"
             templates: "模板 快速回复 片段"
@@ -4972,6 +4979,11 @@ settings:
         show: '显示快捷键'
         subheading: '用单个按键完成日常操作。'
     sidebar:
+        account_dots:
+            hint: "侧边栏中每个账户旁的彩色圆点。邮件行角落的标记在“邮件列表”中设置。"
+            off: "关"
+            on: "开"
+            title: "账户圆点"
         heading: 侧边栏
         hide_note: 如需完全隐藏某个文件夹，请在“标签”中将其关闭。
         hint: 勾选的文件夹会收在“更多”后面，其余的仍直接显示在侧边栏中。
@@ -4982,7 +4994,7 @@ settings:
             on: '开'
             title: '悬停时显示完整名称'
         pinned: 收件箱始终保持在原位。
-        subheading: '长名称如何显示，以及哪些文件夹收在“更多”后面。'
+        subheading: '长名称如何显示、账户是否显示颜色圆点，以及哪些文件夹收在“更多”后面。'
     signature:
         for_alias: '%alias% 的签名'
         heading: '签名'

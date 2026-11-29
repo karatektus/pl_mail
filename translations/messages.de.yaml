@@ -4,6 +4,7 @@ account:
     colour_set: Kontofarbe geändert
     form:
         email: E-Mail-Adresse
+        email_locked: "Die Adresse lässt sich nicht mehr ändern, sobald das Konto besteht. Um das Konto anders zu nennen, gib ihm unter Einstellungen → Konten einen Spitznamen."
         encryption: Verschlüsselung
         imap:
             heading: Eingehend — IMAP
@@ -53,6 +54,8 @@ account:
         help: "Wo seine Mail erscheint und welche Arbeitsbereiche es zeigen. Ohne Haken kommt es in die Sammelgruppe."
         legend: "Kontogruppen"
     mail_purge_queued: 'Die E-Mails dieses Kontos werden aus plMail entfernt. Auf dem Server bleiben sie.'
+    nickname_cleared: "Das Konto zeigt wieder seine Adresse"
+    nickname_set: "Konto umbenannt"
     oauth:
         calendar_declined: Das Konto ist verbunden, aber der Kalenderzugriff wurde nicht erteilt — seine Kalender werden also nicht synchronisiert. Verbinde es neu und hak auf Googles Zustimmungsseite den Kalenderzugriff an.
         google: Weiter mit Google
@@ -4028,6 +4031,10 @@ settings:
         heading: E-Mail-Konten
         make_primary: Als primär festlegen
         make_primary_explained: 'Neue Nachrichten standardmäßig von %account% senden'
+        nickname:
+            change: "%account% umbenennen"
+            heading: "Spitzname"
+            help: "Wird statt der Adresse in der Seitenleiste, in Listen und in den Apps gezeigt. Leer lassen, um die Adresse zu zeigen."
         reconnect: Neu verbinden
         reconnect_explained: 'Melde dich erneut bei %account% an — um eine abgelehnte Berechtigung doch noch zu erteilen oder nach einer Passwortänderung'
         move_down: '%account% in der Liste nach unten schieben'
@@ -5497,7 +5504,7 @@ settings:
         keyword: "Stichwort"
         keywords:
             accent: "farbe akzent hervorhebung color"
-            accounts: "imap smtp pop3 jmap server hinzufügen postfach"
+            accounts: "imap smtp pop3 jmap server hinzufügen postfach spitzname umbenennen name"
             ai: "ki künstliche intelligenz zusammenfassung schreibhilfe modell ai übersetzung übersetzen translation"
             aliases: "alias identität absender von adresse"
             app_passwords: "imap smtp programm thunderbird token api jmap"
@@ -5532,7 +5539,7 @@ settings:
             sender_pictures: 'avatar bild foto gravatar libravatar bimi logo symbol absender'
             sharing: "link öffentlich buchung"
             shortcuts: "tastatur tasten kürzel hotkeys"
-            sidebar: 'breite breit schmal größe ziehen lange namen abgeschnitten darüberfahren mehr ordner'
+            sidebar: 'breite breit schmal größe ziehen lange namen abgeschnitten darüberfahren mehr ordner konto punkte farben'
             swipe_actions: "wischen geste handy archivieren"
             tab_icon: "tab symbol favicon neu ungelesen zahl angeheftet arbeitsbereich"
             templates: "textbausteine antworten vorlagen"
@@ -5724,6 +5731,11 @@ settings:
         show: "Kürzel anzeigen"
         subheading: "Einzelne Tasten für das, was du den ganzen Tag tust."
     sidebar:
+        account_dots:
+            hint: "Der farbige Punkt neben jedem Konto in der Seitenleiste. Die Ecke an Nachrichtenzeilen findest du unter Nachrichtenliste."
+            off: "Aus"
+            on: "An"
+            title: "Kontopunkte"
         heading: Seitenleiste
         hide_note: Einen Ordner ganz auszublenden geht weiterhin unter Labels.
         hint: Angehakte Ordner stehen hinter „Mehr“. Die übrigen bleiben direkt in der Seitenleiste.
@@ -5734,7 +5746,7 @@ settings:
             on: 'An'
             title: 'Lange Namen beim Darüberfahren zeigen'
         pinned: Der Posteingang bleibt immer, wo er ist.
-        subheading: 'Wie lange Namen angezeigt werden und welche Ordner sich hinter „Mehr“ verstecken.'
+        subheading: 'Wie lange Namen angezeigt werden, ob Konten einen Farbpunkt haben und welche Ordner sich hinter „Mehr“ verstecken.'
     signature:
         for_alias: 'Signatur für %alias%'
         heading: Signaturen
