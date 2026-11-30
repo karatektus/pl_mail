@@ -1124,6 +1124,17 @@ it and shows the new list, as it always did.
 Opening a conversation by its own address — a bookmark, a link — with a Message pane in the
 workspace shows the Inbox beside it, with the conversation marked if it is on that page.
 
+**After a conversation leaves the list.** Archive, Delete, Move to, Snooze and Spam on an open
+conversation take it out of the list it was opened from. What the pane shows then is up to you, under
+**Settings → Reading & writing → Reading → Auto-advance**: **The list**, which is how plMail has
+always worked and the default, **Next**, the conversation below it in the list, or **Previous**, the
+one above. Below is the direction `j` goes, and in a list sorted newest first it is the older mail.
+When there is no conversation in that direction, or the one you were reading is not on the list
+beside it (you opened it by its address, or switched to another folder since), the list comes back.
+Marking a conversation unread always goes back to the list: it stays in the list, and seeing it
+there is usually the point. The keys that press those buttons (`e`, `#`, `!`, `b`, `v`) follow the
+same choice. The buttons on a row, and the toolbar above a selection, do not open anything.
+
 **Keys and ticked rows.** Beside the list a selection and an open conversation can be on screen
 together. A key still goes to the selection first: `e` with two rows ticked archives those two and
 leaves the conversation you are reading open.

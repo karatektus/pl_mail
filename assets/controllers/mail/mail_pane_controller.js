@@ -208,7 +208,14 @@ const TOOLBAR = "[data-controller~='mail--list-toolbar']";
 
 export default class extends Controller {
     static targets = ["list", "reading"];
-    static values = { open: Boolean , mailBoxId: Number, inboxUrl: String };
+    static values = {
+        open: Boolean,
+        mailBoxId: Number,
+        inboxUrl: String,
+        // What follows a conversation that leaves the list: "list", "next" or
+        // "previous" — see App\Domain\Enum\Mail\AutoAdvance and leaveAfter().
+        advance: { type: String, default: "list" },
+    };
 
     connect() {
         this._listUrl = this.openValue ? null : window.location.href;
@@ -484,6 +491,67 @@ export default class extends Controller {
         // real previous entry and the browser renders it. popstate follows and
         // shows the list once the URL is the list's.
         history.back();
+    }
+
+    /**
+     * Run a write that takes the open conversation out of the list, then show
+     * what the reader chose to see next (#856): the list, or the row that stood
+     * below or above the one that left. Called through leave_open_conversation.js.
+     *
+     * The row is chosen BEFORE the write. The write answers with a Turbo Stream
+     * that removes the leaving row, and afterwards there is no row left to
+     * stand beside. A write that failed changes nothing: the conversation it
+     * was about is still in the list, so it stays open.
+     *
+     * @param {() => Promise<boolean>} write  answers false when it failed
+     */
+    async leaveAfter(write) {
+        const next = this._adjacentUrl();
+
+        if (false === await write()) {
+            return;
+        }
+
+        if (null === next) {
+            this.close();
+
+            return;
+        }
+
+        await this._openUrl(next);
+    }
+
+    /**
+     * The address of the conversation to open after the open one leaves, or
+     * null for "show the list".
+     *
+     * Null as well when there is nothing to stand beside: no row is marked open
+     * (the conversation was opened by its own address, or from a folder the
+     * list no longer shows), or the row was the last one in that direction.
+     * Going back to the list there is the honest answer, rather than opening
+     * some other row the reader never saw next to this one.
+     *
+     * Only rows that open in this pane. A draft's row opens the composer
+     * instead and has no such link, so it is stepped over, as are rows already
+     * on their way out of the list (#335).
+     */
+    _adjacentUrl() {
+        const step = { next: 1, previous: -1 }[this.advanceValue];
+
+        if (undefined === step || !this._selectedPath) {
+            return null;
+        }
+
+        const links = [...this.listTarget.querySelectorAll(
+            `${ROW}:not([hidden]) > a[data-action~="click->mail--mail-pane#open"]`,
+        )];
+        const at = links.findIndex((link) => new URL(link.href).pathname === this._selectedPath);
+
+        if (-1 === at) {
+            return null;
+        }
+
+        return links[at + step]?.href ?? null;
     }
 
     async _handlePopState(event) {

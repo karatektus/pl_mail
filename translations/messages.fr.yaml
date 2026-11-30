@@ -4226,6 +4226,14 @@ settings:
         refresh: 'Actualiser depuis le fournisseur'
         subheading: 'Les adresses sous lesquelles ce compte envoie et reçoit.'
         system: 'système'
+    auto_advance:
+        heading: 'Avance automatique'
+        hint: 'Après Archiver, Supprimer, Déplacer, Mettre en attente ou Spam sur une conversation ouverte. Suivante est celle en dessous dans la liste, Précédente celle au-dessus. La liste revient quand il n’y en a pas.'
+        label: 'Ensuite, afficher'
+        list: 'La liste'
+        next: 'Suivante'
+        previous: 'Précédente'
+        subheading: 'Ce que le volet de lecture affiche une fois que la conversation lue a quitté la liste.'
     categories:
         add: "Ajouter"
         built_in: "Intégré"
@@ -5605,6 +5613,7 @@ settings:
             ai: "ia intelligence artificielle résumé aide rédaction modèle ai traduction traduire translation"
             aliases: "alias identité expéditeur adresse gmail gmailify relever double fusionner"
             app_passwords: "imap smtp client thunderbird jeton api jmap"
+            auto_advance: 'avance automatique suivante précédente archiver supprimer après'
             calendars: "caldav ics abonner flux"
             clock: "12 24 heures format am pm"
             compose_behaviour: "mailto liens e-mail messagerie par défaut transférer citation envoyer"

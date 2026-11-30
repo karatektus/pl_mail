@@ -2,6 +2,7 @@ import LabelMenuController from "./label_menu_controller.js";
 import { jsonCsrfHeaders } from "../../csrf.js";
 import { selection } from "../../mail_selection.js";
 import { announceWrite } from "../../mail_writes.js";
+import { leaveOpenConversation } from "../../leave_open_conversation.js";
 import { requestFailed } from "../../request_errors.js";
 
 /**
@@ -59,38 +60,41 @@ export default class extends LabelMenuController {
 
         const view = this.#view();
 
-        let response;
+        // The conversation is filed, so the pane leaves it — the same ending
+        // archive has in mail--message-actions, and for the same reason: what
+        // is on screen is no longer in the list behind it (#856).
+        await leaveOpenConversation(this.application, async () => {
+            let response;
 
-        try {
-            response = await fetch("/status/bulk/move-to", {
-                method: "POST",
-                headers: jsonCsrfHeaders(),
-                body: JSON.stringify({
-                    ids: [this.targetIdValue],
-                    // An email opened from the email list (#615) is moved on
-                    // its own, not with its conversation.
-                    type: this.targetTypeValue,
-                    ...target,
-                    scope: view.scope,
-                    value: view.value,
-                }),
-            });
-        } catch {
-            requestFailed(null);
-            return;
-        }
+            try {
+                response = await fetch("/status/bulk/move-to", {
+                    method: "POST",
+                    headers: jsonCsrfHeaders(),
+                    body: JSON.stringify({
+                        ids: [this.targetIdValue],
+                        // An email opened from the email list (#615) is moved on
+                        // its own, not with its conversation.
+                        type: this.targetTypeValue,
+                        ...target,
+                        scope: view.scope,
+                        value: view.value,
+                    }),
+                });
+            } catch {
+                requestFailed(null);
 
-        if (requestFailed(response)) {
-            return;
-        }
+                return false;
+            }
 
-        Turbo.renderStreamMessage(await response.text());
-        announceWrite();
+            if (requestFailed(response)) {
+                return false;
+            }
 
-        // The conversation has been filed, so the pane showing it closes — the
-        // same ending archive has in mail--message-actions, and for the same
-        // reason: what is on screen is no longer in the list behind it.
-        this.#closePane();
+            Turbo.renderStreamMessage(await response.text());
+            announceWrite();
+
+            return true;
+        });
     }
 
     // ── Private ───────────────────────────────────────────────────────────
@@ -173,18 +177,5 @@ export default class extends LabelMenuController {
             scope: toolbar?.getAttribute("data-mail--list-toolbar-view-scope-value") ?? "",
             value: toolbar?.getAttribute("data-mail--list-toolbar-view-value-value") ?? "",
         };
-    }
-
-    /** mail-pane lives on <body> (see _layout/app.html.twig). */
-    #closePane() {
-        const element = document.querySelector('[data-controller~="mail--mail-pane"]');
-
-        if (!element) {
-            return;
-        }
-
-        this.application
-            .getControllerForElementAndIdentifier(element, "mail--mail-pane")
-            ?.close();
     }
 }
