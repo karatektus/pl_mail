@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 import { test, expect } from "./support/test";
 import { consoleCommand, consoleOutput, login, mailRow, seedUser } from "./support/config";
 
@@ -295,6 +295,168 @@ test.describe("writing encrypted mail", () => {
         }
     });
 
+    test("says why a message that cannot be encrypted was not sent, until it can be", async ({ page }) => {
+        const email = await person(page);
+        const subject = `No key for them ${Date.now()}`;
+        const errors: string[] = [];
+
+        page.on("pageerror", (error) => errors.push(error.message));
+
+        await compose(page, [OWN, "nobody-with-a-key@example.test"], subject, "Only if it is encrypted.");
+
+        const hint = page.getByTestId("compose-crypto-hint");
+        const toggle = page.locator(`${DOCK} [data-compose--encryption-target=encryptButton]`);
+
+        // The lookup's answer first, or the press meets the plan before it.
+        await expect(hint).toBeVisible({ timeout: 15000 });
+        await toggle.click();
+        await expect(hint).toContainText("There is no key for nobody-with-a-key@example.test");
+
+        await send(page);
+
+        // #841: clearing the status line threw before anything was said, and
+        // the first report went under To, where it outlived its recipient.
+        await expect(page.locator(`${DOCK} [data-compose--compose-target=saveStatus]`)).not.toHaveText("Encrypting…");
+        await expect(hint).toBeVisible();
+        await expect(hint).toHaveClass(/text-danger/);
+        await expect(hint.getByRole("button", { name: "Unlock them" })).toBeHidden();
+        await expect(page.locator(`${DOCK} [data-compose--compose-target=errors]`)).toBeHidden();
+        expect(errors).toEqual([]);
+        expect(held(email, subject)?.entity ?? null).toBeNull();
+
+        await page.locator(`${DOCK} .ts-control .item`).filter({ hasText: "nobody-with-a-key" }).locator(".remove").click();
+        await expect(hint).toBeHidden();
+    });
+
+    test("offers to unlock the keys a send needs, and sends once they are open", async ({ page, browser }) => {
+        // Two browsers, and a key derived from the password in each.
+        test.slow();
+
+        const email = await person(page);
+        const subject = `Locked out ${Date.now()}`;
+        const returning = await locked(page, browser);
+        const errors: string[] = [];
+
+        returning.on("pageerror", (error) => errors.push(error.message));
+
+        await compose(returning, [OWN], subject, "Typed while the keys were locked.");
+
+        const dialog = returning.locator("#keyring-unlock-dialog");
+        const hint = returning.getByTestId("compose-crypto-hint");
+
+        // The autosave is the first to ask.
+        await expect(dialog).toBeVisible({ timeout: 15000 });
+        await dialog.getByRole("button", { name: "Not now" }).click();
+        await expect(hint).toContainText("Not saved");
+
+        await send(returning);
+        await expect(dialog).toBeVisible({ timeout: 15000 });
+        await dialog.getByRole("button", { name: "Not now" }).click();
+
+        await expect(hint).toContainText("Unlock them to send this message");
+        await expect(hint).toHaveClass(/text-danger/);
+        await expect(returning.locator(`${DOCK} [data-compose--compose-target=errors]`)).toBeHidden();
+        await expect(returning.locator(`${DOCK} .ts-control input`).first()).not.toHaveAttribute("aria-invalid", "true");
+        expect(errors).toEqual([]);
+        expect(held(email, subject)).toBeNull();
+
+        await unlock(returning);
+        await expect(hint).toBeHidden({ timeout: 15000 });
+
+        // Saved without another keystroke, and not sent by the button.
+        await expect.poll(() => held(email, subject)?.sealedDraft ?? false, { timeout: 15000 }).toBe(true);
+        expect(held(email, subject)!.entity).toBeNull();
+
+        await send(returning);
+        await expect.poll(() => held(email, subject)?.entity ?? null, { timeout: 15000 }).not.toBeNull();
+        expect(held(email, subject)!.seal?.kind).toBe("encrypted");
+
+        await returning.context().close();
+    });
+
+    test("saves what could not be saved as soon as the keys are unlocked", async ({ page, browser }) => {
+        // Two browsers, and a key derived from the password in each.
+        test.slow();
+
+        const email = await person(page);
+        const subject = `Waiting for the keys ${Date.now()}`;
+        const returning = await locked(page, browser);
+
+        await compose(returning, [OWN], subject, "Typed once, and nothing after.");
+
+        const dialog = returning.locator("#keyring-unlock-dialog");
+
+        // No send in between, which schedules an autosave of its own: here
+        // nothing but the unlocking is left to save the draft.
+        await expect(dialog).toBeVisible({ timeout: 15000 });
+        await dialog.getByRole("button", { name: "Not now" }).click();
+        await expect(returning.getByTestId("compose-crypto-hint")).toContainText("Not saved");
+        expect(held(email, subject)).toBeNull();
+
+        await unlock(returning);
+        await expect.poll(() => held(email, subject)?.sealedDraft ?? false, { timeout: 15000 }).toBe(true);
+
+        await returning.context().close();
+    });
+
+    test("stops asking for the keys once encryption is switched off", async ({ page, browser }) => {
+        await person(page);
+
+        const returning = await locked(page, browser);
+
+        await compose(returning, [OWN], `Never mind ${Date.now()}`, "Then in the open.");
+
+        const dialog = returning.locator("#keyring-unlock-dialog");
+        const hint = returning.getByTestId("compose-crypto-hint");
+
+        await expect(dialog).toBeVisible({ timeout: 15000 });
+        await dialog.getByRole("button", { name: "Not now" }).click();
+        await expect(hint.getByRole("button", { name: "Unlock them" })).toBeVisible();
+
+        await returning.locator(`${DOCK} [data-compose--encryption-target=encryptButton]`).click();
+        await expect(hint).toBeHidden();
+
+        await returning.context().close();
+    });
+
+    test("opens a sealed draft with the button when its keys were locked", async ({ page, browser }) => {
+        // Two browsers, and a key derived from the password in each.
+        test.slow();
+
+        const email = await person(page);
+        const subject = `Sealed and shut ${Date.now()}`;
+
+        await compose(page, [OWN], subject, "Behind the second door.");
+        await expect.poll(() => held(email, subject)?.sealedDraft ?? false, { timeout: 15000 }).toBe(true);
+
+        const returning = await locked(page, browser);
+
+        await returning.goto("/mail/drafts");
+        await mailRow(returning, subject).click();
+
+        const dialog = returning.locator("#keyring-unlock-dialog");
+        const hint = returning.getByTestId("compose-crypto-hint");
+        const editor = returning.locator(`${DOCK} ${EDITOR}, #compose_inline ${EDITOR}`).first();
+
+        await expect(dialog).toBeVisible({ timeout: 15000 });
+
+        // The recipients' answer repaints the hint, which is what took this
+        // note away again.
+        const lookup = returning.waitForResponse((response) => response.url().includes("recipients"));
+
+        await dialog.getByRole("button", { name: "Not now" }).click();
+        await lookup;
+        await expect(hint).toContainText("Unlock them to keep writing");
+        await expect(editor).toHaveAttribute("contenteditable", "false");
+
+        await unlock(returning);
+        await expect(editor).toContainText("Behind the second door.", { timeout: 15000 });
+        await expect(editor).toHaveAttribute("contenteditable", "true");
+        await expect(hint).toBeHidden();
+
+        await returning.context().close();
+    });
+
     test("says so when not every recipient can be reached encrypted", async ({ page }) => {
         await person(page);
 
@@ -365,6 +527,32 @@ async function compose(page: Page, recipients: string[], subject: string, body: 
 
     await page.locator(`${DOCK} [data-compose--compose-target="subject"]`).fill(subject);
     await page.locator(`${DOCK} ${EDITOR}`).fill(body);
+}
+
+/** The same person in a browser that only kept the cookie: signed in, keys locked. */
+async function locked(page: Page, browser: Browser): Promise<Page> {
+    const remembered = (await page.context().cookies()).filter((cookie) => "REMEMBERME" === cookie.name);
+
+    expect(remembered).toHaveLength(1);
+
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+
+    await context.addCookies(remembered);
+
+    return context.newPage();
+}
+
+async function unlock(page: Page): Promise<void> {
+    const dialog = page.locator("#keyring-unlock-dialog");
+
+    await page.getByTestId("compose-crypto-hint").getByRole("button", { name: "Unlock them" }).click();
+    await dialog.getByLabel("Password").fill(PASSWORD);
+    await dialog.getByRole("button", { name: "Unlock" }).click();
+    await expect(dialog).toBeHidden({ timeout: 15000 });
+}
+
+async function send(page: Page): Promise<void> {
+    await page.locator(`${DOCK} [data-compose-send-pill="bar"] [data-compose--compose-target="sendBtn"]`).click();
 }
 
 type Held = {
