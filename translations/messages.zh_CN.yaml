@@ -3782,6 +3782,14 @@ settings:
         refresh: '从服务商刷新'
         subheading: '此账户用于收发邮件的地址。'
         system: '系统'
+    auto_advance:
+        heading: '自动前进'
+        hint: '对已打开的会话执行归档、删除、移动、稍后提醒或标记为垃圾邮件之后。“下一封”是列表中位于其下方的会话，“上一封”是其上方的会话；若没有，则返回列表。'
+        label: '随后显示'
+        list: '列表'
+        next: '下一封'
+        previous: '上一封'
+        subheading: '正在阅读的会话离开列表后，阅读面板显示的内容。'
     clock:
         heading: '时钟'
         subheading: '选择使用十二小时制或二十四小时制，以及当前时间的显示位置。存储方式不变，只改变显示的数字。'
@@ -4862,6 +4870,7 @@ settings:
             ai: "ai 人工智能 摘要 写作 帮助 模型 翻译 translation"
             aliases: "别名 身份 发件人 地址 gmail gmailify 收取 重复 合并"
             app_passwords: "imap smtp 客户端 thunderbird 令牌 api jmap"
+            auto_advance: '自动 前进 下一封 上一封 归档 删除'
             calendars: "caldav ics 订阅"
             clock: "12 24 小时 时间 格式"
             compose_behaviour: "mailto 邮件链接 默认邮件程序 转发 引用 发送"

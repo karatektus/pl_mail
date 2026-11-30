@@ -4204,6 +4204,14 @@ settings:
         refresh: 'Refresh from provider'
         subheading: 'Addresses this account sends and receives as.'
         system: 'system'
+    auto_advance:
+        heading: 'Auto-advance'
+        hint: 'After Archive, Delete, Move to, Snooze or Spam on an open conversation. Next is the one below it in the list, Previous the one above. The list comes back when there is none.'
+        label: 'Then show'
+        list: 'The list'
+        next: 'Next'
+        previous: 'Previous'
+        subheading: 'What the reading pane shows once the conversation you are reading has left the list.'
     clock:
         heading: Clock
         subheading: Whether times are written on a twelve- or twenty-four-hour clock, and where the current time is shown. Nothing is stored differently — only the digits change.
@@ -5542,6 +5550,7 @@ settings:
             ai: "ai artificial intelligence summary writing help model translation translate"
             aliases: "alias identity sender from address gmail gmailify collect duplicate twice merge"
             app_passwords: "imap smtp client thunderbird token api jmap"
+            auto_advance: 'auto advance next previous archive delete after open conversation'
             calendars: "caldav ics subscribe feed"
             clock: "12 24 hour am pm time format"
             compose_behaviour: "mailto email links default mail program forward quote send"

@@ -4196,6 +4196,14 @@ settings:
         refresh: 'Vom Anbieter aktualisieren'
         subheading: 'Adressen, unter denen dieses Konto sendet und empfängt.'
         system: 'System'
+    auto_advance:
+        heading: 'Automatisch weiter'
+        hint: 'Nach Archivieren, Löschen, Verschieben, Zurückstellen oder Spam bei einer geöffneten Konversation. „Nächste“ ist die darunter in der Liste, „Vorherige“ die darüber. Gibt es keine, kommt die Liste zurück.'
+        label: 'Danach zeigen'
+        list: 'Die Liste'
+        next: 'Nächste'
+        previous: 'Vorherige'
+        subheading: 'Was der Lesebereich zeigt, wenn die Konversation, die du liest, die Liste verlassen hat.'
     clock:
         heading: Uhrzeitformat
         subheading: Ob Zeiten im 12- oder 24-Stunden-Format geschrieben werden und wo die aktuelle Uhrzeit steht. Gespeichert wird nichts anders — es ändern sich nur die Ziffern.
@@ -5568,6 +5576,7 @@ settings:
             ai: "ki künstliche intelligenz zusammenfassung schreibhilfe modell ai übersetzung übersetzen translation"
             aliases: "alias identität absender von adresse gmail gmailify abholen doppelt zusammenführen"
             app_passwords: "imap smtp programm thunderbird token api jmap"
+            auto_advance: 'automatisch weiter nächste vorherige archivieren löschen danach'
             calendars: "caldav ics abonnieren feed"
             clock: "12 24 stunden uhrzeit format am pm"
             compose_behaviour: "mailto e-mail-links standard-mailprogramm weiterleiten zitat senden"

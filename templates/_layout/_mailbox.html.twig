@@ -64,6 +64,9 @@ dozen other reasons while the conversation was open.
        the list, a reload or a bookmark would otherwise leave an empty column
        next to the message. The Inbox is the one list that always exists. #}
     data-mail--mail-pane-inbox-url-value="{{ path('app_mail_inbox') }}"
+    {# What the pane opens once the conversation in it has left the list —
+       see App\Domain\Enum\Mail\AutoAdvance and mail--mail-pane#leaveAfter. #}
+    data-mail--mail-pane-advance-value="{{ app.user ? app.user.autoAdvance.value : 'list' }}"
     {# Two whole URLs rather than a base the controller appends an action to.
        A route is the router's to spell, and `path()` cannot be asked for a
        prefix — building one by trimming the end off a generated path is a
