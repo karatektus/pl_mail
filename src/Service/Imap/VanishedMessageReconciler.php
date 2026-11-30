@@ -234,15 +234,21 @@ final readonly class VanishedMessageReconciler
             $vanished[] = $messageId;
         }
 
-        if (true === $this->isSuspicious($vanished, $located, $mailbox, $listing['uids'], $now)) {
-            return false;
-        }
-
         // A copy gone from this folder while the server still keeps the email
         // somewhere else is a lost location, not a lost email (#415): there is
         // nothing to wait for, and nothing to delete. Only the email's last
         // copy goes on to the vanish marks below and the coverage they wait for.
         $elsewhere = $this->messageImapRepository->findIdsWithSeveralLocations($vanished);
+
+        // So only last copies count towards a mass disappearance. Mail moved
+        // out of a folder in bulk by another client is all elsewhere, and
+        // counting it refused the folder on every sweep, which withholds
+        // coverage and stops reaping for the whole account.
+        $lastCopies = array_values(array_diff($vanished, $elsewhere));
+
+        if (true === $this->isSuspicious($lastCopies, $located, $mailbox, $listing['uids'], $now)) {
+            return false;
+        }
 
         foreach ($elsewhere as $messageId) {
             $email = $this->messages->find($messageId);

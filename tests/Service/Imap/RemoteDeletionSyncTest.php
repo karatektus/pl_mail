@@ -567,6 +567,52 @@ final class RemoteDeletionSyncTest extends KernelTestCase
     }
 
     /**
+     * Mail moved out of a folder in bulk by another client is not a mass
+     * disappearance: every message is still at another address the account
+     * knows. Counting it refused the folder on every sweep, and an unswept
+     * folder withholds coverage, so reaping stopped for the whole account.
+     */
+    public function testMostOfAFolderMovedElsewhereIsBelievedAndKeepsTheMail(): void
+    {
+        $ids = [];
+
+        for ($uid = 1; $uid <= 400; ++$uid) {
+            $message = $this->rowIn($this->inbox, MessageIdHelper::mint('bulk@example.test'), $uid, 'Bulk', $this->thread('Bulk'));
+            $message->addLocation($this->archive, 1000 + $uid);
+            $ids[] = $message;
+        }
+
+        $this->em->flush();
+
+        $ids = array_map(static fn (Message $message): int => (int) $message->id, $ids);
+
+        $believed = $this->sweep($this->inbox, range(1, 40), now: '2026-08-11 09:00:00');
+
+        self::assertTrue($believed, 'the listing is believed');
+        self::assertNotNull($this->inbox->sweptAt, 'so the folder counts as swept again');
+        self::assertSame(400, $this->countRowsForAccount(), 'and no mail is gone');
+
+        $this->em->clear();
+
+        $inArchive = 0;
+        $inInbox   = 0;
+
+        foreach ($ids as $id) {
+            $message = $this->messages->find($id);
+
+            self::assertNotNull($message);
+
+            foreach ($message->locations as $location) {
+                $inArchive += (int) ($location->mailbox->id === $this->archive->id);
+                $inInbox   += (int) ($location->mailbox->id === $this->inbox->id);
+            }
+        }
+
+        self::assertSame(400, $inArchive, 'every message keeps its address in the folder it moved to');
+        self::assertSame(40, $inInbox, 'and only what the listing still holds stays in the old folder');
+    }
+
+    /**
      * And the counter-case, which is what keeps the guard from being a refusal
      * to ever notice anything: a small folder genuinely emptied is an ordinary
      * thing a person does, and it is believed.
