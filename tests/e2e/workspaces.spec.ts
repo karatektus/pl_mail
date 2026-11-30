@@ -657,7 +657,9 @@ test.describe("the panes in a workspace", () => {
         await shown().locator("[data-calendar-views] a[aria-label='Agenda']").click();
         await expect(current()).toHaveAttribute("aria-label", "Agenda");
 
-        const saved = nextSave(page);
+        // Mail's save, and not Planning's, which can still be on its way: a
+        // reload after that one draws Planning.
+        const saved = nextSave(page, 0);
 
         await tabs.filter({ hasText: "Mail" }).click();
         await expect(current()).toHaveAttribute("aria-label", "Day");
@@ -689,7 +691,9 @@ test.describe("the panes in a workspace", () => {
         await tabs.filter({ hasText: "Planning" }).click();
         await expect(current()).toHaveText(/My Day/);
 
-        const saved = nextSave(page);
+        // Mail's save, and not Planning's, which can still be on its way: a
+        // reload after that one draws Planning.
+        const saved = nextSave(page, 0);
 
         await tabs.filter({ hasText: "Mail" }).click();
         await expect(current()).toHaveText("All");
