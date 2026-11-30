@@ -114,6 +114,7 @@ enum TranslationLanguage: string
             AppLocale::German            => self::German,
             AppLocale::French            => self::French,
             AppLocale::SimplifiedChinese => self::ChineseSimplified,
+            AppLocale::Japanese          => self::Japanese,
             AppLocale::English,
             AppLocale::Pirate,
             null                         => self::English,

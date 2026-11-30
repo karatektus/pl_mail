@@ -16,6 +16,7 @@ enum AppLocale: string
     case German = 'de';
     case French = 'fr';
     case SimplifiedChinese = 'zh_CN';
+    case Japanese = 'ja';
     case Pirate = 'en_PI';
 
     /**
@@ -28,6 +29,7 @@ enum AppLocale: string
             self::German => 'Deutsch',
             self::French => 'Français',
             self::SimplifiedChinese => '简体中文',
+            self::Japanese => '日本語',
             self::Pirate => 'Pirate English',
         };
     }
@@ -42,6 +44,7 @@ enum AppLocale: string
             self::German => '🇩🇪',
             self::French => '🇫🇷',
             self::SimplifiedChinese => '🇨🇳',
+            self::Japanese => '🇯🇵',
             self::Pirate => '🏴‍☠️',
         };
     }

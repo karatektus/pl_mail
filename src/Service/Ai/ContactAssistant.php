@@ -343,6 +343,7 @@ final readonly class ContactAssistant
             'de'    => 'German',
             'fr'    => 'French',
             'zh'    => 'Simplified Chinese',
+            'ja'    => 'Japanese',
             default => 'English',
         };
     }

@@ -1077,7 +1077,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                          data-compose-action="emoji" style="order: {{ actionOrder.emoji }}"
                          data-action="ui--dropdown:opened->compose--emoji-picker#build"
                          data-compose--emoji-picker-locale-value="{{ app.request.locale|split('_')|first }}"
-                         data-compose--emoji-picker-data-source-value="{{ asset('emoji/' ~ (app.request.locale|split('_')|first in ['de', 'fr', 'zh'] ? app.request.locale|split('_')|first : 'en') ~ '/data.json') }}"
+                         data-compose--emoji-picker-data-source-value="{{ asset('emoji/' ~ (app.request.locale|split('_')|first in ['de', 'fr', 'zh', 'ja'] ? app.request.locale|split('_')|first : 'en') ~ '/data.json') }}"
                          data-compose--emoji-picker-i18n-value="{{ {
                              categoriesLabel:         'compose.emoji.categories'|trans,
                              emojiUnsupportedMessage: 'compose.emoji.unsupported'|trans,
