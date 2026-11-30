@@ -6,6 +6,7 @@ import { askConfirm } from "../../confirm.js";
 import { requestFailed } from "../../request_errors.js";
 import { postPin, redrawAndPlace, swingTack } from "../../pin.js";
 import { onOutsidePress } from "../../outside_press.js";
+import { leaveOpenConversation } from "../../leave_open_conversation.js";
 
 /**
  * Status actions for the reading pane: the per-message overflow menu and the
@@ -14,8 +15,11 @@ import { onOutsidePress } from "../../outside_press.js";
  *
  * The status endpoints answer with a Turbo Stream that targets the *list row*
  * (#thread_{id}); nothing in the reading pane is re-rendered, so anything that
- * stays on screen (the star) is updated optimistically here. Actions that mean
- * "this message left the view" (archive, trash, mark unread) close the pane.
+ * stays on screen (the star) is updated optimistically here. Mark unread
+ * closes the pane. Actions that mean "this conversation left the list"
+ * (archive, trash, restore, purge, snooze) leave it the way the reader chose
+ * (#856): the list, or the conversation beside the one that left — see
+ * leave_open_conversation.js.
  */
 export default class extends Controller {
     static targets = ["panel", "starIcon", "starLabel", "pin"];
@@ -146,42 +150,34 @@ export default class extends Controller {
      * this clears the snooze, exactly as the row's does.
      *
      * A snoozed conversation has left the list it was opened from, so the pane
-     * closes, as it does after Archive. Clearing a snooze moves nothing the
-     * reader is looking at, and they stay where they are.
+     * leaves it as it does after Archive (#856). Clearing a snooze moves
+     * nothing the reader is looking at, and they stay where they are.
      */
     async snooze(event) {
         const { until = null } = event.params;
         event.stopPropagation();
 
-        if (false === await this._post(this._url("snooze"), { until })) {
+        if (null === until) {
+            await this._post(this._url("snooze"), { until });
+
             return;
         }
 
-        if (null !== until) {
-            this._closePane();
-        }
+        await this._leave(() => this._post(this._url("snooze"), { until }));
     }
 
     async archive(event) {
         event.stopPropagation();
         this._close();
 
-        if (false === await this._post(this._url("archive"))) {
-            return;
-        }
-
-        this._closePane();
+        await this._leave(() => this._post(this._url("archive")));
     }
 
     async trash(event) {
         event.stopPropagation();
         this._close();
 
-        if (false === await this._post(this._url("trash"))) {
-            return;
-        }
-
-        this._closePane();
+        await this._leave(() => this._post(this._url("trash")));
     }
 
     /** Out of the bin, as the row's Restore does. */
@@ -189,11 +185,7 @@ export default class extends Controller {
         event.stopPropagation();
         this._close();
 
-        if (false === await this._post(this._url("restore"))) {
-            return;
-        }
-
-        this._closePane();
+        await this._leave(() => this._post(this._url("restore")));
     }
 
     /**
@@ -209,11 +201,7 @@ export default class extends Controller {
             return;
         }
 
-        if (false === await this._post(this._url("purge"))) {
-            return;
-        }
-
-        this._closePane();
+        await this._leave(() => this._post(this._url("purge")));
     }
 
     starredValueChanged() {
@@ -271,6 +259,11 @@ export default class extends Controller {
         announceWrite();
 
         return true;
+    }
+
+    /** A write after which the open conversation is not in its list any more. */
+    async _leave(write) {
+        await leaveOpenConversation(this.application, write);
     }
 
     /** mail-pane lives on <body> (see _layout/app.html.twig). */
