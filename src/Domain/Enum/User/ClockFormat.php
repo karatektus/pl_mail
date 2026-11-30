@@ -89,7 +89,8 @@ enum ClockFormat: string
         return match ($locale) {
             AppLocale::German,
             AppLocale::French,
-            AppLocale::SimplifiedChinese => self::TwentyFour,
+            AppLocale::SimplifiedChinese,
+            AppLocale::Japanese => self::TwentyFour,
             default           => self::Twelve,
         };
     }

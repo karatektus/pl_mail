@@ -1,0 +1,30 @@
+# Sign-in failures, in the domain Symfony resolves them in.
+#
+# templates/security/login.html.twig renders the authentication error as
+# `error.messageKey|trans(error.messageData, 'security')`, so a message put in
+# messages.*.yaml reaches the login form as its own key — the same trap
+# validators.en.yaml documents at the top, one domain over. SecurityBundle
+# ships this catalogue with the framework's own keys ("Invalid credentials."
+# and friends); the entries below are added to it, not instead of it.
+#
+# Both are thrown by App\Security\UserChecker, and only after the password has
+# already been verified. That is why they may say something specific: the
+# reader has proved they are the account holder, and telling them nothing would
+# leave a correct password looking broken.
+account.deactivated: 'アカウントは管理者によって無効にされています。管理者に有効化を依頼してください。データは何も削除されていません。'
+account.removed: 'このアカウントは削除されているため、ログインに使用できません。'
+
+# Single sign-on through an OpenID Connect provider, thrown by
+# App\Security\OidcAuthenticator. Each says what the person can do about it,
+# and none repeats what the provider said — that goes to the log, where an
+# administrator can read it.
+oidc.unavailable: 'シングルサインオンは現在利用できません。パスワードでログインするか、管理者にログを確認するよう依頼してください。'
+oidc.denied: 'ログインプロバイダーがplMailへのログインを許可しませんでした。'
+oidc.failed: 'プロバイダーでのログインを完了できませんでした。もう一度お試しください。'
+oidc.no_email: 'ログインプロバイダーからplMailにメールアドレスが通知されなかったため、ログインできるアカウントがありません。'
+oidc.email_unverified: 'ログインプロバイダーでメールアドレスが確認されていないため、plMailはアカウントに紐付けません。管理者にお問い合わせください。'
+oidc.ambiguous: 'このサーバーには、同じメールアドレスのアカウントが複数あります。管理者に整理を依頼してください。'
+oidc.no_account: 'plMailにあなたのアカウントがまだありません。管理者に、あなたのメールアドレスでアカウントを作成するよう依頼してください。'
+oidc.linked_elsewhere: 'このメールアドレスのアカウントは、ログインプロバイダー上の別のユーザーにすでに紐付けられています。管理者にお問い合わせください。'
+oidc.unavailable_sso_only: 'シングルサインオンは現在利用できません。しばらくしてからもう一度お試しいただくか、管理者にログを確認するよう依頼してください。'
+login.password_disabled: 'このサーバーではパスワードによるログインはオフになっています。シングルサインオンをご利用ください。'
