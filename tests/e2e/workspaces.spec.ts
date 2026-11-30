@@ -213,6 +213,12 @@ test.describe("the pane menu", () => {
     });
 
     test("without a list, a folder goes to the first workspace that has one", async ({ page }) => {
+        // Every switch asks for the "new" counts, and the answer draws the tabs
+        // again. The first switch's answer can land just after the second, and
+        // that redraw, which is no switch, takes `data-thumb-sliding` off. The
+        // slide itself goes on; the attribute looked for below would be gone.
+        await page.route("**/layout/news", (route) => route.fulfill({ status: 503 }));
+
         await useWorkspaces(page, [
             { name: "Planning", layout: row("calendar", "tasks") },
             { name: "Triage", layout: row("list", "contacts") },
@@ -240,16 +246,24 @@ test.describe("the pane menu", () => {
         await expect(page.locator("#toast-region").getByText("Triage")).toHaveCount(0);
         await expect(page.locator(".workspace-tabs")).toHaveAttribute("data-glow", /^spark-/);
 
+        // The switch is saved, as a click on the tab would be. Waited for here,
+        // so that the save waited for below cannot be this one.
+        expect((await saved).ok()).toBe(true);
+
         await tabs.filter({ hasText: "Planning" }).click();
         await expect(page.locator(".workspace-tabs")).toHaveAttribute("data-glow", /^bloom-/);
 
         // And slid there, rather than jumping: a lookup that read undefined
         // once left every switch a jump with the highlight in the right place.
         await expect(page.locator(".workspace-tabs")).toHaveAttribute("data-thumb-sliding", "");
+
+        const back = nextSave(page, 1);
+
         await tabs.filter({ hasText: "Triage" }).click();
 
-        // And stays: the switch is saved, as a click on the tab would be.
-        expect((await saved).ok()).toBe(true);
+        // And stays, once the switch back is saved: a reload before that draws
+        // the workspace from before it.
+        expect((await back).ok()).toBe(true);
         await page.reload();
         await expect(tabs.filter({ hasText: "Triage" })).toHaveAttribute("aria-pressed", "true");
     });
