@@ -59,7 +59,7 @@ async function openReply(page: Page) {
 const KEYBOARD = 400;
 
 test.describe("mobile compose window", () => {
-    // #841: an address of one particular width left 79px where the input
+    // #854: an address of one particular width left 79px where the input
     // wanted 80, and the row stood over an empty second line. Swept over
     // widths, because any single address only meets the edge on one font.
     test("gives To a second line only when there is something to put on it", async ({ page }) => {

@@ -182,7 +182,7 @@
  * Beside chips, as wide as what is typed rather than 80px from the start: an
  * input with nothing in it took a line of its own as soon as the chips left
  * less than that, and an address row on a phone stood a third taller over an
- * empty line (#841). Typing past the space that is left still wraps it.
+ * empty line (#854). Typing past the space that is left still wraps it.
  *
  * Not narrowed while the field is blurred instead: the row would change height
  * as the focus leaves it, between the press and the release of whatever was
