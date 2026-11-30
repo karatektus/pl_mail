@@ -87,19 +87,18 @@ final class RawMessageResolver
 
     private function fetch(Message $message): ?string
     {
-        $account = $message->account;
-
         try {
-            $gmailId = $message->gmailId;
+            $gmailId      = $message->gmailId;
+            $gmailAccount = $message->gmailApiAccount;
 
-            if (null !== $gmailId && '' !== $gmailId) {
-                return $this->gmailApiClient->getRawMessage($account, $gmailId);
+            if (null !== $gmailId && '' !== $gmailId && null !== $gmailAccount) {
+                return $this->gmailApiClient->getRawMessage($gmailAccount, $gmailId);
             }
 
             $graphId = $message->graphId;
 
             if (null !== $graphId && '' !== $graphId) {
-                return $this->graphApiClient->getRawMessage($account, $graphId);
+                return $this->graphApiClient->getRawMessage($message->account, $graphId);
             }
         } catch (\Throwable $exception) {
             $this->logger->warning('Raw message could not be fetched from the provider', [
@@ -112,7 +111,8 @@ final class RawMessageResolver
         }
 
         // Plain IMAP with no stored raw: pre-dates the feature, or the sync
-        // failed to capture it. Callers fall back to a reconstruction.
+        // failed to capture it. Or Gmail's, and the Gmail account that has it
+        // is not connected any more. Callers fall back to a reconstruction.
         return null;
     }
 }

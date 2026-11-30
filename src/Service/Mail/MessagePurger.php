@@ -135,8 +135,13 @@ final readonly class MessagePurger
                 $byAccount[$accountId]['imap'][$folder] = [...($byAccount[$accountId]['imap'][$folder] ?? []), ...$uids];
             }
 
-            if (null !== $message->gmailId && '' !== $message->gmailId) {
-                $byAccount[$accountId]['gmail'][] = $message->gmailId;
+            // Under the account whose mailbox issued the id, which for mail
+            // Gmail collects is not the one the message is in.
+            $gmailAccountId = (int) $message->gmailApiAccount?->id;
+
+            if (null !== $message->gmailId && '' !== $message->gmailId && 0 !== $gmailAccountId) {
+                $byAccount[$gmailAccountId]          ??= ['imap' => [], 'gmail' => [], 'graph' => [], 'jmap' => []];
+                $byAccount[$gmailAccountId]['gmail'][] = $message->gmailId;
             }
 
             if (null !== $message->graphId && '' !== $message->graphId) {

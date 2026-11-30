@@ -163,6 +163,24 @@ final class LabelChangePropagatorTest extends KernelTestCase
         self::assertCount(0, $this->sentOfType(ApplyGmailLabelsMessage::class));
     }
 
+    /**
+     * A message stored under one Gmail account and carried by another has the
+     * carrier's Gmail id. The job went out under the owner, whose mailbox does
+     * not know the id (#844).
+     */
+    public function testAMessageAnotherGmailAccountCarriesGoesOutUnderTheCarrier(): void
+    {
+        $carrier = $this->gmailAccount();
+        $message = $this->messageOn($this->gmailAccount(), gmailId: 'g-carried');
+
+        $message->gmailCarrierAccount = $carrier;
+        $this->em->flush();
+
+        $this->propagator->markRead([$message], true);
+
+        self::assertSame([(int) $carrier->id], array_column($this->sentOfType(ApplyGmailLabelsMessage::class), 'accountId'));
+    }
+
     /** IMAP needs a mailbox and a UID; without both there is nothing to act on. */
     public function testAnImapMessageWithoutAUidIsSkipped(): void
     {
