@@ -6,6 +6,15 @@ account:
         email: 'メールアドレス'
         email_locked: 'アカウントの作成後は、アドレスを変更できません。アカウントの呼び名を変えたい場合は、「設定 → アカウント」でニックネームを付けてください。'
         encryption: '暗号化'
+        gmail:
+            no_other: 'いいえ'
+            no_same: 'いいえ、ログインに使っているだけです'
+            question_other: '%address%宛てのメールは、Gmailでも受信していますか？'
+            question_other_blank: 'このアカウントのメールは、Gmailでも受信していますか？'
+            question_same: '%service%でも、%address%宛てのメールを受信していますか？'
+            question_same_new: 'このアカウントでも、%address%宛てのメールを受信していますか？'
+            yes_other: 'はい、%account%で受信しています'
+            yes_same: 'はい、%account%と同じメールです'
         imap:
             heading: '受信 — IMAP'
             host: 'ホスト'
@@ -1386,9 +1395,13 @@ alias:
     catch_all_unsupported: 'GmailとOutlookは、プロバイダーが認識しているアドレスでしか送信できないため、このアカウントではキャッチオールドメインを使えません。'
     deleted: 'アドレスを削除しました。'
     duplicate: 'そのアドレスは、このアカウントにすでに登録されています。'
-    gmailify_off: 'Gmailifyはオフです。このGmailアカウントには、自分宛てのメールだけが残り、他のアカウントのコピーはGmailに連動しなくなります。'
-    gmailify_on: 'Gmailifyはオンです。このGmailアカウントが他のアカウント用に収集したメールは、それぞれのアカウントに保管されます。'
-    gmailify_unsupported: 'Gmailifyは、Gmailアカウントの設定です。'
+    gmailify_merge_refused: '開始する処理がありません。Gmailアカウントが選択されていないか、統合がすでに実行中です。'
+    gmailify_merge_started: '重複しているメールを統合しています。処理はバックグラウンドで実行されます。'
+    gmailify_off: '保存しました。各アカウントに、それぞれのメールが表示されます。'
+    gmailify_on: '保存しました。新しいメールは1回だけ表示されます。'
+    gmailify_return_refused: '開始する処理がありません。該当するメールがないか、すでに移動中です。'
+    gmailify_return_started: 'メールをGmailアカウントに移動しています。処理はバックグラウンドで実行されます。'
+    gmailify_unsupported: 'そのGmailアカウントでは、このアカウントのメールを受信できません。'
     invalid: '有効なメールアドレスではないようです。'
     name_cleared: '差出人名を削除しました。このアドレスは、再びアカウント名で送信されます。'
     name_set: '差出人名を保存しました。'
@@ -1905,7 +1918,7 @@ compose:
             label: 'どのように書いてほしいか'
             placeholder: '例: 3文以内にまとめ、「お世話になっております」で始めない。'
             retry: 'この指示でやり直す'
-            hint: 'この作成画面だけに適用されます。「常に使う指示は設定 → AI」で保存できます。'
+            hint: 'この作成画面だけに適用されます。常に使う指示は「設定 → AI」で保存できます。'
         rate: '%count%トークン · 毎秒%rate%'
         regenerate: 'やり直す'
         slow_hint: 'しばらくぶりの最初のリクエストは、モデルの読み込みに15秒ほどかかります。'
@@ -2028,8 +2041,8 @@ compose:
         when: '%date% %time%'
     status:
         fetching: '取得中…'
-        pending_many: '保存待ちの文字があと%count%文字あります'
-        pending_one: '保存待ちの文字があと1文字あります'
+        pending_many: 'あと%count%文字入力すると保存されます'
+        pending_one: 'あと1文字入力すると保存されます'
         save_failed: '下書きを保存できませんでした'
         saved: '下書きを保存しました'
         saving: '保存中…'
@@ -2066,9 +2079,12 @@ compose:
         partial: '%emails%には暗号化して送信できないため、このメールは全員に暗号化されずに送信されます。'
         partial_blocked: '%emails%には暗号化して送信できません。宛先から削除するか、このメールの暗号化をオフにしてください。'
         missing: '%emails%の鍵がありません。宛先から削除するか、このメールの暗号化をオフにしてください。'
-        locked: 'このブラウザーでは鍵がロックされています。「設定 → 暗号化」でロックを解除するか、このメールの暗号化をオフにしてください。'
+        locked: "このブラウザーでは鍵がロックされています。このメールを送信するには鍵のロックを解除するか、このメールの暗号化をオフにしてください。"
         locked_not_saved: '保存されていません。この下書きは暗号化されており、このブラウザーでは鍵がロックされています。'
-        locked_draft: 'この下書きは暗号化されており、このブラウザーでは鍵がロックされています。続けて書くには、「設定 → 暗号化」でロックを解除してください。'
+        locked_draft: "この下書きは暗号化されており、このブラウザーでは鍵がロックされています。続けて書くには、鍵のロックを解除してください。"
+        unlock: "ロックを解除"
+        unopenable: "このブラウザーでは鍵を開けません。"
+        settings: "暗号化の設定を開く"
         failed_draft: 'この暗号化された下書きを開けませんでした。'
         no_own_key: 'この差出人アドレスの鍵がないため、このアドレスからは署名も暗号化もできません。'
         no_own_certificate: 'この差出人アドレスのS/MIME証明書がないため、このメールにはS/MIMEで署名も暗号化もできません。'
@@ -2791,6 +2807,8 @@ jobs:
         import_contacts: '連絡先をインポートしています'
         import_calendar: 'カレンダーファイルをインポートしています'
         resort_removed_category: '削除したタブのメールを再分類しています'
+        merge_gmail_twins: '重複しているメールを統合しています'
+        return_gmail_mail: 'メールをGmailアカウントに移動しています'
     state:
         done: '%count%件完了'
         failed: '失敗'
@@ -3760,10 +3778,12 @@ settings:
         empty: 'アドレスがありません。'
         enable: '有効にする'
         gmailify:
-            hint: 'ここで接続した別のアドレスからメールを収集しているGmailアカウント向けの設定です。オンにすると、そのメールは別のアカウントに振り分けられ、そちらのコピーはGmailでの操作に追従します。オフにすると、このアカウントには自分宛のメールだけが残り、別のアカウントのコピーはGmailに追従しなくなります。Gmailがそのメールを収集しなくなったらオフにするのが最適です。収集が続いている間は、別のアドレスにBccで届いたメールの宛先が特定できないため、そちらだけでなくこちらにも保存されます。'
-            label: '他のアカウントのメールをそれぞれに振り分ける（Gmailify）'
-            'off': 'オフ'
-            'on': 'オン'
+            merge: '今すぐ統合'
+            merge_confirm: "両方のアカウントにあるメールを統合しますか？\n\n残すアカウント: %account%\n削除するアカウント: %gmail%\n\nplMail内でのみ行われます。Gmail上のメールは削除されません。"
+            merge_hint: 'すでに重複して表示されているメールは、統合するまでそのまま残ります。'
+            return: 'Gmailに移動'
+            return_confirm: "%count%件のメールをGmailアカウントに移動しますか？\n\n%account%に保管されていますが、Gmailから届いたメールです。Gmail上では何も変わりません。"
+            return_hint: 'ここにあるメールのうち%count%件は、Gmailから届いたものです。'
         heading: 'メールアドレス'
         make_primary: 'メインにする'
         ms_sender_hint: 'Outlookは、ここで選んだアドレスにかかわらず、アカウントのメインのエイリアスとして送信します。変更はこちらで行います:'
@@ -4828,7 +4848,7 @@ settings:
             accent: '色 カラー アクセント ハイライト colour color highlight'
             accounts: 'アカウント imap smtp pop3 jmap サーバー 追加 メールボックス ニックネーム 名前の変更 名前 nickname rename name'
             ai: 'ai 人工知能 アシスタント 要約 文章作成 モデル 翻訳 summary writing help model translation translate'
-            aliases: 'エイリアス 差出人 送信元 アドレス alias identity sender from address'
+            aliases: 'エイリアス 差出人 送信元 アドレス alias identity sender from address gmail gmailify 収集 重複 統合 collect duplicate merge'
             app_passwords: 'アプリパスワード imap smtp クライアント thunderbird トークン api jmap'
             calendars: 'カレンダー caldav ics 購読 フィード subscribe feed'
             clock: '時計 時刻 12 24 時間 午前 午後 形式 hour am pm time format'
