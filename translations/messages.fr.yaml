@@ -2343,9 +2343,12 @@ compose:
         partial: '%emails% ne peuvent pas recevoir de courrier chiffré : ce message part donc en clair pour tout le monde.'
         partial_blocked: '%emails% ne peuvent pas recevoir de courrier chiffré. Retirez-les, ou désactivez le chiffrement pour ce message.'
         missing: Il n’y a pas de clé pour %emails%. Retirez-les, ou désactivez le chiffrement pour ce message.
-        locked: Vos clés sont verrouillées dans ce navigateur. Ouvrez-les dans Paramètres → Chiffrement, ou désactivez le chiffrement pour ce message.
+        locked: "Vos clés sont verrouillées dans ce navigateur. Déverrouillez-les pour envoyer ce message, ou désactivez le chiffrement pour celui-ci."
         locked_not_saved: 'Non enregistré : ce brouillon est chiffré, et vos clés sont verrouillées dans ce navigateur.'
-        locked_draft: Ce brouillon est chiffré, et vos clés sont verrouillées dans ce navigateur. Ouvrez-les dans Paramètres → Chiffrement pour continuer à écrire.
+        locked_draft: "Ce brouillon est chiffré, et vos clés sont verrouillées dans ce navigateur. Déverrouillez-les pour continuer à écrire."
+        unlock: "Les déverrouiller"
+        unopenable: "Vos clés ne peuvent pas être ouvertes dans ce navigateur."
+        settings: "Ouvrir les paramètres de chiffrement"
         failed_draft: Ce brouillon chiffré n’a pas pu être ouvert.
         no_own_key: 'Vous n’avez pas de clé pour cette adresse d’expédition : rien ne peut être signé ni chiffré depuis elle.'
         no_own_certificate: 'Vous n’avez pas de certificat S/MIME pour cette adresse d’expédition : ce message ne peut pas être signé ni chiffré avec S/MIME.'

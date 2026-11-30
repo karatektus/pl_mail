@@ -1,4 +1,4 @@
-<!-- translated-from: features/encryption.md sha1:ec0731dd3c59e39c5a1918edb905629ddf534c1e -->
+<!-- translated-from: features/encryption.md sha1:2bcd09b08f2edd747b570e221cb15786f002efd6 -->
 
 # Verschlüsselung
 
@@ -587,7 +587,8 @@ das Schloss, bevor du schreibst.
 **Solange deine Schlüssel in diesem Browser gesperrt sind, wird eine Nachricht, die verschlüsselt
 werden soll, weder gespeichert noch gesendet.** Gespeichert läge sie lesbar auf dem Server. Das
 Schreibfenster bittet beim ersten Mal, wenn es sie braucht, ums Entsperren; nach **Nicht jetzt** sagt
-es das und fragt nicht bei jedem Speichern wieder, beim Senden aber schon. Oder schalte die
+es das und fragt nicht bei jedem Speichern wieder, beim Senden aber schon, und **Entsperren**
+neben dem Hinweis ebenso. Oder schalte die
 Verschlüsselung für diese Nachricht aus.
 
 **Der Betreff wird verschlüsselt; Absender, Empfänger und Datum nicht.** Die braucht eine Mail außen,

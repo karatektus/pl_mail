@@ -3116,7 +3116,12 @@ export default class extends Controller {
 
         status.textContent = text;
         status.classList.remove('text-ink-faint', 'text-danger', 'text-success');
-        status.classList.add(className);
+
+        // classList.add('') throws, and _buildAndSubmit clears the line this
+        // way right before it shows why the message could not be built.
+        if ('' !== className) {
+            status.classList.add(className);
+        }
     }
 
     /**
@@ -3624,7 +3629,13 @@ export default class extends Controller {
         } catch (error) {
             this._building = false;
             this._setStatus('', '');
-            this._reportError(encryption.report(error));
+            encryption.report(error);
+
+            // Called off above for a send that did not go. What was typed just
+            // before it is still only in the window.
+            if (true === this._unsaved) {
+                this._scheduleAutosave();
+            }
 
             return;
         }

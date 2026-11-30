@@ -136,6 +136,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
             ReplyDraftBuilder leaves a data-quote-sealed marker in the body
             where the decrypted original goes. #}
          {% set answersEncrypted = 'data-quote-sealed' in (form.bodyHtml.vars.value|default('')) %}
+         data-action="compose--encryption:unlocked->compose--compose#saveDraft"
          data-compose--encryption-mode-value="{{ message.sealedDraft or answersEncrypted ? 'on' : 'auto' }}"
          data-compose--encryption-sealed-value="{{ message.sealedDraft ? 'true' : 'false' }}"
          data-compose--encryption-sealed-draft-url-value="{{ message.sealedDraft and message.id ? path('app_compose_sealed_draft', { id: message.id }) : '' }}"
@@ -163,6 +164,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
              lockedNotSaved: 'compose.crypto.locked_not_saved'|trans,
              lockedDraft:    'compose.crypto.locked_draft'|trans,
              failedDraft:    'compose.crypto.failed_draft'|trans,
+             unopenable:     'compose.crypto.unopenable'|trans,
              noOwnKey:       'compose.crypto.no_own_key'|trans,
              noOwnCertificate: 'compose.crypto.no_own_certificate'|trans,
              failed:         'compose.crypto.failed'|trans,
@@ -480,10 +482,26 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
             <div data-compose--encryption-target="fields" hidden></div>
 
             {# Encryption, said quietly: who cannot be reached encrypted, or why
-               this message cannot go as it is. #}
+               this message cannot go as it is. With the keys shut, the way to
+               open them is beside it rather than described in it (#841). The
+               settings link opens a tab: this one holds an unsaved message. Both
+               are padded for a finger, and the margin gives the height back. #}
             <p data-compose--encryption-target="hint" hidden
-               data-testid="compose-crypto-hint"
-               class="px-4 pt-1 text-xs text-ink-muted"></p>
+               data-testid="compose-crypto-hint" role="status"
+               class="px-4 pt-1 text-xs text-ink-muted">
+                <span data-compose--encryption-target="hintText"></span>
+                <button type="button" hidden
+                        data-compose--encryption-target="unlockButton"
+                        data-action="compose--encryption#unlock"
+                        class="ml-1 font-medium text-link underline cursor-pointer py-2 -my-2">
+                    {{- 'compose.crypto.unlock'|trans -}}
+                </button>
+                <a hidden href="{{ path('app_settings_page', { page: 'encryption' }) }}" target="_blank" rel="noopener"
+                   data-compose--encryption-target="settingsLink"
+                   class="ml-1 inline-block font-medium text-link underline py-2 -my-2">
+                    {{- 'compose.crypto.settings'|trans -}}
+                </a>
+            </p>
 
             {# ── Refusals that belong to the message, not to one field ──
                This block did not exist, and its absence is what made scheduled
