@@ -6,6 +6,15 @@ account:
         email: Email address
         email_locked: "The address can't be changed once the account exists. To call the account something else, give it a nickname in Settings → Accounts."
         encryption: Encryption
+        gmail:
+            no_other: 'No'
+            no_same: 'No, it''s only my login'
+            question_other: 'Does Gmail also receive mail to %address%?'
+            question_other_blank: 'Does Gmail also receive this account''s mail?'
+            question_same: 'Does %service% also receive mail to %address%?'
+            question_same_new: 'Does this account also receive mail to %address%?'
+            yes_other: 'Yes, in %account%'
+            yes_same: 'Yes, it''s the same mail as in %account%'
         imap:
             heading: Incoming — IMAP
             host: Host
@@ -1534,9 +1543,13 @@ alias:
     catch_all_unsupported: 'Gmail and Outlook only send as addresses the provider knows, so a catch-all domain cannot be used on this account.'
     deleted: 'Address removed.'
     duplicate: 'That address is already on this account.'
-    gmailify_off: 'Gmailify is off. This Gmail account keeps only mail addressed to it, and the other accounts’ own copies no longer follow Gmail.'
-    gmailify_on: 'Gmailify is on. Mail this Gmail account collects for your other accounts is filed under them.'
-    gmailify_unsupported: 'Gmailify is a setting of Gmail accounts.'
+    gmailify_merge_refused: 'Nothing to start: no Gmail account is chosen, or a merge is already running.'
+    gmailify_merge_started: 'Merging mail listed twice. It runs in the background.'
+    gmailify_off: 'Saved. Each account shows its own mail.'
+    gmailify_on: 'Saved. New mail is shown once.'
+    gmailify_return_refused: 'Nothing to start: there is no such mail, or it is being moved already.'
+    gmailify_return_started: 'Moving the mail to the Gmail account. It runs in the background.'
+    gmailify_unsupported: 'That Gmail account cannot collect this account''s mail.'
     invalid: "That doesn't look like a valid email address."
     name_cleared: 'Sender name removed. This address sends under the account name again.'
     name_set: 'Sender name saved.'
@@ -3096,6 +3109,8 @@ jobs:
         import_contacts: Importing contacts
         import_calendar: Importing a calendar file
         resort_removed_category: Re-sorting a removed tab's mail
+        merge_gmail_twins: 'Merging mail listed twice'
+        return_gmail_mail: 'Moving mail to the Gmail account'
     state:
         done: '%count% done'
         failed: failed
@@ -4154,10 +4169,12 @@ settings:
         empty: 'No addresses yet.'
         enable: 'Enable'
         gmailify:
-            hint: 'For a Gmail account that collects mail from another address you have connected here. On, that mail is filed under the other account, and its copy there follows what you do in Gmail. Off, this account keeps only mail addressed to itself, and the other account’s copies stop following Gmail. Best switched off once Gmail no longer collects that mail: while it still does, mail Bcc’d to the other address names nobody, so it is kept here as well as there.'
-            label: 'File mail for my other accounts under them (Gmailify)'
-            'off': 'Off'
-            'on': 'On'
+            merge: 'Merge now'
+            merge_confirm: "Merge the mail that is in both accounts?\n\nKept in: %account%\nRemoved from: %gmail%\n\nOnly in plMail. Nothing is deleted at Gmail."
+            merge_hint: 'Mail you already see twice stays that way until you merge it.'
+            return: 'Move to Gmail'
+            return_confirm: "Move %count% messages to the Gmail account?\n\nThey are filed under %account%, but came from Gmail. Nothing changes at Gmail."
+            return_hint: '%count% messages here came from Gmail.'
         heading: 'Email addresses'
         make_primary: 'Make primary'
         ms_sender_hint: 'Outlook sends as your account’s primary alias regardless of the address chosen here — change it in your'
@@ -5480,7 +5497,7 @@ settings:
             accent: "colour color highlight"
             accounts: "imap smtp pop3 jmap server add mailbox nickname rename name"
             ai: "ai artificial intelligence summary writing help model translation translate"
-            aliases: "alias identity sender from address"
+            aliases: "alias identity sender from address gmail gmailify collect duplicate twice merge"
             app_passwords: "imap smtp client thunderbird token api jmap"
             calendars: "caldav ics subscribe feed"
             clock: "12 24 hour am pm time format"

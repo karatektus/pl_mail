@@ -6,6 +6,15 @@ account:
         email: 电子邮件地址
         email_locked: "账户创建后无法更改地址。若要给账户换个名称，请在“设置 → 账户”中为其设置昵称。"
         encryption: 加密方式
+        gmail:
+            no_other: '否'
+            no_same: '否，它只是我的登录名'
+            question_other: 'Gmail 也会收到发往 %address% 的邮件吗？'
+            question_other_blank: 'Gmail 也会收到此账户的邮件吗？'
+            question_same: '%service% 也会收到发往 %address% 的邮件吗？'
+            question_same_new: '此账户也会收到发往 %address% 的邮件吗？'
+            yes_other: '是，在 %account% 中'
+            yes_same: '是，与 %account% 中的邮件相同'
         imap:
             heading: '收件 — IMAP'
             host: 主机
@@ -1396,9 +1405,13 @@ alias:
     catch_all_unsupported: 'Gmail 和 Outlook 仅允许使用服务商已知的地址发信，因此此账户无法使用全收域名。'
     deleted: 地址已移除。
     duplicate: 此地址已在该账户中。
-    gmailify_off: "Gmailify 已关闭。此 Gmail 账户仅保留发给它的邮件，其他账户中的副本不再跟随 Gmail 的操作。"
-    gmailify_on: "Gmailify 已开启。此 Gmail 账户为其他账户收取的邮件会归入相应账户。"
-    gmailify_unsupported: "Gmailify 是 Gmail 账户的设置。"
+    gmailify_merge_refused: '无可启动的任务：未选择 Gmail 账户，或合并已在进行中。'
+    gmailify_merge_started: '正在后台合并重复列出的邮件。'
+    gmailify_off: '已保存。每个账户显示各自的邮件。'
+    gmailify_on: '已保存。新邮件只显示一次。'
+    gmailify_return_refused: '无可启动的任务：没有此类邮件，或正在移动。'
+    gmailify_return_started: '正在后台将邮件移到 Gmail 账户。'
+    gmailify_unsupported: '该 Gmail 账户无法收取此账户的邮件。'
     invalid: 这似乎不是有效的电子邮件地址。
     name_cleared: 发件人姓名已移除。此地址将重新使用账户名称发信。
     name_set: 发件人姓名已保存。
@@ -2782,6 +2795,8 @@ jobs:
         import_contacts: 正在导入联系人
         import_calendar: 正在导入日历文件
         resort_removed_category: 正在重新归类已删除标签页的邮件
+        merge_gmail_twins: '正在合并重复列出的邮件'
+        return_gmail_mail: '正在将邮件移到 Gmail 账户'
     state:
         done: '已完成 %count% 项'
         failed: 失败
@@ -3732,10 +3747,12 @@ settings:
         empty: '尚无地址。'
         enable: '启用'
         gmailify:
-            hint: "适用于从你在此连接的其他地址收取邮件的 Gmail 账户。开启后，这些邮件归入相应账户，该账户中的副本会跟随你在 Gmail 中的操作。关闭后，此账户仅保留发给自己的邮件，其他账户中的副本不再跟随 Gmail。建议在 Gmail 不再收取这些邮件后关闭：如果仍在收取，密送至其他地址的邮件不会列出收件人，因此此处和其他账户都会保留一份。"
-            label: "将其他账户的邮件归入相应账户（Gmailify）"
-            off: "关闭"
-            on: "开启"
+            merge: '立即合并'
+            merge_confirm: "要合并两个账户中都有的邮件吗？\n\n保留在：%account%\n移除自：%gmail%\n\n仅在 plMail 中生效，Gmail 上不会删除任何内容。"
+            merge_hint: '已重复显示的邮件，在合并之前会一直重复。'
+            return: '移到 Gmail'
+            return_confirm: "要将 %count% 封邮件移到 Gmail 账户吗？\n\n它们归在 %account% 下，但来自 Gmail。Gmail 上不会有任何变化。"
+            return_hint: '此处有 %count% 封邮件来自 Gmail。'
         heading: '电子邮件地址'
         make_primary: '设为主要地址'
         ms_sender_hint: '无论这里选择哪个地址，Outlook 都会使用账户的主要别名发送。可前往以下位置更改：'
@@ -4800,7 +4817,7 @@ settings:
             accent: "颜色 强调色 高亮 color"
             accounts: "imap smtp pop3 jmap 服务器 添加 邮箱 昵称 重命名"
             ai: "ai 人工智能 摘要 写作 帮助 模型 翻译 translation"
-            aliases: "别名 身份 发件人 地址"
+            aliases: "别名 身份 发件人 地址 gmail gmailify 收取 重复 合并"
             app_passwords: "imap smtp 客户端 thunderbird 令牌 api jmap"
             calendars: "caldav ics 订阅"
             clock: "12 24 小时 时间 格式"

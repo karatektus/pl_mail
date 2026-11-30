@@ -348,6 +348,9 @@ framework:
             # followed by a scan of rows the database already has. Nobody waits
             # on it, and arriving mail must not queue behind it.
             App\Infrastructure\Messaging\Message\SeverGmailifyLinksMessage: maintenance
+            # And its counterpart, the merge of what both accounts list (#842).
+            App\Infrastructure\Messaging\Message\MergeGmailTwinsMessage: maintenance
+            App\Infrastructure\Messaging\Message\ReturnGmailMailMessage: maintenance
             # maintenance too: the Labels as keywords switch going on, then a
             # walk over stored rows to read the keywords they already carry
             # (#487). Nobody waits on it, and arriving mail must not queue

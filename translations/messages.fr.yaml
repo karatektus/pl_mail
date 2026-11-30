@@ -6,6 +6,15 @@ account:
         email: Adresse e-mail
         email_locked: "L’adresse ne peut plus être modifiée une fois le compte créé. Pour donner un autre nom au compte, attribuez-lui un surnom dans Paramètres → Comptes."
         encryption: Chiffrement
+        gmail:
+            no_other: 'Non'
+            no_same: 'Non, c’est seulement mon identifiant'
+            question_other: 'Gmail reçoit-il aussi le courrier envoyé à %address% ?'
+            question_other_blank: 'Gmail reçoit-il aussi le courrier de ce compte ?'
+            question_same: '%service% reçoit-il aussi le courrier envoyé à %address% ?'
+            question_same_new: 'Ce compte reçoit-il aussi le courrier envoyé à %address% ?'
+            yes_other: 'Oui, dans %account%'
+            yes_same: 'Oui, c’est le même courrier que dans %account%'
         imap:
             heading: Réception — IMAP
             host: Serveur
@@ -1543,9 +1552,13 @@ alias:
     catch_all_unsupported: 'Gmail et Outlook n’envoient qu’au nom d’adresses que le fournisseur connaît : un domaine fourre-tout ne peut donc pas être utilisé sur ce compte.'
     deleted: 'Adresse supprimée.'
     duplicate: 'Cette adresse est déjà sur ce compte.'
-    gmailify_off: 'Gmailify est désactivé. Ce compte Gmail ne garde que le courrier qui lui est adressé, et les copies des autres comptes ne suivent plus Gmail.'
-    gmailify_on: 'Gmailify est activé. Le courrier que ce compte Gmail relève pour vos autres comptes est classé sous ceux-ci.'
-    gmailify_unsupported: 'Gmailify est un réglage des comptes Gmail.'
+    gmailify_merge_refused: 'Rien à lancer : aucun compte Gmail n’est choisi, ou une fusion est déjà en cours.'
+    gmailify_merge_started: 'Fusion du courrier en double en arrière-plan.'
+    gmailify_off: 'Enregistré. Chaque compte affiche son propre courrier.'
+    gmailify_on: 'Enregistré. Le nouveau courrier n’apparaît qu’une fois.'
+    gmailify_return_refused: 'Rien à lancer : il n’y a pas de tel courrier, ou il est déjà en cours de déplacement.'
+    gmailify_return_started: 'Le courrier est déplacé vers le compte Gmail en arrière-plan.'
+    gmailify_unsupported: 'Ce compte Gmail ne peut pas relever le courrier de ce compte.'
     invalid: "Cela ne ressemble pas à une adresse e-mail valide."
     name_cleared: 'Nom d’expéditeur supprimé. Cette adresse envoie de nouveau sous le nom du compte.'
     name_set: 'Nom d’expéditeur enregistré.'
@@ -3113,6 +3126,8 @@ jobs:
         import_contacts: Import de contacts
         import_calendar: Import d’un fichier de calendrier
         resort_removed_category: Retri du courrier d’un onglet supprimé
+        merge_gmail_twins: 'Fusion du courrier en double'
+        return_gmail_mail: 'Déplacement du courrier vers le compte Gmail'
     state:
         done: '%count% terminés'
         failed: échec
@@ -4176,10 +4191,12 @@ settings:
         empty: 'Aucune adresse pour l’instant.'
         enable: 'Activer'
         gmailify:
-            hint: 'Pour un compte Gmail qui relève le courrier d’une autre adresse connectée ici. Activé, ce courrier est classé sous l’autre compte, et sa copie y suit ce que vous faites dans Gmail. Désactivé, ce compte ne garde que le courrier qui lui est adressé, et les copies de l’autre compte ne suivent plus Gmail. À désactiver de préférence quand Gmail ne relève plus ce courrier : tant qu’il le fait, un courrier envoyé en Cci à l’autre adresse ne nomme personne et se retrouve donc ici comme là-bas.'
-            label: 'Classer le courrier de mes autres comptes sous ceux-ci (Gmailify)'
-            'off': 'Désactivé'
-            'on': 'Activé'
+            merge: 'Fusionner maintenant'
+            merge_confirm: "Fusionner le courrier présent dans les deux comptes ?\n\nConservé dans : %account%\nRetiré de : %gmail%\n\nSeulement dans plMail. Rien n’est supprimé chez Gmail."
+            merge_hint: 'Le courrier déjà en double le reste tant que vous ne le fusionnez pas.'
+            return: 'Déplacer vers Gmail'
+            return_confirm: "Déplacer %count% messages vers le compte Gmail ?\n\nIls sont classés sous %account%, mais viennent de Gmail. Rien ne change chez Gmail."
+            return_hint: '%count% messages ici viennent de Gmail.'
         heading: 'Adresses e-mail'
         make_primary: 'Définir comme principale'
         ms_sender_hint: 'Outlook envoie avec l’alias principal de votre compte quelle que soit l’adresse choisie ici — changez-le dans vos'
@@ -5543,7 +5560,7 @@ settings:
             accent: "couleur accent surbrillance"
             accounts: "imap smtp pop3 jmap serveur ajouter boîte surnom renommer nom"
             ai: "ia intelligence artificielle résumé aide rédaction modèle ai traduction traduire translation"
-            aliases: "alias identité expéditeur adresse"
+            aliases: "alias identité expéditeur adresse gmail gmailify relever double fusionner"
             app_passwords: "imap smtp client thunderbird jeton api jmap"
             calendars: "caldav ics abonner flux"
             clock: "12 24 heures format am pm"

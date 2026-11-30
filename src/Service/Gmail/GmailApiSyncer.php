@@ -597,7 +597,7 @@ final class GmailApiSyncer
         $detached = 0;
 
         foreach ($rows as $row) {
-            if (true === GmailifyLinks::isImapCopy($row)) {
+            if (true === GmailifyLinks::isOwnCopy($row)) {
                 $this->links->detach($row);
                 ++$detached;
 

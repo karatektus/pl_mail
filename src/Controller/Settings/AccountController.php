@@ -19,6 +19,7 @@ use App\Infrastructure\Messaging\Message\PurgeLocalMailMessage;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Graph\GraphSubscriptionManager;
+use App\Service\Gmail\GmailCollection;
 use App\Service\Mail\AccountCreator;
 use App\Service\Mail\AccountRemoval;
 use App\Service\Mail\AccountRemovalState;
@@ -63,6 +64,7 @@ final class AccountController extends AbstractController
         private readonly AccountRemovalState $removalState,
         private readonly UnifiedInboxes $unifiedInboxes,
         private readonly TranslatorInterface $translator,
+        private readonly GmailCollection $gmailCollection,
     ) {
     }
 
@@ -154,6 +156,11 @@ final class AccountController extends AbstractController
             // on without its server.
             $serviceSwitch->set($account, AccountService::Mail, true === $form->get('receiving')->getData());
             $serviceSwitch->set($account, AccountService::Send, true === $form->get('sending')->getData());
+
+            // Only there for somebody with a Gmail account it could be.
+            if (true === $form->has('gmailCollectedBy')) {
+                $this->gmailCollection->set($account, $form->get('gmailCollectedBy')->getData());
+            }
 
             return $this->streamAccountList($request, 'account.updated');
         }

@@ -232,6 +232,30 @@ final class ConfigBackupUnifiedInboxesTest extends KernelTestCase
         self::assertSame((int) $work->id, $user->tabIconCountInbox);
     }
 
+    /**
+     * Which Gmail account collects an account's mail (#842) is another id of
+     * the same kind. The Gmail account is the last in the file here, so it does
+     * not exist yet when the account it collects for is restored.
+     */
+    public function testTheGmailAccountThatCollectsAnAccountsMailComesBackOnItsNewId(): void
+    {
+        $this->seedReader();
+
+        $accounts = $this->accountsByEmail($this->restoredUser());
+
+        $accounts['old@example.test']->authType         = 'oauth2';
+        $accounts['old@example.test']->oauthProvider    = 'google';
+        $accounts['home@example.test']->gmailCollectedBy = $accounts['old@example.test'];
+        $this->entityManager->flush();
+
+        $this->restoreElsewhere($this->exporter->document());
+
+        $accounts = $this->accountsByEmail($this->restoredUser());
+
+        self::assertSame($accounts['old@example.test'], $accounts['home@example.test']->gmailCollectedBy);
+        self::assertNull($accounts['work@example.test']->gmailCollectedBy);
+    }
+
     /** @return list<int> the source accounts' ids */
     private function seedReader(): array
     {

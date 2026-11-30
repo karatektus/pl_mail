@@ -11,16 +11,15 @@ use App\Entity\Mail\Account;
 use App\Entity\Mail\EmailAlias;
 use App\Form\EmailAliasType;
 use App\Form\Factory\AliasAddFormFactory;
-use App\Infrastructure\Messaging\Message\SeverGmailifyLinksMessage;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\Mail\EmailAlias\EmailAliasRepository;
 use App\Security\Voter\OwnershipVoter;
+use App\Service\Gmail\GmailCollection;
 use App\Service\Mail\AliasSeeder;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\UX\Turbo\TurboBundle;
@@ -38,7 +37,7 @@ final class AliasController extends AbstractController
         private readonly EmailAliasRepository   $aliasRepository,
         private readonly AliasSeeder            $aliasSeeder,
         private readonly AliasAddFormFactory    $aliasAddForms,
-        private readonly MessageBusInterface    $bus,
+        private readonly GmailCollection        $gmailCollection,
     ) {}
 
     #[Route('/add', name: 'add', methods: ['POST'])]
@@ -223,23 +222,8 @@ final class AliasController extends AbstractController
     }
 
     /**
-     * Turn Gmailify on or off for a Gmail account (#205): whether mail it
-     * collects for another connected address is filed under that account.
-     *
-     * Off also takes the Gmail identity off the other account's IMAP copies
-     * this mailbox had merged into. Left on them, Gmail would go on changing
-     * those copies on every relabel — the very thing switching it off is
-     * meant to stop — and a change made here would still be sent to a Gmail
-     * mailbox that no longer claims the mail. Mail Gmail itself filed under
-     * the other account, with no IMAP copy behind it, stays linked: Gmail is
-     * all it has. See GmailifyLinks.
-     *
-     * The detaching is a job on the maintenance queue, so the switch answers at
-     * once and the copies follow shortly after.
-     *
-     * On again changes nothing that is stored: mail that arrives from then on
-     * is matched as before, and the detached copies are matched again only
-     * when Gmail next reports a change to them.
+     * Say which Gmail account collects this account's mail, or that none does
+     * (#842). See GmailCollection for what follows from it.
      */
     #[Route('/gmailify', name: 'gmailify', methods: ['POST'])]
     public function gmailify(Request $request, Account $account): Response
@@ -247,26 +231,38 @@ final class AliasController extends AbstractController
         $this->assertCsrf($request, 'alias-gmailify' . $account->id);
         $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
 
-        if (false === $account->isGmail()) {
+        $carrierId = $request->request->getInt('carrier');
+        $carrier   = 0 === $carrierId ? null : $this->accountRepository->find($carrierId);
+
+        if ((0 !== $carrierId && null === $carrier) || false === $this->gmailCollection->set($account, $carrier)) {
             return $this->streamResponse($request, $account, 'alias.gmailify_unsupported');
         }
 
-        $enabled = '1' === $request->request->get('enabled');
+        return $this->streamResponse($request, $account, null === $carrier ? 'alias.gmailify_off' : 'alias.gmailify_on');
+    }
 
-        if ($enabled === $account->gmailifyEnabled) {
-            return $this->streamResponse($request, $account, $enabled ? 'alias.gmailify_on' : 'alias.gmailify_off');
-        }
+    /** Merge the mail this account and its Gmail account both list already. */
+    #[Route('/gmailify/merge', name: 'gmailify_merge', methods: ['POST'])]
+    public function mergeGmailify(Request $request, Account $account): Response
+    {
+        $this->assertCsrf($request, 'alias-gmailify-merge' . $account->id);
+        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
 
-        $account->gmailifyEnabled = $enabled;
-        $this->em->flush();
+        $queued = $this->gmailCollection->queueMerge($account);
 
-        // Queued: tens of thousands of copies is minutes of work, not a
-        // request's. See SeverGmailifyLinksMessage.
-        if (false === $enabled) {
-            $this->bus->dispatch(new SeverGmailifyLinksMessage((int) $account->id));
-        }
+        return $this->streamResponse($request, $account, $queued ? 'alias.gmailify_merge_started' : 'alias.gmailify_merge_refused', jobsChanged: $queued);
+    }
 
-        return $this->streamResponse($request, $account, $enabled ? 'alias.gmailify_on' : 'alias.gmailify_off');
+    /** Give the mail Gmail filed under this account back to the Gmail account. */
+    #[Route('/gmailify/return', name: 'gmailify_return', methods: ['POST'])]
+    public function returnGmailMail(Request $request, Account $account): Response
+    {
+        $this->assertCsrf($request, 'alias-gmailify-return' . $account->id);
+        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+
+        $queued = $this->gmailCollection->queueReturn($account);
+
+        return $this->streamResponse($request, $account, $queued ? 'alias.gmailify_return_started' : 'alias.gmailify_return_refused', jobsChanged: $queued);
     }
 
     #[Route('/refresh', name: 'refresh', methods: ['POST'])]
@@ -310,7 +306,7 @@ final class AliasController extends AbstractController
         return $domain;
     }
 
-    private function streamResponse(Request $request, Account $account, string $toastMessage): Response
+    private function streamResponse(Request $request, Account $account, string $toastMessage, bool $jobsChanged = false): Response
     {
         $manageableAccounts = $this->accountRepository->findForUserOrdered($this->getUser());
 
@@ -321,6 +317,7 @@ final class AliasController extends AbstractController
                 'account'            => $account,
                 'manageableAccounts' => $manageableAccounts,
                 'toastMessage'       => $toastMessage,
+                'jobsChanged'        => $jobsChanged,
                 // Fresh, unsubmitted forms: the stream replaces the whole list,
                 // and the add field should come back empty.
                 'aliasForms'         => $this->aliasAddForms->forAccounts($manageableAccounts),

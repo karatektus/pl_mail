@@ -217,6 +217,9 @@ final readonly class ConfigBackupUsers
         // label tree would undo the very thing they set it for.
         User::SETTING_SIDEBAR_WIDTH,
         User::SETTING_SIDEBAR_PEEK,
+        // Whether the sidebar draws the accounts' dots (#673): a choice, like
+        // the two above it.
+        User::SETTING_SIDEBAR_ACCOUNT_DOTS,
         // What a dragged row does, one key per direction. In the backup for the
         // reason the workspaces are: a choice about one's own screen,
         // a short string with no id, and the same meaning on any install. A
@@ -330,10 +333,6 @@ final readonly class ConfigBackupUsers
         // host: the mailbox is a catch-all for the same domains wherever
         // plMail reads it from.
         Account::SETTING_CATCH_ALL_DOMAINS,
-        // A choice about which account mail is filed under, not a record of
-        // anything the other host did: restored, the target files the mail it
-        // imports the way the user asked for.
-        Account::SETTING_GMAILIFY,
         // Whether labels on this IMAP account are written as keywords (#221
         // step 2): a standing choice its owner made, and the same server keeps
         // the keywords wherever plMail reads it from.
@@ -865,6 +864,8 @@ final readonly class ConfigBackupUsers
                 'contactsEnabled'   => $account->contactsEnabled,
                 'tasksEnabled'      => $account->tasksEnabled,
                 'pushEnabled'       => $account->pushEnabled,
+                // Another account's id, put back once they all exist.
+                'gmailCollectedBy'  => $account->gmailCollectedBy?->id,
                 'settings'          => $this->settingsOfAccount($account),
                 'aliases'           => $this->exportAliases($account),
             ];

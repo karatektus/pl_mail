@@ -263,6 +263,7 @@ final class GmailApiSyncerHistoryTest extends TestCase
         $gmailOnly                      = new Message();
         $gmailOnly->account             = $sibling;
         $gmailOnly->gmailId             = 'gone-2';
+        $gmailOnly->providerThreadKey   = 'gmail-thread';
         $gmailOnly->gmailCarrierAccount = $carrier;
 
         $erased = [];
@@ -283,6 +284,46 @@ final class GmailApiSyncerHistoryTest extends TestCase
         self::assertNull($imapCopy->gmailId);
         self::assertNull($imapCopy->gmailCarrierAccount);
         self::assertNull($imapCopy->gmailLabelIds);
+    }
+
+    /** @return iterable<string, array{string, string}> what each protocol's own copy is known by */
+    public static function ownCopiesWithoutAFolder(): iterable
+    {
+        yield 'JMAP'    => ['jmapId', 'jmap-1'];
+        yield 'Outlook' => ['graphId', 'graph-1'];
+        yield 'POP3'    => ['messageId', 'pop3@example.test'];
+    }
+
+    /**
+     * Only an IMAP folder made a row the account's own, so deleting the mail in
+     * Gmail took the only copy a POP3, JMAP or Outlook account had in plMail.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('ownCopiesWithoutAFolder')]
+    public function testACopyFetchedWithoutImapIsDetachedNotErased(string $property, string $value): void
+    {
+        $carrier = $this->account();
+
+        $copy                      = new Message();
+        $copy->account             = new Account();
+        $copy->gmailId             = 'gone-1';
+        $copy->gmailCarrierAccount = $carrier;
+        $copy->{$property}         = $value;
+        // JMAP and Graph file into conversations of their own; POP3 has none.
+        $copy->providerThreadKey   = 'messageId' === $property ? null : 'their-thread';
+
+        $erased = [];
+
+        $this->syncer(
+            $this->response(200, [
+                'history'   => [['messagesDeleted' => [['message' => ['id' => 'gone-1']]]]],
+                'historyId' => '67890',
+            ]),
+            rows: [$copy],
+            erased: $erased,
+        )->syncIncremental($carrier);
+
+        self::assertSame([], $erased);
+        self::assertNull($copy->gmailCarrierAccount);
     }
 
     /**

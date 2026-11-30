@@ -37,8 +37,9 @@ use App\Entity\Mail\Account;
  *
  * Entry points:
  *
- *   resolveReceivedAccount() — attribution for received mail, Gmailify on or
- *                              off (carrier vs sibling accounts).
+ *   resolveReceivedAccount() — attribution for received mail (carrier vs the
+ *                              accounts it collects for).
+ *   sharesAddress()          — whether two accounts have an address in common.
  *   isAddressedToAccount()   — whether the headers name this account at all.
  *   isSentByAccount()        — sent mail (SENT label): checks From.
  */
@@ -108,9 +109,8 @@ final class GmailAddressFilter
     /**
      * Returns true when at least one Delivered-To (or, as a fallback, To)
      * address in the headers normalises to the same canonical form as
-     * $account. Not attribution: with Gmailify off, received mail is still
-     * attributed by resolveReceivedAccount(), because Gmail's own
-     * Delivered-To stamp on collected mail would pass this test.
+     * $account. Not attribution: Gmail's own Delivered-To stamp on collected
+     * mail passes this test.
      *
      * @param array<string,string>  $headers                    lower-cased header name → value
      * @param array<string,Account> $siblingsByNormalisedEmail  see siblingMap()
@@ -150,16 +150,18 @@ final class GmailAddressFilter
     }
 
     /**
-     * Normalised address → account, for the user's other accounts.
+     * Normalised address → account, for the accounts the carrier collects for
+     * (Account::$gmailCollectedBy).
      *
      * Every address of theirs that counts for ownership, with one exception:
      * an alias the carrier also owns is left out — the carrier has that
      * address in its own mailbox, and a sibling's send-as for it is no
-     * better a claim. A sibling's $email is never left out; that is the same
-     * address connected twice, and the map has always named the sibling for
-     * it.
+     * better a claim. A sibling's $email is never left out: one that is the
+     * carrier's own is a Gmail mailbox connected twice, since the owner said
+     * the carrier collects its mail. Until they had to say so, it could as
+     * well be an account that only signs in with that address (#842).
      *
-     * @param iterable<Account> $siblings the user's other accounts, $carrier not among them
+     * @param iterable<Account> $siblings the accounts $carrier collects for, $carrier not among them
      *
      * @return array<string,Account>
      */
@@ -252,6 +254,12 @@ final class GmailAddressFilter
         $local = str_replace('.', '', $local);
 
         return $local . '@' . $domain;
+    }
+
+    /** Whether the two accounts have $email or a primary alias in common. */
+    public function sharesAddress(Account $account, Account $other): bool
+    {
+        return [] !== array_intersect($this->strongAddresses($account), $this->strongAddresses($other));
     }
 
     // ── Private ───────────────────────────────────────────────────────────────

@@ -300,6 +300,7 @@ final class GmailSkippedMessageTest extends KernelTestCase
         $sibling->authType      = AuthType::Password->value;
         $sibling->imapHost      = 'imap.work.test';
         $sibling->mailEnabled   = true;
+        $sibling->gmailCollectedBy = $this->account;
         $this->em->persist($sibling);
 
         // On a conversation of its own account, as every stored message is:
@@ -340,46 +341,101 @@ final class GmailSkippedMessageTest extends KernelTestCase
         self::assertSame(1, self::getContainer()->get(ImportProgress::class)->forUser($this->user)[0]->done);
     }
 
-    // ── Gmailify switched off (#205) ────────────────────────────────────────
+    // ── an account Gmail is not said to collect for (#842) ──────────────────
 
     /**
-     * Gmail still collects the other address's mail and stamps its own address
-     * into Delivered-To as it does. To names the other account, so the mail is
-     * that account's, and its own IMAP sync brings it in; stored here as well,
-     * it was listed twice.
+     * An iCloud account under the Gmail address, because the Apple ID is that
+     * address. Gmail stamps its own address into Delivered-To, so every message
+     * named that account, and the whole Gmail mailbox was filed under it.
      */
-    public function testWithGmailifyOffCollectedMailForAnotherAccountIsDeclined(): void
+    public function testMailToTheGmailAddressStaysOnGmailWhenAnotherAccountHasThatAddress(): void
     {
-        $this->seedImapSibling();
-        $this->account->gmailifyEnabled = false;
-        $this->em->flush();
+        $this->seedUnlinkedSibling((string) $this->account->email);
+
+        $this->handle(['INBOX'], to: (string) $this->account->email, deliveredTo: (string) $this->account->email);
+
+        $stored = $this->em->getRepository(Message::class)->findOneBy(['gmailId' => self::GMAIL_ID]);
+
+        self::assertNotNull($stored);
+        self::assertSame($this->account, $stored->account);
+        self::assertNull($stored->gmailCarrierAccount);
+    }
+
+    /**
+     * Listed twice rather than not at all: with the old switch off, mail that
+     * named another address was declined (#205).
+     */
+    public function testCollectedMailForAnUnlinkedAccountIsStoredRatherThanDeclined(): void
+    {
+        $this->seedUnlinkedSibling('me@work.test');
 
         $this->handle(['INBOX'], to: 'me@work.test', deliveredTo: 'gmail@example.test');
 
-        self::assertSame(0, $this->storedCount());
-        self::assertSame(1, $this->skipped->countForAccount($this->account));
+        self::assertSame(1, $this->storedCount());
+        self::assertSame(0, $this->skipped->countForAccount($this->account));
     }
 
-    /** Addressed to both: the Gmail address is named, so it is this account's too. */
-    public function testWithGmailifyOffMailNamingThisAccountIsKept(): void
+    /** Nor is an unlinked account's own copy touched. */
+    public function testAnUnlinkedAccountsCopyIsNotMergedInto(): void
     {
-        $this->seedImapSibling();
-        $this->account->gmailifyEnabled = false;
+        $copy = $this->seedCopy($this->seedUnlinkedSibling('me@work.test'), '');
+
+        $this->handle(['INBOX'], to: 'list-members@list.test', from: 'news@list.test');
+
+        $this->em->refresh($copy);
+
+        self::assertSame('', $copy->gmailId);
+        self::assertNull($copy->gmailCarrierAccount);
+        self::assertSame(1, $this->storedCount());
+    }
+
+    /** Linked to one Gmail account is not linked to another. */
+    public function testAnAccountCollectedByAnotherGmailAccountDoesNotTakeThisOnesMail(): void
+    {
+        $other   = $this->seedGmailSibling(linked: false);
+        $sibling = $this->seedUnlinkedSibling('me@work.test');
+
+        $sibling->gmailCollectedBy = $other;
         $this->em->flush();
 
-        $this->handle(['INBOX'], to: 'me@work.test, gmail@example.test', deliveredTo: 'gmail@example.test');
+        $this->handle(['INBOX'], to: 'me@work.test', deliveredTo: 'me@work.test');
 
         self::assertSame(1, $this->storedCount());
+    }
+
+    /** The case the link is for: the collected account gets its mail, and this one no copy. */
+    public function testCollectedMailForALinkedAccountIsFiledUnderIt(): void
+    {
+        $sibling = $this->seedImapSibling();
+
+        $this->handle(['INBOX'], to: 'me@work.test', deliveredTo: 'gmail@example.test');
+
+        $stored = $this->em->getRepository(Message::class)->findOneBy(['gmailId' => self::GMAIL_ID]);
+
+        self::assertSame($sibling, $stored?->account);
+        self::assertSame($this->account, $stored->gmailCarrierAccount);
+    }
+
+    /** A Gmail mailbox connected twice, and linked: one row, on the IMAP account. */
+    public function testTheSameMailboxConnectedTwiceIsListedOnceWhenLinked(): void
+    {
+        $sibling        = $this->seedImapSibling();
+        $sibling->email = (string) $this->account->email;
+        $this->em->flush();
+
+        $this->handle(['INBOX'], to: (string) $this->account->email, deliveredTo: (string) $this->account->email);
+
+        self::assertSame(0, $this->storedCount());
+        self::assertSame($sibling, $this->em->getRepository(Message::class)->findOneBy(['gmailId' => self::GMAIL_ID])?->account);
     }
 
     /**
      * The limit the handbook states: mail Bcc'd to the other address names
      * nobody, and Gmail's own stamp is all there is, so it is kept here.
      */
-    public function testWithGmailifyOffBccdCollectedMailIsStillKept(): void
+    public function testBccdCollectedMailThatNamesNobodyIsKeptHere(): void
     {
         $this->seedImapSibling();
-        $this->account->gmailifyEnabled = false;
         $this->em->flush();
 
         $this->handle(['INBOX'], to: 'list-members@list.test', deliveredTo: 'gmail@example.test');
@@ -545,14 +601,13 @@ final class GmailSkippedMessageTest extends KernelTestCase
     /**
      * What the aliases must not do. A Gmail account that sends as the user's
      * work address holds it as a send-as alias; mail collected for the work
-     * account still belongs to the work account, Gmailify on or off.
+     * account still belongs to the work account it is linked to.
      */
     public function testASendAsAliasForAnotherAccountsAddressDoesNotTakeItsMail(): void
     {
         $this->seedImapSibling();
         $this->account->addAlias(new EmailAlias($this->account, 'gmail@example.test', EmailAliasSource::Provider, EmailAliasStatus::Primary));
         $this->account->addAlias(new EmailAlias($this->account, 'me@work.test', EmailAliasSource::Provider));
-        $this->account->gmailifyEnabled = false;
         $this->em->flush();
 
         $this->handle(['INBOX'], to: 'me@work.test', deliveredTo: 'gmail@example.test');
@@ -761,14 +816,26 @@ final class GmailSkippedMessageTest extends KernelTestCase
         $sibling->authType = AuthType::Password->value;
         $sibling->imapHost = 'imap.work.test';
         $sibling->mailEnabled = true;
+        $sibling->gmailCollectedBy = $this->account;
         $this->em->persist($sibling);
         $this->em->flush();
 
         return $sibling;
     }
 
+    /** The same, with nobody having said that Gmail collects for it. */
+    private function seedUnlinkedSibling(string $email): Account
+    {
+        $sibling                   = $this->seedImapSibling();
+        $sibling->email            = $email;
+        $sibling->gmailCollectedBy = null;
+        $this->em->flush();
+
+        return $sibling;
+    }
+
     /** A second Gmail account of the same user, synced through the API itself. */
-    private function seedGmailSibling(): Account
+    private function seedGmailSibling(bool $linked = true): Account
     {
         $sibling                   = new Account();
         $sibling->usr              = $this->user;
@@ -781,6 +848,7 @@ final class GmailSkippedMessageTest extends KernelTestCase
         $sibling->oauthAccessToken = 'test-access-token';
         $sibling->oauthTokenExpiry = new DateTimeImmutable('+1 day');
         $sibling->mailEnabled      = true;
+        $sibling->gmailCollectedBy = $linked ? $this->account : null;
         $this->em->persist($sibling);
         $this->em->flush();
 

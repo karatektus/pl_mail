@@ -1,4 +1,4 @@
-<!-- translated-from: features/accounts.md sha1:33e4e6d800eb8ac3019bf2a38e22b7d882e70794 -->
+<!-- translated-from: features/accounts.md sha1:1beb40ce38e6a1382d6c47438988abbf650d2783 -->
 
 # Konten und Aliase
 
@@ -603,41 +603,64 @@ wird es in deinen Microsoft-Kontoeinstellungen und nicht hier.
 
 ### Gmail holt Mail für ein anderes Konto ab (Gmailify)
 
-Gmail kann die Mail einer anderen Adresse in deinen Gmail-Posteingang holen. Ist diese andere
-Adresse auch hier verbunden, kommt jede Nachricht zweimal bei plMail an: einmal über Gmail und
-einmal über die eigene IMAP-Synchronisierung des anderen Kontos. plMail legt solche Mail unter dem
-anderen Konto ab und führt die beiden Kopien zu einer zusammen, sodass eine Nachricht nur einmal
-in der Liste steht. Die zusammengeführte Nachricht gehört weiter dem anderen Konto: Ihr
-IMAP-Ordner entscheidet, ob sie im Posteingang, im Papierkorb oder in einem anderen Ordner liegt,
-egal was Gmail mit seiner eigenen Kopie gemacht hat. Labels, die du ihr in Gmail gibst, erscheinen
-hier, und wenn du sie hier archivierst, markierst oder labelst, geht das auch an Gmail.
+Gmail kann die Mail eines anderen Postfachs in deinen Gmail-Posteingang holen. Ist dieses andere
+Postfach auch hier verbunden, kommt jede Nachricht zweimal bei plMail an: einmal über Gmail und
+einmal über die eigene Synchronisierung des anderen Kontos. plMail kann das der Mail nicht ansehen,
+also sagst du es: Wähle das Gmail-Konto unter **Empfängt Gmail auch Mail an …?** aus, und
+zwar beim anderen Konto, wenn du es hinzufügst oder bearbeitest, oder auf dieser Seite. Es steht auf
+**Nein**, solange du es nicht änderst, und erscheint erst, wenn ein Gmail-Konto verbunden ist.
 
-Unter jedem Gmail-Konto auf dieser Seite schaltet **Mail für meine anderen Konten unter diesen
-ablegen** das an oder aus. Es ist an, solange du es nicht ausschaltest. Schalte es aus, sobald
-Gmail diese Mail nicht mehr abholt, typischerweise nachdem eine Domain von Gmail zu einem eigenen
-IMAP-Anbieter umgezogen ist. Sonst werden alte und verspätete Kopien aus Gmail weiter dem anderen
-Konto zugeordnet. Wenn es aus ist:
+Ist ein Gmail-Konto ausgewählt, legt plMail solche Mail unter dem anderen Konto ab und führt die
+beiden Kopien zu einer zusammen, sodass eine Nachricht nur einmal in der Liste steht. Die
+zusammengeführte Nachricht gehört weiter dem anderen Konto: Ihr IMAP-Ordner entscheidet, ob sie im
+Posteingang, im Papierkorb oder in einem anderen Ordner liegt, egal was Gmail mit seiner eigenen
+Kopie gemacht hat. Labels, die du ihr in Gmail gibst, erscheinen hier, und wenn du sie hier
+archivierst, markierst oder labelst, geht das auch an Gmail.
 
-- Das Gmail-Konto behält nur Mail, die an es selbst gerichtet ist. Mail, die es für andere
-  Adressen hat, wird nicht noch einmal gespeichert.
-- Die eigenen Kopien des anderen Kontos folgen Gmail nicht mehr. Sie verlieren die Labels, die
-  Gmail ihnen gegeben hat, und was du an ihnen änderst, geht nicht mehr an Gmail. Die Mail selbst
-  bleibt, wo ihr IMAP-Ordner sie hat. Das läuft im Hintergrund, bei einem Postfach, das jahrelang
-  Mail abgeholt hat, also unter Umständen noch ein paar Minuten nach dem Ausschalten.
-- Mail, die Gmail unter dem anderen Konto abgelegt hat und die der IMAP-Server des anderen Kontos
-  nie hatte, bleibt, wie sie ist, und folgt weiter Gmail. Gmail ist der einzige Ort, an dem es
-  diese Mail gibt.
+Auf **Nein** zeigt jedes Konto alles, was in seinem eigenen Postfach liegt. Mail, die in beiden
+liegt, erscheint zweimal.
 
-**Am besten ausschalten, sobald Gmail nicht mehr abholt.** Solange Gmail die Mail der anderen
-Adresse noch abholt, unterscheidet plMail diese Mail an ihren Empfängern: Eine Nachricht, deren An
-oder Cc die andere Adresse nennt und nicht die Gmail-Adresse, bleibt dem anderen Konto überlassen,
-auch wenn Gmail seine eigene Adresse als Zustelladresse daraufstempelt. Eine Nachricht, die per Bcc
-an die andere Adresse ging, nennt niemanden, sieht deshalb wie eigene Mail des Gmail-Kontos aus und
-liegt in beiden Konten. Mailinglisten und Newsletter kommen oft so an. Beende das Abholen in Gmail
-(Einstellungen → Konten → E-Mails von anderen Konten abrufen), dann hören auch diese Doppelten auf.
+**Ein Konto mit derselben Adresse wie dein Gmail-Konto.** Eine Adresse kann ein Postfach sein oder
+nur der Name, mit dem du dich anmeldest. Bei so einem Konto lautet die Frage **Empfängt … auch Mail
+an …?**
 
-Schaltest du es wieder an, ändert sich an Gespeichertem nichts. Mail, die danach ankommt, wird
-wieder zugeordnet, und eine ältere Nachricht ebenso, sobald Gmail eine Änderung an ihr meldet.
+- Das Konto zeigt dieselbe Mail, die du in Gmail siehst, zum Beispiel weil sein Server
+  `imap.gmail.com` ist. Es ist das Gmail-Postfach ein zweites Mal: Wähle das Gmail-Konto aus.
+- Das Konto hat eigene Mail oder gar keine, wie iCloud, wenn deine Apple-ID deine Gmail-Adresse
+  ist. Es ist ein anderes Postfach: Lass es auf **Nein**. Sonst würde deine Gmail-Mail darunter
+  abgelegt.
+
+**Mail, die schon doppelt da ist,** bleibt doppelt, wenn du ein Gmail-Konto auswählst, bis du auf
+dieser Seite **Jetzt zusammenführen** drückst. Das läuft im Hintergrund und erscheint bei den
+anderen Hintergrundaufgaben. Jede Nachricht, die beide Konten zeigen, bleibt beim anderen Konto und
+verschwindet in plMail aus dem Gmail-Konto; bei Gmail wird nichts gelöscht. In beiden bleiben:
+angepinnte und zurückgestellte Mail, Mail, die du verschickt hast, Mail, die eines der beiden Konten
+dem anderen geschrieben hat, und Mail, die unter ihren Empfängern auch die Gmail-Adresse nennt.
+
+**Gmails Mail liegt unter dem falschen Konto.** Steht das andere Konto auf **Nein**, sagt diese
+Seite, wie viele seiner Nachrichten nur aus Gmail kamen, und **Zu Gmail verschieben** gibt sie im
+Hintergrund dem Gmail-Konto zurück. Pins, Zurückstellungen und Tabs bleiben erhalten, und bei Gmail
+ändert sich nichts. Mail, die das Konto selbst abgerufen hat, bleibt unberührt.
+
+**Stellst du es wieder auf Nein,** gilt das für Mail, die danach ankommt. Außerdem folgen die eigenen
+Kopien des anderen Kontos Gmail nicht mehr: Sie verlieren die Labels, die Gmail ihnen gegeben hat,
+und was du an ihnen änderst, geht nicht mehr an Gmail. Die Mail selbst bleibt, wo ihr IMAP-Ordner
+sie hat. Das läuft im Hintergrund und kann ein paar Minuten dauern. Mail, die Gmail unter dem anderen
+Konto abgelegt hat und die dessen Server nie hatte, bleibt, wie sie ist, und folgt weiter Gmail,
+denn nur dort gibt es sie.
+
+Eine Nachricht, die per Bcc an die andere Adresse ging, nennt niemanden, sieht deshalb wie eigene
+Mail des Gmail-Kontos aus und liegt in beiden Konten. Mailinglisten und Newsletter kommen oft so an.
+Beende das Abholen in Gmail (Einstellungen → Konten → E-Mails von anderen Konten abrufen), dann hören
+auch diese Doppelten auf.
+
+**Update auf v0.5.0.** Vorher hat plMail aus den Adressen geraten, und ein Schalter am Gmail-Konto
+hat das ausgeschaltet. Konten, deren Mail dein Gmail-Konto schon abgelegt hat, stellt das Update auf
+dieses Gmail-Konto, außer dessen Schalter war aus. Holen mehrere Gmail-Konten für ein Konto ab oder
+zwei füreinander, bleibt eine Verknüpfung: die mit mehr Mail. Neue Mail der anderen erscheint
+doppelt, ebenso die eines Gmail-Kontos, das noch nichts abgeholt hatte. Eines mit derselben Adresse wie das Gmail-Konto
+und ohne Mail auf dem eigenen Server bleibt auf **Nein**. Das Update verschiebt keine Mail: Was
+vorher unter dem falschen Konto abgelegt wurde, bleibt dort, bis du **Zu Gmail verschieben** drückst.
 
 **Mail, die Gmail vor v0.3.9 verschoben hat.** Frühere Versionen haben die Kopie des anderen
 Kontos dorthin verschoben, wohin Gmail seine eigene verschoben hat. Mail, die in Gmail gelöscht

@@ -562,6 +562,19 @@ final readonly class ConfigBackupUserRestorer
             $created[$this->number($row, 'id') ?? 0] = $account;
         }
 
+        // A second pass, because the Gmail account may come after the one it
+        // collects for. A backup from before #842 has none, and the accounts
+        // come back unlinked: its one switch per Gmail account does not say
+        // whose mail that account collects.
+        foreach ($rows as $row) {
+            $account = $created[$this->number($row, 'id') ?? 0] ?? null;
+            $carrier = $created[$this->number($row, 'gmailCollectedBy') ?? 0] ?? null;
+
+            if (null !== $account && null !== $carrier && $account !== $carrier && true === $carrier->isGmail()) {
+                $account->gmailCollectedBy = $carrier;
+            }
+        }
+
         // A backup written before isPrimary was authoritative can carry none at
         // all, or — from an install that had drifted — two. Either way the user
         // must come out of a restore with exactly one sending account, and the
