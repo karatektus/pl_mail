@@ -13,7 +13,7 @@ it and from the account's other folders beside it.
 #}
 {% extends '_layout/_mailbox.html.twig' %}
 
-{% block title %}{{ account.displayAddress }} — {{ 'app.name'|trans }}{% endblock %}
+{% block title %}{{ account.label }} — {{ 'app.name'|trans }}{% endblock %}
 
 {% block inbox_tabs %}
     {% import '_partials/_category_tab_glyphs.html.twig' as glyphs %}
@@ -21,7 +21,7 @@ it and from the account's other folders beside it.
 
     <div class="px-4 py-2.5 border-b border-line flex items-center gap-2">
         <h2 class="text-sm font-semibold text-ink-soft">{{ 'sidebar.nav.inbox'|trans }}</h2>
-        <span class="text-xs text-ink-faint truncate">{{ account.displayAddress }}</span>
+        <span class="text-xs text-ink-faint truncate">{{ account.label }}</span>
     </div>
 
     {# The category tabs, for this account's mail.

@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace App\Tests\Controller\Mail;
 
 use App\Domain\Enum\Job\JobKind;
+use App\Domain\Enum\Mail\LabelRole;
+use App\Entity\Label\Label;
 use App\Infrastructure\Messaging\Message\RunBulkStatusMessage;
 use App\Repository\Job\BackgroundJob\BackgroundJobRepository;
+use App\Repository\Label\Label\LabelRepository;
 use App\Repository\User\User\UserRepository;
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\Envelope;
@@ -30,6 +35,8 @@ use Symfony\Component\Messenger\Envelope;
 final class BulkStatusOffloadTest extends WebTestCase
 {
     private const string USER_EMAIL = 'e2e@plmail.test';
+
+    private ?Connection $connection = null;
 
     /**
      * The request answers without doing the work.
@@ -194,6 +201,104 @@ final class BulkStatusOffloadTest extends WebTestCase
         self::assertSame($before, $this->jobs()->count([]), 'a page-sized selection was pushed to a worker');
     }
 
+    /**
+     * "Label as" with the whole view selected is a job (#804), and which way
+     * the label goes is its kind. It used to be refused, so the label menu
+     * posted the fifty rows on screen instead and said nothing.
+     */
+    public function testAWholeViewIsLabelledByAJob(): void
+    {
+        $client  = $this->signedIn(true);
+        $labelId = $this->customLabelId();
+
+        foreach ([[true, JobKind::Label], [false, JobKind::Unlabel]] as [$attach, $kind]) {
+            $this->post($client, 'label', [
+                'all'     => true,
+                'scope'   => 'inbox',
+                'value'   => 'primary',
+                'labelId' => $labelId,
+                'attach'  => $attach,
+            ]);
+
+            self::assertResponseIsSuccessful();
+
+            $job = $this->jobs()->findOneBy([], ['id' => 'DESC']);
+
+            self::assertSame($kind, $job?->kind);
+            self::assertSame($labelId, $job->view['labelId'] ?? null);
+        }
+    }
+
+    /** The label is checked before the job starts, as for ticked rows. */
+    public function testAWholeViewCannotBeLabelledWithASystemLabelOrNone(): void
+    {
+        $client = $this->signedIn(true);
+        $before = $this->jobs()->count([]);
+
+        foreach ([$this->systemLabelId(), 0] as $labelId) {
+            $this->post($client, 'label', ['all' => true, 'scope' => 'inbox', 'value' => 'primary', 'labelId' => $labelId]);
+
+            self::assertSame(403, $client->getResponse()->getStatusCode());
+        }
+
+        self::assertSame($before, $this->jobs()->count([]), 'a refused label started a job anyway');
+    }
+
+    /** Star and Pin still take ticked rows only; the toolbar greys them out. */
+    public function testStarAndPinStillRefuseAWholeView(): void
+    {
+        $client = $this->signedIn();
+
+        foreach (['star', 'pin'] as $action) {
+            $this->post($client, $action, ['all' => true, 'scope' => 'inbox', 'value' => 'primary']);
+
+            self::assertSame(403, $client->getResponse()->getStatusCode(), $action);
+        }
+    }
+
+    private function customLabelId(): int
+    {
+        return $this->labelId(false);
+    }
+
+    private function systemLabelId(): int
+    {
+        return $this->labelId(true);
+    }
+
+    /**
+     * A label of the fixture user's: the Inbox, or one of their own. Made here
+     * when they have none, inside the transaction signedIn(true) opened, so
+     * the e2e user's sidebar does not gain a label for the rest of the suite.
+     */
+    private function labelId(bool $system): int
+    {
+        $container = static::getContainer();
+        $user      = $container->get(UserRepository::class)->findOneBy(['email' => self::USER_EMAIL]);
+
+        self::assertNotNull($user);
+
+        $labels   = $container->get(LabelRepository::class);
+        $existing = true === $system
+            ? $labels->findOneByRoleForUser(LabelRole::Inbox, $user)
+            : $labels->findOneBy(['usr' => $user, 'role' => null]);
+
+        if (null !== $existing) {
+            return (int) $existing->id;
+        }
+
+        $label       = new Label();
+        $label->usr  = $user;
+        $label->name = true === $system ? 'Inbox' : 'Bulk label ' . uniqid();
+        $label->role = true === $system ? LabelRole::Inbox : null;
+
+        $em = $container->get(EntityManagerInterface::class);
+        $em->persist($label);
+        $em->flush();
+
+        return (int) $label->id;
+    }
+
     /** @param array<string, mixed> $body */
     private function post(KernelBrowser $client, string $action, array $body): void
     {
@@ -215,9 +320,32 @@ final class BulkStatusOffloadTest extends WebTestCase
         return static::getContainer()->get(BackgroundJobRepository::class);
     }
 
-    private function signedIn(): KernelBrowser
+    protected function tearDown(): void
+    {
+        if (null !== $this->connection && true === $this->connection->isTransactionActive()) {
+            $this->connection->rollBack();
+        }
+
+        $this->connection = null;
+
+        parent::tearDown();
+    }
+
+    /**
+     * @param bool $isolated in a transaction rolled back afterwards, with the
+     *                       kernel kept between requests so it survives them —
+     *                       for a test that makes a label
+     */
+    private function signedIn(bool $isolated = false): KernelBrowser
     {
         $client = static::createClient();
+
+        if (true === $isolated) {
+            $client->disableReboot();
+
+            $this->connection = static::getContainer()->get(Connection::class);
+            $this->connection->beginTransaction();
+        }
 
         $user = static::getContainer()->get(UserRepository::class)
             ->findOneBy(['email' => self::USER_EMAIL]);

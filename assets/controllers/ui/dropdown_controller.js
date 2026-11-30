@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus";
 import { liftAbove, visible } from "../../place_above.js";
+import { onOutsidePress } from "../../outside_press.js";
 
 /**
  * A small click-to-open menu.
@@ -9,8 +10,8 @@ import { liftAbove, visible } from "../../place_above.js";
  * This is the generic version for menus that need nothing beyond "show it, and
  * close it again when the user looks away".
  *
- * Outside clicks are caught in the capture phase so the menu closes even when
- * the thing clicked stops propagation on its way up.
+ * A press outside closes it: a click, a tap on iOS, or a press inside the
+ * message, which is a frame of its own — see outside_press.js (#807).
  *
  * ## The entrance
  *
@@ -40,6 +41,10 @@ import { liftAbove, visible } from "../../place_above.js";
  * `auto`: closing stays this controller's (outside click, Escape), and auto's
  * light dismiss would eat the first click inside the menu.
  *
+ * `data-ui--dropdown-place-value="below"` lifts it the same way but under
+ * the button, right edges lined up: a pane header's menu, which the pane's
+ * own clipping would otherwise cut off (#783).
+ *
  * openAt(anchor) opens it over another element: the compose window's ⋮ menu
  * when the button itself has been folded into it (compose--action-overflow).
  */
@@ -48,7 +53,6 @@ export default class extends Controller {
     static values = { place: String };
 
     connect() {
-        this._boundOutside = this._handleOutside.bind(this);
         this._boundEscape = this._handleEscape.bind(this);
 
         // `slide-down` because that is where nearly all of these come from:
@@ -86,7 +90,7 @@ export default class extends Controller {
     open() {
         this.menuTarget.hidden = false;
 
-        if ("above" === this.placeValue) {
+        if ("above" === this.placeValue || "below" === this.placeValue) {
             this._lift();
         }
 
@@ -95,7 +99,8 @@ export default class extends Controller {
         // cannot offer a "tomorrow" that is already today.
         this.dispatch("opened", { target: this.menuTarget });
 
-        document.addEventListener("click", this._boundOutside, { capture: true });
+        this._detach();
+        this._stopOutside = onOutsidePress(this.element, () => this.close());
         document.addEventListener("keydown", this._boundEscape);
     }
 
@@ -120,18 +125,13 @@ export default class extends Controller {
         this._unlift = liftAbove(
             this.menuTarget,
             () => visible(this._anchor) ?? visible(this.element.querySelector("button")) ?? this.element,
+            "below" === this.placeValue ? { side: "below", align: "end" } : {},
         );
     }
 
     _drop() {
         this._unlift?.();
         this._unlift = undefined;
-    }
-
-    _handleOutside(event) {
-        if (false === this.element.contains(event.target)) {
-            this.close();
-        }
     }
 
     _handleEscape(event) {
@@ -141,7 +141,8 @@ export default class extends Controller {
     }
 
     _detach() {
-        document.removeEventListener("click", this._boundOutside, { capture: true });
+        this._stopOutside?.();
+        this._stopOutside = undefined;
         document.removeEventListener("keydown", this._boundEscape);
     }
 }

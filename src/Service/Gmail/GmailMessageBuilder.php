@@ -465,11 +465,7 @@ final class GmailMessageBuilder
             $size = (int)($part['body']['size'] ?? 0);
 
             $contentId = $this->inlineDetector->normalizeContentId($partHeaders['content-id'] ?? null);
-            $isInline = $this->inlineDetector->isInline(
-                $partHeaders['content-disposition'] ?? null,
-                $contentId,
-                $bodyHtml,
-            );
+            $isInline = $this->inlineDetector->isInline($contentId, $bodyHtml);
 
             $mp = new MessagePart();
             $mp->message     = $message;
@@ -523,6 +519,56 @@ final class GmailMessageBuilder
         $this->localLabelResolver->binding($label, $target);
 
         return $label;
+    }
+
+    /**
+     * Whether applyTranslatedLabels() would leave the message as it is: no
+     * label Gmail speaks for to take off, none to put on.
+     *
+     * Asked while a local label change is still on its way to Gmail (#810,
+     * Message::$labelsTouchedAt). Gmail agreeing means the change has landed,
+     * whatever became of the job that carried it, and the guard can go.
+     *
+     * The same partition as applyTranslatedLabels(), without its writes.
+     *
+     * @param list<string> $labelIds
+     */
+    public function translatedLabelsAgree(
+        Message $message,
+        array   $labelIds,
+        Account $carrier,
+        bool    $placementIsLocal = false,
+    ): bool {
+        if (true === $placementIsLocal) {
+            $labelIds = array_values(array_diff($labelIds, self::PLACEMENT_LABEL_IDS));
+        }
+
+        $resolved = $this->labelResolver->resolve($labelIds, $carrier);
+
+        /** @var array<int,true> $keep */
+        $keep = [];
+
+        foreach ($resolved as $label) {
+            if (false === $message->hasLabel($label)) {
+                return false;
+            }
+
+            $keep[(int) $label->id] = true;
+        }
+
+        foreach ($this->labelPolicy->providerLabels($message, $carrier) as $current) {
+            if (true === isset($keep[(int) $current->id])) {
+                continue;
+            }
+
+            if (true === $placementIsLocal && true === in_array($current->role, self::PLACEMENT_ROLES, true)) {
+                continue;
+            }
+
+            return false;
+        }
+
+        return true;
     }
 
     /**

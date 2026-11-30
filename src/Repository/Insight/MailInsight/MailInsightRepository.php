@@ -11,6 +11,7 @@ use App\Entity\Mail\Account;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -61,6 +62,13 @@ class MailInsightRepository extends ServiceEntityRepository
      * eighteen hours after it stopped working (#355). It leaves the moment it
      * expires, as the undated code leaves after its fifteen minutes below.
      *
+     * `$accountIds` narrows it to some of the user's accounts: a workspace's,
+     * for the Happening soon pane (WorkspaceScope::accountIds). Null is every
+     * account, and the `a.usr` condition stays either way, so an id that is
+     * not the user's finds nothing.
+     *
+     * @param list<int>|null $accountIds
+     *
      * @return list<MailInsight> soonest first
      */
     public function upcomingForUser(
@@ -69,10 +77,18 @@ class MailInsightRepository extends ServiceEntityRepository
         int $daysAhead = 14,
         int $hoursBack = 18,
         int $limit = 30,
+        ?array $accountIds = null,
     ): array {
-        return $this->leaveOutSpam($this->createQueryBuilder('i'))
+        $qb = $this->leaveOutSpam($this->createQueryBuilder('i'))
             ->join('i.account', 'a')
-            ->andWhere('a.usr = :user')
+            ->andWhere('a.usr = :user');
+
+        if (null !== $accountIds) {
+            $qb->andWhere('a.id IN (:accounts)')
+                ->setParameter('accounts', $accountIds, ArrayParameterType::INTEGER);
+        }
+
+        return $qb
             ->andWhere('a.mailEnabled = true')
             ->andWhere('i.dismissedAt IS NULL')
             ->andWhere('i.happensAt IS NOT NULL')

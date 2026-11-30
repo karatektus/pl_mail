@@ -23,12 +23,9 @@ three places put it in three different containers:
 
 Variables: message, ctx, sendAt (DateTimeImmutable, UTC), thread, cancelUrl
 #}
-{# The zone is named rather than left to default, and that is not belt and
-   braces. `|date` picks it up from the Twig environment (TwigTimezoneSubscriber
-   puts the user's there), but `|intl_date` keeps whatever zone the value
-   already carries — and sendAt is UTC, straight off the resolver. Left implicit
-   the two halves of one timestamp would disagree, and near midnight they would
-   disagree about the day. #}
+{# Both `|date` and `|intl_date` default to the user's zone, which
+   TwigTimezoneSubscriber puts in the Twig environment (#834). It is named here
+   anyway so the two halves of one timestamp plainly come from the same clock. #}
 {% set when = ('compose.schedule.when'|trans({
     '%date%': sendAt|intl_date('dMMM', clock.timezone),
     '%time%': sendAt|date(clock.time, clock.timezone),

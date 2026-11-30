@@ -43,6 +43,18 @@ import { execSync } from "node:child_process";
 export const BASE_URL =
     process.env.E2E_BASE_URL ?? `http://127.0.0.1:${process.env.TEST_HTTP_PORT ?? "8001"}`;
 
+/**
+ * How long to wait for something only the server can answer, in milliseconds.
+ *
+ * `expect.timeout` (5 s) is for a locator that will never match. A response is
+ * a different question: it comes, and how soon depends on what else the one app
+ * container is doing. Four workers on a Mac with another stack running had a
+ * page that takes 0.2 s alone take more than five, and the wait for it failed
+ * with everything working. Short of the 30 s a test has, so that a server that
+ * never answers still fails here, with this wait named.
+ */
+export const SERVER_WAIT = 20_000;
+
 export const WORKER_SLOT = process.env.E2E_SLOT ?? process.env.TEST_PARALLEL_INDEX ?? "0";
 
 const SLOT = WORKER_SLOT;
@@ -294,7 +306,10 @@ export async function login(
 
     await page.getByRole("button", { name: "Sign in" }).click();
 
-    await expect(page).toHaveURL(/\/mail\/inbox/);
+    // The whole of SERVER_WAIT and not the five seconds a locator gets: this
+    // waits for the server to check a password and draw the inbox, and with
+    // every worker signing in at once on a busy machine it takes longer.
+    await expect(page).toHaveURL(/\/mail\/inbox/, { timeout: SERVER_WAIT });
     await expect(
         page.getByRole("button", { name: `User menu for ${email}` }),
     ).toBeVisible();

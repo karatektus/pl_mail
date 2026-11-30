@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Controller\Settings;
 
+use App\Service\Mail\UnifiedInboxes;
 use App\Controller\ChecksCsrf;
 use App\Domain\DTO\ConnectionTestResult;
 use App\Domain\Enum\Account\AccountService;
 use App\Domain\Enum\Account\IncomingProtocol;
 use App\Domain\Helper\MailServerHost;
+use App\Domain\Helper\StoredSecretTarget;
 use App\Entity\Job\BackgroundJob;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
@@ -17,6 +19,7 @@ use App\Infrastructure\Messaging\Message\PurgeLocalMailMessage;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Graph\GraphSubscriptionManager;
+use App\Service\Gmail\GmailCollection;
 use App\Service\Mail\AccountCreator;
 use App\Service\Mail\AccountRemoval;
 use App\Service\Mail\AccountRemovalState;
@@ -30,6 +33,8 @@ use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -57,6 +62,9 @@ final class AccountController extends AbstractController
         private readonly AccountCreator $accountCreator,
         private readonly AccountRemoval $accountRemoval,
         private readonly AccountRemovalState $removalState,
+        private readonly UnifiedInboxes $unifiedInboxes,
+        private readonly TranslatorInterface $translator,
+        private readonly GmailCollection $gmailCollection,
     ) {
     }
 
@@ -71,12 +79,23 @@ final class AccountController extends AbstractController
         if (true === $form->isSubmitted() && true === $form->isValid()) {
             $this->accountCreator->create($account, $this->getUser());
 
+            // The groups ticked on the form (#783), when it showed them.
+            $user = $this->getUser();
+
+            if ($request->request->has('account_groups_shown') && $user instanceof User) {
+                $this->unifiedInboxes->placeNew($user, $account, $request->request->all('account_groups'));
+            }
+
             return $this->streamAccountList($request, 'account.added');
         }
 
+        $user = $this->getUser();
+
         return $this->render('account/_form_modal.html.twig', [
-            'title' => 'New Account',
-            'form'  => $form,
+            'title'      => 'New Account',
+            'form'       => $form,
+            'groups'     => $user instanceof User ? $this->unifiedInboxes->all($user) : [],
+            'firstGroup' => $user instanceof User ? $this->unifiedInboxes->first($user) : null,
         ]);
     }
 
@@ -95,12 +114,26 @@ final class AccountController extends AbstractController
 
         $existingPassword = $account->password;
         $existingProtocol = $account->incomingProtocol;
+        $existingTarget   = StoredSecretTarget::of($account);
 
         $form = $this->createForm(AccountType::class, $account, [
             'action'           => $this->generateUrl('app_account_edit', ['id' => $account->id]),
             'require_password' => false,
+            'address_locked'   => true,
         ]);
         $form->handleRequest($request);
+
+        // A blank password keeps the stored one, but only for the servers it
+        // was typed for (StoredSecretTarget): saving a new host with a blank
+        // field would otherwise hand the stored password to that host on the
+        // next sync. Checked before isValid() so the error lands on the field.
+        if (true === $form->isSubmitted() && $existingTarget !== StoredSecretTarget::of($account)) {
+            $this->refuseKeptSecret($form, 'password');
+
+            if (true === $form->get('separateSmtpPassword')->getData()) {
+                $this->refuseKeptSecret($form, 'smtpPassword');
+            }
+        }
 
         if (true === $form->isSubmitted() && true === $form->isValid()) {
             $submittedPassword = $form->get('password')->getData();
@@ -123,6 +156,11 @@ final class AccountController extends AbstractController
             // on without its server.
             $serviceSwitch->set($account, AccountService::Mail, true === $form->get('receiving')->getData());
             $serviceSwitch->set($account, AccountService::Send, true === $form->get('sending')->getData());
+
+            // Only there for somebody with a Gmail account it could be.
+            if (true === $form->has('gmailCollectedBy')) {
+                $this->gmailCollection->set($account, $form->get('gmailCollectedBy')->getData());
+            }
 
             return $this->streamAccountList($request, 'account.updated');
         }
@@ -162,7 +200,7 @@ final class AccountController extends AbstractController
      * on an account added to send through a relay: the page links to the
      * account form for that one.
      */
-    #[Route('/{id}/service/{service}', name: 'service', requirements: ['service' => 'mail|send|calendar|contacts'], methods: ['POST'])]
+    #[Route('/{id}/service/{service}', name: 'service', requirements: ['service' => 'mail|send|calendar|contacts|tasks'], methods: ['POST'])]
     public function service(Request $request, Account $account, string $service, AccountServiceSwitch $switch): Response
     {
         $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
@@ -173,6 +211,10 @@ final class AccountController extends AbstractController
 
         $which   = AccountService::from($service);
         $enabled = true === $request->request->getBoolean('enabled');
+
+        if (true === $enabled && false === $account->offers($which)) {
+            throw new BadRequestHttpException('This account cannot be used for that service.');
+        }
 
         if (true === $enabled && true === $switch->needsConsent($account, $which)) {
             throw new BadRequestHttpException('The account\'s grant does not cover this service; reconnect to allow it.');
@@ -403,6 +445,36 @@ final class AccountController extends AbstractController
     }
 
     /**
+     * What the interface calls this account (#673): Account::$nickname.
+     *
+     * A route of its own beside colour(), for colour()'s reason: edit() is
+     * closed to OAuth accounts, and a Gmail account is as likely to want a
+     * name as any. Trimmed, and blank clears it, so the account goes back to
+     * showing its address. Too long is refused rather than cut, so what is
+     * saved is what was typed.
+     */
+    #[Route('/{id}/nickname', name: 'nickname', methods: ['POST'])]
+    public function nickname(Request $request, Account $account): Response
+    {
+        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+
+        $this->assertCsrf($request, 'account-nickname' . $account->id);
+
+        $this->refuseWhileRemoving($account);
+
+        $nickname = trim((string) $request->request->get('nickname', ''));
+
+        if (mb_strlen($nickname) > Account::NICKNAME_MAX_LENGTH) {
+            throw new BadRequestHttpException(sprintf('A nickname is at most %d characters.', Account::NICKNAME_MAX_LENGTH));
+        }
+
+        $account->nickname = '' === $nickname ? null : $nickname;
+        $this->entityManager->flush();
+
+        return $this->streamAccountList($request, null === $account->nickname ? 'account.nickname_cleared' : 'account.nickname_set');
+    }
+
+    /**
      * How often the scheduled poll syncs this account (#202).
      *
      * A route of its own beside colour(), for colour()'s reason: edit() refuses
@@ -489,6 +561,21 @@ final class AccountController extends AbstractController
             }
 
             $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $existing);
+
+            // The stored password only goes to the servers it was typed for.
+            // Without this a session alone could aim the test at a server of
+            // its own and read the mailbox password off the wire. See
+            // StoredSecretTarget.
+            if (false === StoredSecretTarget::same($existing, $account)) {
+                return $this->json(new ConnectionTestResult(
+                    false,
+                    $translator->trans('account.test.result.password_for_new_server'),
+                    '',
+                    null,
+                    '',
+                    '',
+                )->toArray());
+            }
 
             if ('' === $account->password) {
                 $account->password = $existing->password;
@@ -604,6 +691,23 @@ final class AccountController extends AbstractController
      * buttons still work — switching a service back on would start the sync
      * the removal is racing to empty.
      */
+    /**
+     * Puts "type the password again" on a password field left blank while the
+     * servers changed. See StoredSecretTarget.
+     *
+     * @param FormInterface<mixed> $form
+     */
+    private function refuseKeptSecret(FormInterface $form, string $field): void
+    {
+        $submitted = $form->get($field)->getData();
+
+        if (null !== $submitted && '' !== $submitted) {
+            return;
+        }
+
+        $form->get($field)->addError(new FormError($this->translator->trans('account.test.result.password_for_new_server')));
+    }
+
     private function refuseWhileRemoving(Account $account): void
     {
         if (true === $this->removalState->isRemoving($account)) {

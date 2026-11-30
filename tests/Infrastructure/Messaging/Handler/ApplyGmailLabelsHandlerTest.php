@@ -55,10 +55,14 @@ final class ApplyGmailLabelsHandlerTest extends TestCase
     /** @var list<array{0: string, 1: string, 2: mixed}> method, path under users/me, decoded body */
     private array $requests = [];
 
+    /** The row handler() hands the handler, when a test needs to look at it afterwards. */
+    private ?Message $row = null;
+
     protected function setUp(): void
     {
         $this->logged   = [];
         $this->requests = [];
+        $this->row      = null;
     }
 
     public function testAThrottledPushEscapesTheHandlerSoMessengerRetriesIt(): void
@@ -196,6 +200,70 @@ final class ApplyGmailLabelsHandlerTest extends TestCase
         self::assertSame('Label_42', $receipts->bindingFor($account)?->gmailLabelId);
     }
 
+    // ── The echo guards (#810) ───────────────────────────────────────────────
+
+    /**
+     * Gmail has the change, so the row stops distrusting it. The flag guard
+     * was never cleared on Gmail before this, only expired an hour later — a
+     * message read here and marked unread on a phone stayed read until then.
+     */
+    public function testASuccessClearsTheGuardsOfTheChangeItCarried(): void
+    {
+        $queued = new \DateTimeImmutable();
+        $row    = $this->guardedRow($queued->modify('-1 second'));
+
+        $this->handler(204, null)(new ApplyGmailLabelsMessage(1, [10], ['STARRED'], ['INBOX'], $queued));
+
+        self::assertNull($row->flagsTouchedAt);
+        self::assertNull($row->labelsTouchedAt);
+    }
+
+    /** A star is a flag: it vouches for the star, not for an archive in flight. */
+    public function testAFlagChangeLeavesALabelChangeGuarded(): void
+    {
+        $queued = new \DateTimeImmutable();
+        $row    = $this->guardedRow($queued->modify('-1 second'));
+
+        $this->handler(204, null)(new ApplyGmailLabelsMessage(1, [10], ['STARRED'], [], $queued));
+
+        self::assertNull($row->flagsTouchedAt);
+        self::assertNotNull($row->labelsTouchedAt);
+    }
+
+    /** A change made after this job was queued is one it knows nothing about. */
+    public function testALaterChangeStaysGuarded(): void
+    {
+        $queued = new \DateTimeImmutable();
+        $row    = $this->guardedRow($queued->modify('+5 seconds'));
+
+        $this->handler(204, null)(new ApplyGmailLabelsMessage(1, [10], ['STARRED'], ['INBOX'], $queued));
+
+        self::assertNotNull($row->flagsTouchedAt);
+        self::assertNotNull($row->labelsTouchedAt);
+    }
+
+    /** Refused, nothing reached Gmail, and the guards stay until they expire. */
+    public function testARefusalClearsNothing(): void
+    {
+        $queued = new \DateTimeImmutable();
+        $row    = $this->guardedRow($queued->modify('-1 second'));
+
+        $this->handler(403, [
+            'error' => ['code' => 403, 'errors' => [['reason' => 'insufficientPermissions']], 'message' => 'Insufficient Permission'],
+        ])(new ApplyGmailLabelsMessage(1, [10], [], ['INBOX'], $queued));
+
+        self::assertNotNull($row->labelsTouchedAt);
+    }
+
+    private function guardedRow(\DateTimeImmutable $touchedAt): Message
+    {
+        $this->row                  = new Message();
+        $this->row->flagsTouchedAt  = $touchedAt;
+        $this->row->labelsTouchedAt = $touchedAt;
+
+        return $this->row;
+    }
+
     // ── Fixture ──────────────────────────────────────────────────────────────
 
     /**
@@ -227,7 +295,7 @@ final class ApplyGmailLabelsHandlerTest extends TestCase
         $accountRepository = $this->createStub(AccountRepository::class);
         $accountRepository->method('find')->willReturn($account);
 
-        $entity = new Message();
+        $entity = $this->row ?? new Message();
         $entity->gmailId = $gmailId;
 
         $messageRepository = $this->createStub(MessageRepository::class);

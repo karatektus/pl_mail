@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus";
 import { jsonCsrfHeaders } from "../../csrf.js";
-import { relabelSelection, rowType, selection } from "../../mail_selection.js";
+import { relabelSelection, rowType, selection, wholeView } from "../../mail_selection.js";
 import { requestFailed } from "../../request_errors.js";
 
 /**
@@ -10,6 +10,7 @@ import { requestFailed } from "../../request_errors.js";
  * Routes used:
  *   single → POST /status/{type}/{id}/label
  *   bulk   → POST /status/bulk/label, once for the whole selection
+ *   whole list selected → handed to mail--list-toolbar (#804), see toggleLabel
  *
  * Values:
  *   targetType — "thread" | "message"
@@ -85,6 +86,19 @@ export default class extends Controller {
         const labelId = Number(button.dataset.labelId);
         const attach = button.dataset.attached !== "true";
 
+        // "All 51 in this view" (#804). This menu used to post the ticked rows
+        // whatever the toolbar said, so the label went on the fifty on screen
+        // and the banner went on saying 51. The toolbar is what knows which
+        // list it is and runs whole-list actions as a job; it is told, and the
+        // menu closes, because the job's answer clears the selection it was
+        // opened for.
+        if (false === this.hasTargetIdValue && true === wholeView()) {
+            this.dispatch("wholeView", { detail: { labelId, attach } });
+            this._close();
+
+            return;
+        }
+
         const targets = this._resolveTargets();
 
         if (0 === targets.length) {
@@ -143,6 +157,12 @@ export default class extends Controller {
      * these have it", so clicking removes it from all of them. Gmail draws a
      * third, indeterminate state for a partial selection; that is a nicer
      * answer and a different change.
+     *
+     * A whole-list selection is read the same way, from the rows this tab has
+     * seen: the rest are not here to ask. Either answer is safe — attaching a
+     * label to mail that has it, or taking it off mail that does not, changes
+     * nothing — and in a label's own list, where taking it off everything is
+     * the likely wish, every row seen does carry it.
      */
     _syncFromSelection() {
         if (this.hasTargetIdValue) {

@@ -103,8 +103,9 @@ The two are separate now. A sync arranges for new mail to be seen and stops; the
   refusal is not an error anywhere on this path: a batch, an import page or a sync that meets
   one is put back to run when the account's minute is over.
 - **A Gmail message belongs to the mailbox it is in.** The batch handler gives a message to
-  another connected account only when that account has the better claim (Gmailify: a sibling
-  named in its headers); everything else in the mailbox is the Gmail account's, including mail
+  another connected account only when that account has the better claim (Gmailify: an account
+  whose owner said this Gmail account collects its mail, `Account::$gmailCollectedBy`, and which
+  is named in its headers); everything else in the mailbox is the Gmail account's, including mail
   sent from a "send mail as" address, mail forwarded in from an address not connected here and
   Gmail drafts, which arrive as drafts. The listing asks for Spam and Trash as well
   (`includeSpamTrash`), which `messages.list` otherwise leaves out and `messagesTotal` counts.

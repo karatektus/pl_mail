@@ -1,4 +1,4 @@
-<!-- translated-from: install/config-backup.md sha1:af72ef3b824b115af8e3cfa5f2a393c1a0c6c3cd -->
+<!-- translated-from: install/config-backup.md sha1:96d840e7cff6f146df044761223e9ab2f72559cf -->
 # Konfigurationssicherung
 
 Die *Konfiguration* einer Installation ist nicht dasselbe wie ihre *Daten*, und beide gehen auf
@@ -216,8 +216,8 @@ synchronisiert hat; und **Avatare, Hintergrundbilder und eine gespeicherte hands
 Unterschrift**, die Dateinamen in einem Storage-Volume sind, das diese Datei nicht mitführt — den
 Namen eines Bildes wiederherzustellen, das nicht da ist, wäre schlechter als gar nichts. Zwei
 Lesemarken bleiben aus demselben Grund zurück, aus dem ein Lesezeichen nicht mit dem Buch reist:
-**wann du zuletzt auf die Log-Seite gesehen hast** und **wann du zuletzt den Insight-Streifen
-weggeklickt hast** (die Entscheidung, ihn abzuschalten, reist mit). **Vertraute Bild-Absender** —
+**wann du zuletzt auf die Log-Seite gesehen hast** und **wann du zuletzt den Bereich
+„Steht bald an“ weggeklickt hast** (die Entscheidung, ihn abzuschalten, reist mit). **Vertraute Bild-Absender** —
 die Adressen, von denen plMail Bilder laden darf — sind ebenfalls nicht dabei; Bilder sind danach
 wieder blockiert, was die sichere Richtung ist, und die Entscheidung ist ein Klick pro Absender,
 sobald die Mail eintrifft. Soft-gelöschte Benutzer werden nicht exportiert: `deletedAt`

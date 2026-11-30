@@ -1,0 +1,41 @@
+{#
+settings/_sidebar_account_dots.html.twig
+─────────────────────────────────────────────────────────────────────────────
+The account dots switch in the Sidebar card (#673): whether the sidebar's
+account list draws each account's colour dot. For somebody who tells many
+accounts apart by nickname, the dots stop helping.
+
+The sidebar only. The corner on message rows is its own switch, under
+Message list, and Settings → Accounts keeps its dots, which are the colour
+picker. Posted by settings--toggle to the endpoint the peek switch above uses
+(MailController::sidebarState), which answers with both sidebar copies
+redrawn, so the dots go or come back at once.
+
+Accepts nothing: reads the signed-in user.
+#}
+{% import '_partials/_segmented.html.twig' as seg %}
+
+{% set name = 'settings.sidebar.account_dots.title'|trans %}
+<div class="px-4 py-3 border-b border-line flex items-start justify-between gap-3"
+     data-sidebar-account-dots-setting
+     data-controller="settings--toggle"
+     data-settings--toggle-url-value="{{ path('app_mail_sidebar_state') }}"
+     data-settings--toggle-token-value="{{ csrf_token('sidebar_state') }}">
+    <span class="flex items-start gap-3 min-w-0">
+        <i class="fa-solid fa-circle w-4 text-[8px] text-ink-faint mt-1 shrink-0" aria-hidden="true"></i>
+        <span class="min-w-0">
+            <span class="block text-xs font-medium text-ink-muted">{{ name }}</span>
+            <span class="block text-[11px] text-ink-faint mt-0.5">{{ 'settings.sidebar.account_dots.hint'|trans }}</span>
+        </span>
+    </span>
+
+    {{ seg.control('sidebar-account-dots', [
+        { value: '1', label: 'settings.sidebar.account_dots.on'|trans },
+        { value: '0', label: 'settings.sidebar.account_dots.off'|trans },
+    ], app.user.sidebarAccountDots ? '1' : '0', {
+        label:  name,
+        width:  'w-28 shrink-0',
+        action: 'change->settings--toggle#toggle',
+        data:   { key: 'accountDots' },
+    }) }}
+</div>

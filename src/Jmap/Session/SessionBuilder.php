@@ -126,7 +126,7 @@ final class SessionBuilder
             }
 
             $accounts[$accountId] = [
-                'name' => (string) $account->email,
+                'name' => (string) ($account->label ?? $account->email),
                 'isPersonal' => true,
                 'isReadOnly' => false,
                 'accountCapabilities' => $accountCapabilities,

@@ -87,6 +87,29 @@ class MessageImapRepository extends ServiceEntityRepository
         return $qb->getQuery()->getResult();
     }
 
+    /**
+     * One account's own copies a Gmail mailbox has merged into, whatever it
+     * fetched them with: GmailifyLinks::isOwnCopy() as a query.
+     *
+     * @return list<Message>
+     */
+    public function findOwnCopiesCarried(int $carrierId, int $accountId, int $afterId, int $limit): array
+    {
+        return $this->createQueryBuilder('m')
+            ->where('IDENTITY(m.gmailCarrierAccount) = :carrierId')
+            ->andWhere('IDENTITY(m.account) = :accountId')
+            ->andWhere('m.jmapId IS NOT NULL OR m.graphId IS NOT NULL OR m.providerThreadKey IS NULL'
+                . ' OR EXISTS (SELECT l.id FROM ' . MessageLocation::class . ' l WHERE l.message = m)')
+            ->andWhere('m.id > :afterId')
+            ->setParameter('carrierId', $carrierId)
+            ->setParameter('accountId', $accountId)
+            ->setParameter('afterId', $afterId)
+            ->orderBy('m.id', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
     public function countImapCopiesCarried(?int $carrierId): int
     {
         $qb = $this->createQueryBuilder('m')

@@ -22,6 +22,7 @@ use App\Domain\Trait\TimestampableTrait;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: AccountRepository::class)]
+#[ORM\Index(name: 'idx_account_gmail_collected_by', columns: ['gmail_collected_by_id'])]
 #[ORM\HasLifecycleCallbacks]
 class Account extends AccountModel
 {
@@ -34,6 +35,22 @@ class Account extends AccountModel
 
     #[ORM\Column(length: 255, nullable: true)]
     public ?string $name = null;
+
+    /**
+     * What the user calls this account (#673): "Alerts", "Non-profit",
+     * "Personal". Shown wherever plMail names the account — the sidebar, the
+     * account lists, the corner of a message row, the apps — instead of its
+     * address. See $label.
+     *
+     * Not $name, which is the sender name mail goes out under, and not the
+     * address, which is fixed once the account exists (#666): a nickname is
+     * how an account is renamed without changing who it is. Null shows the
+     * address, as every account did before.
+     */
+    #[ORM\Column(length: self::NICKNAME_MAX_LENGTH, nullable: true)]
+    public ?string $nickname = null;
+
+    public const int NICKNAME_MAX_LENGTH = 40;
 
     /**
      * Where the account sits in the user's own arrangement of the list.
@@ -300,6 +317,28 @@ class Account extends AccountModel
     public bool $mailEnabled = true;
 
     /**
+     * The Gmail account that collects this account's mail (Gmailify), said by
+     * its owner. Null, the default, when none does.
+     *
+     * It used to be worked out: any other account whose address stood in a
+     * message's headers was taken for one Gmail collects for. An iCloud account
+     * added under the Gmail address, because the Apple ID is that address, was
+     * handed the whole Gmail mailbox that way (#842): Gmail stamps its own
+     * address on everything, and nothing in a message tells a login name from
+     * a mailbox. Only the person knows, so the person says.
+     *
+     * On the collected account and not on the Gmail one, which is where the
+     * switch used to be: there, one switch covered every other account, and
+     * turning it on for one claimed mail for all of them.
+     *
+     * Written through GmailCollection, which also takes the links off when it
+     * is cleared.
+     */
+    #[ORM\ManyToOne(targetEntity: self::class)]
+    #[ORM\JoinColumn(name: 'gmail_collected_by_id', nullable: true, onDelete: 'SET NULL')]
+    public ?self $gmailCollectedBy = null;
+
+    /**
      * Whether this account is offered as a sender and whether anything leaves
      * through it — composed mail, scheduled sends, read receipts (#628).
      *
@@ -324,6 +363,13 @@ class Account extends AccountModel
     public bool $contactsEnabled = true;
 
     /**
+     * The same, for its Microsoft To Do lists. Off by default, unlike the others:
+     * an account connected before To Do was asked for has no grant for it.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    public bool $tasksEnabled = false;
+
+    /**
      * The services that are switched on, in AccountService order.
      *
      * Virtual: it is the columns above read together, for the places
@@ -335,8 +381,19 @@ class Account extends AccountModel
     public array $services {
         get => array_values(array_filter(
             AccountService::cases(),
-            fn (AccountService $service): bool => $this->isEnabled($service),
+            fn (AccountService $service): bool => $this->offers($service) && $this->isEnabled($service),
         ));
+    }
+
+    /**
+     * Whether this account can be used for the service at all. Tasks are
+     * Microsoft To Do, so only a Microsoft OAuth account has them; everything else
+     * every account has. A switch not offered is not drawn and not counted.
+     */
+    public function offers(AccountService $service): bool
+    {
+        return AccountService::Tasks !== $service
+            || (AuthType::OAuth2->value === $this->authType && MailProvider::Microsoft->value === $this->oauthProvider);
     }
 
     /**
@@ -350,6 +407,7 @@ class Account extends AccountModel
             AccountService::Send     => $this->sendEnabled,
             AccountService::Calendar => $this->calendarEnabled,
             AccountService::Contacts => $this->contactsEnabled,
+            AccountService::Tasks    => $this->tasksEnabled,
         };
     }
 
@@ -377,6 +435,7 @@ class Account extends AccountModel
             AccountService::Send     => false === $this->isJmap() && (null === $this->smtpHost || '' === trim($this->smtpHost)),
             AccountService::Calendar => false,
             AccountService::Contacts => false,
+            AccountService::Tasks    => false,
         };
     }
 
@@ -388,6 +447,7 @@ class Account extends AccountModel
             AccountService::Send     => $this->sendEnabled     = $enabled,
             AccountService::Calendar => $this->calendarEnabled = $enabled,
             AccountService::Contacts => $this->contactsEnabled = $enabled,
+            AccountService::Tasks    => $this->tasksEnabled    = $enabled,
         };
 
         return $this;
@@ -779,16 +839,6 @@ class Account extends AccountModel
 
     /** Which Microsoft folder is the Inbox, Sent and so on. See $graphWellKnownFolders. */
     public const string SETTING_GRAPH_WELL_KNOWN = 'sync.graph_well_known';
-
-    /**
-     * Whether this Gmail account files mail addressed to another connected
-     * account under that account (Gmailify). See $gmailifyEnabled.
-     *
-     * The key predates the dotted names: it was read long before anything
-     * wrote it, and a hand-set value in an existing install must keep meaning
-     * what it meant.
-     */
-    public const string SETTING_GMAILIFY = 'gmailSyncGmailifyEnabled';
 
     /**
      * What this account does when a sender asks for a read receipt, for any
@@ -1636,6 +1686,28 @@ class Account extends AccountModel
     }
 
     /**
+     * Have the next sync list the whole mailbox again, as a first import does.
+     *
+     * A finished Gmail import (backfillTarget 0) is followed by its history
+     * alone after that, and nothing ever lists the mailbox again. Two things
+     * need it to: a history cursor Gmail has let expire (GmailApiSyncer), and
+     * messages that were declined under a rule that has since changed, once
+     * their record is forgotten (`app:gmail:skipped --forget`, #823). The
+     * listing fetches only the ids neither stored nor declined, so a mailbox
+     * that lost nothing costs one listing and fetches nothing.
+     *
+     * Clears when the last listing ran too, so the cooldown between listings
+     * does not hold this one back.
+     */
+    public function reopenBackfill(): void
+    {
+        $this->backfillTarget    = null;
+        $this->backfillRanAt     = null;
+        $this->backfillAttempts  = 0;
+        $this->backfillPageToken = null;
+    }
+
+    /**
      * Whether a backfill still has ground to cover.
      *
      * Only a backfill that reached 0 — the whole mailbox — is finished. Null is
@@ -1699,6 +1771,18 @@ class Account extends AccountModel
      *
      * Virtual for the same reason as $primaryAlias.
      */
+    /**
+     * The account's name in the interface: its nickname, or its address when
+     * it has none (#673). For naming the account — a list entry, a menu, a
+     * tooltip — and never for an address to send from or match against; that
+     * stays $displayAddress.
+     */
+    public ?string $label {
+        get {
+            return $this->nickname ?? $this->displayAddress;
+        }
+    }
+
     public ?string $displayAddress {
         get {
             $primary = $this->primaryAlias;
@@ -1816,30 +1900,6 @@ class Account extends AccountModel
             }
 
             $this->setSetting(self::SETTING_CATCH_ALL_DOMAINS, $domains);
-        }
-    }
-
-    /**
-     * Whether this Gmail account hands mail addressed to another connected
-     * account over to that account. See SETTING_GMAILIFY.
-     *
-     * On unless switched off, which is what every install did before there
-     * was a switch: Gmail collecting another address's mail is the setup this
-     * exists for. Off is for an account that has stopped collecting, typically
-     * after a domain moved from Gmail to an IMAP provider of its own, where
-     * Gmail's old and late copies would otherwise go on being matched to it.
-     * Stored only when off, so the default stays the default.
-     */
-    public bool $gmailifyEnabled {
-        get => false !== $this->getSetting(self::SETTING_GMAILIFY, true);
-        set {
-            if (true === $value) {
-                $this->unsetSetting(self::SETTING_GMAILIFY);
-
-                return;
-            }
-
-            $this->setSetting(self::SETTING_GMAILIFY, false);
         }
     }
 

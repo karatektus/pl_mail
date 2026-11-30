@@ -4,21 +4,24 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller\Insight;
 
+use App\Domain\DTO\Layout\Workspaces;
 use App\Domain\Enum\Insight\InsightKind;
 use App\Entity\Insight\MailInsight;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Service\Insight\InsightPane;
+use App\Service\Mail\UnifiedInboxes;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * The strip above the mail list, as MARKUP: what `insight/_pane.html.twig`
- * draws for a set of rows, what it draws for none, and the frame the mailbox
+ * Happening soon, the insights pane, as MARKUP: what `insight/_pane.html.twig`
+ * draws for a set of rows, what it draws for none, and the pane the mailbox
  * layout leaves for it.
  *
  * Pinned as requests rather than as a Twig render, for the reason
@@ -28,17 +31,14 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * because the catalogues belong to another workstream and a test that grepped
  * for "Happening soon" would fail in German for reasons no assertion states.
  *
- * The claim worth the most here is the SECOND one. An empty strip must render
- * nothing at all — no heading, no bordered band, no empty state — because that
- * is the case InsightPane's class doc trades on to justify a band above the
- * inbox at all, and it is the case that happens to most people on most days.
- * The frame element itself still comes back, and that is asserted too: without
- * it Turbo has nothing to swap the lazy load into and the frame never finishes
- * loading.
+ * The claim worth the most here is the SECOND one. An empty pane must say it
+ * is empty (`data-insight-count="0"`) and draw no rows, because that is what
+ * folds it away in a workspace, and it is the case that happens to most people
+ * on most days. That is the deal InsightPane's class doc trades on.
  *
- * The mailbox page is checked for the FRAME and against the CARDS: lazy means
- * the strip is not in the page's own HTML, and a frame that had quietly become
- * eager would still pass an assertion that only looked for the frame.
+ * The mailbox page is checked for the PANE and against the CARDS: the rows
+ * arrive in their own request, so they are not in the page's own HTML, and
+ * the pane starts out folded until they do.
  *
  * Fixtures follow RadarPanelTest exactly — a fresh user inside a transaction
  * that is never committed — rather than borrowing the seeded e2e user, whose
@@ -105,10 +105,13 @@ final class InsightPaneRenderTest extends WebTestCase
     }
 
     /**
-     * Nothing to say, nothing drawn. The frame comes back so the lazy load can
-     * finish; everything inside it is absent.
+     * Nothing to say: no rows, nothing to wave away, and a count of nought,
+     * which is what insight--pane folds the pane on. The header and the quiet
+     * empty state are there for the few places a pane shows whatever it holds
+     * (edit mode, full width, a workspace of nothing else), and the pane menu
+     * with them, so it can still be moved or closed there.
      */
-    public function testAnEmptyStripRendersNothingAtAll(): void
+    public function testAnEmptyPaneSaysSoAndDrawsNoRows(): void
     {
         $client = $this->signIn();
 
@@ -116,14 +119,40 @@ final class InsightPaneRenderTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('turbo-frame#insight_pane'), 'the frame must come back even when empty');
-        self::assertCount(0, $crawler->filter('[data-insight-pane]'), 'an empty strip drew a band');
+        self::assertCount(1, $crawler->filter('[data-insight-count="0"]'));
+        self::assertCount(0, $crawler->filter('[data-insight-pane]'), 'an empty pane drew rows');
         self::assertCount(0, $crawler->filter('[data-insight-card]'));
         self::assertCount(0, $crawler->filter('[data-insight-pane-dismiss]'));
-        self::assertSame(
-            '',
-            trim($crawler->filter('turbo-frame#insight_pane')->text()),
-            'an empty strip printed a heading or an empty state',
-        );
+        self::assertCount(1, $crawler->filter('[data-insight-empty]'));
+        self::assertCount(1, $crawler->filter('[data-pane-menu-button]'));
+    }
+
+    /**
+     * The line a minimised pane's bar shows (#791): how many, and the first
+     * of them by its title. Pinned by the title, which is fixture data, not
+     * by the catalogue's words around it.
+     */
+    public function testThePaneCarriesTheSummaryItsBarShowsWhileMinimised(): void
+    {
+        $client = $this->signIn();
+        $this->parcel();
+        $this->ticket();
+
+        $crawler = $client->request('GET', '/insights/pane');
+        $summary = (string) $crawler->filter('[data-insight-count="2"]')->attr('data-pane-summary');
+
+        self::assertStringContainsString('2', $summary);
+        self::assertStringContainsString('DHL parcel from Zalando', $summary);
+        self::assertStringNotContainsString("\n", $summary);
+    }
+
+    public function testAnEmptyPaneHasNoSummary(): void
+    {
+        $client = $this->signIn();
+
+        $crawler = $client->request('GET', '/insights/pane');
+
+        self::assertSame('', $crawler->filter('[data-insight-count="0"]')->attr('data-pane-summary'));
     }
 
     /** More than fits is not the template's problem, but nor may it draw more than it was given. */
@@ -147,11 +176,12 @@ final class InsightPaneRenderTest extends WebTestCase
     }
 
     /**
-     * The mailbox still renders, and it renders the frame rather than the
-     * strip: lazy is the whole answer to "a mailbox load must not pay for this
-     * query", so an eager frame here would be the feature's cost coming back.
+     * The mailbox renders the pane, folded and without its rows: they arrive in
+     * the frame's own request, so a mailbox load pays no query for them. A pane
+     * of its own (#821's follow-up), not a band inside the mail list's: the
+     * first workspace puts it above the list (WorkspaceStore::withInsights).
      */
-    public function testTheMailboxCarriesTheLazyFrameAndNotTheStrip(): void
+    public function testTheMailboxCarriesThePaneAndNotItsRows(): void
     {
         $client = $this->signIn();
 
@@ -161,21 +191,80 @@ final class InsightPaneRenderTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
 
-        $frame = $crawler->filter('turbo-frame#insight_pane');
+        $section = $crawler->filter('section[data-layout-pane="insights"]');
+        $frame   = $section->filter('turbo-frame#insight_pane');
 
+        self::assertCount(1, $section);
         self::assertCount(1, $frame);
         self::assertSame('/insights/pane', $frame->attr('src'));
-        self::assertSame('lazy', $frame->attr('loading'));
-        self::assertCount(0, $crawler->filter('[data-insight-card]'), 'the mailbox rendered the strip inline');
+        self::assertNull($frame->attr('loading'), 'a lazy frame in a folded pane is never in view, so it never loads');
+        self::assertNotNull($section->attr('data-pane-empty'), 'the pane must start folded, or it flashes open on every load');
+        self::assertCount(0, $crawler->filter('[data-insight-card]'), 'the mailbox rendered the rows inline');
+        self::assertCount(0, $crawler->filter('[data-layout-pane="list"] turbo-frame#insight_pane'), 'the strip is back inside the list');
 
-        // A SIBLING of the mail card, not a child of the list pane: the strip
-        // is its own pane, and a frame inside .main-pane could only ever be a
-        // box drawn on the mail card's surface. Asserted as a direct child of
-        // the column and as absent from the mail card, because those are two
-        // different claims and only the second one fails if the strip is ever
-        // nested back inside the pane it is supposed to sit beside.
-        self::assertCount(1, $crawler->filter('[data-mail-column] > turbo-frame#insight_pane'));
-        self::assertCount(0, $crawler->filter('.main-pane turbo-frame#insight_pane'));
+        // The controller is on the section, the one element every reload of
+        // the frame keeps: on the rows, an empty pane had no controller, so
+        // nothing heard `insights.changed`.
+        self::assertSame('insight--pane', $section->attr('data-controller'));
+        self::assertNotEmpty($section->attr('data-insight--pane-token-value'));
+        self::assertNotEmpty($section->attr('data-insight--pane-pane-token-value'));
+        self::assertSame('/insights/pane/dismiss', $section->attr('data-insight--pane-pane-url-value'));
+    }
+
+    /**
+     * The fragment mounts no controller of its own. A second insight--pane
+     * inside the frame would be a second listener for every `insights.changed`,
+     * and the buttons' actions would reach it instead of the frame's, whose
+     * values it does not have.
+     */
+    public function testTheFragmentMountsNoControllerOfItsOwn(): void
+    {
+        $client = $this->signIn();
+
+        $this->parcel();
+
+        $crawler = $client->request('GET', '/insights/pane');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('[data-insight-card]'));
+        self::assertCount(0, $crawler->filter('[data-controller~="insight--pane"]'));
+    }
+
+    /**
+     * The pane shows the accounts of the workspace on screen (#826): a
+     * workspace of one account group only that group's insights, one of
+     * every account all of them. The same rule the mail list keeps to, from
+     * the same place (WorkspaceScope).
+     */
+    public function testThePaneKeepsToTheActiveWorkspacesAccounts(): void
+    {
+        $client = $this->signIn();
+
+        $home = $this->account;
+        $work = $this->seedAccount($this->user);
+
+        $this->insight($home, InsightKind::Parcel, 'Home parcel', $this->now->modify('+1 day'));
+        $this->insight($work, InsightKind::Parcel, 'Work parcel', $this->now->modify('+2 days'));
+
+        $inboxes = static::getContainer()->get(UnifiedInboxes::class);
+        $group   = $inboxes->create($this->user, 'Work', 'inbox');
+        $inboxes->assign($this->user, $work, $group);
+
+        $titles = function (int $active) use ($client, $group): array {
+            $this->user->setSetting(User::SETTING_WORKSPACES, ['v' => Workspaces::VERSION, 'workspaces' => [
+                ['id' => 'all', 'name' => 'Everything', 'layout' => ['t' => 'pane', 'kind' => 'insights']],
+                ['id' => 'work', 'name' => 'Work', 'layout' => ['t' => 'pane', 'kind' => 'insights'], 'groups' => [(int) $group->id]],
+            ], 'active' => $active]);
+            $this->em->flush();
+
+            $crawler = $client->request('GET', '/insights/pane');
+            self::assertResponseIsSuccessful();
+
+            return $crawler->filter('[data-insight-card]')->each(static fn (Crawler $card): string => (string) $card->filter('p.font-semibold')->attr('title'));
+        };
+
+        self::assertSame(['Work parcel'], $titles(1));
+        self::assertSame(['Home parcel', 'Work parcel'], $titles(0));
     }
 
     // ── Fixtures ──────────────────────────────────────────────────────────

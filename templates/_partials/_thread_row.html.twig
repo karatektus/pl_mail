@@ -226,10 +226,13 @@ conversation, and the email list shows the conversation's arrival on its emails.
     {% set attachmentChips = row.attachments %}
 
     {# Opened from Trash, the conversation shows its deleted side; the thread
-       route has no list behind it, so the link says so. #}
+       route has no list behind it, so the link says so. Spam the same way: a
+       conversation partly in Spam keeps its spam controls only there (#807). #}
     {% set href = bin_view()
         ? path('app_mail_thread', { id: item.id, bin: 1 })
-        : path('app_mail_thread', { id: item.id }) %}
+        : (spam_view()
+            ? path('app_mail_thread', { id: item.id, spam: 1 })
+            : path('app_mail_thread', { id: item.id })) %}
     {% set rowId = item.id %}
 {% else %}
     {% set type = 'message' %}
@@ -453,7 +456,7 @@ be a worse regression than the one this feature fixes.
        the account's own derived colour, clipped to the lower-left corner; the
        same everywhere it appears, only in a unified multi-account list. #}
     {% if showAccountDot %}
-        {% set accountName = rowAccount.name ?: (rowAccount.email ?: rowAccount.username) %}
+        {% set accountName = rowAccount.label ?: rowAccount.username %}
         {# `data-account-corner` is the whole of this row's part in making the
            corner optional: app.css sets its `display` from --list-corner-display,
            which AppearanceRenderer writes on <html> from the user's setting.
@@ -720,12 +723,8 @@ be a worse regression than the one this feature fixes.
                            indistinguishable from an unsent draft nobody
                            promised anything about.
 
-                           The zone is named on `intl_date` because that filter
-                           keeps whatever zone the value carries, and a Doctrine
-                           timestamp carries UTC — so the unqualified call gets
-                           the day wrong either side of midnight. `|date` takes
-                           the environment's, which is already the user's, but
-                           it is spelled out here so the two halves of one
+                           Both filters default to the user's zone (#834); it
+                           is spelled out here so the two halves of one
                            timestamp cannot be read as coming from two clocks. #}
                         {# A row in the bin whose side is one draft. Anywhere
                            else such a row opens the composer, which says what

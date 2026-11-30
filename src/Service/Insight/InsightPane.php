@@ -10,7 +10,7 @@ use App\Repository\Insight\MailInsight\MailInsightRepository;
 use DateTimeImmutable;
 
 /**
- * Whether the mail list wears a strip of insights above it, and which ones.
+ * Whether the Happening soon pane has insights to show, and which ones.
  *
  * One place for a rule three readers need — the fragment that renders the
  * strip, the dismiss endpoint that has to know whether anything is left to
@@ -59,15 +59,22 @@ final readonly class InsightPane
      * The rows to render, or none at all — an empty list means the strip does
      * not exist for this request, whichever of the three reasons applies.
      *
+     * `$accountIds` is the workspace's accounts (WorkspaceScope::accountIds),
+     * null for every account. The dismissal stays the user's, not the
+     * workspace's: waving the pane away in one workspace waves away what was
+     * there then in every workspace, and anything newer still brings it back.
+     *
+     * @param list<int>|null $accountIds
+     *
      * @return list<MailInsight> soonest first
      */
-    public function rowsFor(User $user, DateTimeImmutable $now): array
+    public function rowsFor(User $user, DateTimeImmutable $now, ?array $accountIds = null): array
     {
         if (true === $this->isDisabledFor($user)) {
             return [];
         }
 
-        $rows = $this->insights->upcomingForUser($user, $now, limit: self::MAX_ROWS);
+        $rows = $this->insights->upcomingForUser($user, $now, limit: self::MAX_ROWS, accountIds: $accountIds);
 
         if ([] === $rows) {
             return [];
