@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:3c8b0044c727abe409c2c85f9edaef3d29d2d47e -->
+<!-- translated-from: features/mail.md sha1:7568f8ae43a1f205047df905429497f72dab4437 -->
 
 # Mail
 
@@ -1420,6 +1420,19 @@ schließt die Wahl eines Ordners sie und zeigt die neue Liste, wie es immer war.
 Öffnest du eine Unterhaltung über ihre eigene Adresse — ein Lesezeichen, einen Link —, während ein
 Bereich Nachricht im Arbeitsbereich ist, steht der Posteingang daneben, mit der Unterhaltung
 markiert, wenn sie auf dieser Seite ist.
+
+**Wenn eine Konversation die Liste verlässt.** Archivieren, Löschen, Verschieben nach,
+Zurückstellen und Spam nehmen eine geöffnete Konversation aus der Liste, aus der du sie geöffnet
+hast. Was der Bereich danach zeigt, entscheidest du unter **Einstellungen → Lesen & Schreiben →
+Lesen → Automatisch weiter**: **Die Liste**, so wie plMail es immer gemacht hat und voreingestellt,
+**Nächste**, die Konversation darunter in der Liste, oder **Vorherige**, die darüber. Darunter ist
+die Richtung, in die `j` geht, und in einer Liste mit der neuesten Mail oben ist es die ältere.
+Gibt es in dieser Richtung keine Konversation mehr, oder steht die, die du gelesen hast, nicht in
+der Liste daneben (du hast sie über ihre Adresse geöffnet oder seitdem einen anderen Ordner
+gewählt), kommt die Liste zurück. Als ungelesen markieren führt immer zur Liste: die Konversation
+bleibt darin, und sie dort zu sehen ist meist der Sinn. Die Tasten, die diese Schaltflächen drücken
+(`e`, `#`, `!`, `b`, `v`), folgen derselben Wahl. Die Schaltflächen an einer Zeile und die Leiste
+über einer Auswahl öffnen nichts.
 
 **Tasten und angehakte Zeilen.** Neben der Liste können eine Auswahl und eine geöffnete
 Unterhaltung gleichzeitig zu sehen sein. Eine Taste gilt trotzdem zuerst der Auswahl: `e` mit zwei
