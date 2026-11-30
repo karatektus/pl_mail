@@ -1,6 +1,9 @@
 <!--
 Thanks for the pull request. CONTRIBUTING.md, "How work gets in", explains
 the flow; the short version is below.
+
+Open this against the current milestone branch (`milestone/v…`), NOT `main`:
+change "base" above. A required check refuses `main`.
 -->
 
 Closes #
@@ -16,6 +19,7 @@ come without one if this description says what the bug was.
 
 ## Checklist
 
+- [ ] Opened against the current milestone branch, not `main`
 - [ ] Linked to an issue above, or describes the bug it fixes
 - [ ] Tests for the change (PHPUnit, and a browser spec for anything a browser has to prove)
 - [ ] PHPStan and the suites pass (`npm run test:unit:docker`, `npm run test:e2e:docker`)
