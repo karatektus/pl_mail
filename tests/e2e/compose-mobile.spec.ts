@@ -59,6 +59,67 @@ async function openReply(page: Page) {
 const KEYBOARD = 400;
 
 test.describe("mobile compose window", () => {
+    // #841: an address of one particular width left 79px where the input
+    // wanted 80, and the row stood over an empty second line. Swept over
+    // widths, because any single address only meets the edge on one font.
+    test("gives To a second line only when there is something to put on it", async ({ page }) => {
+        await openCompose(page);
+
+        const control = page.locator(`${composeWindow} .ts-control`).first();
+        const to = control.locator("input");
+
+        const measure = () => control.evaluate((element) => {
+            const row = element.getBoundingClientRect();
+            const chip = element.querySelector(".item")!.getBoundingClientRect();
+            const input = element.querySelector("input")!.getBoundingClientRect();
+
+            return { height: row.height, left: row.right - chip.right, below: input.top >= chip.bottom, input: input.width };
+        });
+
+        let narrowest = Infinity;
+
+        for (let length = 4; length <= 22; length += 2) {
+            await to.fill(`${"m".repeat(length / 2)}${"i".repeat(length / 2)}@e2e.test`);
+            await to.press("Enter");
+            await expect(control.locator(".item")).toHaveCount(1);
+
+            const row = await measure();
+
+            // The gap and the caret's own width are what has to be left.
+            if (12 <= row.left) {
+                narrowest = Math.min(narrowest, row.left);
+                expect(row.below, `the input under a chip that leaves ${row.left}px`).toBe(false);
+            }
+
+            await control.locator(".item .remove").click();
+            await expect(control.locator(".item")).toHaveCount(0);
+        }
+
+        // Otherwise no address here came near the edge, and nothing was tested.
+        expect(narrowest).toBeLessThan(80);
+
+        await to.fill("someone@e2e.test");
+        await to.press("Enter");
+
+        const focused = await measure();
+
+        // Leaving the field moves nothing under the pointer that left it.
+        await page.locator(`${composeWindow} [data-compose--compose-target="subject"]`).focus();
+        expect((await measure()).height).toBe(focused.height);
+
+        // And there is still room to type in: it wraps, and takes the line.
+        await to.focus();
+        await to.pressSequentially("somebody-with-a-long-name@example.test");
+
+        const typed = await measure();
+
+        expect(typed.below).toBe(true);
+        expect(typed.input).toBeGreaterThan(150);
+
+        // Emptied, so nothing is committed or left behind as the window goes.
+        await to.fill("");
+    });
+
     test("fills the screen", async ({ page }) => {
         await openCompose(page);
 
