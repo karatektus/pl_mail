@@ -484,7 +484,8 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
             {# Encryption, said quietly: who cannot be reached encrypted, or why
                this message cannot go as it is. With the keys shut, the way to
                open them is beside it rather than described in it (#841). The
-               settings link opens a tab: this one holds an unsaved message. #}
+               settings link opens a tab: this one holds an unsaved message. Both
+               are padded for a finger, and the margin gives the height back. #}
             <p data-compose--encryption-target="hint" hidden
                data-testid="compose-crypto-hint" role="status"
                class="px-4 pt-1 text-xs text-ink-muted">
@@ -492,12 +493,12 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                 <button type="button" hidden
                         data-compose--encryption-target="unlockButton"
                         data-action="compose--encryption#unlock"
-                        class="ml-1 font-medium text-link underline cursor-pointer">
+                        class="ml-1 font-medium text-link underline cursor-pointer py-2 -my-2">
                     {{- 'compose.crypto.unlock'|trans -}}
                 </button>
                 <a hidden href="{{ path('app_settings_page', { page: 'encryption' }) }}" target="_blank" rel="noopener"
                    data-compose--encryption-target="settingsLink"
-                   class="ml-1 font-medium text-link underline">
+                   class="ml-1 inline-block font-medium text-link underline py-2 -my-2">
                     {{- 'compose.crypto.settings'|trans -}}
                 </a>
             </p>
