@@ -81,6 +81,8 @@ final class GmailSkippedCommandTest extends KernelTestCase
         $this->skip('f1', GmailSkipReason::Unattributable, ['INBOX'], ['to' => 'old@isp.test', 'delivered-to' => 'old@isp.test']);
         $this->skip('n1', GmailSkipReason::Unattributable, ['INBOX'], ['from' => 'list@elsewhere.test']);
         $this->skip('g1', GmailSkipReason::Unfetchable);
+        $this->em->persist(new GmailSkippedMessage($this->account, 'g2', GmailSkipReason::Unfetchable, status: 400));
+        $this->em->persist(new GmailSkippedMessage($this->account, 'g3', GmailSkipReason::Unfetchable, status: 200));
         $this->em->flush();
 
         $output = $this->show((string) $this->account->id);
@@ -91,6 +93,8 @@ final class GmailSkippedCommandTest extends KernelTestCase
         self::assertMatchesRegularExpression('/Delivered to another address\s+1\b/', $output);
         self::assertMatchesRegularExpression('/No recipient headers at all\s+1\b/', $output);
         self::assertMatchesRegularExpression('/Gmail lists it and could not return it\s+1\b/', $output);
+        self::assertMatchesRegularExpression('/could not return it \(answered 400\)\s+1\b/', $output);
+        self::assertMatchesRegularExpression('/returned something unreadable\s+1\b/', $output);
 
         // The address a "send mail as" identity writes from, once, with both.
         self::assertMatchesRegularExpression('/me@work\.test\s+2\b/', $output);
