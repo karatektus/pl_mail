@@ -152,7 +152,7 @@ final class MessageLocationReadersTest extends KernelTestCase
 
         self::assertSame(1, $this->messageImapRepository->countImapCopiesCarried((int) $carrier->id), 'carried once, not once per copy');
 
-        self::assertSame(1, self::getContainer()->get(GmailifyLinks::class)->severCarriedBy((int) $carrier->id));
+        self::assertSame(1, self::getContainer()->get(GmailifyLinks::class)->sever((int) $carrier->id, (int) $this->account->id));
 
         $this->em->clear();
 

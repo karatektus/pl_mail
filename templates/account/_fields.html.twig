@@ -133,6 +133,30 @@ genuinely needed, merge onto form.<field>.vars.attr.
             }) }}
         </div>
 
+        {# Only for somebody who has a Gmail account here (#842). Two questions,
+           as on the Aliases page; which one fits depends on the address typed
+           above, so the controller words it. #}
+        {% if form.gmailCollectedBy is defined %}
+            {% set gmail = form.gmailCollectedBy.vars.choices %}
+            <div data-gmail-collection
+                 data-controller="settings--gmail-collection"
+                 data-settings--gmail-collection-addresses-value="{{ gmail|map(c => c.data.email)|json_encode|e('html_attr') }}"
+                 data-settings--gmail-collection-words-value="{{ {
+                     questionSame: mode == 'edit'
+                         ? 'account.form.gmail.question_same'|trans({ '%service%': account_service_name(form.vars.data), '%address%': '{address}' })
+                         : 'account.form.gmail.question_same_new'|trans({ '%address%': '{address}' }),
+                     questionOther: 'account.form.gmail.question_other'|trans({ '%address%': '{address}' }),
+                     questionBlank: 'account.form.gmail.question_other_blank'|trans,
+                     noSame: 'account.form.gmail.no_same'|trans,
+                     noOther: 'account.form.gmail.no_other'|trans,
+                     yesSame: 'account.form.gmail.yes_same'|trans({ '%account%': '{account}' }),
+                     yesOther: 'account.form.gmail.yes_other'|trans({ '%account%': '{account}' }),
+                     accounts: gmail|reduce((all, c) => all|merge({ ('id' ~ c.value): account_title(c.data) }), {}),
+                 }|json_encode|e('html_attr') }}">
+                {{ form_row(form.gmailCollectedBy, { label: 'account.form.gmail.question_other_blank'|trans }) }}
+            </div>
+        {% endif %}
+
         {# JMAP only, hidden the same way and for the same reason. The session
            URL is for a server that does not answer at the well-known path, which
            nearly every one does, so it waits behind an offer until it is asked

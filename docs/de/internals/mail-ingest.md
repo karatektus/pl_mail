@@ -1,4 +1,4 @@
-<!-- translated-from: internals/mail-ingest.md sha1:9cb66e176c5d6af8fcc0fea019ab2ed2fa520eb8 -->
+<!-- translated-from: internals/mail-ingest.md sha1:6f21261dc071c93900e0cecb45efece562173cee -->
 # Mail-Ingest
 
 Vom Anbieter in die Datenbank: wie aus Bytes eine Zeile `Message` wird, was mit ihr geschieht,
@@ -118,7 +118,8 @@ die Vorgeschichte gehört `App\Service\Mail\MailImporter`, auf der Warteschlange
   trifft, wird zurückgestellt und läuft, wenn die Minute des Kontos vorbei ist.
 - **Eine Gmail-Nachricht gehört zu dem Postfach, in dem sie liegt.** Der Stapel-Handler gibt
   eine Nachricht nur dann einem anderen verbundenen Konto, wenn dieses den besseren Anspruch
-  hat (Gmailify: ein Geschwisterkonto, das in ihren Headern genannt ist); alles andere im
+  hat (Gmailify: ein Konto, dessen Besitzerin gesagt hat, dass dieses Gmail-Konto seine Mail
+  abholt, `Account::$gmailCollectedBy`, und das in ihren Headern genannt ist); alles andere im
   Postfach gehört dem Gmail-Konto, auch von einer „Senden als“-Adresse verschickte Mail, von
   einer hier nicht verbundenen Adresse weitergeleitete Mail und Gmail-Entwürfe, die als
   Entwürfe ankommen. Die Auflistung fragt auch nach Spam und Papierkorb (`includeSpamTrash`),

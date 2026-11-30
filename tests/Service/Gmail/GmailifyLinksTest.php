@@ -101,7 +101,7 @@ final class GmailifyLinksTest extends KernelTestCase
         self::assertFalse($row->hasLabel($projekte), 'a label Gmail put on goes with Gmail');
         self::assertTrue($row->hasLabel($local), 'a label plMail put on is not Gmail\'s to take');
         self::assertTrue($row->hasLabel($inbox), 'the folder still says Inbox');
-        self::assertFalse(GmailifyLinks::isImapCopy($row));
+        self::assertFalse(GmailifyLinks::isOwnCopy($row));
     }
 
     /**
@@ -163,20 +163,26 @@ final class GmailifyLinksTest extends KernelTestCase
     }
 
     /**
-     * The switch going off (#205) detaches the IMAP copies this mailbox
-     * carries. A row Gmail built for the sibling has no IMAP copy behind it and
+     * Unlinking the two (#205) detaches the account's own copies this mailbox
+     * carries. A row Gmail built for the sibling has no such copy behind it and
      * stays linked: Gmail is all it has.
      */
-    public function testSeveringDetachesOnlyTheImapCopies(): void
+    public function testSeveringDetachesOnlyTheAccountsOwnCopies(): void
     {
         $imapCopy = $this->imapCopy();
 
         $gmailOnly          = $this->imapCopy();
         $gmailOnly->mailbox = null;
         $gmailOnly->imapUid = null;
+        $gmailOnly->providerThreadKey = 'gmail-thread';
+
+        // A POP3 account's own copy has no folder either.
+        $pop3          = $this->imapCopy();
+        $pop3->mailbox = null;
+        $pop3->imapUid = null;
         $this->em->flush();
 
-        self::assertSame(1, $this->links->severCarriedBy((int) $this->carrier->id));
+        self::assertSame(2, $this->links->sever((int) $this->carrier->id, (int) $this->sibling->id));
 
         // Read back: severing clears the entity manager after every page.
         $imapCopy  = $this->em->find(Message::class, $imapCopy->id);
@@ -185,30 +191,34 @@ final class GmailifyLinksTest extends KernelTestCase
         self::assertNotNull($gmailOnly);
 
         self::assertNull($imapCopy->gmailCarrierAccount);
+        self::assertNull($this->em->find(Message::class, $pop3->id)?->gmailCarrierAccount);
         self::assertSame($this->carrier->id, $gmailOnly->gmailCarrierAccount?->id);
         self::assertNotNull($gmailOnly->gmailId);
     }
 
     /**
-     * The job reads the switch again: turned off and straight back on, the
+     * The job reads the link again: cleared and straight away set again, the
      * second choice is the one that counts, and nothing is detached.
      */
-    public function testTheJobDoesNothingOnceTheSwitchIsBackOn(): void
+    public function testTheJobDoesNothingOnceTheTwoAreLinkedAgain(): void
     {
         $copy = $this->imapCopy();
-        $job  = self::getContainer()->get(SeverGmailifyLinksHandler::class);
-
-        $job(new SeverGmailifyLinksMessage((int) $this->carrier->id));
-
-        $copy = $this->em->find(Message::class, $copy->id);
-        self::assertNotNull($copy?->gmailCarrierAccount, 'Gmailify is on, so the link stays');
-
-        $carrier                  = $this->em->find(Account::class, $this->carrier->id);
-        self::assertNotNull($carrier);
-        $carrier->gmailifyEnabled = false;
+        $this->sibling->gmailCollectedBy = $this->carrier;
         $this->em->flush();
 
-        $job(new SeverGmailifyLinksMessage((int) $this->carrier->id));
+        $job  = self::getContainer()->get(SeverGmailifyLinksHandler::class);
+
+        $job(new SeverGmailifyLinksMessage((int) $this->carrier->id, (int) $this->sibling->id));
+
+        $copy = $this->em->find(Message::class, $copy->id);
+        self::assertNotNull($copy?->gmailCarrierAccount, 'they are linked, so the copy stays linked');
+
+        $sibling = $this->em->find(Account::class, $this->sibling->id);
+        self::assertNotNull($sibling);
+        $sibling->gmailCollectedBy = null;
+        $this->em->flush();
+
+        $job(new SeverGmailifyLinksMessage((int) $this->carrier->id, (int) $this->sibling->id));
 
         $copy = $this->em->find(Message::class, $copy->id);
         self::assertNull($copy?->gmailCarrierAccount);

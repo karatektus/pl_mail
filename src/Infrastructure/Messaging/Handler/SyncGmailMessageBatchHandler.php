@@ -366,14 +366,10 @@ final readonly class SyncGmailMessageBatchHandler
             // same Message-ID, and a copy found there is enriched instead,
             // exactly as a Gmailify sibling's is below.
             //
-            // Not with Gmailify switched off. With it off, received mail reaches
-            // this point only when it names this account, so what is left is
-            // mail this account sent as another address, and merging that into
-            // the other account's copy would link it to Gmail again: the very
-            // link the switch took off (#205).
+            // Only the accounts this Gmail mailbox is said to collect for; with
+            // none of them nobody is asked, and the message is stored here.
             if (
-                true === $account->gmailifyEnabled
-                && $targetAccount === $account
+                $targetAccount === $account
                 && false === $this->namesCarrier($labelIds, $headers, $account, $siblingAccounts)
             ) {
                 $copy = $this->copyOnAnotherAccount($headers, $siblingAccounts);
@@ -881,7 +877,10 @@ final readonly class SyncGmailMessageBatchHandler
      *
      * The message is in THIS account's Gmail mailbox, so it is this account's
      * unless another connected account has a better claim to it. That is the
-     * rule; everything below is the "better claim".
+     * rule; everything below is the "better claim". Only an account whose
+     * owner said this Gmail account collects its mail can have one
+     * (Account::$gmailCollectedBy). With none, everything is stored here, and
+     * an account holding the same mail lists it as well: twice, and both true.
      *
      * It used to be the other way round: a message was stored only when its
      * headers named this account, and anything else was dropped. Measured on
@@ -893,23 +892,14 @@ final readonly class SyncGmailMessageBatchHandler
      * it in, and none of it belongs to any other account.
      *
      * Received mail (no SENT, no DRAFT label):
-     *   - With Gmailify attribution, GmailAddressFilter::resolveReceivedAccount
-     *     picks a sibling when one is named; the carrier otherwise.
-     *   - Without it, mail genuinely addressed to this account only. Switching
-     *     Gmailify attribution off is a deliberate "only what was sent to this
-     *     address", and it stays that.
-     *
-     *     Read with the same rule as with it on, and declined when the rule
-     *     names another account. Asking only "does Delivered-To name this
-     *     account" took in mail Gmail was still collecting for the other
-     *     address: Gmail writes its OWN address into Delivered-To when it
-     *     collects, and a server that adds no stamp of its own leaves that as
-     *     the only one. Such mail was stored here and again on the other
-     *     account by its own IMAP sync (#205). Mail Bcc'd to the other address
-     *     keeps no trace of it, so that still lands here; the handbook says so.
+     *   - GmailAddressFilter::resolveReceivedAccount picks a sibling when one
+     *     is named; this account otherwise. Mail is never declined for naming
+     *     another address: while the old switch was off it was (#205), and an
+     *     account sharing the Gmail address made this mailbox decline its own
+     *     mail (#842).
      *
      * Sent mail and drafts (SENT or DRAFT):
-     *   - From a Gmailify sibling, with attribution on → the sibling.
+     *   - From a Gmailify sibling → the sibling.
      *   - Otherwise → this account. A message in this account's Sent was sent
      *     by its owner, whichever of their addresses it went out as.
      *
@@ -929,18 +919,13 @@ final readonly class SyncGmailMessageBatchHandler
             return null;
         }
 
-        $written          = true === in_array('SENT', $labelIds, true) || true === in_array('DRAFT', $labelIds, true);
-        $gmailifyEnabled  = $account->gmailifyEnabled;
+        $written = true === in_array('SENT', $labelIds, true) || true === in_array('DRAFT', $labelIds, true);
 
         if (false === $written) {
-            if (false === $gmailifyEnabled) {
-                return $this->addressFilter->resolveReceivedAccount($headers, $account, $siblingAccounts) === $account ? $account : null;
-            }
-
             return $this->addressFilter->resolveReceivedAccount($headers, $account, $siblingAccounts) ?? $account;
         }
 
-        if (true === $this->addressFilter->isSentByAccount($headers, $account, $siblingAccounts) || false === $gmailifyEnabled) {
+        if (true === $this->addressFilter->isSentByAccount($headers, $account, $siblingAccounts)) {
             return $account;
         }
 
@@ -1032,19 +1017,16 @@ final readonly class SyncGmailMessageBatchHandler
     }
 
     /**
-     * Normalised address → Account for all active accounts belonging to the
-     * same user as $account, excluding $account itself. Every address that
-     * is theirs, not only the one each was connected as: see
+     * Normalised address → Account for the active accounts whose owner said
+     * this Gmail account collects their mail. Every address that is theirs,
+     * not only the one each was connected as: see
      * GmailAddressFilter::siblingMap().
      *
      * @return array<string, Account>
      */
     private function buildSiblingAccountMap(Account $account): array
     {
-        $siblings = array_filter(
-            $this->accountRepository->findBy(['usr' => $account->usr, 'mailEnabled' => true]),
-            static fn (Account $sibling): bool => $sibling->id !== $account->id,
-        );
+        $siblings = $this->accountRepository->findBy(['usr' => $account->usr, 'mailEnabled' => true, 'gmailCollectedBy' => $account]);
 
         return $this->addressFilter->siblingMap($account, $siblings);
     }

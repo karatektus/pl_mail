@@ -6,6 +6,15 @@ account:
         email: E-Mail-Adresse
         email_locked: "Die Adresse lässt sich nicht mehr ändern, sobald das Konto besteht. Um das Konto anders zu nennen, gib ihm unter Einstellungen → Konten einen Spitznamen."
         encryption: Verschlüsselung
+        gmail:
+            no_other: 'Nein'
+            no_same: 'Nein, das ist nur mein Login'
+            question_other: 'Empfängt Gmail auch Mail an %address%?'
+            question_other_blank: 'Empfängt Gmail auch die Mail dieses Kontos?'
+            question_same: 'Empfängt %service% auch Mail an %address%?'
+            question_same_new: 'Empfängt dieses Konto auch Mail an %address%?'
+            yes_other: 'Ja, in %account%'
+            yes_same: 'Ja, es ist dieselbe Mail wie in %account%'
         imap:
             heading: Eingehend — IMAP
             host: Server
@@ -1549,9 +1558,13 @@ alias:
     catch_all_unsupported: 'Gmail und Outlook senden nur über Adressen, die der Anbieter kennt. Eine Catch-all-Domain lässt sich in diesem Konto deshalb nicht nutzen.'
     deleted: 'Adresse entfernt.'
     duplicate: 'Diese Adresse ist bereits in diesem Konto vorhanden.'
-    gmailify_off: 'Gmailify ist aus. Dieses Gmail-Konto behält nur Mail, die an es gerichtet ist, und die Kopien der anderen Konten folgen Gmail nicht mehr.'
-    gmailify_on: 'Gmailify ist an. Mail, die dieses Gmail-Konto für deine anderen Konten abholt, wird unter diesen abgelegt.'
-    gmailify_unsupported: 'Gmailify ist eine Einstellung von Gmail-Konten.'
+    gmailify_merge_refused: 'Nichts zu starten: Es ist kein Gmail-Konto gewählt, oder das Zusammenführen läuft schon.'
+    gmailify_merge_started: 'Doppelte Mail wird im Hintergrund zusammengeführt.'
+    gmailify_off: 'Gespeichert. Jedes Konto zeigt seine eigene Mail.'
+    gmailify_on: 'Gespeichert. Neue Mail erscheint nur einmal.'
+    gmailify_return_refused: 'Nichts zu starten: Es gibt keine solche Mail, oder sie wird schon verschoben.'
+    gmailify_return_started: 'Die Mail wird im Hintergrund ins Gmail-Konto verschoben.'
+    gmailify_unsupported: 'Dieses Gmail-Konto kann die Mail dieses Kontos nicht abholen.'
     invalid: 'Das sieht nicht nach einer gültigen E-Mail-Adresse aus.'
     name_cleared: 'Absendername entfernt. Diese Adresse sendet wieder unter dem Namen des Kontos.'
     name_set: 'Absendername gespeichert.'
@@ -3100,6 +3113,8 @@ jobs:
         import_contacts: Kontakte werden importiert
         import_calendar: Kalenderdatei wird importiert
         resort_removed_category: Mail eines gelöschten Tabs wird neu einsortiert
+        merge_gmail_twins: 'Doppelte Mail wird zusammengeführt'
+        return_gmail_mail: 'Mail wird ins Gmail-Konto verschoben'
     state:
         done: '%count% erledigt'
         failed: fehlgeschlagen
@@ -4146,10 +4161,12 @@ settings:
         empty: 'Noch keine Adressen.'
         enable: 'Aktivieren'
         gmailify:
-            hint: 'Für ein Gmail-Konto, das Mail von einer anderen Adresse abholt, die du hier verbunden hast. An: Diese Mail wird unter dem anderen Konto abgelegt, und ihre Kopie dort folgt dem, was du in Gmail tust. Aus: Dieses Konto behält nur Mail an sich selbst, und die Kopien des anderen Kontos folgen Gmail nicht mehr. Am besten schaltest du es aus, sobald Gmail diese Mail nicht mehr abholt: Solange es das noch tut, nennt Mail, die per Bcc an die andere Adresse ging, niemanden und landet deshalb hier und dort.'
-            label: 'Mail für meine anderen Konten unter diesen ablegen (Gmailify)'
-            'off': 'Aus'
-            'on': 'An'
+            merge: 'Jetzt zusammenführen'
+            merge_confirm: "Mail zusammenführen, die in beiden Konten ist?\n\nBleibt in: %account%\nEntfernt aus: %gmail%\n\nNur in plMail. Bei Gmail wird nichts gelöscht."
+            merge_hint: 'Mail, die du schon doppelt siehst, bleibt doppelt, bis du sie zusammenführst.'
+            return: 'Zu Gmail verschieben'
+            return_confirm: "%count% Nachrichten ins Gmail-Konto verschieben?\n\nSie liegen unter %account%, kamen aber aus Gmail. Bei Gmail ändert sich nichts."
+            return_hint: '%count% Nachrichten hier kamen aus Gmail.'
         heading: 'E-Mail-Adressen'
         make_primary: 'Als Hauptadresse festlegen'
         ms_sender_hint: 'Outlook versendet unabhängig von der hier gewählten Adresse immer über den primären Alias deines Kontos — ändere ihn in deinen'
@@ -5506,7 +5523,7 @@ settings:
             accent: "farbe akzent hervorhebung color"
             accounts: "imap smtp pop3 jmap server hinzufügen postfach spitzname umbenennen name"
             ai: "ki künstliche intelligenz zusammenfassung schreibhilfe modell ai übersetzung übersetzen translation"
-            aliases: "alias identität absender von adresse"
+            aliases: "alias identität absender von adresse gmail gmailify abholen doppelt zusammenführen"
             app_passwords: "imap smtp programm thunderbird token api jmap"
             calendars: "caldav ics abonnieren feed"
             clock: "12 24 stunden uhrzeit format am pm"

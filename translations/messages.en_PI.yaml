@@ -6,6 +6,15 @@ account:
         email: Parrot address
         email_locked: "Th' address be nailed down once th' berth exists. To call it somethin' else, give it a nickname in Settings → Accounts."
         encryption: Cipher
+        gmail:
+            no_other: 'Nay'
+            no_same: 'Nay, it only gets me aboard'
+            question_other: 'Does Gmail also get letters to %address%?'
+            question_other_blank: 'Does Gmail also get this ship''s letters?'
+            question_same: 'Does %service% also get letters to %address%?'
+            question_same_new: 'Does this ship also get letters to %address%?'
+            yes_other: 'Aye, in %account%'
+            yes_same: 'Aye, they be the same letters as in %account%'
         imap:
             heading: Incomin' — IMAP
             host: Port o' call
@@ -1455,9 +1464,13 @@ alias:
     catch_all_unsupported: 'Gmail and Outlook only sail under addresses their harbourmaster knows, so a catch-all harbour be no use to this crew member.'
     deleted: 'Address struck from the roster.'
     duplicate: 'That address already sails with this crew member.'
-    gmailify_off: 'Gmailify be furled. This Gmail ship keeps only letters addressed to her, and the other crew’s own copies no longer follow Gmail.'
-    gmailify_on: 'Gmailify be hoisted. Letters this Gmail ship hauls in for yer other crew be stowed with them.'
-    gmailify_unsupported: 'Gmailify be a rigging of Gmail ships only.'
+    gmailify_merge_refused: 'Nothin'' to set sail: no Gmail ship be picked, or a merge be already under way.'
+    gmailify_merge_started: 'Mergin'' letters listed twice, below deck.'
+    gmailify_off: 'Stowed. Each ship shows her own letters.'
+    gmailify_on: 'Stowed. New letters be shown once.'
+    gmailify_return_refused: 'Nothin'' to set sail: there be no such letters, or they be movin'' already.'
+    gmailify_return_started: 'Movin'' the letters to the Gmail ship, below deck.'
+    gmailify_unsupported: 'That Gmail ship can''t haul in this ship''s letters.'
     invalid: 'That don''t look like a proper parrot address.'
     name_cleared: 'Sender name struck. This address sails under the crew member''s name again.'
     name_set: 'Sender name stowed.'
@@ -2978,6 +2991,8 @@ jobs:
         import_contacts: Haulin’ aboard sailors
         import_calendar: Haulin’ in a chart
         resort_removed_category: Re-stowin’ a scuttled tab’s letters
+        merge_gmail_twins: 'Mergin'' letters listed twice'
+        return_gmail_mail: 'Movin'' letters to the Gmail ship'
     state:
         done: '%count% done'
         failed: foundered
@@ -4002,10 +4017,12 @@ settings:
         empty: 'No addresses yet.'
         enable: 'Unfurl it'
         gmailify:
-            hint: 'For a Gmail ship that hauls in letters from another address ye have moored here. Hoisted, those letters be stowed with the other crew member, and their copy there follows what ye do in Gmail. Furled, this ship keeps only letters addressed to her, and the other crew’s copies stop following Gmail. Best furled once Gmail no longer hauls those letters: while it still does, a letter Bcc’d to the other address names nobody, so it lands here as well as there.'
-            label: 'Stow letters for me other crew with them (Gmailify)'
-            'off': 'Furled'
-            'on': 'Hoisted'
+            merge: 'Merge now'
+            merge_confirm: "Merge the letters aboard both ships?\n\nKept in: %account%\nTaken off: %gmail%\n\nOnly in plMail. Nothin' be scuttled at Gmail."
+            merge_hint: 'Letters ye already see twice stay so until ye merge them.'
+            return: 'Move to Gmail'
+            return_confirm: "Move %count% letters to the Gmail ship?\n\nThey be stowed under %account%, but came from Gmail. Nothin' changes at Gmail."
+            return_hint: '%count% letters here came from Gmail.'
         heading: 'Parrot addresses'
         make_primary: 'Make it the flagship'
         ms_sender_hint: 'Outlook always sails under yer crew member''s flagship alias, whatever ye pick here — change it in yer'
@@ -5290,7 +5307,7 @@ settings:
             accent: "colour color highlight"
             accounts: "imap smtp pop3 jmap server add mailbox nickname rename name"
             ai: "ai artificial intelligence summary writing help model translation translate"
-            aliases: "alias identity sender from address"
+            aliases: "alias identity sender from address gmail gmailify haul twice merge"
             app_passwords: "imap smtp client thunderbird token api jmap"
             calendars: "caldav ics subscribe feed"
             clock: "12 24 hour am pm time format"

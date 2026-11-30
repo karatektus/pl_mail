@@ -108,6 +108,19 @@ enum JobKind: string
      */
     case ResortRemovedCategory = 'resort_removed_category';
 
+    /**
+     * Merging the mail an account and the Gmail account collecting it both
+     * list, after the two were linked. See MergeGmailTwinsHandler: every pair
+     * is a message rewritten and another erased, over a whole mailbox.
+     */
+    case MergeGmailTwins = 'merge_gmail_twins';
+
+    /**
+     * Giving the mail Gmail filed under an account back to the Gmail account.
+     * See ReturnGmailMailHandler: a whole mailbox, in the case it exists for.
+     */
+    case ReturnGmailMail = 'return_gmail_mail';
+
     /** What the indicator calls it while it runs. */
     public function labelKey(): string
     {
@@ -137,7 +150,7 @@ enum JobKind: string
             // and only ever holds a kind it was dispatched for. Throwing beats
             // inventing a string, which would be silently accepted by a
             // switch somewhere and act on somebody's mail.
-            self::Reclassify, self::DeleteLabel, self::DeleteAccount, self::ImportContacts, self::ImportCalendar, self::ResortRemovedCategory => throw new \LogicException(
+            self::Reclassify, self::DeleteLabel, self::DeleteAccount, self::ImportContacts, self::ImportCalendar, self::ResortRemovedCategory, self::MergeGmailTwins, self::ReturnGmailMail => throw new \LogicException(
                 sprintf('%s is not a bulk action; nothing should be asking it for one.', $this->name),
             ),
         };

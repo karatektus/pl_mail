@@ -24,3 +24,12 @@
         </div>
     </template>
 </turbo-stream>
+
+{# A merge was just queued: show it at once, as account/_mutation does. #}
+{% if jobsChanged|default(false) %}
+    <turbo-stream action="replace" target="jobs-indicator">
+        <template>
+            {{ include('mail/_jobs_indicator.html.twig', { jobs: background_jobs(), imports: mail_imports() }) }}
+        </template>
+    </turbo-stream>
+{% endif %}

@@ -540,38 +540,60 @@ account settings, not here.
 
 ### Gmail collecting mail for another account (Gmailify)
 
-Gmail can fetch the mail of another address into your Gmail inbox. When that other address is
+Gmail can fetch the mail of another mailbox into your Gmail inbox. When that other mailbox is
 connected here as well, every message reaches plMail twice: once through Gmail and once through the
-other account's own IMAP sync. plMail files such mail under the other account and merges the two
+other account's own sync. plMail cannot tell this from the mail, so you say it: choose the Gmail
+account under **Does Gmail also receive mail to …?**, on the other account, when you add or edit it
+or on this page. It is on **No** unless you change it, and it is only there once a Gmail account
+is connected.
+
+With a Gmail account chosen, plMail files such mail under the other account and merges the two
 copies into one, so a message is listed once. The merged message is still the other account's: its
 IMAP folder decides whether it is in the Inbox, the bin or another folder, whatever Gmail did with
 its own copy. Labels you give it in Gmail show here, and archiving, starring or labelling it here
 is also sent to Gmail.
 
-Under each Gmail account on this page, **File mail for my other accounts under them** turns this
-on or off. It is on unless you turn it off. Turn it off once Gmail no longer collects that mail,
-typically after a domain has moved from Gmail to an IMAP provider of its own. Otherwise Gmail's old
-and late copies keep being matched to the other account. With it off:
+On **No**, each account lists everything in its own mailbox. Mail that is in both is listed twice.
 
-- The Gmail account keeps only mail addressed to itself. Mail it has for other addresses is not
-  stored again.
-- The other account's own copies stop following Gmail. They lose the labels Gmail put on them,
-  and a change you make to them is no longer sent to Gmail. The mail itself stays where its IMAP
-  folder has it. This runs in the background, so on a mailbox that has collected mail for years it
-  can take a few minutes after the switch is turned off.
-- Mail that Gmail filed under the other account, and that the other account's IMAP server never
-  had, stays as it is and keeps following Gmail. Gmail is the only place that mail exists.
+**An account with the same address as your Gmail account.** An address can be a mailbox, or only the
+name you sign in with. For such an account the question is **Does … also receive mail to …?**
 
-**Best turned off once Gmail has stopped collecting.** While Gmail still collects the other
-address's mail, plMail tells that mail apart by its recipients: a message whose To or Cc names the
-other address, and not the Gmail address, is left to the other account, even though Gmail stamps
-its own address on it as the place it was delivered. A message Bcc'd to the other address names
-nobody, so it looks like the Gmail account's own mail and is kept on both accounts. Mailing lists
-and newsletters often arrive that way. Stop the collecting in Gmail (Settings → Accounts → Check
-mail from other accounts) and those duplicates stop too.
+- The account shows the same mail you see in Gmail, for example because its server is
+  `imap.gmail.com`. It is the Gmail mailbox connected a second time: choose the Gmail account.
+- The account has its own mail, or none, as iCloud has when your Apple ID is your Gmail address. It
+  is a different mailbox: leave it on **No**. Choosing the Gmail account would file your Gmail mail
+  under it.
 
-Turning it back on changes nothing that is already stored. Mail that arrives afterwards is matched
-again, and so is an older message once Gmail reports a change to it.
+**Mail that is already listed twice** stays that way when you choose a Gmail account, until you press
+**Merge now** on this page. The merge runs in the background and shows with the other background
+work. Each message both accounts list stays on the other account and leaves the Gmail account in
+plMail; nothing is deleted at Gmail. These stay on both: pinned and snoozed mail, mail you sent, mail
+one of the two accounts wrote to the other, and mail that names the Gmail address among its
+recipients as well.
+
+**Gmail's mail is under the wrong account.** With the other account on **No**, this page says how
+many of its messages came from Gmail alone, and **Move to Gmail** gives them back to the Gmail
+account in the background. They keep their pins, snoozes and tabs, and nothing changes at Gmail. Mail
+the account fetched itself is not touched.
+
+**Setting it back to No** applies to mail that arrives from then on. The other account's own copies
+also stop following Gmail: they lose the labels Gmail put on them, and a change you make to them is
+no longer sent to Gmail. The mail itself stays where its IMAP folder has it. This runs in the
+background and can take a few minutes. Mail that Gmail filed under the other account, and that the
+other account's server never had, stays as it is and keeps following Gmail, which is the only place
+that mail exists.
+
+A message Bcc'd to the other address names nobody, so it looks like the Gmail account's own mail and
+is kept on both accounts. Mailing lists and newsletters often arrive that way. Stop the collecting in
+Gmail (Settings → Accounts → Check mail from other accounts) and those duplicates stop too.
+
+**Upgrading to v0.5.0.** Before, plMail guessed from the addresses, and a switch on the Gmail account
+turned that off. Accounts whose mail your Gmail account was already filing are set to that Gmail
+account by the update, unless its switch was off. Where several Gmail accounts collect for one
+account, or two collect for each other, one link is kept: the one with more mail. New mail of the
+others is listed twice, and so is that of a Gmail account that had not collected anything yet. One with the same address as the Gmail account and
+no mail on its own server is left on **No**. The update moves no mail: what was filed under the wrong
+account before stays there until you press **Move to Gmail**.
 
 **Mail moved by Gmail before v0.3.9.** Earlier versions moved the other account's copy wherever
 Gmail moved its own. Mail trashed or archived in Gmail showed in plMail's bin or archive, although
