@@ -485,6 +485,47 @@ test.describe("tasks pane on a notebook", () => {
         await expect(row.getByText("0 of 1")).toBeVisible();
     });
 
+    // Turbo focuses a frame's [autofocus] a repaint after it has rendered it.
+    // The dialog has moved the focus by then, and so may the person have.
+    test("a step typed before the editor has settled stays in its field", async ({ page }) => {
+        await page.addInitScript(() => {
+            const real = window.requestAnimationFrame.bind(window);
+
+            window.requestAnimationFrame = (callback) => document.documentElement.hasAttribute("data-e2e-slow")
+                ? window.setTimeout(() => real(callback), 1_000)
+                : real(callback);
+            document.addEventListener("turbo:frame-render", (event) => {
+                if ("modal" === (event.target as Element).id) {
+                    document.documentElement.setAttribute("data-e2e-rendered", "");
+                }
+            });
+        });
+        await page.goto("/mail/inbox");
+        await openTasks(page);
+
+        const title = unique("Fast typist");
+
+        await quickAdd(page).fill(title);
+        await quickAdd(page).press("Enter");
+
+        const row = frame(page).locator("[data-task-row]", { hasText: title });
+
+        await expect(row).toBeVisible();
+        await page.evaluate(() => document.documentElement.setAttribute("data-e2e-slow", ""));
+        await row.getByRole("button", { name: `Edit “${title}”` }).click();
+
+        // An ordinary open still starts in the title.
+        await expect(modal(page).locator("#task-title")).toBeFocused();
+        await stepFields(page).first().click();
+        await expect(page.locator("html")).not.toHaveAttribute("data-e2e-rendered");
+
+        await expect(page.locator("html")).toHaveAttribute("data-e2e-rendered", "");
+        await expect(stepFields(page).first()).toBeFocused();
+        await page.keyboard.type("Typed early");
+        await expect(stepFields(page).first()).toHaveValue("Typed early");
+        await expect(modal(page).locator("#task-title")).toHaveValue(title);
+    });
+
     test("steps ticked in quick succession are all saved", async ({ page }) => {
         const title = unique("Quick hands");
         const row = await taskWithSteps(page, title, ["Quick one", "Quick two", "Quick three"]);

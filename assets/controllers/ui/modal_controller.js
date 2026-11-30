@@ -479,6 +479,12 @@ export default class extends Controller {
             const preferred = frame.querySelector("[autofocus]:not([disabled])")
 
             ;(preferred ?? fallback).focus()
+
+            // Turbo focuses the frame's [autofocus] too, a repaint after it has
+            // rendered it. By then somebody may be in another field, and what
+            // they type goes into the title instead. The focus is where it
+            // belongs already, so there is nothing left for Turbo to find.
+            frame.querySelectorAll("[autofocus]").forEach((field) => field.removeAttribute("autofocus"))
         }
 
         pendingFocus = new MutationObserver(move)
