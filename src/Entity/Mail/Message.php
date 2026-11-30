@@ -967,6 +967,29 @@ class Message extends MessageModel
     public ?Account $gmailCarrierAccount = null;
 
     /**
+     * The account to ask Gmail about this message as, or null when none can.
+     *
+     * A Gmail id means something to the one mailbox that issued it. That is
+     * the carrier's where there is one, and only then the message's own
+     * account's: the own account can be a Gmail account too, and the id is not
+     * its mailbox's. Whatever calls Gmail with $gmailId asks here. Reading
+     * $account instead left mail deleted for good in Gmail, and the attachments
+     * of mail Gmail collected could not be opened (#844).
+     *
+     * Either is refused unless it is a Gmail account. Disconnecting the carrier
+     * sets it null and leaves the Gmail id, so the own account may be one with
+     * no Google grant; and an account can be signed in again as something else.
+     * Sending a Gmail id to whatever it is now is worse than not sending it.
+     */
+    public ?Account $gmailApiAccount {
+        get {
+            $account = $this->gmailCarrierAccount ?? $this->account;
+
+            return true === $account->isGmail() ? $account : null;
+        }
+    }
+
+    /**
      * When the model was asked — not when it answered usefully.
      *
      * Set even when the answer was unusable, because "asked and got nothing"
