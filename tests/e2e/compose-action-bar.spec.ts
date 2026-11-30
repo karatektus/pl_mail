@@ -76,6 +76,13 @@ test("deleting a draft asks first, and Cancel keeps it", async ({ page }) => {
     await editor.fill("keep me");
     await expect(dock.locator('[data-compose--compose-target="saveStatus"]')).toContainText("Draft saved");
 
+    // Narrowed until the trash can folds into the menu. The window's own width
+    // no longer does that since it was made wider, and this spec waited for a
+    // menu row that had become a button on the bar.
+    await page.setViewportSize({ width: 900, height: 720 });
+    await page.evaluate(() => document.documentElement.style.setProperty("--compose-w", "380px"));
+    await expect(dock.getByRole("button", { name: "Delete draft", exact: true })).toBeHidden();
+
     await dock.getByRole("button", { name: "More options", exact: true }).click();
     await dock.getByRole("menuitem", { name: "Delete draft" }).click();
 
