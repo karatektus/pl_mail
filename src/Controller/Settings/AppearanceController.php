@@ -11,6 +11,7 @@ use App\Domain\Enum\Theme\LogoStyle;
 use App\Domain\Helper\AppIconStorage;
 use App\Domain\Helper\CustomLogoStorage;
 use App\Domain\Helper\SvgSanitizer;
+use App\Domain\Theme\VsCodeTheme;
 use App\Entity\Embeddable\Appearance;
 use App\Entity\User\User;
 use App\Service\Appearance\LogoIcons;
@@ -35,6 +36,9 @@ final class AppearanceController extends AbstractController
     use ChecksCsrf;
 
     private const array ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'];
+
+    /** Both theme formats travel as a raw request body. */
+    private const int MAX_IMPORT_BYTES = 1024 * 1024;
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -278,13 +282,25 @@ final class AppearanceController extends AbstractController
         /** @var User $user */
         $user = $this->getUser();
 
-        $payload = $request->toArray();
+        // One byte past the limit is enough to know the body is too large,
+        // and nothing more of it is read.
+        $contents = (string) stream_get_contents($request->getContent(true), self::MAX_IMPORT_BYTES + 1);
 
-        if (1 !== ($payload['version'] ?? null)) {
+        if (strlen($contents) > self::MAX_IMPORT_BYTES) {
+            return $this->json(['ok' => false, 'error' => 'appearance.import.size'], Response::HTTP_REQUEST_ENTITY_TOO_LARGE);
+        }
+
+        $payload = json_decode($contents, true);
+
+        if (true === is_array($payload) && 1 === ($payload['version'] ?? null)) {
+            // An export written before palettes describes a built-in theme.
+            $user->appearance->applyArray($payload + ['palette' => null]);
+        } elseif (null !== $theme = VsCodeTheme::fromJson($contents, $request->query->getString('name'))) {
+            $user->appearance->importTheme($theme);
+        } else {
             return $this->json(['ok' => false, 'error' => 'appearance.import.version'], Response::HTTP_BAD_REQUEST);
         }
 
-        $user->appearance->applyArray($payload);
         $this->entityManager->flush();
 
         return $this->json(['ok' => true]);

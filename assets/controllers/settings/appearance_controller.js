@@ -6,16 +6,21 @@ import { uploadAppIcons } from '../../app_icons.js';
 import { redrawTabIcon } from '../../tab_icon_count.js';
 import { showToast } from '../../toast.js';
 
+const MAX_IMPORT_BYTES = 1024 * 1024;
+
 export default class extends Controller {
     static values = {
         updateUrl: String,
         uploadUrl: String,
         importUrl: String,
+        importTooLarge: String,
+        importInvalid: String,
         resetUrl: String,
         appIconsUrl: String,
         logoUploadUrl: String,
         logoRemoveUrl: String,
         logoDefault: String,
+        palette: Object,
     };
 
     static targets = ['paneAlpha', 'paneBlur', 'radius', 'scrimAlpha', 'accent', 'theme',
@@ -204,8 +209,25 @@ export default class extends Controller {
      * "Nord" on screen at 1.22:1 in Solar. The blocks are :root-scoped now as
      * well, so neither half of the fault can come back on its own.
      */
-    pickTheme(event) {
-        const theme = event.currentTarget.dataset.themeName;
+    async pickTheme(event) {
+        const { themeName: theme, themeDefaults } = event.currentTarget.dataset;
+        const defaults = JSON.parse(themeDefaults || '{}');
+
+        if (this.hasPaletteValue) {
+            // The adopted colours are inline on <html>. Reload after saving
+            // so the selected built-in theme gets its own variables back.
+            this.element.inert = true;
+            try {
+                await this.flushSave();
+                if (await this.save({ ...defaults, theme, palette: null })) {
+                    window.location.reload();
+                }
+            } finally {
+                this.element.inert = false;
+            }
+
+            return;
+        }
 
         this.themeTarget.value = theme;
 
@@ -231,8 +253,6 @@ export default class extends Controller {
         // clears nothing in practice. It is here so that the day one of them
         // grows a key the others lack, the switch still ends where a fresh load
         // of that theme would.
-        const defaults = JSON.parse(event.currentTarget.dataset.themeDefaults || '{}');
-
         this.themeDefaultKeys()
             .filter((key) => Object.hasOwn(defaults, key) === false)
             .forEach((key) => this.clearDefault(key));
@@ -818,11 +838,9 @@ export default class extends Controller {
 
             const value = source?.dataset.bgValue ?? '';
 
-            // Empty is not "no opinion", it is Theme: AppearanceRenderer omits
-            // --app-bg altogether there so the stylesheet's block for whichever
-            // theme is on <html> answers instead.
+            // Theme uses the imported palette's background when present.
             if (value === '') {
-                this.root.style.removeProperty('--app-bg');
+                this.#restoreInline('--app-bg');
             } else {
                 this.root.style.setProperty('--app-bg', value);
             }
@@ -895,11 +913,15 @@ export default class extends Controller {
 
         this.pending = setTimeout(() => {
             this.pending = null;
-            this.saving = this.save();
+            this.#queueSave();
         }, delay);
     }
 
-    async save() {
+    #queueSave() {
+        this.saving = Promise.resolve(this.saving).then(() => this.save());
+    }
+
+    async save(overrides = {}) {
         const payload = {};
 
         this.element.querySelectorAll('[data-settings--appearance-field]').forEach((input) => {
@@ -919,18 +941,22 @@ export default class extends Controller {
             response = await fetch(this.updateUrlValue, {
                 method: 'POST',
                 headers: jsonCsrfHeaders(),
-                body: JSON.stringify(payload),
+                body: JSON.stringify({ ...payload, ...overrides }),
             });
         } catch {
             requestFailed(null);
-            return;
+            return false;
         }
 
         if (requestFailed(response)) {
-            return;
+            return false;
         }
 
-        this.remember();
+        if (Object.hasOwn(overrides, 'palette') === false) {
+            this.remember();
+        }
+
+        return true;
     }
 
     /*
@@ -1077,13 +1103,15 @@ export default class extends Controller {
         this.reloadPane();
     }
 
-    /** Send a queued save now rather than after its delay. */
+    /** Wait for writes that would otherwise race the next request. */
     async flushSave() {
         if (this.pending) {
             clearTimeout(this.pending);
             this.pending = null;
-            await this.save();
+            this.#queueSave();
         }
+
+        await this.saving;
     }
 
     reloadPane() {
@@ -1095,36 +1123,46 @@ export default class extends Controller {
     }
 
     async importFile() {
-        const file = this.importInputTarget.files[0];
+        const input = this.importInputTarget;
+        const file = input.files[0];
 
         if (!file) {
             return;
         }
 
-        const text = await file.text();
+        if (file.size > MAX_IMPORT_BYTES) {
+            showToast(this.importTooLargeValue, { type: "error" });
+            input.value = '';
 
-        let response;
+            return;
+        }
 
+        this.element.inert = true;
         try {
-            response = await fetch(this.importUrlValue, {
+            // A queued save carries the old theme. Let it land before the
+            // import, which should be the last appearance write.
+            await this.flushSave();
+
+            const url = new URL(this.importUrlValue, window.location.href);
+            url.searchParams.set('name', file.name.replace(/\.jsonc?$/i, ''));
+            const response = await fetch(url, {
                 method: 'POST',
                 headers: jsonCsrfHeaders(),
-                body: text,
+                body: await file.text(),
             });
+
+            if (413 === response.status) {
+                showToast(this.importTooLargeValue, { type: "error" });
+            } else if (400 === response.status) {
+                showToast(this.importInvalidValue, { type: "error" });
+            } else if (false === requestFailed(response)) {
+                window.location.reload();
+            }
         } catch {
             requestFailed(null);
-            return;
-        }
-
-        // A file from another version is answered 400; said, not swallowed.
-        if (requestFailed(response)) {
-            return;
-        }
-
-        const result = await response.json();
-
-        if (result.ok === true) {
-            window.location.reload();
+        } finally {
+            this.element.inert = false;
+            input.value = '';
         }
     }
 
@@ -1264,10 +1302,8 @@ export default class extends Controller {
             this.inkColorFieldTarget.value = '';
             this.inkMutedFieldTarget.value = '';
             this.inkFaintFieldTarget.value = '';
-            this.root.style.removeProperty('--rgb-ink');
-            this.root.style.removeProperty('--rgb-ink-soft');
-            this.root.style.removeProperty('--rgb-ink-muted');
-            this.root.style.removeProperty('--rgb-ink-faint');
+            ['--rgb-ink', '--rgb-ink-soft', '--rgb-ink-muted', '--rgb-ink-faint']
+                .forEach((name) => this.#restoreInline(name));
             this.inkDerivedTarget.classList.add('opacity-40', 'pointer-events-none');
         } else {
             this.inkColorFieldTarget.value = this.inkColorTarget.value;
@@ -1275,6 +1311,18 @@ export default class extends Controller {
             this.applyInk();
         }
         this.queue();
+    }
+
+    // Removing a user override should reveal the imported colour when
+    // present. Only a built-in theme draws that fallback from the stylesheet.
+    #restoreInline(name) {
+        const value = this.paletteValue[name];
+
+        if (value === undefined) {
+            this.root.style.removeProperty(name);
+        } else {
+            this.root.style.setProperty(name, value);
+        }
     }
 
     applyInk() {

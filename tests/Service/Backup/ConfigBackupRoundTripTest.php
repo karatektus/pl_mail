@@ -13,6 +13,7 @@ use App\Domain\Enum\Integration\Provider;
 use App\Domain\Enum\Mail\CategorySource;
 use App\Domain\Enum\MessageList\AttachmentDisplay;
 use App\Domain\Enum\MessageList\RowPreview;
+use App\Domain\Theme\Palette;
 use App\Entity\Ai\AiSettings;
 use App\Entity\Integration\IntegrationProviderConfig;
 use App\Entity\Integration\MailProviderConfig;
@@ -186,6 +187,12 @@ final class ConfigBackupRoundTripTest extends KernelTestCase
         $this->check('user.timezone', 'Europe/Berlin', $user->timezone);
         $this->check('user.appearance.accent', '#123456', $user->appearance->accent);
         $this->check('user.appearance.fontScale', 1.125, $user->appearance->fontScale);
+        $this->check('user.appearance.theme', 'dark', $user->appearance->theme->value);
+        $this->check(
+            'user.appearance.palette',
+            array_replace(self::palette(), ['accentTextBound' => 1.0]),
+            $user->appearance->importedPalette?->toArray(),
+        );
         $this->check('user.messageList.preview', RowPreview::Two, $user->messageList->preview);
         $this->check('user.messageList.attachments', AttachmentDisplay::Chips, $user->messageList->attachments);
         $this->check('user.messageList.replied', true, $user->messageList->replied);
@@ -468,6 +475,29 @@ final class ConfigBackupRoundTripTest extends KernelTestCase
         return array_filter($this->report, static fn (array $row): bool => $row['expected'] !== $row['actual']);
     }
 
+    /**
+     * A bound that comes from outside is searched for again, on the way in
+     * and on restore, so the 0.8125 written here comes back as the 1.0 a
+     * search of these colours gives.
+     *
+     * @return array{name: string, dark: bool, colours: array<string, string>, accentTextBound: float}
+     */
+    private static function palette(): array
+    {
+        return [
+            'name'            => 'Blue dusk',
+            'dark'            => true,
+            'colours'         => array_replace(array_fill_keys(Palette::keys(), '#ffffff'), [
+                'surface' => '#1a1b26',
+                'page'    => '#16161e',
+                'sunken'  => '#5c5c5c',
+                'raised'  => '#1c1d29',
+                'field'   => '#14141b',
+            ]),
+            'accentTextBound' => 0.8125,
+        ];
+    }
+
     /** @return int the id of the seeded alias */
     private function seedTheInstall(): int
     {
@@ -483,6 +513,7 @@ final class ConfigBackupRoundTripTest extends KernelTestCase
         $user->timezone  = 'Europe/Berlin';
         $user->signature = 'anna-signature.png';
 
+        $user->appearance->applyArray(['theme' => 'dark', 'palette' => self::palette()]);
         $user->appearance->accent       = '#123456';
         $user->appearance->fontScale    = 1.125;
 

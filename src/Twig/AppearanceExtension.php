@@ -138,14 +138,19 @@ final class AppearanceExtension extends AbstractExtension
      */
     public function appThemeColours(): array
     {
-        $modes    = ['standalone', 'minimal-ui', 'window-controls-overlay'];
-        $surfaces = $this->appearance()->theme->surfaces();
+        $modes      = ['standalone', 'minimal-ui', 'window-controls-overlay'];
+        $appearance = $this->appearance();
+        $surfaces   = $appearance->theme->surfaces();
 
         $media = static fn (?string $scheme): string => implode(', ', array_map(
             static fn (string $mode): string => sprintf('(display-mode: %s)', $mode)
                 . (null === $scheme ? '' : sprintf(' and (prefers-color-scheme: %s)', $scheme)),
             $modes,
         ));
+
+        if (null !== $palette = $appearance->importedPalette) {
+            return [$media(null) => $palette->colours['surface']];
+        }
 
         if (null === $surfaces['dark']) {
             return [$media(null) => $surfaces['light']];

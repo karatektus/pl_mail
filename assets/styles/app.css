@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "./tom-select.css";
 @import "./motion.css";
+@import "./palette.css";
 
 @variant dark (&:where(.dark, .dark *));
 
@@ -4920,7 +4921,7 @@ html {
     color: rgb(var(--rgb-ink-soft));
 
     &:hover {
-        background-color: rgb(var(--rgb-raised) / calc(var(--raised-alpha) * 3.5));
+        background-color: var(--btn-quiet-hover, rgb(var(--rgb-raised) / calc(var(--raised-alpha) * 3.5)));
     }
 }
 

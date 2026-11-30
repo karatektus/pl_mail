@@ -4322,6 +4322,9 @@ settings:
             subheading: How much o' the backdrop shows through yer panels.
         heading: Look o' the ship
         import: Import theme
+        import_hint: "Bring aboard a plMail export or a VS Code set o' colours (.json or .jsonc)."
+        import_invalid: "Can't make out that file. Bring aboard a plMail export or a VS Code set o' colours."
+        import_too_large: "That file be too big. Pick one o' 1 MB or less."
         layout:
             boxed: Crates
             flat: Flat as a calm sea
@@ -4409,6 +4412,8 @@ settings:
             dark: Dark
             dusk: Dusk
             heading: Theme
+            imported: 'Colours brought aboard: %name%'
+            imported_unnamed: 'Colours brought aboard'
             more: 'More flags'
             light: Light
             nord: Nord
@@ -5462,6 +5467,7 @@ settings:
             tab_icon: "tab flag favicon new unread tally pinned workspace"
             templates: "canned responses snippets text blocks"
             theme: "dark light mode night colours colors"
+            theme_import: "VS Code editor colours colors palette flags JSON JSONC export"
             two_factor: "2fa totp otp authenticator mfa"
             typography: "font text size"
             whats_new: "changelog update version release"

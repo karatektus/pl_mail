@@ -4468,6 +4468,9 @@ settings:
             subheading: Wie viel vom Hintergrund durch deine Flächen scheint.
         heading: Darstellung
         import: Theme importieren
+        import_hint: 'Du kannst einen plMail-Export oder ein VS-Code-Farbschema (.json oder .jsonc) importieren.'
+        import_invalid: "Datei nicht erkannt. Wähle einen plMail-Export oder ein VS-Code-Farbschema."
+        import_too_large: "Wähle eine Theme-Datei mit höchstens 1 MB."
         layout:
             boxed: Kacheln
             flat: Flach
@@ -4558,6 +4561,8 @@ settings:
             dark: Dunkel
             dusk: Dämmerung
             heading: Theme
+            imported: 'Importiertes Theme: %name%'
+            imported_unnamed: 'Importiertes Theme'
             more: 'Mehr Themes'
             light: Hell
             nord: Nord
@@ -5678,6 +5683,7 @@ settings:
             tab_icon: "tab symbol favicon neu ungelesen zahl angeheftet arbeitsbereich"
             templates: "textbausteine antworten vorlagen"
             theme: "dunkel hell modus nacht farben dark"
+            theme_import: "VS Code Editor Farbschema Farbpalette JSON JSONC Export"
             two_factor: "2fa totp otp authenticator zwei faktor"
             typography: "schrift schriftart text größe"
             whats_new: "änderungen update version release"

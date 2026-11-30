@@ -104,8 +104,9 @@ final class CalendarSettingsController extends AbstractController
         $calendar = $this->blank($user);
 
         $form = $this->createForm(CalendarType::class, $calendar, [
-            'action'     => $this->generateUrl('app_settings_calendar_new'),
-            'owner_zone' => $this->timezones->nameFor($user),
+            'action'       => $this->generateUrl('app_settings_calendar_new'),
+            'owner_zone'   => $this->timezones->nameFor($user),
+            'extra_colors' => $user->appearance->importedPalette?->swatches() ?? [],
             ...$this->workspaceOptions($user, $calendar),
         ]);
 
@@ -128,8 +129,9 @@ final class CalendarSettingsController extends AbstractController
         $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $calendar);
 
         $form = $this->createForm(CalendarType::class, $calendar, [
-            'action'     => $this->generateUrl('app_settings_calendar_edit', ['id' => $calendar->id]),
-            'owner_zone' => $this->timezones->nameFor($calendar->usr),
+            'action'       => $this->generateUrl('app_settings_calendar_edit', ['id' => $calendar->id]),
+            'owner_zone'   => $this->timezones->nameFor($calendar->usr),
+            'extra_colors' => [...($calendar->usr->appearance->importedPalette?->swatches() ?? []), $calendar->color],
             ...$this->workspaceOptions($this->currentUser(), $calendar),
         ]);
 
