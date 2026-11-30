@@ -627,6 +627,43 @@ test.describe("compose localization", () => {
         ).toHaveAttribute("data-compose--emoji-picker-data-source-value", /\/emoji\/zh\/data/);
     });
 
+    // `ja` is spelled one way everywhere, so this is about the catalogue and the
+    // data reaching the browser. The search is run rather than only the file's
+    // name read: 笑顔 finds nothing in the English data, and nothing in the
+    // Chinese one, whose word is 笑脸.
+    test("the compose window is Japanese after reloading a Japanese UI", async ({ page }) => {
+        await useLocale(page, "ja");
+        await page.reload();
+        await expect(page.locator("html")).toHaveAttribute("lang", "ja");
+        await expect(page.getByRole("button", { name: /日本語/ })).toBeDisabled();
+
+        await page.goto("/mail/inbox");
+        await expect(page.getByRole("link", { name: /受信トレイ/ }).first()).toBeVisible();
+        await page.getByRole("link", { name: "作成", exact: true }).first().click();
+
+        const dock = page.locator(DOCK);
+        await expect(dock.locator(".ts-control").first()).toBeVisible();
+        const text = await dock.innerText();
+        for (const japanese of ["新規メール", "差出人", "宛先", "件名", "送信"]) {
+            expect(text).toContain(japanese);
+        }
+        for (const english of ["New Message", "Subj", "Write your message"]) {
+            expect(text).not.toContain(english);
+        }
+        for (const name of ["最小化", "インデントを増やす"]) {
+            await expect(dock.getByRole("button", { name, exact: true })).toBeAttached();
+        }
+
+        await expect(
+            dock.locator("[data-compose--emoji-picker-data-source-value]").first(),
+        ).toHaveAttribute("data-compose--emoji-picker-data-source-value", /\/emoji\/ja\/data/);
+
+        await dock.locator("[data-compose-action='emoji'] button").first().click();
+        const picker = page.locator("emoji-picker");
+        await picker.locator("input.search").fill("笑顔");
+        await expect(picker.locator(".emoji-menu[role='listbox'] [role='option']").first()).toBeVisible();
+    });
+
     test("the compose window is German in a German UI", async ({ page }) => {
         await useLocale(page, "de");
 
