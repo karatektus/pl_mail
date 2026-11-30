@@ -14,6 +14,9 @@ use App\Domain\Enum\Theme\Layout;
 use App\Domain\Enum\Theme\LogoMotif;
 use App\Domain\Enum\Theme\LogoStyle;
 use App\Domain\Enum\Theme\Theme;
+use App\Domain\Theme\Palette;
+use App\Domain\Theme\VsCodeTheme;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Embeddable]
@@ -81,9 +84,37 @@ final class Appearance
      * or plain dark the machine happens to prefer — the two least considered
      * palettes here. Anyone who wants the OS to decide can still pick System;
      * this only changes what an account starts as.
+     *
+     * Any change of theme drops an imported palette, whoever writes it: the
+     * settings pane, Appearance/set and a backup restore alike, since the
+     * palette's colours belong to the one base theme it was imported onto.
+     * Doctrine hydrates through `RawValuePropertyAccessor`, which skips hooks,
+     * so loading a stored row never drops the palette stored beside it.
      */
     #[ORM\Column(type: 'string', length: 16, enumType: Theme::class, options: ['default' => 'paper'])]
-    public Theme $theme = Theme::Paper;
+    public Theme $theme = Theme::Paper {
+        set (Theme $theme) {
+            if ($theme !== $this->theme) {
+                $this->palette = null;
+            }
+
+            $this->theme = $theme;
+        }
+    }
+
+    /**
+     * The imported colours ride with the appearance export and config backup.
+     * The Light or Dark theme underneath supplies the browser's colour scheme
+     * and the light message sheet.
+     *
+     * @var array{name: string, dark: bool, colours: array<string, string>, accentTextBound?: float}|null
+     */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $palette = null;
+
+    public ?Palette $importedPalette {
+        get => Palette::fromArray($this->palette);
+    }
 
     #[ORM\Column(type: 'string', length: 16, enumType: Layout::class, options: ['default' => 'flat'])]
     public Layout $layout = Layout::Flat;
@@ -466,12 +497,36 @@ final class Appearance
         return 1 === preg_match('/^#[0-9a-fA-F]{6}$/', $value) ? strtolower($value) : null;
     }
 
+    /**
+     * A colour theme owns the ink, pane tint and solid background. A picture
+     * is a separate choice and stays visible across a theme import.
+     */
+    public function importTheme(VsCodeTheme $theme): static
+    {
+        $this->theme   = $theme->palette->baseTheme;
+        $this->palette = $theme->palette->toArray();
+        $this->accent  = $theme->accent;
+
+        $this->inkColor = null;
+        $this->inkMuted = null;
+        $this->inkFaint = null;
+        $this->mainTint = null;
+
+        if (BackgroundKind::Solid === $this->backgroundKind) {
+            $this->backgroundKind  = BackgroundKind::Theme;
+            $this->backgroundSolid = null;
+        }
+
+        return $this;
+    }
+
     /** Export payload — background file is deliberately excluded, it is not portable. */
     public function toArray(): array
     {
         return [
             'version' => 1,
             'theme' => $this->theme->value,
+            'palette' => $this->palette,
             'layout' => $this->layout->value,
             'darkReading' => $this->darkReading,
             'logoStyle' => $this->logoStyle->value,
@@ -519,6 +574,13 @@ final class Appearance
 
         if (true === isset($data['darkReading'])) {
             $this->darkReading = self::boolean($data['darkReading']);
+        }
+
+        // A tile can pick the palette's own base theme. Its explicit null
+        // clears the import even when the theme's value does not change.
+        if (true === array_key_exists('palette', $data)) {
+            $palette       = Palette::fromImport($data['palette']);
+            $this->palette = $palette?->baseTheme === $this->theme ? $palette->toArray() : null;
         }
 
         if (true === isset($data['logoStyle'])) {

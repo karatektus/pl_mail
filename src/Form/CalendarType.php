@@ -44,7 +44,7 @@ final class CalendarType extends AbstractType
             // colour field: nobody can pick a colour from a list of words.
             ->add('color', ChoiceType::class, [
                 'label'       => 'calendar.form.color',
-                'choices'     => array_combine(Calendar::COLORS, Calendar::COLORS),
+                'choices'     => self::colours($options['extra_colors']),
                 'expanded'    => true,
                 'choice_attr' => static fn (string $value): array => ['data-swatch' => $value],
                 // Every choice is its own label, so translating them would send
@@ -98,6 +98,35 @@ final class CalendarType extends AbstractType
         // The zone "Follow plMail" stands for, named in the help text.
         $resolver->setRequired('owner_zone');
         $resolver->setAllowedTypes('owner_zone', 'string');
+
+        // Offered after the eight: an imported theme's own colours, and the
+        // calendar's current one. That may be a theme swatch still set on the
+        // calendar after its palette was dropped, or a colour CalDAV or JMAP
+        // set, and either would otherwise be an invalid choice on save.
+        $resolver->setDefault('extra_colors', []);
+        $resolver->setAllowedTypes('extra_colors', 'string[]');
+    }
+
+    /**
+     * @param list<string> $extra
+     *
+     * @return array<string, string>
+     */
+    private static function colours(array $extra): array
+    {
+        // A backup restores a calendar's colour unchecked, and each choice
+        // is written into a swatch's style.
+        $extra = array_filter($extra, static fn (string $colour): bool => 1 === preg_match('/\A#[0-9a-f]{6}\z/i', $colour));
+
+        // The current colour comes last. Keep its spelling for ChoiceType's
+        // exact match, in the position of the first swatch of that colour.
+        $colours = [];
+
+        foreach ([...Calendar::COLORS, ...$extra] as $colour) {
+            $colours[strtolower($colour)] = $colour;
+        }
+
+        return array_combine($colours, $colours);
     }
 
     /**

@@ -4625,6 +4625,9 @@ settings:
             subheading: 'パネルを通して背景がどの程度見えるか。'
         heading: '外観'
         import: 'テーマをインポート'
+        import_hint: 'plMailのエクスポート、またはVS Codeのカラーテーマ（.jsonまたは.jsonc）を読み込めます。'
+        import_invalid: "ファイルを認識できません。plMailのエクスポートファイルまたはVS Codeのカラーテーマを選択してください。"
+        import_too_large: "1 MB 以下のテーマファイルを選択してください。"
         layout:
             boxed: 'ボックス型'
             flat: 'フラット'
@@ -4712,6 +4715,8 @@ settings:
             dark: 'ダーク'
             dusk: 'ダスク'
             heading: 'テーマ'
+            imported: 'インポートしたテーマ：%name%'
+            imported_unnamed: 'インポートしたテーマ'
             more: 'その他のテーマ'
             light: 'ライト'
             nord: 'Nord'
@@ -5622,6 +5627,7 @@ settings:
             tab_icon: 'タブ アイコン ファビコン 新着 未読 数 バッジ ピン留め ワークスペース tab icon favicon new unread count number badge pinned workspace'
             templates: 'テンプレート 定型文 スニペット テキストブロック canned responses snippets text blocks'
             theme: 'テーマ ダーク ライト モード 夜 色 dark light mode night colours colors'
+            theme_import: 'VS Code エディター カラーテーマ 配色 パレット インポート エクスポート editor colour colors palette JSON JSONC export'
             two_factor: '2段階認証 二要素認証 2fa totp otp 認証アプリ mfa authenticator'
             typography: '書体 フォント 文字 サイズ font text size'
             whats_new: '新機能 変更履歴 アップデート バージョン リリース changelog update version release'

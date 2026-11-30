@@ -5026,6 +5026,9 @@ settings:
             subheading: How much of the background shows through your panels.
         heading: Appearance
         import: Import theme
+        import_hint: 'Accepts a plMail export or a VS Code colour theme (.json or .jsonc).'
+        import_invalid: "File not recognised. Choose a plMail export or a VS Code colour theme."
+        import_too_large: "Choose a theme file of 1 MB or less."
         layout:
             boxed: Boxed
             flat: Flat
@@ -5113,6 +5116,8 @@ settings:
             dark: Dark
             dusk: Dusk
             heading: Theme
+            imported: 'Imported theme: %name%'
+            imported_unnamed: 'Imported theme'
             more: 'More themes'
             light: Light
             nord: Nord
@@ -6274,6 +6279,7 @@ settings:
             tab_icon: "tab icon favicon new unread count number badge pinned workspace"
             templates: "canned responses snippets text blocks"
             theme: "dark light mode night colours colors"
+            theme_import: "VS Code editor colour colors palette JSON JSONC export"
             two_factor: "2fa totp otp authenticator mfa"
             typography: "font text size"
             whats_new: "changelog update version release"

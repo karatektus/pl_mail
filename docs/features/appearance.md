@@ -234,20 +234,41 @@ the next reload.
 
 ## Export and import
 
-**Export theme** downloads `plmail-theme.json`. **Import theme** takes one back. **Reset to
-defaults** puts everything back where a new account starts.
+**Export theme** downloads `plmail-theme.json`. **Import theme** accepts a plMail export or a
+VS Code colour theme. **Reset to defaults** puts everything back where a new account starts.
 
 The export carries the version, the theme, the layout, the logo (icon and colour), the accent, all
 five glass numbers, the density and the three per-surface density overrides, the typeface and text scale, the background choice, the text colours and the main pane
-settings. It deliberately does
+settings. It also carries any imported palette. It deliberately does
 **not** carry your uploaded background image: a filename on someone else's install means nothing, so
 a custom background exports as **Theme default**. The same goes for a logo of your own: the export
 names the motif underneath it.
 
-Import checks the version and refuses a file that is not version 1. Anything in the payload that is
+For a plMail export, import checks the version and accepts version 1. Anything in the payload that is
 not a value plMail recognises is ignored rather than stored, and a layout in the file is applied
 before the individual numbers, so an export written before a control existed still lands somewhere
 sensible.
+
+### A VS Code colour theme
+
+Choose **Import theme** and open the `.json` or `.jsonc` colour theme file from the extension's
+`themes/` folder. plMail accepts comments and trailing commas. It reads the colours in that
+file, which needs an editor background or a `type`: without the background, plMail uses VS Code's
+own for that type. A file larger than 1 MB is refused.
+
+The palette colours the interface, including the panels, text, fields, links and status colours.
+plMail adjusts colours that would be hard to read against those surfaces. The calendar colour
+picker also offers the palette's six terminal colours.
+
+**Dark reading pane** treats a palette the way it treats a built-in theme. With **Follow theme**,
+a dark palette is the sheet mail is read on too, and each message is adapted to its colours.
+With **Always light**, or with a light palette, mail opens on the light sheet from **Light** or
+**Dark**.
+
+The import uses the theme's accent and resets your custom text colours, main pane tint and any
+solid background. An uploaded or preset background picture stays. The imported theme's name
+appears under **Theme**. Pick any built-in theme tile to remove the imported palette. The phone
+apps see only the **Light** or **Dark** theme underneath and the accent, not the palette.
 
 ## Finding a setting
 

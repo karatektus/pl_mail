@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:822326a6297ba93f384d79dac1e04d1589950455 -->
+<!-- translated-from: features/appearance.md sha1:3fc627fe228c525f41325c3a8eca5674eead26f2 -->
 
 # Darstellung
 
@@ -259,21 +259,44 @@ Theme-Standard löst sie sofort und nicht erst beim nächsten Neuladen.
 
 ## Export und Import
 
-**Theme exportieren** lädt `plmail-theme.json` herunter. **Theme importieren** nimmt eine
-solche Datei zurück. **Auf Standard zurücksetzen** stellt alles dorthin, wo ein neues Konto
-beginnt.
+**Theme exportieren** lädt `plmail-theme.json` herunter. Mit **Theme importieren** kannst du
+einen plMail-Export oder ein VS-Code-Farbschema laden. **Auf Standard zurücksetzen** stellt
+alles dorthin, wo ein neues Konto beginnt.
 
 Der Export trägt die Version, das Theme, das Layout, das Logo (Symbol und Farbe), den Akzent, alle
 fünf Glas-Zahlen, die Dichte und die drei bereichseigenen Dichten, Schriftart und Textgröße, die Hintergrundwahl, die Textfarben und die
-Einstellungen des Hauptbereichs. Er trägt
+Einstellungen des Hauptbereichs. Eine importierte Farbpalette ist ebenfalls dabei. Der Export trägt
 bewusst **nicht** dein hochgeladenes Hintergrundbild: Ein Dateiname bedeutet auf der
 Installation von jemand anderem nichts, ein eigener Hintergrund wird also als **Theme-Standard**
 exportiert. Dasselbe gilt für ein eigenes Logo: Der Export nennt das Motiv, das darunter liegt.
 
-Der Import prüft die Version und lehnt eine Datei ab, die nicht Version 1 ist. Alles in den
+Bei einem plMail-Export prüft plMail die Version und akzeptiert Version 1. Alles in den
 Daten, was plMail nicht als gültigen Wert kennt, wird ignoriert statt gespeichert, und ein
 Layout in der Datei wird vor den einzelnen Zahlen angewendet, damit ein Export, der geschrieben
 wurde, bevor es ein bestimmtes Bedienelement gab, trotzdem irgendwo Sinnvollem landet.
+
+### Ein Farbschema aus VS Code
+
+Wähle **Theme importieren** und öffne die `.json`- oder `.jsonc`-Datei aus dem Ordner
+`themes/` der Erweiterung. plMail akzeptiert Kommentare und abschließende Kommas. Es liest
+die Farben aus dieser Datei, die einen Editor-Hintergrund oder einen `type` braucht: Fehlt der
+Hintergrund, nimmt plMail den von VS Code für diesen Typ. Eine Datei über 1 MB wird abgelehnt.
+
+Die Palette färbt die Oberfläche, etwa Bereiche, Text, Felder, Links und Statusfarben.
+plMail passt Farben an, die auf diesen Flächen schwer zu lesen wären. Die Farbauswahl für einen
+Kalender bietet auch die sechs Terminalfarben der Palette an.
+
+**Dunkler Lesebereich** behandelt eine Palette wie ein eingebautes Theme. Mit **Wie das Theme**
+ist eine dunkle Palette auch das Sheet, auf dem du Mails liest, und jede Nachricht wird an ihre
+Farben angepasst. Mit **Immer hell** oder mit einer hellen Palette öffnen sich Mails auf dem hellen
+Sheet von **Hell** oder **Dunkel**.
+
+Beim Import übernimmt plMail den Akzent des Themes und setzt deine eigenen Textfarben, die
+Tönung des Hauptbereichs und einen einfarbigen Hintergrund zurück. Ein hochgeladenes oder
+vorgegebenes Hintergrundbild bleibt erhalten. Unter **Theme** steht der Name des importierten
+Themes. Wähle eine beliebige eingebaute Theme-Kachel, um die Palette zu entfernen. Die
+Handy-Apps sehen nur das darunterliegende **Hell** oder **Dunkel** und den Akzent, nicht die
+Palette.
 
 ## Eine Einstellung finden
 

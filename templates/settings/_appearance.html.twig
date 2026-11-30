@@ -2,6 +2,7 @@
 {% import '_partials/_card_chrome.html.twig' as chrome %}
 {% import '_partials/_segmented.html.twig' as seg %}
 {% set a = appearance() %}
+{% set palette = a.importedPalette %}
 
 {# ── One theme tile ──────────────────────────────────────────────────────────
    A macro because the picker renders the same tile from two places now: the
@@ -88,7 +89,12 @@
      data-settings--appearance-update-url-value="{{ path('app_appearance_update') }}"
      data-settings--appearance-upload-url-value="{{ path('app_appearance_background_upload') }}"
      data-settings--appearance-import-url-value="{{ path('app_appearance_import') }}"
+     data-settings--appearance-import-too-large-value="{{ 'settings.appearance.import_too_large'|trans }}"
+     data-settings--appearance-import-invalid-value="{{ 'settings.appearance.import_invalid'|trans }}"
      data-settings--appearance-reset-url-value="{{ path('app_appearance_reset') }}"
+     {% if palette is not null %}
+         data-settings--appearance-palette-value="{{ palette.cssVariables()|json_encode }}"
+     {% endif %}
      data-settings--appearance-app-icons-url-value="{{ path('app_appearance_app_icons') }}"
      data-settings--appearance-logo-upload-url-value="{{ path('app_appearance_logo_upload') }}"
      data-settings--appearance-logo-remove-url-value="{{ path('app_appearance_logo_remove') }}"
@@ -134,6 +140,11 @@
                 <div id="card-theme" class="mb-4 scroll-mt-4">
                     <h3 class="text-sm font-semibold text-ink">{{ 'settings.appearance.theme.heading'|trans }}</h3>
                     <p class="text-xs text-ink-faint mt-0.5">{{ 'settings.appearance.theme.subheading'|trans }}</p>
+                    {% if palette is not null %}
+                        <p class="text-xs text-ink-soft mt-2">{{ (palette.name is empty
+                            ? 'settings.appearance.theme.imported_unnamed'
+                            : 'settings.appearance.theme.imported')|trans({'%name%': palette.name}) }}</p>
+                    {% endif %}
                 </div>
 
                 {# AUTO-FILL rather than three container-query breakpoints. The
@@ -176,7 +187,7 @@
 
                 <div class="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-3">
                     {% for theme in _visibleThemes %}
-                        {{ _self.theme_tile(theme, a.theme == theme) }}
+                        {{ _self.theme_tile(theme, palette is null and a.theme == theme) }}
                     {% endfor %}
 
                     {# A tile-shaped disclosure, not a tile: it reveals the
@@ -899,12 +910,8 @@
                    / background_solid_css(). The controller sets what it finds
                    and never composes a value of its own.
 
-                   An EMPTY data-bg-value means "remove the property", which is
-                   what Theme is: AppearanceRenderer omits --app-bg entirely for
-                   BackgroundKind::Theme so the stylesheet's own gradient for
-                   the current theme takes over. Writing some theme's gradient
-                   inline instead would look identical until the theme changed
-                   underneath it. #}
+                   An empty data-bg-value restores the imported background or
+                   lets the current theme's stylesheet answer. #}
                 <div class="grid grid-cols-3 @lg:grid-cols-5 gap-3 mb-4">
                     {# value="theme", not "preset", and `peer` like every other radio
                        here. Both were wrong, and together they made this tile a trap.
@@ -1027,25 +1034,29 @@
                the wizard's `show_appearance_transfer: false` never took and the block
                above showed there anyway. #}
             {% if show_appearance_transfer ?? true %}
-                <section class="flex items-center gap-2 pt-4 border-t border-line">
-                    <a href="{{ path('app_appearance_export') }}"
-                       class="inline-flex items-center gap-2 px-3 h-9 rounded-pane border border-line text-sm text-ink-muted hover:bg-hover transition-colors">
-                        <i class="fa-solid fa-download text-xs" aria-hidden="true"></i>
-                        {{ 'settings.appearance.export'|trans }}
-                    </a>
+                <section id="card-theme-import" class="pt-4 border-t border-line scroll-mt-4">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <a href="{{ path('app_appearance_export') }}"
+                           class="inline-flex items-center gap-2 px-3 h-9 rounded-pane border border-line text-sm text-ink-muted hover:bg-hover transition-colors">
+                            <i class="fa-solid fa-download text-xs" aria-hidden="true"></i>
+                            {{ 'settings.appearance.export'|trans }}
+                        </a>
 
-                    <label class="inline-flex items-center gap-2 px-3 h-9 rounded-pane border border-line text-sm text-ink-muted hover:bg-hover cursor-pointer transition-colors">
-                        <i class="fa-solid fa-file-import text-xs" aria-hidden="true"></i>
-                        {{ 'settings.appearance.import'|trans }}
-                        <input type="file" accept="application/json" class="sr-only"
-                               data-settings--appearance-target="importInput"
-                               data-action="change->settings--appearance#importFile">
-                    </label>
+                        <label class="inline-flex items-center gap-2 px-3 h-9 rounded-pane border border-line text-sm text-ink-muted hover:bg-hover focus-within:ring-2 focus-within:ring-accent cursor-pointer transition-colors">
+                            <i class="fa-solid fa-file-import text-xs" aria-hidden="true"></i>
+                            {{ 'settings.appearance.import'|trans }}
+                            <input type="file" accept=".json,.jsonc,application/json" class="sr-only"
+                                   aria-describedby="appearance-import-hint"
+                                   data-settings--appearance-target="importInput"
+                                   data-action="change->settings--appearance#importFile">
+                        </label>
 
-                    <button type="button" data-action="click->settings--appearance#reset"
-                            class="ml-auto text-xs text-ink-faint hover:text-ink-muted cursor-pointer transition-colors">
-                        {{ 'settings.appearance.reset'|trans }}
-                    </button>
+                        <button type="button" data-action="click->settings--appearance#reset"
+                                class="ml-auto text-xs text-ink-faint hover:text-ink-muted cursor-pointer transition-colors">
+                            {{ 'settings.appearance.reset'|trans }}
+                        </button>
+                    </div>
+                    <p id="appearance-import-hint" class="text-xs text-ink-faint mt-2">{{ 'settings.appearance.import_hint'|trans }}</p>
                 </section>
             {% endif %}
             </div>

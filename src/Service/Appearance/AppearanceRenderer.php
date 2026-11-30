@@ -35,6 +35,10 @@ final readonly class AppearanceRenderer
             $classes[] = $layoutClass;
         }
 
+        if (null !== $appearance->importedPalette) {
+            $classes[] = 'palette';
+        }
+
         return implode(' ', $classes);
     }
 
@@ -119,6 +123,10 @@ final readonly class AppearanceRenderer
             '--surface-reading-row-y' => $appearance->densityFor('reading')->readingBlockPadding(),
             '--surface-reading-gap'   => $appearance->densityFor('reading')->gap(),
         ];
+
+        // The explicit ink and background settings below can still override
+        // the imported colours after the user chooses them.
+        $variables = [...$variables, ...($appearance->importedPalette?->cssVariables() ?? [])];
 
         $background = $this->backgroundResolver->cssValue($appearance, $userId);
 

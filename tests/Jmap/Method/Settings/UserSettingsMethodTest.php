@@ -125,7 +125,7 @@ final class UserSettingsMethodTest extends JmapTestCase
         $allowed = [
             'card-profile', 'card-handwriting', 'card-password', 'card-two-factor', 'card-app-passwords', 'card-app-setup',
             'card-encryption-status', 'card-encryption-keys', 'card-smime', 'card-contact-keys', 'card-decrypted-mail', 'card-wkd',
-            'card-logo', 'card-shortcuts', 'card-notifications', 'card-notification-rules', 'card-tab-icon', 'card-whats-new',
+            'card-theme-import', 'card-logo', 'card-shortcuts', 'card-notifications', 'card-notification-rules', 'card-tab-icon', 'card-whats-new',
             'card-accounts', 'card-shared-mailboxes', 'card-aliases', 'card-health', 'card-unified-inboxes', 'card-list-preview',
             'card-inbox-tabs', 'card-labels', 'card-filters', 'card-search-scope', 'card-images', 'card-read-receipts',
             'card-signature', 'card-templates', 'card-calendars', 'card-sharing', 'card-contacts', 'card-insights', 'card-integrations',

@@ -98,6 +98,8 @@ final class SettingsDefinitions
                 new SettingOption(true, 'settings.appearance.dark_reading.follow'),
                 new SettingOption(false, 'settings.appearance.dark_reading.light'),
             ], 'settings.appearance.dark_reading.hint'),
+            // A theme file is picked and uploaded, and only the web draws its palette.
+            self::link('themeImport', 'card-theme-import', 'settings.appearance.import', null),
             new Setting(id: 'accent', card: 'card-accent', type: SettingType::Color, labelKey: 'settings.appearance.accent.heading', source: 'appearance:accent'),
             self::choice('backgroundKind', 'card-background', 'settings.appearance.background.heading', 'appearance:backgroundKind', [
                 new SettingOption(BackgroundKind::Theme->value, 'settings.appearance.background.theme'),

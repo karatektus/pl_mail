@@ -4554,6 +4554,9 @@ settings:
             subheading: '화면 각 영역에 배경이 비치는 정도입니다.'
         heading: '화면 표시'
         import: '테마 가져오기'
+        import_hint: 'plMail에서 내보낸 파일이나 VS Code 색상 테마 파일(.json 또는 .jsonc)을 가져올 수 있습니다.'
+        import_invalid: "파일을 인식할 수 없습니다. plMail에서 내보낸 파일이나 VS Code 색상 테마 파일을 선택하세요."
+        import_too_large: "1MB 이하의 테마 파일을 선택하세요."
         layout:
             boxed: 카드형
             flat: 구분선형
@@ -4641,6 +4644,8 @@ settings:
             dark: 어둡게
             dusk: '해 질 녘'
             heading: 테마
+            imported: '가져온 테마: %name%'
+            imported_unnamed: '가져온 테마'
             more: '테마 더 보기'
             light: 밝게
             nord: 북유럽
@@ -5543,6 +5548,7 @@ settings:
             tab_icon: '탭 아이콘 파비콘 새 메일 읽지 않음 개수 숫자 배지 고정 작업 공간'
             templates: '자주 쓰는 답장 문구 서식 템플릿'
             theme: '다크 모드 라이트 모드 밝게 어둡게 야간 색상'
+            theme_import: 'VS Code 편집기 색상 테마 팔레트 JSON JSONC 가져오기 내보내기'
             two_factor: '2단계 인증 인증 앱 TOTP OTP MFA'
             typography: '글꼴 글자 크기'
             whats_new: '변경 기록 업데이트 버전 출시'

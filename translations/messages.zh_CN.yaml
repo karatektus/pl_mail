@@ -4597,6 +4597,9 @@ settings:
             subheading: '面板透出背景的程度。'
         heading: '外观'
         import: '导入主题'
+        import_hint: '支持 plMail 导出文件或 VS Code 颜色主题（.json 或 .jsonc）。'
+        import_invalid: "无法识别该文件。请选择 plMail 导出文件或 VS Code 颜色主题文件。"
+        import_too_large: "请选择不超过 1 MB 的主题文件。"
         layout:
             boxed: '卡片式'
             flat: '平面式'
@@ -4684,6 +4687,8 @@ settings:
             dark: '深色'
             dusk: '黄昏'
             heading: '主题'
+            imported: '已导入的主题：%name%'
+            imported_unnamed: '已导入的主题'
             more: '更多主题'
             light: '浅色'
             nord: 'Nord'
@@ -5594,6 +5599,7 @@ settings:
             tab_icon: "标签页 图标 favicon 新邮件 未读 数字 固定 工作区"
             templates: "模板 快速回复 片段"
             theme: "深色 浅色 模式 夜间 颜色 dark"
+            theme_import: "VS Code 编辑器 颜色 配色 调色板 JSON JSONC 导出"
             two_factor: "2fa totp otp 验证器 双重验证"
             typography: "字体 文字 大小"
             whats_new: "更新 版本 更新日志"
