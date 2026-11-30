@@ -30,5 +30,9 @@ readonly class SyncGmailMessageBatchMessage
         // which is also why it is nullable: a job queued before this existed
         // has no such property at all.
         public ?bool $onlyMissing = false,
+        // How often these ids have been asked for and answered with something
+        // that is neither the message nor "it does not exist". Nullable and
+        // read with `??` for the same reason as the two above.
+        public ?int $attempts = 0,
     ) {}
 }

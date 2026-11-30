@@ -136,20 +136,21 @@ final class GmailSkippedMessageTest extends KernelTestCase
 
         self::assertCount(1, $rows);
         self::assertSame(GmailSkipReason::Unfetchable, $rows[0]->reason);
+        self::assertSame(404, $rows[0]->status);
         self::assertSame([], $rows[0]->headers);
     }
 
     /**
      * Deleted in Gmail before it was fetched — a draft's earlier autosave, mail
      * a filter removed — is the everyday case and says nothing is wrong, so it
-     * is noted, not warned about. Anything else Gmail will not hand over is a
-     * request it would not take, and warns with the status it answered.
+     * is noted, not warned about. Anything else Gmail will not hand over, on
+     * the last of its tries, warns with the status it answered.
      * Either way the message is recorded and not asked for again.
      */
     #[DataProvider('unfetchableStatuses')]
     public function testAnUnfetchableMessageIsLoggedByWhatGmailAnswered(int $status, string $level, string $line): void
     {
-        $this->handle([], to: '', status: $status);
+        $this->handle([], to: '', status: $status, attempts: 4);
 
         $logged = array_values(array_filter(
             $this->log->cleanLogs(),
@@ -169,6 +170,63 @@ final class GmailSkippedMessageTest extends KernelTestCase
         yield 'not found'   => [404, 'info', 'SyncGmailMessageBatch: messages deleted in Gmail before they were fetched, skipping'];
         yield 'gone'        => [410, 'info', 'SyncGmailMessageBatch: messages deleted in Gmail before they were fetched, skipping'];
         yield 'bad request' => [400, 'warning', 'SyncGmailMessageBatch: messages permanently unfetchable, skipping'];
+    }
+
+    /**
+     * Only 404 and 410 are about the message. Everything else used to be taken
+     * for "gone" the first time it was answered, and the mail was lost (#843).
+     */
+    #[DataProvider('answersAboutSomethingElse')]
+    public function testAnAnswerThatDoesNotSayTheMessageIsGoneIsAskedForAgain(int $status, int $attempts, int $next): void
+    {
+        $this->handle([], to: '', status: $status, attempts: $attempts, onlyMissing: true);
+
+        self::assertSame(0, $this->skipped->countForAccount($this->account));
+
+        $sent = $this->requeued();
+
+        self::assertCount(1, $sent);
+        self::assertSame([self::GMAIL_ID], $sent[0]->gmailIds);
+        self::assertSame($next, $sent[0]->attempts);
+        self::assertTrue($sent[0]->onlyMissing);
+    }
+
+    /** @return iterable<string, array{int, int, int}> */
+    public static function answersAboutSomethingElse(): iterable
+    {
+        yield 'bad request'            => [400, 0, 1];
+        yield 'bad request, last wait' => [400, 3, 4];
+        yield 'timeout'                => [408, 0, 1];
+        yield 'conflict'               => [409, 0, 1];
+        yield 'unreadable'             => [206, 0, 1];
+        // Counted separately: a server's bad moment is never written off.
+        yield 'not implemented'        => [501, 4, 4];
+        yield 'proxy'                  => [520, 4, 4];
+        yield 'unexplained refusal'    => [403, 4, 4];
+    }
+
+    public function testOneThatIsNeverHandedOverIsWrittenDownWithItsStatus(): void
+    {
+        $this->handle([], to: '', status: 400, attempts: 4);
+
+        $rows = $this->skipped->findForAccount($this->account);
+
+        self::assertCount(1, $rows);
+        self::assertSame(400, $rows[0]->status);
+        self::assertSame([], $this->requeued());
+    }
+
+    /** A 401 is about the sign-in: the job fails and the message is left alone, however often it happened. */
+    public function testAMessageRefusedForTheGrantIsNotWrittenOff(): void
+    {
+        try {
+            $this->handle([], to: '', status: 401, attempts: 4);
+            self::fail('a refused sign-in must not pass for a handled batch');
+        } catch (\App\Domain\Exception\OAuthGrantRevokedException) {
+            // The fixture account has no refresh token to replace the refused one with.
+        }
+
+        self::assertSame(0, $this->skipped->countForAccount($this->account), 'not recorded as unfetchable');
     }
 
     /**
@@ -654,6 +712,7 @@ final class GmailSkippedMessageTest extends KernelTestCase
         bool $onlyMissing = false,
         string $from = 'sender@example.test',
         ?string $deliveredTo = null,
+        int $attempts = 0,
     ): void {
         $payload = json_encode([
             'id'           => self::GMAIL_ID,
@@ -693,9 +752,27 @@ final class GmailSkippedMessageTest extends KernelTestCase
 
         $handler = $this->handler($httpClient);
 
-        $handler(new SyncGmailMessageBatchMessage((int) $this->account->id, [self::GMAIL_ID], null, $onlyMissing));
+        $handler(new SyncGmailMessageBatchMessage((int) $this->account->id, [self::GMAIL_ID], null, $onlyMissing, $attempts));
 
         $this->em->flush();
+    }
+
+    /** @return list<SyncGmailMessageBatchMessage> what this account has back on the queues */
+    private function requeued(): array
+    {
+        $requeued = [];
+
+        foreach (['ingest', 'ingest_backlog'] as $name) {
+            foreach (self::getContainer()->get('messenger.transport.' . $name)->getSent() as $envelope) {
+                $sent = $envelope->getMessage();
+
+                if ($sent instanceof SyncGmailMessageBatchMessage && $sent->accountId === (int) $this->account->id) {
+                    $requeued[] = $sent;
+                }
+            }
+        }
+
+        return $requeued;
     }
 
     /**

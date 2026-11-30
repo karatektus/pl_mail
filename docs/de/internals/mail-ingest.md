@@ -1,4 +1,4 @@
-<!-- translated-from: internals/mail-ingest.md sha1:6f21261dc071c93900e0cecb45efece562173cee -->
+<!-- translated-from: internals/mail-ingest.md sha1:1f91fdb9336aae11085b3c645eab8e1c957da980 -->
 # Mail-Ingest
 
 Vom Anbieter in die Datenbank: wie aus Bytes eine Zeile `Message` wird, was mit ihr geschieht,
@@ -130,7 +130,13 @@ die Vorgeschichte gehört `App\Service\Mail\MailImporter`, auf der Warteschlange
   keine, die die Datenbank ablehnt. Ein Stapel, dessen Flush abgelehnt wird, kommt als
   Einzelstapel zurück in die Warteschlange, und die Nachricht, die auch allein abgelehnt wird,
   wird als nicht speicherbar notiert, mit dem Fehler im Log: Eine Nachricht, die nicht passt,
-  hält nicht mehr jede Stunde ihre 49 Nachbarn auf. Jede
+  hält nicht mehr jede Stunde ihre 49 Nachbarn auf. Nur 404 und 410 gelten als Auskunft, dass
+  eine Nachricht weg ist. Ein 401 betrifft die Anmeldung: Das Zugriffstoken wird einmal ersetzt
+  und die Nachrichten werden erneut abgefragt; wird auch das abgelehnt, schlägt der Job fehl und
+  nichts wird notiert, ebenso bei einem 403, das nur ein erneutes Verbinden behebt. Eine
+  Kontingent-Ablehnung, jeder 5xx und ein fehlender Teil kommen zurück in die Warteschlange.
+  Jeder andere Status und eine Antwort, die sich nicht lesen lässt, wird über zweieinhalb Stunden
+  fünfmal abgefragt, bevor sie notiert wird, mit dem Status. Jede
   bekommt eine Zeile in
   `gmail_skipped_message` (`App\Entity\Mail\GmailSkippedMessage`) mit dem Grund, ihren Labels
   und ihren Adress-Headern. Die Auflistung behandelt eine notierte id wie eine gespeicherte, die

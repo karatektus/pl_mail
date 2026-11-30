@@ -52,6 +52,14 @@ final readonly class SyncGmailMessageBatchHandler
      */
     private const int RETRY_DELAY_MS = 30000;
 
+    /**
+     * How long to wait before each further try at a message Gmail answered with
+     * neither the message nor "not found": five tries over two and a half
+     * hours. Spread out because such answers come in spells, and five tries in
+     * two minutes are one answer five times.
+     */
+    private const array DOUBTFUL_DELAYS_SECONDS = [60, 300, 1800, 7200];
+
     public function __construct(
         private MessageThreadingRepository $messageThreadingRepository,
         private MessageProviderIdRepository $messageProviderIdRepository,
@@ -117,6 +125,7 @@ final readonly class SyncGmailMessageBatchHandler
         // instead of inserting, which is what it should always have done.
         $toFetch     = array_values($message->gmailIds);
         $onlyMissing = true === ($message->onlyMissing ?? false);
+        $attempts    = $message->attempts ?? 0;
 
         // EXCEPT A LISTING'S BATCH, which names what was missing when the
         // listing ran and has nothing to say about labels. An import that
@@ -148,7 +157,7 @@ final readonly class SyncGmailMessageBatchHandler
         // come round when the refusal has cleared. Not an error and not a
         // retry: nothing went wrong, and there is no ladder to climb.
         if ($this->pacer->waitSeconds($account) > 0) {
-            $this->putBack($account, $toFetch, $onlyMissing);
+            $this->putBack($account, $toFetch, $onlyMissing, $attempts);
 
             return;
         }
@@ -167,7 +176,9 @@ final readonly class SyncGmailMessageBatchHandler
         $nowStored      = [];
         $newlySkipped   = 0;
 
-        if (count($fetch['gone']) > 0) {
+        $unfetchable = $fetch['gone'];
+
+        if ([] !== $fetch['gone']) {
             // NOT FOUND IS NEWS, NOT TROUBLE.
             //
             // Gmail names a message in a listing or in its history and has
@@ -175,37 +186,57 @@ final readonly class SyncGmailMessageBatchHandler
             // written in Gmail is a new message that replaces the last, and
             // mail a filter or another device deletes on arrival goes the same
             // way. That came up about twice a day as a warning nobody could act
-            // on, and it looked exactly like a 400 or 401, which is a request
-            // Gmail would not take and is worth looking at. The status is kept
-            // so the two can be told apart, and only the second warns.
-            $notFound = array_filter($fetch['gone'], static fn (int $status): bool => 404 === $status || 410 === $status);
-            $refused  = array_diff_key($fetch['gone'], $notFound);
+            // on.
+            $this->logger->info('SyncGmailMessageBatch: messages deleted in Gmail before they were fetched, skipping', [
+                'accountId' => $account->id,
+                'gmailIds'  => array_map(strval(...), array_keys($fetch['gone'])),
+            ]);
+        }
 
-            if ([] !== $notFound) {
-                $this->logger->info('SyncGmailMessageBatch: messages deleted in Gmail before they were fetched, skipping', [
+        if ([] !== $fetch['doubtful']) {
+            // ANYTHING ELSE IS NOT AN ANSWER ABOUT THE MESSAGE, at first.
+            //
+            // It used to be taken for one, and an import lost 24,602 messages
+            // to whatever Google answered for nine hours (#843). Asked for
+            // again a few times, further and further apart, and only then
+            // written down: a request Gmail will never take has to end
+            // somewhere, or it is made every hour for good.
+            $delay = self::DOUBTFUL_DELAYS_SECONDS[$attempts] ?? null;
+
+            if (null !== $delay) {
+                $this->logger->warning('SyncGmailMessageBatch: messages Gmail would not hand over, asking again later', [
                     'accountId' => $account->id,
-                    'gmailIds'  => array_map(strval(...), array_keys($notFound)),
+                    'statuses'  => $fetch['doubtful'],
+                    'attempt'   => $attempts + 1,
                 ]);
-            }
 
-            if ([] !== $refused) {
+                $this->putBack(
+                    $account,
+                    array_map(strval(...), array_keys($fetch['doubtful'])),
+                    $onlyMissing,
+                    $attempts + 1,
+                    $delay,
+                );
+            } else {
                 $this->logger->warning('SyncGmailMessageBatch: messages permanently unfetchable, skipping', [
                     'accountId' => $account->id,
-                    'statuses'  => $refused,
+                    'statuses'  => $fetch['doubtful'],
                 ]);
+
+                $unfetchable += $fetch['doubtful'];
             }
+        }
 
-            // Written down, so the next listing does not name them again. A
-            // message Gmail lists and answers 404 for is not going to arrive
-            // by being asked for every hour.
-            foreach (array_keys($fetch['gone']) as $goneId) {
-                $goneId = (string) $goneId;
+        // Written down, so the next listing does not name them again. A
+        // message Gmail lists and answers 404 for is not going to arrive
+        // by being asked for every hour.
+        foreach ($unfetchable as $goneId => $status) {
+            $goneId = (string) $goneId;
 
-                if ('' !== $goneId && false === isset($alreadySkipped[$goneId])) {
-                    $this->em->persist(new GmailSkippedMessage($account, $goneId, GmailSkipReason::Unfetchable));
-                    $alreadySkipped[$goneId] = true;
-                    ++$newlySkipped;
-                }
+            if ('' !== $goneId && false === isset($alreadySkipped[$goneId])) {
+                $this->em->persist(new GmailSkippedMessage($account, $goneId, GmailSkipReason::Unfetchable, status: $status));
+                $alreadySkipped[$goneId] = true;
+                ++$newlySkipped;
             }
         }
 
@@ -215,7 +246,7 @@ final readonly class SyncGmailMessageBatchHandler
                 'count'     => count($fetch['retryable']),
             ]);
 
-            $this->putBack($account, $fetch['retryable'], $onlyMissing);
+            $this->putBack($account, $fetch['retryable'], $onlyMissing, $attempts);
         }
 
         /** @var list<array{message: Message, account: Account}> $built */
@@ -585,10 +616,11 @@ final readonly class SyncGmailMessageBatchHandler
      *
      * @param list<string> $gmailIds
      */
-    private function putBack(Account $account, array $gmailIds, bool $onlyMissing): void
+    private function putBack(Account $account, array $gmailIds, bool $onlyMissing, int $attempts, int $atLeastSeconds = 0): void
     {
         $wait  = $this->pacer->waitSeconds($account);
         $delay = $wait > 0 ? 1000 * ($wait + random_int(1, 15)) : self::RETRY_DELAY_MS;
+        $delay = max($delay, 1000 * $atLeastSeconds);
 
         $stamps = [new DelayStamp($delay)];
 
@@ -597,7 +629,7 @@ final readonly class SyncGmailMessageBatchHandler
         }
 
         $this->bus->dispatch(
-            new SyncGmailMessageBatchMessage((int) $account->id, $gmailIds, $this->origin->current(), $onlyMissing),
+            new SyncGmailMessageBatchMessage((int) $account->id, $gmailIds, $this->origin->current(), $onlyMissing, $attempts),
             $stamps,
         );
 
