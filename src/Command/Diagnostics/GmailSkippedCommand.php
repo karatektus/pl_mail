@@ -243,7 +243,11 @@ final class GmailSkippedCommand extends Command
     private function kind(GmailSkippedMessage $row, Account $account): string
     {
         if (GmailSkipReason::Unfetchable === $row->reason) {
-            return 'Gmail lists it and could not return it';
+            return match ($row->status) {
+                null    => 'Gmail lists it and could not return it',
+                200     => 'Gmail lists it and returned something unreadable',
+                default => sprintf('Gmail lists it and could not return it (answered %d)', $row->status),
+            };
         }
 
         if (GmailSkipReason::HeldElsewhere === $row->reason) {

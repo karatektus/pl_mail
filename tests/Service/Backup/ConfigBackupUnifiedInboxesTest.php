@@ -308,8 +308,16 @@ final class ConfigBackupUnifiedInboxesTest extends KernelTestCase
 
         // Ids the source install used are taken, so the restored rows cannot
         // land on them by coincidence and pass a remap that never happened.
-        $this->connection->executeStatement("SELECT setval(pg_get_serial_sequence('account', 'id'), 900000)");
-        $this->connection->executeStatement("SELECT setval(pg_get_serial_sequence('unified_inbox', 'id'), 900000)");
+        // Never backwards. A sequence is not rolled back with the test, and the
+        // rows other tests commit for the seed users stay: set back to 900000 on a
+        // database that has run the suite before, it hands out ids those rows
+        // have, and whichever test makes the next inbox fails on the key.
+        foreach (['account', 'unified_inbox'] as $table) {
+            $this->connection->executeStatement(sprintf(
+                'SELECT setval(pg_get_serial_sequence(\'%1$s\', \'id\'), GREATEST(900000, nextval(pg_get_serial_sequence(\'%1$s\', \'id\'))))',
+                $table,
+            ));
+        }
 
         static::getContainer()->get(UnifiedInboxes::class)->reset();
 

@@ -6,8 +6,8 @@ import { acceptConfirm } from "./confirm";
  *
  * Two things stand between a spec and the trash can now. The action bar is
  * one row and folds the icons that do not fit into ⋮ from the right
- * (compose--action-overflow), so at the dock's default width the trash can is
- * a row in the More options menu rather than a button on the bar. And deleting
+ * (compose--action-overflow), so in a narrow window the trash can is a row in
+ * the More options menu rather than a button on the bar. And deleting
  * a draft asks first. Both in one place, so a spec that only wants its draft
  * gone does not have to know about either.
  *

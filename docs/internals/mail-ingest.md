@@ -114,7 +114,12 @@ The two are separate now. A sync arranges for new mail to be seen and stops; the
   lists and answers 404 for, nor one the database refuses. A batch whose flush is refused is
   put back as batches of one, and the one refused again on its own is recorded as unstorable,
   with the error in the log: one message that does not fit no longer holds its 49 neighbours
-  back every hour. Each gets a row
+  back every hour. Only 404 and 410 are taken as Gmail's word that a message is gone. A 401 is
+  about the sign-in: the access token is replaced once and the messages asked for again, and
+  if that is refused too the job fails and nothing is recorded, as for a 403 only a reconnect
+  lifts. A quota refusal, any 5xx and a missing part are put back. Any other status, and an
+  answer that cannot be read, is asked for five times over two and a half hours before it is
+  recorded, with the status. Each gets a row
   in `gmail_skipped_message` (`App\Entity\Mail\GmailSkippedMessage`) with the reason, its labels
   and its address headers. The listing treats a recorded id like a stored one, so the message
   is not fetched again every hour and an import whose every outstanding message has an answer

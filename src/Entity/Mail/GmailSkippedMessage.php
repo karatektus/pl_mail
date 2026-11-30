@@ -82,6 +82,15 @@ class GmailSkippedMessage
     #[ORM\Column(type: 'json')]
     public private(set) array $headers = [];
 
+    /**
+     * What Gmail answered for a message it would not hand over; 200 is an
+     * answer that could not be read. Null for any other reason, and for a row
+     * written before this was kept, which is how 24,602 of them could not be
+     * told from deleted mail afterwards (#843).
+     */
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    public private(set) ?int $status = null;
+
     #[ORM\Column]
     public private(set) DateTimeImmutable $skippedAt;
 
@@ -95,10 +104,12 @@ class GmailSkippedMessage
         GmailSkipReason $reason,
         array $labelIds = [],
         array $headers = [],
+        ?int $status = null,
     ) {
         $this->account   = $account;
         $this->gmailId   = $gmailId;
         $this->reason    = $reason;
+        $this->status    = $status;
         $this->labelIds  = array_values($labelIds);
         $this->skippedAt = new DateTimeImmutable();
 
