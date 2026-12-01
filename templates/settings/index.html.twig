@@ -303,6 +303,7 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                                 {% block body %}
                                                     {% include 'settings/_auto_advance.html.twig' with {
                                                         choice: app.user.autoAdvance,
+                                                        key:    app.user.autoAdvanceKey,
                                                     } only %}
                                                 {% endblock %}
                                             {% endembed %}

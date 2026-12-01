@@ -215,6 +215,9 @@ export default class extends Controller {
         // What follows a conversation that leaves the list: "list", "next" or
         // "previous" — see App\Domain\Enum\Mail\AutoAdvance and leaveAfter().
         advance: { type: String, default: "list" },
+        // False when a key of its own advances instead: the buttons then show
+        // the list, and only advanceOnce() moves on.
+        advanceButtons: { type: Boolean, default: true },
     };
 
     connect() {
@@ -522,6 +525,24 @@ export default class extends Controller {
     }
 
     /**
+     * Run `press` with the chosen direction in force whatever the buttons do:
+     * the auto-advance key (#856), which presses Archive like `e` does. The
+     * neighbour is picked synchronously inside the click, so the direction is
+     * only in force for that press and gone after, even if nothing was pressed.
+     *
+     * @param {() => boolean} press
+     */
+    advanceOnce(press) {
+        this._advanceOnce = this.advanceValue;
+
+        try {
+            return press();
+        } finally {
+            this._advanceOnce = null;
+        }
+    }
+
+    /**
      * The address of the conversation to open after the open one leaves, or
      * null for "show the list".
      *
@@ -536,7 +557,8 @@ export default class extends Controller {
      * on their way out of the list (#335).
      */
     _adjacentUrl() {
-        const step = { next: 1, previous: -1 }[this.advanceValue];
+        const direction = this._advanceOnce ?? (this.advanceButtonsValue ? this.advanceValue : "list");
+        const step = { next: 1, previous: -1 }[direction];
 
         if (undefined === step || !this._selectedPath) {
             return null;

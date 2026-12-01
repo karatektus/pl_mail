@@ -67,6 +67,9 @@ dozen other reasons while the conversation was open.
     {# What the pane opens once the conversation in it has left the list —
        see App\Domain\Enum\Mail\AutoAdvance and mail--mail-pane#leaveAfter. #}
     data-mail--mail-pane-advance-value="{{ app.user ? app.user.autoAdvance.value : 'list' }}"
+    {# False once a key of its own advances instead: Archive and the other
+       buttons show the list again. See User::$autoAdvanceOnButtons. #}
+    data-mail--mail-pane-advance-buttons-value="{{ app.user and not app.user.autoAdvanceOnButtons ? 'false' : 'true' }}"
     {# Two whole URLs rather than a base the controller appends an action to.
        A route is the router's to spell, and `path()` cannot be asked for a
        prefix — building one by trimming the end off a generated path is a

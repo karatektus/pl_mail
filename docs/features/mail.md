@@ -1135,6 +1135,13 @@ Marking a conversation unread always goes back to the list: it stays in the list
 there is usually the point. The keys that press those buttons (`e`, `#`, `!`, `b`, `v`) follow the
 same choice. The buttons on a row, and the toolbar above a selection, do not open anything.
 
+**A key of its own for moving on.** With **Next** or **Previous** chosen, the card also asks for the
+key that archives and moves on. It starts as `e`, Archive's own key, which is the behaviour above.
+Give it another letter or digit, say `n`, and the two come apart: `n` archives and opens the next
+conversation, while `e` and every button in the pane archive (or delete, move, snooze, report) and
+show the list, as with **The list**. A key that is already a shortcut is refused. The list behind `?`
+shows the key you chose.
+
 **Keys and ticked rows.** Beside the list a selection and an open conversation can be on screen
 together. A key still goes to the selection first: `e` with two rows ticked archives those two and
 leaves the conversation you are reading open.

@@ -3813,6 +3813,9 @@ settings:
     auto_advance:
         heading: '自動的に次へ'
         hint: '開いているスレッドをアーカイブ、削除、移動、スヌーズ、迷惑メール報告した後の動作です。「次」は一覧でその下にあるスレッド、「前」は上にあるスレッドです。該当するスレッドがなければ一覧に戻ります。'
+        key_hint: 'スレッドをアーカイブして次のスレッドを開きます。既定ではアーカイブと同じeで、eでも次へ進みます。別の文字または数字を選ぶと、eはアーカイブのみになります。その場合、次へ進むのはこのキーだけで、どのボタンも一覧に戻ります。'
+        key_label: 'アーカイブして次へ進むキー'
+        key_refused: 'このキーは使えません。まだショートカットに使われていない1文字の英字または数字を選んでください。'
         label: 'その後に表示'
         list: '一覧'
         next: '次'
@@ -4898,7 +4901,7 @@ settings:
             ai: 'ai 人工知能 アシスタント 要約 文章作成 モデル 翻訳 summary writing help model translation translate'
             aliases: 'エイリアス 差出人 送信元 アドレス alias identity sender from address gmail gmailify 収集 重複 統合 collect duplicate merge'
             app_passwords: 'アプリパスワード imap smtp クライアント thunderbird トークン api jmap'
-            auto_advance: '自動 次 前 アーカイブ 削除 開いたスレッド'
+            auto_advance: '自動 次 前 アーカイブ 削除 開いたスレッド キー ショートカット'
             calendars: 'カレンダー caldav ics 購読 フィード subscribe feed'
             clock: '時計 時刻 12 24 時間 午前 午後 形式 hour am pm time format'
             compose_behaviour: '作成 mailto メールリンク デフォルト メールプログラム 転送 引用 送信 email links default forward quote send'
@@ -5277,6 +5280,8 @@ shortcuts:
         panes_hint: 'Altは、Macでは⌥です。1キーのショートカットをオフにしていても使えます。'
     keys:
         archive: 'アーカイブ'
+        archive_next: 'アーカイブして次のスレッドを開く'
+        archive_previous: 'アーカイブして前のスレッドを開く'
         back: '一覧に戻る'
         compose: '新規メールを作成'
         conversation_view: 'スレッド表示と個別メール表示を切り替え'
