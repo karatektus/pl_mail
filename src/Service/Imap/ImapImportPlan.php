@@ -62,6 +62,7 @@ final readonly class ImapImportPlan
         $mailbox->importTotal        = null;
         $mailbox->importRemaining    = null;
         $mailbox->importPageAttempts = 0;
+        $mailbox->dropRecovery();
 
         $this->em->flush();
 

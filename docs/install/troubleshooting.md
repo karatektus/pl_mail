@@ -197,8 +197,8 @@ docker compose exec php php bin/console app:mail:fetch-missing ACCOUNT_ID  # fet
 ```
 
 A message the sync cannot store is tried five times and then passed over, with `Failed to build
-message too many times; skipping it for good` in the log, and it is not asked for again by itself.
-Once whatever stopped it is fixed (an update, usually), `app:mail:fetch-missing` looks through the
+message too many times; skipping it for good` in the log. The folder's regular full listing then
+notices that it is missing and asks for it one more time; after that it is left alone. Once whatever stopped it is fixed (an update, usually), `app:mail:fetch-missing` looks through the
 account's folders and fetches what the server holds and plMail does not. Mail deleted in plMail and
 not yet gone from the server is left out.
 

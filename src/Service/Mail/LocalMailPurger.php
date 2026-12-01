@@ -172,6 +172,7 @@ final readonly class LocalMailPurger
             $mailbox->failedUidAttempts = 0;
             $mailbox->importFloorUid    = null;
             $mailbox->importTotal       = null;
+            $mailbox->dropRecovery();
 
             // The folder's message count changed under the apps, which
             // learn it from a Mailbox change.

@@ -139,8 +139,7 @@ final class ImapCopiesSyncTest extends KernelTestCase
         $archive = $this->folder('Archive');
 
         $uid = $this->session->append('INBOX', $this->mail('four'));
-        // A second message, so the folder does not list empty after the
-        // expunge: an empty listing is refused as a rebuild, not a purge.
+        // A second message, so the folder does not list empty after the expunge.
         $this->session->append('INBOX', $this->mail('four-neighbour'));
         $this->sync($inbox);
 
