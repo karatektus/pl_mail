@@ -315,6 +315,10 @@ off by default, and all it bought was an organisation that existed only in plMai
 moment you opened Gmail. It only ever affects changes made from then on; labels that already exist
 are not pushed retroactively.
 
+A label deleted in Gmail stays in plMail's sidebar, empty: Gmail takes a deleted label off every
+mail, and plMail does the same for that account. Delete it here too if you no longer want it. Filing
+mail under it from plMail makes the label in Gmail again.
+
 On a plain IMAP account a label never creates, renames or deletes a folder on the server, and it
 never moves mail. Folders are made, renamed and deleted in the account's own folder list — see
 [Folders](#folders). Where a label goes instead is the next section.

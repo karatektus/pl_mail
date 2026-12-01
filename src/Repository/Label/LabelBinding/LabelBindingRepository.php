@@ -159,6 +159,22 @@ class LabelBindingRepository extends ServiceEntityRepository
     }
 
     /**
+     * Every binding on the account linked to a Gmail label, for the same reason
+     * as findWithGraphFolderIdForAccount().
+     *
+     * @return list<LabelBinding>
+     */
+    public function findWithGmailLabelIdForAccount(Account $account): array
+    {
+        return $this->createQueryBuilder('binding')
+            ->where('binding.account = :account')
+            ->andWhere('binding.gmailLabelId IS NOT NULL')
+            ->setParameter('account', $account)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Every binding on an account, in JMAP Mailbox display order: system
      * labels first by fixed sortOrder, then custom labels alphabetically.
      *
