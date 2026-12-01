@@ -229,6 +229,7 @@ final readonly class ConfigBackupUsers
         // of reading, and a restore that sent somebody back to the list after
         // every archive would undo it without a word.
         User::SETTING_AUTO_ADVANCE,
+        User::SETTING_AUTO_ADVANCE_KEY,
         // What a dragged row does, one key per direction. In the backup for the
         // reason the workspaces are: a choice about one's own screen,
         // a short string with no id, and the same meaning on any install. A

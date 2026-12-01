@@ -344,6 +344,9 @@
             d: path('app_mail_drafts'),
             a: path('app_mail_archive'),
         }|json_encode }}"
+        {# The key that archives and opens the next conversation (#856), only
+           while there is a next to open; see AutoAdvance::TAKEN_KEYS. #}
+        {% if app.user.autoAdvance.value != 'list' %}data-ui--shortcuts-advance-key-value="{{ app.user.autoAdvanceKey }}"{% endif %}
     {% endif %}
     {# On the BODY, beside the controller that reads it: a Stimulus value has to
        live on the same element as its controller, and this one sat on the pane

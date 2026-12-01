@@ -24,6 +24,24 @@ namespace App\Domain\Enum\Mail;
  */
 enum AutoAdvance: string
 {
+    /**
+     * The key that archives and opens the next conversation: Archive's own,
+     * so out of the box `e` simply follows the choice like the button does.
+     */
+    public const string DEFAULT_KEY = 'e';
+
+    /**
+     * The single keys assets/controllers/ui/shortcuts_controller.js already
+     * answers, and that a key of one's own may therefore not be. Only letters
+     * and digits are offered (see keyFromInput), so `#`, `!`, `/`, `?` and the
+     * Shift keys need no place here. `g` and `*` start a sequence. `e` is
+     * missing on purpose: it is the default.
+     *
+     * Kept beside the switch in that controller and the list in
+     * templates/shortcuts/help.html.twig: a key added there belongs here too.
+     */
+    public const array TAKEN_KEYS = ['a', 'b', 'c', 'f', 'g', 'j', 'k', 'l', 'o', 'p', 'r', 's', 't', 'u', 'v', 'x', 'z'];
+
     /** The pane closes and the list is shown, as before this setting existed. */
     case List = 'list';
 
@@ -40,5 +58,28 @@ enum AutoAdvance: string
     public static function fromSetting(mixed $value): self
     {
         return true === is_string($value) ? self::tryFrom($value) ?? self::List : self::List;
+    }
+
+    /**
+     * What somebody typed as their key, as the key it means, or null when it
+     * cannot be one: not a single letter or digit, or already a shortcut.
+     * Letters are taken in lower case, which is what the key sends without
+     * Shift.
+     */
+    public static function keyFromInput(string $input): ?string
+    {
+        $key = mb_strtolower(trim($input));
+
+        if (1 !== preg_match('/^[a-z0-9]$/', $key) || true === in_array($key, self::TAKEN_KEYS, true)) {
+            return null;
+        }
+
+        return $key;
+    }
+
+    /** A stored key, read charitably like the choice: anything unusable is the default. */
+    public static function keyFromSetting(mixed $value): string
+    {
+        return true === is_string($value) ? self::keyFromInput($value) ?? self::DEFAULT_KEY : self::DEFAULT_KEY;
     }
 }

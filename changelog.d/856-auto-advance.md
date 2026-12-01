@@ -4,7 +4,11 @@ the list, so working through an inbox meant going back to the list for every mai
 Reading & writing → Reading → Auto-advance** now offers **Next**, the conversation below it in the
 list, and **Previous**, the one above, beside **The list**, which stays the default. When there is no
 conversation in that direction, the list comes back as before. Marking a conversation unread still
-goes back to the list. [#856](https://github.com/karatektus/pl_mail/issues/856), part of [#709](https://github.com/karatektus/pl_mail/issues/709) asked for by
-@wbilger.
+goes back to the list. [#856](https://github.com/karatektus/pl_mail/issues/856), part of
+[#709](https://github.com/karatektus/pl_mail/issues/709), asked for by @wbilger.
+
+With Next or Previous chosen, the card also takes the key that archives and moves on: `e`, Archive's
+own, by default. Another letter or digit, such as `n`, keeps `e` and the buttons for a plain archive
+that shows the list, and only that key moves on. A key that is already a shortcut is refused.
 
 **Migration:** no schema change.
