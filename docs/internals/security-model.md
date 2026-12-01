@@ -1059,8 +1059,12 @@ is the usual disguise.
 `http(s)` and protocol-relative `img` sources, and remote `url()` references in inline styles
 — which is where `MailBodySanitizer`'s CSS flattening puts every `<style>` rule — lose their
 reference to a transparent placeholder, and the proxy URL is parked on `data-plmail-src` for
-the un-block. `cid:` inline images were resolved to our own attachment route at ingest and are
-left alone; so are `data:` URIs, which make no request.
+the un-block. Each remote URL in a `srcset` — on an `img`, and on the `<source>` of a
+`<picture>` — goes the same way, parked on `data-plmail-srcset`. The `<source>` is the one that
+matters: wherever it matches, the browser draws it and never reads the `img`'s `src`, so a
+source left as it came was a sender's URL in the frame. `cid:` inline images were resolved to
+our own attachment route at ingest and are left alone; so are `data:` URIs, which make no
+request.
 
 **It runs at render time, not at ingest**, for two reasons that are worth keeping: every
 message already in the database was sanitized before this existed, so an ingest-time block

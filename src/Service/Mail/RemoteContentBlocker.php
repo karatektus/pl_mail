@@ -26,7 +26,9 @@ use Psr\Log\LoggerInterface;
  *
  * WHAT COUNTS AS REMOTE
  * ---------------------
- * An `img` whose src is absolute http(s), or protocol-relative (`//host/…`).
+ * An `img` whose src is absolute http(s), or protocol-relative (`//host/…`),
+ * and each such URL in a `srcset` — on the `img`, and on the `<source>` of a
+ * `<picture>`, which the browser prefers to the `img` whenever it matches.
  * Anything else has already been resolved to us or carries its own bytes:
  * `cid:` inline images were rewritten to our attachment route at ingest and are
  * left completely alone, and `data:` URIs make no request. CSS `url()` inside
@@ -103,7 +105,11 @@ final readonly class RemoteContentBlocker
             return new RemoteContent('', 0, 0);
         }
 
-        $touched = $this->rewriteImages($document, $allowRemote)
+        // Source sets first: whether one counts as an image of its own depends
+        // on the `src` of the image it belongs to, and rewriteImages() is about
+        // to replace that with a placeholder.
+        $touched = $this->rewriteSourceSets($document, $allowRemote)
+            + $this->rewriteImages($document, $allowRemote)
             + $this->rewriteStyles($document, $allowRemote);
 
         return new RemoteContent(
@@ -111,6 +117,142 @@ final readonly class RemoteContentBlocker
             true === $allowRemote ? 0 : $touched,
             true === $allowRemote ? $touched : 0,
         );
+    }
+
+    /**
+     * `srcset`, on a `<picture>`'s `<source>` and on an `<img>`.
+     *
+     * Rewritten for the same reason as `src`, and the reason it matters more
+     * than it looks: where a `<source>` matches, the browser loads from it and
+     * never looks at the `<img src>` this class did rewrite. Left alone, the
+     * sender's URL went to the frame as it was, the frame's `img-src` refused
+     * it, and a newsletter's header built as a `<picture>` was a
+     * broken-image icon even with images shown.
+     *
+     * Blocked, the attribute goes and its proxied form is parked on
+     * `data-plmail-srcset`: a `<source>` with no `srcset` is skipped, so the
+     * `<img>` and its placeholder are what is drawn.
+     *
+     * Counted as an image only when the `<img>` it belongs to was not counted
+     * already: a picture with three sources is still one image on the screen,
+     * and the bar says how many images it hid.
+     */
+    private function rewriteSourceSets(\Dom\HTMLDocument $document, bool $allowRemote): int
+    {
+        $touched = 0;
+
+        foreach ($document->querySelectorAll('img[srcset], source[srcset]') as $element) {
+            if (false === $element instanceof \Dom\Element) {
+                continue;
+            }
+
+            $found   = 0;
+            $proxied = $this->mapSourceSet(
+                $element->getAttribute('srcset') ?? '',
+                fn (string $url): string => $this->signer->proxyUrl($url),
+                $found,
+            );
+
+            if (0 === $found) {
+                continue;
+            }
+
+            if (true === $allowRemote) {
+                $element->setAttribute('srcset', $proxied);
+            } else {
+                $element->removeAttribute('srcset');
+                $element->setAttribute('data-plmail-srcset', $proxied);
+                $element->setAttribute('data-plmail-blocked', '1');
+            }
+
+            $image = self::imageOf($element);
+
+            if (null === $image || null === self::remoteUrl(trim($image->getAttribute('src') ?? ''))) {
+                $touched++;
+            }
+        }
+
+        return $touched;
+    }
+
+    /**
+     * The `<img>` a source set belongs to: the element itself, or the `<img>`
+     * of the `<picture>` a `<source>` sits in.
+     */
+    private static function imageOf(\Dom\Element $element): ?\Dom\Element
+    {
+        if ('IMG' === $element->tagName) {
+            return $element;
+        }
+
+        $picture = $element->parentElement;
+
+        if (null === $picture || 'PICTURE' !== $picture->tagName) {
+            return null;
+        }
+
+        // Siblings walked by hand: lexbor, under Dom\HTMLDocument, refuses
+        // `:scope > img` as an invalid selector, and a descendant `img` could
+        // be one nested in fallback content rather than the picture's own.
+        for ($child = $picture->firstElementChild; null !== $child; $child = $child->nextElementSibling) {
+            if ('IMG' === $child->tagName) {
+                return $child;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Rewrites every REMOTE URL in a `srcset` through $map, counting them, and
+     * keeps the rest — a `data:` candidate or our own attachment route — as
+     * they were.
+     *
+     * Parsed the way the HTML standard parses it rather than split on commas.
+     * A comma is legal inside a URL, and image CDNs put one in nearly every
+     * resize (`/w_600,h_200/banner.jpg`): split there, one candidate became two
+     * that were neither the URL nor a descriptor. A URL is a run without
+     * whitespace, a comma that ENDS it is the separator, and the descriptors
+     * run to the next comma.
+     *
+     * @param callable(string): string $map
+     */
+    private function mapSourceSet(string $srcset, callable $map, int &$found): string
+    {
+        $found      = 0;
+        $candidates = [];
+        $length     = strlen($srcset);
+        $position   = 0;
+
+        while ($position < $length) {
+            $position += strspn($srcset, " \t\n\r\f,", $position);
+
+            if ($position >= $length) {
+                break;
+            }
+
+            $url       = substr($srcset, $position, strcspn($srcset, " \t\n\r\f", $position));
+            $position += strlen($url);
+            $descriptor = '';
+
+            if (true === str_ends_with($url, ',')) {
+                $url = rtrim($url, ',');
+            } else {
+                $descriptor = substr($srcset, $position, strcspn($srcset, ',', $position));
+                $position  += strlen($descriptor) + 1;
+            }
+
+            $absolute = self::remoteUrl($url);
+
+            if (null !== $absolute) {
+                $found++;
+                $url = $map($absolute);
+            }
+
+            $candidates[] = trim(sprintf('%s %s', $url, trim($descriptor)));
+        }
+
+        return implode(', ', $candidates);
     }
 
     private function rewriteImages(\Dom\HTMLDocument $document, bool $allowRemote): int

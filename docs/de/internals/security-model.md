@@ -1,4 +1,4 @@
-<!-- translated-from: internals/security-model.md sha1:ed95f31cd8d616b49319608bc5c1e1f892bec8f8 -->
+<!-- translated-from: internals/security-model.md sha1:536373c05426f60bfeafedcce88190fefb3dafa7 -->
 # Sicherheitsmodell
 
 Verschlüsselung ruhender Daten und die Prüfung, die den Start ohne brauchbaren Schlüssel
@@ -1163,9 +1163,12 @@ ist die übliche Tarnung.
 Absolute `http(s)`- und protokollrelative `img`-Quellen sowie externe `url()`-Referenzen in
 Inline-Styles — dort landet durch das CSS-Flatten in `MailBodySanitizer` jede `<style>`-Regel —
 verlieren ihre Referenz an einen transparenten Platzhalter; die Proxy-URL wird für das spätere
-Freigeben auf `data-plmail-src` geparkt. `cid:`-Inline-Bilder wurden beim Ingest auf unsere
-eigene Anhang-Route aufgelöst und bleiben unangetastet, ebenso `data:`-URIs, die keine Anfrage
-stellen.
+Freigeben auf `data-plmail-src` geparkt. Jede externe URL in einem `srcset` — an einem `img` und
+am `<source>` eines `<picture>` — geht denselben Weg und wird auf `data-plmail-srcset` geparkt. Auf
+das `<source>` kommt es an: Wo es passt, zeichnet der Browser es und liest das `src` des `img` gar
+nicht erst, ein unverändert gelassenes `<source>` war also eine Absender-URL im Frame.
+`cid:`-Inline-Bilder wurden beim Ingest auf unsere eigene Anhang-Route aufgelöst und bleiben
+unangetastet, ebenso `data:`-URIs, die keine Anfrage stellen.
 
 **Das läuft zur Renderzeit, nicht beim Ingest**, aus zwei Gründen, die es wert sind, behalten
 zu werden: Jede bereits gespeicherte Nachricht wurde sanitisiert, bevor es dies gab — eine
