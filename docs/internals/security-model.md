@@ -1340,6 +1340,13 @@ leak at the exact moment the feature is working. `tests/e2e/rendering-security.s
 exists so no template has to ask a security question, because the failure mode of forgetting is
 silent: the mail renders perfectly and the tracking pixels fire.
 
+**The one thing render reads from `bodyHtml` is a colour.** The sanitizer keeps what is inside
+`<body>`, not the element, so the page colour a mail sets there is gone from `bodyHtmlSafe`.
+`PageBackground` reads it from the raw body when the message is shown, so mail already stored gets
+it too, and returns a value that passes a strict colour check or nothing: no markup, URL or
+declaration of the sender's leaves it. Rules inside `@media` are skipped, which keeps a mail's own
+dark-mode colours off the light sheet.
+
 **Refreshing a publication must never publish.** `KeyPublishing::refresh()` uploads only a key that
 already has rows on that server; an upload is how the state is asked, and without that guard a
 "check again" on an unpublished key would hand it to the server without the person's confirmation.

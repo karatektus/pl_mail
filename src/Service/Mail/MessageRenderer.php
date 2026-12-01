@@ -64,6 +64,7 @@ final readonly class MessageRenderer
         private Security                     $security,
         private RequestStack                 $requestStack,
         private MessageFrameScript           $frameScript,
+        private PageBackground               $pageBackground,
     ) {
     }
 
@@ -123,7 +124,7 @@ final readonly class MessageRenderer
         // leaves them untouched.
         $blocked = $this->blocker->rewrite($this->inlineImages->link($message->bodyHtmlSafe, $message), $allow);
         $content = new RemoteContent(
-            $this->quoteCollapser->collapse($blocked->html),
+            $this->onItsOwnPage($this->quoteCollapser->collapse($blocked->html), $message),
             $blocked->blocked,
             $blocked->allowed,
         );
@@ -139,6 +140,29 @@ final readonly class MessageRenderer
             frameScript:   $this->frameScript->source(),
             text:          $message->bodyHtmlSafe ? null : $message->bodyText,
             trustableDomain: $inSpam ? null : self::trustableDomain($message->fromAddress),
+        );
+    }
+
+    /**
+     * The body on the page colour its sender gave it, when it gave one.
+     *
+     * Around the body rather than on the frame's own `<body>`: the frame script
+     * paints that with the theme's sheet once the parent posts it, and the
+     * print view has no frame at all. `flow-root` keeps a first paragraph's
+     * margin inside the colour instead of letting it show the sheet above it.
+     */
+    private function onItsOwnPage(string $html, Message $message): string
+    {
+        $background = $this->pageBackground->of($message->bodyHtml);
+
+        if (null === $background || '' === trim($html)) {
+            return $html;
+        }
+
+        return sprintf(
+            '<div data-plmail-page style="display: flow-root; background-color: %s">%s</div>',
+            htmlspecialchars($background, ENT_QUOTES, 'UTF-8'),
+            $html,
         );
     }
 
