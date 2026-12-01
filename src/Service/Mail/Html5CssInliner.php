@@ -39,8 +39,12 @@ final class Html5CssInliner extends CssToInlineStyles
      * library's selectors — plain `descendant-or-self::p` — match nothing at
      * all, because in XPath an unprefixed name means "in no namespace", and
      * every rule in the stylesheet is silently dropped.
+     *
+     * Every copy of it on `<html>`, not the first: a mail that declares the
+     * namespace itself, as XHTML newsletter templates do, is written out with
+     * it twice, and the one left behind dropped the stylesheet just the same.
      */
-    private const string XHTML_NAMESPACE = '/(<html\b[^>]*?)\sxmlns="http:\/\/www\.w3\.org\/1999\/xhtml"/';
+    private const string XHTML_NAMESPACE = ' xmlns="http://www.w3.org/1999/xhtml"';
 
     /**
      * @param string $html
@@ -54,7 +58,12 @@ final class Html5CssInliner extends CssToInlineStyles
             self::removeComments($modern);
             self::renameForms($modern);
 
-            $xml = (string) preg_replace(self::XHTML_NAMESPACE, '$1', (string) $modern->saveXml(), 1);
+            $xml = (string) preg_replace_callback(
+                '/<html\b[^>]*>/',
+                static fn (array $tag): string => str_replace(self::XHTML_NAMESPACE, '', $tag[0]),
+                (string) $modern->saveXml(),
+                1,
+            );
 
             $document = new DOMDocument('1.0', 'UTF-8');
             $previous = libxml_use_internal_errors(true);

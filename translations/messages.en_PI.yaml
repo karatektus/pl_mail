@@ -563,6 +563,10 @@ admin:
                 explanation: >-
                     HTML post usin’ elements the scrubber didn’t know — some booking confirmations, fer one — could show with an empty body. This reads every HTML message an’ scrubs the display copy again fer them that hold such an element.
                 summary: 'Bring back HTML post shown empty from strange elements'
+            safe_html_xhtml_namespace:
+                explanation: >-
+                    HTML post that declares the XHTML namespace, as many a newsletter template does, was stowed without its stylesheet: spacin’, link styles an’ picture layout were lost overboard. This scrubs them messages’ display copy again with the mended rules.
+                summary: 'Bring back the styles o’ HTML post written as XHTML'
             spam_in_archive:
                 explanation: >-
                     Until a fix, a "Mark as spam" filter flagged post as Spam here but archived it on the server, so the next sync found it in the archive an’ there it sat unread.
