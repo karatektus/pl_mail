@@ -24,14 +24,15 @@ const archiveInPane = (page: Page) => reading(page)
     .getByRole("button", { name: "Archive", exact: true });
 
 /** Set the choice the way the card does: a POST with the token the settings page renders. */
-const choose = async (page: Page, choice: "list" | "next" | "previous") => {
+const choose = async (page: Page, choice: "list" | "next" | "previous", key = "e") => {
     const html = await (await page.request.get("/settings/reading")).text();
     const form = /action="\/settings\/auto-advance"[\s\S]*?name="_token" value="([^"]*)"/.exec(html);
 
     expect(form, "the card's form is on the settings page").not.toBeNull();
 
     const response = await page.request.post("/settings/auto-advance", {
-        form: { _token: form![1], autoAdvance: choice },
+        // The key always, so the afterEach puts it back to `e` along with the list.
+        form: { _token: form![1], autoAdvance: choice, autoAdvanceKey: key },
         maxRedirects: 0,
     });
 
@@ -129,4 +130,69 @@ test("the setting is offered under Reading, on the list by default", async ({ pa
 
     await expect(card).toBeVisible();
     await expect(card.getByRole("radio", { name: "The list" })).toBeChecked();
+});
+
+test.describe("with a key of its own", () => {
+    test("the key archives and opens the next one, while e and the button show the list", async ({ page }) => {
+        await choose(page, "next", "n");
+        await page.goto("/mail/inbox");
+
+        const subjects = await order(page);
+        const at = subjects.indexOf(INBOX_SUBJECTS.archive);
+
+        expect(at).toBeGreaterThanOrEqual(0);
+        expect(at).toBeLessThan(subjects.length - 2);
+
+        // n: archived, and the row below is open.
+        await open(page, INBOX_SUBJECTS.archive);
+        await page.locator("body").press("n");
+
+        await expect(reading(page)).toContainText(subjects[at + 1]);
+        await expect(mailRow(page, INBOX_SUBJECTS.archive)).toHaveCount(0);
+
+        // e: Archive is a plain archive again.
+        await page.locator("body").press("e");
+
+        await expect(list(page)).toBeVisible();
+        await expect(reading(page)).toBeHidden();
+        await expect(mailRow(page, subjects[at + 1])).toHaveCount(0);
+
+        // And so is the button.
+        await open(page, subjects[at + 2]);
+        await archiveInPane(page).click();
+
+        await expect(list(page)).toBeVisible();
+        await expect(reading(page)).toBeHidden();
+    });
+
+    test("the card offers the key and refuses one that is a shortcut already", async ({ page }) => {
+        await choose(page, "next");
+        await page.goto("/settings/reading");
+
+        const key = page.locator("#card-auto-advance").getByRole("textbox");
+
+        await expect(key).toHaveValue("e");
+
+        await key.fill("p");
+        await key.press("Tab");
+
+        await expect(page.getByText("That key cannot be used")).toBeVisible();
+        await expect(page.locator("#card-auto-advance").getByRole("textbox")).toHaveValue("e");
+
+        await page.locator("#card-auto-advance").getByRole("textbox").fill("n");
+        await page.locator("#card-auto-advance").getByRole("textbox").press("Tab");
+
+        await expect(page.locator("#card-auto-advance").getByRole("textbox")).toHaveValue("n");
+    });
+
+    test("the list of shortcuts names the key", async ({ page }) => {
+        await choose(page, "next", "n");
+        await page.goto("/mail/inbox");
+
+        await page.locator("body").press("?");
+
+        const row = page.locator("[data-shortcuts-help] dl > div").filter({ hasText: "Archive and open the next conversation" });
+
+        await expect(row.locator("kbd")).toHaveText("n");
+    });
 });

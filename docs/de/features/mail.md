@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:9c3c1798da8e1d70a089d32dff22d2092c95903d -->
+<!-- translated-from: features/mail.md sha1:c03b3706c931111fe5f1e051fb5a1f8979b0da2d -->
 
 # Mail
 
@@ -1238,6 +1238,14 @@ gewählt), kommt die Liste zurück. Als ungelesen markieren führt immer zur Lis
 bleibt darin, und sie dort zu sehen ist meist der Sinn. Die Tasten, die diese Schaltflächen drücken
 (`e`, `#`, `!`, `b`, `v`), folgen derselben Wahl. Die Schaltflächen an einer Zeile und die Leiste
 über einer Auswahl öffnen nichts.
+
+**Eine eigene Taste zum Weitergehen.** Mit **Nächste** oder **Vorherige** fragt die Karte auch nach
+der Taste, die archiviert und weitergeht. Sie steht zuerst auf `e`, der Taste von Archivieren, und
+dann gilt das oben Beschriebene. Gib ihr einen anderen Buchstaben oder eine Ziffer, etwa `n`, und
+die beiden trennen sich: `n` archiviert und öffnet die nächste Konversation, während `e` und jede
+Schaltfläche im Bereich archivieren (oder löschen, verschieben, zurückstellen, melden) und die Liste
+zeigen, wie bei **Die Liste**. Eine Taste, die schon ein Tastenkürzel ist, wird abgelehnt. Die Liste
+hinter `?` zeigt die gewählte Taste.
 
 **Tasten und angehakte Zeilen.** Neben der Liste können eine Auswahl und eine geöffnete
 Unterhaltung gleichzeitig zu sehen sein. Eine Taste gilt trotzdem zuerst der Auswahl: `e` mit zwei

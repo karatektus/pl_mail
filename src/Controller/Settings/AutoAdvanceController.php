@@ -13,6 +13,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Settings → Reading & writing → Reading: what the reading pane shows after the
@@ -28,6 +29,11 @@ final class AutoAdvanceController extends AbstractController
 {
     use ChecksCsrf;
 
+    public function __construct(
+        private readonly TranslatorInterface $translator,
+    ) {
+    }
+
     #[Route('/settings/auto-advance', name: 'app_settings_auto_advance_update', methods: ['POST'])]
     public function update(Request $request, EntityManagerInterface $em): Response
     {
@@ -35,6 +41,21 @@ final class AutoAdvanceController extends AbstractController
         $user = $this->getUser();
 
         $this->assertCsrf($request, 'settings-auto-advance');
+
+        // The key is typed, so a refusal is said rather than thrown, and it
+        // refuses the whole post: the form carries the choice beside it, and
+        // half of it landing would leave a choice the key was chosen for.
+        if (true === $request->request->has('autoAdvanceKey')) {
+            $key = AutoAdvance::keyFromInput((string) $request->request->get('autoAdvanceKey'));
+
+            if (null === $key) {
+                $this->addFlash('error', $this->translator->trans('settings.auto_advance.key_refused'));
+
+                return $this->redirectToRoute('app_settings_page', ['page' => 'reading']);
+            }
+
+            $user->autoAdvanceKey = $key;
+        }
 
         // Read only when posted, like every control on the settings pages: a
         // form that did not mention the choice must not move it. A value the

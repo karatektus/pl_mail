@@ -8,6 +8,7 @@ use App\Domain\Enum\Mail\AutoAdvance;
 use App\Entity\User\User;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -125,6 +126,108 @@ final class AutoAdvanceTest extends WebTestCase
         $this->em->flush();
 
         self::assertSame(AutoAdvance::List, $this->reread()->autoAdvance);
+    }
+
+    public function testTheKeyIsArchivesOwnUntilSomebodyChoosesAnother(): void
+    {
+        $this->post(['autoAdvance' => 'next']);
+
+        self::assertSame('e', $this->reread()->autoAdvanceKey);
+        self::assertNull($this->reread()->getSetting(User::SETTING_AUTO_ADVANCE_KEY), 'the default is the absent key');
+
+        $body = $this->mailbox()->filter('body');
+
+        self::assertSame('true', $body->attr('data-mail--mail-pane-advance-buttons-value'));
+        self::assertSame('e', $body->attr('data-ui--shortcuts-advance-key-value'));
+    }
+
+    public function testAKeyOfItsOwnTakesTheButtonsOffAndReachesTheShortcuts(): void
+    {
+        $this->post(['autoAdvance' => 'previous', 'autoAdvanceKey' => 'N']);
+
+        self::assertResponseRedirects('/settings/reading');
+        self::assertSame('n', $this->reread()->autoAdvanceKey, 'a letter is the key it sends without Shift');
+
+        $body = $this->mailbox()->filter('body');
+
+        self::assertSame('false', $body->attr('data-mail--mail-pane-advance-buttons-value'));
+        self::assertSame('n', $body->attr('data-ui--shortcuts-advance-key-value'));
+        self::assertStringContainsString(
+            'Archive and open the previous conversation',
+            $this->client->request('GET', '/shortcuts')->filter('[data-shortcuts-help]')->text(),
+        );
+
+        // Back to Archive's own key is back to the absent key and to the buttons.
+        $this->post(['autoAdvanceKey' => 'e']);
+
+        self::assertNull($this->reread()->getSetting(User::SETTING_AUTO_ADVANCE_KEY));
+        self::assertSame('true', $this->mailbox()->filter('body')->attr('data-mail--mail-pane-advance-buttons-value'));
+    }
+
+    /** With nothing to advance to, the shortcuts are given no key and the list names none. */
+    public function testOnTheListThereIsNoKey(): void
+    {
+        $this->post(['autoAdvance' => 'next', 'autoAdvanceKey' => 'n']);
+        $this->post(['autoAdvance' => 'list']);
+
+        self::assertNull($this->mailbox()->filter('body')->attr('data-ui--shortcuts-advance-key-value'));
+        self::assertStringNotContainsString(
+            'Archive and open the',
+            $this->client->request('GET', '/shortcuts')->filter('[data-shortcuts-help]')->text(),
+        );
+    }
+
+    /**
+     * A shortcut already taken, or something that is not one key, is refused
+     * with a word, and the whole post with it: the choice beside it stays.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function refusedKeys(): iterable
+    {
+        yield 'pin'           => ['p'];
+        yield 'next'          => ['j'];
+        yield 'a sequence'    => ['g'];
+        yield 'two letters'   => ['nn'];
+        yield 'nothing'       => [''];
+        yield 'not a letter'  => ['#'];
+    }
+
+    #[DataProvider('refusedKeys')]
+    public function testAKeyThatCannotBeOneIsRefused(string $key): void
+    {
+        $this->post(['autoAdvance' => 'next', 'autoAdvanceKey' => 'n']);
+        $this->post(['autoAdvance' => 'previous', 'autoAdvanceKey' => $key]);
+
+        self::assertResponseRedirects('/settings/reading');
+        self::assertSame('n', $this->reread()->autoAdvanceKey);
+        self::assertSame(AutoAdvance::Next, $this->reread()->autoAdvance);
+
+        $this->client->followRedirect();
+
+        self::assertStringContainsString('That key cannot be used', (string) $this->client->getResponse()->getContent());
+    }
+
+    /** Every key the shortcuts answer is refused: the list in the enum covers the switch. */
+    public function testEveryBuiltInSingleKeyIsTaken(): void
+    {
+        $source = (string) file_get_contents(dirname(__DIR__, 3).'/assets/controllers/ui/shortcuts_controller.js');
+
+        preg_match_all('/case "([a-z0-9])":/', $source, $cases);
+
+        self::assertNotEmpty($cases[1], 'the switch was found');
+
+        foreach ($cases[1] as $key) {
+            if (AutoAdvance::DEFAULT_KEY === $key) {
+                continue;
+            }
+
+            self::assertNull(AutoAdvance::keyFromInput($key), sprintf('"%s" is a shortcut already', $key));
+        }
+
+        foreach (['g', '*'] as $prefix) {
+            self::assertStringContainsString(sprintf('"%s" === key', $prefix), $source, 'the sequences still start where the enum says');
+        }
     }
 
     /** @param array<string, string> $fields */

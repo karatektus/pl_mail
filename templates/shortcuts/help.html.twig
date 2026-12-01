@@ -12,6 +12,9 @@ controller's own switch is in, so the two can be read side by side.
 `kbd` because that is what these are. "then" is a word and not an arrow: `g`
 followed by `i` is two presses, and a "+" would say they are held together.
 
+The last conversation row is the auto-advance key (#856), listed only while
+Next or Previous is chosen, with whichever key the reader picked.
+
 ↓ and ↑ stand beside `j` and `k` in the list group and not in the
 conversation one: in an open conversation they scroll it (#469). They are
 handled before the controller's switch rather than in it — see #arrow() there.
@@ -73,7 +76,9 @@ handled before the controller's switch rather than in it — see #arrow() there.
         [['r'], 'shortcuts.keys.reply'],
         [['a'], 'shortcuts.keys.reply_all'],
         [['f'], 'shortcuts.keys.forward'],
-    ] },
+    ]|merge(app.user.autoAdvance.value == 'list' ? [] : [
+        [[app.user.autoAdvanceKey], 'shortcuts.keys.archive_' ~ app.user.autoAdvance.value],
+    ]) },
 ] %}
 
 <turbo-frame id="modal">

@@ -968,6 +968,14 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     public const string SETTING_AUTO_ADVANCE = 'reading.auto_advance';
 
     /**
+     * The key that archives and then opens the next conversation, for somebody
+     * who wants Archive itself to go on showing the list. Absent means
+     * AutoAdvance::DEFAULT_KEY, Archive's own key, and then every button and
+     * key follows the choice alike.
+     */
+    public const string SETTING_AUTO_ADVANCE_KEY = 'reading.auto_advance_key';
+
+    /**
      * What a dragged row does, one key per direction — see SwipeAction and
      * SwipeDirection. The bag, for a choice about THIS screen that needs no column and no migration. Each
      * stores one SwipeAction value; anything else stored reads as the
@@ -1121,6 +1129,23 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
         set (AutoAdvance $choice) {
             $this->setSetting(self::SETTING_AUTO_ADVANCE, AutoAdvance::List === $choice ? null : $choice->value);
         }
+    }
+
+    /** Virtual, out of the settings bag — see SETTING_AUTO_ADVANCE_KEY. */
+    public string $autoAdvanceKey {
+        get => AutoAdvance::keyFromSetting($this->getSetting(self::SETTING_AUTO_ADVANCE_KEY));
+        set (string $key) {
+            $this->setSetting(self::SETTING_AUTO_ADVANCE_KEY, AutoAdvance::DEFAULT_KEY === $key ? null : $key);
+        }
+    }
+
+    /**
+     * Whether the pane's buttons, and the keys that press them, follow the
+     * auto-advance choice. Not once a key of its own does that instead: then
+     * Archive is a plain archive again and only that key moves on.
+     */
+    public bool $autoAdvanceOnButtons {
+        get => AutoAdvance::DEFAULT_KEY === $this->autoAdvanceKey;
     }
 
     /**
