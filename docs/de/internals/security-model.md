@@ -1,4 +1,4 @@
-<!-- translated-from: internals/security-model.md sha1:536373c05426f60bfeafedcce88190fefb3dafa7 -->
+<!-- translated-from: internals/security-model.md sha1:d6ebac2ed5faa4b7888842b33fa30fda765b057e -->
 # Sicherheitsmodell
 
 Verschlüsselung ruhender Daten und die Prüfung, die den Start ohne brauchbaren Schlüssel
@@ -1482,6 +1482,13 @@ arbeitet. `tests/e2e/rendering-security.spec.ts` nutzt ein Prädikat
 **Alles, was `bodyHtmlSafe` darstellt, muss über `message_render()` gehen.** Die Twig-Funktion
 gibt es, damit keine Vorlage eine Sicherheitsfrage stellen muss — denn das Vergessen scheitert
 lautlos: Die Mail wird perfekt dargestellt, und die Zählpixel feuern.
+
+**Das Einzige, was die Darstellung aus `bodyHtml` liest, ist eine Farbe.** Der Sanitizer behält, was
+in `<body>` steht, nicht das Element, also fehlt die Seitenfarbe, die eine Mail dort setzt, in
+`bodyHtmlSafe`. `PageBackground` liest sie beim Anzeigen aus dem rohen Körper, damit auch schon
+gespeicherte Mail sie bekommt, und gibt einen Wert zurück, der eine strenge Farbprüfung besteht, oder
+nichts: kein Markup, keine URL und keine Deklaration des Absenders verlässt die Klasse. Regeln in
+`@media` werden übersprungen, so bleiben die Dunkelmodus-Farben einer Mail vom hellen Blatt fern.
 
 **Erneut prüfen darf nie veröffentlichen.** `KeyPublishing::refresh()` lädt nur einen Schlüssel hoch,
 der auf diesem Server schon Zeilen hat; ein Upload ist die Art, nach dem Stand zu fragen, und ohne

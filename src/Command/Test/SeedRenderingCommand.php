@@ -110,6 +110,14 @@ final class SeedRenderingCommand extends Command
      */
     public const string REMOTE_HOST = 'tracker.e2e-rendering.invalid';
 
+    /**
+     * The page colour the commit-table mail sets on its `<body>`, which the
+     * sanitizer does not keep: only the original body carries it, so the spec
+     * can tell the renderer read it from there. Not a theme's sheet colour, so
+     * a match cannot come from the theme.
+     */
+    public const string PAGE_COLOUR = '#fdf6e3';
+
     private const string FILENAME = 'e2e-long-body.txt';
     private const string CONTENTS = "Seeded attachment for the long-body message.\n";
 
@@ -232,6 +240,7 @@ final class SeedRenderingCommand extends Command
             fromName: 'E2E Commits',
             fromAddr: 'commits@e2e.test',
             html:     $this->commitTableBody(),
+            raw:      sprintf('<html><body bgcolor="%s">%s</body></html>', self::PAGE_COLOUR, $this->commitTableBody()),
             when:     $now->modify('-5 minutes'),
         );
 
@@ -407,6 +416,7 @@ final class SeedRenderingCommand extends Command
         string           $fromAddr,
         string           $html,
         DateTimeImmutable $when,
+        ?string          $raw = null,
     ): Message {
         $message = new Message();
         $message->account     = $account;
@@ -418,7 +428,9 @@ final class SeedRenderingCommand extends Command
         // Straight onto bodyHtmlSafe: these fixtures are testing what happens
         // AFTER sanitizing, and the markup above is already what the sanitizer
         // would emit — no scripts, no styles, inline attributes only.
-        $message->bodyHtml     = $html;
+        // $raw stands in for the original where the test is about what the
+        // sanitizer drops from it.
+        $message->bodyHtml     = $raw ?? $html;
         $message->bodyHtmlSafe = $html;
         $message->headers = [
             'Message-ID'   => sprintf('<%s@e2e.test>', md5($subject)),
