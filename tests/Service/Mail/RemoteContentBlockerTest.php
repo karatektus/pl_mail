@@ -26,7 +26,7 @@ final class RemoteContentBlockerTest extends TestCase
         $urls = $this->createStub(UrlGeneratorInterface::class);
         $urls->method('generate')->willReturnCallback(
             static fn (string $route, array $parameters = []): string =>
-                '/mail/image-proxy?u=' . rawurlencode((string) $parameters['u']) . '&s=' . $parameters['s'],
+                '/mail/image-proxy' . ([] === $parameters ? '' : '?' . http_build_query($parameters)),
         );
 
         $this->blocker = new RemoteContentBlocker(
