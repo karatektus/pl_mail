@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:5c371a525f79cbdd6de9dc2adf247025a5913925 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:1f41b3e7b6cf07838e3d4e29609bed90605a8e63 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -56,7 +56,7 @@ in den Client gehört.
 funktioniert.** In diesem Abschnitt stand früher, es gebe keine JMAP-Kalender-API und ein `using`
 mit einem Kalender-URN werde rundheraus abgelehnt. Es gibt sie: `Calendar/get`,
 `CalendarEvent/get`, `CalendarEvent/query` und `CalendarEvent/set`, unter
-`urn:plmail:params:jmap:calendars`, ausgewiesen in `Capability::SUPPORTED` und aus genau einem
+`urn:ietf:params:jmap:calendars` in der Form des Entwurfs, ausgewiesen in `Capability::SUPPORTED` und aus genau einem
 Konto bedient. Siehe [JMAP](internals/jmap.md) zu den ID-Räumen und den zwei Dingen, die
 Menschen überraschen — eine `CalendarEvent`-ID ist die *Serie* und nicht eine datierte
 Termininstanz, und `CalendarEvent/query` verlangt ein Zeitfenster.
@@ -66,9 +66,10 @@ JSCalendar, damit die API JSCalendar sein kann, und der Zuschnitt der Methoden (
 `CalendarEvent/query`, `/changes` gegen den bestehenden `StateManager`) steht fest. Zwei Dinge
 solltest du wissen, bevor du fragst:
 
-- JMAP for Calendars ist noch ein **Entwurf** der IETF; wenn das ausgeliefert wird, wird deshalb
-  ein Hersteller-URN ausgewiesen (`urn:plmail:params:jmap:calendars`), dem Präzedenzfall
-  `urn:plmail:params:jmap:push` folgend. Verdrahte den URN des Entwurfs nicht fest.
+- JMAP for Calendars ist noch ein **Entwurf** der IETF, und plMail folgt ihm unter seinem eigenen
+  URN, `urn:ietf:params:jmap:calendars`. Ein Hersteller-URN `urn:plmail:params:jmap:calendars` in
+  plMails eigener Form ist mit #879 weggefallen. Ändert sich der Entwurf, ändern sich Server und
+  Apps mit.
 - Lies `calendar_event.jscalendar` **nicht** über irgendeinen Seitenkanal, und baue Serienregeln
   nicht clientseitig nach. Termininstanzen werden serverseitig bis zu einem begrenzten Horizont
   materialisiert, und das aus guten Gründen (ein unbegrenztes `FREQ=DAILY` hat keine letzte
@@ -860,7 +861,7 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 | `InboxTab/get` / `InboxTab/changes` | `urn:plmail:params:jmap:inboxtabs`. Die Tabs der Nutzerin, an jedem Konto dieselben. Siehe [Posteingangs-Tabs](#posteingangs-tabs-urnplmailparamsjmapinboxtabs). |
 | `UnifiedInbox/get` / `UnifiedInbox/changes` | `urn:plmail:params:jmap:unifiedinboxes`. Die Sammel-Posteingänge der Nutzerin und ihre Konten, an jedem Konto dieselben. Siehe [Sammel-Posteingänge](#sammel-posteingänge-urnplmailparamsjmapunifiedinboxes). |
 | `SearchSnippet/get` | |
-| `Calendar/get` | `urn:plmail:params:jmap:calendars`. Kalender liefert genau ein Konto. |
+| `Calendar/get` | `urn:ietf:params:jmap:calendars`, in der Form des Entwurfs. Kalender liefert genau ein Konto. |
 | `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` | Eine ID ist die Serie, nicht eine Termininstanz; `/query` verlangt einen Zeitraum, und `expandRecurrences: true` lässt sie je Termininstanz antworten. |
 | `EmailSubmission/get` / `EmailSubmission/set` / `EmailSubmission/changes` | |
 | `Identity/get` / `Identity/set` | |
@@ -889,7 +890,7 @@ konstruieren** (siehe [§0](#0-lies-das-zuerst-der-server-wird-aktiv-weiterentwi
   `Contact/get`, `/query` oder `/set`. Die Vorschläge kommen aus Adressen, die aus Mail-Headern
   geerntet werden, und aus den CardDAV-Adressbüchern des Nutzers (`inAddressBook: true`); diese
   Bücher werden in der Web-App bearbeitet und mit ihrem Server synchronisiert, nicht über JMAP.
-  Kalender werden bedient, unter `urn:plmail:params:jmap:calendars`; es
+  Kalender werden bedient, unter `urn:ietf:params:jmap:calendars`; es
   gibt kein `Calendar/set` und kein `/changes` auf beiden Typen, weil Kalender keine Änderungen
   berechnen können — siehe [JMAP](internals/jmap.md).
 

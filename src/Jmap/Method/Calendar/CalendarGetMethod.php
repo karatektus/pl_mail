@@ -9,7 +9,6 @@ use App\Jmap\Calendar\IetfCalendarShape;
 use App\Jmap\Mapper\CalendarMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
-use App\Jmap\Protocol\Capability;
 use App\Jmap\Protocol\JmapContext;
 use App\Service\Calendar\Change\CalendarChangeReader;
 use App\Repository\Calendar\Calendar\CalendarRepository;
@@ -84,11 +83,8 @@ final class CalendarGetMethod implements JmapMethod
 
         $list = [];
 
-        $ietf = $context->uses(Capability::IETF_CALENDARS);
-
         foreach ($calendars as $calendar) {
-            $object = $this->mapper->toJmap($calendar, $properties);
-            $list[] = true === $ietf ? $this->ietf->calendar($object) : $object;
+            $list[] = $this->ietf->calendar($this->mapper->toJmap($calendar, $properties));
         }
 
         return [

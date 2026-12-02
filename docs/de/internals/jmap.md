@@ -1,4 +1,4 @@
-<!-- translated-from: internals/jmap.md sha1:368f6bda681419949dd23bc265d8a201327b8685 -->
+<!-- translated-from: internals/jmap.md sha1:ad5158a58ae7959de0ba5d916d284f1e21d07f6a -->
 # JMAP
 
 Was implementiert ist, was bewusst nicht, die ID-Räume und warum jeder von ihnen so aussieht,
@@ -65,20 +65,15 @@ liefert einen Fehler an Ort und Stelle, ohne den Rest abzubrechen.
 | `CORE` | `urn:ietf:params:jmap:core` | ja |
 | `MAIL` | `urn:ietf:params:jmap:mail` | ja |
 | `SUBMISSION` | `urn:ietf:params:jmap:submission` | ja |
-| `CALENDARS` | `urn:plmail:params:jmap:calendars` | ja |
+| `CALENDARS` | `urn:ietf:params:jmap:calendars` | ja |
 | `PUSH` | `urn:plmail:params:jmap:push` | nein — nur in der Session |
 
-Zwei davon sind Hersteller-URNs, und beide sind es mit Absicht.
-
-**`CALENDARS` ist bewusst nicht `urn:ietf:params:jmap:calendars`.** JMAP for Calendars ist ein
-nicht verabschiedeter Entwurf, dessen Objektform noch in Bewegung ist — zwischen Revisionen
-wurden Eigenschaften umbenannt und anders eingeordnet —, und den IETF-URN auszuweisen versprach
-damit einen Vertrag, auf den sich kein Client verlassen könnte; ein Client, der ihm glaubte,
-ginge bei der Revision nach derjenigen kaputt, gegen die das hier geschrieben wurde. Ein
-Hersteller-URN sagt, was wahr ist: Das ist plMails Kalenderoberfläche, und nur was für plMail
-geschrieben wurde, sollte sie verwenden. Der Wechsel bei Verabschiedung des Entwurfs ist dann
-eine *Ergänzung* statt eines Bruchs, denn beide lassen sich ausweisen, während die Clients
-hinüberwandern.
+**`CALENDARS` ist der URN des IETF-Entwurfs**, beantwortet in der Form des Entwurfs
+(`calendarIds`, eine `recurrenceRule`, die `myRights` des Entwurfs) von
+`App\Jmap\Calendar\IetfCalendarShape`. Bis #879 stand daneben ein Hersteller-URN
+`urn:plmail:params:jmap:calendars` in plMails eigener Form; lesen konnten ihn nur plMails Apps,
+und die sind zu dem des Entwurfs gewechselt. Ändert sich der Entwurf, ändert sich das hier mit,
+und die Apps erscheinen zugleich.
 
 **`PUSH` trägt den öffentlichen VAPID-Schlüssel**, denn RFC 8620 definiert keinen
 standardisierten Platz dafür, und ohne ihn kann ein Client `pushManager.subscribe()` nicht
@@ -98,15 +93,12 @@ Die Core-Limits: `maxSizeUpload` 50 MB, `maxConcurrentUpload` 4, `maxSizeRequest
 `maxConcurrentRequests` 4, `maxCallsInRequest` 32, `maxObjectsInGet` 500, `maxObjectsInSet`
 500.
 
-Die Kalender-Capability stellt drei Tatsachen auf Kontoebene fest, und jede davon steht dort,
+Die Kalender-Capability ist die des Entwurfs (`maxCalendarsPerEvent: 1`,
+`maxExpandedQueryDuration`, `minDateTime`/`maxDateTime`), und zwei ihrer Tatsachen stehen dort,
 weil ein Client sie sonst auf die harte Tour herausfände:
 
-- **`maxEventsInGet: 100`**, niedriger als die globalen 500, denn `CalendarEvent/get` löst eine
-  ID nach der anderen auf — der auf Eigentümerschaft eingegrenzte Lookup ist der einzige, den
-  das `CalendarEventRepository` anbietet, und ein Client, der sich an 500 hielte, träfe auf ein
-  `requestTooLarge`, das ihm nicht angekündigt wurde.
 - **`mayCreateCalendar: false`**, passend zum fehlenden `Calendar/set`.
-- **`materialisedHorizon`**, direkt aus `RecurrenceMaterialiser::HORIZON_PAST` und
+- **`materialisedHorizon`**, ein plMail-Schlüssel im Objekt des Entwurfs, direkt aus `RecurrenceMaterialiser::HORIZON_PAST` und
   `HORIZON_FUTURE` gelesen. Termininstanzen existieren nur innerhalb dieses Horizonts, eine
   Abfrage außerhalb antwortet also aus einem unvollständigen Index — was ausgesprochen wird,
   statt es einen Client als eine Serie entdecken zu lassen, die einfach aufhört.

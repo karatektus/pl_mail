@@ -99,13 +99,11 @@ final class CalendarEventMapper
      * (RecurrenceMaterialiser::applyOverride), in the series' zone, with the
      * DST arithmetic done.
      *
-     * `seriesId` is a plMail extension and it is load-bearing: an instance id
-     * is not something `CalendarEvent/set` accepts — writing one instance is a
-     * `recurrenceOverrides` patch on the series — so without it a client that
-     * expanded a query would hold ids it cannot edit through and no legal way
-     * to get back to one it can. The draft has no answer here because it
-     * expects `/set` to resolve synthetic ids itself, which this server does
-     * not do.
+     * `seriesId` (the draft's `baseEventId` once IetfCalendarShape has renamed
+     * it) is load-bearing: an instance id is not something `CalendarEvent/set`
+     * accepts — writing one instance is a `recurrenceOverrides` patch on the
+     * series — so without it a client that expanded a query would hold ids it
+     * cannot edit through and no legal way to get back to one it can.
      *
      * @param list<string>|null $properties
      *

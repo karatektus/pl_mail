@@ -776,14 +776,13 @@ statement that creates the need for it.
   the tags. A client may render these strings as HTML; a sender's own markup
   inside one arrives escaped and is displayed rather than parsed. See
   `App\Service\Search\SearchHighlighter`, which the web search page shares.
-- **Calendars are advertised under two URNs**, `urn:plmail:params:jmap:calendars`
-  and `urn:ietf:params:jmap:calendars`, for the same methods. A request whose
-  `using` names the IETF one is answered and read in the draft's shape —
-  `calendarIds`, one `recurrenceRule`, the draft's `myRights` — by
-  `Calendar/IetfCalendarShape`; under plMail's URN nothing changed. The IETF
+- **Calendars are advertised under `urn:ietf:params:jmap:calendars` only**, in
+  the draft's shape — `calendarIds`, one `recurrenceRule`, the draft's
+  `myRights` — translated at the edge by `Calendar/IetfCalendarShape`, since
+  the mapper and the writer speak plMail's own vocabulary. A vendor
+  `urn:plmail:params:jmap:calendars` in that vocabulary went in #879. The IETF
   URN is what Stalwart speaks and what plMail's own JMAP client reads, so one
-  plMail syncs another's calendars. The plMail URN goes once the Android and
-  iOS apps read the IETF one. `isRecurring` stays under the IETF URN as
+  plMail syncs another's calendars. `isRecurring` is published as
   `plmail.org:isRecurring` (RFC 8984's vendor property names): the rule is not
   the same answer, because a rule this server could not convert is stored
   verbatim and expands to one occurrence. The Android app reads it.
@@ -796,13 +795,12 @@ statement that creates the need for it.
   `expandRecurrences`, a window past the horizon and a `timeZone` argument are
   refused too — see the load-bearing fact above.
 - `CalendarEvent/set` cannot write ONE instance of a series. An instance id from
-  an expanded query is refused by name (`invalidArguments`, naming `seriesId`)
+  an expanded query is refused by name (`invalidArguments`, naming `baseEventId`)
   rather than answered `notFound`; the draft expects `/set` to resolve those ids
   into a `recurrenceOverrides` patch, and `EventInstanceEditor` is the service
   that would do it. The web editor already writes per-instance patches, so this
   is a wiring job, not a design one.
-- `CalendarEvent/get` caps at 100 ids, not the session's 500, and says so in the
-  calendars accountCapabilities. Ids are resolved one at a time through
+- `CalendarEvent/get` caps at the session's 500 ids. Ids are resolved one at a time through
   `CalendarEventRepository::findOneForUser()`, which is the only lookup there
   that scopes on the owner; a `findByIdsForUser()` would make this one query. An
   instance id costs a second lookup on top, for the occurrence row.

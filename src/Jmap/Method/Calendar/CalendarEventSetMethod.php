@@ -14,7 +14,6 @@ use App\Jmap\Mapper\CalendarEventMapper;
 use App\Jmap\Calendar\OccurrenceId;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
-use App\Jmap\Protocol\Capability;
 use App\Jmap\Protocol\JmapContext;
 use App\Service\Calendar\Change\CalendarChangeReader;
 use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
@@ -150,9 +149,7 @@ final class CalendarEventSetMethod implements JmapMethod
             }
 
             try {
-                if (true === $context->uses(Capability::IETF_CALENDARS)) {
-                    $properties = $this->ietf->write($properties);
-                }
+                $properties = $this->ietf->write($properties);
 
                 $event = $this->jmapWriter->create($context->user, $properties);
             } catch (MethodException $exception) {
@@ -177,17 +174,13 @@ final class CalendarEventSetMethod implements JmapMethod
             // requires them back on the created object. uid is here because a
             // client that did not supply one gets the minted identity every
             // other calendar will match this event on.
-            $created[$creationId] = [
+            $created[$creationId] = $this->ietf->event([
                 'id' => $id,
                 'uid' => $event->uid,
                 'calendarId' => null === $event->calendar ? null : (string) $event->calendar->id,
                 'isRecurring' => $event->isRecurring,
                 'sequence' => $event->sequence,
-            ];
-
-            if (true === $context->uses(Capability::IETF_CALENDARS)) {
-                $created[$creationId] = $this->ietf->event($created[$creationId]);
-            }
+            ]);
         }
     }
 
@@ -241,9 +234,7 @@ final class CalendarEventSetMethod implements JmapMethod
             try {
                 // What a draft client echoes back is judged against what this
                 // server published, so an unchanged privacy is not a change.
-                if (true === $context->uses(Capability::IETF_CALENDARS)) {
-                    $patch = $this->ietf->write($patch, $this->mapper->toJmap($event, null));
-                }
+                $patch = $this->ietf->write($patch, $this->mapper->toJmap($event, null));
 
                 $this->jmapWriter->update($context->user, $event, $patch);
             } catch (MethodException $exception) {
@@ -374,7 +365,7 @@ final class CalendarEventSetMethod implements JmapMethod
 
         return [
             'type' => 'invalidArguments',
-            'description' => 'This id names one occurrence of a series, which CalendarEvent/set cannot write. Send the series id — "seriesId" on the instance object — and patch "recurrenceOverrides" under this instance\'s "recurrenceId".',
+            'description' => 'This id names one occurrence of a series, which CalendarEvent/set cannot write. Send the series id — "baseEventId" on the instance object — and patch "recurrenceOverrides" under this instance\'s "recurrenceId".',
         ];
     }
 

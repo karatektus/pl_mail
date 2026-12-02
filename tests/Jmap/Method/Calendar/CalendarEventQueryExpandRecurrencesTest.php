@@ -223,11 +223,10 @@ final class CalendarEventQueryExpandRecurrencesTest extends CalendarMethodTestCa
 
         foreach ($objects['list'] as $index => $object) {
             self::assertSame($result['ids'][$index], $object['id']);
-            self::assertSame((string) $this->standup->id, $object['seriesId']);
+            self::assertSame((string) $this->standup->id, $object['baseEventId']);
             self::assertSame('Standup', $object['title']);
             self::assertSame('PT30M', $object['duration']);
-            self::assertSame('UTC', $object['recurrenceIdTimeZone']);
-            self::assertNull($object['recurrenceRules']);
+            self::assertNull($object['recurrenceRule']);
             self::assertNull($object['recurrenceOverrides']);
             // Nothing moved these, so where they are and where the rule put
             // them are the same LocalDateTime.
@@ -292,7 +291,7 @@ final class CalendarEventQueryExpandRecurrencesTest extends CalendarMethodTestCa
 
         self::assertSame('invalidArguments', $result['notUpdated'][$id]['type']);
         self::assertSame('invalidArguments', $result['notDestroyed'][$id]['type']);
-        self::assertStringContainsString('seriesId', $result['notUpdated'][$id]['description']);
+        self::assertStringContainsString('baseEventId', $result['notUpdated'][$id]['description']);
     }
 
     /** A flag that is not a boolean is refused, never read as truthy. */
