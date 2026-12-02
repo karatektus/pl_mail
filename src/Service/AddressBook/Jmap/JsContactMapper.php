@@ -39,6 +39,18 @@ use App\Service\Contacts\ParsedContact;
  */
 final class JsContactMapper
 {
+    /**
+     * plMail's own fields, which JSContact has no property for, under the
+     * vendor prefix RFC 9553 §1.3.3 gives them — the one IetfCalendarShape
+     * uses. Published by ContactCards on the cards this server serves, and
+     * read back here, so a JMAP client (plMail's apps, another plMail) can
+     * show and change them. Not in toCard(): that is also what goes to a
+     * foreign server, which has no use for them.
+     */
+    public const string OFFICE_LOCATION  = 'plmail.org:officeLocation';
+    public const string PHONETIC_COMPANY = 'plmail.org:phoneticCompany';
+    public const string CUSTOM_FIELDS    = 'plmail.org:customFields';
+
     /** The properties toCard() always writes. See the class docblock. */
     public const array MANAGED = [
         'name', 'nicknames', 'organizations', 'titles', 'emails', 'phones', 'addresses',
@@ -196,6 +208,10 @@ final class JsContactMapper
         }
 
         $parsed->relations = ContactFields::relations($relations);
+
+        $parsed->officeLocation  = self::string($card, self::OFFICE_LOCATION);
+        $parsed->phoneticCompany = self::string($card, self::PHONETIC_COMPANY);
+        $parsed->customFields    = ContactFields::customFields($card[self::CUSTOM_FIELDS] ?? []);
         $parsed->tags      = array_values(array_map(strval(...), array_keys(array_filter(is_array($card['keywords'] ?? null) ? $card['keywords'] : []))));
 
         // A photo is a media entry with a blob or a data: URI; the driver
@@ -205,6 +221,20 @@ final class JsContactMapper
         $parsed->photoAbsent   = false === $parsed->photoDeferred;
 
         return $parsed;
+    }
+
+    /**
+     * plMail's own fields as vendor properties; null for one that is empty.
+     *
+     * @return array<string, mixed>
+     */
+    public function vendorProperties(Contact $contact): array
+    {
+        return [
+            self::OFFICE_LOCATION  => $contact->officeLocation,
+            self::PHONETIC_COMPANY => $contact->phoneticCompany,
+            self::CUSTOM_FIELDS    => [] === $contact->customFields ? null : array_values($contact->customFields),
+        ];
     }
 
     /**

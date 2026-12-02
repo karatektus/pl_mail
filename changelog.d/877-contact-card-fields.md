@@ -1,0 +1,2 @@
+**Contacts edited from a phone keep their office location, phonetic company and custom fields, and a merge can be undone again.** An edit through JMAP's `ContactCard/set` cleared those three fields, which have no JSContact property. They are now published on the cards as `plmail.org:` vendor properties, so the apps can show and change them. Undoing a contact merge, on the web or through `Contact/mergeUndo`, failed with a server error on every merge.
+[#877](https://github.com/karatektus/pl_mail/issues/877).

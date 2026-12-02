@@ -136,12 +136,18 @@ final class ContactMerger
             $keep->photoPath = $snapshotPhoto;
         }
 
-        // Drop current child rows, recreate from the snapshot.
+        // Drop current child rows, recreate from the snapshot. The deletes are
+        // flushed first: Doctrine runs a flush's inserts before its deletes, so
+        // an address the kept contact had before the merge — which it always
+        // still has — would be inserted while its old row stood, against
+        // uniq_contacts_email_contact_email.
         foreach (['emails', 'phones', 'addresses'] as $collection) {
-            foreach ($keep->{$collection} as $child) {
+            foreach ($keep->{$collection}->toArray() as $child) {
+                $keep->{$collection}->removeElement($child);
                 $this->em->remove($child);
             }
         }
+        $this->em->flush();
         $this->recreateChildren($keep, $keptSnapshot);
 
         // Recreate merged contacts. NOTE: they get new ids.
