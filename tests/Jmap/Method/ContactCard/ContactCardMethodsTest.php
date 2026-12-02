@@ -93,6 +93,27 @@ final class ContactCardMethodsTest extends JmapTestCase
         self::assertArrayHasKey('media', $card, 'nor was the photo');
     }
 
+    public function testAnUpdateKeepsWhatNoCardCarries(): void
+    {
+        $id      = $this->create();
+        $contact = $this->em->find(Contact::class, (int) $id) ?? self::fail('no contact ' . $id);
+
+        $contact->officeLocation  = 'Room 4';
+        $contact->phoneticCompany = 'Bii';
+        $contact->customFields    = [['label' => 'Shoe size', 'value' => '44']];
+        $this->em->flush();
+
+        $this->handle(ContactCardSetMethod::class, ['update' => [$id => ['notes' => ['n' => ['note' => 'From the phone']]]]]);
+
+        $this->em->clear();
+        $contact = $this->em->find(Contact::class, (int) $id) ?? self::fail('no contact ' . $id);
+
+        self::assertSame('From the phone', $contact->notes);
+        self::assertSame('Room 4', $contact->officeLocation);
+        self::assertSame('Bii', $contact->phoneticCompany);
+        self::assertSame([['label' => 'Shoe size', 'value' => '44']], $contact->customFields);
+    }
+
     public function testADestroyedCardIsBinnedAndGone(): void
     {
         $id    = $this->create();
