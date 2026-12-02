@@ -205,6 +205,12 @@ final readonly class ImapMailboxImporter
         ]);
         $missing = array_values(array_filter($onServer, static fn (int $uid): bool => false === isset($stored[$uid])));
 
+        // A recovery fetches what the sweeps found missing and nothing else:
+        // the rest may be mail on its way out (ImapMailRecovery).
+        if (true === $mailbox->recoversMail) {
+            $missing = array_filter($missing, static fn (int $uid): bool => $mailbox->unstoredUids[$uid] ?? false);
+        }
+
         rsort($missing);
 
         return $missing;
@@ -251,6 +257,7 @@ final readonly class ImapMailboxImporter
         $mailbox->importFloorUid     = 0;
         $mailbox->importRemaining    = 0;
         $mailbox->importPageAttempts = 0;
+        $mailbox->recoversMail       = false;
 
         $this->em->flush();
 

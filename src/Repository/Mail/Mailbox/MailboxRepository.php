@@ -209,6 +209,7 @@ class MailboxRepository extends ServiceEntityRepository
             ->set('mailbox.importTotal', 'NULL')
             ->set('mailbox.importRemaining', 'NULL')
             ->set('mailbox.importPageAttempts', '0')
+            ->set('mailbox.recoversMail', 'false')
             ->where('mailbox.isSyncEnabled = true')
             ->andWhere('mailbox.isSelectable = true')
             ->andWhere('mailbox.missingSince IS NULL')

@@ -86,6 +86,10 @@ The two are separate now. A sync arranges for new mail to be seen and stops; the
   `ImapMailboxImporter` walks that down fifty messages at a call. A page is found by asking
   the server which UIDs exist below the floor and taking out the ones already stored, so a
   message that is here is never fetched twice.
+- **The same import recovers mail below the mark.** A folder's sweep has every UID the server
+  lists, and `ImapMailRecovery` notes those below `lastSeenUid` that are not stored. One missing
+  from two sweeps opens the import again for exactly those UIDs. Mail purged here, mail flagged
+  `\Deleted` and a UID already asked for once are left out.
 - **Folders are read in the order somebody would ask for:** Inbox, Sent, Drafts, a person's own
   folders, the archive, and Spam and the bin last. `MailboxSpecialUse::importRank()` is the
   rule.

@@ -1,4 +1,4 @@
-<!-- translated-from: install/troubleshooting.md sha1:a36921216575d454db588df539cff217d3805890 -->
+<!-- translated-from: install/troubleshooting.md sha1:87b1158ec0938f8a10596cca347e512ff31dae1c -->
 # Fehlersuche
 
 Was `/healthz` bedeutet, wie du eine hängende von einer leeren Warteschlange unterscheidest, wo die
@@ -213,8 +213,9 @@ docker compose exec php php bin/console app:mail:fetch-missing ACCOUNT_ID  # fet
 ```
 
 Eine Nachricht, die die Synchronisierung nicht speichern kann, wird fünfmal versucht und dann
-übergangen, mit `Failed to build message too many times; skipping it for good` im Log, und von
-selbst nicht wieder angefordert. Sobald behoben ist, was sie aufgehalten hat (meist durch ein
+übergangen, mit `Failed to build message too many times; skipping it for good` im Log. Die regelmäßige
+vollständige Auflistung des Ordners bemerkt dann, dass sie fehlt, und fordert sie noch einmal an;
+danach bleibt sie liegen. Sobald behoben ist, was sie aufgehalten hat (meist durch ein
 Update), sieht `app:mail:fetch-missing` die Ordner des Kontos durch und holt, was der Server hat
 und plMail nicht. Mail, die in plMail gelöscht und auf dem Server noch nicht verschwunden ist,
 bleibt außen vor.

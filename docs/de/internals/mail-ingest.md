@@ -1,4 +1,4 @@
-<!-- translated-from: internals/mail-ingest.md sha1:1f91fdb9336aae11085b3c645eab8e1c957da980 -->
+<!-- translated-from: internals/mail-ingest.md sha1:491bc2b31577b8ab00734fab9661e701191b07df -->
 # Mail-Ingest
 
 Vom Anbieter in die Datenbank: wie aus Bytes eine Zeile `Message` wird, was mit ihr geschieht,
@@ -97,6 +97,11 @@ die Vorgeschichte gehört `App\Service\Mail\MailImporter`, auf der Warteschlange
   entsteht, indem der Server gefragt wird, welche UIDs unterhalb der Marke existieren, und die
   schon gespeicherten herausgenommen werden — eine Nachricht, die da ist, wird nie zweimal
   abgerufen.
+- **Derselbe Import holt Mail unterhalb der Marke zurück.** Der Durchlauf eines Ordners kennt
+  jede UID, die der Server auflistet, und `ImapMailRecovery` merkt sich die unterhalb von
+  `lastSeenUid`, die nicht gespeichert sind. Fehlt eine in zwei Durchläufen, wird der Import für
+  genau diese UIDs noch einmal geöffnet. Hier endgültig gelöschte Mail, als `\Deleted` markierte
+  Mail und UIDs, nach denen schon einmal gefragt wurde, bleiben außen vor.
 - **Ordner kommen in der Reihenfolge, die jemand sich wünschen würde:** Posteingang, Gesendet,
   Entwürfe, eigene Ordner, das Archiv und zuletzt Spam und Papierkorb.
   `MailboxSpecialUse::importRank()` ist die Regel.

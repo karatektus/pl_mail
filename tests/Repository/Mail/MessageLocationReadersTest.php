@@ -88,7 +88,7 @@ final class MessageLocationReadersTest extends KernelTestCase
 
     public function testTheSweepNamesTheMessageByThatFoldersUid(): void
     {
-        self::assertSame([$this->message->id => 905], $this->messageImapRepository->findLocatedUidsById($this->allMail));
+        self::assertSame([905 => $this->message->id], $this->messageImapRepository->findMessageIdsByUid($this->allMail));
     }
 
     /**
