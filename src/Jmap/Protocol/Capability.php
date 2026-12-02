@@ -55,6 +55,20 @@ final class Capability
     public const string IETF_CALENDARS = 'urn:ietf:params:jmap:calendars';
 
     /**
+     * TaskList and Task under the IETF draft's URN (draft-ietf-jmap-tasks-07),
+     * in the draft's shape (#870). Named after the draft from the start, as
+     * calendars came to be: plMail's own apps are its only clients so far, and
+     * when the draft moves, this moves with it and the apps are released
+     * alongside — a breaking change, said so in the changelog.
+     *
+     * What the draft has no word for is a `plmail.org:` property on the object:
+     * a step is a Task with `plmail.org:parentId`, and a finished entry of a
+     * repeating task names it in `plmail.org:occurrenceOf`. My Day needs none —
+     * it is a view by dates, which a client draws from `due` and `start`.
+     */
+    public const string TASKS = 'urn:ietf:params:jmap:tasks';
+
+    /**
      * Vendor extension: Appearance/get and Appearance/set — the theme the user
      * picked, so a phone paints what the browser paints.
      *
@@ -219,6 +233,7 @@ final class Capability
         self::PUSH,
         self::CALENDARS,
         self::IETF_CALENDARS,
+        self::TASKS,
         self::APPEARANCE,
         self::SYNC,
         self::CONTACTS,

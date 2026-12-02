@@ -278,6 +278,21 @@ final readonly class TaskWriter
         $this->em->remove($task);
     }
 
+    /**
+     * Marks a task whose fields a caller assigned itself as owed to the remote.
+     *
+     * For JmapTaskWriter (#870), which sets what the draft's Task carries —
+     * start, priority, a zone — where the editor's TaskDraft has no field for
+     * it. The marking still happens here, so that caller cannot forget it.
+     *
+     * @throws TaskListReadOnlyException
+     */
+    public function markEdited(Task $task): void
+    {
+        $this->assertWritable($task->taskList);
+        $this->markChanged($task);
+    }
+
     /** The stand-in for a row the remote has, or null for one it never had. */
     private function leaveBehind(Task $row, ?Task $parent): ?Task
     {
@@ -319,7 +334,7 @@ final readonly class TaskWriter
      *
      * @throws TaskListReadOnlyException
      */
-    private function assertWritable(TaskList $list): void
+    public function assertWritable(TaskList $list): void
     {
         if (true === $list->isReadOnly) {
             throw new TaskListReadOnlyException();

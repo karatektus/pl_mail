@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Jmap\Method\Task;
+
+use App\Domain\Exception\CalendarStateTokenException;
+use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Method\JmapMethod;
+use App\Jmap\Protocol\Exception\MethodException;
+use App\Jmap\Protocol\JmapContext;
+use App\Service\Task\Change\TaskChangeReader;
+
+/**
+ * "TaskList/changes" (#870), from task_change_log.
+ */
+final readonly class TaskListChangesMethod implements JmapMethod
+{
+    public function __construct(
+        private CalendarAccountResolver $accountResolver,
+        private TaskChangeReader        $changes,
+    ) {}
+
+    public function name(): string
+    {
+        return 'TaskList/changes';
+    }
+
+    public function handle(array $arguments, JmapContext $context): array
+    {
+        $account    = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $sinceState = $arguments['sinceState'] ?? null;
+        $maxChanges = $arguments['maxChanges'] ?? null;
+
+        if (false === is_string($sinceState)) {
+            throw new MethodException('invalidArguments', '"sinceState" is required.');
+        }
+
+        if (null !== $maxChanges && false === is_int($maxChanges)) {
+            throw new MethodException('invalidArguments', '"maxChanges" must be a number.');
+        }
+
+        try {
+            $delta = $this->changes->listChanges((int) $context->user->id, $sinceState, $maxChanges);
+        } catch (CalendarStateTokenException $e) {
+            throw new MethodException('cannotCalculateChanges', $e->getMessage());
+        }
+
+        return [
+            'accountId'      => (string) $account->id,
+            'oldState'       => $delta->oldState,
+            'newState'       => $delta->newState,
+            'hasMoreChanges' => $delta->hasMoreChanges,
+            'created'        => $delta->created,
+            'updated'        => $delta->updated,
+            'destroyed'      => $delta->destroyed,
+        ];
+    }
+}

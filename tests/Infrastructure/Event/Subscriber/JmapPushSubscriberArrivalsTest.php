@@ -11,6 +11,7 @@ use App\Infrastructure\Event\Subscriber\JmapPushSubscriber;
 use App\Jmap\Protocol\StateChangeBuilder;
 use App\Jmap\Push\PushDispatcher;
 use App\Jmap\Push\PushSenderRegistry;
+use App\Jmap\Push\TaskStateCollector;
 use App\Jmap\State\JmapObjectType;
 use App\Jmap\State\StateManager;
 use App\Repository\User\PushSubscription\PushSubscriptionRepository;
@@ -53,6 +54,7 @@ final class JmapPushSubscriberArrivalsTest extends JmapTestCase
                 new NullLogger(),
             ),
             $container->get(MailChangeNotifier::class),
+            $container->get(TaskStateCollector::class),
             new NullLogger(),
         );
 

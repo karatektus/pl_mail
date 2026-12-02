@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Event\Subscriber;
 
 use App\Jmap\Push\PushDispatcher;
+use App\Jmap\Push\TaskStateCollector;
 use App\Jmap\State\StateManager;
 use App\Service\Mail\MailChangeNotifier;
 use Psr\Log\LoggerInterface;
@@ -34,6 +35,7 @@ final readonly class JmapPushSubscriber implements EventSubscriberInterface
         private StateManager $stateManager,
         private PushDispatcher $dispatcher,
         private MailChangeNotifier $browsers,
+        private TaskStateCollector $tasks,
         private LoggerInterface $logger,
     ) {
     }
@@ -66,13 +68,24 @@ final readonly class JmapPushSubscriber implements EventSubscriberInterface
         // would be announced as new mail by whichever unit of work came next.
         $arrived = $this->stateManager->drainArrivals();
 
-        if (0 === count($changed)) {
+        // Tasks keep their own log (#870), so their states are drained beside
+        // the mail ones and joined to them for the phones only: the open tabs'
+        // nudge compares mail change sequences, which a task token is not.
+        $tasks = $this->tasks->drain();
+
+        if (0 === count($changed) && 0 === count($tasks)) {
             return;
         }
 
         // The open tabs first, and on their own: it catches what it throws,
         // so a hub that is down cannot keep the phones from hearing.
-        $this->browsers->publish($changed);
+        if (0 !== count($changed)) {
+            $this->browsers->publish($changed);
+        }
+
+        foreach ($tasks as $accountId => $states) {
+            $changed[$accountId] = [...($changed[$accountId] ?? []), ...$states];
+        }
 
         try {
             $this->dispatcher->dispatch($changed, $arrived);
