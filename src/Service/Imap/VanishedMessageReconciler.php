@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Service\Imap;
 
-use App\Domain\Enum\Mail\MailboxSpecialUse;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\Mailbox;
 use App\Infrastructure\Messaging\Message\FoldCopiesMessage;
@@ -63,24 +62,18 @@ use App\Infrastructure\ImapClient\ImapSession;
  *      "not there" from the server erases mail. A sweep that went wrong is
  *      undone here rather than acted on.
  *
- * ## The empty listing
+ * ## A folder that loses most of its mail
  *
- * A folder that answers `UID SEARCH ALL` with nothing, having held four
- * thousand messages an hour ago, is not a folder somebody emptied by hand. It
- * is a folder that has been rebuilt, restored from backup, or is being served
- * by something that has lost its index — and treating that answer as four
- * thousand deletions is how a mail client destroys a mailbox in one poll.
- *
- * So a sweep refuses itself when it would mark most of a folder as missing at
- * once. Not merely the empty case: the same guard covers "nine tenths of INBOX
- * disappeared", which is the same accident with a less obvious shape. Below
- * BULK_FLOOR rows the guard does not apply, because a small folder genuinely
- * being emptied is an ordinary thing a user does and refusing it forever would
- * mean plMail never notices.
- *
- * A refusal leaves sweptAt untouched, which is deliberate: an unswept folder
- * withholds coverage from the whole account, so a suspicious answer in one
- * folder suspends reaping everywhere until it is understood.
+ * Is believed, like one that loses a single message. It used to be refused,
+ * above a hundred rows and half the folder, on the theory that a server which
+ * lists empty has lost its index. What the refusal met in practice was people:
+ * a bin emptied elsewhere (#756), a folder moved elsewhere (#845), and since
+ * it never ended, coverage was withheld from the whole account for good. Size
+ * does not tell a purge from an accident, and there are better answers to each
+ * part of the accident: ImapFolderListing refuses an answer shorter than the
+ * folder says it is, the coverage and confirmation above stand between a row
+ * and its erasure, and what was dropped wrongly is fetched again once the
+ * server lists it (ImapMailRecovery).
  *
  * ## UIDVALIDITY
  *
@@ -122,38 +115,8 @@ final readonly class VanishedMessageReconciler
      */
     private const int REAP_BATCH = 200;
 
-    /**
-     * Below this many rows in a folder, a mass disappearance is believed.
-     *
-     * The number is a judgement and worth naming as one. Emptying a folder of
-     * twenty by hand is routine; emptying one of four thousand between two
-     * polls is not something a person did through a mail client, and the
-     * asymmetry of being wrong — a duplicate versus destroyed mail — is what
-     * puts the floor here rather than at zero.
-     */
-    private const int BULK_FLOOR = 100;
-
-    /**
-     * And above the floor, the share of a folder that vanishing at once is
-     * treated as the server being wrong rather than the user being busy.
-     */
-    private const float BULK_RATIO = 0.5;
-
-    /**
-     * How long, and over how many sweeps, the same mass disappearance has to
-     * hold in the bin or spam before it is believed (#756).
-     *
-     * Both, like MailboxSyncer's missing-folder grace: four sweeps alone could
-     * come in four minutes from a busy worker, an hour alone could be one
-     * listing. A server that lost its index rarely answers the same wrong way
-     * for an hour; a folder somebody emptied does. Other folders keep the
-     * refusal as it was: mail there is what people keep.
-     */
-    private const int BULK_CONFIRM_SWEEPS = 4;
-
-    private const int BULK_CONFIRM_MINUTES = 60;
-
-    private const array BULK_CONFIRMABLE = [MailboxSpecialUse::TRASH, MailboxSpecialUse::JUNK];
+    /** Messages loaded at once when their copies in a folder are forgotten. */
+    private const int FORGET_BATCH = 200;
 
     public function __construct(
         private ImapFolderListing      $listing,
@@ -163,6 +126,7 @@ final readonly class VanishedMessageReconciler
         private MessageEraser          $eraser,
         private ImapFlagReconciler     $flags,
         private ImapCopies             $copies,
+        private ImapMailRecovery       $recovery,
         private MessageBusInterface    $bus,
         private EntityManagerInterface $em,
         private LoggerInterface        $logger,
@@ -219,36 +183,38 @@ final readonly class VanishedMessageReconciler
             return false;
         }
 
-        $located = $this->messageImapRepository->findLocatedUidsById($mailbox);
+        $located = $this->messageImapRepository->findMessageIdsByUid($mailbox);
 
-        $vanished = [];
+        /** @var array<int, list<int>> $gone message id => its UIDs the listing does not have */
+        $gone     = [];
         $returned = [];
 
-        foreach ($located as $messageId => $uid) {
+        foreach ($located as $uid => $messageId) {
             if (true === isset($listing['uids'][$uid])) {
-                $returned[] = $messageId;
+                $returned[$messageId] = $messageId;
 
                 continue;
             }
 
-            $vanished[] = $messageId;
+            $gone[$messageId][] = $uid;
         }
 
-        if (true === $this->isSuspicious($vanished, $located, $mailbox, $listing['uids'], $now)) {
-            return false;
-        }
+        $vanished = array_keys(array_diff_key($gone, $returned));
+        $returned = array_values($returned);
 
         // A copy gone from this folder while the server still keeps the email
         // somewhere else is a lost location, not a lost email (#415): there is
-        // nothing to wait for, and nothing to delete. Only the email's last
-        // copy goes on to the vanish marks below and the coverage they wait for.
-        $elsewhere = $this->messageImapRepository->findIdsWithSeveralLocations($vanished);
+        // nothing to wait for, and nothing to delete. So is one of two copies
+        // in this very folder. Only the email's last copy goes on to the
+        // vanish marks below and the coverage they wait for.
+        $elsewhere = $this->messageImapRepository->findIdsKeptElsewhere($vanished, $mailbox);
+        $forgotten = [...$elsewhere, ...array_values(array_intersect(array_keys($gone), $returned))];
 
-        foreach ($elsewhere as $messageId) {
-            $email = $this->messages->find($messageId);
-
-            if (null !== $email) {
-                $this->copies->forget($email, $mailbox);
+        // Found a batch at a time: a folder moved elsewhere in bulk names
+        // every message it had.
+        foreach (array_chunk($forgotten, self::FORGET_BATCH) as $batch) {
+            foreach ($this->messages->findBy(['id' => $batch]) as $email) {
+                $this->copies->forget($email, $mailbox, $gone[(int) $email->id]);
             }
         }
 
@@ -261,9 +227,7 @@ final readonly class VanishedMessageReconciler
         // its flags came back in one `UID FETCH 1:* (FLAGS)` — see
         // ImapFolderListing for why they are one command — so they are believed
         // together or not at all, and every path above that refuses this
-        // listing refuses its flags with it. A listing suspicious enough not to
-        // conclude a deletion from is not one to conclude a read state from
-        // either.
+        // listing refuses its flags with it.
         $this->flags->reconcile(
             $mailbox,
             $listing['flags'] ?? [],
@@ -281,6 +245,9 @@ final readonly class VanishedMessageReconciler
 
         $mailbox->uidValidity = $listing['uidValidity'];
         $mailbox->sweptAt     = $now;
+
+        // The listing read the other way: what is in it and not here.
+        $this->recovery->plan($mailbox, $listing['uids'], $listing['flags'] ?? []);
 
         // The sweep owns this flush. MessageSyncer clears the entity manager
         // between batches of the incremental pass that follows, and a mailbox
@@ -399,9 +366,9 @@ final readonly class VanishedMessageReconciler
     /**
      * A UIDVALIDITY we have seen before and that has changed. An unknown one is
      * not a change — there is nothing to have changed from — and adopting it
-     * silently is safe because the comparison that follows is guarded: if the
-     * stored UIDs really do belong to an older validity, every one of them will
-     * read as missing at once and the bulk guard refuses the sweep.
+     * silently is safe because a sweep erases nothing: stored UIDs that really
+     * do belong to an older validity read as missing, and mail the folder still
+     * holds comes in again under its new ones (ImapMailRecovery).
      */
     private function isRebuilt(Mailbox $mailbox, int $uidValidity): bool
     {
@@ -422,6 +389,7 @@ final readonly class VanishedMessageReconciler
         // instead of the whole folder bottom-up in the job that noticed. Each
         // row is still re-matched by its Message-ID as its page comes in.
         $mailbox->importFloorUid = null;
+        $mailbox->dropRecovery();
 
         $this->em->flush();
 
@@ -430,87 +398,5 @@ final readonly class VanishedMessageReconciler
             'uidValidity' => $uidValidity,
             'unlocated'   => $unlocated,
         ]);
-    }
-
-    /**
-     * @param list<int>        $vanished
-     * @param array<int,int>   $located
-     * @param array<int,true>  $onServer
-     */
-    private function isSuspicious(array $vanished, array $located, Mailbox $mailbox, array $onServer, DateTimeImmutable $now): bool
-    {
-        $missing = count($vanished);
-        $total   = count($located);
-
-        if ($missing < self::BULK_FLOOR || $missing < (int) ceil($total * self::BULK_RATIO)) {
-            $this->forgetBulkVanish($mailbox);
-
-            return false;
-        }
-
-        if (true === $this->confirmedBulkVanish($mailbox, $vanished, $now)) {
-            $this->logger->notice('Believing a mass disappearance from the bin or spam after it held', [
-                'mailbox' => $mailbox->fullPath,
-                'local'   => $total,
-                'missing' => $missing,
-                'sweeps'  => self::BULK_CONFIRM_SWEEPS,
-            ]);
-
-            $this->forgetBulkVanish($mailbox);
-
-            return false;
-        }
-
-        $this->em->flush();
-
-        $this->logger->warning('Refusing a folder listing that would mark most of the folder as gone', [
-            'mailbox'  => $mailbox->fullPath,
-            'local'    => $total,
-            'onServer' => count($onServer),
-            'missing'  => $missing,
-            'reason'   => 0 === count($onServer)
-                ? 'the folder listed empty, which reads as a rebuild rather than a purge'
-                : 'too much of the folder disappeared between two listings',
-        ]);
-
-        return true;
-    }
-
-    /**
-     * Counts this sweep towards believing the disappearance, in the bin or
-     * spam only, and says whether it now has (#756). The same rows have to be
-     * gone each time: a different set starts the count again.
-     *
-     * @param list<int> $vanished
-     */
-    private function confirmedBulkVanish(Mailbox $mailbox, array $vanished, DateTimeImmutable $now): bool
-    {
-        if (false === in_array($mailbox->specialUse, self::BULK_CONFIRMABLE, true)) {
-            return false;
-        }
-
-        $sorted = $vanished;
-        sort($sorted);
-        $hash = hash('sha256', implode(',', $sorted));
-
-        if ($hash !== $mailbox->bulkVanishHash || null === $mailbox->bulkVanishSince) {
-            $mailbox->bulkVanishHash   = $hash;
-            $mailbox->bulkVanishSince  = $now;
-            $mailbox->bulkVanishSweeps = 1;
-
-            return false;
-        }
-
-        $mailbox->bulkVanishSweeps++;
-
-        return $mailbox->bulkVanishSweeps >= self::BULK_CONFIRM_SWEEPS
-            && $mailbox->bulkVanishSince <= $now->modify(sprintf('-%d minutes', self::BULK_CONFIRM_MINUTES));
-    }
-
-    private function forgetBulkVanish(Mailbox $mailbox): void
-    {
-        $mailbox->bulkVanishHash   = null;
-        $mailbox->bulkVanishSince  = null;
-        $mailbox->bulkVanishSweeps = 0;
     }
 }

@@ -88,6 +88,7 @@ final readonly class IncomingProtocolSwitch
             // finished, because there is no IMAP import left to do and the
             // tracker would otherwise show one running for ever.
             $mailbox->importFloorUid = $to->isImap() ? null : 0;
+            $mailbox->dropRecovery();
         }
 
         // UIDLs belong to the POP3 server's view of the mailbox, which a

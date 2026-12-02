@@ -562,6 +562,10 @@ admin:
                 explanation: >-
                     HTML mail using elements the cleaner did not know — some booking confirmations, for example — could be shown with a blank body. This reads every HTML message and cleans the display copy again for those that hold such an element.
                 summary: 'Restore HTML mail shown blank because of unknown elements'
+            safe_html_xhtml_namespace:
+                explanation: >-
+                    HTML mail that declares the XHTML namespace, as many newsletter templates do, was stored without its stylesheet: spacing, link styles and image layout were lost. This cleans those messages' display copy again with the fixed rules.
+                summary: 'Restore the styles of HTML mail written as XHTML'
             spam_in_archive:
                 explanation: >-
                     Until a fix, a "Mark as spam" filter labelled mail Spam here but archived it on the server, so the next sync found it in the archive and it sat there unread.

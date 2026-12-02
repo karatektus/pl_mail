@@ -220,6 +220,14 @@
                 // kind of thing that is true until somebody writes one rule.
                 img.removeAttribute("data-plmail-box");
             });
+            // A picture's sources, proxied server-side like the src above. Put
+            // back as well, or the browser goes on drawing the <img> fallback
+            // where the sender asked for a different picture at this width.
+            document.querySelectorAll("[data-plmail-srcset]").forEach(function (element) {
+                element.setAttribute("srcset", element.getAttribute("data-plmail-srcset"));
+                element.removeAttribute("data-plmail-srcset");
+                element.removeAttribute("data-plmail-blocked");
+            });
             document.querySelectorAll("[data-plmail-style]").forEach(function (element) {
                 element.setAttribute("style", element.getAttribute("data-plmail-style"));
                 element.removeAttribute("data-plmail-style");

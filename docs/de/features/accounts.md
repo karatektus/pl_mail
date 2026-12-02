@@ -1,4 +1,4 @@
-<!-- translated-from: features/accounts.md sha1:1beb40ce38e6a1382d6c47438988abbf650d2783 -->
+<!-- translated-from: features/accounts.md sha1:5f7e98cd700080a3c8b388f49493fb915505ea05 -->
 
 # Konten und Aliase
 
@@ -349,6 +349,10 @@ Schalter dafür gibt es nicht: Früher gab es einen, standardmäßig aus, und er
 Ordnung, die allein in plMail existierte und verschwand, sobald du Gmail geöffnet hast. Es wirkt
 sich immer nur auf Änderungen ab dann aus; bereits vorhandene Labels werden nicht rückwirkend
 übertragen.
+
+Ein in Gmail gelöschtes Label bleibt in der Seitenleiste von plMail, aber leer: Gmail nimmt ein
+gelöschtes Label von jeder Mail, und plMail tut dasselbe für dieses Konto. Lösche es auch hier, wenn
+du es nicht mehr brauchst. Legst du in plMail Mail darunter ab, entsteht das Label in Gmail neu.
 
 Bei einem reinen IMAP-Konto legt ein Label auf dem Server nie einen Ordner an, benennt keinen um,
 löscht keinen und verschiebt nie Mail. Ordner legst du in der eigenen Ordnerliste des Kontos an,

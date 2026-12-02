@@ -449,6 +449,43 @@ class MessageBackfillRepository extends ServiceEntityRepository
     }
 
     /**
+     * Messages whose original declares the XHTML namespace and has a
+     * stylesheet: the set the XHTML-namespace repair walks.
+     *
+     * @return list<Message>
+     */
+    public function findWithXhtmlNamespaceAndStyle(int $afterId, int $limit): array
+    {
+        return $this->xhtmlNamespaceQueryBuilder($afterId)
+            ->orderBy('m.id', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /** Counted through the same builder, so the total and the walk agree. */
+    public function countWithXhtmlNamespaceAndStyle(): int
+    {
+        return (int) $this->xhtmlNamespaceQueryBuilder(0)
+            ->select('COUNT(m.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /** Shared so the count and the walk can never disagree about the set. */
+    private function xhtmlNamespaceQueryBuilder(int $afterId): \Doctrine\ORM\QueryBuilder
+    {
+        return $this->createQueryBuilder('m')
+            ->andWhere('m.id > :afterId')
+            ->andWhere('m.bodyHtml IS NOT NULL')
+            // Folded, as the table-link walk is: tags and attributes are
+            // written in every case there is.
+            ->andWhere("LOWER(m.bodyHtml) LIKE '%xmlns=\"http://www.w3.org/1999/xhtml\"%'")
+            ->andWhere("LOWER(m.bodyHtml) LIKE '%<style%'")
+            ->setParameter('afterId', $afterId);
+    }
+
+    /**
      * Messages whose sanitized body shows an Outlook conditional-comment
      * marker as text — the set the conditional-comment repair has to walk.
      *

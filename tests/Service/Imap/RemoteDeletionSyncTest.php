@@ -525,129 +525,132 @@ final class RemoteDeletionSyncTest extends KernelTestCase
         self::assertSame(1, $thread->unreadCount, 'the unread one is the one that stayed');
     }
 
-    // ── the guards ───────────────────────────────────────────────────────
+    // ── most of a folder at once ──────────────────────────────────────────
 
     /**
-     * The accident this class exists to not have. A folder that held thousands
-     * and lists empty has been rebuilt, restored, or is being served by
-     * something that lost its index — and reading that as thousands of
-     * deletions is how a mail client destroys a mailbox in one poll.
+     * A folder that lists empty is believed like any other listing, and
+     * nothing is deleted on the strength of it. It used to be refused, for as
+     * long as it went on saying so, and the whole account's reaping with it
+     * (#756, #845).
      */
-    public function testAFolderThatSuddenlyListsEmptyIsTreatedAsSuspicionNotAsAPurge(): void
+    public function testAFolderThatListsEmptyIsBelievedAndNothingIsDeleted(): void
     {
-        for ($uid = 1; $uid <= 400; ++$uid) {
-            $this->rowIn($this->inbox, MessageIdHelper::mint('bulk@example.test'), $uid, 'Bulk', $this->thread('Bulk'));
-        }
+        $this->fillInbox(400);
 
-        $this->em->flush();
-
-        $believed = $this->sweep($this->inbox, [], now: '2026-08-11 09:00:00');
-
-        self::assertFalse($believed, 'the listing is refused');
-        self::assertNull($this->inbox->sweptAt, 'and the folder counts as unswept, which suspends reaping account-wide');
-        self::assertSame(400, $this->countRowsForAccount(), 'nothing is even marked');
+        self::assertTrue($this->sweep($this->inbox, [], now: '2026-08-11 09:00:00'));
+        self::assertNotNull($this->inbox->sweptAt, 'so the account goes on reaping');
+        self::assertSame(400, $this->countRowsForAccount(), 'marked, and every one still here');
     }
 
-    /**
-     * Not only the empty case. Nine tenths of a folder disappearing between two
-     * listings is the same accident wearing a less obvious shape.
-     */
-    public function testMostOfAFolderDisappearingAtOnceIsAlsoRefused(): void
+    /** The other half of believing it: mail deleted in bulk elsewhere does go. */
+    public function testMailDeletedInBulkElsewhereIsReaped(): void
     {
-        for ($uid = 1; $uid <= 400; ++$uid) {
-            $this->rowIn($this->inbox, MessageIdHelper::mint('bulk@example.test'), $uid, 'Bulk', $this->thread('Bulk'));
-        }
+        $this->fillInbox(160);
 
-        $this->em->flush();
+        $this->sweepAll(vanishing: array_map(fn (int $uid): array => [$this->inbox, $uid], range(1, 160)), now: '2026-08-11 09:00:00');
 
-        $believed = $this->sweep($this->inbox, range(1, 40), now: '2026-08-11 09:00:00');
-
-        self::assertFalse($believed);
-        self::assertSame(400, $this->countRowsForAccount());
+        self::assertSame(160, $this->reap(server: []));
+        self::assertSame(0, $this->countRowsForAccount());
     }
 
-    /**
-     * And the counter-case, which is what keeps the guard from being a refusal
-     * to ever notice anything: a small folder genuinely emptied is an ordinary
-     * thing a person does, and it is believed.
-     */
-    public function testASmallFolderGenuinelyEmptiedIsBelieved(): void
+    /** And the server still has the last word about each of them. */
+    public function testAWrongEmptyListingDeletesNothingTheServerStillHas(): void
     {
-        $this->incoming('Eins', $this->archive, 210);
-        $this->incoming('Zwei', $this->archive, 211);
+        $this->fillInbox(160);
+        $addresses = array_map(fn (int $uid): array => [$this->inbox, $uid], range(1, 160));
 
-        $believed = $this->sweep($this->archive, [], now: '2026-08-11 09:00:00');
+        $this->sweepAll(vanishing: $addresses, now: '2026-08-11 09:00:00');
 
-        self::assertTrue($believed);
-        self::assertNotNull($this->archive->sweptAt);
-    }
-
-    /**
-     * #756: the bin emptied from another client, or by the provider's 30-day
-     * clean-out, is refused at first like any mass disappearance, and believed
-     * once the same rows have stayed gone for four sweeps and an hour —
-     * instead of being refused, with a warning, every sweep for ever.
-     */
-    public function testTheBinEmptiedElsewhereIsBelievedOnceItHolds(): void
-    {
-        for ($uid = 1; $uid <= 160; ++$uid) {
-            $this->rowIn($this->trash, MessageIdHelper::mint('bin@example.test'), $uid, 'Bin', $this->thread('Bin'));
-        }
-
-        $this->em->flush();
-
-        self::assertFalse($this->sweep($this->trash, [], now: '2026-08-11 09:00:00'));
-        self::assertFalse($this->sweep($this->trash, [], now: '2026-08-11 09:20:00'));
-        self::assertFalse($this->sweep($this->trash, [], now: '2026-08-11 09:40:00'));
-        self::assertTrue($this->sweep($this->trash, [], now: '2026-08-11 10:00:00'), 'four sweeps over an hour: believed');
-        self::assertNotNull($this->trash->sweptAt);
-        self::assertNull($this->trash->bulkVanishHash, 'and nothing is left waiting');
-    }
-
-    /** Four sweeps inside a few minutes are not an hour. */
-    public function testTheBinNeedsTheHourAsWellAsTheSweeps(): void
-    {
-        for ($uid = 1; $uid <= 160; ++$uid) {
-            $this->rowIn($this->trash, MessageIdHelper::mint('bin@example.test'), $uid, 'Bin', $this->thread('Bin'));
-        }
-
-        $this->em->flush();
-
-        foreach (['09:00', '09:01', '09:02', '09:03', '09:04'] as $minute) {
-            self::assertFalse($this->sweep($this->trash, [], now: '2026-08-11 ' . $minute . ':00'));
-        }
-    }
-
-    /** A different set of rows gone is a different answer, and starts again. */
-    public function testADifferentDisappearanceStartsTheCountAgain(): void
-    {
-        for ($uid = 1; $uid <= 300; ++$uid) {
-            $this->rowIn($this->trash, MessageIdHelper::mint('bin@example.test'), $uid, 'Bin', $this->thread('Bin'));
-        }
-
-        $this->em->flush();
-
-        self::assertFalse($this->sweep($this->trash, range(201, 300), now: '2026-08-11 09:00:00'));
-        self::assertFalse($this->sweep($this->trash, range(201, 300), now: '2026-08-11 09:30:00'));
-        self::assertFalse($this->sweep($this->trash, range(201, 300), now: '2026-08-11 10:00:00'));
-        self::assertFalse($this->sweep($this->trash, range(251, 300), now: '2026-08-11 10:30:00'), 'another set: back to one');
-        self::assertSame(1, $this->trash->bulkVanishSweeps);
-    }
-
-    /** Anywhere but the bin and spam the refusal holds, however long. */
-    public function testTheInboxListingEmptyIsRefusedHoweverLongItHolds(): void
-    {
-        for ($uid = 1; $uid <= 160; ++$uid) {
-            $this->rowIn($this->inbox, MessageIdHelper::mint('bulk@example.test'), $uid, 'Bulk', $this->thread('Bulk'));
-        }
-
-        $this->em->flush();
-
-        foreach (['09:00', '10:00', '11:00', '12:00', '13:00', '14:00'] as $hour) {
-            self::assertFalse($this->sweep($this->inbox, [], now: '2026-08-11 ' . $hour . ':00'));
-        }
-
+        self::assertSame(0, $this->reap(server: $addresses));
         self::assertSame(160, $this->countRowsForAccount());
+    }
+
+    /**
+     * #845: most of a folder moved elsewhere by another client. The copies
+     * left behind are forgotten and the mail is where it was moved to.
+     */
+    public function testMostOfAFolderMovedElsewhereLosesItsOldAddressesAndKeepsTheMail(): void
+    {
+        $this->fillInbox(400, copiedToArchive: 400);
+
+        self::assertTrue($this->sweep($this->inbox, range(1, 40), now: '2026-08-11 09:00:00'));
+
+        self::assertSame(range(1, 40), array_keys($this->messageImapRepository->findMessageIdsByUid($this->inbox)));
+        self::assertCount(400, $this->messageImapRepository->findMessageIdsByUid($this->archive));
+        self::assertSame(0, $this->countVanished(), 'none of it is missing');
+    }
+
+    /** Moved and deleted in one go: only what is nowhere else is missing. */
+    public function testOnlyMailWithNoCopyElsewhereIsMarkedMissing(): void
+    {
+        $this->fillInbox(400, copiedToArchive: 201);
+
+        $this->sweep($this->inbox, [], now: '2026-08-11 09:00:00');
+
+        self::assertSame(199, $this->countVanished());
+    }
+
+    /**
+     * Two copies in one folder are not "kept elsewhere": a folder that lost
+     * both has lost the email. They used to count, both were forgotten, and
+     * the email was left with no address to be probed at or reaped by.
+     */
+    public function testAnEmailWithBothCopiesInTheFolderIsMissingWhenBothAreGone(): void
+    {
+        $message = $this->incoming('Doppelt', $this->inbox, 6);
+        $message->addLocation($this->inbox, 7);
+        $this->em->flush();
+
+        $this->sweep($this->inbox, [], now: '2026-08-11 09:00:00');
+
+        self::assertSame(1, $this->countVanished());
+        self::assertSame([6, 7], $this->inboxUids(), 'and its addresses stay, to be asked about');
+    }
+
+    /** One of the two gone is one address less, and nothing missing. */
+    public function testOneOfTwoCopiesInTheFolderGoneForgetsThatCopyAlone(): void
+    {
+        $message = $this->incoming('Doppelt', $this->inbox, 6);
+        $message->addLocation($this->inbox, 7);
+        $this->em->flush();
+
+        $this->sweep($this->inbox, [7], now: '2026-08-11 09:00:00');
+
+        self::assertSame(0, $this->countVanished());
+        self::assertSame([7], $this->inboxUids());
+    }
+
+    /** More rows than Postgres takes parameters (65,535) in one statement. */
+    public function testALookupOfMoreMessagesThanOneStatementTakesIsSplit(): void
+    {
+        self::assertSame([], $this->messageImapRepository->findIdsKeptElsewhere(range(1_000_000_000, 1_000_070_000), $this->inbox));
+    }
+
+    private function fillInbox(int $count, int $copiedToArchive = 0): void
+    {
+        for ($uid = 1; $uid <= $count; ++$uid) {
+            $message = $this->rowIn($this->inbox, MessageIdHelper::mint('bulk@example.test'), $uid, 'Bulk', $this->thread('Bulk'));
+
+            if ($uid <= $copiedToArchive) {
+                $message->addLocation($this->archive, 1000 + $uid);
+            }
+        }
+
+        $this->em->flush();
+    }
+
+    private function countVanished(): int
+    {
+        return $this->messages->count(['account' => $this->account]) - $this->messages->count(['account' => $this->account, 'vanishedAt' => null]);
+    }
+
+    /** @return list<int> */
+    private function inboxUids(): array
+    {
+        $uids = array_keys($this->messageImapRepository->findMessageIdsByUid($this->inbox));
+        sort($uids);
+
+        return $uids;
     }
 
     // ── UIDVALIDITY ──────────────────────────────────────────────────────
@@ -710,9 +713,7 @@ final class RemoteDeletionSyncTest extends KernelTestCase
 
     /**
      * A folder whose UIDVALIDITY plMail has never recorded is not a folder that
-     * changed — there is nothing to have changed from. It is adopted, and the
-     * comparison is guarded anyway: stored UIDs belonging to an older validity
-     * would all read as missing at once, which is what the bulk guard refuses.
+     * changed — there is nothing to have changed from. It is adopted.
      */
     public function testAnUnknownUidValidityIsAdoptedRatherThanTreatedAsAChange(): void
     {
@@ -873,7 +874,7 @@ final class RemoteDeletionSyncTest extends KernelTestCase
         foreach ([$this->inbox, $this->archive, $this->trash] as $mailbox) {
             $present = [];
 
-            foreach ($this->messageImapRepository->findLocatedUidsById($mailbox) as $uid) {
+            foreach (array_keys($this->messageImapRepository->findMessageIdsByUid($mailbox)) as $uid) {
                 if (true === isset($missing[$mailbox->id . ':' . $uid])) {
                     continue;
                 }

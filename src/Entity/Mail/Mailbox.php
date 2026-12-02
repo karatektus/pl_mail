@@ -203,25 +203,25 @@ class Mailbox
     public int $missingSyncs = 0;
 
     /**
-     * A mass disappearance the sweep refused, while it waits to be confirmed
-     * (#756): which rows it was (a hash of their ids), since when, and how
-     * many sweeps in a row have seen exactly that set gone.
+     * The UIDs below lastSeenUid the last sweep found listed on the server and
+     * not stored here (#845): false for one seen missing once, true for one
+     * the importer has been asked to fetch. See ImapMailRecovery.
      *
-     * Only the bin and spam folders use it. Emptying either from another
-     * client, or a provider's 30-day clean-out, is routine there, and refusing
-     * it forever left the folder unreconciled with a warning every sweep.
-     * VanishedMessageReconciler believes such a purge once the same rows have
-     * stayed gone across several sweeps and an hour. Any other answer resets
-     * all three.
+     * A UID leaves when it is stored or no longer listed. One that stays true
+     * would not store, and being here is what keeps it from being asked for
+     * again every quarter of an hour for good.
+     *
+     * @var array<int, bool>
      */
-    #[ORM\Column(length: 64, nullable: true)]
-    public ?string $bulkVanishHash = null;
+    #[ORM\Column(type: Types::JSON, options: ['default' => '{}'])]
+    public array $unstoredUids = [];
 
-    #[ORM\Column(nullable: true)]
-    public ?\DateTimeImmutable $bulkVanishSince = null;
-
-    #[ORM\Column(options: ['default' => 0])]
-    public int $bulkVanishSweeps = 0;
+    /**
+     * Whether the import under way is a recovery, and so fetches the UIDs
+     * marked true above rather than everything missing below the floor.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    public bool $recoversMail = false;
 
     /**
      * The lowest UID the last sync could not store, and how many syncs in a
@@ -291,6 +291,13 @@ class Mailbox
      */
     #[ORM\Column(options: ['default' => 0])]
     public int $importPageAttempts = 0;
+
+    /** Forget what was to be recovered: the folder's UIDs, or its plan, are new. */
+    public function dropRecovery(): void
+    {
+        $this->unstoredUids = [];
+        $this->recoversMail = false;
+    }
 
     /** Whether there is still history to bring in, or nobody has looked yet. */
     public function isImporting(): bool

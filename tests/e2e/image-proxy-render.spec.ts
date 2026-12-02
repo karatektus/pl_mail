@@ -22,6 +22,7 @@ import { mailRow, seed } from "./support/config";
  */
 const SUBJECT = "E2E Fetchable Image";
 const PROBE_ALT = "E2E Fetchable Render Probe";
+const PICTURE_ALT = "E2E Picture Render Probe";
 
 test.beforeEach(() => {
     seed("seed-mail", "seed-rendering");
@@ -71,6 +72,36 @@ test.describe("image proxy · renders inside the opaque frame", () => {
                 message: "the proxied image must decode to real pixels inside the opaque frame",
             })
             .toBeGreaterThan(0);
+    });
+
+    /**
+     * Regression guard: a `<picture>` source went to the frame with the
+     * sender's URL on it, because only `<img src>` was proxied. The browser
+     * draws a matching source instead of the `<img>`, the frame's `img-src`
+     * refused the sender's host, and the picture was a broken icon with images
+     * shown, on newsletters that build their header that way. The fallback `<img>`
+     * here points at a host the proxy cannot reach, so real pixels can only
+     * have come from the proxied source.
+     */
+    test("an opted-in <picture> source paints through the proxy, not the fallback", async ({ page }) => {
+        await page.goto("/mail/inbox");
+        await mailRow(page, SUBJECT).click();
+
+        const body = page.locator(".mail-message-body").first();
+        await expect(body).toBeVisible();
+        await body.getByTestId("show-images").click();
+
+        const probe = page
+            .frameLocator(".mail-message-body iframe")
+            .first()
+            .locator(`img[alt="${PICTURE_ALT}"]`);
+
+        await expect
+            .poll(async () => probe.evaluate((img: HTMLImageElement) => [img.currentSrc, img.naturalWidth]), {
+                timeout: 15_000,
+                message: "the picture must be drawn from its proxied source",
+            })
+            .toEqual([expect.stringMatching(/\/mail\/image-proxy\?u=https[^&]*gstatic[^&]*&s=[0-9a-f]{32}$/), 550]);
     });
 
     /**

@@ -566,6 +566,10 @@ admin:
                 explanation: >-
                     HTML-Mail mit Elementen, die die Bereinigung nicht kannte — etwa manche Buchungsbestätigungen —, konnte mit leerem Text angezeigt werden. Das liest jede HTML-Nachricht und bereinigt die Anzeigekopie erneut für die, die ein solches Element enthalten.
                 summary: 'Wegen unbekannter Elemente leere HTML-Mail wiederherstellen'
+            safe_html_xhtml_namespace:
+                explanation: >-
+                    HTML-Mail, die den XHTML-Namensraum angibt, wie viele Newsletter-Vorlagen, wurde ohne ihr Stylesheet gespeichert: Abstände, Link-Stile und Bildlayout gingen verloren. Das bereinigt die Anzeigekopie dieser Nachrichten erneut mit den korrigierten Regeln.
+                summary: 'Stile von als XHTML geschriebener HTML-Mail wiederherstellen'
             spam_in_archive:
                 explanation: >-
                     Bis zu einer Korrektur hat ein Filter "Als Spam markieren" Mail hier als Spam markiert, sie auf dem Server aber archiviert. Die nächste Synchronisation fand sie im Archiv, und dort lag sie ungelesen.

@@ -269,28 +269,39 @@ class MessageImapRepository extends ServiceEntityRepository
     }
 
     /**
-     * Which of these messages the server keeps in more than one place, so that
-     * losing one copy is not losing the email (#415).
+     * Which of these messages the server also keeps in another folder, so that
+     * losing every copy in this one is not losing the email (#415).
+     *
+     * Another folder, not merely another copy: two copies of one email can be
+     * in the same folder, and a folder that lost both has lost the email.
+     *
+     * Chunked for Postgres's bind-parameter ceiling, as updateVanishedAt() is.
      *
      * @param list<int> $ids
      *
      * @return list<int>
      */
-    public function findIdsWithSeveralLocations(array $ids): array
+    public function findIdsKeptElsewhere(array $ids, Mailbox $mailbox): array
     {
-        if ([] === $ids) {
-            return [];
+        $elsewhere = [];
+
+        foreach (array_chunk($ids, 1000) as $chunk) {
+            $found = $this->getEntityManager()->createQueryBuilder()
+                ->select('DISTINCT IDENTITY(l.message)')
+                ->from(MessageLocation::class, 'l')
+                ->where('l.message IN (:ids)')
+                ->andWhere('l.mailbox <> :mailbox')
+                ->setParameter('ids', $chunk)
+                ->setParameter('mailbox', $mailbox)
+                ->getQuery()
+                ->getSingleColumnResult();
+
+            foreach ($found as $id) {
+                $elsewhere[] = (int) $id;
+            }
         }
 
-        return array_map(intval(...), $this->getEntityManager()->createQueryBuilder()
-            ->select('IDENTITY(l.message)')
-            ->from(MessageLocation::class, 'l')
-            ->where('l.message IN (:ids)')
-            ->groupBy('l.message')
-            ->having('COUNT(l.id) > 1')
-            ->setParameter('ids', $ids)
-            ->getQuery()
-            ->getSingleColumnResult());
+        return $elsewhere;
     }
 
     /**
@@ -478,16 +489,19 @@ class MessageImapRepository extends ServiceEntityRepository
     }
 
     /**
-     * Every address this mailbox holds, as row id => UID.
+     * Every address this mailbox holds, as UID => row id.
      *
      * findSyncedUids() answers "have I seen this UID", which is all the
      * incremental path needs. The sweep asks the opposite question — which of
      * my rows is the server no longer offering — and to answer it has to name
      * the rows, not merely count them.
      *
-     * @return array<int,int> messageId => imapUid
+     * By UID and not by row: an email can have two copies in one folder, and
+     * keyed by row one of its addresses would be lost.
+     *
+     * @return array<int,int> imapUid => messageId
      */
-    public function findLocatedUidsById(Mailbox $mailbox): array
+    public function findMessageIdsByUid(Mailbox $mailbox): array
     {
         $rows = $this->getEntityManager()->createQueryBuilder()
             ->select('IDENTITY(l.message) AS id', 'l.imapUid')
@@ -498,13 +512,13 @@ class MessageImapRepository extends ServiceEntityRepository
             ->getQuery()
             ->getArrayResult();
 
-        $located = [];
+        $ids = [];
 
         foreach ($rows as $row) {
-            $located[(int) $row['id']] = (int) $row['imapUid'];
+            $ids[(int) $row['imapUid']] = (int) $row['id'];
         }
 
-        return $located;
+        return $ids;
     }
 
     /**
