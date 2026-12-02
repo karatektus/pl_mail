@@ -122,8 +122,8 @@ final class CalendarEventQueryMethodTest extends CalendarMethodTestCase
                 ], $this->context());
 
                 self::assertSame(
-                    (string) $calendar->id,
-                    $result['list'][0]['calendarId'] ?? null,
+                    [(string) $calendar->id => true],
+                    $result['list'][0]['calendarIds'] ?? null,
                     sprintf('event "%s" was queried on calendar %d but says it lives elsewhere', $id, (int) $calendar->id),
                 );
             }

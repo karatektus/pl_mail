@@ -10,15 +10,13 @@ use App\Jmap\Session\SessionBuilder;
 use App\Tests\Jmap\JmapTestCase;
 
 /**
- * Calendars are advertised under a vendor URN, and under exactly one account.
+ * Calendars are advertised under the IETF draft's URN only, and under exactly
+ * one account.
  *
- * **Not "urn:ietf:params:jmap:calendars".** JMAP for Calendars is an unratified
- * draft whose object shape is still moving, so claiming its URN would promise a
- * contract this server cannot hold and a client written against a later revision
- * would break on. The push extension made the same call for the same reason, and
- * the test asserts the vendor spelling rather than merely "some calendar
- * capability" — a well-meaning change to the standard URN is exactly the edit
- * this is here to stop.
+ * Only the draft's URN since #879: plMail's own `urn:plmail:params:jmap:calendars`
+ * answered in a second shape nothing but plMail's apps could read, and the
+ * apps moved to this one. The test names the vendor spelling so that it does
+ * not come back by accident.
  *
  * The second claim is arithmetic rather than taste. A plMail Calendar belongs to
  * the user, a JMAP account is one mail account, and a client keys every object
@@ -37,22 +35,16 @@ final class CalendarCapabilityTest extends JmapTestCase
         $this->sessions = self::getContainer()->get(SessionBuilder::class);
     }
 
-    /**
-     * Both URNs, for the same calendars: plMail's for the apps written
-     * against it, the draft's for every other JMAP client — another plMail's
-     * among them. See Capability::IETF_CALENDARS.
-     */
-    public function testTheSessionAdvertisesTheCalendarsUnderBothUrns(): void
+    public function testTheSessionAdvertisesTheCalendarsUnderTheDraftsUrnOnly(): void
     {
         $session = $this->sessions->build($this->user);
 
-        foreach ([Capability::CALENDARS, Capability::IETF_CALENDARS] as $urn) {
-            self::assertArrayHasKey($urn, $session['capabilities']);
-            self::assertSame($this->accountId(), $session['primaryAccounts'][$urn]);
-            self::assertArrayHasKey($urn, $session['accounts'][$this->accountId()]['accountCapabilities']);
-        }
-
-        self::assertContains(Capability::IETF_CALENDARS, Capability::SUPPORTED);
+        self::assertSame('urn:ietf:params:jmap:calendars', Capability::CALENDARS);
+        self::assertArrayHasKey(Capability::CALENDARS, $session['capabilities']);
+        self::assertArrayNotHasKey('urn:plmail:params:jmap:calendars', $session['capabilities']);
+        self::assertArrayNotHasKey('urn:plmail:params:jmap:calendars', $session['primaryAccounts']);
+        self::assertArrayNotHasKey('urn:plmail:params:jmap:calendars', $session['accounts'][$this->accountId()]['accountCapabilities']);
+        self::assertNotContains('urn:plmail:params:jmap:calendars', Capability::SUPPORTED);
     }
 
     /** A capability a client may not declare in "using" is a capability it cannot call. */
@@ -112,15 +104,15 @@ final class CalendarCapabilityTest extends JmapTestCase
     }
 
     /**
-     * The get limit is advertised because it is lower than the Session's global
-     * maxObjectsInGet: a client obeying 500 would otherwise meet a
-     * requestTooLarge it was told not to expect.
+     * The draft's limits, stated: an event is in exactly one calendar here, and
+     * there is no Calendar/set to create one with.
      */
-    public function testTheGetLimitIsStatedRatherThanDiscovered(): void
+    public function testTheDraftsLimitsAreStated(): void
     {
         $session = $this->sessions->build($this->user);
         $calendars = $session['accounts'][$this->accountId()]['accountCapabilities'][Capability::CALENDARS];
 
-        self::assertLessThan($session['capabilities'][Capability::CORE]['maxObjectsInGet'], $calendars['maxEventsInGet']);
+        self::assertSame(1, $calendars['maxCalendarsPerEvent']);
+        self::assertFalse($calendars['mayCreateCalendar']);
     }
 }

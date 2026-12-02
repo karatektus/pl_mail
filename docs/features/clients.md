@@ -75,10 +75,9 @@ Two notes worth having here rather than there:
 - The server is under active development, and the client guide's opening section says what that
   means for your app. Read it first — including its standing invitation to ask for a method rather
   than engineer around its absence.
-- Calendars are advertised under a **vendor** capability, `urn:plmail:params:jmap:calendars`, rather
-  than the IETF calendars URN. JMAP for Calendars is an unratified draft whose object shape is still
-  moving, so a vendor URN says what is true: this is plMail's calendar surface, and only something
-  written for plMail should use it.
+- Calendars are advertised under the IETF draft's URN, `urn:ietf:params:jmap:calendars`, in the
+  draft's shape. JMAP for Calendars is not yet a standard, so when the draft changes, plMail's
+  server and apps change with it.
 
 ## The web app
 
