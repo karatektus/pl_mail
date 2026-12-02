@@ -64,20 +64,15 @@ so adding a method is a class implementing `App\Jmap\Method\JmapMethod` and noth
 | `CORE` | `urn:ietf:params:jmap:core` | yes |
 | `MAIL` | `urn:ietf:params:jmap:mail` | yes |
 | `SUBMISSION` | `urn:ietf:params:jmap:submission` | yes |
-| `CALENDARS` | `urn:plmail:params:jmap:calendars` | yes |
+| `CALENDARS` | `urn:ietf:params:jmap:calendars` | yes |
 | `TASKS` | `urn:ietf:params:jmap:tasks` | yes |
 | `PUSH` | `urn:plmail:params:jmap:push` | no — Session-only |
 
-Two of those are vendor URNs, and both are vendor URNs on purpose.
-
-**`CALENDARS` is deliberately not `urn:ietf:params:jmap:calendars`.** JMAP for Calendars is an
-unratified draft whose object shape is still moving — properties have been renamed and
-re-scoped between revisions — so advertising the IETF URN would promise a contract no client
-could rely on, and a client that believed it would break on the revision after the one this
-was written against. A vendor URN says what is true: this is plMail's calendar surface, and
-only something written for plMail should use it. Switching when the draft is ratified is then
-an *addition* rather than a breaking change, since both can be advertised while clients move
-across.
+**`CALENDARS` is the IETF draft's URN**, answered in the draft's shape (`calendarIds`, one
+`recurrenceRule`, the draft's `myRights`) by `App\Jmap\Calendar\IetfCalendarShape`. Until #879
+a vendor `urn:plmail:params:jmap:calendars` stood beside it in plMail's own shape; nothing but
+plMail's apps could read that one, and they moved to the draft's. When the draft changes, this
+changes with it, and the apps are released alongside.
 
 **`PUSH` carries the VAPID public key**, because RFC 8620 defines no standard place for it and
 a client cannot call `pushManager.subscribe()` without one. An empty key is a client's signal
@@ -97,14 +92,12 @@ Core limits: `maxSizeUpload` 50 MB, `maxConcurrentUpload` 4, `maxSizeRequestObje
 `maxConcurrentRequests` 4, `maxCallsInRequest` 32, `maxObjectsInGet` 500, `maxObjectsInSet`
 500.
 
-The calendars capability states three account-level facts and each is there because a client
-would otherwise discover it the hard way:
+The calendars capability is the draft's (`maxCalendarsPerEvent: 1`, `maxExpandedQueryDuration`,
+`minDateTime`/`maxDateTime`), and two of its facts are there because a client would otherwise
+discover them the hard way:
 
-- **`maxEventsInGet: 100`**, lower than the global 500, because `CalendarEvent/get` resolves
-  one id at a time — the ownership-scoped lookup is the only one `CalendarEventRepository`
-  offers, and a client obeying 500 would meet a `requestTooLarge` it was told not to expect.
 - **`mayCreateCalendar: false`**, matching the absent `Calendar/set`.
-- **`materialisedHorizon`**, read straight from `RecurrenceMaterialiser::HORIZON_PAST` and
+- **`materialisedHorizon`**, a plMail key in the draft's object, read straight from `RecurrenceMaterialiser::HORIZON_PAST` and
   `HORIZON_FUTURE`. Occurrences exist only within it, so a query outside answers from a
   partial index — stated rather than left for a client to discover as a recurring meeting that
   stops.

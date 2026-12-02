@@ -26,9 +26,9 @@ use App\Jmap\Mail\SubmissionEnvelope;
 use App\Jmap\Mapper\AppearanceMapper;
 use App\Jmap\Method\Contact\ContactAutocompleteMethod;
 use App\Jmap\Protocol\Capability;
+use App\Service\Calendar\RecurrenceMaterialiser;
 use App\Jmap\Push\FcmSettings;
 use App\Jmap\State\StateManager;
-use App\Service\Calendar\RecurrenceMaterialiser;
 use App\Service\Crypto\DecryptedMail;
 use App\Service\Crypto\DecryptedMailPolicy;
 use App\Service\Crypto\RecipientKeys;
@@ -116,7 +116,6 @@ final class SessionBuilder
 
             if ($accountId === $calendarAccountId) {
                 $accountCapabilities[Capability::CALENDARS] = $this->calendarAccountCapabilities();
-                $accountCapabilities[Capability::IETF_CALENDARS] = $this->ietfCalendarAccountCapabilities();
                 // Task lists are the user's too, and served beside them (#870).
                 $accountCapabilities[Capability::TASKS] = $this->taskAccountCapabilities();
                 // From the same one account, for the same reason; see
@@ -151,7 +150,6 @@ final class SessionBuilder
 
         if (null !== $calendarAccountId) {
             $primaryAccounts[Capability::CALENDARS] = $calendarAccountId;
-            $primaryAccounts[Capability::IETF_CALENDARS] = $calendarAccountId;
             $primaryAccounts[Capability::TASKS] = $calendarAccountId;
             $primaryAccounts[Capability::IETF_CONTACTS] = $calendarAccountId;
         }
@@ -176,7 +174,6 @@ final class SessionBuilder
                 Capability::SUBMISSION => new \stdClass(),
                 Capability::PUSH => $this->pushCapabilities(),
                 Capability::CALENDARS => new \stdClass(),
-                Capability::IETF_CALENDARS => new \stdClass(),
                 Capability::TASKS => new \stdClass(),
                 Capability::IETF_CONTACTS => new \stdClass(),
                 Capability::APPEARANCE => $this->appearanceCapabilities($user),
@@ -273,27 +270,6 @@ final class SessionBuilder
     }
 
     /**
-     * The draft's account capability for calendars (draft-ietf-jmap-calendars
-     * §1.5): the same limits, under the draft's names. One calendar per event,
-     * because plMail files an event in exactly one; no expanded query longer
-     * than the materialised horizon, for the reason calendarAccountCapabilities()
-     * states it.
-     *
-     * @return array<string,mixed>
-     */
-    private function ietfCalendarAccountCapabilities(): array
-    {
-        return [
-            'maxCalendarsPerEvent' => 1,
-            'minDateTime' => '0001-01-01T00:00:00Z',
-            'maxDateTime' => '9999-12-31T23:59:59Z',
-            'maxExpandedQueryDuration' => 'P1Y',
-            'maxParticipantsPerEvent' => 0,
-            'mayCreateCalendar' => false,
-        ];
-    }
-
-    /**
      * The draft's account capability for tasks (#870).
      *
      * One list per task, as a plMail Task has one list. Repeating tasks are not
@@ -315,13 +291,11 @@ final class SessionBuilder
     }
 
     /**
-     * What a client may assume about this account's calendars.
-     *
-     * maxEventsInGet is lower than the Session's global maxObjectsInGet on
-     * purpose and is stated here for that reason: CalendarEvent/get resolves
-     * one id at a time, because the ownership-scoped lookup it uses is the only
-     * one CalendarEventRepository offers, and a client obeying 500 would
-     * otherwise meet a requestTooLarge it was told not to expect.
+     * The draft's account capability for calendars (draft-ietf-jmap-calendars
+     * §1.5). One calendar per event, because plMail files an event in exactly
+     * one. No expanded query longer than a year, and the horizon itself
+     * stated: occurrences are materialised to RecurrenceMaterialiser's horizon
+     * and no further, so a window past it would answer from a partial index.
      *
      * mayCreateCalendar is false because Calendar/set is not implemented: the
      * two provisioned roles are created by CalendarProvisioner and a subscribed
@@ -333,14 +307,16 @@ final class SessionBuilder
     private function calendarAccountCapabilities(): array
     {
         return [
-            'maxEventsInGet' => 100,
-            'maxEventsInSet' => 500,
+            'maxCalendarsPerEvent' => 1,
+            'minDateTime' => '0001-01-01T00:00:00Z',
+            'maxDateTime' => '9999-12-31T23:59:59Z',
+            'maxExpandedQueryDuration' => 'P1Y',
+            'maxParticipantsPerEvent' => 0,
             'mayCreateCalendar' => false,
-            // The window CalendarEvent/query can be trusted over. Occurrences
-            // are materialised to RecurrenceMaterialiser's horizon and no
-            // further, so a query outside it answers from a partial index —
+            // A plMail key in the draft's object, as draftIdentity is in the
+            // mail one: the window CalendarEvent/query can be trusted over,
             // stated rather than left for a client to discover as a recurring
-            // meeting that stops.
+            // meeting that stops. Clients ignore keys they do not know.
             'materialisedHorizon' => [
                 'past' => RecurrenceMaterialiser::HORIZON_PAST,
                 'future' => RecurrenceMaterialiser::HORIZON_FUTURE,
@@ -552,9 +528,7 @@ final class SessionBuilder
      * per-account, because the address book is the user's and the cap is the
      * method's.
      *
-     * Read off the method so there is one place per fact — the same reason the
-     * calendar block below reads RecurrenceMaterialiser's horizon rather than
-     * repeating it.
+     * Read off the method so there is one place per fact.
      *
      * @return array<string,mixed>
      */

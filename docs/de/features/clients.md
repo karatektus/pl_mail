@@ -1,4 +1,4 @@
-<!-- translated-from: features/clients.md sha1:6b0840b279d62c2cd91adc1ed7c75fd140c172ae -->
+<!-- translated-from: features/clients.md sha1:23a1f3af419bd2fdd77ffe321b0ae15a08c80d9d -->
 
 # Andere Clients
 
@@ -84,11 +84,9 @@ Zwei Hinweise, die eher hierher gehören als dorthin:
 - Der Server wird aktiv weiterentwickelt, und der Eröffnungsabschnitt des Client-Leitfadens
   sagt, was das für deine App bedeutet. Lies ihn zuerst — einschließlich seiner stehenden
   Einladung, nach einer Methode zu fragen, statt um ihr Fehlen herumzukonstruieren.
-- Kalender werden unter einer **Hersteller-Capability** angekündigt,
-  `urn:plmail:params:jmap:calendars`, und nicht unter der IETF-Kalender-URN. „JMAP for
-  Calendars“ ist ein nicht verabschiedeter Entwurf, dessen Objektform noch in Bewegung ist —
-  eine Hersteller-URN sagt also die Wahrheit: Das ist plMails Kalenderfläche, und nur etwas,
-  das für plMail geschrieben wurde, sollte sie benutzen.
+- Kalender werden unter dem URN des IETF-Entwurfs angekündigt, `urn:ietf:params:jmap:calendars`,
+  in der Form des Entwurfs. „JMAP for Calendars“ ist noch kein Standard; ändert sich der Entwurf,
+  ändern sich plMails Server und Apps mit.
 
 ## Die Web-App
 
