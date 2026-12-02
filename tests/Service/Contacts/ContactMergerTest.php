@@ -72,6 +72,31 @@ final class ContactMergerTest extends KernelTestCase
         self::assertSame($href, $deletes[0]->href);
     }
 
+    public function testUndoPutsBackTheKeptContactAndTheMergedOne(): void
+    {
+        $keep   = $this->fixture->contact($this->user, 'Ada Lovelace', ['ada@example.com'], onServer: false);
+        $merged = $this->fixture->contact($this->user, 'Ada L.', ['ada@example.com', 'ada@work.example'], onServer: false);
+
+        $record = $this->merger->merge((int) $keep->id, [(int) $merged->id], $this->user);
+        $this->em->flush();
+
+        self::assertCount(2, $keep->emails, 'it gained the work address');
+
+        $this->merger->undo((int) $record->id, $this->user);
+        $this->em->clear();
+
+        $emails = $this->connection->fetchAllAssociative(
+            'SELECT c.display_name, e.email FROM contacts_contact c JOIN contacts_contact_email e ON e.contact_id = c.id WHERE c.usr_id = ? ORDER BY c.display_name, e.email',
+            [$this->user->id],
+        );
+
+        self::assertSame([
+            ['display_name' => 'Ada L.', 'email' => 'ada@example.com'],
+            ['display_name' => 'Ada L.', 'email' => 'ada@work.example'],
+            ['display_name' => 'Ada Lovelace', 'email' => 'ada@example.com'],
+        ], $emails);
+    }
+
     public function testAContactFromAReadOnlyBookCannotBeMerged(): void
     {
         $readOnly = $this->fixture->book($this->user, 'Directory', readOnly: true);

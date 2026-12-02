@@ -885,7 +885,12 @@ statement that creates the need for it.
   written through `JsContactMapper` and `VCardMapper::apply()`, the same pair
   every sync uses (`Contact/ContactCards`), and `contact_change_log`, written
   by `ContactChangeLogListener` inside the flush, is their state. A destroy
-  bins the contact. `urn:plmail:params:jmap:contacts` is plMail's own surface:
+  bins the contact. The fields JSContact has no property for — office
+  location, phonetic company, custom fields — are on the card as
+  `plmail.org:officeLocation`, `plmail.org:phoneticCompany` and
+  `plmail.org:customFields` (RFC 9553's vendor property names), on the cards
+  served here only: what goes to a foreign server through `JsContactMapper::toCard()`
+  leaves them out. `urn:plmail:params:jmap:contacts` is plMail's own surface:
   `Contact/autocomplete`, duplicates, merge and reference emails, which have no
   RFC equivalent, beside its older `Contact/get`, `/query` and `/set`, which
   the phone apps are to move off. `Contact/autocomplete` is named so rather
