@@ -69,6 +69,26 @@ export function ownWriteSequence() {
     return ownSequence;
 }
 
+/** The response header the server sets on a request that changed the user's tasks. */
+const TASKS_CHANGED_HEADER = "X-Tasks-Changed";
+
+/**
+ * ownSequence's counterpart for tasks: the highest task change sequence this
+ * tab's own writes were answered with (TaskChangedHeaderSubscriber).
+ *
+ * A counter of its own, because it is one on the server: task_change_log, not
+ * the mail change log. tasks--live leaves the pane alone for a `tasks.changed`
+ * nudge at or below it. Read here rather than in a watcher of its own because
+ * this file already sees every response the page receives, by both routes, and
+ * a second fetch wrapper would be a second place for that to go wrong.
+ */
+let ownTasksSequence = 0;
+
+/** See ownTasksSequence. */
+export function ownTasksWriteSequence() {
+    return ownTasksSequence;
+}
+
 /**
  * Announce that a write landed.
  * Bubbling and dispatched on `document`, because the listeners are the two
@@ -130,6 +150,14 @@ export function watchForMailChanges() {
         }
 
         seen.add(response);
+
+        // Before the mail header's early return: a task write changes no mail.
+        // No announceWrite() for it either, since the sidebar counts no tasks.
+        const tasks = parseInt(response.headers.get(TASKS_CHANGED_HEADER) ?? "", 10);
+
+        if (Number.isFinite(tasks) && tasks > ownTasksSequence) {
+            ownTasksSequence = tasks;
+        }
 
         // Null for a cross-origin response that does not expose the header,
         // which is every one of them: only this server sets it. Its value is

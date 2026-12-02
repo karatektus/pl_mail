@@ -8,6 +8,8 @@ use App\Jmap\Push\PushDispatcher;
 use App\Jmap\Push\TaskStateCollector;
 use App\Jmap\State\StateManager;
 use App\Service\Mail\MailChangeNotifier;
+use App\Service\Task\Change\TaskChangeTracker;
+use App\Service\Task\TaskNotifier;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\TerminateEvent;
@@ -36,6 +38,8 @@ final readonly class JmapPushSubscriber implements EventSubscriberInterface
         private PushDispatcher $dispatcher,
         private MailChangeNotifier $browsers,
         private TaskStateCollector $tasks,
+        private TaskChangeTracker $taskChanges,
+        private TaskNotifier $taskBrowsers,
         private LoggerInterface $logger,
     ) {
     }
@@ -71,16 +75,23 @@ final readonly class JmapPushSubscriber implements EventSubscriberInterface
         // Tasks keep their own log (#870), so their states are drained beside
         // the mail ones and joined to them for the phones only: the open tabs'
         // nudge compares mail change sequences, which a task token is not.
-        $tasks = $this->tasks->drain();
+        // The tabs hear of tasks on a nudge of their own (TaskNotifier), per
+        // user, so a user with no mail account to push under is told too.
+        $taskUsers = $this->taskChanges->drain();
+        $tasks     = $this->tasks->statesFor($taskUsers);
 
-        if (0 === count($changed) && 0 === count($tasks)) {
-            return;
-        }
-
-        // The open tabs first, and on their own: it catches what it throws,
+        // The open tabs first, and on their own: each catches what it throws,
         // so a hub that is down cannot keep the phones from hearing.
         if (0 !== count($changed)) {
             $this->browsers->publish($changed);
+        }
+
+        if (0 !== count($taskUsers)) {
+            $this->taskBrowsers->publish($taskUsers);
+        }
+
+        if (0 === count($changed) && 0 === count($tasks)) {
+            return;
         }
 
         foreach ($tasks as $accountId => $states) {

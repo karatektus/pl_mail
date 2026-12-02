@@ -164,11 +164,12 @@ final class TaskChangesTest extends TaskMethodTestCase
 
         $this->seedTask($this->seedList('Errands'), 'Milk');
 
-        $drained = self::getContainer()->get(TaskStateCollector::class)->drain();
+        $tracker = self::getContainer()->get(TaskChangeTracker::class);
+        $drained = self::getContainer()->get(TaskStateCollector::class)->statesFor($tracker->drain());
 
         self::assertSame([(int) $this->account->id], array_keys($drained));
         self::assertSame($this->taskState(), $drained[(int) $this->account->id]['Task']);
-        self::assertSame([], self::getContainer()->get(TaskStateCollector::class)->drain(), 'and only once');
+        self::assertSame([], $tracker->drain(), 'and only once');
     }
 
     public function testTheEventSourceSnapshotCarriesTheTaskStates(): void

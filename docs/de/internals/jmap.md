@@ -1,4 +1,4 @@
-<!-- translated-from: internals/jmap.md sha1:7a76256ffc5e704886696cab0a929d750181538b -->
+<!-- translated-from: internals/jmap.md sha1:722fa075a84e9fe594355a3a6736b0dbfca41d4a -->
 # JMAP
 
 Was implementiert ist, was bewusst nicht, die ID-Räume und warum jeder von ihnen so aussieht,
@@ -577,9 +577,14 @@ entfernt; die Markierung wird als gelöscht protokolliert. Zeilen, die die Daten
 entfernt — die Aufgaben einer Liste, die Schritte und erledigten Einträge einer Aufgabe —, werden vor dem
 Löschen gelesen und ebenfalls protokolliert.
 
-**Push.** `TaskStateCollector` sammelt die Nutzer, deren Aufgaben sich geändert haben, und
-`JmapPushSubscriber` schickt ihre `Task`- und `TaskList`-States neben denen der Mail; auch der
-EventSource-Schnappschuss trägt sie. Die Erinnerung einer Aufgabe geht über denselben versiegelten
+**Push.** `JmapPushSubscriber` leert die Nutzer, deren Aufgaben sich geändert haben
+(`TaskChangeTracker`), und `TaskStateCollector` macht daraus ihre `Task`- und `TaskList`-States, die
+neben denen der Mail verschickt werden; auch der EventSource-Schnappschuss trägt sie. Derselbe
+Durchlauf sagt den offenen Browser-Tabs des Nutzers Bescheid, mit einem Mercure-`tasks.changed` und
+der neuesten Sequenz des Aufgabenprotokolls (`TaskNotifier`), als eigener Typ, weil `mail.changed`
+eine Mail-Sequenz trägt. Der Aufgabenbereich lädt neu, wenn die Zahl über der liegt, mit der er
+gezeichnet wurde, und über der, mit der sein eigener letzter Schreibzugriff beantwortet wurde
+(`X-Tasks-Changed`). Die Erinnerung einer Aufgabe geht über denselben versiegelten
 Push wie eine Kalendererinnerung, mit den `TaskAlert`-Feldern des Entwurfs (`accountId`, `taskId`,
 `uid`, `alertId`) neben Titel und Text.
 

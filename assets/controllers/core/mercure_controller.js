@@ -401,6 +401,14 @@ export default class extends Controller {
             // not a feature's job to remember it. Carries the change sequence;
             // the sidebar ignores one it has already counted.
             this.dispatch("mail-changed", {detail: data});
+        } else if (data.type === "tasks.changed") {
+            // The user's tasks or lists changed, by any route: a phone over
+            // JMAP, a Microsoft To Do or CalDAV sync, another tab. Published
+            // by App\Service\Task\TaskNotifier from the same drain that tells
+            // the phones, and kept off `mail.changed` because its number counts
+            // task changes, not mail ones. tasks--live reloads the pane for a
+            // sequence it has not drawn.
+            this.dispatch("tasks-changed", {detail: data});
         } else if (data.type === "calendar.sync-finished") {
             // Published by App\Service\Calendar\CalendarNotifier on both the
             // success and the failure path. The account-health card is the
