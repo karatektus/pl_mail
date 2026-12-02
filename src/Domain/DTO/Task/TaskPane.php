@@ -19,6 +19,10 @@ use DateTimeZone;
  * group is folded until somebody opens it. `completedLater` says how many there
  * are, and the group reads them a page at a time once open (TaskPaneReader::
  * completedPage()). My Day's are today's only, and come with the rest.
+ *
+ * `sequence` is the newest task_change_log row the pane was read at, which
+ * tasks--live compares with a `tasks.changed` nudge (TaskNotifier) to tell a
+ * change it shows from one it does not.
  */
 final readonly class TaskPane
 {
@@ -41,6 +45,7 @@ final readonly class TaskPane
         // null elsewhere: the pane's switch is drawn only where there is one.
         public ?string           $scope = null,
         public array             $faded = [],
+        public int               $sequence = 0,
     ) {}
 
     public function isEmpty(): bool

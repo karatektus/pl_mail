@@ -540,8 +540,12 @@ plMail repeating task is one row that moves on when ticked. `Task/queryChanges` 
 deleted; the mark is what is logged as destroyed. Rows the database cascades away — a list's tasks, a
 task's steps and finished entries — are read before the delete and logged too.
 
-**Push.** `TaskStateCollector` drains the users whose tasks changed and `JmapPushSubscriber` sends
-their `Task` and `TaskList` states beside the mail ones; the EventSource snapshot carries them as well.
+**Push.** `JmapPushSubscriber` drains the users whose tasks changed (`TaskChangeTracker`), and
+`TaskStateCollector` turns them into their `Task` and `TaskList` states, sent beside the mail ones;
+the EventSource snapshot carries them as well. The same drain tells the user's open browser tabs
+with a Mercure `tasks.changed` and the newest task log sequence (`TaskNotifier`), on its own type
+because `mail.changed` carries a mail sequence. The tasks pane reloads for a number above the one it
+was drawn at and above the one its own last write was answered with (`X-Tasks-Changed`).
 A task's reminder goes out through the same sealed push as a calendar reminder, with the draft's
 `TaskAlert` fields (`accountId`, `taskId`, `uid`, `alertId`) beside the title and body.
 

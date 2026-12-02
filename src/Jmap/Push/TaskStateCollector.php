@@ -8,7 +8,6 @@ use App\Entity\User\User;
 use App\Jmap\Account\CalendarAccountResolver;
 use App\Repository\User\User\UserRepository;
 use App\Service\Task\Change\TaskChangeReader;
-use App\Service\Task\Change\TaskChangeTracker;
 
 /**
  * The task states to push since the last drain, shaped as StateManager's drain
@@ -18,22 +17,29 @@ use App\Service\Task\Change\TaskChangeTracker;
  * that is the account the StateChange names. A user with no mail account has
  * nowhere to be told from, and is skipped, as the Session advertises nothing
  * for them either.
+ *
+ * Handed the users rather than draining TaskChangeTracker itself: the same drain
+ * also tells the open tabs (TaskNotifier), per user and including the users this
+ * skips, so JmapPushSubscriber drains once and gives both the same list.
  */
 final readonly class TaskStateCollector
 {
     public function __construct(
-        private TaskChangeTracker       $tracker,
         private TaskChangeReader        $reader,
         private CalendarAccountResolver $accounts,
         private UserRepository          $users,
     ) {}
 
-    /** @return array<int, array<string, string>> accountId => type => state */
-    public function drain(): array
+    /**
+     * @param list<int> $userIds as TaskChangeTracker::drain() gives them
+     *
+     * @return array<int, array<string, string>> accountId => type => state
+     */
+    public function statesFor(array $userIds): array
     {
         $changed = [];
 
-        foreach ($this->tracker->drain() as $userId) {
+        foreach ($userIds as $userId) {
             $user = $this->users->find($userId);
 
             if (false === $user instanceof User) {

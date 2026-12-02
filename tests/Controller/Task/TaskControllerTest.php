@@ -113,6 +113,36 @@ final class TaskControllerTest extends WebTestCase
         self::assertSelectorNotExists('[data-side-pane]');
     }
 
+    /**
+     * The tab that made a change can tell it from a change made elsewhere.
+     *
+     * Every tab hears `tasks.changed`, its own writes included, and tasks--live
+     * reloads the pane only for a sequence above both the one the pane was drawn
+     * at and the one this tab's last write was answered with. Without the two
+     * numbers agreeing, the tab would either reload after each of its own clicks
+     * or skip a phone's change made at a number it had never drawn.
+     */
+    public function testAChangeIsAnsweredWithTheSequenceThePaneIsThenDrawnAt(): void
+    {
+        $this->client->request('GET', '/tasks', server: ['HTTP_TURBO_FRAME' => 'tasks-pane-frame']);
+        $crawler = $this->client->request('GET', '/tasks', server: ['HTTP_TURBO_FRAME' => 'tasks-pane-frame']);
+        $drawnAt = (int) $crawler->filter('[data-controller~="tasks--live"]')->attr('data-tasks--live-sequence-value');
+
+        self::assertFalse(
+            $this->client->getResponse()->headers->has('X-Tasks-Changed'),
+            'reading the pane changes nothing, and saying otherwise would hide the next real change from it',
+        );
+
+        $this->client->submit($crawler->filter('form[action="/tasks/quick-add"]')->form(['title' => 'Counted']));
+        $answered = (int) $this->client->getResponse()->headers->get('X-Tasks-Changed');
+
+        self::assertGreaterThan($drawnAt, $answered);
+
+        $crawler = $this->client->request('GET', '/tasks', server: ['HTTP_TURBO_FRAME' => 'tasks-pane-frame']);
+
+        self::assertSame((string) $answered, $crawler->filter('[data-controller~="tasks--live"]')->attr('data-tasks--live-sequence-value'));
+    }
+
     /** Regression guard: a task with no date, steps or repeat used to show no list at all. */
     public function testARowNamesItsListWithTheListsColourBesideAllOfThem(): void
     {

@@ -31,6 +31,22 @@ final class TaskChangeLogRepository extends ServiceEntityRepository
         return $this->aggregate($this->scoped($userId, $lists), 'MAX');
     }
 
+    /**
+     * The newest sequence of either kind for a user: 0 when nothing is logged.
+     *
+     * What the web tasks pane is drawn at and the `tasks.changed` nudge carries.
+     * The pane shows lists and tasks together, so a change to either is one it
+     * has to hear, and one number over both is what lets it tell a change it
+     * has drawn from one it has not.
+     */
+    public function latestSequenceForUser(int $userId): int
+    {
+        return $this->aggregate(
+            $this->createQueryBuilder('c')->where('c.userId = :userId')->setParameter('userId', $userId),
+            'MAX',
+        );
+    }
+
     /** The oldest sequence still retained, for telling a pruned token apart. */
     public function oldestSequence(int $userId, bool $lists): int
     {

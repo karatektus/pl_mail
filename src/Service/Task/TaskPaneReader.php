@@ -13,6 +13,7 @@ use App\Entity\User\User;
 use App\Repository\Task\TaskListRepository;
 use App\Repository\Task\TaskRepository;
 use App\Service\Calendar\CalendarTimeResolver;
+use App\Service\Task\Change\TaskChangeReader;
 use App\Service\Task\Sync\TaskSyncSources;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -36,6 +37,7 @@ final readonly class TaskPaneReader
         private TaskListProvisioner  $provisioner,
         private CalendarTimeResolver $time,
         private TaskSyncSources      $sources,
+        private TaskChangeReader     $changes,
     ) {}
 
     /**
@@ -48,6 +50,11 @@ final readonly class TaskPaneReader
      */
     public function read(User $user, TaskPaneQuery $query, ?DateTimeImmutable $now = null, ?array $inScope = null, string $mode = 'all'): TaskPane
     {
+        // Before anything is read, so a change landing during the read leaves the
+        // pane at a number below it and the nudge for that change still reloads
+        // it. Taken after, the pane could claim a change it never drew.
+        $sequence = null === $user->id ? 0 : $this->changes->latestSequence($user->id);
+
         $now     = $now ?? new DateTimeImmutable();
         $zone    = $this->time->zoneFor($user);
         $lists   = $this->lists->findForUser($user);
@@ -92,6 +99,7 @@ final readonly class TaskPaneReader
             $completed,
             null === $inScope ? null : $mode,
             $faded,
+            $sequence,
         );
     }
 

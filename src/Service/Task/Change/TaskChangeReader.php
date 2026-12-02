@@ -41,6 +41,15 @@ final readonly class TaskChangeReader
         return (string) $this->log->latestSequence($userId, lists: true);
     }
 
+    /**
+     * Where a user's tasks and lists stand together, for the web pane rather
+     * than for JMAP: a client keeps the two states apart, the pane draws both.
+     */
+    public function latestSequence(int $userId): int
+    {
+        return $this->log->latestSequenceForUser($userId);
+    }
+
     /** @throws CalendarStateTokenException */
     public function taskChanges(int $userId, ?string $sinceState, ?int $maxChanges = null): TaskDelta
     {
