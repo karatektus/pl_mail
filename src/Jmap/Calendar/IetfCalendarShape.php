@@ -9,13 +9,13 @@ use App\Jmap\Protocol\Exception\MethodException;
 /**
  * plMail's calendar objects in the IETF draft's shape, and back.
  *
- * The calendar methods answer two URNs (see Capability::IETF_CALENDARS). Under
- * plMail's own, an event is filed by one `calendarId` and repeats by RFC 8984's
- * `recurrenceRules` list; the draft — and Stalwart, and every client written
- * against either — files it by a `calendarIds` map and repeats it by one
- * `recurrenceRule`. Translated here, at the edge, so the mapper and the writer
- * keep one vocabulary and the difference is one class that can be deleted with
- * the vendor URN.
+ * Inside, an event is filed by one `calendarId` and repeats by RFC 8984's
+ * `recurrenceRules` list, which is what the mapper and JmapEventWriter speak.
+ * Over JMAP (Capability::CALENDARS, the draft's URN) — and to Stalwart, and to
+ * every client written against the draft — it is filed by a `calendarIds` map
+ * and repeats by one `recurrenceRule`. Translated here, at the edge, on every
+ * calendar method. Until #879 a vendor URN answered in the inside shape too;
+ * this class is what remains of the two.
  *
  * On the way in, a draft client sends the event as it last read it, server-set
  * properties and all, plus null for every property it holds none of — that is

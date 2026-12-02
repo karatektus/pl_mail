@@ -21,38 +21,20 @@ final class Capability
     public const string PUSH = 'urn:plmail:params:jmap:push';
 
     /**
-     * Vendor extension: Calendar and CalendarEvent.
+     * Calendar and CalendarEvent under the IETF draft's URN
+     * (draft-ietf-jmap-calendars), in the draft's shape: an event's
+     * `calendarIds` map, one `recurrenceRule`, a full read without a window —
+     * what Stalwart speaks, and what plMail's own JMAP client reads from any
+     * server, another plMail included.
      *
-     * Deliberately NOT "urn:ietf:params:jmap:calendars". JMAP for Calendars is
-     * an unratified draft whose object shape is still moving — properties have
-     * been renamed and re-scoped between revisions — so advertising its URN
-     * would promise a contract no client could rely on, and a client that
-     * believed it would break on the revision after the one this was written
-     * against. A vendor URN says what is true: this is plMail's calendar
-     * surface, and only something written for plMail should use it.
-     *
-     * The same call PUSH above already made, for the same reason: RFC 8620
-     * defines nowhere to put a VAPID key, so the key went behind a URN nobody
-     * can mistake for a standard. Switching to the IETF URN when the draft is
-     * ratified is then an addition rather than a breaking change — both can be
-     * advertised while clients move across.
+     * Once there was a vendor `urn:plmail:params:jmap:calendars` beside it, in
+     * plMail's own shape, kept back from the IETF name while the draft moved.
+     * That bought nothing but a second shape to answer in: no client but
+     * plMail's own could read the vendor one, and the apps moved to this one.
+     * It went in #879, as a breaking change. When the draft moves, this moves
+     * with it, and the apps are released alongside.
      */
-    public const string CALENDARS = 'urn:plmail:params:jmap:calendars';
-
-    /**
-     * The same calendars under the IETF draft's URN (draft-ietf-jmap-calendars),
-     * in the draft's shape: an event's `calendarIds` map, one `recurrenceRule`,
-     * a full read without a window — what Stalwart speaks, and what plMail's
-     * own JMAP client reads from any server, another plMail included.
-     *
-     * Advertised beside CALENDARS, as that docblock foresaw: the draft is still
-     * moving, but the alternative turned out to be worse — no client but
-     * plMail's own apps could read these calendars at all. The methods are the
-     * same ones; a request that lists this URN in `using` is answered in the
-     * draft's shape (IetfCalendarShape), one that lists CALENDARS in plMail's.
-     * CALENDARS is to go once the Android and iOS apps read this one.
-     */
-    public const string IETF_CALENDARS = 'urn:ietf:params:jmap:calendars';
+    public const string CALENDARS = 'urn:ietf:params:jmap:calendars';
 
     /**
      * TaskList and Task under the IETF draft's URN (draft-ietf-jmap-tasks-07),
@@ -110,7 +92,7 @@ final class Capability
      * write to, and the first client to try would fail on a method that does
      * not exist rather than on a capability it could have checked for.
      *
-     * The same call PUSH and CALENDARS already made. Should plMail ever grow a
+     * The same call PUSH already made. Should plMail ever grow a
      * real address book, the standard URN can be advertised alongside this one
      * rather than in place of it.
      *
@@ -232,7 +214,6 @@ final class Capability
         self::SUBMISSION,
         self::PUSH,
         self::CALENDARS,
-        self::IETF_CALENDARS,
         self::TASKS,
         self::APPEARANCE,
         self::SYNC,

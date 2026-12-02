@@ -46,8 +46,8 @@ whether it belongs in the server or the client.
 **The calendar was the example of exactly this, and it is now the example of it working.** This
 section used to say there was no JMAP calendar API and that a `using` containing a calendar URN was
 rejected outright. There is one: `Calendar/get`, `CalendarEvent/get`, `CalendarEvent/query` and
-`CalendarEvent/set`, under `urn:plmail:params:jmap:calendars`, advertised in `Capability::SUPPORTED`
-and served from exactly one account. See [JMAP](internals/jmap.md) for the id spaces and the two
+`CalendarEvent/set`, under `urn:ietf:params:jmap:calendars` in the draft's shape, advertised in
+`Capability::SUPPORTED` and served from exactly one account. See [JMAP](internals/jmap.md) for the id spaces and the two
 things that surprise people — a `CalendarEvent` id is the *series* rather than a dated occurrence,
 and `CalendarEvent/query` requires a date window.
 
@@ -56,9 +56,9 @@ precisely so the API can be JSCalendar, and the shape of the methods (`Calendar/
 `CalendarEvent/query`, `/changes` against the existing `StateManager`) is settled. Two things to
 know before you ask:
 
-- JMAP for Calendars is still an IETF **draft**, so when this ships it will advertise a vendor URN
-  (`urn:plmail:params:jmap:calendars`), following the precedent already set by
-  `urn:plmail:params:jmap:push`. Do not hard-code the draft's URN.
+- JMAP for Calendars is still an IETF **draft**, and plMail follows it under its own URN,
+  `urn:ietf:params:jmap:calendars`. A vendor `urn:plmail:params:jmap:calendars` in plMail's own
+  shape went in #879. When the draft changes, the server and the apps change with it.
 - Do **not** read `calendar_event.jscalendar` through some side channel, and do not reconstruct
   recurrence client-side. Occurrences are materialised server-side to a bounded horizon for good
   reasons (an unbounded `FREQ=DAILY` has no last instance), and a client that expands rules itself
@@ -784,7 +784,7 @@ Everything registered in [`src/Jmap/Method/`](../src/Jmap/Method/):
 | `InboxTab/get` / `InboxTab/changes` | `urn:plmail:params:jmap:inboxtabs`. The user's tabs, the same on every account. See [Inbox tabs](#inbox-tabs-urnplmailparamsjmapinboxtabs). |
 | `UnifiedInbox/get` / `UnifiedInbox/changes` | `urn:plmail:params:jmap:unifiedinboxes`. The user's unified inboxes and their accounts, the same on every account. See [Unified inboxes](#unified-inboxes-urnplmailparamsjmapunifiedinboxes). |
 | `SearchSnippet/get` | |
-| `Calendar/get` | `urn:plmail:params:jmap:calendars`. One account serves calendars. |
+| `Calendar/get` | `urn:ietf:params:jmap:calendars`, in the draft's shape. One account serves calendars. |
 | `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` | An id is the series, not an occurrence; `/query` requires a date window, and `expandRecurrences: true` makes it answer per occurrence. |
 | `TaskList/get` / `TaskList/changes` / `TaskList/set`, `Task/get` / `Task/changes` / `Task/set` / `Task/query` / `Task/queryChanges` | `urn:ietf:params:jmap:tasks`, draft-ietf-jmap-tasks-07, from the calendars' account. A step is a Task with `plmail.org:parentId`; My Day is a view by dates. See [Tasks](internals/jmap.md#tasks). |
 | `EmailSubmission/get` / `EmailSubmission/set` / `EmailSubmission/changes` | |
@@ -813,7 +813,7 @@ your client wants one, **ask for it rather than engineering around it** (see [§
   `Contact/get`, `/query` or `/set`. Suggestions come from addresses harvested from mail headers and
   from the user's CardDAV address books (`inAddressBook: true`); those books are edited in the web
   app and synced with their server, not through JMAP.
-  Calendars are served, under `urn:plmail:params:jmap:calendars`; there is no
+  Calendars are served, under `urn:ietf:params:jmap:calendars`; there is no
   `Calendar/set` and no `/changes` on either type, because calendars cannot calculate changes — see
   [JMAP](internals/jmap.md).
 
