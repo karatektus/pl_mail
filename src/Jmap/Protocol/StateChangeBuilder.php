@@ -6,6 +6,7 @@ namespace App\Jmap\Protocol;
 
 use App\Entity\User\User;
 use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Push\TaskStateCollector;
 use App\Jmap\State\JmapObjectType;
 use App\Jmap\State\StateManager;
 use App\Service\Calendar\Change\CalendarChangeReader;
@@ -46,6 +47,7 @@ final class StateChangeBuilder
         private readonly CalendarChangeReader $calendarChanges,
         private readonly CalendarAccountResolver $calendarAccounts,
         private readonly ContactChangeReader $contactChanges,
+        private readonly TaskStateCollector $taskStates,
     ) {
     }
 
@@ -83,6 +85,8 @@ final class StateChangeBuilder
             // contact change log, for the same reason.
             $snapshot[(string) $calendarAccount->id]['ContactCard'] = $this->contactChanges->cardState((int) $user->id);
             $snapshot[(string) $calendarAccount->id]['AddressBook'] = $this->contactChanges->bookState((int) $user->id);
+            // Tasks too (#870), from their own log.
+            $snapshot[(string) $calendarAccount->id] += $this->taskStates->states((int) $user->id);
         }
 
         return $snapshot;

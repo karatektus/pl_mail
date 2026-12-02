@@ -34,6 +34,9 @@ Authentication is app passwords on a stateless firewall — see the
 **Calendars** — `Calendar/get`, `CalendarEvent/get`, `CalendarEvent/query`,
 `CalendarEvent/set`.
 
+**Tasks** — `TaskList/get`, `TaskList/changes`, `TaskList/set`; `Task/get`, `Task/changes`,
+`Task/set`, `Task/query`, `Task/queryChanges`. See [Tasks](#tasks) below.
+
 `App\Jmap\Method\MethodRegistry` indexes every class tagged `app.jmap_method` by its `name()`,
 so adding a method is a class implementing `App\Jmap\Method\JmapMethod` and nothing else.
 `App\Jmap\Protocol\JmapProcessor` runs the calls in order, resolving back-references through
@@ -62,6 +65,7 @@ so adding a method is a class implementing `App\Jmap\Method\JmapMethod` and noth
 | `MAIL` | `urn:ietf:params:jmap:mail` | yes |
 | `SUBMISSION` | `urn:ietf:params:jmap:submission` | yes |
 | `CALENDARS` | `urn:ietf:params:jmap:calendars` | yes |
+| `TASKS` | `urn:ietf:params:jmap:tasks` | yes |
 | `PUSH` | `urn:plmail:params:jmap:push` | no — Session-only |
 
 **`CALENDARS` is the IETF draft's URN**, answered in the draft's shape (`calendarIds`, one
@@ -119,6 +123,8 @@ not fail — it names a real, wrong object, which a client fetches and renders.
 | Calendar | `Calendar` row id | one account serves calendars, so there is nothing to translate |
 | CalendarEvent | **`CalendarEvent`** row id — the series | see below |
 | CalendarEvent, expanded | `<eventId>_<recurrenceId>` — one dated instance | only from a query that asked for it |
+| TaskList | `TaskList` row id | served from the calendars' account |
+| Task | `Task` row id — a task, a step or a finished entry | the draft has no word for the last two |
 | blobId | `m-<id>` / `p-<id>` / `u-<id>` | two independent sources of bytes, plus staged uploads |
 
 ### Mailbox is a binding, not a label
@@ -479,6 +485,58 @@ the submission names its identity again and refuses there.
 The account's `urn:ietf:params:jmap:mail` capability carries `draftIdentity: true`. A client needs
 to know before it sends the key, because a server from before this answers `invalidPatch` to an
 update naming a property it cannot change, and that takes the rest of the autosave with it.
+
+## Tasks
+
+Task lists and tasks are served under the draft's URN, `urn:ietf:params:jmap:tasks`
+(draft-ietf-jmap-tasks-07), in the draft's shape (#870). Named after the draft from the start: plMail's
+own apps are the only clients, and when the draft moves the server moves with it and the apps are
+released alongside, as a breaking change.
+
+**Served from one account**, the calendars' (`CalendarAccountResolver`), for the calendars' reason: a
+task list is the user's, and one account publishing it keeps a client from drawing it once per account.
+
+**Every write goes through `TaskWriter`**, by way of `App\Jmap\Task\JmapTaskWriter`, so a task changed
+on a phone is marked as owed to Microsoft To Do or CalDAV exactly as one changed in the browser is, and a
+sync of the list is asked for after the flush. Completing a repeating task over JMAP moves it to its next
+date and leaves a finished entry, as a tick in the browser does. Unknown properties are refused by name;
+read-only ones echoed back unchanged are let through. A patch that is refused leaves the task as it was.
+
+**What the draft has no word for** is a `plmail.org:` property:
+
+| Property | On | Meaning |
+|---|---|---|
+| `plmail.org:parentId` | Task | the task this is a step of; set on create, never changed. `relatedTo` says the same by uid |
+| `plmail.org:occurrenceOf` | Task | the repeating task this finished entry was left by; read-only |
+| `plmail.org:rrule` | Task | the RRULE as stored, only when it cannot be written as a JSCalendar rule |
+| `plmail.org:isSynced` | TaskList | a remote stands behind the list and owns its name |
+
+My Day needs none: it is a view by dates (`TaskView`), which a client draws from `due` and `start`.
+
+**Dates.** A day without a time is a floating LocalDateTime at midnight with `showWithoutTime: true`;
+an instant is written in the zone it was set in and that zone is the task's `timeZone`. A list on
+Microsoft To Do keeps the day only, so an instant written to one is kept as its day.
+
+**`TaskList.isDefault`** is where new tasks land — the list the user chose for that, or the default
+list — which `TaskList/set`'s `onSuccessSetIsDefault` chooses. The default list itself and a synced list
+cannot be destroyed, and a synced list's name is its remote's. A list that still holds tasks is destroyed
+only with `onDestroyRemoveTasks`, `taskListHasTask` otherwise.
+
+**`Task/query`** takes the draft's conditions (`inTaskList`, `after`, `before`, `progress`, `text`,
+`title`, `description`, `uid`) and `plmail.org:parentId` — null for top-level tasks only, a task's id for
+its steps — but no FilterOperator. `expandRecurrences` is refused (`maxExpandedQueryDuration: P0D`): a
+plMail repeating task is one row that moves on when ticked. `Task/queryChanges` always answers
+`cannotCalculateChanges`.
+
+**State** comes from `task_change_log`, written by `TaskChangeLogListener` the way
+`calendar_change_log` is. A task the remote still holds is marked rather than removed when it is
+deleted; the mark is what is logged as destroyed. Rows the database cascades away — a list's tasks, a
+task's steps and finished entries — are read before the delete and logged too.
+
+**Push.** `TaskStateCollector` drains the users whose tasks changed and `JmapPushSubscriber` sends
+their `Task` and `TaskList` states beside the mail ones; the EventSource snapshot carries them as well.
+A task's reminder goes out through the same sealed push as a calendar reminder, with the draft's
+`TaskAlert` fields (`accountId`, `taskId`, `uid`, `alertId`) beside the title and body.
 
 ## Push
 

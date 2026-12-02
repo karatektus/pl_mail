@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Service\Task\Alert;
 
 use App\Entity\Task\Task;
+use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Mapper\TaskMapper;
 use App\Repository\Task\TaskAlertDeliveryRepository;
 use App\Repository\Task\TaskRepository;
 use App\Service\Calendar\Alert\PushAlertChannel;
@@ -39,6 +41,7 @@ final readonly class TaskAlertDeliverer
         private CalendarTimeResolver        $time,
         private TranslatorInterface         $translator,
         private LoggerInterface             $logger,
+        private CalendarAccountResolver     $accounts,
     ) {}
 
     /** @return list<Task> */
@@ -77,22 +80,33 @@ final readonly class TaskAlertDeliverer
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, string|null>
      *
      * The calendar's payload type, so the service worker and the phone app show it
      * with no change of their own: they read a title, a body and where to go. The
      * tag lets a replayed push replace its notification rather than stack beside it.
+     *
+     * Beside them, what the draft's TaskAlert carries (draft-ietf-jmap-tasks §6,
+     * #870) — the account tasks are served from, the task's JMAP id and uid, and
+     * the alert's id in Task.alerts — so an app can open the task it is about.
+     * `recurrenceId` is null: a plMail repeating task is one task, not instances.
      */
     private function payload(Task $task): array
     {
-        $title = trim($task->title);
+        $title   = trim($task->title);
+        $account = $this->accounts->accountFor($task->usr);
 
         return [
-            '@type' => PushAlertChannel::PAYLOAD_TYPE,
-            'title' => '' === $title ? $this->translator->trans('tasks.alert.untitled') : $title,
-            'body'  => $this->body($task),
-            'url'   => '/tasks',
-            'tag'   => sprintf('task/%d/%s', (int) $task->id, $task->reminderAt?->format('Y-m-d\TH:i:s\Z')),
+            '@type'        => PushAlertChannel::PAYLOAD_TYPE,
+            'title'        => '' === $title ? $this->translator->trans('tasks.alert.untitled') : $title,
+            'body'         => $this->body($task),
+            'url'          => '/tasks',
+            'tag'          => sprintf('task/%d/%s', (int) $task->id, $task->reminderAt?->format('Y-m-d\TH:i:s\Z')),
+            'accountId'    => null === $account?->id ? null : (string) $account->id,
+            'taskId'       => (string) $task->id,
+            'uid'          => $task->uid,
+            'recurrenceId' => null,
+            'alertId'      => TaskMapper::ALERT_ID,
         ];
     }
 

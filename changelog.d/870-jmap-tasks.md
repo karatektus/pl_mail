@@ -1,0 +1,3 @@
+<!-- highlight -->
+**Tasks reach the phone apps.** plMail's JMAP server now serves task lists and tasks under JMAP for Tasks (`urn:ietf:params:jmap:tasks`, draft-ietf-jmap-tasks-07): reading, creating, completing, editing, moving and deleting them, steps and repeats included, with changes pushed to the apps as they happen. A task changed on a phone reaches Microsoft To Do or a CalDAV server the same way one changed in the browser does, and task reminders carry what an app needs to open the task. The apps take it up in their own releases. Because the draft can still change, a later release may change this API with it.
+[#870](https://github.com/karatektus/pl_mail/issues/870).

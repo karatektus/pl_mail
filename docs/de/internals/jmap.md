@@ -1,4 +1,4 @@
-<!-- translated-from: internals/jmap.md sha1:ad5158a58ae7959de0ba5d916d284f1e21d07f6a -->
+<!-- translated-from: internals/jmap.md sha1:7a76256ffc5e704886696cab0a929d750181538b -->
 # JMAP
 
 Was implementiert ist, was bewusst nicht, die ID-Räume und warum jeder von ihnen so aussieht,
@@ -36,6 +36,9 @@ Authentifiziert wird mit App-Passwörtern an einer zustandslosen Firewall — si
 **Kalender** — `Calendar/get`, `CalendarEvent/get`, `CalendarEvent/query`,
 `CalendarEvent/set`.
 
+**Aufgaben** — `TaskList/get`, `TaskList/changes`, `TaskList/set`; `Task/get`, `Task/changes`,
+`Task/set`, `Task/query`, `Task/queryChanges`. Siehe [Aufgaben](#aufgaben) weiter unten.
+
 `App\Jmap\Method\MethodRegistry` indiziert jede mit `app.jmap_method` getaggte Klasse über deren
 `name()`; eine Methode hinzuzufügen ist also eine Klasse, die `App\Jmap\Method\JmapMethod`
 implementiert, und sonst nichts. `App\Jmap\Protocol\JmapProcessor` führt die Aufrufe der Reihe
@@ -66,6 +69,7 @@ liefert einen Fehler an Ort und Stelle, ohne den Rest abzubrechen.
 | `MAIL` | `urn:ietf:params:jmap:mail` | ja |
 | `SUBMISSION` | `urn:ietf:params:jmap:submission` | ja |
 | `CALENDARS` | `urn:ietf:params:jmap:calendars` | ja |
+| `TASKS` | `urn:ietf:params:jmap:tasks` | ja |
 | `PUSH` | `urn:plmail:params:jmap:push` | nein — nur in der Session |
 
 **`CALENDARS` ist der URN des IETF-Entwurfs**, beantwortet in der Form des Entwurfs
@@ -126,6 +130,8 @@ echtes, falsches Objekt, das ein Client dann holt und darstellt.
 | Calendar | Zeilen-ID von `Calendar` | ein Konto liefert die Kalender, es gibt also nichts zu übersetzen |
 | CalendarEvent | **Zeilen-ID von `CalendarEvent`** — die Serie | siehe unten |
 | CalendarEvent, expandiert | `<eventId>_<recurrenceId>` — eine datierte Instanz | nur aus einer Abfrage, die danach gefragt hat |
+| TaskList | `TaskList`-Zeilen-ID | vom Konto der Kalender ausgeliefert |
+| Task | `Task`-Zeilen-ID — eine Aufgabe, ein Schritt oder ein erledigter Eintrag | der Entwurf hat für die letzten beiden kein Wort |
 | blobId | `m-<id>` / `p-<id>` / `u-<id>` | zwei unabhängige Byte-Quellen, dazu vorgemerkte Uploads |
 
 ### Eine Mailbox ist ein Binding, kein Label
@@ -516,6 +522,66 @@ Die `urn:ietf:params:jmap:mail`-Capability des Kontos trägt `draftIdentity: tru
 das wissen, bevor er den Schlüssel schickt, denn ein Server von davor antwortet auf ein Update, das
 eine Eigenschaft nennt, die er nicht ändern kann, mit `invalidPatch` — und das nimmt den Rest des
 Speicherns mit.
+
+## Aufgaben
+
+Aufgabenlisten und Aufgaben werden unter der URN des Entwurfs ausgeliefert,
+`urn:ietf:params:jmap:tasks` (draft-ietf-jmap-tasks-07), in der Form des Entwurfs (#870). Von Anfang an
+nach dem Entwurf benannt: plMails eigene Apps sind die einzigen Clients, und wenn sich der Entwurf
+bewegt, zieht der Server mit und die Apps erscheinen gleichzeitig, als inkompatible Änderung.
+
+**Von einem Konto ausgeliefert**, dem der Kalender (`CalendarAccountResolver`), aus dem Grund der
+Kalender: Eine Aufgabenliste gehört dem Nutzer, und ein einziges veröffentlichendes Konto verhindert,
+dass ein Client sie einmal pro Konto zeichnet.
+
+**Jeder Schreibzugriff geht durch `TaskWriter`**, über `App\Jmap\Task\JmapTaskWriter`, sodass eine
+auf dem Telefon geänderte Aufgabe genauso als an Microsoft To Do oder CalDAV geschuldet markiert wird wie
+eine im Browser geänderte, und nach dem Flush wird eine Synchronisierung der Liste angestoßen. Eine
+wiederkehrende Aufgabe, die über JMAP erledigt wird, rückt auf ihr nächstes Datum vor und hinterlässt
+einen erledigten Eintrag, wie ein Haken im Browser. Unbekannte Eigenschaften werden mit Namen abgelehnt;
+unverändert zurückgeschickte schreibgeschützte werden durchgelassen. Ein abgelehnter Patch lässt die
+Aufgabe, wie sie war.
+
+**Wofür der Entwurf kein Wort hat**, ist eine `plmail.org:`-Eigenschaft:
+
+| Eigenschaft | An | Bedeutung |
+|---|---|---|
+| `plmail.org:parentId` | Task | die Aufgabe, deren Schritt dies ist; beim Anlegen gesetzt, nie geändert. `relatedTo` sagt dasselbe per UID |
+| `plmail.org:occurrenceOf` | Task | die wiederkehrende Aufgabe, die diesen erledigten Eintrag hinterlassen hat; schreibgeschützt |
+| `plmail.org:rrule` | Task | die RRULE wie gespeichert, nur wenn sie sich nicht als JSCalendar-Regel schreiben lässt |
+| `plmail.org:isSynced` | TaskList | hinter der Liste steht ein entferntes Gegenstück, dem ihr Name gehört |
+
+„Mein Tag“ braucht keine: Es ist eine Ansicht nach Daten (`TaskView`), die ein Client aus `due` und
+`start` zeichnet.
+
+**Daten.** Ein Tag ohne Uhrzeit ist eine schwebende LocalDateTime um Mitternacht mit
+`showWithoutTime: true`; ein Zeitpunkt wird in der Zone geschrieben, in der er gesetzt wurde, und diese
+Zone ist die `timeZone` der Aufgabe. Eine Liste bei Microsoft To Do behält nur den Tag, also wird ein dort
+geschriebener Zeitpunkt als sein Tag behalten.
+
+**`TaskList.isDefault`** ist, wo neue Aufgaben landen — die Liste, die der Nutzer dafür gewählt hat,
+oder die Standardliste —, und `onSuccessSetIsDefault` von `TaskList/set` wählt sie. Die Standardliste
+selbst und eine synchronisierte Liste lassen sich nicht löschen, und der Name einer synchronisierten
+Liste gehört ihrem Gegenstück. Eine Liste, die noch Aufgaben enthält, wird nur mit
+`onDestroyRemoveTasks` gelöscht, sonst mit `taskListHasTask` abgelehnt.
+
+**`Task/query`** nimmt die Bedingungen des Entwurfs (`inTaskList`, `after`, `before`, `progress`,
+`text`, `title`, `description`, `uid`) und `plmail.org:parentId` — null nur für Aufgaben der obersten
+Ebene, die ID einer Aufgabe für ihre Schritte —, aber keinen FilterOperator. `expandRecurrences` wird
+abgelehnt (`maxExpandedQueryDuration: P0D`): Eine wiederkehrende Aufgabe in plMail ist eine Zeile, die
+beim Abhaken vorrückt. `Task/queryChanges` antwortet immer mit `cannotCalculateChanges`.
+
+**State** kommt aus `task_change_log`, geschrieben von `TaskChangeLogListener` wie
+`calendar_change_log`. Eine Aufgabe, die das Gegenstück noch hält, wird beim Löschen markiert statt
+entfernt; die Markierung wird als gelöscht protokolliert. Zeilen, die die Datenbank kaskadierend
+entfernt — die Aufgaben einer Liste, die Schritte und erledigten Einträge einer Aufgabe —, werden vor dem
+Löschen gelesen und ebenfalls protokolliert.
+
+**Push.** `TaskStateCollector` sammelt die Nutzer, deren Aufgaben sich geändert haben, und
+`JmapPushSubscriber` schickt ihre `Task`- und `TaskList`-States neben denen der Mail; auch der
+EventSource-Schnappschuss trägt sie. Die Erinnerung einer Aufgabe geht über denselben versiegelten
+Push wie eine Kalendererinnerung, mit den `TaskAlert`-Feldern des Entwurfs (`accountId`, `taskId`,
+`uid`, `alertId`) neben Titel und Text.
 
 ## Push
 

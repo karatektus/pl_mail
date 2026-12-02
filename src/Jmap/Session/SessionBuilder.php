@@ -116,6 +116,8 @@ final class SessionBuilder
 
             if ($accountId === $calendarAccountId) {
                 $accountCapabilities[Capability::CALENDARS] = $this->calendarAccountCapabilities();
+                // Task lists are the user's too, and served beside them (#870).
+                $accountCapabilities[Capability::TASKS] = $this->taskAccountCapabilities();
                 // From the same one account, for the same reason; see
                 // ContactAccountResolver.
                 $accountCapabilities[Capability::IETF_CONTACTS] = [
@@ -148,6 +150,7 @@ final class SessionBuilder
 
         if (null !== $calendarAccountId) {
             $primaryAccounts[Capability::CALENDARS] = $calendarAccountId;
+            $primaryAccounts[Capability::TASKS] = $calendarAccountId;
             $primaryAccounts[Capability::IETF_CONTACTS] = $calendarAccountId;
         }
 
@@ -171,6 +174,7 @@ final class SessionBuilder
                 Capability::SUBMISSION => new \stdClass(),
                 Capability::PUSH => $this->pushCapabilities(),
                 Capability::CALENDARS => new \stdClass(),
+                Capability::TASKS => new \stdClass(),
                 Capability::IETF_CONTACTS => new \stdClass(),
                 Capability::APPEARANCE => $this->appearanceCapabilities($user),
                 // Empty at the top level on purpose: backfill progress is a
@@ -262,6 +266,27 @@ final class SessionBuilder
             // patch for naming a property it cannot update — and the patch is
             // an autosave. Clients ignore keys they do not know.
             'draftIdentity' => true,
+        ];
+    }
+
+    /**
+     * The draft's account capability for tasks (#870).
+     *
+     * One list per task, as a plMail Task has one list. Repeating tasks are not
+     * expanded — a plMail repeating task is one row that moves on when ticked,
+     * with a finished entry left behind — so Task/query refuses
+     * expandRecurrences and the duration it may span is none.
+     *
+     * @return array<string,mixed>
+     */
+    private function taskAccountCapabilities(): array
+    {
+        return [
+            'maxTaskListsPerTask' => 1,
+            'minDateTime' => '0001-01-01T00:00:00Z',
+            'maxDateTime' => '9999-12-31T23:59:59Z',
+            'maxExpandedQueryDuration' => 'P0D',
+            'mayCreateTaskList' => true,
         ];
     }
 

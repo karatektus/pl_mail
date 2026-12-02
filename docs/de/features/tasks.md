@@ -1,4 +1,4 @@
-<!-- translated-from: features/tasks.md sha1:395abef810a51a8ebffd0d5f86fb88b75344f23b -->
+<!-- translated-from: features/tasks.md sha1:01ee817a9eb36663ee8b7afb65327429762208b1 -->
 
 # Aufgaben
 
@@ -146,8 +146,9 @@ Microsoft To Do funktioniert ein wenig anders, und plMail folgt ihm:
 - **Kategorien, Wichtigkeit, Beginn und formatiert geschriebene Notizen** bleiben in To Do, wie sie sind, wenn du
   eine Aufgabe hier bearbeitest, solange du die Notizen nicht änderst.
 
-Google Tasks sowie plMails eigene CalDAV- und JMAP-Server führen noch keine Aufgaben. Listen, die nur in plMail
-liegen, erreichen dein Telefon also nicht.
+plMails eigener JMAP-Server liefert deine Listen und Aufgaben aus, damit die plMail-Apps sie zeigen.
+Google Tasks und plMails eigener CalDAV-Server führen noch keine Aufgaben, also sehen andere Apps Listen
+nicht, die nur in plMail liegen.
 
 ### Eine Liste nach plMail holen
 

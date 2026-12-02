@@ -132,8 +132,8 @@ Microsoft To Do works a little differently, and plMail follows it:
 - **Categories, importance, the start date and notes written as formatted text** stay as they are
   in To Do when you edit a task here, as long as you do not change the notes.
 
-Google Tasks and plMail's own CalDAV and JMAP servers do not carry tasks yet, so lists that live only
-in plMail do not reach your phone.
+plMail's own JMAP server serves your lists and tasks, for the plMail apps to show. Google Tasks and
+plMail's own CalDAV server do not carry tasks yet, so other apps do not see lists that live only in plMail.
 
 ### Moving a list into plMail
 

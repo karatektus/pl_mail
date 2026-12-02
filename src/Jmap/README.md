@@ -13,7 +13,11 @@ key fits one — and `App\Service\Calendar\Change\CalendarChangeReader` is the
 `StateManager` equivalent behind `Calendar/changes` and `CalendarEvent/changes`.
 The same log is what CalDAV's sync-collection counts in.
 
-**34 methods**, 6 HTTP endpoints. Tested against ltt.rs (Bearer) and Sterna
+Tasks (#870) are served under the draft's own URN, `urn:ietf:params:jmap:tasks`,
+and count in a log of their own, `App\Entity\Task\TaskChangeLog`, read by
+`App\Service\Task\Change\TaskChangeReader`.
+
+**42 methods**, 6 HTTP endpoints. Tested against ltt.rs (Bearer) and Sterna
 Mail (Basic).
 
 | | |
@@ -27,6 +31,8 @@ Mail (Basic).
 | `SearchSnippet/` | `get` |
 | `Calendar/` | `get`, `changes` |
 | `CalendarEvent/` | `get`, `query`, `changes`, `set` |
+| `TaskList/` | `get`, `changes`, `set` |
+| `Task/` | `get`, `changes`, `set`, `query`, `queryChanges` |
 | `Appearance/` | `get`, `set` (plMail extension: the user's theme, a singleton) |
 | `Contact/` | `autocomplete` (plMail extension: recipient suggestions) |
 | `Template/` | `get`, `set`, `render` (plMail extension: reusable messages) |
@@ -97,6 +103,14 @@ rather than leaking.
   was asked to expand recurrences, and why it is spelled the way it is.
 - `Calendar/JmapEventWriter` — reads a JSCalendar object off the wire and hands
   it to `CalendarEventWriter`; nothing here assigns a column.
+
+**Task glue** (#870)
+- `Mapper/TaskListMapper`, `Mapper/TaskMapper` — the draft's two objects, and
+  the `plmail.org:` properties for what it has no word for: steps, finished
+  entries of a repeating task, a list's remote.
+- `Task/JmapTaskWriter` — reads a draft Task off the wire and hands it to
+  `TaskWriter`, which marks what the remote is owed; a refused patch is undone.
+- `Push/TaskStateCollector` — the task states the push drain sends beside mail's.
 
 **State — the sync engine**
 - `State/ChangeLog` (entity) — append-only; the autoincrement PK *is* the state
