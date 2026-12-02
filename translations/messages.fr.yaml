@@ -563,6 +563,10 @@ admin:
                 explanation: >-
                     Le courrier HTML utilisant des éléments que le nettoyage ne connaissait pas — certaines confirmations de réservation, par exemple — pouvait s’afficher avec un corps vide. Ceci lit chaque message HTML et nettoie à nouveau la copie d’affichage de ceux qui contiennent un tel élément.
                 summary: 'Restaurer le courrier HTML affiché vide à cause d’éléments inconnus'
+            safe_html_xhtml_namespace:
+                explanation: >-
+                    Le courrier HTML qui déclare l’espace de noms XHTML, comme beaucoup de modèles de lettres d’information, était enregistré sans sa feuille de style : espacements, styles des liens et mise en page des images étaient perdus. Ceci nettoie à nouveau la copie d’affichage de ces messages avec les règles corrigées.
+                summary: 'Restaurer les styles du courrier HTML écrit en XHTML'
             spam_in_archive:
                 explanation: >-
                     Jusqu’à une correction, un filtre « Marquer comme spam » étiquetait le courrier Spam ici mais l’archivait sur le serveur ; la synchronisation suivante le retrouvait dans les archives, où il restait non lu.

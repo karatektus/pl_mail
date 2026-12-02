@@ -90,6 +90,26 @@ final class Html5CssInlinerTest extends TestCase
         self::assertFalse($wrapper->hasAttribute('method'));
     }
 
+    /**
+     * An XHTML template declares the namespace on `<html>` itself, and the
+     * HTML5 parser then writes it out twice. Only the first copy was removed,
+     * the second left every element in the namespace, and not one rule of the
+     * stylesheet matched: spacing, link styles, `img { display: block }`, all
+     * gone without a word.
+     */
+    public function testAStylesheetStillAppliesWhenTheMailDeclaresTheXhtmlNamespace(): void
+    {
+        $html = (new Html5CssInliner())->convert(
+            '<html xmlns="http://www.w3.org/1999/xhtml"><head><style>p { margin: 0 }</style></head>'
+            . '<body><p id="t">x</p></body></html>',
+        );
+
+        self::assertSame(
+            'margin: 0;',
+            HTMLDocument::createFromString($html, LIBXML_NOERROR, 'UTF-8')->getElementById('t')?->getAttribute('style'),
+        );
+    }
+
     private function styleOf(string $body): ?string
     {
         $html = (new Html5CssInliner())->convert('<html><head></head><body>' . $body . '</body></html>');
