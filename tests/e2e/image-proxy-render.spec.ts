@@ -139,6 +139,40 @@ test.describe("image proxy · renders inside the opaque frame", () => {
     });
 
     /**
+     * Regression guard: the frame was measured by its root's scrollHeight, which
+     * is never less than the frame itself. Content that got shorter, as it does
+     * here when the blocked banners' boxes give way to images that failed, left
+     * the frame at the height it had and blank sheet under the mail.
+     */
+    test("the frame is as tall as its content after the content got shorter", async ({ page }) => {
+        await page.goto("/mail/inbox");
+        await mailRow(page, SUBJECT).click();
+
+        const body = page.locator(".mail-message-body").first();
+        await expect(body).toBeVisible();
+
+        const iframe = body.locator("iframe");
+        const frame = page.frameLocator(".mail-message-body iframe").first();
+        const contentHeight = () => frame.locator("html").evaluate((html) => html.getBoundingClientRect().height);
+        const frameHeight = async () => (await iframe.boundingBox())?.height ?? 0;
+
+        await expect.poll(async () => Math.abs((await frameHeight()) - (await contentHeight()))).toBeLessThanOrEqual(1);
+        const blockedHeight = await frameHeight();
+
+        await body.getByTestId("show-images").click();
+
+        await expect
+            .poll(async () => frame.locator(`img[alt="${FAILED_ALTS[1]}"]`).evaluate((img: HTMLImageElement) => img.offsetHeight))
+            .toBe(0);
+        await expect.poll(contentHeight, { timeout: 15_000 }).toBeLessThan(blockedHeight);
+        await expect
+            .poll(async () => Math.abs((await frameHeight()) - (await contentHeight())), {
+                message: "the frame must give back the room its content no longer needs",
+            })
+            .toBeLessThanOrEqual(1);
+    });
+
+    /**
      * The cookieless leg, stated on its own. A context with no storage state
      * makes the same request the opaque frame does — no session — and the route
      * must answer it as an image, never bounce it to the login form. Behind
