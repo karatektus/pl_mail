@@ -17,6 +17,7 @@ use App\Jmap\Protocol\Capability;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\StateChangeBuilder;
 use App\Jmap\Session\SessionBuilder;
+use App\Service\AddressBook\Jmap\JsContactMapper;
 use App\Service\Contacts\ContactManager;
 use App\Tests\Jmap\JmapTestCase;
 use App\Tests\Support\Contacts\ContactsKernelFixture;
@@ -112,6 +113,35 @@ final class ContactCardMethodsTest extends JmapTestCase
         self::assertSame('Room 4', $contact->officeLocation);
         self::assertSame('Bii', $contact->phoneticCompany);
         self::assertSame([['label' => 'Shoe size', 'value' => '44']], $contact->customFields);
+    }
+
+    public function testPlmailsOwnFieldsAreOnTheCardAndAPatchChangesThem(): void
+    {
+        $id      = $this->create();
+        $contact = $this->em->find(Contact::class, (int) $id) ?? self::fail('no contact ' . $id);
+
+        $contact->officeLocation = 'Room 4';
+        $contact->customFields   = [['label' => 'Shoe size', 'value' => '44']];
+        $this->em->flush();
+
+        $card = $this->card($id);
+
+        self::assertSame('Room 4', $card[JsContactMapper::OFFICE_LOCATION]);
+        self::assertSame([['label' => 'Shoe size', 'value' => '44']], $card[JsContactMapper::CUSTOM_FIELDS]);
+        self::assertArrayNotHasKey(JsContactMapper::PHONETIC_COMPANY, $card, 'an empty one is left out');
+
+        $this->handle(ContactCardSetMethod::class, ['update' => [$id => [
+            JsContactMapper::OFFICE_LOCATION  => null,
+            JsContactMapper::PHONETIC_COMPANY => 'Bii',
+            JsContactMapper::CUSTOM_FIELDS    => [['label' => 'Shoe size', 'value' => '45'], ['label' => 'Team', 'value' => 'Blue']],
+        ]]]);
+
+        $this->em->clear();
+        $contact = $this->em->find(Contact::class, (int) $id) ?? self::fail('no contact ' . $id);
+
+        self::assertNull($contact->officeLocation);
+        self::assertSame('Bii', $contact->phoneticCompany);
+        self::assertSame([['label' => 'Shoe size', 'value' => '45'], ['label' => 'Team', 'value' => 'Blue']], $contact->customFields);
     }
 
     public function testADestroyedCardIsBinnedAndGone(): void

@@ -33,6 +33,12 @@ use Doctrine\ORM\EntityManagerInterface;
  * is in exactly one. A change to a card in a mirrored book goes on to that
  * book's server through ContactSyncTracker, as an edit on the contact page does.
  *
+ * **plMail's own fields** — office location, phonetic company, custom
+ * fields — have no JSContact property and are published under the vendor
+ * names JsContactMapper defines. A patch that leaves them out leaves them as
+ * they are, like any other property; before they were published, every
+ * update cleared them.
+ *
  * **Photos** are published as a data: URI in `media`, which needs no blob
  * download route and which every client of the RFC reads; JmapContactsDriver
  * does. A photo comes in as a blob uploaded through this server's own upload
@@ -42,13 +48,6 @@ final readonly class ContactCards
 {
     /** The id of the book plMail's own contacts are in. */
     public const string LOCAL_BOOK = 'plmail';
-
-    /**
-     * Contact fields JSContact has no property for, so JsContactMapper never
-     * writes them to a card nor reads them from one. An update keeps them as
-     * they are.
-     */
-    private const array NOT_ON_A_CARD = ['phoneticCompany', 'officeLocation', 'customFields'];
 
     public function __construct(
         private AddressBookRepository $books,
@@ -86,7 +85,10 @@ final readonly class ContactCards
      */
     public function card(Contact $contact): array
     {
-        $card = array_filter($this->mapper->toCard($contact), static fn (mixed $value): bool => null !== $value);
+        $card = array_filter(
+            $this->mapper->toCard($contact) + $this->mapper->vendorProperties($contact),
+            static fn (mixed $value): bool => null !== $value,
+        );
 
         $photo = $this->photos->read($contact->photoPath);
 
@@ -205,13 +207,6 @@ final readonly class ContactCards
         $merged      = array_merge($this->card($contact), $patch);
         $parsed      = $this->mapper->toParsed(array_filter($merged, static fn (mixed $value): bool => null !== $value));
         $parsed->uid = $contact->uid;
-
-        // What no card carries, the card cannot change either: apply() would
-        // read their absence as "cleared" and every edit from a JMAP client
-        // would wipe what was typed in on the contact page.
-        foreach (self::NOT_ON_A_CARD as $field) {
-            $parsed->{$field} = $contact->{$field};
-        }
 
         $this->vcards->apply($parsed, $contact);
 
