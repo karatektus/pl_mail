@@ -94,6 +94,13 @@ final class SeedRenderingCommand extends Command
     public const string FETCHABLE_ALT = 'E2E Fetchable Render Probe';
 
     /**
+     * The same real image, offered as a `<picture>` source over an `<img>` the
+     * proxy cannot fetch. A browser draws the source whenever it matches, so
+     * real pixels here prove the source went through the proxy too.
+     */
+    public const string PICTURE_ALT = 'E2E Picture Render Probe';
+
+    /**
      * The host every remote reference in the fixtures points at.
      *
      * `.invalid` is reserved by RFC 2606 and can never be registered or
@@ -298,9 +305,14 @@ final class SeedRenderingCommand extends Command
     {
         return sprintf(
             '<div style="padding: 12px;"><h2>One real image</h2>'
-            . '<p><img src="%s" width="550" height="368" alt="%s"></p></div>',
+            . '<p><img src="%s" width="550" height="368" alt="%s"></p>'
+            . '<p><picture><source srcset="%s 1x">'
+            . '<img src="https://%s/picture-fallback.jpg" width="550" height="368" alt="%s"></picture></p></div>',
             self::FETCHABLE_URL,
             self::FETCHABLE_ALT,
+            self::FETCHABLE_URL,
+            self::REMOTE_HOST,
+            self::PICTURE_ALT,
         );
     }
 

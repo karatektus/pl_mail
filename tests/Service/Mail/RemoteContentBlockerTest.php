@@ -259,6 +259,90 @@ final class RemoteContentBlockerTest extends TestCase
         self::assertStringContainsString('data-plmail-src="/mail/image-proxy?u=' . rawurlencode('https://photos.example/logo.png'), $result->html);
     }
 
+    /**
+     * Where a `<source>` matches, the browser loads from its `srcset` and never
+     * looks at the `<img src>`. Only the `src` used to be rewritten, so the
+     * sender's URL reached the frame untouched: refused by the frame's
+     * `img-src` with images shown, a broken icon where a newsletter's header
+     * belonged — and nothing but that CSP between it and the sender's server.
+     */
+    public function testAPicturesSourceIsBlockedRatherThanLeftForTheBrowserToPrefer(): void
+    {
+        $result = $this->blocker->rewrite(
+            '<picture><source media="(min-width: 600px)" srcset="https://cdn.example/hero-wide.jpg">'
+            . '<img src="https://cdn.example/hero.jpg" width="600" height="160" alt="Hero"></picture>',
+            false,
+        );
+
+        self::assertStringNotContainsString('https://cdn.example', $result->html);
+        self::assertStringNotContainsString(' srcset=', $result->html);
+        self::assertStringContainsString(
+            'data-plmail-srcset="/mail/image-proxy?u=' . rawurlencode('https://cdn.example/hero-wide.jpg') . '&amp;s=',
+            $result->html,
+        );
+        // One picture on the screen, one image in the bar's count.
+        self::assertSame(1, $result->blocked);
+    }
+
+    public function testOptingInProxiesEveryCandidateAndKeepsItsDescriptor(): void
+    {
+        $result = $this->blocker->rewrite(
+            '<picture><source srcset="https://cdn.example/a.jpg 1x, //cdn.example/b.jpg 2x">'
+            . '<img src="https://cdn.example/a.jpg" alt="A"></picture>',
+            true,
+        );
+
+        self::assertSame(1, $result->allowed);
+        self::assertMatchesRegularExpression(
+            '#srcset="/mail/image-proxy\?u=' . preg_quote(rawurlencode('https://cdn.example/a.jpg'), '#') . '&amp;s=[0-9a-f]{32} 1x, '
+            . '/mail/image-proxy\?u=' . preg_quote(rawurlencode('https://cdn.example/b.jpg'), '#') . '&amp;s=[0-9a-f]{32} 2x"#',
+            $result->html,
+        );
+    }
+
+    /**
+     * Image CDNs put a comma in nearly every resize. Split on commas, this one
+     * candidate became two that were neither the URL nor a descriptor.
+     */
+    public function testACommaInsideACandidateUrlStaysPartOfTheUrl(): void
+    {
+        $result = $this->blocker->rewrite(
+            '<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" srcset="https://cdn.example/w_600,h_200/banner.jpg 2x">',
+            true,
+        );
+
+        self::assertStringContainsString(
+            'srcset="/mail/image-proxy?u=' . rawurlencode('https://cdn.example/w_600,h_200/banner.jpg') . '&amp;s=',
+            $result->html,
+        );
+    }
+
+    /**
+     * A picture whose `<img>` is inline but whose source is remote hid one
+     * image, and the bar must say so: the `<img>` was not counted, so the
+     * source is.
+     */
+    public function testARemoteSourceIsCountedWhenItsImageIsNot(): void
+    {
+        $result = $this->blocker->rewrite(
+            '<picture><source srcset="https://cdn.example/wide.jpg">'
+            . '<img src="/mail/attachment/42" alt="logo"></picture>',
+            false,
+        );
+
+        self::assertSame(1, $result->blocked);
+        self::assertStringContainsString('src="/mail/attachment/42"', $result->html);
+    }
+
+    public function testASourceSetWithNothingRemoteIsUntouched(): void
+    {
+        $html   = '<picture><source srcset="/mail/attachment/42 1x, data:image/png;base64,iVBORw0KGgo= 2x"><img src="/mail/attachment/42" alt="logo"></picture>';
+        $result = $this->blocker->rewrite($html, false);
+
+        self::assertSame(0, $result->blocked);
+        self::assertStringContainsString('srcset="/mail/attachment/42 1x, data:image/png;base64,iVBORw0KGgo= 2x"', $result->html);
+    }
+
     public function testAnEmptyBodyIsNotARemoteBody(): void
     {
         $result = $this->blocker->rewrite(null, false);
