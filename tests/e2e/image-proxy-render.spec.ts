@@ -6,7 +6,7 @@ import { mailRow, seed } from "./support/config";
  *
  * Its siblings prove a proxied image is REQUESTED through our own origin with a
  * signature, but they point at a `.invalid` host on purpose, so the proxy always
- * answers with the 1×1 placeholder — they never prove a real image reaches the
+ * answers with the placeholder — they never prove a real image reaches the
  * eye. And "reaches the eye" is the whole feature: the mail body renders in a
  * sandbox with no `allow-same-origin`, an opaque origin whose `<img>` loads
  * carry NO session cookie. While the proxy route sat behind ROLE_USER those
@@ -23,6 +23,7 @@ import { mailRow, seed } from "./support/config";
 const SUBJECT = "E2E Fetchable Image";
 const PROBE_ALT = "E2E Fetchable Render Probe";
 const PICTURE_ALT = "E2E Picture Render Probe";
+const FAILED_ALTS = ["E2E Failed Banner", "E2E Failed Declared Banner"];
 
 test.beforeEach(() => {
     seed("seed-mail", "seed-rendering");
@@ -105,6 +106,39 @@ test.describe("image proxy · renders inside the opaque frame", () => {
     });
 
     /**
+     * Regression guard: an image the proxy could not fetch was answered with a
+     * 1×1 GIF, and a banner styled `width: 100%` stretched it into a square as
+     * tall as the mail is wide, a screenful of blank above the text. The second
+     * banner declares `width` and `height`, whose box the browser reserves for
+     * an image with no ratio of its own.
+     */
+    test("an image that could not be fetched takes no height", async ({ page }) => {
+        await page.goto("/mail/inbox");
+        await mailRow(page, SUBJECT).click();
+
+        const body = page.locator(".mail-message-body").first();
+        await expect(body).toBeVisible();
+        await body.getByTestId("show-images").click();
+
+        const frame = page.frameLocator(".mail-message-body iframe").first();
+
+        for (const alt of FAILED_ALTS) {
+            const banner = frame.locator(`img[alt="${alt}"]`);
+
+            await expect
+                .poll(
+                    async () =>
+                        banner.evaluate(
+                            (img: HTMLImageElement) =>
+                                img.complete && img.currentSrc.includes("/mail/image-proxy") && img.offsetHeight,
+                        ),
+                    { timeout: 15_000, message: `"${alt}" must collapse once its fetch failed` },
+                )
+                .toBe(0);
+        }
+    });
+
+    /**
      * The cookieless leg, stated on its own. A context with no storage state
      * makes the same request the opaque frame does — no session — and the route
      * must answer it as an image, never bounce it to the login form. Behind
@@ -128,7 +162,7 @@ test.describe("image proxy · renders inside the opaque frame", () => {
             // as an IMAGE, at 200, with no redirect to /login. That is the whole
             // of BUG 1: the anonymous frame is served, not challenged.
             expect(signed.status()).toBe(200);
-            expect(signed.headers()["content-type"]).toBe("image/gif");
+            expect(signed.headers()["content-type"]).toBe("image/svg+xml");
         } finally {
             await context.close();
         }

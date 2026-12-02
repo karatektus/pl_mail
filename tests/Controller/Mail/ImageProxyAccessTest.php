@@ -31,7 +31,7 @@ final class ImageProxyAccessTest extends WebTestCase
 {
     /**
      * A refused target, so no egress: the range check rejects loopback before
-     * any connection. The response is therefore always the placeholder GIF, and
+     * any connection. The response is therefore always the placeholder, and
      * the assertions are about who was allowed to ask.
      */
     private const string REFUSED_URL = 'https://127.0.0.1/pixel.png';
@@ -67,7 +67,7 @@ final class ImageProxyAccessTest extends WebTestCase
         // Still public, still an image — the refusal is the placeholder, not an
         // auth challenge, so a caller learns nothing from the difference.
         self::assertResponseIsSuccessful();
-        self::assertSame('image/gif', $response->headers->get('Content-Type'));
+        self::assertSame('image/svg+xml', $response->headers->get('Content-Type'));
     }
 
     public function testAForgedSignatureIsRefusedWithAPlaceholder(): void
@@ -79,6 +79,6 @@ final class ImageProxyAccessTest extends WebTestCase
         $response = $client->getResponse();
 
         self::assertResponseIsSuccessful();
-        self::assertSame('image/gif', $response->headers->get('Content-Type'));
+        self::assertSame('image/svg+xml', $response->headers->get('Content-Type'));
     }
 }
