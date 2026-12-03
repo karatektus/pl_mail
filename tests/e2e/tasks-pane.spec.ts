@@ -1,5 +1,5 @@
 import { execSync } from "node:child_process";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type Request, type Route } from "@playwright/test";
 import { acceptConfirm } from "./support/confirm";
 import { TEST_USER } from "./support/config";
 import { choose } from "./support/select";
@@ -604,14 +604,43 @@ test.describe("tasks pane on a notebook", () => {
 
         expect(before).toBeGreaterThan(0);
 
+        // On a slow runner the server's `tasks.changed` for a tick reaches the
+        // page before the answer does, and tasks--live took it for somebody
+        // else's change: it reloaded the pane on top of the answer, and the
+        // second render lost the position. Both ticks' answers are held back
+        // here so that order is tested every time; the tick itself reaches the
+        // server at once, so the nudge goes out.
+        const answerLate = async (route: Route) => {
+            const response = await route.fetch({ maxRedirects: 0 });
+
+            await new Promise((resolve) => setTimeout(resolve, 800));
+            await route.fulfill({ response });
+        };
+        const loads: string[] = [];
+        const onRequest = (request: Request) => {
+            if ("GET" === request.method() && "/tasks" === new URL(request.url()).pathname) {
+                loads.push(request.url());
+            }
+        };
+
+        await page.route("**/tasks/step/*/tick", answerLate);
+        await page.route("**/tasks/*/toggle", answerLate);
+        page.on("request", onRequest);
+
+        // A step's tick answers with its row alone.
         await row.getByRole("checkbox", { name: "First", exact: true }).click();
         await expect(row.getByText("1 of 2")).toBeVisible();
         await expect.poll(() => scroller.evaluate((element) => element.scrollTop)).toBe(before);
+        expect(loads, "no pane is loaded for this tab's own step").toHaveLength(0);
 
-        // This one answers with the whole pane.
+        // A task's tick answers with the whole pane.
         await frame(page).getByRole("checkbox", { name: `Mark “${titles[0]}” as completed` }).dispatchEvent("click");
         await expect(toast(page, "Task completed.")).toBeVisible();
         await expect.poll(() => scroller.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+        expect(loads, "the pane is drawn once for this tab's own tick").toHaveLength(1);
+
+        page.off("request", onRequest);
+        await page.unrouteAll({ behavior: "wait" });
 
         await openCompleted(page);
 
