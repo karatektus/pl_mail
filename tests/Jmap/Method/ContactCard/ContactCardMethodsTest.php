@@ -12,6 +12,8 @@ use App\Entity\Contacts\ContactPhone;
 use App\Infrastructure\Event\Listener\ContactSyncTracker;
 use App\Jmap\Account\Owner;
 use App\Jmap\Contact\ContactCards;
+use App\Jmap\Method\Contact\ContactDuplicatesMethod;
+use App\Jmap\Method\Contact\ContactReferenceEmailsMethod;
 use App\Jmap\Method\ContactCard\AddressBookGetMethod;
 use App\Jmap\Method\ContactCard\ContactCardChangesMethod;
 use App\Jmap\Method\ContactCard\ContactCardGetMethod;
@@ -331,6 +333,24 @@ final class ContactCardMethodsTest extends JmapTestCase
         self::assertArrayHasKey('ContactCard', $snapshot[Owner::LOCAL]);
         self::assertArrayHasKey('AddressBook', $snapshot[Owner::LOCAL]);
         self::assertArrayNotHasKey('ContactCard', $snapshot[(string) $this->account->id], 'the mail account has no book');
+    }
+
+    /**
+     * The plMail contact methods span every book the user has, so they answer
+     * on any account of the user's — above all `local`, where a client finds
+     * its cards since #923 and sends them.
+     */
+    public function testThePlmailContactMethodsAnswerOnTheLocalAccount(): void
+    {
+        $id = $this->create();
+
+        foreach ([Owner::LOCAL, (string) $this->account->id] as $accountId) {
+            $duplicates = $this->handle(ContactDuplicatesMethod::class, ['accountId' => $accountId]);
+            $emails     = $this->handle(ContactReferenceEmailsMethod::class, ['accountId' => $accountId, 'contactId' => $id]);
+
+            self::assertSame($accountId, $duplicates['accountId']);
+            self::assertSame($accountId, $emails['accountId']);
+        }
     }
 
     // ── helpers ───────────────────────────────────────────────────────────
