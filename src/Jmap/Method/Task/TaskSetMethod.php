@@ -8,7 +8,8 @@ use App\Domain\Exception\TaskListReadOnlyException;
 use App\Entity\Task\Task;
 use App\Entity\Task\TaskList;
 use App\Infrastructure\Messaging\Message\SyncTaskListMessage;
-use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Account\JmapAccounts;
+use App\Jmap\Account\Owner;
 use App\Jmap\Mapper\TaskMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
@@ -42,7 +43,7 @@ final readonly class TaskSetMethod implements JmapMethod
     private const array CREATED_PROPERTIES = ['uid', 'taskListIds', 'sortOrder', 'progress', 'created', 'updated'];
 
     public function __construct(
-        private CalendarAccountResolver $accountResolver,
+        private JmapAccounts            $accounts,
         private TaskJmapRepository      $tasks,
         private JmapTaskWriter          $jmapWriter,
         private TaskWriter              $writer,
@@ -60,7 +61,7 @@ final readonly class TaskSetMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account  = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $owner    = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
         $oldState = $this->changes->taskState((int) $context->user->id);
         $ifInState = $arguments['ifInState'] ?? null;
 
@@ -71,9 +72,9 @@ final readonly class TaskSetMethod implements JmapMethod
         /** @var array<int, TaskList> $touched */
         $touched = [];
 
-        [$created, $notCreated]     = $this->creates($context, $arguments['create'] ?? null, $touched);
-        [$updated, $notUpdated]     = $this->updates($context, $arguments['update'] ?? null, $touched);
-        [$destroyed, $notDestroyed] = $this->destroys($context, $arguments['destroy'] ?? null, $touched);
+        [$created, $notCreated]     = $this->creates($context, $owner, $arguments['create'] ?? null, $touched);
+        [$updated, $notUpdated]     = $this->updates($context, $owner, $arguments['update'] ?? null, $touched);
+        [$destroyed, $notDestroyed] = $this->destroys($context, $owner, $arguments['destroy'] ?? null, $touched);
 
         $this->em->flush();
 
@@ -84,7 +85,7 @@ final readonly class TaskSetMethod implements JmapMethod
         }
 
         return [
-            'accountId'    => (string) $account->id,
+            'accountId'    => $owner->id(),
             'oldState'     => $oldState,
             'newState'     => $this->changes->taskState((int) $context->user->id),
             'created'      => [] === $created ? new \stdClass() : $created,
@@ -101,7 +102,7 @@ final readonly class TaskSetMethod implements JmapMethod
      *
      * @return array{0: array<string, mixed>, 1: array<string, mixed>}
      */
-    private function creates(JmapContext $context, mixed $create, array &$touched): array
+    private function creates(JmapContext $context, Owner $owner, mixed $create, array &$touched): array
     {
         if (null === $create) {
             return [[], []];
@@ -124,7 +125,7 @@ final readonly class TaskSetMethod implements JmapMethod
             }
 
             try {
-                $task = $this->jmapWriter->create($context->user, $this->resolveIds($properties, $context));
+                $task = $this->jmapWriter->create($context->user, $this->resolveIds($properties, $context), $owner);
             } catch (MethodException $exception) {
                 $notCreated[$creationId] = $exception->toError();
 
@@ -147,7 +148,7 @@ final readonly class TaskSetMethod implements JmapMethod
      *
      * @return array{0: array<string, null>, 1: array<string, mixed>}
      */
-    private function updates(JmapContext $context, mixed $update, array &$touched): array
+    private function updates(JmapContext $context, Owner $owner, mixed $update, array &$touched): array
     {
         if (null === $update) {
             return [[], []];
@@ -161,7 +162,7 @@ final readonly class TaskSetMethod implements JmapMethod
 
         foreach ($update as $id => $patch) {
             $id   = (string) $id;
-            $task = $this->find($context, $id);
+            $task = $this->find($context, $owner, $id);
 
             if (null === $task) {
                 $notUpdated[$id] = ['type' => 'notFound', 'description' => 'No such Task.'];
@@ -200,7 +201,7 @@ final readonly class TaskSetMethod implements JmapMethod
      *
      * @return array{0: list<string>, 1: array<string, mixed>}
      */
-    private function destroys(JmapContext $context, mixed $destroy, array &$touched): array
+    private function destroys(JmapContext $context, Owner $owner, mixed $destroy, array &$touched): array
     {
         if (null === $destroy) {
             return [[], []];
@@ -214,7 +215,7 @@ final readonly class TaskSetMethod implements JmapMethod
 
         foreach ($destroy as $id) {
             $id   = (string) $id;
-            $task = $this->find($context, $id);
+            $task = $this->find($context, $owner, $id);
 
             if (null === $task) {
                 $notDestroyed[$id] = ['type' => 'notFound', 'description' => 'No such Task.'];
@@ -237,11 +238,14 @@ final readonly class TaskSetMethod implements JmapMethod
         return [$destroyed, $notDestroyed];
     }
 
-    private function find(JmapContext $context, string $id): ?Task
+    private function find(JmapContext $context, Owner $owner, string $id): ?Task
     {
         $id = $context->resolveId($id) ?? $id;
 
-        return true === ctype_digit($id) ? $this->tasks->findOneOwned($context->user, (int) $id) : null;
+        $task = true === ctype_digit($id) ? $this->tasks->findOneOwned($context->user, (int) $id) : null;
+
+        // Another account's task is notFound here, as on Task/get.
+        return null !== $task && true === $owner->owns($task->taskList) ? $task : null;
     }
 
     /**

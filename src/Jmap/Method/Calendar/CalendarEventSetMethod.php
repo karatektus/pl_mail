@@ -7,7 +7,8 @@ namespace App\Jmap\Method\Calendar;
 use App\Entity\Calendar\Calendar;
 use App\Entity\Calendar\CalendarEvent;
 use App\Infrastructure\Messaging\Message\SyncCalendarMessage;
-use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Account\JmapAccounts;
+use App\Jmap\Account\Owner;
 use App\Jmap\Calendar\IetfCalendarShape;
 use App\Jmap\Calendar\JmapEventWriter;
 use App\Jmap\Mapper\CalendarEventMapper;
@@ -58,7 +59,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 final class CalendarEventSetMethod implements JmapMethod
 {
     public function __construct(
-        private readonly CalendarAccountResolver $accountResolver,
+        private readonly JmapAccounts            $accounts,
         private readonly CalendarEventRepository $events,
         private readonly JmapEventWriter $jmapWriter,
         private readonly CalendarEventWriter $writer,
@@ -77,7 +78,7 @@ final class CalendarEventSetMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $owner = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
 
         $created = [];
         $notCreated = [];
@@ -101,9 +102,9 @@ final class CalendarEventSetMethod implements JmapMethod
         /** @var list<Calendar> $touched */
         $touched = [];
 
-        $this->applyCreates($context, $arguments['create'] ?? null, $created, $notCreated, $touched);
-        $this->applyUpdates($context, $arguments['update'] ?? null, $updated, $notUpdated, $touched);
-        $this->applyDestroys($context, $arguments['destroy'] ?? null, $destroyed, $notDestroyed, $touched);
+        $this->applyCreates($context, $owner, $arguments['create'] ?? null, $created, $notCreated, $touched);
+        $this->applyUpdates($context, $owner, $arguments['update'] ?? null, $updated, $notUpdated, $touched);
+        $this->applyDestroys($context, $owner, $arguments['destroy'] ?? null, $destroyed, $notDestroyed, $touched);
 
         $this->entityManager->flush();
 
@@ -112,7 +113,7 @@ final class CalendarEventSetMethod implements JmapMethod
         $this->dispatchSync($touched);
 
         return [
-            'accountId' => (string) $account->id,
+            'accountId' => $owner->id(),
             'oldState' => $oldState,
             'newState' => $newState,
             'created' => 0 === count($created) ? new \stdClass() : $created,
@@ -129,7 +130,7 @@ final class CalendarEventSetMethod implements JmapMethod
      * @param array<string,mixed> $notCreated
      * @param list<Calendar>      $touched
      */
-    private function applyCreates(JmapContext $context, mixed $create, array &$created, array &$notCreated, array &$touched): void
+    private function applyCreates(JmapContext $context, Owner $owner, mixed $create, array &$created, array &$notCreated, array &$touched): void
     {
         if (null === $create) {
             return;
@@ -151,7 +152,7 @@ final class CalendarEventSetMethod implements JmapMethod
             try {
                 $properties = $this->ietf->write($properties);
 
-                $event = $this->jmapWriter->create($context->user, $properties);
+                $event = $this->jmapWriter->create($context->user, $properties, $owner);
             } catch (MethodException $exception) {
                 $notCreated[$creationId] = $exception->toError();
 
@@ -189,7 +190,7 @@ final class CalendarEventSetMethod implements JmapMethod
      * @param array<string,mixed> $notUpdated
      * @param list<Calendar>      $touched
      */
-    private function applyUpdates(JmapContext $context, mixed $update, array &$updated, array &$notUpdated, array &$touched): void
+    private function applyUpdates(JmapContext $context, Owner $owner, mixed $update, array &$updated, array &$notUpdated, array &$touched): void
     {
         if (null === $update) {
             return;
@@ -217,7 +218,7 @@ final class CalendarEventSetMethod implements JmapMethod
                 continue;
             }
 
-            $event = $this->findOne($context, $resolved);
+            $event = $this->findOne($context, $owner, $resolved);
 
             if (null === $event) {
                 $notUpdated[$id] = ['type' => 'notFound', 'description' => 'No such CalendarEvent.'];
@@ -270,7 +271,7 @@ final class CalendarEventSetMethod implements JmapMethod
      * @param array<string,mixed> $notDestroyed
      * @param list<Calendar>      $touched
      */
-    private function applyDestroys(JmapContext $context, mixed $destroy, array &$destroyed, array &$notDestroyed, array &$touched): void
+    private function applyDestroys(JmapContext $context, Owner $owner, mixed $destroy, array &$destroyed, array &$notDestroyed, array &$touched): void
     {
         if (null === $destroy) {
             return;
@@ -292,7 +293,7 @@ final class CalendarEventSetMethod implements JmapMethod
                 continue;
             }
 
-            $event = $this->findOne($context, $resolved);
+            $event = $this->findOne($context, $owner, $resolved);
 
             if (null === $event) {
                 $notDestroyed[$id] = ['type' => 'notFound', 'description' => 'No such CalendarEvent.'];
@@ -326,17 +327,24 @@ final class CalendarEventSetMethod implements JmapMethod
     }
 
     /**
-     * Scoped to the owner, so somebody else's event is notFound rather than
-     * forbidden — the two are distinguishable to a client, and only one of them
-     * confirms that the id exists.
+     * Scoped to the user and to the account asked, so somebody else's event,
+     * or one in another account, is notFound rather than forbidden — the two
+     * are distinguishable to a client, and only one of them confirms that the
+     * id exists.
      */
-    private function findOne(JmapContext $context, string $id): ?CalendarEvent
+    private function findOne(JmapContext $context, Owner $owner, string $id): ?CalendarEvent
     {
         if (false === ctype_digit($id)) {
             return null;
         }
 
-        return $this->events->findOneForUser($context->user, (int) $id);
+        $event = $this->events->findOneForUser($context->user, (int) $id);
+
+        if (null === $event || false === $owner->owns($event->calendar)) {
+            return null;
+        }
+
+        return $event;
     }
 
     /**

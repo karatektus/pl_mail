@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:8b29e9ce7ba2c68190b1e7598af237eddc7ec80c -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:91d69f2e675649e9443e963574491c577a1ad073 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -56,8 +56,9 @@ in den Client gehört.
 funktioniert.** In diesem Abschnitt stand früher, es gebe keine JMAP-Kalender-API und ein `using`
 mit einem Kalender-URN werde rundheraus abgelehnt. Es gibt sie: `Calendar/get`,
 `CalendarEvent/get`, `CalendarEvent/query` und `CalendarEvent/set`, unter
-`urn:ietf:params:jmap:calendars` in der Form des Entwurfs, ausgewiesen in `Capability::SUPPORTED` und aus genau einem
-Konto bedient. Siehe [JMAP](internals/jmap.md) zu den ID-Räumen und den zwei Dingen, die
+`urn:ietf:params:jmap:calendars` in der Form des Entwurfs, ausgewiesen in `Capability::SUPPORTED` und aus dem Konto
+bedient, dem der jeweilige Kalender gehört — einem Mail-Konto, einer Verbindung (`c<id>`) oder `local`;
+lies jedes Konto, das die Capability ausweist. Siehe [JMAP](internals/jmap.md) zu den ID-Räumen und den zwei Dingen, die
 Menschen überraschen — eine `CalendarEvent`-ID ist die *Serie* und nicht eine datierte
 Termininstanz, und `CalendarEvent/query` verlangt ein Zeitfenster.
 
@@ -872,9 +873,9 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 | `InboxTab/get` / `InboxTab/changes` | `urn:plmail:params:jmap:inboxtabs`. Die Tabs der Nutzerin, an jedem Konto dieselben. Siehe [Posteingangs-Tabs](#posteingangs-tabs-urnplmailparamsjmapinboxtabs). |
 | `UnifiedInbox/get` / `UnifiedInbox/changes` | `urn:plmail:params:jmap:unifiedinboxes`. Die Sammel-Posteingänge der Nutzerin und ihre Konten, an jedem Konto dieselben. Siehe [Sammel-Posteingänge](#sammel-posteingänge-urnplmailparamsjmapunifiedinboxes). |
 | `SearchSnippet/get` | |
-| `Calendar/get` | `urn:ietf:params:jmap:calendars`, in der Form des Entwurfs. Kalender liefert genau ein Konto. |
+| `Calendar/get` | `urn:ietf:params:jmap:calendars`, in der Form des Entwurfs. Jeder Kalender liegt im Konto seines Eigentümers: einem Mail-Konto, einer Verbindung (`c<id>`) oder `local`. |
 | `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` | Eine ID ist die Serie, nicht eine Termininstanz; `/query` verlangt einen Zeitraum, und `expandRecurrences: true` lässt sie je Termininstanz antworten. |
-| `TaskList/get` / `TaskList/changes` / `TaskList/set`, `Task/get` / `Task/changes` / `Task/set` / `Task/query` / `Task/queryChanges` | `urn:ietf:params:jmap:tasks`, draft-ietf-jmap-tasks-07, vom Konto der Kalender. Ein Schritt ist eine Task mit `plmail.org:parentId`; „Mein Tag“ ist eine Ansicht nach Daten. Siehe [Aufgaben](internals/jmap.md#aufgaben). |
+| `TaskList/get` / `TaskList/changes` / `TaskList/set`, `Task/get` / `Task/changes` / `Task/set` / `Task/query` / `Task/queryChanges` | `urn:ietf:params:jmap:tasks`, draft-ietf-jmap-tasks-07, jede Liste im Konto ihres Eigentümers, wie Kalender. Ein Schritt ist eine Task mit `plmail.org:parentId`; „Mein Tag“ ist eine Ansicht nach Daten. Siehe [Aufgaben](internals/jmap.md#aufgaben). |
 | `EmailSubmission/get` / `EmailSubmission/set` / `EmailSubmission/changes` | |
 | `Identity/get` / `Identity/set` | |
 | `Template/get` / `Template/set` / `Template/render` | `urn:plmail:params:jmap:templates`. Kein `accountId`-Argument bei get und set; pro Benutzer. Siehe [Vorlagen](#vorlagen). |

@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Jmap\Method\ContactCard;
 
 use App\Domain\Exception\ContactStateTokenException;
-use App\Jmap\Account\ContactAccountResolver;
+use App\Jmap\Account\JmapAccounts;
+use App\Jmap\Contact\ContactCards;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
@@ -18,8 +19,9 @@ use App\Service\Contacts\Change\ContactChangeReader;
 final class AddressBookChangesMethod implements JmapMethod
 {
     public function __construct(
-        private readonly ContactAccountResolver $accounts,
+        private readonly JmapAccounts        $accounts,
         private readonly ContactChangeReader $changes,
+        private readonly ContactCards $cards,
     ) {
     }
 
@@ -30,7 +32,7 @@ final class AddressBookChangesMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
+        $owner = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
 
         try {
             $delta = $this->changes->booksSince((int) $context->user->id, ChangesArguments::sinceState($arguments), ChangesArguments::maxChanges($arguments));
@@ -38,6 +40,6 @@ final class AddressBookChangesMethod implements JmapMethod
             throw new MethodException('cannotCalculateChanges', $e->getMessage());
         }
 
-        return ChangesArguments::response((string) $account->id, $delta) + ['updatedProperties' => null];
+        return ChangesArguments::response($owner, $delta, $this->cards->bookOwners($context->user)) + ['updatedProperties' => null];
     }
 }

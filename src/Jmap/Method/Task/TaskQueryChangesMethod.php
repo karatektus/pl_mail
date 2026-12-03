@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Task;
 
-use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
@@ -20,7 +20,7 @@ use App\Jmap\Protocol\JmapContext;
 final readonly class TaskQueryChangesMethod implements JmapMethod
 {
     public function __construct(
-        private CalendarAccountResolver $accountResolver,
+        private JmapAccounts $accounts,
     ) {}
 
     public function name(): string
@@ -30,7 +30,7 @@ final readonly class TaskQueryChangesMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
 
         throw new MethodException('cannotCalculateChanges', 'Run Task/query again.');
     }

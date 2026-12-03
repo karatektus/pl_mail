@@ -1,4 +1,4 @@
-<!-- translated-from: internals/jmap.md sha1:722fa075a84e9fe594355a3a6736b0dbfca41d4a -->
+<!-- translated-from: internals/jmap.md sha1:5eeae45ea78ef58d3b17741af0b87b5b66d11e49 -->
 # JMAP
 
 Was implementiert ist, was bewusst nicht, die ID-Räume und warum jeder von ihnen so aussieht,
@@ -110,7 +110,7 @@ weil ein Client sie sonst auf die harte Tour herausfände:
 Der `SessionBuilder` ist eine von nur drei Stellen, die an die Form der Mail-Konto-Entität
 gekoppelt sind, und sein Docblock nennt die drei Aufrufe, die er macht, damit eine Umbenennung
 genau einen Ort zum Nachsehen hat. Die anderen sind `App\Jmap\Account\AccountResolver` und
-`CalendarAccountResolver`.
+`JmapAccounts`.
 
 ## ID-Räume
 
@@ -122,15 +122,15 @@ echtes, falsches Objekt, das ein Client dann holt und darstellt.
 
 | JMAP-Objekt | plMail-ID | Warum |
 |---|---|---|
-| Account | Zeilen-ID von `Account` | ein JMAP-Konto ist ein verbundenes Mail-Konto |
+| Account | Zeilen-ID von `Account`, `c<Integration-ID>` oder `local` | ein Mail-Konto; eine Verbindung mit Kalendern, Listen oder Adressbüchern; das Eigene der Nutzerin |
 | Mailbox | **Zeilen-ID von `LabelBinding`** | ein `Label` ist nutzerbezogen; eine JMAP-Mailbox ist kontobezogen |
 | Email | Zeilen-ID von `Message` | |
 | Thread | Zeilen-ID von `MessageThread` | |
 | EmailSubmission | die **Email**-ID | eine Submission hat keine eigene Tabelle |
-| Calendar | Zeilen-ID von `Calendar` | ein Konto liefert die Kalender, es gibt also nichts zu übersetzen |
+| Calendar | Zeilen-ID von `Calendar` | jeder Kalender liegt in einem Konto, dem seines Eigentümers, es gibt also nichts zu übersetzen |
 | CalendarEvent | **Zeilen-ID von `CalendarEvent`** — die Serie | siehe unten |
 | CalendarEvent, expandiert | `<eventId>_<recurrenceId>` — eine datierte Instanz | nur aus einer Abfrage, die danach gefragt hat |
-| TaskList | `TaskList`-Zeilen-ID | vom Konto der Kalender ausgeliefert |
+| TaskList | `TaskList`-Zeilen-ID | im Konto ihres Eigentümers, wie ein Kalender |
 | Task | `Task`-Zeilen-ID — eine Aufgabe, ein Schritt oder ein erledigter Eintrag | der Entwurf hat für die letzten beiden kein Wort |
 | blobId | `m-<id>` / `p-<id>` / `u-<id>` | zwei unabhängige Byte-Quellen, dazu vorgemerkte Uploads |
 
@@ -282,29 +282,44 @@ Art, wie eine von beiden am Ende nicht mehr abgefragt wird. `isVisible` wird ver
 nicht ausgewertet: Es ist der Haken in der Web-Seitenleiste, und ein JMAP-Client, der danach
 filterte, verbärge auf dem Telefon, was seine Nutzerin im Browser verstecken wollte.
 
-### Kalender werden aus genau einem Konto bedient
+### Kalender, Aufgabenlisten und Adressbücher liegen im Konto ihres Eigentümers
 
-Ein `Calendar` gehört der **Nutzerin** — nutzerbezogen wie `Label` und `MailRule`, wobei ein
-Mail-Konto stets nur ein optionaler Eigentümer für den einen Kalender ist, in den die
-Terminextraktion ablegt. Es gibt keine kontobezogene Identität für einen Kalender, wie
-`LabelBinding` sie einem Label gibt.
+Ein Kalender, eine Aufgabenliste oder ein Adressbuch gehört einem Mail-Konto, einer Verbindung
+oder niemandem außer der Nutzerin, und es wird unter dem JMAP-Konto dessen veröffentlicht, dem es
+gehört (`App\Jmap\Account\Owner`, pl_mail#923):
 
-Die Liste aus jedem Konto zu bedienen veröffentlichte einen Kalender unter drei accountIds. Ein
-Client schlüsselt jedes Objekt über `(accountId, id)`, er zeichnete den Kalender also dreimal,
-und ein darin angelegter Termin sähe so aus, als existierte er dreifach — ohne jede Möglichkeit
-für den Client zu erkennen, dass die drei eines sind.
+- das eines **Mail-Kontos** — der Kalender, in den die Terminextraktion ablegt, eine Liste aus
+  Microsoft To Do, ein Buch, das über die eigene Berechtigung des Kontos erreicht wird — unter der
+  ID dieses Kontos;
+- das einer **Verbindung** — ein CalDAV-Kalender, ein CardDAV-Buch — unter `c<id>`, einem eigenen
+  Konto, das nur diese und keine Mail enthält;
+- das **eigene** der Nutzerin — der Standardkalender, in plMail angelegte Kalender und Listen, das
+  Adressbuch `plmail` — unter `local`.
 
-Deshalb benennt `App\Jmap\Account\CalendarAccountResolver` genau eines: das Konto, das die
-Session ohnehin in `primaryAccounts` aufführt, nämlich das erste der Nutzerin. Jedes andere wird
-mit `accountNotSupportedByMethod` abgelehnt, RFC 8620s Fehler für genau diesen Fall. Aufgelöst
-wird zuerst über den `AccountResolver`, damit eine unbekannte oder fremde accountId weiterhin
-`accountNotFound` ergibt — einer Fremden zu sagen, eine ID, die ihr nicht gehört, sei lediglich
-*hier nicht unterstützt*, bestätigte, dass es die ID gibt.
+Die Session führt jedes Mail-Konto wie bisher auf, ergänzt die Kalender-, Aufgaben- und
+Kontakt-Capabilities bei dem Konto, das eine solche Sammlung enthält, führt eine Verbindung nur
+auf, wenn sie eine enthält, und `local` immer; `primaryAccounts` nennt für alle drei `local`.
+Jede Methode löst die accountId über `JmapAccounts` auf und antwortet nur für diesen Eigentümer:
+Ein Kalender oder Termin eines anderen Kontos ist `notFound`, ein Anlegen landet in einer der
+eigenen Sammlungen des Kontos, und eine unbekannte oder fremde ID ist `accountNotFound`, welche Form
+sie auch hat.
 
-Eine Nutzerin ohne Mail-Konto hat keinen Ort, aus dem sich Kalender bedienen ließen, und die
-Session weist keine aus. Das ist ein realer Zustand — man kann sein letztes Konto löschen und
-einen Kalender behalten —, und er verfällt zu „diese Installation hat kein Kalenderkonto" statt
-zu einem Fehler auf Kosten irgendeines anderen Kontos.
+Das ersetzt „ein Konto liefert alle“: das erste Mail-Konto der Nutzerin, also das, was die
+Datenbank gerade zuerst lieferte. Ein Client, der Kalender je Konto hielt, hatte jeden Kalender
+einmal pro Konto, das ihm je als das richtige genannt worden war, und zeichnete ihn so oft.
+
+**Der Zustand gehört der Nutzerin.** Die Änderungsprotokolle sind je Nutzerin geführt, also nennt
+jedes Konto eines Eigentümers für einen Typ denselben Zustand — hin und wieder eine überflüssige
+Zustandsänderung, die RFC 8620 erlaubt. `/changes` teilt das Delta der Nutzerin danach auf, wem
+jedes Objekt jetzt gehört (`OwnedChanges`): in diesem Konto angelegt oder geändert wird hier
+gemeldet; geändert und jetzt in einem anderen Konto, oder weg, ist hier gelöscht; gelöscht ist
+überall gelöscht. Ein Termin, der in den Kalender eines anderen Kontos verschoben wurde, ist darum
+in dem Konto gelöscht, das er verlassen hat, und in dem geändert, in das er kam —
+`CalendarEvent/set` erlaubt diese Verschiebung, ein Anlegen im Kalender eines anderen Kontos lehnt
+es ab.
+
+Der Session-Zustand ist ein Digest der Konten und dessen, was jedes enthält, sodass ein Client
+erfährt, dass er die Session neu lesen muss, wenn eine Verbindung ihren ersten Kalender bekommt.
 
 ### Blob-IDs haben einen Namensraum
 
@@ -530,9 +545,10 @@ Aufgabenlisten und Aufgaben werden unter der URN des Entwurfs ausgeliefert,
 nach dem Entwurf benannt: plMails eigene Apps sind die einzigen Clients, und wenn sich der Entwurf
 bewegt, zieht der Server mit und die Apps erscheinen gleichzeitig, als inkompatible Änderung.
 
-**Von einem Konto ausgeliefert**, dem der Kalender (`CalendarAccountResolver`), aus dem Grund der
-Kalender: Eine Aufgabenliste gehört dem Nutzer, und ein einziges veröffentlichendes Konto verhindert,
-dass ein Client sie einmal pro Konto zeichnet.
+**Jede Liste im Konto ihres Eigentümers**, wie ein Kalender: eine Liste aus Microsoft To Do in dem
+ihres Mail-Kontos, eine CalDAV-Liste in dem ihrer Verbindung, eine in plMail angelegte Liste in `local`.
+Listen werden nur in `local` angelegt, also sagt nur dieses Konto `mayCreateTaskList`, und eine ohne
+Liste angelegte Aufgabe landet nur dann auf der Standardliste, wenn sie in `local` angelegt wird.
 
 **Jeder Schreibzugriff geht durch `TaskWriter`**, über `App\Jmap\Task\JmapTaskWriter`, sodass eine
 auf dem Telefon geänderte Aufgabe genauso als an Microsoft To Do oder CalDAV geschuldet markiert wird wie

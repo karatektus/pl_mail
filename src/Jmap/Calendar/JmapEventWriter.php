@@ -17,6 +17,7 @@ use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Jmap\Account\Owner;
 
 /**
  * Turns a JMAP CalendarEvent/set object into a written event.
@@ -100,11 +101,11 @@ final class JmapEventWriter
     /**
      * @param array<string,mixed> $create the JMAP CalendarEvent being created
      */
-    public function create(User $user, array $create): CalendarEvent
+    public function create(User $user, array $create, ?Owner $owner = null): CalendarEvent
     {
         $this->assertVocabulary($create);
 
-        $calendar = $this->calendar($user, $create['calendarId'] ?? null);
+        $calendar = $this->calendar($user, $create['calendarId'] ?? null, $owner);
         $event = new CalendarEvent();
 
         $uid = $create['uid'] ?? null;
@@ -144,7 +145,7 @@ final class JmapEventWriter
         }
 
         $calendar = true === array_key_exists('calendarId', $patch)
-            ? $this->calendar($user, $patch['calendarId'])
+            ? $this->calendar($user, $patch['calendarId'], null)
             : $this->assertWritable($event->calendar);
 
         $this->apply($event, $calendar, $user, $patch, $this->stored($event));
@@ -282,7 +283,7 @@ final class JmapEventWriter
      * forbidden: the two are distinguishable, and only one of them tells a
      * stranger that the id exists.
      */
-    private function calendar(User $user, mixed $calendarId): Calendar
+    private function calendar(User $user, mixed $calendarId, ?Owner $owner): Calendar
     {
         if (false === is_string($calendarId) && false === is_int($calendarId)) {
             throw new MethodException('invalidProperties', 'A "calendarId" is required.', ['properties' => ['calendarId']]);
@@ -298,6 +299,20 @@ final class JmapEventWriter
 
         if (null === $calendar) {
             throw new MethodException('notFound', sprintf('No calendar "%s".', $id));
+        }
+
+        // A create is answered in the account it was asked in, so the event it
+        // makes has to be there: an event is in the account of its calendar.
+        // An update may move one to another account's calendar (no owner is
+        // passed for it): it then leaves this account, which Owner-split
+        // /changes report as destroyed here and updated there — the move a
+        // user makes in a calendar app, not one worth a create and a destroy.
+        if (null !== $owner && false === $owner->owns($calendar)) {
+            throw new MethodException(
+                'invalidProperties',
+                sprintf('Calendar "%s" is in another account.', $id),
+                ['properties' => ['calendarId']],
+            );
         }
 
         return $this->assertWritable($calendar);

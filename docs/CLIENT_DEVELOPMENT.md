@@ -47,7 +47,8 @@ whether it belongs in the server or the client.
 section used to say there was no JMAP calendar API and that a `using` containing a calendar URN was
 rejected outright. There is one: `Calendar/get`, `CalendarEvent/get`, `CalendarEvent/query` and
 `CalendarEvent/set`, under `urn:ietf:params:jmap:calendars` in the draft's shape, advertised in
-`Capability::SUPPORTED` and served from exactly one account. See [JMAP](internals/jmap.md) for the id spaces and the two
+`Capability::SUPPORTED` and served from the account that owns each calendar — a mail account,
+a connection (`c<id>`) or `local`; read every account that lists the capability. See [JMAP](internals/jmap.md) for the id spaces and the two
 things that surprise people — a `CalendarEvent` id is the *series* rather than a dated occurrence,
 and `CalendarEvent/query` requires a date window.
 
@@ -794,9 +795,9 @@ Everything registered in [`src/Jmap/Method/`](../src/Jmap/Method/):
 | `InboxTab/get` / `InboxTab/changes` | `urn:plmail:params:jmap:inboxtabs`. The user's tabs, the same on every account. See [Inbox tabs](#inbox-tabs-urnplmailparamsjmapinboxtabs). |
 | `UnifiedInbox/get` / `UnifiedInbox/changes` | `urn:plmail:params:jmap:unifiedinboxes`. The user's unified inboxes and their accounts, the same on every account. See [Unified inboxes](#unified-inboxes-urnplmailparamsjmapunifiedinboxes). |
 | `SearchSnippet/get` | |
-| `Calendar/get` | `urn:ietf:params:jmap:calendars`, in the draft's shape. One account serves calendars. |
+| `Calendar/get` | `urn:ietf:params:jmap:calendars`, in the draft's shape. Each calendar is in its owner's account: a mail account, a connection (`c<id>`) or `local`. |
 | `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` | An id is the series, not an occurrence; `/query` requires a date window, and `expandRecurrences: true` makes it answer per occurrence. |
-| `TaskList/get` / `TaskList/changes` / `TaskList/set`, `Task/get` / `Task/changes` / `Task/set` / `Task/query` / `Task/queryChanges` | `urn:ietf:params:jmap:tasks`, draft-ietf-jmap-tasks-07, from the calendars' account. A step is a Task with `plmail.org:parentId`; My Day is a view by dates. See [Tasks](internals/jmap.md#tasks). |
+| `TaskList/get` / `TaskList/changes` / `TaskList/set`, `Task/get` / `Task/changes` / `Task/set` / `Task/query` / `Task/queryChanges` | `urn:ietf:params:jmap:tasks`, draft-ietf-jmap-tasks-07, each list in its owner's account, as calendars are. A step is a Task with `plmail.org:parentId`; My Day is a view by dates. See [Tasks](internals/jmap.md#tasks). |
 | `EmailSubmission/get` / `EmailSubmission/set` / `EmailSubmission/changes` | |
 | `Identity/get` / `Identity/set` | |
 | `Template/get` / `Template/set` / `Template/render` | `urn:plmail:params:jmap:templates`. No `accountId` argument on get and set; per-user. See [Templates](#templates). |

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Task;
 
-use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Mapper\TaskListMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
@@ -18,9 +18,9 @@ use Doctrine\ORM\EntityManagerInterface;
  * "TaskList/get" (draft-ietf-jmap-tasks §4.1, #870). ids = null is every list
  * the user has, in their order.
  *
- * Served from the account calendars are, for CalendarAccountResolver's reason:
- * a task list is the user's, and one account publishing it keeps a client from
- * drawing it once per account. Somebody else's list is notFound.
+ * Each list is in the account of its Owner: a Microsoft To Do list in its mail
+ * account's, a CalDAV one in its connection's, the user's own in `local`.
+ * Somebody else's list, or another account's, is notFound.
  *
  * A user who has never opened the pane has no list yet, and is given the
  * default here, as the pane gives it: a client with no list has nowhere to put
@@ -29,7 +29,7 @@ use Doctrine\ORM\EntityManagerInterface;
 final readonly class TaskListGetMethod implements JmapMethod
 {
     public function __construct(
-        private CalendarAccountResolver $accountResolver,
+        private JmapAccounts            $accounts,
         private TaskListRepository      $lists,
         private TaskListProvisioner     $provisioner,
         private TaskListMapper          $mapper,
@@ -44,7 +44,7 @@ final readonly class TaskListGetMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account    = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $owner      = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
         $properties = $arguments['properties'] ?? null;
         $ids        = $arguments['ids'] ?? null;
 
@@ -67,6 +67,10 @@ final readonly class TaskListGetMethod implements JmapMethod
 
         if (null === $ids) {
             foreach ($this->lists->findForUser($context->user) as $taskList) {
+                if (false === $owner->owns($taskList)) {
+                    continue;
+                }
+
                 $list[] = $this->mapper->toJmap($taskList, $landing, $properties);
             }
         } else {
@@ -74,7 +78,7 @@ final readonly class TaskListGetMethod implements JmapMethod
                 $id       = $context->resolveId((string) $id) ?? (string) $id;
                 $taskList = true === ctype_digit($id) ? $this->lists->findOwned($context->user, (int) $id) : null;
 
-                if (null === $taskList) {
+                if (null === $taskList || false === $owner->owns($taskList)) {
                     $notFound[] = $id;
 
                     continue;
@@ -85,7 +89,7 @@ final readonly class TaskListGetMethod implements JmapMethod
         }
 
         return [
-            'accountId' => (string) $account->id,
+            'accountId' => $owner->id(),
             'state'     => $this->changes->listState((int) $context->user->id),
             'list'      => $list,
             'notFound'  => $notFound,

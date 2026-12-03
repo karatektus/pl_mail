@@ -229,10 +229,13 @@ final class JmapListenCommand extends Command
                 'buffer'       => false,
             ]);
 
+            // Calendars and address books may be in several accounts — plMail
+            // publishes each under its owner (pl_mail#923) — and a change in
+            // any of them is one to act on.
             $accountIds = array_values(array_unique(array_filter([
                 $session->accountFor(JmapCapability::MAIL),
-                $session->accountFor(JmapCapability::CALENDARS),
-                $session->accountFor(JmapCapability::CONTACTS),
+                ...$session->accountsWith(JmapCapability::CALENDARS),
+                ...$session->accountsWith(JmapCapability::CONTACTS),
             ])));
         } catch (JmapApiException|HttpClientException $e) {
             $this->failed($accountId, $e);

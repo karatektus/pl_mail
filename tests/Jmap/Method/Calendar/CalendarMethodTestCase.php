@@ -12,6 +12,7 @@ use App\Service\Calendar\CalendarEventWriter;
 use App\Tests\Jmap\JmapTestCase;
 use DateTimeImmutable;
 use DateTimeZone;
+use App\Jmap\Account\Owner;
 
 /**
  * The world the calendar methods run against: the JMAP fixture's user and mail
@@ -37,6 +38,16 @@ abstract class CalendarMethodTestCase extends JmapTestCase
         parent::setUp();
 
         $this->writer = self::getContainer()->get(CalendarEventWriter::class);
+    }
+
+    /**
+     * The local account: the calendars and lists these tests make belong to
+     * no mail account and no connection, so that is the account they are in
+     * (pl_mail#923).
+     */
+    protected function accountId(): string
+    {
+        return Owner::LOCAL;
     }
 
     /** Midnight UTC in a few days' time, the anchor every fixture hangs off. */

@@ -128,6 +128,16 @@ class TaskJmapRepository extends ServiceEntityRepository
             $params['list']   = $filter->taskListId;
         }
 
+        if (null !== $filter->taskListIds) {
+            if ([] === $filter->taskListIds) {
+                return [];
+            }
+
+            $where[]         = 't.task_list_id IN (:lists)';
+            $params['lists'] = $filter->taskListIds;
+            $types['lists']  = ArrayParameterType::INTEGER;
+        }
+
         if (null !== $filter->after) {
             $where[]         = 'COALESCE(t.due_at, t.due_date::timestamp) >= :after';
             $params['after'] = $filter->after->format('Y-m-d H:i:s');

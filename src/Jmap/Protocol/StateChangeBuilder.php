@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Jmap\Protocol;
 
 use App\Entity\User\User;
-use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Push\TaskStateCollector;
 use App\Jmap\State\JmapObjectType;
 use App\Jmap\State\StateManager;
@@ -45,7 +45,7 @@ final class StateChangeBuilder
     public function __construct(
         private readonly StateManager $stateManager,
         private readonly CalendarChangeReader $calendarChanges,
-        private readonly CalendarAccountResolver $calendarAccounts,
+        private readonly JmapAccounts $accounts,
         private readonly ContactChangeReader $contactChanges,
         private readonly TaskStateCollector $taskStates,
     ) {
@@ -71,22 +71,28 @@ final class StateChangeBuilder
             }
         }
 
-        // Calendars are the user's, published under one account
-        // (CalendarAccountResolver), and their states are the calendar change
-        // log's rather than StateManager's — the same tokens Calendar/get and
-        // CalendarEvent/get answer with. Left out, a change to an event was
-        // news to nobody: every client found it only at its next sweep.
-        $calendarAccount = $this->calendarAccounts->accountFor($user);
+        // Calendars, contacts and tasks are in the accounts that own them
+        // (pl_mail#923), and their states are their change logs' rather than
+        // StateManager's — the same tokens Calendar/get, ContactCard/get and
+        // Task/get answer with, the user's and so the same in every account
+        // holding the type. Left out, a change to an event was news to nobody:
+        // every client found it only at its next sweep.
+        $userId = (int) $user->id;
 
-        if (null !== $calendarAccount) {
-            $snapshot[(string) $calendarAccount->id]['CalendarEvent'] = $this->calendarChanges->stateForUser((int) $user->id);
-            $snapshot[(string) $calendarAccount->id]['Calendar'] = $this->calendarChanges->stateForUserCollections((int) $user->id);
-            // Contacts, from the same account (ContactAccountResolver) and the
-            // contact change log, for the same reason.
-            $snapshot[(string) $calendarAccount->id]['ContactCard'] = $this->contactChanges->cardState((int) $user->id);
-            $snapshot[(string) $calendarAccount->id]['AddressBook'] = $this->contactChanges->bookState((int) $user->id);
-            // Tasks too (#870), from their own log.
-            $snapshot[(string) $calendarAccount->id] += $this->taskStates->states((int) $user->id);
+        foreach ($this->accounts->holdings($user) as $accountId => $held) {
+            if (true === $held->calendars) {
+                $snapshot[$accountId]['CalendarEvent'] = $this->calendarChanges->stateForUser($userId);
+                $snapshot[$accountId]['Calendar'] = $this->calendarChanges->stateForUserCollections($userId);
+            }
+
+            if (true === $held->contacts) {
+                $snapshot[$accountId]['ContactCard'] = $this->contactChanges->cardState($userId);
+                $snapshot[$accountId]['AddressBook'] = $this->contactChanges->bookState($userId);
+            }
+
+            if (true === $held->tasks) {
+                $snapshot[$accountId] = ($snapshot[$accountId] ?? []) + $this->taskStates->states($userId);
+            }
         }
 
         return $snapshot;

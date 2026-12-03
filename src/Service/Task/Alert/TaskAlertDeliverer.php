@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Task\Alert;
 
 use App\Entity\Task\Task;
-use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Mapper\TaskMapper;
 use App\Repository\Task\TaskAlertDeliveryRepository;
 use App\Repository\Task\TaskRepository;
@@ -41,7 +41,7 @@ final readonly class TaskAlertDeliverer
         private CalendarTimeResolver        $time,
         private TranslatorInterface         $translator,
         private LoggerInterface             $logger,
-        private CalendarAccountResolver     $accounts,
+        private JmapAccounts     $accounts,
     ) {}
 
     /** @return list<Task> */
@@ -94,7 +94,7 @@ final readonly class TaskAlertDeliverer
     private function payload(Task $task): array
     {
         $title   = trim($task->title);
-        $account = $this->accounts->accountFor($task->usr);
+        $account = $this->accounts->primaryMailAccount($task->usr);
 
         return [
             '@type'        => PushAlertChannel::PAYLOAD_TYPE,

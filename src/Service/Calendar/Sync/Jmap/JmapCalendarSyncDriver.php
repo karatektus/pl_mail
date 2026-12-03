@@ -106,16 +106,36 @@ final readonly class JmapCalendarSyncDriver implements CalendarSyncDriverInterfa
     public function discover(CalendarSource $source): array
     {
         $account   = $this->accountOf($source->account);
-        $accountId = $this->calendarAccountId($account);
+        $primary   = $this->calendarAccountId($account);
+        $calendars = [];
 
-        if (null === $accountId) {
-            return [];
+        // Every account that has calendars, not the primary one alone: a
+        // server may publish them under several — plMail does, each under the
+        // account that owns it (pl_mail#923).
+        foreach ($this->calendarAccountIds($account) as $accountId) {
+            $result = $this->call($account, [
+                ['Calendar/get', ['accountId' => $accountId, 'ids' => null], 'c'],
+            ], 'c', 'Calendar/get');
+
+            array_push($calendars, ...$this->remoteCalendars($result, $accountId === $primary ? null : $accountId));
         }
 
-        $result = $this->call($account, [
-            ['Calendar/get', ['accountId' => $accountId, 'ids' => null], 'c'],
-        ], 'c', 'Calendar/get');
+        return $calendars;
+    }
 
+    /**
+     * The calendars of one Calendar/get answer. A calendar of an account other
+     * than the primary one carries that account in its remote id, as
+     * `<accountId>/<calendarId>` — a slash is no character a JMAP id has — so
+     * the ids of calendars already mirrored from the primary account stay as
+     * they were.
+     *
+     * @param array<string, mixed> $result
+     *
+     * @return list<RemoteCalendar>
+     */
+    private function remoteCalendars(array $result, ?string $accountId): array
+    {
         $calendars = [];
 
         foreach (is_array($result['list'] ?? null) ? $result['list'] : [] as $calendar) {
@@ -127,7 +147,7 @@ final readonly class JmapCalendarSyncDriver implements CalendarSyncDriverInterfa
             $color  = $calendar['color'] ?? null;
 
             $calendars[] = new RemoteCalendar(
-                remoteId:   $calendar['id'],
+                remoteId:   null === $accountId ? $calendar['id'] : $accountId . '/' . $calendar['id'],
                 name:       (string) ($calendar['name'] ?? $calendar['id']),
                 color:      is_string($color) && 1 === preg_match('/^#[0-9a-f]{6}$/i', $color) ? strtolower($color) : null,
                 timeZone:   is_string($calendar['timeZone'] ?? null) ? $calendar['timeZone'] : null,
@@ -147,12 +167,12 @@ final readonly class JmapCalendarSyncDriver implements CalendarSyncDriverInterfa
      */
     public function pull(Calendar $calendar, ?string $syncToken): CalendarChangeSet
     {
-        $account   = $this->accountOf(CalendarSource::ofCalendar($calendar)?->account);
-        $accountId = $this->calendarAccountId($account) ?? throw new CalendarSyncPermanentException('The JMAP server no longer offers calendars for this account.');
-        $zone      = $calendar->timeZone ?? $this->timezones->nameFor($calendar->usr);
+        $account                 = $this->accountOf(CalendarSource::ofCalendar($calendar)?->account);
+        [$accountId, $calendarId] = $this->locate($account, $calendar);
+        $zone                    = $calendar->timeZone ?? $this->timezones->nameFor($calendar->usr);
 
         if (null === $syncToken) {
-            return $this->readAll($account, $accountId, $calendar, $zone);
+            return $this->readAll($account, $accountId, $calendarId, $zone);
         }
 
         $changed   = [];
@@ -199,7 +219,7 @@ final readonly class JmapCalendarSyncDriver implements CalendarSyncDriverInterfa
                 // Changed, but not in this calendar: moved to another one, or
                 // never here. A tombstone either way — for an event this
                 // calendar never held the engine finds nothing to remove.
-                if (true !== ($object['calendarIds'][(string) $calendar->remoteId] ?? false)) {
+                if (true !== ($object['calendarIds'][$calendarId] ?? false)) {
                     $events[] = RemoteEvent::deleted($id);
 
                     continue;
@@ -225,8 +245,8 @@ final readonly class JmapCalendarSyncDriver implements CalendarSyncDriverInterfa
      */
     public function push(Calendar $calendar, CalendarEvent $event): RemoteWriteResult
     {
-        $account   = $this->accountOf(CalendarSource::ofCalendar($calendar)?->account);
-        $accountId = $this->calendarAccountId($account) ?? throw new CalendarSyncPermanentException('The JMAP server no longer offers calendars for this account.');
+        $account                 = $this->accountOf(CalendarSource::ofCalendar($calendar)?->account);
+        [$accountId, $calendarId] = $this->locate($account, $calendar);
         $object    = self::toWire(array_diff_key($event->jscalendar, array_flip(self::ENVELOPE)));
         $remoteId  = $event->remoteId;
 
@@ -234,7 +254,7 @@ final readonly class JmapCalendarSyncDriver implements CalendarSyncDriverInterfa
 
         if (null === $remoteId) {
             $object['uid']         = '' !== $event->uid ? $event->uid : ($object['uid'] ?? null);
-            $object['calendarIds'] = [(string) $calendar->remoteId => true];
+            $object['calendarIds'] = [$calendarId => true];
 
             $result = $this->call($account, [
                 ['CalendarEvent/set', ['accountId' => $accountId, 'create' => ['e' => array_filter($object, static fn (mixed $value): bool => null !== $value)]], 's'],
@@ -285,10 +305,12 @@ final readonly class JmapCalendarSyncDriver implements CalendarSyncDriverInterfa
             return;
         }
 
-        $account   = $this->accountOf(CalendarSource::ofCalendar($calendar)?->account);
-        $accountId = $this->calendarAccountId($account);
+        $account = $this->accountOf(CalendarSource::ofCalendar($calendar)?->account);
 
-        if (null === $accountId) {
+        try {
+            [$accountId] = $this->locate($account, $calendar);
+        } catch (CalendarSyncPermanentException) {
+            // No account to delete it from any more: nothing is left to delete.
             return;
         }
 
@@ -313,10 +335,10 @@ final readonly class JmapCalendarSyncDriver implements CalendarSyncDriverInterfa
      *
      * @throws CalendarSyncException
      */
-    private function readAll(Account $account, string $accountId, Calendar $calendar, string $zone): CalendarChangeSet
+    private function readAll(Account $account, string $accountId, string $calendarId, string $zone): CalendarChangeSet
     {
         $result = $this->call($account, [
-            ['CalendarEvent/query', ['accountId' => $accountId, 'filter' => ['inCalendar' => (string) $calendar->remoteId]], 'q'],
+            ['CalendarEvent/query', ['accountId' => $accountId, 'filter' => ['inCalendar' => $calendarId]], 'q'],
         ], 'q', 'CalendarEvent/query');
 
         $ids = array_values(array_filter(is_array($result['ids'] ?? null) ? $result['ids'] : [], 'is_string'));
@@ -566,6 +588,43 @@ final readonly class JmapCalendarSyncDriver implements CalendarSyncDriverInterfa
         } catch (JmapApiException $e) {
             throw $this->translate($e);
         }
+    }
+
+    /** @return list<string> */
+    private function calendarAccountIds(Account $account): array
+    {
+        try {
+            return $this->jmap->session($account)->accountsWith(JmapCapability::CALENDARS);
+        } catch (JmapApiException $e) {
+            throw $this->translate($e);
+        }
+    }
+
+    /**
+     * The JMAP account a mirrored calendar is in, and its id there: the
+     * account its remote id names, or the primary one for a bare id.
+     *
+     * @return array{string, string}
+     *
+     * @throws CalendarSyncException
+     */
+    private function locate(Account $account, Calendar $calendar): array
+    {
+        $remoteId = (string) $calendar->remoteId;
+
+        if (true === str_contains($remoteId, '/')) {
+            [$accountId, $calendarId] = explode('/', $remoteId, 2);
+
+            if (false === in_array($accountId, $this->calendarAccountIds($account), true)) {
+                throw new CalendarSyncPermanentException('The JMAP server no longer offers this calendar\'s account.');
+            }
+
+            return [$accountId, $calendarId];
+        }
+
+        $accountId = $this->calendarAccountId($account) ?? throw new CalendarSyncPermanentException('The JMAP server no longer offers calendars for this account.');
+
+        return [$accountId, $remoteId];
     }
 
     /**

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Jmap\Method\Task;
 
 use App\Domain\DTO\Task\TaskQueryFilter;
-use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Mapper\TaskMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
@@ -29,7 +29,7 @@ final readonly class TaskGetMethod implements JmapMethod
     private const int MAX_OBJECTS = 500;
 
     public function __construct(
-        private CalendarAccountResolver $accountResolver,
+        private JmapAccounts            $accounts,
         private TaskJmapRepository      $tasks,
         private TaskMapper              $mapper,
         private TaskChangeReader        $changes,
@@ -43,7 +43,7 @@ final readonly class TaskGetMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account    = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $owner      = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
         $properties = $arguments['properties'] ?? null;
         $ids        = $arguments['ids'] ?? null;
 
@@ -67,7 +67,11 @@ final readonly class TaskGetMethod implements JmapMethod
         $wanted = [];
 
         if (null === $ids) {
-            $wanted = array_map('strval', $this->tasks->queryIds($context->user, new TaskQueryFilter(), []));
+            $wanted = array_map('strval', $this->tasks->queryIds(
+                $context->user,
+                new TaskQueryFilter()->inLists($this->accounts->taskListIdsOf($context->user, $owner)),
+                [],
+            ));
         } else {
             foreach ($ids as $id) {
                 $wanted[] = $context->resolveId((string) $id) ?? (string) $id;
@@ -85,7 +89,8 @@ final readonly class TaskGetMethod implements JmapMethod
         foreach ($wanted as $id) {
             $task = true === ctype_digit($id) ? ($found[(int) $id] ?? null) : null;
 
-            if (null === $task) {
+            // A task on another account's list is not in this account.
+            if (null === $task || false === $owner->owns($task->taskList)) {
                 $notFound[] = $id;
 
                 continue;
@@ -95,7 +100,7 @@ final readonly class TaskGetMethod implements JmapMethod
         }
 
         return [
-            'accountId' => (string) $account->id,
+            'accountId' => $owner->id(),
             'state'     => $state,
             'list'      => $list,
             'notFound'  => $notFound,
