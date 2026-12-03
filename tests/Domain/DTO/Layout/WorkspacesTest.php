@@ -152,8 +152,11 @@ final class WorkspacesTest extends TestCase
         $workspaces = Workspaces::fromArray(self::document([self::workspace('w1', 'A', self::row('s1', [self::pane('calendar')], [1]))]));
 
         self::assertNotNull($workspaces);
-        self::assertInstanceOf(LayoutPane::class, $workspaces->active()->root);
-        self::assertSame(PaneKind::Calendar, $workspaces->active()->root->kind);
+
+        $root = $workspaces->active()->root;
+
+        self::assertInstanceOf(LayoutPane::class, $root);
+        self::assertSame(PaneKind::Calendar, $root->kind);
     }
 
     public function testARowInsideARowIsFoldedIntoItWithTheSharesMultipliedThrough(): void
