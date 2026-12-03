@@ -158,6 +158,11 @@ final readonly class ConfigBackupUsers
         // switched it back on would have `e` archiving mail for a person who
         // had said no.
         User::SETTING_KEYBOARD_SHORTCUTS,
+        // When opening a message marks it read (#901): seconds or "never",
+        // no id. A restore that went back to "at once" would empty the
+        // unread view of somebody who had chosen to go through it first;
+        // whatever arrives, User::$markReadAfter clamps it on the way out.
+        User::SETTING_MARK_READ,
         // How mail goes out once it can be encrypted. Choices about one's own
         // mail like the rest, and a restore that quietly turned Autocrypt
         // back on — or blocking off — would be sending mail differently.
