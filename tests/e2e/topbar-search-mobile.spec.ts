@@ -13,15 +13,11 @@ import { seed } from "./support/config";
  *     topbar when the button asks for it.
  *
  *   • Tapping it zoomed the whole page in, and did not zoom back out. iOS does
- *     that to any focused control whose COMPUTED font-size is under 16px. A
- *     rule meant to prevent it had been in the stylesheet all along and had
- *     never once fired: it sat in `@layer base`, where every Tailwind `text-sm`
- *     outranked it.
- *
- * The second is why the sweep at the bottom is a sweep and not one assertion.
- * The rule is invisible when it works and invisible when it does not, so the
- * only thing that keeps it honest is measuring every control a thumb can land
- * on.
+ *     that to any focused control whose COMPUTED font-size is under 16px. That
+ *     was first answered by forcing every field to 16px on a phone; since #885
+ *     iOS gets `maximum-scale=1` in the viewport tag instead (see
+ *     _layout/app.html.twig), and fields keep their designed size. The tests at
+ *     the bottom check the tag, for iOS and for everything else.
  */
 
 const toggle = '[data-ui--mobile-search-target="toggle"]';
@@ -31,32 +27,6 @@ const field = 'input[name="q"]';
 test.beforeAll(() => {
     seed("seed-mail");
 });
-
-/** Every control iOS would zoom into, with the size it actually computes. */
-async function undersizedControls(page: Page): Promise<string[]> {
-    return page.evaluate(() =>
-        Array.from(
-            document.querySelectorAll(
-                'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]),' +
-                    'textarea, select, [contenteditable="true"]',
-            ),
-        )
-            .filter((el) => (el as HTMLElement).getClientRects().length > 0)
-            .map((el) => {
-                const e = el as HTMLElement;
-                const size = parseFloat(getComputedStyle(e).fontSize);
-                const name =
-                    (e as HTMLInputElement).name ||
-                    e.getAttribute("data-mail--search-target") ||
-                    e.getAttribute("data-compose--compose-target") ||
-                    e.tagName.toLowerCase();
-
-                return { name, size };
-            })
-            .filter((c) => c.size < 16)
-            .map((c) => `${c.name}=${c.size}px`),
-    );
-}
 
 test.describe("the search box on a phone", () => {
     test.use({ viewport: { width: 390, height: 844 } });
@@ -307,38 +277,54 @@ test.describe("the search box on a desktop", () => {
 });
 
 /**
- * Nothing a thumb can land on may compute under 16px, or iOS zooms the page in
- * on the tap and leaves it there. The rule that prevents it is in app.css and
- * has to stay UNLAYERED — moved back into `@layer base`, every one of these
- * goes to 14px again and the suite is the only thing that would notice.
+ * iOS zooms the page into any focused field under 16px and leaves it there.
+ * Since #885 the answer is `maximum-scale=1` in the viewport tag on iOS only:
+ * Safari ignores the limit for the reader's own pinch, so all it stops there is
+ * the focus zoom. Every other browser obeys it to the letter and would lose
+ * pinch-zoom (WCAG 1.4.4), so it must stay out of their tag.
+ *
+ * Chromium cannot be iOS, so the iOS case answers the two questions the script
+ * asks (`-webkit-touch-callout` and `pointer: coarse`) the way an iPhone does.
+ * The Turbo visit matters: Turbo swaps the tag for the next page's on every
+ * visit, and the keyword has to be put back each time.
  */
-test.describe("nothing on a phone is small enough to zoom into", () => {
+test.describe("the viewport tag and the iOS focus zoom", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
-    test("the mailbox, search box open", async ({ page }) => {
-        await page.goto("/mail/inbox");
-        await page.locator(toggle).click();
+    const viewport = (page: Page) =>
+        page.locator('meta[name="viewport"]').getAttribute("content");
 
-        expect(await undersizedControls(page)).toEqual([]);
+    test("other browsers keep pinch-zoom", async ({ page }) => {
+        await page.goto("/mail/inbox");
+
+        expect(await viewport(page)).not.toContain("maximum-scale");
     });
 
-    test("the compose window, editor and toolbar included", async ({ page }) => {
+    test("iOS stops the focus zoom, across Turbo visits", async ({ page }) => {
+        await page.addInitScript(() => {
+            const supports = CSS.supports.bind(CSS) as (property: string, value?: string) => boolean;
+            const fakeSupports = (property: string, value?: string): boolean =>
+                property === "-webkit-touch-callout" || supports(property, value);
+            CSS.supports = fakeSupports as typeof CSS.supports;
+
+            const media = window.matchMedia.bind(window);
+            window.matchMedia = (query: string): MediaQueryList => {
+                const list = media(query);
+                return query === "(pointer: coarse)"
+                    ? Object.create(list, { matches: { value: true } })
+                    : list;
+            };
+        });
+
         await page.goto("/mail/inbox");
-        await page.getByRole("button", { name: "Show or hide the sidebar" }).click();
-        await page.getByRole("link", { name: "Compose" }).click();
-        await expect(page.locator(".compose-window")).toBeVisible();
+        expect(await viewport(page)).toContain("maximum-scale=1");
 
-        // The editor is a contenteditable div rather than a textarea, and
-        // Safari zooms into one on exactly the same rule — which is why the
-        // selector list in app.css names it.
-        expect(await undersizedControls(page)).toEqual([]);
-    });
-
-    test("the login form", async ({ page, context }) => {
-        await context.clearCookies();
-        await page.goto("/login");
-
-        expect(await undersizedControls(page)).toEqual([]);
+        await page.evaluate(() =>
+            (window as unknown as { Turbo: { visit(u: string): void } }).Turbo.visit("/settings"),
+        );
+        await expect(page).toHaveURL(/\/settings/);
+        await expect.poll(() => viewport(page)).toContain("maximum-scale=1");
+        expect((await viewport(page))!.match(/maximum-scale/g)).toHaveLength(1);
     });
 });
 
@@ -372,35 +358,5 @@ test.describe("turning the phone upright mid-search", () => {
 
         await expect(page.locator(shell)).toBeHidden();
         await expect(page.locator(toggle)).toHaveAttribute("aria-expanded", "false");
-    });
-});
-
-/**
- * `font-size: 16px` would be a PIN: it replaces the utility rather than raising
- * it, so below md nothing would answer to the appearance scale any more — and
- * above about 1.14 the fields would come out SMALLER than they were before the
- * rule started firing, and smaller than their own labels. The slider runs to
- * 1.25, so that is five stops of it, standing on exactly the people the rule's
- * accessibility argument is about.
- */
-test.describe("the 16px is a floor and not a ceiling", () => {
-    test.use({ viewport: { width: 390, height: 844 } });
-
-    test("fields still grow with the appearance scale", async ({ page }) => {
-        await page.goto("/mail/inbox");
-        await page.locator(toggle).click();
-
-        const size = async () =>
-            page.locator(field).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-
-        expect(await size()).toBe(16);
-
-        await page.evaluate(() =>
-            document.documentElement.style.setProperty("--app-font-scale", "1.25"),
-        );
-
-        // 0.875rem of a 20px root is 17.5px — bigger than the floor, so the
-        // floor gets out of the way rather than clamping it back down.
-        expect(await size()).toBeGreaterThan(16);
     });
 });
