@@ -35,6 +35,7 @@ use App\Service\Crypto\RecipientKeys;
 use App\Service\Health\AccountHealthInspector;
 use App\Service\Mail\ThreadPinService;
 use App\Service\User\DevicePairingService;
+use App\Twig\SenderAvatarExtension;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -112,6 +113,11 @@ final class SessionBuilder
                 // The user's unified inboxes, likewise — see
                 // Capability::UNIFIED_INBOXES.
                 Capability::UNIFIED_INBOXES => new \stdClass(),
+                // How this account is drawn: the colour of its dot and of
+                // the corner mark on its rows, which an app draws itself and
+                // so has to be told (pl_mail_android#132). See
+                // Capability::ACCOUNT.
+                Capability::ACCOUNT => $this->accountAppearance($account),
             ];
 
             if ($accountId === $calendarAccountId) {
@@ -181,6 +187,7 @@ final class SessionBuilder
                 // property of one account, and every value lives in that
                 // account's entry under the same URN.
                 Capability::SYNC => new \stdClass(),
+                Capability::ACCOUNT => new \stdClass(),
                 Capability::CONTACTS => $this->contactsCapabilities($base),
                 Capability::TEMPLATES => $this->templatesCapabilities(),
                 Capability::KEYS => $this->keysCapabilities(),
@@ -370,6 +377,25 @@ final class SessionBuilder
      *
      * @return array<string,mixed>
      */
+    /**
+     * The account's colour, as `#rrggbb`: `color` for a light theme and
+     * `darkColor` for a dark one — the two shades the web paints the palette
+     * entry in, or the user's own colour as both (#638).
+     *
+     * Hexes rather than the palette index, so a client does not have to carry
+     * a copy of the palette that goes stale the day it changes. Like every
+     * value in the Session it is as fresh as the client's copy of the Session:
+     * a colour changed on the web arrives with the next one it reads.
+     *
+     * @return array{color: string, darkColor: string}
+     */
+    private function accountAppearance(Account $account): array
+    {
+        $shades = SenderAvatarExtension::accountShades($account);
+
+        return ['color' => $shades['light'], 'darkColor' => $shades['dark']];
+    }
+
     private function syncAccountCapabilities(Account $account): array
     {
         $issue = $this->health->inspectAccount($account);

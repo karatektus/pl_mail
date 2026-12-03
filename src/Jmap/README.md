@@ -179,10 +179,12 @@ the web composer's autocomplete runs.
   runs in the browser.
 
 **Session** — `Session/SessionBuilder`. One JMAP account per connected mail
-account; a unified inbox is a client-side concern. It also carries two things
+account; a unified inbox is a client-side concern. It also carries three things
 that have no methods of their own: per-account **backfill progress**
-(`urn:plmail:params:jmap:sync`) and the user's **appearance** plus the closed
-vocabularies `Appearance/set` accepts (`urn:plmail:params:jmap:appearance`).
+(`urn:plmail:params:jmap:sync`), each account's **colour**
+(`urn:plmail:params:jmap:account`), and the user's **appearance** plus the
+closed vocabularies `Appearance/set` accepts
+(`urn:plmail:params:jmap:appearance`).
 
 ---
 
@@ -887,8 +889,15 @@ statement that creates the need for it.
   and `logoMotifs` are published there, because a list of enum cases cannot go
   stale — and because a read-only vocabulary, unlike a settable one, can never
   be discovered by being refused.
+- **An account's colour is published per account and read-only.** The
+  Session's `accountCapabilities` carry `urn:plmail:params:jmap:account`:
+  `color` and `darkColor`, as `#rrggbb` — the light and dark shade the web
+  paints the account's palette entry in, or the user's own colour as both. Hexes
+  rather than `colorIndex`, so an app does not carry a copy of the palette that
+  goes stale (pl_mail_android#132). Not under the appearance URN, which is the
+  user's and is not repeated per account.
 - `urn:plmail:params:jmap:sync` has no methods, and is in `Capability::SUPPORTED`
-  anyway. A client that lists a capability it depends on in `using` — the
+  anyway (as is `urn:plmail:params:jmap:account`, for the same reason). A client that lists a capability it depends on in `using` — the
   obvious thing to do — would otherwise have its whole request refused with
   `unknownCapability` rather than merely losing the extension.
 - **Contacts are served under two URNs.** `urn:ietf:params:jmap:contacts` is

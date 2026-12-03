@@ -193,6 +193,15 @@ final class Capability
     public const string LIST_VIEW = 'urn:plmail:params:jmap:listview';
 
     /**
+     * Vendor extension: how an account is presented — its colour, `color` and
+     * `darkColor` as `#rrggbb`, the dot and row mark the web paints it with
+     * (pl_mail_android#132). Per account in accountCapabilities, like SYNC,
+     * and with no methods; not under APPEARANCE, which is the user's and is
+     * deliberately not repeated per account.
+     */
+    public const string ACCOUNT = 'urn:plmail:params:jmap:account';
+
+    /**
      * Capabilities a client is currently allowed to declare in "using".
      * Grow this list as new object types come online.
      *
@@ -226,5 +235,6 @@ final class Capability
         self::UNIFIED_INBOXES,
         self::PINS,
         self::LIST_VIEW,
+        self::ACCOUNT,
     ];
 }

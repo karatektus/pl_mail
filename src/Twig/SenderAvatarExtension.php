@@ -142,6 +142,58 @@ final class SenderAvatarExtension extends AbstractExtension
         return ['class' => $this->accountColor($account->colorIndex), 'style' => ''];
     }
 
+    /**
+     * The account's colour as hexes, for a client that paints it itself — the
+     * JMAP Session hands it to the apps (pl_mail_android#132), which drew a
+     * colour of their own until then and so disagreed with the web.
+     *
+     * The palette entry's light and dark shade, the same two DOT_TONES paints,
+     * or the user's own colour as both: one colour on every theme, as here.
+     * ACCOUNT_SHADES is DOT_TONES's hexes in the same order; a test holds the
+     * two together, because the classes have to stay literal for Tailwind.
+     *
+     * @return array{light: string, dark: string}
+     */
+    public static function accountShades(Account $account): array
+    {
+        if (null !== $account->customColor && 1 === preg_match(Account::CUSTOM_COLOR_PATTERN, $account->customColor)) {
+            $own = strtolower($account->customColor);
+
+            return ['light' => $own, 'dark' => $own];
+        }
+
+        $count = count(self::ACCOUNT_SHADES);
+
+        return self::ACCOUNT_SHADES[(($account->colorIndex % $count) + $count) % $count];
+    }
+
+    /**
+     * DOT_TONES as hexes, light then dark, in DOT_TONES's order.
+     *
+     * @var list<array{light: string, dark: string}>
+     */
+    public const array ACCOUNT_SHADES = [
+        ['light' => '#c2410c', 'dark' => '#fb923c'],
+        ['light' => '#15803d', 'dark' => '#4ade80'],
+        ['light' => '#1d4ed8', 'dark' => '#60a5fa'],
+        ['light' => '#6d28d9', 'dark' => '#a78bfa'],
+        ['light' => '#a16207', 'dark' => '#facc15'],
+        ['light' => '#be185d', 'dark' => '#f472b6'],
+        ['light' => '#0f766e', 'dark' => '#2dd4bf'],
+        ['light' => '#4d7c0f', 'dark' => '#a3e635'],
+    ];
+
+    /**
+     * The palette as the classes paint it, for the test that holds
+     * ACCOUNT_SHADES to it.
+     *
+     * @return list<string>
+     */
+    public static function dotTones(): array
+    {
+        return self::DOT_TONES;
+    }
+
     public function accountTone(?string $seed): string
     {
         $normalised = mb_strtolower(trim((string) $seed));
