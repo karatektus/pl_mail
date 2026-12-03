@@ -222,10 +222,17 @@ self-contained: no {% extends %}, no block dependencies.
        _thread_summary, which stamps the attributes and owns the vocabulary. #}
     <div class="w-full px-4 md:px-6 py-5"{{ thread_summary.root(thread) }}>
 
-        <div class="flex items-baseline gap-3 mb-6">
+        {# Wraps (#886): the subject asks for 20rem and grows into whatever is
+           left. Where the pane cannot give it 20rem beside the count and the
+           Summarise pill, those two move to a line of their own and the
+           subject takes the full width. Without the wrap a phone squeezed it
+           into a column a few letters wide, broken inside words. The pane's
+           width decides this, not the screen's, since a workspace can make
+           the reading pane narrow on a desktop too. #}
+        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-2 mb-6">
             {# data-thread-subject: mail--encrypted-message puts a subject it
                decrypted here when the outside only said "..." (RFC 9788). #}
-            <h1 class="text-xl font-semibold text-ink min-w-0 break-words" data-thread-subject>
+            <h1 class="text-xl font-semibold text-ink min-w-0 flex-[1_1_20rem] break-words" data-thread-subject>
                 {{ subject.subject ?: ('thread.no_subject'|trans) }}
             </h1>
             {# The messages shown, not thread.messageCount: a conversation
