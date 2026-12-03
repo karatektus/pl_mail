@@ -41,8 +41,6 @@ final class ContactFields
     /** Years that mean "no year" in Apple's and Outlook's birthdays. */
     private const array PLACEHOLDER_YEARS = ['1604', '1601', '0000'];
 
-    private const int MAX_LENGTH = 1024;
-
     private const int MAX_ROWS = 50;
 
     /**
@@ -140,7 +138,7 @@ final class ContactFields
 
             foreach ($keys as $key) {
                 $value       = $row[$key] ?? '';
-                $clean[$key] = mb_substr(trim(is_scalar($value) ? (string) $value : ''), 0, self::MAX_LENGTH);
+                $clean[$key] = trim(is_scalar($value) ? (string) $value : '');
             }
 
             if (null !== $normalise && '' !== $clean[$required]) {

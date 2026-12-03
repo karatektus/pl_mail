@@ -215,7 +215,7 @@ rather than as a dozen data attributes.
                 </div>
                 <div class="flex-1 min-w-0 basis-64 flex flex-col gap-1">
                     <label for="f-displayName" class="text-xs font-semibold text-ink-muted">{{ 'contacts.display_name'|trans }}</label>
-                    <input id="f-displayName" name="displayName" required maxlength="255" value="{{ c.displayName }}" autocomplete="off"
+                    <input id="f-displayName" name="displayName" required value="{{ c.displayName }}" autocomplete="off"
                            placeholder="{{ 'contacts.editor.name_placeholder'|trans }}"
                            class="w-full h-11 rounded-lg border border-transparent hover:border-line focus:border-field-border bg-transparent px-2 -ml-2 text-xl font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                            data-contacts--editor-target="name" data-action="input->contacts--editor#nameTyped">
@@ -232,14 +232,14 @@ rather than as a dozen data attributes.
                         {% for key in ['namePrefix', 'givenName', 'middleName', 'familyName', 'nameSuffix'] %}
                             <label class="flex flex-col gap-1 text-xs font-semibold text-ink-muted">
                                 {{ ('contacts.field.' ~ key)|trans }}
-                                <input id="f-{{ key }}" name="{{ key }}" maxlength="255" value="{{ attribute(c, key) }}" class="{{ fieldCls }}" autocomplete="off"
+                                <input id="f-{{ key }}" name="{{ key }}" value="{{ attribute(c, key) }}" class="{{ fieldCls }}" autocomplete="off"
                                        data-contacts--editor-target="part" data-part="{{ key }}" data-action="input->contacts--editor#partTyped">
                             </label>
                         {% endfor %}
                         {% for key in ['phoneticGivenName', 'phoneticMiddleName', 'phoneticFamilyName'] %}
                             <label class="flex flex-col gap-1 text-xs font-semibold text-ink-muted">
                                 {{ ('contacts.field.' ~ key)|trans }}
-                                <input id="f-{{ key }}" name="{{ key }}" maxlength="255" value="{{ attribute(c, key) }}" class="{{ fieldCls }}" autocomplete="off">
+                                <input id="f-{{ key }}" name="{{ key }}" value="{{ attribute(c, key) }}" class="{{ fieldCls }}" autocomplete="off">
                             </label>
                         {% endfor %}
                     </div>
@@ -285,7 +285,7 @@ rather than as a dozen data attributes.
                 <div class="{{ rowLabel }}">{{ 'contacts.section_work'|trans }}</div>
                 <div class="{{ rowBody }}">
                     {% for key in ['company', 'jobTitle'] %}
-                        <input id="f-{{ key }}" name="{{ key }}" maxlength="255" value="{{ attribute(c, key) }}" class="{{ fieldCls }}" autocomplete="off"
+                        <input id="f-{{ key }}" name="{{ key }}" value="{{ attribute(c, key) }}" class="{{ fieldCls }}" autocomplete="off"
                                placeholder="{{ ('contacts.field.' ~ key)|trans }}" aria-label="{{ ('contacts.field.' ~ key)|trans }}" data-field="{{ key }}">
                     {% endfor %}
                     {# The three most contacts never need, folded away unless one is filled. #}
@@ -293,7 +293,7 @@ rather than as a dozen data attributes.
                         <summary class="text-xs font-medium text-accent cursor-pointer select-none w-fit hover:underline">{{ 'contacts.editor.more_work'|trans }}</summary>
                         <div class="flex flex-col gap-1.5 mt-1.5">
                             {% for key in ['department', 'officeLocation', 'phoneticCompany'] %}
-                                <input id="f-{{ key }}" name="{{ key }}" maxlength="255" value="{{ attribute(c, key) }}" class="{{ fieldCls }}" autocomplete="off"
+                                <input id="f-{{ key }}" name="{{ key }}" value="{{ attribute(c, key) }}" class="{{ fieldCls }}" autocomplete="off"
                                        placeholder="{{ ('contacts.field.' ~ key)|trans }}" aria-label="{{ ('contacts.field.' ~ key)|trans }}" data-field="{{ key }}">
                             {% endfor %}
                         </div>
@@ -350,7 +350,7 @@ rather than as a dozen data attributes.
             <div class="{{ sectionCls }}" data-section="nickname" {{ shown.nickname ? '' : 'hidden' }}>
                 <label class="{{ rowLabel }}" for="f-nickname">{{ 'contacts.field.nickname'|trans }}</label>
                 <div class="{{ rowBody }}">
-                    <input id="f-nickname" name="nickname" maxlength="255" value="{{ c.nickname }}" class="{{ fieldCls }}" autocomplete="off" data-field="nickname">
+                    <input id="f-nickname" name="nickname" value="{{ c.nickname }}" class="{{ fieldCls }}" autocomplete="off" data-field="nickname">
                 </div>
             </div>
 

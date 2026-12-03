@@ -32,14 +32,14 @@ row of the kind posts `[primary]=1`.
 {% endmacro %}
 
 {% macro phoneRow(index, value, label, primary, ui) %}
-    {{ _self.labelledRow('phones', index, value, label, primary, ['mobile', 'home', 'work', 'other'], 'tel', 64, 'contacts.phone_placeholder', 'contacts.editor.phone', ui) }}
+    {{ _self.labelledRow('phones', index, value, label, primary, ['mobile', 'home', 'work', 'other'], 'tel', null, 'contacts.phone_placeholder', 'contacts.editor.phone', ui) }}
 {% endmacro %}
 
 {% macro labelledRow(list, index, value, label, primary, labels, type, max, placeholder, noun, ui) %}
     {% import 'contacts/_macros.html.twig' as cm %}
     <div class="flex flex-col gap-1" data-row>
         <div class="flex items-center gap-1.5">
-            <input name="{{ list }}[{{ index }}][value]" value="{{ value }}" type="{{ type }}" maxlength="{{ max }}"
+            <input name="{{ list }}[{{ index }}][value]" value="{{ value }}" type="{{ type }}"{% if max %} maxlength="{{ max }}"{% endif %}
                    placeholder="{{ placeholder|trans }}" aria-label="{{ noun|trans }}"
                    class="{{ ui.field }} flex-1 min-w-0" autocomplete="off" data-row-value>
             <span class="text-accent shrink-0" data-auto-mark hidden title="{{ 'contacts.editor.auto_label'|trans }}">
@@ -94,7 +94,7 @@ docked pane without squeezing a postcode to three characters.
     {% import 'contacts/_macros.html.twig' as cm %}
     <div class="flex items-center gap-1.5" data-row>
         {{ cm.labelSelect(list ~ '[' ~ index ~ '][label]', labels, row.label|default(labels|first), ui.select ~ ' w-24') }}
-        <input name="{{ list }}[{{ index }}][{{ key }}]" value="{{ attribute(row, key)|default('') }}" type="{{ type }}" maxlength="1024"
+        <input name="{{ list }}[{{ index }}][{{ key }}]" value="{{ attribute(row, key)|default('') }}" type="{{ type }}"
                placeholder="{{ placeholder|trans }}" aria-label="{{ noun|trans }}" class="{{ ui.field }} flex-1 min-w-0" autocomplete="off" data-row-value>
         {{ _self.removeButton(ui, noun|trans) }}
     </div>
@@ -111,7 +111,7 @@ docked pane without squeezing a postcode to three characters.
                 <option value="{{ service }}" {{ row.service == service ? 'selected' }}>{{ ('contacts.im_service.' ~ service)|trans }}</option>
             {% endfor %}
         </select>
-        <input name="ims[{{ index }}][handle]" value="{{ row.handle }}" maxlength="1024" placeholder="{{ 'contacts.im_placeholder'|trans }}"
+        <input name="ims[{{ index }}][handle]" value="{{ row.handle }}" placeholder="{{ 'contacts.im_placeholder'|trans }}"
                aria-label="{{ 'contacts.im_placeholder'|trans }}" class="{{ ui.field }} flex-1 min-w-40" autocomplete="off" data-row-value>
         {{ cm.labelSelect('ims[' ~ index ~ '][label]', labels, row.label, ui.select ~ ' w-24') }}
         {{ _self.removeButton(ui, 'contacts.section_ims'|trans) }}
@@ -120,9 +120,9 @@ docked pane without squeezing a postcode to three characters.
 
 {% macro customRow(index, row, ui) %}
     <div class="flex items-center gap-1.5" data-row>
-        <input name="customFields[{{ index }}][label]" value="{{ row.label }}" maxlength="1024"
+        <input name="customFields[{{ index }}][label]" value="{{ row.label }}"
                placeholder="{{ 'contacts.custom_label_placeholder'|trans }}" aria-label="{{ 'contacts.label'|trans }}" class="{{ ui.field }} w-36 shrink-0" autocomplete="off">
-        <input name="customFields[{{ index }}][value]" value="{{ row.value }}" maxlength="1024"
+        <input name="customFields[{{ index }}][value]" value="{{ row.value }}"
                placeholder="{{ 'contacts.custom_value_placeholder'|trans }}" aria-label="{{ 'contacts.custom_value_placeholder'|trans }}" class="{{ ui.field }} flex-1 min-w-0" autocomplete="off" data-row-value>
         {{ _self.removeButton(ui, 'contacts.section_custom'|trans) }}
     </div>
