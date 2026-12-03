@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Calendar;
 
-use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
@@ -41,7 +41,7 @@ final class CalendarEventQueryMethod implements JmapMethod
     private const int MAX_LIMIT = 500;
 
     public function __construct(
-        private readonly CalendarAccountResolver $accountResolver,
+        private readonly JmapAccounts             $accounts,
         private readonly CalendarEventQueryRunner $runner,
         private readonly CalendarChangeReader $changes,
     ) {
@@ -54,7 +54,7 @@ final class CalendarEventQueryMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $owner = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
 
         $filter = $arguments['filter'] ?? null;
 
@@ -103,10 +103,10 @@ final class CalendarEventQueryMethod implements JmapMethod
             throw new MethodException('invalidArguments', '"timeZone" is not supported: "after" and "before" are UTCDates and an expanded occurrence is named by its UTC recurrence id.');
         }
 
-        $result = $this->runner->run($context->user, $filter, $position, $limit, $expandRecurrences);
+        $result = $this->runner->run($context->user, $filter, $position, $limit, $expandRecurrences, $owner);
 
         return [
-            'accountId' => (string) $account->id,
+            'accountId' => $owner->id(),
             'queryState' => $this->changes->stateForUser((int) $context->user->id),
             // A real token now — calendar_change_log moves it — but still no
             // CalendarEvent/queryChanges, which is a different promise: a query

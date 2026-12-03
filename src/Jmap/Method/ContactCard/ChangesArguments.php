@@ -6,6 +6,8 @@ namespace App\Jmap\Method\ContactCard;
 
 use App\Domain\DTO\Contacts\ContactDelta;
 use App\Jmap\Protocol\Exception\MethodException;
+use App\Jmap\Account\OwnedChanges;
+use App\Jmap\Account\Owner;
 
 /** The arguments and the answer the two /changes methods here share (RFC 8620 §5.2). */
 final class ChangesArguments
@@ -34,17 +36,21 @@ final class ChangesArguments
         return $maxChanges;
     }
 
-    /** @return array<string, mixed> */
-    public static function response(string $accountId, ContactDelta $delta): array
+    /**
+     * The answer for one account: the user-wide delta split by who owns each
+     * object now; see OwnedChanges.
+     *
+     * @param array<array-key, string> $ownerOf object id => owner account id
+     *
+     * @return array<string, mixed>
+     */
+    public static function response(Owner $owner, ContactDelta $delta, array $ownerOf): array
     {
         return [
-            'accountId'      => $accountId,
+            'accountId'      => $owner->id(),
             'oldState'       => $delta->oldState,
             'newState'       => $delta->newState,
             'hasMoreChanges' => $delta->hasMoreChanges,
-            'created'        => $delta->created,
-            'updated'        => $delta->updated,
-            'destroyed'      => $delta->destroyed,
-        ];
+        ] + OwnedChanges::for($owner, $delta->created, $delta->updated, $delta->destroyed, $ownerOf);
     }
 }

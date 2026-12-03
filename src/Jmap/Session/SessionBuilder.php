@@ -21,14 +21,15 @@ use App\Entity\Embeddable\Appearance;
 use App\Entity\Embeddable\MessageList;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
-use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Account\Holdings;
+use App\Jmap\Account\JmapAccounts;
+use App\Jmap\Account\Owner;
 use App\Jmap\Mail\SubmissionEnvelope;
 use App\Jmap\Mapper\AppearanceMapper;
 use App\Jmap\Method\Contact\ContactAutocompleteMethod;
 use App\Jmap\Protocol\Capability;
 use App\Service\Calendar\RecurrenceMaterialiser;
 use App\Jmap\Push\FcmSettings;
-use App\Jmap\State\StateManager;
 use App\Service\Crypto\DecryptedMail;
 use App\Service\Crypto\DecryptedMailPolicy;
 use App\Service\Crypto\RecipientKeys;
@@ -60,8 +61,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 final class SessionBuilder
 {
     public function __construct(
-        private readonly StateManager $stateManager,
-        private readonly CalendarAccountResolver $calendarAccountResolver,
+        private readonly JmapAccounts $jmapAccounts,
         private readonly AppearanceMapper $appearanceMapper,
         private readonly UrlGeneratorInterface $urlGenerator,
         private readonly FcmSettings $fcmSettings,
@@ -82,15 +82,14 @@ final class SessionBuilder
 
         $accounts = [];
         $primaryId = null;
-        // Calendars are the user's, not an account's, so exactly one account
-        // publishes them — see CalendarAccountResolver, which is also what
-        // every calendar method checks an accountId against. Two rules for
-        // which account that is would advertise calendars where they cannot be
-        // fetched.
-        $calendarAccount = $this->calendarAccountResolver->accountFor($user);
-        $calendarAccountId = null === $calendarAccount ? null : (string) $calendarAccount->id;
+        // Calendars, task lists and address books are each published under
+        // the account that owns them (pl_mail#923): a mail account's under its
+        // id, a connection's under its own account, the user's own under
+        // `local`. A client reads every account that lists the capability and
+        // finds each collection once.
+        $holdings = $this->jmapAccounts->holdings($user);
 
-        foreach ($user->accounts as $account) {
+        foreach ($this->jmapAccounts->mailAccounts($user) as $account) {
             $accountId = (string) $account->id;
             $primaryId ??= $accountId;
 
@@ -98,11 +97,11 @@ final class SessionBuilder
                 Capability::MAIL => $this->mailAccountCapabilities(),
                 Capability::SUBMISSION => $this->submissionCapabilities(),
                 Capability::SYNC => $this->syncAccountCapabilities($account),
-                // On every account, unlike calendars below. The address book is
-                // the user's, and Contact/autocomplete returns no ids for a
-                // client to key by (accountId, id) — so there is nothing here
-                // to draw once per account, and a client composing from the
-                // second account can ask the account it is composing from.
+                // On every account. The address book is the user's, and
+                // Contact/autocomplete returns no ids for a client to key by
+                // (accountId, id) — so there is nothing here to draw once per
+                // account, and a client composing from the second account can
+                // ask the account it is composing from.
                 Capability::CONTACTS => new \stdClass(),
                 // Whether this account's encrypted mail is to be decrypted and
                 // handed over (DecryptedMail/pending, DecryptedMail/store).
@@ -120,23 +119,28 @@ final class SessionBuilder
                 Capability::ACCOUNT => $this->accountAppearance($account),
             ];
 
-            if ($accountId === $calendarAccountId) {
-                $accountCapabilities[Capability::CALENDARS] = $this->calendarAccountCapabilities();
-                // Task lists are the user's too, and served beside them (#870).
-                $accountCapabilities[Capability::TASKS] = $this->taskAccountCapabilities();
-                // From the same one account, for the same reason; see
-                // ContactAccountResolver.
-                $accountCapabilities[Capability::IETF_CONTACTS] = [
-                    'maxAddressBooksPerCard' => 1,
-                    'mayCreateAddressBook' => false,
-                ];
-            }
+            $held = $holdings[$accountId] ?? null;
 
             $accounts[$accountId] = [
                 'name' => (string) ($account->label ?? $account->email),
                 'isPersonal' => true,
                 'isReadOnly' => false,
-                'accountCapabilities' => $accountCapabilities,
+                'accountCapabilities' => $accountCapabilities + (null === $held ? [] : $this->collectionCapabilities($held)),
+            ];
+        }
+
+        // The connections that carry calendars, lists or books, and the local
+        // account: accounts with no mail, holding only those.
+        foreach ($holdings as $accountId => $held) {
+            if (null !== $held->owner->account || false === $held->holdsAnything()) {
+                continue;
+            }
+
+            $accounts[$accountId] = [
+                'name' => $held->owner->name(JmapAccounts::LOCAL_NAME),
+                'isPersonal' => true,
+                'isReadOnly' => false,
+                'accountCapabilities' => $this->collectionCapabilities($held),
             ];
         }
 
@@ -154,11 +158,11 @@ final class SessionBuilder
             $primaryAccounts[Capability::UNIFIED_INBOXES] = $primaryId;
         }
 
-        if (null !== $calendarAccountId) {
-            $primaryAccounts[Capability::CALENDARS] = $calendarAccountId;
-            $primaryAccounts[Capability::TASKS] = $calendarAccountId;
-            $primaryAccounts[Capability::IETF_CONTACTS] = $calendarAccountId;
-        }
+        // The local account is where a new calendar, list or card goes when
+        // the client picks nothing, so it is the primary one for all three.
+        $primaryAccounts[Capability::CALENDARS] = Owner::LOCAL;
+        $primaryAccounts[Capability::TASKS] = Owner::LOCAL;
+        $primaryAccounts[Capability::IETF_CONTACTS] = Owner::LOCAL;
 
         // Empty JMAP maps must serialise as {} rather than [].
         $accountsValue = new \stdClass();
@@ -230,7 +234,7 @@ final class SessionBuilder
             'downloadUrl' => $base.'/jmap/download/{accountId}/{blobId}/{name}?accept={type}',
             'uploadUrl' => $base.'/jmap/upload/{accountId}',
             'eventSourceUrl' => $base.'/jmap/eventsource?types={types}&closeafter={closeafter}&ping={ping}',
-            'state' => $this->stateManager->sessionState($user),
+            'state' => $this->jmapAccounts->sessionState($user),
         ];
     }
 
@@ -282,19 +286,48 @@ final class SessionBuilder
      * One list per task, as a plMail Task has one list. Repeating tasks are not
      * expanded — a plMail repeating task is one row that moves on when ticked,
      * with a finished entry left behind — so Task/query refuses
-     * expandRecurrences and the duration it may span is none.
+     * expandRecurrences and the duration it may span is none. Lists are made
+     * in the local account only, so only that one may create them.
      *
      * @return array<string,mixed>
      */
-    private function taskAccountCapabilities(): array
+    private function taskAccountCapabilities(bool $mayCreateTaskList): array
     {
         return [
             'maxTaskListsPerTask' => 1,
             'minDateTime' => '0001-01-01T00:00:00Z',
             'maxDateTime' => '9999-12-31T23:59:59Z',
             'maxExpandedQueryDuration' => 'P0D',
-            'mayCreateTaskList' => true,
+            'mayCreateTaskList' => $mayCreateTaskList,
         ];
+    }
+
+    /**
+     * The calendar, task and contact capabilities of one owner account: the
+     * ones for what it holds.
+     *
+     * @return array<string, mixed>
+     */
+    private function collectionCapabilities(Holdings $held): array
+    {
+        $capabilities = [];
+
+        if (true === $held->calendars) {
+            $capabilities[Capability::CALENDARS] = $this->calendarAccountCapabilities();
+        }
+
+        if (true === $held->tasks) {
+            $capabilities[Capability::TASKS] = $this->taskAccountCapabilities($held->owner->isLocal());
+        }
+
+        if (true === $held->contacts) {
+            $capabilities[Capability::IETF_CONTACTS] = [
+                'maxAddressBooksPerCard' => 1,
+                'mayCreateAddressBook' => false,
+            ];
+        }
+
+        return $capabilities;
     }
 
     /**

@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Jmap\Method\Task;
 
 use App\Domain\Exception\CalendarStateTokenException;
-use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Account\JmapAccounts;
+use App\Jmap\Account\OwnedChanges;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
@@ -17,7 +18,7 @@ use App\Service\Task\Change\TaskChangeReader;
 final readonly class TaskListChangesMethod implements JmapMethod
 {
     public function __construct(
-        private CalendarAccountResolver $accountResolver,
+        private JmapAccounts            $accounts,
         private TaskChangeReader        $changes,
     ) {}
 
@@ -28,7 +29,7 @@ final readonly class TaskListChangesMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account    = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $owner      = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
         $sinceState = $arguments['sinceState'] ?? null;
         $maxChanges = $arguments['maxChanges'] ?? null;
 
@@ -46,14 +47,13 @@ final readonly class TaskListChangesMethod implements JmapMethod
             throw new MethodException('cannotCalculateChanges', $e->getMessage());
         }
 
+        $ownerOf = $this->accounts->taskListOwners($context->user);
+
         return [
-            'accountId'      => (string) $account->id,
+            'accountId'      => $owner->id(),
             'oldState'       => $delta->oldState,
             'newState'       => $delta->newState,
             'hasMoreChanges' => $delta->hasMoreChanges,
-            'created'        => $delta->created,
-            'updated'        => $delta->updated,
-            'destroyed'      => $delta->destroyed,
-        ];
+        ] + OwnedChanges::for($owner, $delta->created, $delta->updated, $delta->destroyed, $ownerOf);
     }
 }

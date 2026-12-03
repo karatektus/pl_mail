@@ -19,6 +19,8 @@ final readonly class JmapSession
     /**
      * @param array<string, array<string, mixed>> $capabilities    capability URI → server-level properties
      * @param array<string, string>               $primaryAccounts capability URI → account id
+     * @param array<string, list<string>>         $declaring       capability URI → every account id declaring it,
+     *                                                             in the session's order
      */
     public function __construct(
         public string  $apiUrl,
@@ -29,6 +31,7 @@ final readonly class JmapSession
         public string  $username,
         public array   $capabilities,
         public array   $primaryAccounts,
+        public array   $declaring = [],
     ) {
     }
 
@@ -94,6 +97,7 @@ final readonly class JmapSession
             username:        is_string($json['username'] ?? null) ? $json['username'] : '',
             capabilities:    array_map(static fn (mixed $props): array => is_array($props) ? $props : [], $capabilities),
             primaryAccounts: $primary,
+            declaring:       $declaring,
         );
     }
 
@@ -117,6 +121,27 @@ final readonly class JmapSession
         }
 
         return $this->primaryAccounts[$capability] ?? null;
+    }
+
+    /**
+     * Every account a capability's objects may be in, the primary one first.
+     *
+     * A server may publish calendars or address books under several accounts
+     * — plMail publishes each under the account that owns it (pl_mail#923) —
+     * so reading only the primary one reads only some of them.
+     *
+     * @return list<string>
+     */
+    public function accountsWith(string $capability): array
+    {
+        $primary = $this->accountFor($capability);
+        $all     = $this->declaring[$capability] ?? [];
+
+        if (null === $primary) {
+            return $all;
+        }
+
+        return array_values(array_unique([$primary, ...$all]));
     }
 
     /**

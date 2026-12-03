@@ -6,7 +6,7 @@ namespace App\Jmap\Method\Task;
 
 use App\Domain\DTO\Task\TaskQueryFilter;
 use App\Domain\Enum\Task\TaskStatus;
-use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Mapper\TaskMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
@@ -37,7 +37,7 @@ final readonly class TaskQueryMethod implements JmapMethod
     private const array CONDITIONS = ['inTaskList', 'after', 'before', 'progress', 'text', 'title', 'description', 'uid', 'plmail.org:parentId'];
 
     public function __construct(
-        private CalendarAccountResolver $accountResolver,
+        private JmapAccounts            $accounts,
         private TaskJmapRepository      $tasks,
         private TaskChangeReader        $changes,
     ) {}
@@ -49,7 +49,7 @@ final readonly class TaskQueryMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $owner = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
 
         if (true === ($arguments['expandRecurrences'] ?? false)) {
             throw new MethodException('invalidArguments', 'Repeating tasks are not expanded on this server; a repeating task is one task that moves on when completed.');
@@ -58,7 +58,8 @@ final readonly class TaskQueryMethod implements JmapMethod
         $state = $this->changes->taskState((int) $context->user->id);
         $ids   = $this->tasks->queryIds(
             $context->user,
-            $this->filter($arguments['filter'] ?? null, $context),
+            $this->filter($arguments['filter'] ?? null, $context)
+                ->inLists($this->accounts->taskListIdsOf($context->user, $owner)),
             $this->sort($arguments['sort'] ?? null),
         );
 
@@ -73,7 +74,7 @@ final readonly class TaskQueryMethod implements JmapMethod
         $page = array_slice($ids, $position, $limit);
 
         $result = [
-            'accountId'           => (string) $account->id,
+            'accountId'           => $owner->id(),
             'queryState'          => $state,
             'canCalculateChanges' => false,
             'position'            => $position,

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Jmap\Method\ContactCard;
 
 use App\Domain\Exception\ContactReadOnlyException;
-use App\Jmap\Account\ContactAccountResolver;
+use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Contact\ContactCards;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
@@ -27,7 +27,7 @@ use Doctrine\ORM\EntityManagerInterface;
 final class ContactCardSetMethod implements JmapMethod
 {
     public function __construct(
-        private readonly ContactAccountResolver $accounts,
+        private readonly JmapAccounts      $accounts,
         private readonly ContactRepository $contacts,
         private readonly ContactCards $cards,
         private readonly ContactManager $manager,
@@ -43,7 +43,7 @@ final class ContactCardSetMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account  = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
+        $owner    = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
         $userId   = (int) $context->user->id;
         $oldState = $this->changes->cardState($userId);
 
@@ -55,7 +55,7 @@ final class ContactCardSetMethod implements JmapMethod
 
         foreach ($this->objects($arguments, 'create') as $creationId => $card) {
             try {
-                $contact = $this->cards->create($context->user, $this->card($card));
+                $contact = $this->cards->create($context->user, $this->card($card), $owner);
                 $id      = (string) $contact->id;
 
                 $context->recordCreatedId((string) $creationId, $id);
@@ -72,7 +72,7 @@ final class ContactCardSetMethod implements JmapMethod
             $id      = $context->resolveId((string) $id) ?? (string) $id;
             $contact = $this->contacts->findOneCardForUser($context->user, $id);
 
-            if (null === $contact) {
+            if (null === $contact || false === $owner->owns($contact->addressBook)) {
                 $notUpdated[$id] = ['type' => 'notFound'];
 
                 continue;
@@ -99,7 +99,7 @@ final class ContactCardSetMethod implements JmapMethod
             $id      = $context->resolveId((string) $id) ?? (string) $id;
             $contact = $this->contacts->findOneCardForUser($context->user, $id);
 
-            if (null === $contact) {
+            if (null === $contact || false === $owner->owns($contact->addressBook)) {
                 $notDestroyed[$id] = ['type' => 'notFound'];
 
                 continue;
@@ -116,7 +116,7 @@ final class ContactCardSetMethod implements JmapMethod
         }
 
         return [
-            'accountId'    => (string) $account->id,
+            'accountId'    => $owner->id(),
             'oldState'     => $oldState,
             'newState'     => $this->changes->cardState($userId),
             'created'      => [] === $created ? null : $created,

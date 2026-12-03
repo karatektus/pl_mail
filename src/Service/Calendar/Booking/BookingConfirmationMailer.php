@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Calendar\Booking;
 
 use App\Entity\Calendar\CalendarBooking;
-use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Account\JmapAccounts;
 use App\Service\Calendar\Ics\IcsExporter;
 use App\Service\Mail\MailSenderRegistry;
 use DateTimeZone;
@@ -66,7 +66,7 @@ final readonly class BookingConfirmationMailer
     private const string FILE_NAME = 'appointment.ics';
 
     public function __construct(
-        private CalendarAccountResolver $accounts,
+        private JmapAccounts $accounts,
         private MailSenderRegistry      $senders,
         private IcsExporter             $exporter,
         private LoggerInterface         $logger,
@@ -83,7 +83,7 @@ final readonly class BookingConfirmationMailer
      */
     public function send(CalendarBooking $booking): bool
     {
-        $account = $this->accounts->accountFor($booking->usr);
+        $account = $this->accounts->primaryMailAccount($booking->usr);
         $from    = $account?->displayAddress;
 
         if (null === $account || null === $from || '' === $from) {

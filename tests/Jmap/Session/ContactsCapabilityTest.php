@@ -24,10 +24,10 @@ use App\Tests\Jmap\JmapTestCase;
  * capability" — a well-meaning move to the standard URN is the edit it exists
  * to stop.
  *
- * The second claim is the deliberate difference from calendars. Both are
- * user-scoped, and calendars are nevertheless served from exactly one account
- * because a client keys every object by (accountId, id) and would otherwise
- * draw one calendar per connected account. Contact/autocomplete returns no ids
+ * The second claim is the deliberate difference from calendars. Each calendar
+ * is in exactly one account, the account of its owner, because a client keys
+ * every object by (accountId, id) and would otherwise draw one calendar per
+ * account it was published under. Contact/autocomplete returns no ids
  * and no objects, so there is nothing to draw twice — and restricting it would
  * fail a client composing from its second account for no benefit at all.
  */

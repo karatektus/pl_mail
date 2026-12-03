@@ -12,6 +12,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Security\Core\User\UserInterface;
+use App\Jmap\Account\Owner;
 
 /**
  * @extends ServiceEntityRepository<Contact>
@@ -338,5 +339,41 @@ class ContactRepository extends ServiceEntityRepository
             ->setParameter('cutoff', $cutoff)
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * Which JMAP account each of these still-existing rows is published under
+     * (see Owner), by id. A row that is gone, or another user's, is absent.
+     *
+     * @param list<int> $ids
+     *
+     * @return array<string, string>
+     */
+    public function ownerAccountIdsOf(UserInterface $user, array $ids): array
+    {
+        if ([] === $ids) {
+            return [];
+        }
+
+        $rows = $this->createQueryBuilder('contact')
+            ->select('contact.id AS id', 'IDENTITY(holder.account) AS accountId', 'IDENTITY(holder.integration) AS integrationId')
+            ->leftJoin('contact.addressBook', 'holder')
+            ->where('contact.usr = :user')
+            ->andWhere('contact.id IN (:ids)')
+            ->setParameter('user', $user)
+            ->setParameter('ids', $ids)
+            ->getQuery()
+            ->getArrayResult();
+
+        $owners = [];
+
+        foreach ($rows as $row) {
+            $owners[(string) $row['id']] = Owner::idFor(
+                null === $row['accountId'] ? null : (int) $row['accountId'],
+                null === $row['integrationId'] ? null : (int) $row['integrationId'],
+            );
+        }
+
+        return $owners;
     }
 }

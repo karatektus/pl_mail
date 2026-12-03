@@ -7,7 +7,7 @@ namespace App\Service\Calendar\Alert;
 use App\Domain\DTO\Calendar\DueAlert;
 use App\Domain\Enum\Calendar\AlertAction;
 use App\Domain\Interface\AlertChannelInterface;
-use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Account\JmapAccounts;
 use App\Service\Mail\MailSenderRegistry;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Mime\Address;
@@ -24,11 +24,11 @@ use Symfony\Component\Mime\Email;
  * only address it can credibly send from is one the user already owns.
  *
  * **Which account, and why that rule is not decided here.** The sending account
- * is the one CalendarAccountResolver already calls the calendar's — the user's
- * first — because calendars in plMail are the user's rather than an account's
- * and something had to pick. Asking there rather than repeating "the first one"
- * is what stops this and JMAP disagreeing about which mailbox a calendar
- * belongs to.
+ * is the user's first mail account, as JmapAccounts::primaryMailAccount() sorts
+ * them — the one JMAP names primary for mail — because most calendars have no
+ * mail account of their own and something had to pick. Asking there rather
+ * than repeating "the first one" keeps the order the same everywhere: the
+ * accounts as the user arranged them, not as the database returned them.
  *
  * **From and To are the same address on purpose.** This is not correspondence;
  * it is a reminder, and it has to arrive in the mailbox the user actually reads,
@@ -47,7 +47,7 @@ use Symfony\Component\Mime\Email;
 final readonly class EmailAlertChannel implements AlertChannelInterface
 {
     public function __construct(
-        private CalendarAccountResolver $accounts,
+        private JmapAccounts $accounts,
         private MailSenderRegistry      $senders,
         private AlertMessageBuilder     $wording,
         private LoggerInterface         $logger,
@@ -61,7 +61,7 @@ final readonly class EmailAlertChannel implements AlertChannelInterface
 
     public function deliver(DueAlert $due): bool
     {
-        $account = $this->accounts->accountFor($due->user);
+        $account = $this->accounts->primaryMailAccount($due->user);
         $address = $account?->displayAddress;
 
         if (null === $account || null === $address || '' === $address) {

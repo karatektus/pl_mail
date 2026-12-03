@@ -5,35 +5,36 @@ declare(strict_types=1);
 namespace App\Jmap\Push;
 
 use App\Entity\User\User;
-use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Account\JmapAccounts;
 use App\Repository\User\User\UserRepository;
 use App\Service\Task\Change\TaskChangeReader;
 
 /**
- * The task states to push since the last drain, shaped as StateManager's drain
- * is, so PushDispatcher can send them beside the mail ones (#870).
+ * The task states to push since the last drain, per user and per account, so
+ * PushDispatcher can send them beside the mail ones (#870).
  *
- * Tasks are served from the account calendars are (CalendarAccountResolver), so
- * that is the account the StateChange names. A user with no mail account has
- * nowhere to be told from, and is skipped, as the Session advertises nothing
- * for them either.
+ * Tasks are in the account of their list (pl_mail#923), so the StateChange
+ * names every account that holds lists: the local one always, and each mail
+ * account or connection with lists of its own. The state is the user's, the
+ * same in each; a client told about an account it has nothing new in reads
+ * an empty Task/changes.
  *
  * Handed the users rather than draining TaskChangeTracker itself: the same drain
- * also tells the open tabs (TaskNotifier), per user and including the users this
- * skips, so JmapPushSubscriber drains once and gives both the same list.
+ * also tells the open tabs (TaskNotifier), per user, so JmapPushSubscriber
+ * drains once and gives both the same list.
  */
 final readonly class TaskStateCollector
 {
     public function __construct(
-        private TaskChangeReader        $reader,
-        private CalendarAccountResolver $accounts,
-        private UserRepository          $users,
+        private TaskChangeReader $reader,
+        private JmapAccounts     $accounts,
+        private UserRepository   $users,
     ) {}
 
     /**
      * @param list<int> $userIds as TaskChangeTracker::drain() gives them
      *
-     * @return array<int, array<string, string>> accountId => type => state
+     * @return array<int, array<string, array<string, string>>> userId => accountId => type => state
      */
     public function statesFor(array $userIds): array
     {
@@ -46,13 +47,13 @@ final readonly class TaskStateCollector
                 continue;
             }
 
-            $account = $this->accounts->accountFor($user);
+            $states = $this->states($userId);
 
-            if (null === $account?->id) {
-                continue;
+            foreach ($this->accounts->holdings($user) as $accountId => $held) {
+                if (true === $held->tasks) {
+                    $changed[$userId][$accountId] = $states;
+                }
             }
-
-            $changed[$account->id] = $this->states($userId);
         }
 
         return $changed;

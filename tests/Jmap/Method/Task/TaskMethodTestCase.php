@@ -10,6 +10,7 @@ use App\Entity\Task\TaskList;
 use App\Jmap\Method\JmapMethod;
 use App\Service\Task\TaskWriter;
 use App\Tests\Jmap\JmapTestCase;
+use App\Jmap\Account\Owner;
 
 /**
  * The world the task methods run against (#870): the JMAP fixture's user and
@@ -25,6 +26,16 @@ abstract class TaskMethodTestCase extends JmapTestCase
         parent::setUp();
 
         $this->writer = self::getContainer()->get(TaskWriter::class);
+    }
+
+    /**
+     * The local account: the calendars and lists these tests make belong to
+     * no mail account and no connection, so that is the account they are in
+     * (pl_mail#923).
+     */
+    protected function accountId(): string
+    {
+        return Owner::LOCAL;
     }
 
     protected function seedList(string $name, ?string $remoteId = null, bool $isReadOnly = false): TaskList

@@ -11,6 +11,7 @@ use App\Repository\Calendar\CalendarEventOccurrence\CalendarEventOccurrenceRepos
 use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
 use App\Repository\Calendar\Calendar\CalendarRepository;
 use App\Service\Calendar\RecurrenceMaterialiser;
+use App\Jmap\Account\Owner;
 
 /**
  * Runs CalendarEvent/query: which calendars, which window, and the translation
@@ -67,7 +68,7 @@ final class CalendarEventQueryRunner
     /**
      * @param array<string,mixed>|null $filter
      */
-    public function run(User $user, ?array $filter, int $position, int $limit, bool $expandRecurrences = false): CalendarEventQueryResult
+    public function run(User $user, ?array $filter, int $position, int $limit, bool $expandRecurrences = false, ?Owner $owner = null): CalendarEventQueryResult
     {
         $filter ??= [];
 
@@ -89,7 +90,7 @@ final class CalendarEventQueryRunner
                 );
             }
 
-            $ids = $this->events->findIdsInCalendars($user, $this->calendarIds($user, $filter['inCalendar'] ?? null));
+            $ids = $this->events->findIdsInCalendars($user, $this->calendarIds($user, $filter['inCalendar'] ?? null, $owner));
 
             return new CalendarEventQueryResult(
                 $position,
@@ -105,7 +106,7 @@ final class CalendarEventQueryRunner
             $this->refuseOutsideHorizon($after, $before);
         }
 
-        $calendarIds = $this->calendarIds($user, $filter['inCalendar'] ?? null);
+        $calendarIds = $this->calendarIds($user, $filter['inCalendar'] ?? null, $owner);
 
         $ids = [];
 
@@ -203,7 +204,9 @@ final class CalendarEventQueryRunner
     }
 
     /**
-     * The calendars to search, as ids, always scoped to the user's own.
+     * The calendars to search, as ids, always scoped to the user's own — and,
+     * given an owner, to that account's: a JMAP query answers for the account
+     * it was asked in.
      *
      * An unowned or unknown "inCalendar" yields an empty list and therefore an
      * empty result — invisible rather than an error, which is the same answer
@@ -212,12 +215,16 @@ final class CalendarEventQueryRunner
      *
      * @return list<int>
      */
-    private function calendarIds(User $user, mixed $inCalendar): array
+    private function calendarIds(User $user, mixed $inCalendar, ?Owner $owner): array
     {
         if (null === $inCalendar) {
             $ids = [];
 
             foreach ($this->calendars->findForUser($user) as $calendar) {
+                if (null !== $owner && false === $owner->owns($calendar)) {
+                    continue;
+                }
+
                 $ids[] = (int) $calendar->id;
             }
 
@@ -236,7 +243,7 @@ final class CalendarEventQueryRunner
 
         $calendar = $this->calendars->findOneForUser($user, (int) $id);
 
-        if (null === $calendar) {
+        if (null === $calendar || (null !== $owner && false === $owner->owns($calendar))) {
             return [];
         }
 

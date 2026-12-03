@@ -94,12 +94,8 @@ final readonly class JmapPushSubscriber implements EventSubscriberInterface
             return;
         }
 
-        foreach ($tasks as $accountId => $states) {
-            $changed[$accountId] = [...($changed[$accountId] ?? []), ...$states];
-        }
-
         try {
-            $this->dispatcher->dispatch($changed, $arrived);
+            $this->dispatcher->dispatch($changed, $arrived, $tasks);
         } catch (\Throwable $exception) {
             // Never let a push failure surface as a request or handler error:
             // the data change already succeeded and is what matters.

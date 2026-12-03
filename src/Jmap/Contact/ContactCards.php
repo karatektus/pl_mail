@@ -17,6 +17,7 @@ use App\Service\Contacts\ContactPhoto;
 use App\Service\Contacts\ContactPhotoStore;
 use App\Service\Contacts\VCardMapper;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Jmap\Account\Owner;
 
 /**
  * plMail's contacts as RFC 9610 address books and cards (JSContact, RFC 9553).
@@ -61,21 +62,65 @@ final readonly class ContactCards
     }
 
     /**
-     * The address books, plMail's own first.
+     * The address books, plMail's own first; given an owner, that account's.
      *
      * @return list<array<string, mixed>>
      */
-    public function books(User $user): array
+    public function books(User $user, ?Owner $owner = null): array
     {
+        $list = [];
+
         // Named with the address, as Stalwart names its books: another plMail
         // syncing this one lists it beside its own book, which is also plMail's.
-        $list = [$this->book(self::LOCAL_BOOK, sprintf('plMail (%s)', $user->email), 0, true, true)];
+        if (null === $owner || true === $owner->isLocal()) {
+            $list[] = $this->book(self::LOCAL_BOOK, sprintf('plMail (%s)', $user->email), 0, true, true);
+        }
 
         foreach ($this->books->findForUser($user) as $index => $book) {
+            if (null !== $owner && false === $owner->owns($book)) {
+                continue;
+            }
+
             $list[] = $this->book((string) $book->id, $book->name, $index + 1, false, false === $book->isReadOnly);
         }
 
         return $list;
+    }
+
+    /**
+     * Each book's account, by book id: plMail's own book is the local
+     * account's, a mirrored one is in the account of what it mirrors through.
+     *
+     * @return array<string, string>
+     */
+    public function bookOwners(User $user): array
+    {
+        $owners = [self::LOCAL_BOOK => Owner::LOCAL];
+
+        foreach ($this->books->findForUser($user) as $book) {
+            $owners[(string) $book->id] = Owner::of($book)->id();
+        }
+
+        return $owners;
+    }
+
+    /**
+     * The books of one account, as the ids findIdsForCards() takes: 0 for
+     * plMail's own, the row id for a mirrored one.
+     *
+     * @return list<int>
+     */
+    public function bookKeysIn(User $user, Owner $owner): array
+    {
+        $keys = true === $owner->isLocal() ? [0] : [];
+
+        foreach ($this->books->findForUser($user) as $book) {
+            if (true === $owner->owns($book)) {
+                $keys[] = (int) $book->id;
+            }
+        }
+
+        return $keys;
     }
 
     /**
@@ -154,9 +199,16 @@ final readonly class ContactCards
      *
      * @param array<string, mixed> $card
      */
-    public function create(User $user, array $card): Contact
+    public function create(User $user, array $card, ?Owner $owner = null): Contact
     {
         $book   = $this->bookFor($user, $card['addressBookIds'] ?? null);
+
+        // A create is answered in the account it was asked in, and a card is in
+        // the account of its book.
+        if (null !== $owner && false === $owner->owns($book)) {
+            throw new MethodException('invalidProperties', 'That address book is in another account.', ['properties' => ['addressBookIds']]);
+        }
+
         $parsed = $this->mapper->toParsed($card);
 
         $contact              = Contact::create($user, $this->vcards->displayNameOf($parsed));

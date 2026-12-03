@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Jmap\State;
 
-use App\Entity\User\User;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Repository\Jmap\ChangeLog\ChangeLogRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -339,23 +338,5 @@ final class StateManager
             array_values($updated),
             array_values($destroyed),
         );
-    }
-
-    /**
-     * The session-level state string (RFC 8620 §2): a digest of the account
-     * configuration. It changes when accounts are added/removed/renamed, which
-     * is the signal for a client to refetch the Session object.
-     */
-    public function sessionState(User $user): string
-    {
-        $parts = [];
-
-        foreach ($user->accounts as $account) {
-            $parts[] = (string) $account->id;
-        }
-
-        sort($parts);
-
-        return substr(hash('xxh128', implode('|', $parts)), 0, 16);
     }
 }

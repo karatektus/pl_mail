@@ -8,7 +8,7 @@ use App\Entity\User\User;
 use App\Jmap\Method\MethodRegistry;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\Exception\UnknownCapabilityException;
-use App\Jmap\State\StateManager;
+use App\Jmap\Account\JmapAccounts;
 
 /**
  * The heart of the server: runs each method call in order, resolving
@@ -21,7 +21,7 @@ final class JmapProcessor
     public function __construct(
         private readonly MethodRegistry $registry,
         private readonly ReferenceResolver $referenceResolver,
-        private readonly StateManager $stateManager,
+        private readonly JmapAccounts $accounts,
     ) {
     }
 
@@ -37,7 +37,7 @@ final class JmapProcessor
 
         return new JmapResponse(
             $context->responses(),
-            $this->stateManager->sessionState($user),
+            $this->accounts->sessionState($user),
             $context->createdIds(),
         );
     }

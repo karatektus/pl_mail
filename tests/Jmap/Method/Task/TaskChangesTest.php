@@ -12,6 +12,7 @@ use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\StateChangeBuilder;
 use App\Jmap\Push\TaskStateCollector;
 use App\Service\Task\Change\TaskChangeTracker;
+use App\Jmap\Account\Owner;
 
 /**
  * Task/changes and TaskList/changes, and the log behind them (#870).
@@ -157,7 +158,10 @@ final class TaskChangesTest extends TaskMethodTestCase
         $this->taskChanges('999999999');
     }
 
-    /** What the phones are told: the drain names the account tasks are served from. */
+    /**
+     * What the phones are told: the drain names, per user, every account that
+     * holds lists — here the local one alone, as the mail account has none.
+     */
     public function testAChangeIsDrainedForPushUnderTheTaskAccount(): void
     {
         self::getContainer()->get(TaskChangeTracker::class)->drain();
@@ -167,8 +171,9 @@ final class TaskChangesTest extends TaskMethodTestCase
         $tracker = self::getContainer()->get(TaskChangeTracker::class);
         $drained = self::getContainer()->get(TaskStateCollector::class)->statesFor($tracker->drain());
 
-        self::assertSame([(int) $this->account->id], array_keys($drained));
-        self::assertSame($this->taskState(), $drained[(int) $this->account->id]['Task']);
+        self::assertSame([(int) $this->user->id], array_keys($drained));
+        self::assertSame([Owner::LOCAL], array_keys($drained[(int) $this->user->id]));
+        self::assertSame($this->taskState(), $drained[(int) $this->user->id][Owner::LOCAL]['Task']);
         self::assertSame([], $tracker->drain(), 'and only once');
     }
 

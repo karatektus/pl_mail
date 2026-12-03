@@ -23,6 +23,7 @@ use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Jmap\Account\Owner;
 
 /**
  * Turns a draft Task object from Task/set into a written task (#870).
@@ -93,7 +94,7 @@ final readonly class JmapTaskWriter
      *
      * @throws MethodException
      */
-    public function create(User $user, array $create): Task
+    public function create(User $user, array $create, ?Owner $owner = null): Task
     {
         $uid = $create['uid'] ?? null;
         unset($create['uid']);
@@ -115,11 +116,21 @@ final readonly class JmapTaskWriter
                     throw $this->invalid('taskListIds', 'A step is on the list of the task it is a step of.');
                 }
 
+                $this->assertInAccount($owner, $parent->taskList);
+
                 $task = $this->writer->addStep($parent, $title);
             } else {
+                if (false === array_key_exists('taskListIds', $create) && null !== $owner && false === $owner->isLocal()) {
+                    // The default list is local, so it is the landing place
+                    // only for a task created in the local account.
+                    throw $this->invalid('taskListIds', 'Name the list: the default list is in the local account.');
+                }
+
                 $list = true === array_key_exists('taskListIds', $create)
                     ? $this->listFrom($user, $create['taskListIds'])
                     : $this->provisioner->landingFor($user);
+
+                $this->assertInAccount($owner, $list);
 
                 $task = $this->writer->create($user, $list, new TaskDraft($title));
             }
@@ -502,6 +513,17 @@ final readonly class JmapTaskWriter
         }
 
         return $uid;
+    }
+
+    /**
+     * A create is answered in the account it was asked in, and a task is in
+     * the account of its list, so the list has to be one of that account's.
+     */
+    private function assertInAccount(?Owner $owner, TaskList $list): void
+    {
+        if (null !== $owner && false === $owner->owns($list)) {
+            throw $this->invalid('taskListIds', sprintf('Task list "%s" is in another account.', (string) $list->id));
+        }
     }
 
     private function listFrom(User $user, mixed $taskListIds): TaskList

@@ -158,7 +158,10 @@ final class CalendarChangeReader
     }
 
     /**
-     * Many rows about one event become one verdict about it.
+     * Many rows about one event become one verdict about it, read off its
+     * first row and its last: whether it was there before the window opened
+     * (the first row is not its creation) and whether it is there now (the
+     * last is not its destruction).
      *
      * An event created and destroyed inside the same window is dropped entirely:
      * a client that never saw it has nothing to forget, and reporting a
@@ -166,13 +169,20 @@ final class CalendarChangeReader
      * that was created reads as created however many times it was then edited,
      * and everything remaining is an update.
      *
+     * Order matters because a move between calendars is logged as the old
+     * calendar's Destroyed and the new one's Created (CalendarChangeLogListener),
+     * which is right for a delta of one calendar and was, read as one flag
+     * each, "created and destroyed" — dropped. Across all calendars a move is
+     * an update: the event was there before and is there still. Judged by
+     * first and last, it is.
+     *
      * @param list<CalendarChangeLog> $rows
      */
     private function collapse(int $since, array $rows, bool $hasMore, bool $byCalendar = false): CalendarDelta
     {
         $newState = $since;
 
-        /** @var array<string,array{uid:string,created:bool,destroyed:bool}> $seen */
+        /** @var array<string,array{uid:string,existedBefore:bool,existsNow:bool}> $seen */
         $seen = [];
 
         foreach ($rows as $row) {
@@ -184,21 +194,14 @@ final class CalendarChangeReader
             $uid = $row->eventUid ?? '';
 
             if (false === array_key_exists($id, $seen)) {
-                $seen[$id] = ['uid' => $uid, 'created' => false, 'destroyed' => false];
+                $seen[$id] = ['uid' => $uid, 'existedBefore' => CalendarChangeKind::Created !== $row->changeKind, 'existsNow' => true];
             }
 
             // The uid of the newest row wins: an event whose uid was rewritten
             // is, to a CalDAV client, a different resource, and the later name
             // is the one the href has to carry.
             $seen[$id]['uid'] = $uid;
-
-            if (CalendarChangeKind::Created === $row->changeKind) {
-                $seen[$id]['created'] = true;
-            }
-
-            if (CalendarChangeKind::Destroyed === $row->changeKind) {
-                $seen[$id]['destroyed'] = true;
-            }
+            $seen[$id]['existsNow'] = CalendarChangeKind::Destroyed !== $row->changeKind;
         }
 
         $created   = [];
@@ -206,16 +209,16 @@ final class CalendarChangeReader
         $destroyed = [];
 
         foreach ($seen as $id => $flags) {
-            if (true === $flags['created'] && true === $flags['destroyed']) {
+            if (false === $flags['existedBefore'] && false === $flags['existsNow']) {
                 continue;
             }
 
-            if (true === $flags['created']) {
+            if (false === $flags['existedBefore']) {
                 $created[$id] = $flags['uid'];
                 continue;
             }
 
-            if (true === $flags['destroyed']) {
+            if (false === $flags['existsNow']) {
                 $destroyed[$id] = $flags['uid'];
                 continue;
             }

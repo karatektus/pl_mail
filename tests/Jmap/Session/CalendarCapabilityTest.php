@@ -8,6 +8,12 @@ use App\Jmap\Method\MethodRegistry;
 use App\Jmap\Protocol\Capability;
 use App\Jmap\Session\SessionBuilder;
 use App\Tests\Jmap\JmapTestCase;
+use App\Domain\Enum\Calendar\CalendarRole;
+use App\Domain\Enum\Integration\Provider;
+use App\Entity\Calendar\Calendar;
+use App\Entity\Integration\Integration;
+use App\Jmap\Account\JmapAccounts;
+use App\Jmap\Account\Owner;
 
 /**
  * Calendars are advertised under the IETF draft's URN only, and under exactly
@@ -71,36 +77,67 @@ final class CalendarCapabilityTest extends JmapTestCase
         }
     }
 
-    public function testTheCalendarAccountIsTheOneTheSessionNamesAsPrimary(): void
+    /**
+     * The local account holds the user's own calendars and is the primary one
+     * for calendars, so a client that creates an event without picking a
+     * calendar's account lands it there (pl_mail#923).
+     */
+    public function testTheLocalAccountIsThePrimaryCalendarAccount(): void
     {
         $session = $this->sessions->build($this->user);
 
-        self::assertSame($this->accountId(), $session['primaryAccounts'][Capability::CALENDARS]);
-        self::assertArrayHasKey(
-            Capability::CALENDARS,
-            $session['accounts'][$this->accountId()]['accountCapabilities'],
-        );
+        self::assertSame(Owner::LOCAL, $session['primaryAccounts'][Capability::CALENDARS]);
+        self::assertSame(JmapAccounts::LOCAL_NAME, $session['accounts'][Owner::LOCAL]['name']);
+        self::assertArrayHasKey(Capability::CALENDARS, $session['accounts'][Owner::LOCAL]['accountCapabilities']);
+        self::assertArrayNotHasKey(Capability::MAIL, $session['accounts'][Owner::LOCAL]['accountCapabilities']);
     }
 
     /**
-     * The other accounts stay mail-only. Without this the same calendar is
-     * published once per connected account, under the same id, and a client
-     * draws it as many times as the user has mailboxes.
+     * A mail account offers calendars only when it owns one. Without this the
+     * same calendar was published once per connected account and a client
+     * drew it as many times as the user has mailboxes.
      */
-    public function testASecondAccountDoesNotAlsoAdvertiseCalendars(): void
+    public function testAMailAccountOffersCalendarsOnlyWhenItOwnsOne(): void
     {
         $second = $this->secondAccount();
 
         $session = $this->sessions->build($this->user);
 
-        self::assertArrayNotHasKey(
-            Capability::CALENDARS,
-            $session['accounts'][(string) $second->id]['accountCapabilities'],
-        );
-        self::assertArrayHasKey(
-            Capability::MAIL,
-            $session['accounts'][(string) $second->id]['accountCapabilities'],
-        );
+        self::assertArrayNotHasKey(Capability::CALENDARS, $session['accounts'][(string) $second->id]['accountCapabilities']);
+        self::assertArrayHasKey(Capability::MAIL, $session['accounts'][(string) $second->id]['accountCapabilities']);
+
+        $calendar          = new Calendar();
+        $calendar->usr     = $this->user;
+        $calendar->account = $second;
+        $calendar->name    = 'Extracted';
+        $calendar->role    = CalendarRole::Account;
+        $this->em->persist($calendar);
+        $this->em->flush();
+
+        $again = $this->sessions->build($this->user);
+
+        self::assertArrayHasKey(Capability::CALENDARS, $again['accounts'][(string) $second->id]['accountCapabilities']);
+        self::assertNotSame($session['state'], $again['state'], 'a client is told to read the Session again');
+    }
+
+    /** A connection with calendars and no mail is an account of its own. */
+    public function testAConnectionWithCalendarsIsAnAccountOfItsOwn(): void
+    {
+        $integration = new Integration($this->user, Provider::CalDav, 'Home server');
+        $this->em->persist($integration);
+
+        $calendar              = new Calendar();
+        $calendar->usr         = $this->user;
+        $calendar->integration = $integration;
+        $calendar->name        = 'Family';
+        $calendar->role        = CalendarRole::Remote;
+        $this->em->persist($calendar);
+        $this->em->flush();
+
+        $account = $this->sessions->build($this->user)['accounts']['c' . $integration->id];
+
+        self::assertSame('Home server', $account['name']);
+        self::assertSame([Capability::CALENDARS], array_keys($account['accountCapabilities']));
     }
 
     /**
@@ -110,7 +147,7 @@ final class CalendarCapabilityTest extends JmapTestCase
     public function testTheDraftsLimitsAreStated(): void
     {
         $session = $this->sessions->build($this->user);
-        $calendars = $session['accounts'][$this->accountId()]['accountCapabilities'][Capability::CALENDARS];
+        $calendars = $session['accounts'][Owner::LOCAL]['accountCapabilities'][Capability::CALENDARS];
 
         self::assertSame(1, $calendars['maxCalendarsPerEvent']);
         self::assertFalse($calendars['mayCreateCalendar']);

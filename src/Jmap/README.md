@@ -92,8 +92,11 @@ rather than leaking.
   what a passed submission carries to the dispatch after the flush.
 
 **Calendar glue**
-- `Account/CalendarAccountResolver` — which JMAP account serves calendars, and
-  the refusal for every other one.
+- `Account/Owner`, `Account/JmapAccounts` — which JMAP account a calendar, a
+  task list or an address book is in: its mail account's, its connection's
+  (`c<id>`) or `local`; the accounts the Session lists for them, and resolving
+  an accountId to one. `Account/OwnedChanges` splits a user-wide delta by
+  account.
 - `Mapper/CalendarMapper`, `Mapper/CalendarEventMapper` — the two objects. The
   second one carries the id-space argument, and maps one dated instance as well
   as a series.
@@ -902,8 +905,9 @@ statement that creates the need for it.
   `unknownCapability` rather than merely losing the extension.
 - **Contacts are served under two URNs.** `urn:ietf:params:jmap:contacts` is
   RFC 9610 — `AddressBook/get` and `/changes`, `ContactCard/get`, `/changes`,
-  `/query` (by `inAddressBook`) and `/set`, cards in JSContact — from the one
-  account `ContactAccountResolver` names. plMail's own contacts are the book
+  `/query` (by `inAddressBook`) and `/set`, cards in JSContact — each book from
+  the account of its owner: `plmail` from `local`, a mirrored book from its
+  connection's or mail account's (`Account/Owner`). plMail's own contacts are the book
   `plmail`; each mirrored address book is another, by its row id. Cards are
   written through `JsContactMapper` and `VCardMapper::apply()`, the same pair
   every sync uses (`Contact/ContactCards`), and `contact_change_log`, written

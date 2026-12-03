@@ -12,9 +12,9 @@ use App\Service\Calendar\CalendarTimeResolver;
  *
  * The id is the `calendar` row id, and that is the whole of it — unlike a
  * Mailbox, whose id had to be a per-account binding because labels are
- * user-scoped and a JMAP account is one mail account. A Calendar is user-scoped
- * too, but it is served from exactly one account (see CalendarAccountResolver),
- * so there is one id space and nothing to translate between. **The same id is
+ * user-scoped and a JMAP account is one mail account. A Calendar is in exactly
+ * one account, the account of its Owner, so there is one id space and nothing
+ * to translate between. **The same id is
  * what `CalendarEvent/query`'s `inCalendar` consumes**, which is the property
  * that matters: an id a client reads off a Calendar must select that calendar's
  * events when it hands it back, and here it does so without passing through a

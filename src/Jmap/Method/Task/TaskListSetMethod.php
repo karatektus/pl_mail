@@ -6,7 +6,8 @@ namespace App\Jmap\Method\Task;
 
 use App\Entity\Task\TaskList;
 use App\Entity\User\User;
-use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Account\JmapAccounts;
+use App\Jmap\Account\Owner;
 use App\Jmap\Mapper\TaskListMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
@@ -40,7 +41,7 @@ final readonly class TaskListSetMethod implements JmapMethod
     ];
 
     public function __construct(
-        private CalendarAccountResolver $accountResolver,
+        private JmapAccounts            $accounts,
         private TaskListRepository      $lists,
         private TaskJmapRepository      $tasks,
         private TaskListProvisioner     $provisioner,
@@ -56,7 +57,7 @@ final readonly class TaskListSetMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account   = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $owner     = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
         $user      = $context->user;
         $oldState  = $this->changes->listState((int) $user->id);
         $ifInState = $arguments['ifInState'] ?? null;
@@ -69,6 +70,14 @@ final readonly class TaskListSetMethod implements JmapMethod
 
         foreach ($this->objects($arguments['create'] ?? null, 'create') as $creationId => $properties) {
             $creationId = (string) $creationId;
+
+            // A list made here is plMail's own, which is the local account's;
+            // a mail account's or a connection's lists are the remote's to make.
+            if (false === $owner->isLocal()) {
+                $notCreated[$creationId] = ['type' => 'forbidden', 'description' => sprintf('Task lists are created in the "%s" account.', Owner::LOCAL)];
+
+                continue;
+            }
 
             try {
                 $list = $this->create($user, $properties);
@@ -85,7 +94,7 @@ final readonly class TaskListSetMethod implements JmapMethod
 
         foreach ($this->objects($arguments['update'] ?? null, 'update') as $id => $patch) {
             $id   = (string) $id;
-            $list = $this->find($context, $id);
+            $list = $this->find($context, $owner, $id);
 
             if (null === $list) {
                 $notUpdated[$id] = ['type' => 'notFound', 'description' => 'No such TaskList.'];
@@ -113,7 +122,7 @@ final readonly class TaskListSetMethod implements JmapMethod
 
         foreach ($destroy ?? [] as $id) {
             $id    = (string) $id;
-            $list  = $this->find($context, $id);
+            $list  = $this->find($context, $owner, $id);
             $error = null === $list ? ['type' => 'notFound', 'description' => 'No such TaskList.'] : $this->refuseDestroy($list, true === ($arguments['onDestroyRemoveTasks'] ?? false));
 
             if (null !== $error || null === $list) {
@@ -131,11 +140,11 @@ final readonly class TaskListSetMethod implements JmapMethod
         $default = $arguments['onSuccessSetIsDefault'] ?? null;
 
         if (null !== $default) {
-            $this->setDefault($context, (string) $default, [...array_values(array_map('strval', array_column(array_values($created), 'id'))), ...array_keys($updated)]);
+            $this->setDefault($context, $owner, (string) $default, [...array_values(array_map('strval', array_column(array_values($created), 'id'))), ...array_keys($updated)]);
         }
 
         return [
-            'accountId'    => (string) $account->id,
+            'accountId'    => $owner->id(),
             'oldState'     => $oldState,
             'newState'     => $this->changes->listState((int) $user->id),
             'created'      => [] === $created ? new \stdClass() : $created,
@@ -223,13 +232,13 @@ final readonly class TaskListSetMethod implements JmapMethod
     }
 
     /** @param list<string> $written ids this call created or updated */
-    private function setDefault(JmapContext $context, string $id, array $written): void
+    private function setDefault(JmapContext $context, Owner $owner, string $id, array $written): void
     {
         $id   = $context->resolveId($id) ?? $id;
         $list = true === ctype_digit($id) ? $this->lists->findOwned($context->user, (int) $id) : null;
 
         // RFC 8620 §5.3's onSuccess rule: only an id this call wrote successfully.
-        if (null === $list || false === in_array($id, $written, true) || true === $list->isReadOnly) {
+        if (null === $list || false === $owner->owns($list) || false === in_array($id, $written, true) || true === $list->isReadOnly) {
             return;
         }
 
@@ -257,11 +266,13 @@ final readonly class TaskListSetMethod implements JmapMethod
         return $valid;
     }
 
-    private function find(JmapContext $context, string $id): ?TaskList
+    private function find(JmapContext $context, Owner $owner, string $id): ?TaskList
     {
         $id = $context->resolveId($id) ?? $id;
 
-        return true === ctype_digit($id) ? $this->lists->findOwned($context->user, (int) $id) : null;
+        $list = true === ctype_digit($id) ? $this->lists->findOwned($context->user, (int) $id) : null;
+
+        return null !== $list && true === $owner->owns($list) ? $list : null;
     }
 
     private function listName(mixed $name): string

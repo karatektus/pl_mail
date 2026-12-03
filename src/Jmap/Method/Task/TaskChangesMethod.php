@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Jmap\Method\Task;
 
 use App\Domain\Exception\CalendarStateTokenException;
-use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Account\JmapAccounts;
+use App\Jmap\Account\OwnedChanges;
+use App\Repository\Task\TaskRepository;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
@@ -17,8 +19,9 @@ use App\Service\Task\Change\TaskChangeReader;
 final readonly class TaskChangesMethod implements JmapMethod
 {
     public function __construct(
-        private CalendarAccountResolver $accountResolver,
+        private JmapAccounts            $accounts,
         private TaskChangeReader        $changes,
+        private TaskRepository          $tasks,
     ) {}
 
     public function name(): string
@@ -28,7 +31,7 @@ final readonly class TaskChangesMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account    = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $owner      = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
         $sinceState = $arguments['sinceState'] ?? null;
         $maxChanges = $arguments['maxChanges'] ?? null;
 
@@ -46,14 +49,13 @@ final readonly class TaskChangesMethod implements JmapMethod
             throw new MethodException('cannotCalculateChanges', $e->getMessage());
         }
 
+        $ownerOf = $this->tasks->ownerAccountIdsOf($context->user, OwnedChanges::idsToPlace($delta->created, $delta->updated));
+
         return [
-            'accountId'      => (string) $account->id,
+            'accountId'      => $owner->id(),
             'oldState'       => $delta->oldState,
             'newState'       => $delta->newState,
             'hasMoreChanges' => $delta->hasMoreChanges,
-            'created'        => $delta->created,
-            'updated'        => $delta->updated,
-            'destroyed'      => $delta->destroyed,
-        ];
+        ] + OwnedChanges::for($owner, $delta->created, $delta->updated, $delta->destroyed, $ownerOf);
     }
 }
