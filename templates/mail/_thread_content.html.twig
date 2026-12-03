@@ -302,11 +302,20 @@ self-contained: no {% extends %}, no block dependencies.
            else (MailController::side()). So the messages here are all deleted
            or none of them is, and none needs marking as such. #}
         <div id="thread_messages_{{ thread.id }}" class="thread-messages" data-enter-stagger>
-            {% for message in messages %}
-                {% include 'mail/_thread_message.html.twig' with {
-                    message:  message,
-                    expanded: loop.last or message.seenAt is null,
-                } only %}
+            {# A long conversation folds its middle into one card (#896):
+               see ConversationFold for what stays out of the fold. #}
+            {% for segment in conversation_fold(messages) %}
+                {% if segment.fold %}
+                    {% include 'mail/_conversation_fold.html.twig' with {
+                        messages: segment.messages,
+                        account:  thread.account,
+                    } only %}
+                {% else %}
+                    {% include 'mail/_thread_message.html.twig' with {
+                        message:  segment.message,
+                        expanded: segment.message is same as(messages|last) or segment.message.seenAt is null,
+                    } only %}
+                {% endif %}
             {% endfor %}
         </div>
 

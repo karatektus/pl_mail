@@ -3401,6 +3401,12 @@ message:
         to_label: to
         undisclosed: hands unnamed
     draft: "Scroll"
+    # The long-conversation fold (#896): the card that stands for the
+    # messages in the middle of a long conversation.
+    fold:
+        count: '{1}1 earlier message|]1,Inf[ %count% earlier messages'
+        show: Show all
+        show_label: Show the folded messages
     images:
         always: 'Always show the pictures from %sender%'
         always_domain: 'Always show the pictures from the whole crew at %domain%'

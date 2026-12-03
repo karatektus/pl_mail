@@ -417,7 +417,11 @@ final class MessageTranslationTest extends WebTestCase
     {
         $client = $this->signIn();
 
-        $short = $this->conversation(2);
+        // Five, not two: from five messages a conversation folds its middle
+        // (#896), and naming "me" in the fold loads the account's aliases once.
+        // Both sizes fold, so that one fixed query is in both counts and the
+        // comparison still catches anything loaded per message.
+        $short = $this->conversation(5);
         $long  = $this->conversation(10);
 
         $this->configureAi();
@@ -433,7 +437,7 @@ final class MessageTranslationTest extends WebTestCase
         $shortCost = $this->queriesFor($client, sprintf('/mail/thread/%d', $short->id));
         $longCost  = $this->queriesFor($client, sprintf('/mail/thread/%d', $long->id));
 
-        self::assertLessThanOrEqual($shortCost, $longCost, sprintf('two messages cost %d queries and ten cost %d', $shortCost, $longCost));
+        self::assertLessThanOrEqual($shortCost, $longCost, sprintf('five messages cost %d queries and ten cost %d', $shortCost, $longCost));
         self::assertCount(5, $client->getCrawler()->filter('[data-testid="translation-sheet"]:not([hidden])'));
     }
 

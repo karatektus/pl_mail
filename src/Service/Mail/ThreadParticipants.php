@@ -63,6 +63,41 @@ final class ThreadParticipants
     }
 
     /**
+     * Each sender of these messages with how many of them they wrote, in the
+     * order they first wrote (#896): what a folded run of a conversation says
+     * about itself. Named as the row names them, the account's own address as
+     * [$me].
+     *
+     * @param iterable<Message> $messages
+     *
+     * @return list<array{name: string, address: string, count: int}>
+     */
+    public function senderCounts(iterable $messages, ?Account $account, string $me = 'me'): array
+    {
+        $owned   = $this->ownedAddresses($account);
+        $senders = [];
+
+        foreach ($messages as $message) {
+            $address = $this->normalise($message->fromAddress);
+
+            if ('' === $address) {
+                continue;
+            }
+
+            $senders[$address] ??= [
+                'name'    => true === $this->isMine($message, $address, $owned, $account)
+                    ? $me
+                    : $this->displayName($message->fromName, $address),
+                'address' => $address,
+                'count'   => 0,
+            ];
+            ++$senders[$address]['count'];
+        }
+
+        return array_values($senders);
+    }
+
+    /**
      * @param array<Message|ThreadRowMessage> $messages
      * @param list<string>                    $owned
      *
