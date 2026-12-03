@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Mail;
 
+use App\Domain\Enum\Mail\MessageFlag;
 use App\Domain\Helper\CharsetHelper;
 use App\Entity\Mail\Message;
 use Dom\HTMLDocument;
@@ -123,7 +124,18 @@ final readonly class MailBodySanitizer
         $html = CharsetHelper::retagHtmlAsUtf8($html);
         $html = $this->resolveCids($html, $message);
         $html = $this->inlineStyles($html);
-        $html = $this->buildSanitizer()->sanitize(self::withoutStyleSheets($html));
+        // A draft keeps the composer's markers (pl_mail_android#33). Its body
+        // was composed here — it went through sanitizeComposedBody() on its way
+        // in — and this is the copy JMAP serves: without data-quoted and
+        // data-pl-signature an app reopening the draft cannot tell the
+        // person's own writing from the quote and the signature under it, and
+        // loads all three into its editor. The markers are inert; see
+        // sanitizeComposedBody().
+        $sanitizer = true === $message->hasFlag(MessageFlag::DRAFT)
+            ? $this->buildComposeSanitizer()
+            : $this->buildSanitizer();
+
+        $html = $sanitizer->sanitize(self::withoutStyleSheets($html));
 
         $message->bodyHtmlSafe = $html;
     }

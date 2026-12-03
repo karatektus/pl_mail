@@ -119,6 +119,48 @@ final class EmailSetMethodTest extends JmapTestCase
     }
 
     /**
+     * pl_mail_android#33: a draft is served over JMAP from bodyHtmlSafe, and
+     * the inbound allow-list behind it dropped every data- attribute. An app
+     * reopening the draft could not find where the quote and the signature
+     * begin, and loaded both into its editor as the person's own writing.
+     */
+    public function testADraftKeepsTheComposersMarkersInTheBodyItServes(): void
+    {
+        $result = $this->handle([
+            'create' => ['c1' => [
+                'htmlBody' => [['partId' => 'h1', 'type' => 'text/html']],
+                'bodyValues' => ['h1' => ['value' => '<p>Mine</p><div data-pl-signature="1">Sig</div><div data-quoted="1">Theirs</div><div data-evil="1">x</div><script>alert(1)</script>']],
+            ]],
+        ]);
+
+        $safe = (string) $this->messageFrom($result, 'c1')->bodyHtmlSafe;
+
+        self::assertStringContainsString('data-quoted', $safe);
+        self::assertStringContainsString('data-pl-signature', $safe);
+        self::assertStringNotContainsString('data-evil', $safe);
+        self::assertStringNotContainsString('<script', $safe);
+    }
+
+    /** The same on an update, which also stored the client's HTML unsanitised. */
+    public function testAnUpdatedDraftBodyIsSanitisedAndKeepsItsMarkers(): void
+    {
+        $message = $this->messageFrom($this->handle([
+            'create' => ['c1' => ['subject' => 'Draft']],
+        ]), 'c1');
+
+        $this->handle([
+            'update' => [(string) $message->id => [
+                'htmlBody' => [['partId' => 'h1', 'type' => 'text/html']],
+                'bodyValues' => ['h1' => ['value' => '<p>Mine</p><div data-quoted="1">Theirs</div><script>alert(1)</script>']],
+            ]],
+        ]);
+
+        self::assertStringNotContainsString('<script', (string) $message->bodyHtml);
+        self::assertStringContainsString('data-quoted', (string) $message->bodyHtml);
+        self::assertStringContainsString('data-quoted', (string) $message->bodyHtmlSafe);
+    }
+
+    /**
      * A text-only composer sends no HTML, and its text must not be able to
      * become markup on the way in.
      */
