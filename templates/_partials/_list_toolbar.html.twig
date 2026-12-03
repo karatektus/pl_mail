@@ -4,9 +4,12 @@ _list_toolbar.html.twig
 Gmail-style toolbar above the message list, inside #inbox-list-frame.
 
 Variables (passed via `with` from _mailbox.html.twig):
-  page     int   current page (1-based)
-  total    int   total thread count
-  per_page int   items per page
+  page          int   current page (1-based)
+  total         int   total thread count
+  per_page      int   items per page
+  unread_only   bool  the list is narrowed to unread mail (`?unread=1`)
+  unread_filter bool  the list CAN be narrowed so — its controller reads
+                      `?unread` — which is what puts the switch on (#901)
 
 Inherited from the rendering context rather than passed (the include above is
 not `only`):
@@ -423,14 +426,12 @@ closes the menu: ui--dropdown closes on a click OUTSIDE it, and a row is inside.
        different list than the one being filtered. Only `unread` and `page` are
        removed — page, because page four of the unread threads is not a page
        that need exist once the filter is gone. #}
+    {% set _unfiltered = app.request.attributes.get('_route_params')|default({})|merge(
+        app.request.query.all|filter((v, k) => k not in ['unread', 'page'])
+    ) %}
     {% if unread_only|default(false) %}
-        {% set _back = path(
-            app.request.attributes.get('_route'),
-            app.request.attributes.get('_route_params')|default({})|merge(
-                app.request.query.all|filter((v, k) => k not in ['unread', 'page'])
-            )
-        ) %}
-        <span class="flex items-center gap-1.5 text-xs shrink-0">
+        {% set _back = path(app.request.attributes.get('_route'), _unfiltered) %}
+        <span class="flex items-center gap-1.5 text-xs shrink-0" data-unread-filter-on>
             <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full
                          bg-accent-soft text-accent font-medium">
                 <i class="fa-solid fa-envelope text-[9px]" aria-hidden="true"></i>
@@ -440,6 +441,31 @@ closes the menu: ui--dropdown closes on a click OUTSIDE it, and a row is inside.
                 {{ 'toolbar.filter.show_all'|trans }}
             </a>
         </span>
+    {% elseif unread_filter|default(false) %}
+        {# ── The way in (#901) ─────────────────────────────────────────────
+           The filter above was only reachable by clicking an unread count,
+           so a list whose count was hidden, or whose unread mail was spread
+           over tabs, had no way to narrow itself at all. The same URL the
+           counts link to, built the same way as the way back out: this list
+           with every parameter it already had, so a label narrowed to one
+           account stays narrowed, and the first page.
+
+           Only on the lists whose controller reads `unread` — see
+           MailController::unreadOnly(), which the role views (Sent, Trash,
+           Spam …) go through as well. Elsewhere (Unread itself, a search)
+           the parameter means nothing, and a button that changed the URL and
+           nothing else would claim a filter that is not there. #}
+        <a href="{{ path(app.request.attributes.get('_route'), _unfiltered|merge({ unread: 1 })) }}"
+           data-unread-filter
+           aria-label="{{ 'toolbar.filter.show_unread'|trans }}"
+           title="{{ 'toolbar.filter.show_unread'|trans }}"
+           class="action-btn flex items-center justify-center shrink-0
+                  h-8 rounded-lg
+                  text-ink-muted hover:text-ink hover:bg-hover
+                  transition-colors duration-100">
+            <i class="fa-regular fa-envelope text-[15px]" aria-hidden="true"></i>
+            <span class="action-btn-label">{{ 'toolbar.filter.show_unread'|trans }}</span>
+        </a>
     {% endif %}
 
     {# Spacer #}

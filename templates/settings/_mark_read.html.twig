@@ -1,0 +1,55 @@
+{#
+settings/_mark_read.html.twig
+─────────────────────────────────────────────────────────────────────────────
+When opening a message marks it read (#901): at once, after it has been open
+for some seconds, or never.
+
+A plain form that submits on change and redirects, like the images card above
+it: the choice decides how the NEXT message is drawn, so there is nothing on
+this page worth streaming back. The seconds field is drawn only while the
+delay is the choice — MarkReadSettingsController gives a fresh delay a number
+of its own, so picking "After a few seconds" is one click and the number can
+be changed from there.
+
+Accepts:
+  after  int|null  User::$markReadAfter — 0 at once, null never
+#}
+{% import '_partials/_segmented.html.twig' as seg %}
+
+{% set mode = after is null ? 'never' : (after > 0 ? 'delay' : 'open') %}
+
+<form method="post" action="{{ path('app_settings_mark_read_update') }}"
+      data-controller="ui--auto-submit" class="divide-y divide-line">
+    <input type="hidden" name="_token" value="{{ csrf_token('settings-mark-read') }}">
+
+    <div class="px-4 py-3 flex flex-wrap items-start justify-between gap-3">
+        <span class="min-w-0">
+            <span class="block text-xs font-medium text-ink-muted">{{ 'settings.mark_read.label'|trans }}</span>
+            <span class="block text-[11px] text-ink-faint mt-0.5">{{ 'settings.mark_read.hint'|trans }}</span>
+        </span>
+
+        {{ seg.control('markRead', [
+            { value: 'open',  label: 'settings.mark_read.open'|trans },
+            { value: 'delay', label: 'settings.mark_read.delay'|trans },
+            { value: 'never', label: 'settings.mark_read.never'|trans },
+        ], mode, {
+            label:  'settings.mark_read.label'|trans,
+            action: 'change->ui--auto-submit#submit',
+        }) }}
+    </div>
+
+    {% if mode == 'delay' %}
+        <div class="px-4 py-3 flex items-start justify-between gap-3">
+            <label for="settings-mark-read-seconds" class="min-w-0">
+                <span class="block text-xs font-medium text-ink-muted">{{ 'settings.mark_read.seconds'|trans }}</span>
+                <span class="block text-[11px] text-ink-faint mt-0.5">{{ 'settings.mark_read.seconds_hint'|trans }}</span>
+            </label>
+            <input type="number" id="settings-mark-read-seconds" name="seconds"
+                   min="1" max="{{ constant('App\\Entity\\User\\User::MARK_READ_MAX_SECONDS') }}" step="1"
+                   inputmode="numeric" required
+                   value="{{ after }}"
+                   data-action="change->ui--auto-submit#submit"
+                   class="w-20 h-9 px-3 shrink-0 rounded-lg text-sm text-right bg-field border border-field-border text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        </div>
+    {% endif %}
+</form>

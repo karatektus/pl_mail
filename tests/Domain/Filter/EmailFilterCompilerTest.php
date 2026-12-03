@@ -71,7 +71,8 @@ final class EmailFilterCompilerTest extends KernelTestCase
      */
     public static function conditionProvider(): iterable
     {
-        // Index into the corpus: 0 = invoice, 1 = standup, 2 = sizeless.
+        // Index into the corpus: 0 = invoice, 1 = standup, 2 = sizeless,
+        // 3 = shipping alert from a subdomain, delivered to an alias.
         yield 'subject substring'        => [['subject' => 'invoice'], [0]];
         yield 'subject is case-insensitive' => [['subject' => 'INVOICE'], [0]];
         yield 'subject no match'         => [['subject' => 'nothing matches this'], []];
@@ -93,13 +94,13 @@ final class EmailFilterCompilerTest extends KernelTestCase
         yield 'cc'                       => [['cc' => 'cc@example.test'], [1]];
         yield 'body'                     => [['body' => 'wire transfer'], [0]];
         yield 'hasAttachment true'       => [['hasAttachment' => true], [0]];
-        yield 'hasAttachment false'      => [['hasAttachment' => false], [1, 2]];
+        yield 'hasAttachment false'      => [['hasAttachment' => false], [1, 2, 3]];
         yield 'filename'                 => [['filename' => 'receipt'], [0]];
         yield 'minSize'                  => [['minSize' => 1000], [0]];
         yield 'maxSize'                  => [['maxSize' => 1000], [1]];
         yield 'before'                   => [['before' => '2026-07-01T00:00:00Z'], [1]];
-        yield 'after'                    => [['after' => '2026-07-01T00:00:00Z'], [0, 2]];
-        yield 'hasKeyword seen'          => [['hasKeyword' => '$seen'], [0]];
+        yield 'after'                    => [['after' => '2026-07-01T00:00:00Z'], [0, 2, 3]];
+        yield 'hasKeyword seen'          => [['hasKeyword' => '$seen'], [0, 3]];
         yield 'notKeyword seen'          => [['notKeyword' => '$seen'], [1, 2]];
         yield 'hasKeyword flagged'       => [['hasKeyword' => '$flagged'], [1]];
 
@@ -112,6 +113,46 @@ final class EmailFilterCompilerTest extends KernelTestCase
         // makes a direct lookup possible at all.
         yield 'listId'                   => [['listId' => 'billing.acme.test'], [0]];
         yield 'listId no match'          => [['listId' => 'other.list'], []];
+
+        // Patterns (#899): `*` is any run of characters, and the pattern is
+        // the whole value, as Sieve's :matches has it.
+        yield 'address pattern'                => [['fromAddressPattern' => 'billing@*.test'], [0]];
+        yield 'address pattern ignores case'   => [['fromAddressPattern' => 'BILLING@*'], [0]];
+        yield 'address pattern is the whole'   => [['fromAddressPattern' => 'billing@acme'], []];
+        yield 'domain pattern'                 => [['fromDomainPattern' => '*.example.test'], [3]];
+        yield 'domain pattern, star inside'    => [['fromDomainPattern' => 'eu.*.example.test'], [3]];
+        yield 'domain pattern without a star'  => [['fromDomainPattern' => 'example.test'], [1, 2]];
+        yield 'domain pattern, every .test'    => [['fromDomainPattern' => '*.test'], [0, 1, 2, 3]];
+        yield 'domain pattern escapes LIKE'    => [['fromDomainPattern' => 'ex_mple.test'], []];
+        yield 'subject pattern'                => [['subjectPattern' => 'Order * shipped'], [3]];
+        yield 'subject pattern, trailing star' => [['subjectPattern' => 'order *'], [3]];
+        yield 'subject pattern is the whole'   => [['subjectPattern' => 'Order'], []];
+        yield 'subject pattern, both ends'     => [['subjectPattern' => '*invoice*'], [0]];
+
+        // Any header (#903), by the name it is sent under.
+        yield 'header present'                 => [['header' => ['X-Original-To']], [3]];
+        yield 'header name ignores case'       => [['header' => ['x-ORIGINAL-to']], [3]];
+        yield 'header name as php-imap spelt it' => [['header' => ['X_Original_To']], [3]];
+        yield 'header absent'                  => [['header' => ['X-Nothing-Here']], []];
+        yield 'header contains, repeated one'  => [['header' => ['Delivered-To', 'ALIAS-SHOP']], [3]];
+        yield 'header contains, no match'      => [['header' => ['Delivered-To', 'nobody']], []];
+        yield 'header contains, list id'       => [['header' => ['List-Id', 'billing']], [0]];
+        yield 'header pattern'                 => [['headerPattern' => ['Delivered-To', 'alias-*@example.test']], [3]];
+        yield 'header pattern is the whole'    => [['headerPattern' => ['Delivered-To', 'alias-shop']], []];
+        yield 'header pattern, exact, 2nd hop' => [['headerPattern' => ['Delivered-To', 'me@example.test']], [3]];
+        yield 'header pattern, single value'   => [['headerPattern' => ['List-Id', '<*.acme.test>']], [0]];
+
+        // None of: the mail that does not match, including mail with no
+        // headers at all (1 and 2) — a NULL there would drop it from both
+        // sides.
+        yield 'none of: header present' => [[
+            'operator' => 'NOT',
+            'conditions' => [['header' => ['X-Original-To']]],
+        ], [0, 1, 2]];
+        yield 'none of: domain pattern' => [[
+            'operator' => 'NOT',
+            'conditions' => [['fromDomainPattern' => '*.example.test']],
+        ], [0, 1, 2]];
 
         yield 'implicit AND' => [['subject' => 'invoice', 'hasAttachment' => true], [0]];
 
@@ -127,7 +168,7 @@ final class EmailFilterCompilerTest extends KernelTestCase
         yield 'NOT means none of' => [[
             'operator' => 'NOT',
             'conditions' => [['subject' => 'invoice'], ['subject' => 'standup']],
-        ], [2]];
+        ], [2, 3]];
         yield 'nested' => [[
             'operator' => 'AND',
             'conditions' => [
@@ -242,6 +283,21 @@ final class EmailFilterCompilerTest extends KernelTestCase
                 'body' => 'This one never had its size recorded.',
                 'size' => null,
                 'received' => '2026-07-20 12:00:00',
+            ]),
+            $this->message($account, [
+                'subject' => 'Order 12345 shipped',
+                'from' => 'alerts@eu.alerts.example.test',
+                'fromName' => 'Shop alerts',
+                'body' => 'Your parcel is on its way.',
+                'size' => null,
+                'received' => '2026-07-25 08:00:00',
+                'seen' => true,
+                // Delivered-To once per hop, the way providers write it, and
+                // the alias the mail was really sent to beside it.
+                'headers' => [
+                    'delivered-to'  => ['me@example.test', 'alias-shop@example.test'],
+                    'x-original-to' => 'alias-shop@example.test',
+                ],
             ]),
         ];
 

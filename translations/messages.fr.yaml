@@ -4646,6 +4646,7 @@ settings:
         error:
             action_required: Ajoutez au moins une action, sinon le filtre ne ferait rien.
             name_required: Donnez un nom au filtre.
+        advanced_fields: Avancé
         field:
             after: Reçu après
             bcc: Cci contient
@@ -4655,16 +4656,21 @@ settings:
             filename: Pièce jointe nommée
             from: De contient
             fromAddress: 'De est exactement'
+            fromAddressPattern: 'De correspond à'
             fromDomain: 'Le domaine de l’expéditeur est'
+            fromDomainPattern: 'Le domaine de l’expéditeur correspond à'
             hasAttachment: A une pièce jointe
             hasKeyword: Est
             hasLabel: A le libellé
+            header: 'L’en-tête contient'
+            headerPattern: 'L’en-tête correspond à'
             listId: La liste de diffusion est
             maxSize: Plus petit que (octets)
             minSize: Plus grand que (octets)
             notKeyword: N’est pas
             notLabel: N’a pas le libellé
             subject: L’objet contient
+            subjectPattern: 'L’objet correspond à'
             text: N’importe où dans le message
             to: À contient
         folder:
@@ -4702,7 +4708,13 @@ settings:
             none: Aucune
         placeholder:
             date: Choisir une date
+            fromAddressPattern: 'facture-*@example.com'
+            fromDomainPattern: '*.example.com'
+            headerName: 'En-tête, p. ex. Delivered-To'
+            headerPattern: 'alias-*@example.com'
+            headerValue: 'N’importe quelle valeur'
             number: 0
+            subjectPattern: 'Commande * expédiée'
             text: Saisissez une valeur…
         already_running: Ce filtre est déjà en cours d’exécution.
         queued: En file — application au courrier existant en arrière-plan.
@@ -4730,6 +4742,9 @@ settings:
             every_message: 'c’est n’importe quel message'
             every_message_in: 'c’est n’importe quel message de %account%'
             full: 'Si %conditions% → %actions%'
+            header_contains: 'L’en-tête %name% contient %value%'
+            header_matches: 'L’en-tête %name% correspond à %value%'
+            header_present: 'A un en-tête %name%'
             in_account: '%conditions%, dans %account%'
             # Two rules saving to the same connection read identically without
             # this, which is exactly what picking a folder was for.
@@ -5443,6 +5458,16 @@ settings:
             rejected: '{1}Ni une adresse ni un domaine, donc non ajouté : %entries%|]1,Inf[Ni des adresses ni des domaines, donc non ajoutés : %entries%'
             remove: 'Retirer %entry%'
         subheading: Si les images qu’un message charge depuis ailleurs attendent qu’on les demande.
+    mark_read:
+        delay: 'Après quelques secondes'
+        heading: 'Marquer comme lu'
+        hint: 'Les boutons et les raccourcis marquent lu et non lu, quel que soit votre choix.'
+        label: 'Marquer comme lu'
+        never: 'Jamais'
+        open: 'À l’ouverture'
+        seconds: 'Secondes d’ouverture'
+        seconds_hint: 'Fermer le message ou en ouvrir un autre avant ce délai le laisse non lu.'
+        subheading: 'Quand l’ouverture d’un message compte comme une lecture.'
     search_meaning:
         heading: "Recherche par le sens"
         subheading: "En plus des mots tapés, trouve aussi les messages sur ce que vous vouliez dire. Votre administrateur décide si c’est disponible."
@@ -5596,6 +5621,7 @@ settings:
             list_content: 'pièces jointes puces trombone fichiers libellés expéditeur date heure nombre répondu'
             list_layout: 'lignes une ligne compact dense aperçu empilé largeur'
             list_markers: 'étoile survol avatar pastille compte coin non lu gras'
+            mark_read: 'lu non lu marquer ouvert délai automatiquement'
             notification_rules: "notifier push expéditeur objet non lus onglet libellé écran verrouillé"
             notifications: "push navigateur téléphone son alerte appareil"
             password: "connexion identifiant"
@@ -6239,6 +6265,7 @@ toolbar:
         many: 'Supprimer définitivement ces %count% conversations ? Elles ne pourront pas être récupérées, et elles sont aussi supprimées du serveur de mail.'
     filter:
         show_all: Tout afficher
+        show_unread: 'Afficher les non lus'
         unread_only: Non lus uniquement
     pagination:
         next: Plus anciens

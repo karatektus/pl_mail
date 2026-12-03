@@ -14,7 +14,8 @@ A mail list is never restored from Turbo's snapshot cache.
 
 Opening a conversation is an ordinary Drive visit, so Turbo snapshots the list
 as it leaves — and it leaves BEFORE the conversation is marked read, because
-mail--thread-read waits two seconds and then posts. The stream that post renders
+mail--thread-read posts only once the conversation is on screen, and later
+still when the reader has asked for a delay (#901). The stream that post renders
 back targets a row that is not on the thread page, so nothing updates the
 snapshot either. Pressing the browser's back button then restored it: the row
 still bold, the unread count still counting it, and no request made that could
@@ -636,7 +637,11 @@ which of the two is happening.
                varies within a scope: the category tab for the inbox, the label
                id for a label view. Both go to the server's closed set — see
                App\Service\Mail\ListViewResolver — through list_view_scope and
-               list_view_value, which only a search overrides. #}
+               list_view_value, which only a search overrides.
+
+               unread_filter says whether this list can be narrowed to unread
+               mail at all (#901): the controllers that read `?unread` are
+               the ones that hand `unread_only` down, on or off. #}
             {% include '_partials/_list_toolbar.html.twig' with {
                 page:             page     ?? 1,
                 total:            total    ?? 0,
@@ -644,6 +649,7 @@ which of the two is happening.
                 list_scope:       block('list_view_scope'),
                 list_scope_value: block('list_view_value'),
                 unread_only:      unread_only ?? false,
+                unread_filter:    unread_only is defined,
             } %}
         {% endblock %}
 

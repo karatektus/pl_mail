@@ -4594,6 +4594,7 @@ settings:
         error:
             action_required: Add at least one action, or the filter would do nothing.
             name_required: Give the filter a name.
+        advanced_fields: Advanced
         field:
             after: Received after
             bcc: Bcc contains
@@ -4603,16 +4604,21 @@ settings:
             filename: Attachment named
             from: From contains
             fromAddress: 'From is exactly'
+            fromAddressPattern: 'From matches'
             fromDomain: 'Sender''s domain is'
+            fromDomainPattern: 'Sender''s domain matches'
             hasAttachment: Has an attachment
             hasKeyword: Is
             hasLabel: Has label
+            header: 'Header contains'
+            headerPattern: 'Header matches'
             listId: Mailing list is
             maxSize: Smaller than (bytes)
             minSize: Larger than (bytes)
             notKeyword: Is not
             notLabel: Does not have label
             subject: Subject contains
+            subjectPattern: 'Subject matches'
             text: Anywhere in the message
             to: To contains
         folder:
@@ -4651,7 +4657,13 @@ settings:
             none: None
         placeholder:
             date: Pick a date
+            fromAddressPattern: 'invoice-*@example.com'
+            fromDomainPattern: '*.example.com'
+            headerName: 'Header, e.g. Delivered-To'
+            headerPattern: 'alias-*@example.com'
+            headerValue: 'Any value'
             number: 0
+            subjectPattern: 'Order * shipped'
             text: Type a value…
         already_running: That filter is already running.
         queued: Queued — applying to existing mail in the background.
@@ -4679,6 +4691,9 @@ settings:
             every_message: 'this is any message'
             every_message_in: 'this is any message in %account%'
             full: 'If %conditions% → %actions%'
+            header_contains: 'Header %name% contains %value%'
+            header_matches: 'Header %name% matches %value%'
+            header_present: 'Has the %name% header'
             in_account: '%conditions%, in %account%'
             # Two rules saving to the same connection read identically without
             # this, which is exactly what picking a folder was for.
@@ -5381,6 +5396,16 @@ settings:
             rejected: '{1}Not an address or a domain, so not added: %entries%|]1,Inf[Not addresses or domains, so not added: %entries%'
             remove: 'Remove %entry%'
         subheading: Whether pictures that mail loads from elsewhere wait to be asked for.
+    mark_read:
+        delay: 'After a few seconds'
+        heading: 'Marking as read'
+        hint: 'The buttons and shortcuts mark read and unread whichever you pick.'
+        label: 'Mark as read'
+        never: 'Never'
+        open: 'When opened'
+        seconds: 'Seconds open'
+        seconds_hint: 'Closing the message or opening another before then leaves it unread.'
+        subheading: 'When opening a message counts as reading it.'
     search_meaning:
         heading: "Search by meaning"
         subheading: "Besides the words you typed, also find mail about what you meant. Your administrator decides whether it is available."
@@ -5533,6 +5558,7 @@ settings:
             list_content: 'attachments chips paperclip files labels sender date time count replied answered'
             list_layout: 'rows one line compact dense preview snippet stacked lines width'
             list_markers: 'star hover avatar disc account corner unread bold'
+            mark_read: 'read unread mark opened seen delay automatically'
             notification_rules: "notify push sender subject unread tab label lock screen"
             notifications: "push browser phone sound alert device"
             password: "login sign-in"
@@ -6202,6 +6228,7 @@ toolbar:
         many: 'Delete these %count% conversations for good? They cannot be brought back, and they are removed from the mail server too.'
     filter:
         show_all: Show all
+        show_unread: 'Show unread'
         unread_only: Unread only
     pagination:
         next: Older

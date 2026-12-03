@@ -4162,6 +4162,7 @@ settings:
         error:
             action_required: '请至少添加一个操作，否则过滤器不会执行任何操作。'
             name_required: '请为过滤器命名。'
+        advanced_fields: '高级'
         field:
             after: '接收时间晚于'
             bcc: '密送包含'
@@ -4171,16 +4172,21 @@ settings:
             filename: '附件名称'
             from: '发件人包含'
             fromAddress: '发件地址完全匹配'
+            fromAddressPattern: '发件地址匹配模式'
             fromDomain: '发件人域名为'
+            fromDomainPattern: '发件人域名匹配模式'
             hasAttachment: '含附件'
             hasKeyword: '状态为'
             hasLabel: '含标签'
+            header: '邮件头包含'
+            headerPattern: '邮件头匹配模式'
             listId: '邮件列表为'
             maxSize: '小于（字节）'
             minSize: '大于（字节）'
             notKeyword: '状态不是'
             notLabel: '不含标签'
             subject: '主题包含'
+            subjectPattern: '主题匹配模式'
             text: '邮件任意位置'
             to: '收件人包含'
         folder:
@@ -4215,7 +4221,13 @@ settings:
             none: '均不符合'
         placeholder:
             date: '选择日期'
+            fromAddressPattern: 'invoice-*@example.com'
+            fromDomainPattern: '*.example.com'
+            headerName: '邮件头，例如 Delivered-To'
+            headerPattern: 'alias-*@example.com'
+            headerValue: '任意值'
             number: 0
+            subjectPattern: '订单 * 已发货'
             text: '输入值…'
         already_running: '此过滤器已在运行。'
         queued: '已加入队列，正在后台应用到现有邮件。'
@@ -4241,6 +4253,9 @@ settings:
             every_message: '这是任意邮件'
             every_message_in: '这是 %account% 中的任意邮件'
             full: '如果 %conditions% → %actions%'
+            header_contains: '邮件头 %name% 包含 %value%'
+            header_matches: '邮件头 %name% 匹配 %value%'
+            header_present: '含有 %name% 邮件头'
             in_account: '%conditions%，位于 %account%'
             into_folder: '%action% 到 %folder%'
             no_actions: '如果 %conditions% →（尚无操作）'
@@ -4704,6 +4719,16 @@ settings:
             rejected: '{1}不是地址或域名，未添加：%entries%|]1,Inf[不是地址或域名，未添加：%entries%'
             remove: '移除 %entry%'
         subheading: '是否需要手动允许邮件加载远程图片。'
+    mark_read:
+        delay: '几秒后'
+        heading: '标记为已读'
+        hint: '无论选择哪一项，按钮和快捷键都可以标记已读或未读。'
+        label: '标记为已读'
+        never: '从不'
+        open: '打开时'
+        seconds: '打开秒数'
+        seconds_hint: '在此之前关闭邮件或打开另一封，邮件将保持未读。'
+        subheading: '打开邮件后何时算作已读。'
     search_meaning:
         heading: "按含义搜索"
         subheading: "除了输入的词语，还会找到与你的意思相关的邮件。是否可用由管理员决定。"
@@ -4853,6 +4878,7 @@ settings:
             list_content: '附件 文件标签 回形针 文件 标签 发件人 日期 时间 数量 已回复'
             list_layout: '行 单行 紧凑 预览 摘要 分行 宽度'
             list_markers: '星标 悬停 头像 圆圈 账户 角标 未读 粗体'
+            mark_read: '已读 未读 标记 打开 延迟 自动 read unread'
             notification_rules: "通知 推送 发件人 主题 未读 标签页 标签 锁屏"
             notifications: "推送 浏览器 手机 声音 提醒 设备"
             password: "密码 登录"
@@ -5443,6 +5469,7 @@ toolbar:
         many: '永久删除这 %count% 个会话？此操作无法恢复，邮件服务器上的对应内容也会被删除。'
     filter:
         show_all: '显示全部'
+        show_unread: '只看未读'
         unread_only: '仅显示未读'
     pagination:
         next: '更早'

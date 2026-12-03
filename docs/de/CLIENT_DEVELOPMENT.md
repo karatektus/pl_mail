@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:44b5944b591139f42d9470bcddc1a344ee27529f -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:8b29e9ce7ba2c68190b1e7598af237eddc7ec80c -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -1047,9 +1047,14 @@ merken.
 | `body` / `subject` / `from` | `ILIKE` auf Teilzeichenketten. `from` deckt Adresse und Anzeigename ab. |
 | `fromAddress` | **plMail-Erweiterung.** Die ganze Adresse des Absenders, ohne Beachtung der Groß- und Kleinschreibung. Keine Teilzeichenkette, und nicht der Anzeigename. |
 | `fromDomain` | **plMail-Erweiterung.** Der Teil der Absenderadresse hinter dem `@`, vollständig und ohne Beachtung der Groß- und Kleinschreibung; ohne das `@` angegeben. Eine Subdomain trifft nicht. |
+| `fromAddressPattern` | **plMail-Erweiterung.** Die ganze Adresse des Absenders gegen ein Muster, in dem `*` für eine beliebige, auch leere Zeichenfolge steht; ohne Beachtung der Groß- und Kleinschreibung. Sonst hat kein Zeichen eine besondere Bedeutung. |
+| `fromDomainPattern` | **plMail-Erweiterung.** Die Domain des Absenders (hinter dem letzten `@`) gegen ein Muster: `*.example.com` ist jede Subdomain, nicht `example.com` selbst. |
+| `subjectPattern` | **plMail-Erweiterung.** Der ganze Betreff gegen ein Muster. |
 | `to` / `cc` / `bcc` | Teilzeichenkette über dem serialisierten JSON-Adressarray (trifft Name oder Adresse). |
 | `filename` | Teilzeichenkette über Dateinamen von Anhängen. Inline-Parts haben leere Dateinamen und treffen nie. |
 | `listId` | Teilzeichenkette über den kanonisierten `list-id`-Header. |
+| `header` | RFC 8621: `[name]` trifft, wenn die Nachricht diesen Header hat, `[name, text]`, wenn einer seiner Werte den Text enthält (ohne Beachtung der Groß- und Kleinschreibung). Der Name wird ohne Doppelpunkt angegeben. Ein Header, der mehrfach vorkommt, trifft über jeden seiner Werte. |
+| `headerPattern` | **plMail-Erweiterung.** `[name, muster]`: einer der Werte des Headers, ganz, gegen ein Muster. |
 
 `AND` / `OR` / `NOT` als FilterOperator lassen sich beliebig verschachteln. Beachte, dass `NOT`
 als `NOT (a OR b …)` implementiert ist.

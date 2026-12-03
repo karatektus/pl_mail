@@ -1,4 +1,4 @@
-<!-- translated-from: features/filters.md sha1:6b3cfc732265cddef8ae31161d89f33b4e3ad9da -->
+<!-- translated-from: features/filters.md sha1:405d4b507243f1ee3dea32101085511c43c9f12a -->
 
 # Filter
 
@@ -38,17 +38,28 @@ verschachtelt eine weitere Gruppe darin.
 | **Von enthält** | Absenderadresse oder Anzeigename |
 | **Von ist genau** | Die ganze Adresse des Absenders, und sonst nichts — kein Teil einer Adresse, und nicht der Anzeigename |
 | **Absender-Domain ist** | Alles hinter dem `@` der Absenderadresse, vollständig. Ohne das `@` eingeben. Eine Subdomain ist eine andere Domain |
+| **Von passt auf** | Die ganze Absenderadresse gegen ein [Muster](#muster): `rechnung-*@example.com` |
+| **Absender-Domain passt auf** | Die Domain des Absenders gegen ein Muster: `*.example.com` ist jede ihrer Subdomains |
 | **An enthält**, **Cc enthält**, **Bcc enthält** | Die jeweilige Adressliste |
 | **Betreff enthält** | Die Betreffzeile |
+| **Betreff passt auf** | Der ganze Betreff gegen ein Muster: `Bestellung * versandt` |
 | **Text enthält** | Den Nachrichtentext |
 | **Irgendwo in der Nachricht** | Volltext, mit Stammformen — keine Suche nach Teilzeichenketten |
 | **Anhang heißt** | Dateinamen von Anhängen |
-| **Mailingliste ist** | Der kanonisierte `List-Id`-Header |
 | **Hat Label** / **Hat Label nicht** | Ein Label, das dir gehört |
 | **Größer als (Bytes)** / **Kleiner als (Bytes)** | Nachrichtengröße |
 | **Empfangen nach** / **Empfangen vor** | Ein Datum |
 | **Hat einen Anhang** | Ja oder nein |
 | **Ist** / **Ist nicht** | Eines von: gelesen, markiert, ein Entwurf, beantwortet |
+
+Drei weitere stehen unter **Erweitert** am Ende der Liste, weil sie prüfen, was ein Mailprogramm
+normalerweise verbirgt:
+
+| Bedingung | Was sie prüft |
+|---|---|
+| **Mailingliste ist** | Der kanonisierte `List-Id`-Header |
+| **Header enthält** | Einen Header, den du nennst, etwa `Delivered-To`: dass die Nachricht ihn überhaupt hat, wenn der Text leer bleibt, oder dass er den Text enthält |
+| **Header passt auf** | Einen Header, den du nennst, gegen ein Muster |
 
 **Irgendwo in der Nachricht** ist die eine, die es herauszuheben lohnt. Sie läuft gegen
 dieselbe generierte Volltextspalte, die auch die Suche benutzt, und bildet deshalb korrekt
@@ -56,6 +67,32 @@ Stammformen — darum erledigt Postgres den Abgleich und nicht PHP. Es gab eine 
 zweiten Abgleich im Arbeitsspeicher, damit eine Nachricht ohne Umweg geprüft werden konnte;
 zwei Umsetzungen von „was dieser Filter bedeutet“ sind eine stehende Einladung zum
 Auseinanderdriften, und das Symptom davon ist hier stillschweigend falsch einsortierte Mail.
+
+### Muster
+
+Die drei **passt auf**-Bedingungen und **Header passt auf** nehmen ein Muster: den Wert, wie du ihn
+schreiben würdest, mit `*` für eine beliebige Zeichenfolge, auch eine leere.
+`rechnung-*@example.com` trifft `rechnung-2291@example.com` und `rechnung-@example.com`;
+`*.example.com` trifft `mail.example.com` und `eu.mail.example.com`, aber nicht `example.com`
+selbst. Groß- und Kleinschreibung spielen keine Rolle.
+
+Ein Muster gilt für den **ganzen** Wert, nicht für einen Teil davon. `Bestellung *` trifft einen
+Betreff, der mit „Bestellung“ beginnt, `*versandt*` einen, in dem irgendwo „versandt“ steht. Nur
+`*` hat eine Bedeutung: Es gibt kein `?` und keine regulären Ausdrücke, ein `.` oder `+` im Muster
+ist also genau dieses Zeichen.
+
+### Header
+
+**Header enthält** und **Header passt auf** sehen jeden Header, mit dem die Nachricht angekommen
+ist. Gib den Namen ohne Doppelpunkt ein; Groß- und Kleinschreibung spielen keine Rolle. Das Feld
+schlägt die üblichen vor — `Delivered-To`, `X-Original-To`, `Return-Path`, `X-Spam-Status` — und
+nimmt jeden anderen an.
+
+`Delivered-To` und `X-Original-To` sind die, die Aliasse auseinanderhalten: Mail an
+`shop@deinedomain` und `bank@deinedomain` landet in einem Posteingang, und der Header sagt, an
+welche Adresse sie ging, auch wenn die sichtbare **An**-Zeile eine Liste oder jemand anderen nennt.
+Ein Header, der mehrfach vorkommt, wie `Delivered-To` nach einer Weiterleitung, trifft, wenn einer
+seiner Werte trifft.
 
 **Ein Filter ganz ohne Bedingungen ist erlaubt** und meint jede Nachricht, auf die sein
 Geltungsbereich reicht. So schreibst du „vergib ein Label an alles, was in diesem Konto

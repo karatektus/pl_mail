@@ -67,6 +67,34 @@ final class FilterDescriberTest extends KernelTestCase
     }
 
     /**
+     * A pattern reads like the condition it is the pattern form of, star and
+     * all (#899): the star is the part the author has to check.
+     */
+    public function testAPatternIsRestatedWithItsStars(): void
+    {
+        $sentence = $this->describer->describe(['fromDomainPattern' => '*.example.com'], self::ARCHIVE, $this->user);
+
+        self::assertStringContainsString("Sender's domain matches *.example.com", $sentence);
+    }
+
+    /**
+     * A header condition names the header as well as the value (#903). It
+     * used to fall through to "label value", and a list is not a value that
+     * can be printed: the sentence said "Header contains" and stopped, which
+     * reads as a rule on no header at all.
+     */
+    public function testAHeaderConditionNamesItsHeader(): void
+    {
+        $contains = $this->describer->describe(['header' => ['Delivered-To', 'alias@']], self::ARCHIVE, $this->user);
+        $matches  = $this->describer->describe(['headerPattern' => ['Delivered-To', 'alias-*@example.com']], self::ARCHIVE, $this->user);
+        $present  = $this->describer->describe(['header' => ['X-Original-To']], self::ARCHIVE, $this->user);
+
+        self::assertStringContainsString('Header Delivered-To contains alias@', $contains);
+        self::assertStringContainsString('Header Delivered-To matches alias-*@example.com', $matches);
+        self::assertStringContainsString('Has the X-Original-To header', $present);
+    }
+
+    /**
      * The distinction the sentence exists for. A group reads as "all of" or
      * "any of", and the words have to differ or the reader cannot check the
      * thing they are reading it to check.

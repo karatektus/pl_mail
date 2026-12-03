@@ -61,6 +61,64 @@ final class FilterVocabulary
         'fromDomain',
     ];
 
+    /**
+     * Conditions taking a pattern in which `*` stands for any run of
+     * characters, none included (#899). Everything else is literal.
+     *
+     *   fromAddressPattern  the sender's whole address: `invoice-*@example.com`
+     *   fromDomainPattern   the sender's whole domain: `*.example.com` matches
+     *                       `alerts.example.com` and `eu.alerts.example.com`,
+     *                       and neither `example.com` nor
+     *                       `example.com.other.net`
+     *   subjectPattern      the whole subject: `Order * shipped`
+     *
+     * WHOLE-VALUE, LIKE SIEVE'S `:matches`. A pattern that floated inside the
+     * value would make `*.example.com` match `a.example.com.other.net`, which
+     * is exactly the false positive a domain pattern is written to avoid; and
+     * floating is one `*` away for anyone who wants it (`*invoice*`). Sieve's
+     * `?` is left out on purpose: a question mark is ordinary text in a
+     * subject, and making it a wildcard would turn "Coming on Friday?" into a
+     * pattern its author did not write.
+     *
+     * Separate conditions rather than a mode on the existing ones, because a
+     * stored rule says which comparison it makes by its key alone. A `*` typed
+     * into "Subject contains" keeps meaning a star.
+     */
+    public const array PATTERN_CONDITIONS = [
+        'fromAddressPattern',
+        'fromDomainPattern',
+        'subjectPattern',
+    ];
+
+    /**
+     * Conditions over any header, by name (#903).
+     *
+     *   header         RFC 8621's own condition: `[name]` matches a message
+     *                  that has the header at all, `[name, text]` one where a
+     *                  value of it contains the text
+     *   headerPattern  `[name, pattern]`: a value of it matches the pattern
+     *                  whole, with the PATTERN_CONDITIONS rules. With no `*`
+     *                  that is "is exactly"
+     *
+     * For what the common fields do not cover: the address a forwarded or
+     * BCC'd message was really delivered to (Delivered-To, X-Original-To),
+     * Reply-To, Sender, a provider's own headers. A message without the header
+     * matches neither, positive or not; nothing is inferred from other fields.
+     *
+     * The name is matched the way HeaderNormalizer stores it, so "Delivered-To",
+     * "delivered-to" and php-imap's "delivered_to" are one header.
+     */
+    public const array HEADER_CONDITIONS = [
+        'header',
+        'headerPattern',
+    ];
+
+    /**
+     * Longer than any header name in real mail; a bound so the validator, not
+     * the database, is what refuses a pasted paragraph.
+     */
+    public const int MAX_HEADER_NAME = 100;
+
     /** Conditions taking an integer. */
     public const array INT_CONDITIONS = [
         'minSize',
@@ -103,6 +161,8 @@ final class FilterVocabulary
         return array_merge(
             self::TEXT_CONDITIONS,
             self::SENDER_CONDITIONS,
+            self::PATTERN_CONDITIONS,
+            self::HEADER_CONDITIONS,
             self::INT_CONDITIONS,
             self::DATE_CONDITIONS,
             self::BOOL_CONDITIONS,
@@ -133,6 +193,68 @@ final class FilterVocabulary
         }
 
         return false !== $at && $at > 0 && $at < strlen($value) - 1;
+    }
+
+    /**
+     * Whether a value is one a pattern condition can match on.
+     *
+     * Shaped like isSenderValue() and for the same reason — one definition for
+     * the validator and the compiler. The address pattern needs its `@`, or it
+     * could only ever be compared with addresses that have none; the domain
+     * pattern must not have one. Neither may contain whitespace, which no
+     * address or domain does. A subject pattern is any text that is not blank.
+     */
+    public static function isPatternValue(string $condition, mixed $value): bool
+    {
+        if (false === is_string($value) || '' === trim($value)) {
+            return false;
+        }
+
+        if ('subjectPattern' === $condition) {
+            return true;
+        }
+
+        if (1 === preg_match('/\s/u', $value)) {
+            return false;
+        }
+
+        $hasAt = str_contains($value, '@');
+
+        return 'fromDomainPattern' === $condition ? false === $hasAt : true === $hasAt;
+    }
+
+    /**
+     * Whether a value is one a header condition can match on: a list holding a
+     * header name and, for `header`, optionally the text to look for — for
+     * `headerPattern`, always the pattern.
+     *
+     * The name is what RFC 5322 allows in a field name: printable ASCII
+     * without the colon, so a value pasted with its colon ("X-To:") is refused
+     * rather than turned into a header nobody sends.
+     */
+    public static function isHeaderValue(string $condition, mixed $value): bool
+    {
+        if (false === is_array($value) || false === array_is_list($value)) {
+            return false;
+        }
+
+        $count = count($value);
+
+        if (1 > $count || 2 < $count || ('headerPattern' === $condition && 2 !== $count)) {
+            return false;
+        }
+
+        $name = $value[0];
+
+        if (false === is_string($name) || self::MAX_HEADER_NAME < strlen($name) || 1 !== preg_match('/^[\x21-\x39\x3B-\x7E]+$/', $name)) {
+            return false;
+        }
+
+        if (1 === $count) {
+            return true;
+        }
+
+        return true === is_string($value[1]) && '' !== trim($value[1]);
     }
 
     public static function supports(string $condition): bool

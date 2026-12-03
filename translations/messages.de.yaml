@@ -4588,6 +4588,7 @@ settings:
         error:
             action_required: Füge mindestens eine Aktion hinzu, sonst tut der Filter nichts.
             name_required: Gib dem Filter einen Namen.
+        advanced_fields: Erweitert
         field:
             after: Empfangen nach
             bcc: Bcc enthält
@@ -4597,16 +4598,21 @@ settings:
             filename: Anhang heißt
             from: Von enthält
             fromAddress: 'Von ist genau'
+            fromAddressPattern: 'Von passt auf'
             fromDomain: 'Absender-Domain ist'
+            fromDomainPattern: 'Absender-Domain passt auf'
             hasAttachment: Hat einen Anhang
             hasKeyword: Ist
             hasLabel: Hat Label
+            header: 'Header enthält'
+            headerPattern: 'Header passt auf'
             listId: Mailingliste ist
             maxSize: Kleiner als (Bytes)
             minSize: Größer als (Bytes)
             notKeyword: Ist nicht
             notLabel: Hat Label nicht
             subject: Betreff enthält
+            subjectPattern: 'Betreff passt auf'
             text: Irgendwo in der Nachricht
             to: An enthält
         folder:
@@ -4646,7 +4652,13 @@ settings:
             none: Keine
         placeholder:
             date: Datum wählen
+            fromAddressPattern: 'rechnung-*@example.com'
+            fromDomainPattern: '*.example.com'
+            headerName: 'Header, z. B. Delivered-To'
+            headerPattern: 'alias-*@example.com'
+            headerValue: 'Beliebiger Wert'
             number: 0
+            subjectPattern: 'Bestellung * versandt'
             text: Wert eingeben…
         already_running: Dieser Filter läuft bereits.
         queued: Eingereiht — wird im Hintergrund auf vorhandene Mail angewendet.
@@ -4672,6 +4684,9 @@ settings:
             every_message: 'es sich um irgendeine Nachricht handelt'
             every_message_in: 'es sich um irgendeine Nachricht in %account% handelt'
             full: 'Wenn %conditions% → %actions%'
+            header_contains: 'Header %name% enthält %value%'
+            header_matches: 'Header %name% passt auf %value%'
+            header_present: 'Hat einen Header %name%'
             in_account: '%conditions%, in %account%'
             # Ohne das lesen sich zwei Regeln, die in dieselbe Verbindung
             # speichern, exakt gleich — und genau dafür wählt man einen Ordner.
@@ -5405,6 +5420,16 @@ settings:
             rejected: '{1}Keine Adresse oder Domain, daher nicht hinzugefügt: %entries%|]1,Inf[Keine Adressen oder Domains, daher nicht hinzugefügt: %entries%'
             remove: '%entry% entfernen'
         subheading: Ob Bilder, die eine Mail von anderswo lädt, erst auf Nachfrage geladen werden.
+    mark_read:
+        delay: 'Nach einigen Sekunden'
+        heading: 'Als gelesen markieren'
+        hint: 'Mit den Schaltflächen und Tastenkürzeln markierst du gelesen und ungelesen, egal was du hier wählst.'
+        label: 'Als gelesen markieren'
+        never: 'Nie'
+        open: 'Beim Öffnen'
+        seconds: 'Sekunden geöffnet'
+        seconds_hint: 'Schließt du die Nachricht vorher oder öffnest eine andere, bleibt sie ungelesen.'
+        subheading: 'Wann das Öffnen einer Nachricht als Lesen zählt.'
     search_meaning:
         heading: "Suche nach Bedeutung"
         subheading: "Findet neben den getippten Wörtern auch Mail zu dem, was du gemeint hast. Ob es verfügbar ist, entscheidet deine Administration."
@@ -5559,6 +5584,7 @@ settings:
             list_content: 'anhänge chips büroklammer dateien labels absender datum uhrzeit anzahl beantwortet'
             list_layout: 'zeilen einzeilig kompakt dicht vorschau gestapelt breite'
             list_markers: 'stern überfahren avatar kreis konto ecke ungelesen fett'
+            mark_read: 'gelesen ungelesen markieren geöffnet verzögerung automatisch'
             notification_rules: "benachrichtigen push absender betreff ungelesen tab label sperrbildschirm"
             notifications: "push browser handy ton hinweis gerät"
             password: "kennwort anmeldung login"
@@ -6209,6 +6235,7 @@ toolbar:
         many: 'Diese %count% Unterhaltungen endgültig löschen? Sie lassen sich nicht zurückholen und werden auch vom Mailserver entfernt.'
     filter:
         show_all: Alle anzeigen
+        show_unread: 'Ungelesene zeigen'
         unread_only: Nur ungelesene
     pagination:
         next: Älter
