@@ -19,7 +19,7 @@ declare(strict_types=1);
  *   1. a real environment variable — an operator who supplies one is never
  *      overridden;
  *   2. the generated file, and what is derived from it below (the database
- *      URL, the hub URL, the JWT key paths);
+ *      URL, the hub URL, the router's base URL, the JWT key paths);
  *   3. the defaults in .env, which for these names are deliberately empty.
  *
  * An empty value counts as absent: compose passes APP_ENCRYPTION_KEY through as
@@ -135,6 +135,21 @@ declare(strict_types=1);
 
         $_SERVER['MERCURE_PUBLIC_URL'] = $derived;
         $_ENV['MERCURE_PUBLIC_URL']    = $derived;
+    }
+
+    // The router's base address outside a request — every worker job and
+    // console command — follows the public address too. .env's DEFAULT_URI is
+    // http://localhost, and the worker built the OAuth redirect URI from it:
+    // league/oauth2-client sends redirect_uri on the refresh_token grant as
+    // well, and Microsoft compares it with the registered one and refuses the
+    // refresh (AADSTS50011, #916). Sign-in itself worked, because that runs in
+    // a request, which is also why the admin page showed the right address.
+    //
+    // Filled only when unset, which on a normal install it is: .env is read
+    // after this file, so its placeholder is not here yet, and an operator's
+    // own DEFAULT_URI from the environment still wins.
+    if ('' !== $publicUrl) {
+        $put('DEFAULT_URI', rtrim($publicUrl, '/'));
     }
 
     // All in one container (Unraid), the hub is a sibling process on a local

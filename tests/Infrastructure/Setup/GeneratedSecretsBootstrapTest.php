@@ -115,6 +115,33 @@ final class GeneratedSecretsBootstrapTest extends TestCase
     }
 
     /**
+     * A worker has no request, so the router builds absolute URLs from
+     * DEFAULT_URI — the OAuth redirect URI among them, which goes out with
+     * every token refresh. Left at .env's http://localhost, Microsoft refused
+     * each refresh with AADSTS50011 although signing in had worked (#916).
+     */
+    public function testTheRoutersBaseAddressFollowsThePublicUrl(): void
+    {
+        file_put_contents($this->secretsFile, "APP_PUBLIC_URL=https://mail.example.com\n");
+
+        self::assertSame('https://mail.example.com', $this->seenBy('DEFAULT_URI', []));
+        self::assertSame('https://mail.example.com', $this->seenBy('DEFAULT_URI', ['APP_PUBLIC_URL' => 'https://mail.example.com/']), 'no trailing slash');
+        self::assertSame('https://mail.example.com', $this->seenBy('DEFAULT_URI', ['DEFAULT_URI' => '']), 'an empty value counts as absent');
+    }
+
+    public function testAnOperatorsOwnRouterBaseAddressIsNeverOverridden(): void
+    {
+        file_put_contents($this->secretsFile, "APP_PUBLIC_URL=https://mail.example.com\n");
+
+        self::assertSame('https://elsewhere.example', $this->seenBy('DEFAULT_URI', ['DEFAULT_URI' => 'https://elsewhere.example']));
+    }
+
+    public function testTheRouterBaseAddressIsLeftToDotenvBeforeSetupHasStoredOne(): void
+    {
+        self::assertSame('(unset)', $this->seenBy('DEFAULT_URI', []), '.env\'s http://localhost applies as before');
+    }
+
+    /**
      * The subscriber cookie's prefix follows the public address, because a
      * browser only keeps a `__Secure-` cookie that arrived over HTTPS. An
      * install on http://ip:port used to set one the browser threw away, and
