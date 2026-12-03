@@ -90,6 +90,27 @@ export function ownTasksWriteSequence() {
 }
 
 /**
+ * How many writes this tab has sent through fetch() and not had answered yet,
+ * and the event fired on `document` each time one is answered, after its
+ * headers have been read.
+ *
+ * For tasks--live: the server tells every tab about a change as soon as it has
+ * recorded it, and on a slow connection that nudge can arrive before the answer
+ * to the request that made it — before X-Tasks-Changed says the change was this
+ * tab's own. A nudge heard while a write is under way waits for its answer.
+ * Turbo's own submissions are not counted here (they do not pass through this
+ * fetch); tasks--live sees those as its frame being busy.
+ */
+let writesInFlight = 0;
+
+export const WRITES_SETTLED_EVENT = "mail-writes:settled";
+
+/** See writesInFlight. */
+export function ownWritesInFlight() {
+    return writesInFlight;
+}
+
+/**
  * Announce that a write landed.
  * Bubbling and dispatched on `document`, because the listeners are the two
  * sidebars (the mobile drawer and the desktop column) and the writers are
@@ -181,11 +202,26 @@ export function watchForMailChanges() {
     const nativeFetch = window.fetch.bind(window);
 
     window.fetch = async (...args) => {
-        const response = await nativeFetch(...args);
+        const [resource, options] = args;
+        const method = String(options?.method ?? (resource instanceof Request ? resource.method : "GET")).toUpperCase();
+        const writing = "GET" !== method && "HEAD" !== method;
 
-        inspect(response);
+        if (writing) {
+            writesInFlight++;
+        }
 
-        return response;
+        try {
+            const response = await nativeFetch(...args);
+
+            inspect(response);
+
+            return response;
+        } finally {
+            if (writing) {
+                writesInFlight--;
+                document.dispatchEvent(new CustomEvent(WRITES_SETTLED_EVENT));
+            }
+        }
     };
 
     document.addEventListener("turbo:before-fetch-response", (event) => {
