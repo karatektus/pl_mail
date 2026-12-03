@@ -943,9 +943,14 @@ returns too many emails and the client cannot tell.
 | `body` / `subject` / `from` | `ILIKE` substring. `from` covers both address and display name. |
 | `fromAddress` | **plMail extension.** The sender's whole address, case-insensitive. Not a substring, and not the display name. |
 | `fromDomain` | **plMail extension.** The part of the sender's address after the `@`, whole and case-insensitive; given without the `@`. A subdomain does not match. |
+| `fromAddressPattern` | **plMail extension.** The sender's whole address against a pattern, `*` standing for any run of characters, none included; case-insensitive. Nothing else is special. |
+| `fromDomainPattern` | **plMail extension.** The sender's domain (after the last `@`) against a pattern: `*.example.com` is every subdomain, not `example.com` itself. |
+| `subjectPattern` | **plMail extension.** The whole subject against a pattern. |
 | `to` / `cc` / `bcc` | Substring over the serialised JSON address array (matches name or address). |
 | `filename` | Substring over attachment filenames. Inline parts have null filenames and never match. |
 | `listId` | Substring over the canonicalised `list-id` header. |
+| `header` | RFC 8621: `[name]` is true when the message has that header, `[name, text]` when one of its values contains the text (case-insensitive). The name is given without the colon. A header that appears several times matches on any of its values. |
+| `headerPattern` | **plMail extension.** `[name, pattern]`: one of the header's values, whole, against a pattern. |
 
 `AND` / `OR` / `NOT` FilterOperators nest freely. Note `NOT` is implemented as `NOT (a OR b …)`.
 

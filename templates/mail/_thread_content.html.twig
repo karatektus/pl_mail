@@ -202,11 +202,16 @@ self-contained: no {% extends %}, no block dependencies.
 </div>{# /toolbar #}
 
 {# ── Conversation ────────────────────────────────────────────────────────── #}
+{# When opening marks it read is the reader's (#901): at once, after
+   User::$markReadAfter seconds, or never, which the controller is told as a
+   negative delay. The controller stays on the element either way — it is the
+   conversation's scroller, and other code finds it by that name. #}
+{% set markReadAfter = app.user ? app.user.markReadAfter : 0 %}
 <div class="flex-1 overflow-y-auto"
      data-controller="mail--thread-read"
      data-mail--thread-read-mark-url-value="{{ path('app_status_mark_read', {'type': subjectType, 'id': subjectId}) }}"
      data-mail--thread-read-id-value="{{ subjectId }}"
-     data-mail--thread-read-delay-value="0"
+     data-mail--thread-read-delay-value="{{ markReadAfter is null ? -1 : markReadAfter * 1000 }}"
      {# Whether this conversation still counted towards a badge when the page
         was rendered, so the controller knows whether reading it moved a
         number. Re-opening mail you have already read must not fire a counts

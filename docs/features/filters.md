@@ -33,23 +33,58 @@ group; **Add group** nests another group inside it.
 | **From contains** | Sender address or display name |
 | **From is exactly** | The sender's whole address, and nothing else — not part of an address, and not the display name |
 | **Sender's domain is** | Everything after the `@` of the sender's address, whole. Enter it without the `@`. A subdomain is a different domain |
+| **From matches** | The sender's whole address against a [pattern](#patterns): `invoice-*@example.com` |
+| **Sender's domain matches** | The sender's domain against a pattern: `*.example.com` is every subdomain of it |
 | **To contains**, **Cc contains**, **Bcc contains** | The corresponding address list |
 | **Subject contains** | The subject line |
+| **Subject matches** | The whole subject against a pattern: `Order * shipped` |
 | **Body contains** | The message body |
 | **Anywhere in the message** | Full-text, stemmed — not a substring scan |
 | **Attachment named** | Attachment filenames |
-| **Mailing list is** | The canonicalised `List-Id` header |
 | **Has label** / **Does not have label** | A label you own |
 | **Larger than (bytes)** / **Smaller than (bytes)** | Message size |
 | **Received after** / **Received before** | A date |
 | **Has an attachment** | Yes or no |
 | **Is** / **Is not** | One of: read, starred, a draft, replied to |
 
+Three more sit under **Advanced**, at the end of the list, because they test what a mail program
+normally hides:
+
+| Condition | What it tests |
+|---|---|
+| **Mailing list is** | The canonicalised `List-Id` header |
+| **Header contains** | A header you name, such as `Delivered-To`: that the message has it at all, with the text left empty, or that it contains the text |
+| **Header matches** | A header you name, against a pattern |
+
 **Anywhere in the message** is the one worth singling out. It runs against the same generated
 full-text column search uses, so it stems properly — which is why matching is done by Postgres and
 not in PHP. There was briefly a second, in-memory matcher so a message could be tested without a
 round trip; two implementations of "what this filter means" is a standing invitation to drift, and
 the symptom of drift here is mail quietly filed in the wrong place.
+
+### Patterns
+
+The three **matches** conditions and **Header matches** take a pattern: the value as you would type
+it, with `*` for any run of characters, none included. `invoice-*@example.com` catches
+`invoice-2291@example.com` and `invoice-@example.com`; `*.example.com` catches `mail.example.com`
+and `eu.mail.example.com`, but not `example.com` itself. Case does not matter.
+
+A pattern is held against the **whole** value, not a part of it. `Order *` matches a subject that
+starts with "Order", and `*shipped*` one that says "shipped" anywhere. `*` is the only character
+that means anything: there is no `?` and no regular expression, so a `.` or `+` in a pattern is
+that character.
+
+### Headers
+
+**Header contains** and **Header matches** look at any header the message arrived with. Type the
+name without the colon; case does not matter. The field suggests the usual ones — `Delivered-To`,
+`X-Original-To`, `Return-Path`, `X-Spam-Status` — and takes any other.
+
+`Delivered-To` and `X-Original-To` are the ones that tell aliases apart: mail sent to
+`shop@yourdomain` and `bank@yourdomain` arrives in one inbox, and the header says which address
+it was sent to, even when the visible **To** line names a list or somebody else. A header that
+appears several times, as `Delivered-To` does after a forward, matches when any one of its values
+does.
 
 **A filter with no conditions at all is allowed**, and means every message it is scoped to. That is
 how "label everything arriving in this account" is written.

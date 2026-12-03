@@ -93,6 +93,10 @@ across all of them — so the number on the pill is the number of rows you land 
 of it being a count of conversations rather than of unread messages: a conversation holding three
 unread replies is one row, and a badge you click has to say how many rows it will give you.
 
+The same filter is in the toolbar of each of those lists, as **Show unread**, for a list whose badge
+is hidden or reads zero on the tab you are on. Sent, Trash, Drafts and Spam have it too, though
+there is rarely anything unread in them; **Unread** and a search do not.
+
 While a list is narrowed it says **Unread only**, with **Show all** beside it, because a filtered
 list and a genuinely quiet one look identical otherwise. Everything else about the view survives the
 filter — the account it was narrowed to, the sort order, the tab — so **Show all** puts you back
@@ -1082,6 +1086,20 @@ can be emptied this way; a search or a label cannot.
 bin, so `#` does nothing in those places; the flame, with its question, is the one way to delete a
 selection there. With it off, `#` works in Spam as it does elsewhere, and does nothing in the bin,
 which has no **Delete**.
+
+## When opening marks a message read
+
+By default a conversation is marked read the moment it opens. **Settings → Reading & writing →
+Reading → Marking as read** has two other choices, for going through unread mail without deciding
+about all of it at once:
+
+- **After a few seconds** marks it read only once it has been open for that long — five unless you
+  change it, at most 300. Close it or open the next one sooner and it stays unread, still in an
+  **Unread only** list and still in the count.
+- **Never** leaves read and unread to you: the buttons, `Shift`+`i` and `Shift`+`u`, a swipe.
+
+The buttons and keys work the same whichever you pick. The setting is for this site; the Android
+and iOS apps decide for themselves.
 
 ## The message beside the list
 

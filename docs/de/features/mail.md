@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:4443e0fa137da5711e1879517022ded9feb0c8aa -->
+<!-- translated-from: features/mail.md sha1:f23194a46a4ea303b2e94e42c67c850e1f7ea397 -->
 
 # Mail
 
@@ -107,6 +107,11 @@ Konto oder über alle hinweg —, sodass die Zahl auf der Pille genau die Anzahl
 denen du landest. Genau darum zählt sie Konversationen und nicht ungelesene Nachrichten: Eine
 Konversation mit drei ungelesenen Antworten ist eine Zeile, und ein Badge, den du anklickst, muss
 sagen, wie viele Zeilen er dir gibt.
+
+Denselben Filter hat jede dieser Listen in ihrer Werkzeugleiste, als **Ungelesene zeigen** — für
+eine Liste, deren Badge ausgeblendet ist oder auf dem gerade offenen Tab null zeigt. Gesendet,
+Papierkorb, Entwürfe und Spam haben ihn auch, obwohl dort selten etwas ungelesen ist; **Ungelesen**
+und eine Suche haben ihn nicht.
 
 Solange eine Liste eingegrenzt ist, sagt sie **Nur ungelesene**, mit **Alle anzeigen** daneben —
 sonst sieht eine gefilterte Liste aus wie eine, in der wirklich nichts liegt. Alles andere an der
@@ -1178,6 +1183,21 @@ oder ein Label nicht.
 Papierkorb nicht, und `#` tut dort nichts; die Flamme mit ihrer Frage ist der einzige Weg, dort
 eine Auswahl zu löschen. Ist sie aus, funktioniert `#` im Spam wie überall sonst und tut im
 Papierkorb nichts, der kein **Löschen** hat.
+
+## Wann Öffnen als gelesen markiert
+
+Standardmäßig wird eine Konversation in dem Moment als gelesen markiert, in dem sie sich öffnet.
+**Einstellungen → Lesen & Schreiben → Lesen → Als gelesen markieren** bietet zwei andere
+Möglichkeiten, damit du ungelesene Mail durchgehen kannst, ohne über alles auf einmal zu entscheiden:
+
+- **Nach einigen Sekunden** markiert sie erst, wenn sie so lange offen war — fünf, solange du nichts
+  anderes einstellst, höchstens 300. Schließt du sie vorher oder öffnest die nächste, bleibt sie
+  ungelesen, steht weiter in einer Liste **Nur ungelesene** und zählt weiter mit.
+- **Nie** überlässt gelesen und ungelesen dir: den Schaltflächen, `Shift`+`i` und `Shift`+`u`,
+  einem Wisch.
+
+Schaltflächen und Tasten funktionieren gleich, egal was du wählst. Die Einstellung gilt für diese
+Seite; die Android- und die iOS-App entscheiden selbst.
 
 ## Die Nachricht neben der Liste
 

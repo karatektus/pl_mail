@@ -1899,6 +1899,56 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     }
 
     /**
+     * When opening a message marks it read (#901): at once, after it has been
+     * open for a number of seconds, or never — read and unread are then only
+     * what the buttons and keys set.
+     *
+     * For going through mail without deciding about it: opening a message to
+     * see what it is, in an inbox narrowed to unread, took it out of the list
+     * and out of the count before anything had been done with it.
+     *
+     * Stored as nothing (at once — the default, so the key is absent for nearly
+     * everybody), a number of seconds, or the word "never". Per USER, read
+     * where a message is drawn: Settings → Reading & writing → Reading. The
+     * apps decide for themselves; this is the web's.
+     */
+    public const string SETTING_MARK_READ = 'reading.mark_read';
+
+    /**
+     * The longest delay on offer. Five minutes is longer than anybody reads one
+     * message for; past it the delay is "never" by another name, and that one
+     * is on offer under its own.
+     */
+    public const int MARK_READ_MAX_SECONDS = 300;
+
+    /**
+     * Virtual, out of the settings bag — see SETTING_MARK_READ. Seconds open
+     * before a message is marked read: 0 at once, null never.
+     */
+    public ?int $markReadAfter {
+        get {
+            $stored = $this->getSetting(self::SETTING_MARK_READ);
+
+            if ('never' === $stored) {
+                return null;
+            }
+
+            if (true === is_int($stored) && 0 < $stored) {
+                return min($stored, self::MARK_READ_MAX_SECONDS);
+            }
+
+            return 0;
+        }
+        set(?int $seconds) {
+            $this->setSetting(self::SETTING_MARK_READ, match (true) {
+                null === $seconds => 'never',
+                0 >= $seconds     => null,
+                default           => min($seconds, self::MARK_READ_MAX_SECONDS),
+            });
+        }
+    }
+
+    /**
      * Which looked-up sender pictures this reader wants (#639), kind value =>
      * on/off, out of the settings bag. Only what differs from the kind's own
      * default is stored — see SenderPictureKind::onByDefault() for why

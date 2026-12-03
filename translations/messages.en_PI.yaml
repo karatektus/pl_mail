@@ -4438,6 +4438,7 @@ settings:
         error:
             action_required: Add at least one order, else the sieve does nothin.
             name_required: Name the sieve.
+        advanced_fields: Deep waters
         field:
             after: Aboard after
             bcc: Bcc carries
@@ -4447,16 +4448,21 @@ settings:
             filename: Cargo named
             from: From carries
             fromAddress: 'From be exactly'
+            fromAddressPattern: 'From be shaped like'
             fromDomain: 'Sender''s home port be'
+            fromDomainPattern: 'Sender''s home port be shaped like'
             hasAttachment: Carries cargo
             hasKeyword: Be
             hasLabel: Flies flag
+            header: 'Masthead carries'
+            headerPattern: 'Masthead be shaped like'
             listId: Crew list be
             maxSize: Lighter than (bytes)
             minSize: Heavier than (bytes)
             notKeyword: Be not
             notLabel: Flies not flag
             subject: Heading carries
+            subjectPattern: 'Heading be shaped like'
             text: Anywhere in the yarn
             to: To carries
         folder:
@@ -4491,7 +4497,13 @@ settings:
             none: None
         placeholder:
             date: Pick a day
+            fromAddressPattern: 'plunder-*@example.com'
+            fromDomainPattern: '*.example.com'
+            headerName: 'Masthead, e.g. Delivered-To'
+            headerPattern: 'alias-*@example.com'
+            headerValue: 'Any old value'
             number: 0
+            subjectPattern: 'Chest * shipped'
             text: Type a value…
         already_running: That sieve be already workin'.
         queued: Put to the crew — runnin' over the yarns aboard.
@@ -4517,6 +4529,9 @@ settings:
             every_message: 'it be any bottle at all'
             every_message_in: 'it be any bottle at all in %account%'
             full: 'If %conditions% → %actions%'
+            header_contains: 'Masthead %name% carries %value%'
+            header_matches: 'Masthead %name% be shaped like %value%'
+            header_present: 'Flies the %name% masthead'
             in_account: '%conditions%, aboard %account%'
             into_folder: '%action% into %folder%'
             no_actions: 'If %conditions% → (no orders yet)'
@@ -5189,6 +5204,16 @@ settings:
             rejected: '{1}Not an address nor a port, so not added: %entries%|]1,Inf[Not addresses nor ports, so not added: %entries%'
             remove: 'Toss out %entry%'
         subheading: "Whether pictures a bottle hauls in from elsewhere wait to be asked for."
+    mark_read:
+        delay: 'After a few seconds'
+        heading: 'Markin'' as read'
+        hint: 'The buttons an'' keys mark read an'' unread, whatever ye pick.'
+        label: 'Mark as read'
+        never: 'Never'
+        open: 'When opened'
+        seconds: 'Seconds open'
+        seconds_hint: 'Shut the bottle or open another afore then, an'' it stays unread.'
+        subheading: 'When openin'' a bottle counts as readin'' it.'
     search_meaning:
         heading: "Search by meanin’"
         subheading: "Besides the words ye typed, also finds letters about what ye meant. Yer captain decides whether it be aboard."
@@ -5342,6 +5367,7 @@ settings:
             list_content: 'cargo attachments chips paperclip files flags labels sender date hour tally answered'
             list_layout: 'rows one line compact dense peek preview stacked width'
             list_markers: 'mark star hover medallion avatar crew corner unread bold'
+            mark_read: 'read unread mark opened seen delay automatically spyglass'
             notification_rules: "notify push sender heading unread tab label"
             notifications: "push browser phone sound alert device"
             password: "login sign-in"
@@ -5973,6 +5999,7 @@ toolbar:
         many: "Sink these %count% conversations for good? They can't be fished back up, and they be struck from the mail server too."
     filter:
         show_all: Show every last one
+        show_unread: 'Show unread'
         unread_only: Unread only
     pagination:
         next: Saltier

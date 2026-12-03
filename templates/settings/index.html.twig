@@ -324,6 +324,21 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                                     } only %}
                                                 {% endblock %}
                                             {% endembed %}
+
+                                            {# The other thing opening a message does: mark it
+                                               read, at once, after a while, or not at all
+                                               (#901). #}
+                                            {% embed 'settings/_card.html.twig' with {
+                                                id:         'card-mark-read',
+                                                heading:    'settings.mark_read.heading'|trans,
+                                                subheading: 'settings.mark_read.subheading'|trans,
+                                            } %}
+                                                {% block body %}
+                                                    {% include 'settings/_mark_read.html.twig' with {
+                                                        after: app.user.markReadAfter,
+                                                    } only %}
+                                                {% endblock %}
+                                            {% endembed %}
                                         </div>
                                     {% elseif section == 'compose' %}
                                         {# What happens when a mail is written. Compose behaviour came

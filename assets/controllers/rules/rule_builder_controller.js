@@ -33,18 +33,43 @@ const OPERATORS = [
     { value: "NOT", labelKey: "none" },
 ]
 
-/** Field kind decides which input is rendered and how the value is coerced. */
+/**
+ * Field kind decides which input is rendered and how the value is coerced.
+ * The order is the picker's order: each pattern condition (#899) sits beside
+ * the condition it is the pattern form of.
+ */
 const FIELDS = {
-    from: "text", fromAddress: "text", fromDomain: "text",
+    from: "text", fromAddress: "text", fromAddressPattern: "text",
+    fromDomain: "text", fromDomainPattern: "text",
     to: "text", cc: "text", bcc: "text",
-    subject: "text", body: "text", text: "text",
-    filename: "text", listId: "text",
+    subject: "text", subjectPattern: "text", body: "text", text: "text",
+    filename: "text",
     hasLabel: "label", notLabel: "label",
     minSize: "number", maxSize: "number",
     before: "date", after: "date",
     hasAttachment: "bool",
     hasKeyword: "keyword", notKeyword: "keyword",
+    listId: "text", header: "header", headerPattern: "header",
 }
+
+/**
+ * Drawn under an "Advanced" heading at the end of the picker (#903): headers
+ * are what most rules never need, and the everyday fields stay at the top.
+ */
+const ADVANCED = new Set(["listId", "header", "headerPattern"])
+
+/**
+ * Offered under the header-name box, and only offered: any name can be typed.
+ * The delivery headers come first because they are what the condition is
+ * mostly for — the alias a forwarded or BCC'd message was really sent to.
+ * Names, not prose, so they are not translated.
+ */
+const HEADER_SUGGESTIONS = [
+    "Delivered-To", "X-Original-To", "Envelope-To", "X-Forwarded-To",
+    "Reply-To", "Sender", "Return-Path",
+    "List-Id", "List-Unsubscribe", "Precedence", "Auto-Submitted",
+    "X-Mailer", "Message-ID",
+]
 
 const KEYWORDS = ["$seen", "$flagged", "$draft", "$answered"]
 
@@ -197,14 +222,20 @@ export default class extends Controller {
         row.className = "flex flex-wrap items-center gap-2"
 
         const field = this._selectElement("w-auto min-w-[8.5rem]")
+        const advanced = document.createElement("optgroup")
+        advanced.label = this._t("advanced_fields")
 
         for (const name of Object.keys(FIELDS)) {
             const o = document.createElement("option")
             o.value = name
             o.textContent = this._t(`field.${name}`)
             o.selected = node.field === name
-            field.append(o)
+
+            const group = ADVANCED.has(name) ? advanced : field
+            group.append(o)
         }
+
+        field.append(advanced)
 
         field.addEventListener("change", () => {
             const target = this._at(path)
@@ -259,6 +290,10 @@ export default class extends Controller {
             return select
         }
 
+        if (kind === "header") {
+            return this._headerInputs(node, path)
+        }
+
         const input = document.createElement("input")
         input.className = this._inputClass() + " flex-1 min-w-[9rem]"
         // Names the condition's value field, so it can be found without asking
@@ -270,12 +305,81 @@ export default class extends Controller {
         input.dataset.ruleValue = ""
         input.type = kind === "number" ? "number" : kind === "date" ? "date" : "text"
         input.value = node.value ?? ""
-        input.placeholder = this._t(`placeholder.${kind}`)
+        // A pattern field shows an example of its pattern; the rest say what
+        // kind of value goes in.
+        input.placeholder = this.i18nValue[`placeholder.${node.field}`] ?? this._t(`placeholder.${kind}`)
         input.addEventListener("input", () => {
             commit(kind === "number" ? Number(input.value) : input.value)
         })
 
         return input
+    }
+
+    /**
+     * The two boxes of a header condition: which header, and what to look for.
+     *
+     * The value is kept as [name, text] while editing and only shortened to
+     * [name] in _toAst(), so emptying the text box and typing into it again
+     * never loses the name. An empty text on "Header contains" is RFC 8621's
+     * "has this header at all", which is why that box says "Any value".
+     */
+    _headerInputs(node, path) {
+        const [name = "", text = ""] = Array.isArray(node.value) ? node.value : []
+        const commit = () => {
+            this._at(path).value = [nameInput.value, textInput.value]
+            this.serialise()
+            this.schedulePreview()
+        }
+
+        const wrap = document.createElement("div")
+        wrap.className = "flex flex-1 flex-wrap gap-2 min-w-[12rem]"
+
+        const nameInput = document.createElement("input")
+        nameInput.type = "text"
+        nameInput.className = this._inputClass() + " w-44 min-w-[9rem]"
+        nameInput.dataset.ruleHeaderName = ""
+        nameInput.value = name
+        nameInput.placeholder = this._t("placeholder.headerName")
+        nameInput.setAttribute("aria-label", this._t("placeholder.headerName"))
+        nameInput.setAttribute("list", this._headerSuggestions())
+        nameInput.autocomplete = "off"
+        nameInput.spellcheck = false
+        nameInput.addEventListener("input", commit)
+
+        const textInput = document.createElement("input")
+        textInput.type = "text"
+        textInput.className = this._inputClass() + " flex-1 min-w-[9rem]"
+        textInput.dataset.ruleValue = ""
+        textInput.value = text
+        textInput.placeholder = this._t(node.field === "headerPattern" ? "placeholder.headerPattern" : "placeholder.headerValue")
+        textInput.addEventListener("input", commit)
+
+        wrap.append(nameInput, textInput)
+
+        return wrap
+    }
+
+    /**
+     * The id of the one <datalist> every header-name box points at, built the
+     * first time a header row is drawn.
+     */
+    _headerSuggestions() {
+        const id = "rule-builder-header-names"
+
+        if (null === document.getElementById(id)) {
+            const list = document.createElement("datalist")
+            list.id = id
+
+            for (const header of HEADER_SUGGESTIONS) {
+                const o = document.createElement("option")
+                o.value = header
+                list.append(o)
+            }
+
+            this.element.append(list)
+        }
+
+        return id
     }
 
     // ── Actions ─────────────────────────────────────────────────────────────
@@ -644,6 +748,21 @@ export default class extends Controller {
             }
         }
 
+        // "Header contains" with nothing to look for is RFC 8621's [name]:
+        // the header is there. Trimmed so a stray space does not become text
+        // to find.
+        if (node.field === "header") {
+            const [name = "", text = ""] = Array.isArray(node.value) ? node.value : []
+
+            return { header: "" === text.trim() ? [name.trim()] : [name.trim(), text] }
+        }
+
+        if (node.field === "headerPattern") {
+            const [name = "", text = ""] = Array.isArray(node.value) ? node.value : []
+
+            return { headerPattern: [name.trim(), text] }
+        }
+
         return { [node.field]: node.value }
     }
 
@@ -781,6 +900,7 @@ export default class extends Controller {
         if (kind === "keyword") return KEYWORDS[0]
         if (kind === "label") return this.labelsValue[0]?.id
         if (kind === "number") return 0
+        if (kind === "header") return ["", ""]
 
         return ""
     }

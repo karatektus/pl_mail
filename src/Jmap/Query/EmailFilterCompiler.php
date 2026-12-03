@@ -9,6 +9,7 @@ use App\Domain\Enum\Mail\MessageFlag;
 use App\Domain\Filter\FilterVocabulary;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Repository\Mail\MessageThread\MessageThreadPinRepository;
+use App\Service\Mail\HeaderNormalizer;
 
 /**
  * Compiles a JMAP FilterCondition / FilterOperator tree (RFC 8621 §4.4.1) into
@@ -144,6 +145,11 @@ final class EmailFilterCompiler
             // of address or display name. See FilterVocabulary::SENDER_CONDITIONS.
             'fromAddress' => $this->fromAddress($value, $parameters),
             'fromDomain' => $this->fromDomain($value, $parameters),
+            // plMail extensions: the same three values matched whole against
+            // a pattern with `*` in it (#899). See PATTERN_CONDITIONS.
+            'fromAddressPattern' => $this->fromAddressPattern($value, $parameters),
+            'fromDomainPattern' => $this->fromDomainPattern($value, $parameters),
+            'subjectPattern' => $this->subjectPattern($value, $parameters),
             'to' => $this->jsonAddressLike('m.to_addresses', $value, $parameters),
             'cc' => $this->jsonAddressLike('m.cc_addresses', $value, $parameters),
             'bcc' => $this->jsonAddressLike('m.bcc_addresses', $value, $parameters),
@@ -154,7 +160,10 @@ final class EmailFilterCompiler
             'hasLabel' => $this->hasLabel($value, true, $parameters),
             'notLabel' => $this->hasLabel($value, false, $parameters),
             'filename' => $this->filename($value, $parameters),
-            'listId' => $this->header('list-id', $value, $parameters),
+            'listId' => $this->listId($value, $parameters),
+            // RFC 8621's own, and a plMail extension beside it (#903).
+            'header' => $this->header($value, $parameters),
+            'headerPattern' => $this->headerPattern($value, $parameters),
             // plMail extension; see threadCategory() and src/Jmap/README.md.
             'threadCategory' => $this->threadCategory($value, $parameters),
             // plMail extension; see threadInboxTab().
@@ -362,29 +371,105 @@ final class EmailFilterCompiler
     }
 
     /**
-     * Substring match on one header's value.
+     * The mailing list: a substring of the List-Id header.
+     *
+     * @param array<string,mixed> $parameters
+     */
+    private function listId(mixed $value, array &$parameters): string
+    {
+        if (false === is_string($value) || '' === $value) {
+            throw new MethodException('invalidArguments', '"listId" must be a non-empty string.');
+        }
+
+        return $this->headerValues('list-id', '%'.$this->escapeLike($value).'%', $parameters);
+    }
+
+    /**
+     * RFC 8621's `header`: `[name]` is a message that has the header, and
+     * `[name, text]` one with a value of it that contains the text.
+     *
+     * @param array<string,mixed> $parameters
+     */
+    private function header(mixed $value, array &$parameters): string
+    {
+        if (false === FilterVocabulary::isHeaderValue('header', $value)) {
+            throw new MethodException('invalidArguments', '"header" must be [name] or [name, text], with a valid header name.');
+        }
+
+        /** @var array{0: string, 1?: string} $value */
+        $text = $value[1] ?? null;
+
+        return $this->headerValues(
+            HeaderNormalizer::canonicalName($value[0]),
+            null === $text ? null : '%'.$this->escapeLike($text).'%',
+            $parameters,
+        );
+    }
+
+    /**
+     * `[name, pattern]`: a value of the header matches the pattern whole.
+     *
+     * @param array<string,mixed> $parameters
+     */
+    private function headerPattern(mixed $value, array &$parameters): string
+    {
+        if (false === FilterVocabulary::isHeaderValue('headerPattern', $value)) {
+            throw new MethodException('invalidArguments', '"headerPattern" must be [name, pattern], with a valid header name.');
+        }
+
+        /** @var array{0: string, 1: string} $value */
+        return $this->headerValues(
+            HeaderNormalizer::canonicalName($value[0]),
+            $this->pattern($value[1]),
+            $parameters,
+        );
+    }
+
+    /**
+     * Whether any value of one header is like $like — or, with null, whether
+     * the header is there at all.
      *
      * Safe to look the key up directly because HeaderNormalizer canonicalises
      * every header bag at ingest to lowercase, dash-separated names — before
      * that, the same header arrived as "List-Id" from Gmail and "list_id" from
      * php-imap, and a lookup like this matched on one provider only.
      *
-     * The bag holds either a string or an array of strings depending on
-     * whether the header repeated, so the value is cast to text and searched
-     * whole rather than compared.
+     * VALUE BY VALUE, NOT THE BAG AS TEXT. The bag holds a string, or a list of
+     * strings where the header repeated — and Delivered-To repeats once per
+     * hop. listId used to cast whatever it found to text and search that, which
+     * is fine for "contains" but cannot answer a whole-value pattern (#903):
+     * the text of a list starts with `["`, and the text of a string with `"`,
+     * so nothing anchored at either end could ever match. Each value is
+     * compared on its own, unquoted.
+     *
+     * NULL-SAFE BY CONSTRUCTION. A message with no headers at all, or none of
+     * this name, yields no values and so an EXISTS that is false rather than
+     * NULL. That matters inside a None group: NOT of NULL is NULL, and the
+     * message would match neither "has the header" nor "none of: has the
+     * header".
      *
      * @param array<string,mixed> $parameters
      */
-    private function header(string $canonicalName, mixed $value, array &$parameters): string
+    private function headerValues(string $canonicalName, ?string $like, array &$parameters): string
     {
-        if (false === is_string($value) || '' === $value) {
-            throw new MethodException('invalidArguments', 'Header filters must be non-empty strings.');
+        $key = $this->bind($canonicalName, $parameters);
+
+        $values = sprintf(
+            "SELECT 1 FROM jsonb_array_elements_text(
+                 CASE jsonb_typeof(m.headers::jsonb -> :%1\$s)
+                     WHEN 'array'  THEN m.headers::jsonb -> :%1\$s
+                     WHEN 'string' THEN jsonb_build_array(m.headers::jsonb -> :%1\$s)
+                     ELSE '[]'::jsonb
+                 END
+             ) AS hv(value)",
+            $key,
+        );
+
+        if (null === $like) {
+            return sprintf('EXISTS (%s)', $values);
         }
 
-        $key = $this->bind($canonicalName, $parameters);
-        $needle = $this->bind('%'.$this->escapeLike($value).'%', $parameters);
-
-        return sprintf('(m.headers::jsonb -> :%s)::text ILIKE :%s', $key, $needle);
+        return sprintf('EXISTS (%s WHERE hv.value ILIKE :%s)', $values, $this->bind($like, $parameters));
     }
 
     /**
@@ -557,6 +642,78 @@ final class EmailFilterCompiler
         $name = $this->bind('%@'.$this->escapeLike(mb_strtolower((string) $value)), $parameters);
 
         return sprintf('LOWER(m.from_address) LIKE :%s', $name);
+    }
+
+    /**
+     * The sender's whole address against a pattern: `invoice-*@example.com`.
+     *
+     * The three pattern conditions are COALESCEd to false where the column is
+     * empty, which the older conditions beside them are not: a message with no
+     * subject does not match "Subject matches Order * shipped", so it has to
+     * match "None of: Subject matches Order * shipped" — and NOT of a NULL
+     * comparison is NULL, which would leave it out of both.
+     *
+     * @param array<string,mixed> $parameters
+     */
+    private function fromAddressPattern(mixed $value, array &$parameters): string
+    {
+        if (false === FilterVocabulary::isPatternValue('fromAddressPattern', $value)) {
+            throw new MethodException('invalidArguments', '"fromAddressPattern" must be an address pattern with an @.');
+        }
+
+        $name = $this->bind($this->pattern(mb_strtolower((string) $value)), $parameters);
+
+        return sprintf('COALESCE(LOWER(m.from_address) LIKE :%s, FALSE)', $name);
+    }
+
+    /**
+     * The sender's whole domain against a pattern: `*.example.com`.
+     *
+     * The domain is cut out first — everything after the LAST `@` — rather
+     * than the pattern being glued to "%@" the way fromDomain() does it, so a
+     * `*` can only ever stand for part of the domain. Glued, a star at the
+     * front could run back over the `@` into the local part of an address that
+     * has a quoted `@` in it, and a sender chooses their local part.
+     *
+     * @param array<string,mixed> $parameters
+     */
+    private function fromDomainPattern(mixed $value, array &$parameters): string
+    {
+        if (false === FilterVocabulary::isPatternValue('fromDomainPattern', $value)) {
+            throw new MethodException('invalidArguments', '"fromDomainPattern" must be a domain pattern, without the @.');
+        }
+
+        $name = $this->bind($this->pattern(mb_strtolower((string) $value)), $parameters);
+
+        return sprintf("COALESCE(SUBSTRING(LOWER(m.from_address) FROM '@([^@]*)\$') LIKE :%s, FALSE)", $name);
+    }
+
+    /**
+     * The whole subject against a pattern: `Order * shipped`.
+     *
+     * @param array<string,mixed> $parameters
+     */
+    private function subjectPattern(mixed $value, array &$parameters): string
+    {
+        if (false === FilterVocabulary::isPatternValue('subjectPattern', $value)) {
+            throw new MethodException('invalidArguments', '"subjectPattern" must be a non-empty string.');
+        }
+
+        $name = $this->bind($this->pattern((string) $value), $parameters);
+
+        return sprintf('COALESCE(m.subject ILIKE :%s, FALSE)', $name);
+    }
+
+    /**
+     * A filter pattern as a LIKE pattern: `*` becomes `%`, and everything else
+     * — LIKE's own `%` and `_` included — is escaped to mean itself.
+     *
+     * Escaped first and translated second, so a star typed by the user is the
+     * only thing that ever becomes a wildcard: escapeLike() does not touch `*`.
+     */
+    private function pattern(string $value): string
+    {
+        return str_replace('*', '%', $this->escapeLike($value));
     }
 
     /**

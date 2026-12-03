@@ -2,6 +2,22 @@ import { Controller } from "@hotwired/stimulus";
 import { jsonCsrfHeaders } from "../../csrf.js";
 import { announceWrite } from "../../mail_writes.js";
 
+/**
+ * Marks the open conversation read once it has been open for `delay`.
+ *
+ * The delay is the reader's (#901, Settings → Reading): 0 marks it at once,
+ * a number of milliseconds waits that long, and a negative one never marks it
+ * at all — read and unread are then only what the buttons and keys set.
+ * Closing the conversation, or opening another, removes this element, and
+ * disconnect() drops a mark that had not happened yet: a message glanced at
+ * for less than the delay stays unread.
+ *
+ * Values:
+ *   id         — the conversation or message id
+ *   delay      — milliseconds before marking; negative is never
+ *   markUrl    — the status endpoint that marks it read
+ *   wasUnread  — see below
+ */
 export default class extends Controller {
     static values = {
         id: Number,
@@ -20,6 +36,10 @@ export default class extends Controller {
     #timer = null;
 
     connect() {
+        if (this.delayValue < 0) {
+            return;
+        }
+
         this.#timer = setTimeout(() => this.#markRead(), this.delayValue);
     }
 
