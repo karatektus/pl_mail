@@ -3554,6 +3554,12 @@ message:
         to_label: à
         undisclosed: destinataires non divulgués
     draft: "Brouillon"
+    # The long-conversation fold (#896): the card that stands for the
+    # messages in the middle of a long conversation.
+    fold:
+        count: '{1}1 message précédent|]1,Inf[ %count% messages précédents'
+        show: Tout afficher
+        show_label: Afficher les messages repliés
     images:
         always: 'Toujours afficher les images de %sender%'
         always_domain: 'Toujours afficher les images de tout %domain%'

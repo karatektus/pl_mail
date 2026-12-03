@@ -7245,6 +7245,14 @@ html[data-list-star="always"] [data-row-star] {
     container: thread-messages / inline-size;
 }
 
+/* No rule above the fold card of a long conversation (#896): the card's own
+   fill and edge set it apart, and a line on top of its border reads as two.
+   The message row before it drops its bottom border; the row after it never
+   had a top one. Opening the fold removes the card, and this stops matching. */
+.thread-messages > :has(+ .conversation-fold) {
+    border-bottom-width: 0;
+}
+
 @container thread-messages (max-width: 36rem) {
     .thread-message-head {
         flex-wrap: wrap;

@@ -17,7 +17,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * Opening a conversation costs the same whether it holds two messages or ten.
+ * Opening a conversation costs the same whether it holds five messages or ten.
  *
  * Each message used to pay four reads of its own — its labels, its parts, the
  * trusted-image-sender check and the correspondent check behind the category
@@ -62,7 +62,11 @@ final class ThreadViewQueryBudgetTest extends WebTestCase
 
     public function testALongThreadCostsNoMoreQueriesThanAShortOne(): void
     {
-        $short = $this->conversation(2);
+        // Five, not two: from five messages a conversation folds its middle
+        // (#896), and naming "me" in the fold loads the account's aliases once.
+        // Both sizes fold, so that one fixed query is in both counts and the
+        // comparison still catches anything loaded per message.
+        $short = $this->conversation(5);
         $long  = $this->conversation(10);
 
         $shortCost = $this->queriesFor('/mail/thread/' . $short);
@@ -71,7 +75,7 @@ final class ThreadViewQueryBudgetTest extends WebTestCase
         self::assertLessThanOrEqual(
             $shortCost,
             $longCost,
-            sprintf('two messages cost %d queries and ten cost %d: something is loaded per message', $shortCost, $longCost),
+            sprintf('five messages cost %d queries and ten cost %d: something is loaded per message', $shortCost, $longCost),
         );
     }
 

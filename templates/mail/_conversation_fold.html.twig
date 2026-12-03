@@ -1,0 +1,62 @@
+{#
+mail/_conversation_fold.html.twig
+─────────────────────────────────────────────────────────────────────────────
+The middle of a long conversation, folded into one card (#896): who wrote
+what is in it, how much, and when. Which messages end up here is
+ConversationFold's decision, not this template's.
+
+The folded messages are rendered, collapsed, and hidden. Opening the fold
+puts them in its place (mail--conversation-fold#open), so each is the same
+#thread_message_<id> element a Turbo Stream finds, folded or not.
+
+Variables:
+  messages  list<Message>  the folded run, in conversation order (2 or more)
+  account   Account|null   whose "me" the senders are named against
+#}
+{% set senders = fold_senders(messages, account) %}
+{% set first = messages|first %}
+{% set last = messages|last %}
+{% set foldId = 'conversation_fold_' ~ first.id %}
+
+<div class="conversation-fold py-3" data-controller="mail--conversation-fold">
+    <button
+        type="button"
+        data-action="mail--conversation-fold#open"
+        aria-expanded="false"
+        aria-controls="{{ foldId }}"
+        aria-label="{{ 'message.fold.show_label'|trans }}"
+        class="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl border border-line bg-sunken hover:bg-hover text-left transition-colors"
+    >
+        {# At most four faces: the pile says who, the line beside it says how many. #}
+        <span class="flex flex-shrink-0" aria-hidden="true">
+            {% for sender in senders|slice(0, 4) %}
+                <span class="w-8 h-8 -mr-2.5 last:mr-0 rounded-full ring-2 ring-surface flex items-center justify-center text-[13px] font-semibold select-none {{ sender.address|avatar_tone }}">
+                    {{- sender.name|avatar_initial(sender.address) -}}
+                </span>
+            {% endfor %}
+        </span>
+
+        <span class="ml-1 flex-1 min-w-0 flex flex-col gap-0.5">
+            <span class="text-sm font-semibold text-ink">
+                {{- 'message.fold.count'|trans({ '%count%': messages|length }) -}}
+            </span>
+            <span class="text-[13px] text-ink-muted truncate">
+                {%- for sender in senders -%}
+                    {{ sender.name|split(' ')|first }} {{ sender.count }}{{ not loop.last ? ' · ' }}
+                {%- endfor %}
+                {%- if first.receivedAt and last.receivedAt %} · {{ first.receivedAt|intl_date('dMMM') }}–{{ last.receivedAt|intl_date('dMMM') }}{% endif -%}
+            </span>
+        </span>
+
+        <span class="text-[13px] text-accent whitespace-nowrap flex items-center gap-1">
+            {{- 'message.fold.show'|trans -}}
+            <i class="fa-solid fa-chevron-down text-[11px]" aria-hidden="true"></i>
+        </span>
+    </button>
+
+    <div id="{{ foldId }}" hidden data-mail--conversation-fold-target="messages">
+        {% for message in messages %}
+            {% include 'mail/_thread_message.html.twig' with { message: message, expanded: false } only %}
+        {% endfor %}
+    </div>
+</div>
