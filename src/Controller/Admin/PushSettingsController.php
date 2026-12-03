@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Domain\DTO\Push\ClientConfig;
 use App\Domain\Enum\PushDeliveryOutcome;
 use App\Domain\Enum\PushTransport;
 use App\Form\Admin\FcmConfigType;
@@ -92,6 +93,21 @@ final class PushSettingsController extends AbstractController
             'config' => $config,
             'form'   => $form,
             'saved'  => $saved,
+            // The packages the official app is published under, so the
+            // template can say which one was expected rather than only which
+            // one was found. An admin creating the Firebase app is asked for a
+            // package name by Google's console and has, until now, had nothing
+            // here to read it off.
+            //
+            // The whole list, because there are two legitimate answers and
+            // warning about either would be the bug: `de.pluetzner.plmail` is
+            // the Play Store app and `de.plmail.google` is what the APKs
+            // released on GitHub were built as, and those installs still work.
+            // See ClientConfig::PREFERRED_PACKAGES.
+            'preferredPackages' => ClientConfig::PREFERRED_PACKAGES,
+            // The one to tell an admin to create, which is the Play Store's:
+            // first in the list because that is the order the picker prefers.
+            'playStorePackage' => ClientConfig::PREFERRED_PACKAGES[0],
         ]);
     }
 

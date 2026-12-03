@@ -614,6 +614,17 @@ final class SessionBuilder
                 'applicationId' => $client->applicationId,
                 'apiKey'        => $client->apiKey,
                 'senderId'      => $client->senderId,
+                // The package the four values above were registered against,
+                // and the only one of the five the client cannot work out for
+                // itself. Firebase binds a mobilesdk_app_id to one Android
+                // package and rejects a registration from any other, so an
+                // instance whose project registers a package no plMail build
+                // uses fails inside Google with nothing on the wire to say so.
+                // Published so the app can compare it with its own
+                // applicationId and name both -- see PushUnavailable's
+                // PACKAGE_MISMATCH. Public like the rest: it is readable by
+                // anyone who unzips the APK it belongs to.
+                'packageName'   => $client->packageName,
             ];
         }
 

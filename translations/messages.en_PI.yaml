@@ -1168,6 +1168,7 @@ admin:
                 webpush: "Web Push"
         fcm:
             android_package: "Android package"
+            android_package_mismatch: "This here project be registerin' the Android app under %found%, but the plMail app from the Play Store be %expected%. Firebase keelhauls any registration from another package, so notifications can never reach it. In the Firebase console, add an Android app with the package name %expected% and paste its google-services.json here. Pay this no heed if ye build the app yerself under yer own package name."
             application_id: "Application ID"
             clear_key: "Forget the stowed key"
             clear_key_help: "Throws out the service-account key and strikes FCM's colours. Devices already signed on stop gettin' notifications until a new key be saved."
@@ -1178,7 +1179,7 @@ admin:
                 enabled: "Deliver notifications over FCM"
                 enabled_help: "Clients see this as \"fcm\" in the session capability, and only offer Firebase when it be on."
                 google_services: "google-services.json"
-                google_services_help: "Firebase console → Project settings → Your apps → the Android app → google-services.json. The app be one build for every installation, so it rigs Firebase from these values at runtime — they be public and be published in the JMAP session."
+                google_services_help: "Firebase console → Project settings → Your apps → the Android app → google-services.json. The Android app there must be registered under the package name %package%, which be what the Play Store app sails under — Firebase keelhauls any registration from another package. The app be one build for every installation, so it rigs Firebase from these values at runtime — they be public and be published in the JMAP session."
                 service_account: "Firebase service-account key (JSON)"
                 service_account_help: "Firebase console → Project settings → Service accounts → Generate new private key. Paste the whole file. It be stowed encrypted and never shown again. It must belong to the same project as the google-services.json below."
             heading: "Firebase Cloud Messaging"
