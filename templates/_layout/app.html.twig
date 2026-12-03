@@ -60,14 +60,22 @@
        whole app down. `viewport-fit=cover` lets the gradient run under the
        notch; the safe-area padding in app.css keeps content clear of it.
 
-       Zoom is NOT pinned. `maximum-scale=1, user-scalable=no` used to be here
-       to make the app feel installed rather than page-like; it also took away
-       pinch-zoom, which WCAG 1.4.4 requires and which is the only way some
-       people read anything at all. The reason it was added — iOS zooming when
-       a small form control takes focus — is already handled by the 16px
-       form-control rule in app.css, which is what actually prevents that; iOS
-       ignores user-scalable anyway, so this only ever disabled zoom on Android
-       where nothing was wrong.
+       Zoom is NOT pinned here, for everyone. `maximum-scale=1,
+       user-scalable=no` used to be here to make the app feel installed rather
+       than page-like; it also took away pinch-zoom, which WCAG 1.4.4 requires
+       and which is the only way some people read anything at all. Android and
+       desktop browsers obey it to the letter, so it stays out of this tag.
+
+       iOS gets `maximum-scale=1` added by the script below, and only iOS
+       (#885). Safari zooms the whole page into any text field under 16px the
+       moment it gets the caret, and does not zoom back out. Since iOS 10 it
+       ignores the scale limits for the reader's own pinch, so there the
+       keyword does exactly one thing: it stops that focus zoom. Checked in the
+       iOS 27.2 simulator: a 14px compose body no longer zooms the page, and
+       pinch-zoom still works. This replaced three rules in app.css that forced
+       every field to 16px on a phone (#807 among them), which made the app's
+       fields larger on a phone than they were designed, and still missed
+       cases (a wider viewport, Safari's own page zoom).
 
        `interactive-widget=resizes-content`: the default (resizes-visual)
        shrinks only the visual viewport for the keyboard and leaves the layout
@@ -91,6 +99,30 @@
        compose_controller#_trackViewport. #}
     <meta name="viewport"
           content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+    {# iOS only, see above. `-webkit-touch-callout` is the test for WebKit on
+       iOS (the home-screen app included); `pointer: coarse` keeps out a
+       desktop Safari that ever learns the property. Turbo swaps this tag for
+       the next page's on every visit, because its content no longer matches,
+       so the keyword is put back after each render. #}
+    <script nonce="{{ csp_nonce() }}">
+        (function () {
+            if (!CSS.supports('-webkit-touch-callout', 'none') || !matchMedia('(pointer: coarse)').matches) {
+                return;
+            }
+            const pin = function () {
+                const tag = document.querySelector('meta[name="viewport"]');
+                if (tag && !tag.content.includes('maximum-scale')) {
+                    tag.content += ', maximum-scale=1';
+                }
+            };
+            pin();
+            if (!window.plmailViewportPinned) {
+                window.plmailViewportPinned = true;
+                document.addEventListener('turbo:render', pin);
+                document.addEventListener('turbo:load', pin);
+            }
+        })();
+    </script>
     {#
     The "(n)" in front of the title: by default the Inbox's unread count, so a
     page that is not a mail folder (settings, the calendar, admin) still tells

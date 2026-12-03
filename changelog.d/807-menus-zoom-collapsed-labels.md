@@ -3,9 +3,10 @@ message itself left the menu open, because the message is drawn in a frame of it
 iPhone, tapping the page next to the menu didn't close it either. Both now close it, and so does
 Escape. The same goes for the other small menus in the app.
 
-**The web app on an iPhone no longer zooms in when you tap a text field (#807).** iOS zooms the
-whole page into any field with text smaller than 16px and doesn't zoom back out. On iPhones and
-iPads, text fields now use 16px text. Pinch-to-zoom still works.
+**The web app on an iPhone no longer zooms in when you tap a text field (#807, #885).** iOS zooms
+the whole page into any field with text smaller than 16px and doesn't zoom back out. That includes
+the message text in the compose window. On iPhones and iPads the app now tells Safari not to zoom
+on its own, so fields keep their normal text size. Pinch-to-zoom still works.
 
 **A collapsed parent label shows the unread mail in the labels under it (#807).** With the tree
 collapsed, the number counts the label and every label nested under it, each conversation once.
