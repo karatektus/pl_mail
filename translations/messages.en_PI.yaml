@@ -555,6 +555,10 @@ admin:
                 explanation: >-
                     HTML post with a form, or with certain styles, could lose or hide part o’ its cargo. This scrubs those messages’ display copy again with the mended rules.
                 summary: 'Bring back cargo hidden in HTML post'
+            safe_html_media_query:
+                explanation: >-
+                    HTML post whose stylesheet wrote a screen-size rule without a space, as squeezed newsletter templates do, showed its spyglass-sized layout on every screen: phone-only buttons appeared, cards meant to sit side by side stacked full width, an' some headings ran one letter a line. This scrubs them messages' display copy again with the mended rules.
+                summary: 'Bring back the full-deck layout o'' HTML post shown in its phone layout'
             safe_html_table_links:
                 explanation: >-
                     In HTML post where a whole table was a link, the link could come out empty. This scrubs those messages’ display copy again with the mended rules.

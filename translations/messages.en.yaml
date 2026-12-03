@@ -554,6 +554,10 @@ admin:
                 explanation: >-
                     HTML mail with a form, or with certain styles, could lose or hide part of its content. This cleans those messages' display copy again with the fixed rules.
                 summary: 'Restore content hidden in HTML mail'
+            safe_html_media_query:
+                explanation: >-
+                    HTML mail whose stylesheet wrote a screen-size rule without a space, as minified newsletter templates do, was shown with its phone layout on every screen: phone-only buttons appeared, side-by-side cards stacked at full width and some headings ran one letter per line. This cleans those messages' display copy again with the fixed rules.
+                summary: 'Restore the desktop layout of HTML mail shown in its phone layout'
             safe_html_table_links:
                 explanation: >-
                     In HTML mail where a whole table was a link, the link could come out empty. This cleans those messages' display copy again with the fixed rules.

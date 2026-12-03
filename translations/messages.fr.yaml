@@ -555,6 +555,10 @@ admin:
                 explanation: >-
                     Le courrier HTML avec un formulaire, ou certains styles, pouvait perdre ou cacher une partie de son contenu. Ceci nettoie à nouveau la copie d’affichage de ces messages avec les règles corrigées.
                 summary: 'Restaurer le contenu caché du courrier HTML'
+            safe_html_media_query:
+                explanation: >-
+                    Un e-mail HTML dont la feuille de style écrivait une règle de taille d'écran sans espace, comme le font les modèles de newsletter minifiés, s'affichait en mise en page mobile sur tous les écrans : des boutons réservés au téléphone apparaissaient, les cartes côte à côte s'empilaient en pleine largeur et certains titres s'affichaient une lettre par ligne. Cela nettoie de nouveau la copie d'affichage de ces messages avec les règles corrigées.
+                summary: 'Rétablir la mise en page bureau des e-mails HTML affichés en mise en page mobile'
             safe_html_table_links:
                 explanation: >-
                     Dans le courrier HTML où un tableau entier était un lien, le lien pouvait ressortir vide. Ceci nettoie à nouveau la copie d’affichage de ces messages avec les règles corrigées.

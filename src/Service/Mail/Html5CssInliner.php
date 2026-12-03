@@ -47,6 +47,48 @@ final class Html5CssInliner extends CssToInlineStyles
     private const string XHTML_NAMESPACE = ' xmlns="http://www.w3.org/1999/xhtml"';
 
     /**
+     * Every spelling of `@media` inside a `<style>` element, matched without
+     * regard to case. Ends at a word boundary, so `@media-foo` is left alone.
+     */
+    private const string MEDIA_AT_RULE = '/@media(?![\w-])\s*/i';
+
+    /**
+     * The library leaves media queries out, as it should: a rule that only
+     * applies to a narrow screen cannot be written onto an element as if it
+     * always did. But it finds them only as `@media` followed by a space, and
+     * minified CSS writes `@media(max-width:620px){…}`, as the newsletter
+     * builders do. Missed, every rule in the block was inlined as a plain rule:
+     * the phone-only call-to-action showed on the desktop, the two-column cards
+     * stacked one per row at full width, and the desktop-only blocks were
+     * squeezed to `max-width: 0`, one letter per line.
+     *
+     * So each one is written the way the library looks for before it reads the
+     * stylesheet. Only inside `<style>`, so the text of the mail is untouched.
+     *
+     * @param string      $html
+     * @param string|null $css
+     */
+    public function convert($html, $css = null): string
+    {
+        $html = (string) $html;
+
+        // Null when PCRE gives up on a body too large for it: the mail is then
+        // inlined as before rather than lost.
+        $html = preg_replace_callback(
+            '/(<style\b[^>]*>)(.*?)(<\/style\s*>)/is',
+            static fn (array $style): string => $style[1] . self::spellMediaAtRules($style[2]) . $style[3],
+            $html,
+        ) ?? $html;
+
+        return parent::convert($html, null !== $css ? self::spellMediaAtRules((string) $css) : null);
+    }
+
+    private static function spellMediaAtRules(string $css): string
+    {
+        return preg_replace(self::MEDIA_AT_RULE, '@media ', $css) ?? $css;
+    }
+
+    /**
      * @param string $html
      */
     protected function createDomDocumentFromHtml($html): DOMDocument

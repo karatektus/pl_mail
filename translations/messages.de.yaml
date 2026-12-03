@@ -558,6 +558,10 @@ admin:
                 explanation: >-
                     HTML-Mail mit einem Formular oder bestimmten Stilen konnte einen Teil ihres Inhalts verlieren oder verstecken. Das bereinigt die Anzeigekopie dieser Nachrichten erneut mit den korrigierten Regeln.
                 summary: 'Versteckten Inhalt in HTML-Mail wiederherstellen'
+            safe_html_media_query:
+                explanation: >-
+                    HTML-Mail, deren Stylesheet eine Bildschirmgrößen-Regel ohne Leerzeichen schrieb, wie es minifizierte Newsletter-Vorlagen tun, wurde auf jedem Bildschirm im Handy-Layout gezeigt: Schaltflächen nur fürs Handy erschienen, nebeneinanderliegende Karten wurden in voller Breite gestapelt und manche Überschriften liefen einen Buchstaben pro Zeile. Das bereinigt die Anzeigekopie dieser Nachrichten erneut mit den korrigierten Regeln.
+                summary: 'Desktop-Layout von HTML-Mail im Handy-Layout wiederherstellen'
             safe_html_table_links:
                 explanation: >-
                     In HTML-Mail, in der eine ganze Tabelle ein Link war, konnte der Link leer herauskommen. Das bereinigt die Anzeigekopie dieser Nachrichten erneut mit den korrigierten Regeln.

@@ -110,6 +110,52 @@ final class Html5CssInlinerTest extends TestCase
         );
     }
 
+    /**
+     * A rule for narrow screens is never written onto an element, however the
+     * media query is spelled. Minified templates write `@media(` with no space,
+     * and the library recognised only `@media ` followed by one. It then split
+     * the block into rules at each `}`: the first one inside it got a selector
+     * that matched nothing, and every one after it applied to every screen.
+     * So the rule under test is never the first in its block.
+     *
+     * @return iterable<string, array{string}>
+     */
+    public static function mediaQuerySpellings(): iterable
+    {
+        yield 'no space'     => ['@media(max-width:620px){.x{color:red}.m{display:none}}'];
+        yield 'newline'      => ["@media\n(max-width:620px){.x{color:red}.m{display:none}}"];
+        yield 'tab'          => ["@media\t(max-width:620px){.x{color:red}.m{display:none}}"];
+        yield 'upper case'   => ['@MEDIA (max-width:620px){.x{color:red}.m{display:none}}'];
+        yield 'with a space' => ['@media (max-width:620px){.x{color:red}.m{display:none}}'];
+    }
+
+    #[DataProvider('mediaQuerySpellings')]
+    public function testARuleInsideAMediaQueryIsNotInlined(string $mediaQuery): void
+    {
+        $html = (new Html5CssInliner())->convert(
+            '<html><head><style>.m { color: blue }' . $mediaQuery . '</style></head>'
+            . '<body><p id="t" class="m">x</p></body></html>',
+        );
+
+        self::assertSame(
+            'color: blue;',
+            HTMLDocument::createFromString($html, LIBXML_NOERROR, 'UTF-8')->getElementById('t')?->getAttribute('style'),
+        );
+    }
+
+    /** Only the stylesheet is respelled: the words of the mail stay as written. */
+    public function testTheTextOfTheMailKeepsItsSpelling(): void
+    {
+        $html = (new Html5CssInliner())->convert(
+            '<html><head><style>p { margin: 0 }</style></head><body><p id="t">@media(x)</p></body></html>',
+        );
+
+        self::assertSame(
+            '@media(x)',
+            HTMLDocument::createFromString($html, LIBXML_NOERROR, 'UTF-8')->getElementById('t')?->textContent,
+        );
+    }
+
     private function styleOf(string $body): ?string
     {
         $html = (new Html5CssInliner())->convert('<html><head></head><body>' . $body . '</body></html>');
