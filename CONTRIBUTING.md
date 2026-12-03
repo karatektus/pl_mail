@@ -17,8 +17,23 @@ in the meantime. An issue costs a paragraph; a rejected pull request costs the w
    is waiting for you, `wontfix` means no, with the reason. Accepted work gets a milestone, or stays
    in the backlog, which is having none.
 3. **Say you are taking it**, in a comment, so two people do not build the same thing.
-4. **Open a pull request** against `main` that says `Closes #N`. The template lists what review
-   checks; CONTRIBUTING's sections below say how to run each.
+4. **Open a pull request against the current milestone branch**, not `main`, that says `Closes #N`.
+   The template lists what review checks; CONTRIBUTING's sections below say how to run each.
+
+**The current milestone branch** is `milestone/` and the name of the open
+[milestone](https://github.com/karatektus/pl_mail/milestones): `milestone/v0.5.0` for `v0.5.0`.
+Start your branch from it:
+
+```bash
+git fetch https://github.com/karatektus/pl_mail.git milestone/v0.5.0 && git switch -c my-change FETCH_HEAD
+```
+
+GitHub suggests `main` as the base when you open the pull request, so change it there. If several
+milestones are open, use the one your issue is in. A required check, `base-branch`, refuses a pull
+request into `main` or into the branch of a closed milestone and names the branch to use. To move
+one that is already open, rebase it onto the milestone branch and change the base with **Edit**
+beside its title. `main` takes releases, Dependabot, and what a maintainer labels `deployment`,
+such as a fix that cannot wait for the milestone.
 
 **A feature needs an `accepted` issue before it is built.** That is where it is agreed whether
 plMail wants it, where it lives, and whether it is a setting. A setting that changes how plMail
@@ -40,9 +55,9 @@ into `main` or into a milestone branch (`milestone/v0.4.0`); GitHub only does th
 one or more `area: …` (mail, calendar, gmail, outlook, imap, mobile, settings, install).
 Pull requests get their area labels from the files they touch
 (`.github/labeler.yml`), and a required check refuses a pull request that closes no issue —
-unless it is labelled `bug`, `chore`, `dependencies` or `deployment`. `deployment` is for a milestone
-or release branch going to `main` (`milestone/v0.4.0`), whose pieces each closed their own issue on
-the way in. Contributors cannot label their own pull requests, so a bug fix without an issue waits
+unless it is labelled `bug`, `chore`, `dependencies` or `deployment`. `deployment` is for what
+goes to `main` on purpose: a milestone or release branch (`milestone/v0.4.0`), whose pieces each
+closed their own issue on the way in, or an urgent fix. It also passes `base-branch`. Contributors cannot label their own pull requests, so a bug fix without an issue waits
 for a maintainer to label it `bug`.
 
 **`main` is protected.** Everything reaches it through a pull request with green checks, the
