@@ -260,6 +260,51 @@ final class VCardMapperTest extends TestCase
         self::assertTrue($kept->isPrimary);
     }
 
+    /**
+     * A street longer than its varchar(255) failed the insert and the whole
+     * book's sync (prod, 2026-12-03, #892). Cutting it to fit would have been
+     * worse: write() saw the cut value as an edit and sent it back on the
+     * contact's next change, shortening the card on the server too. So no
+     * field is shortened, and an unrelated edit leaves every long value on
+     * the card as the server wrote it.
+     */
+    public function testLongValuesAreKeptWholeAndSurviveAnEditElsewhere(): void
+    {
+        $long = trim(str_repeat('Lange Straße ', 30));
+        $url  = 'https://example.test/' . str_repeat('a', 1100);
+        $note = str_repeat('n', 70000);
+        $tel  = '+49 ' . str_repeat('1', 80);
+        $card = "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:uid-{$long}\r\nFN:{$long}\r\nN:{$long};Ada;;;\r\n"
+            . "NICKNAME:{$long}\r\nORG:{$long};{$long}\r\nTITLE:{$long}\r\nNOTE:{$note}\r\n"
+            . "TEL;TYPE=WORK:{$tel}\r\nURL:{$url}\r\n"
+            . "ADR;TYPE=HOME:;;{$long};{$long};{$long};{$long};{$long}\r\nEND:VCARD\r\n";
+
+        $contact = $this->contactFrom($card);
+
+        self::assertSame('uid-' . $long, $contact->uid);
+        self::assertSame($long, $contact->displayName);
+        self::assertSame($long, $contact->familyName);
+        self::assertSame($long, $contact->nickname);
+        self::assertSame($long, $contact->company);
+        self::assertSame($long, $contact->department);
+        self::assertSame($long, $contact->jobTitle);
+        self::assertSame($note, $contact->notes);
+        self::assertSame($tel, $contact->phones->first()->phone);
+        self::assertSame($url, $contact->urls[0]['url']);
+
+        foreach (['street', 'city', 'region', 'postcode', 'country'] as $part) {
+            self::assertSame($long, $contact->addresses->first()->{$part}, $part);
+        }
+
+        ContactEmail::create($contact, 'ada@example.test', 'work');
+        $written = $this->mapper->read($this->mapper->write($card, $contact)) ?? self::fail('written');
+        $before  = $this->mapper->read($card) ?? self::fail('card');
+
+        self::assertSame('ada@example.test', $written->emails[0]['email'] ?? null, 'the edit went out');
+        $written->emails = $before->emails;
+        self::assertEquals($before, $written, 'and nothing else on the card changed');
+    }
+
     // ── Fixtures ──────────────────────────────────────────────────────────────
 
     private function contactFrom(string $vcard): Contact

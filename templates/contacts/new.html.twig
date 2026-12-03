@@ -115,7 +115,7 @@ Variables: books (the writable synced address books).
                         <span class="w-12 h-12 text-lg rounded-full bg-accent-soft text-accent inline-flex items-center justify-center font-semibold shrink-0"
                               aria-hidden="true" data-contacts--quick-add-target="initials">?</span>
                         <div class="flex-1 min-w-0 flex flex-col gap-0.5">
-                            <input name="displayName" maxlength="255" autocomplete="off" aria-label="{{ 'contacts.display_name'|trans }}"
+                            <input name="displayName" autocomplete="off" aria-label="{{ 'contacts.display_name'|trans }}"
                                    placeholder="{{ 'contacts.display_name'|trans }}"
                                    class="w-full h-9 -ml-2 px-2 rounded-lg border border-transparent hover:border-line focus:border-field-border bg-transparent text-lg font-semibold text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                                    data-contacts--quick-add-target="name" data-action="input->contacts--quick-add#nameTyped">
@@ -130,7 +130,7 @@ Variables: books (the writable synced address books).
                         {% for key in ['namePrefix', 'givenName', 'middleName', 'familyName', 'nameSuffix'] %}
                             <label class="flex flex-col gap-1 text-xs font-semibold text-ink-muted">
                                 {{ ('contacts.field.' ~ key)|trans }}
-                                <input name="{{ key }}" maxlength="255" class="{{ fieldCls }} h-8" autocomplete="off"
+                                <input name="{{ key }}" class="{{ fieldCls }} h-8" autocomplete="off"
                                        data-contacts--quick-add-target="part" data-part="{{ key }}" data-action="input->contacts--quick-add#partTyped">
                             </label>
                         {% endfor %}

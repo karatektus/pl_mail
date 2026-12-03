@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Jmap\Method\ContactCard;
 
 use App\Entity\Contacts\Contact;
+use App\Entity\Contacts\ContactAddress;
 use App\Entity\Contacts\ContactEmail;
+use App\Entity\Contacts\ContactPhone;
 use App\Infrastructure\Event\Listener\ContactSyncTracker;
 use App\Jmap\Contact\ContactCards;
 use App\Jmap\Method\ContactCard\AddressBookGetMethod;
@@ -113,6 +115,41 @@ final class ContactCardMethodsTest extends JmapTestCase
         self::assertSame('Room 4', $contact->officeLocation);
         self::assertSame('Bii', $contact->phoneticCompany);
         self::assertSame([['label' => 'Shoe size', 'value' => '44']], $contact->customFields);
+    }
+
+    /**
+     * The columns had limits a card could exceed: a 300-character street
+     * failed the insert and the whole book's sync with it (#892). They are
+     * TEXT now, and Postgres keeps every character.
+     */
+    public function testValuesLongerThanTheOldColumnsAreStoredWhole(): void
+    {
+        $id      = $this->create();
+        $contact = $this->em->find(Contact::class, (int) $id) ?? self::fail('no contact ' . $id);
+        $long    = trim(str_repeat('Lange Straße ', 30));
+
+        $contact->uid         = 'uid-' . $long;
+        $contact->displayName = $long;
+        $contact->jobTitle    = $long;
+        $contact->etag        = '"' . $long . '"';
+        $contact->href        = 'https://dav.example.test/' . str_repeat('a', 2000);
+        $address              = ContactAddress::create($contact, 'home');
+        $address->street      = $long;
+        $address->country     = $long;
+        ContactPhone::create($contact, '+49 ' . str_repeat('1', 100), 'work');
+        $this->em->flush();
+
+        $this->em->clear();
+        $contact = $this->em->find(Contact::class, (int) $id) ?? self::fail('no contact ' . $id);
+
+        self::assertSame('uid-' . $long, $contact->uid);
+        self::assertSame($long, $contact->displayName);
+        self::assertSame($long, $contact->jobTitle);
+        self::assertSame('"' . $long . '"', $contact->etag);
+        self::assertSame(2025, strlen((string) $contact->href));
+        self::assertSame($long, $contact->addresses->first()->street);
+        self::assertSame($long, $contact->addresses->first()->country);
+        self::assertContains('+49 ' . str_repeat('1', 100), $contact->phones->map(static fn (ContactPhone $p): string => $p->phone)->toArray());
     }
 
     public function testPlmailsOwnFieldsAreOnTheCardAndAPatchChangesThem(): void

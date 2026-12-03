@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Entity\Contacts;
 
 use App\Domain\Trait\TimestampableTrait;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -28,7 +29,7 @@ class ContactPhone
     #[ORM\JoinColumn(name: 'contact_id', nullable: false, onDelete: 'CASCADE')]
     public private(set) Contact $contact;
 
-    #[ORM\Column(length: 64)]
+    #[ORM\Column(type: Types::TEXT)]
     public string $phone;
 
     /** home | work | mobile | other */
