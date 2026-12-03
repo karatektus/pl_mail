@@ -40,12 +40,44 @@ export default class extends Controller {
      * range over that before anything is drawn. The `change` that follows is
      * what tells the toolbar, once for the whole range.
      *
+     * A Shift- or Ctrl-click on the avatar does not come this way in
+     * Firefox; pickModified() takes it on the label.
+     *
      * Not on the keyboard's `x`, which ticks by setting the box and firing
      * `change` alone. Space on the focused checkbox is a click, so Shift+Space
      * extends a range as a shift-click does.
      */
     pickSelect(event) {
         pick(event.currentTarget, true === event.shiftKey);
+    }
+
+    /**
+     * A Shift-, Ctrl- or Cmd-click on the avatar, done here on the label
+     * rather than left to reach the checkbox (#915).
+     *
+     * Firefox does not pass a click with a modifier from a label on to its
+     * control (Gecko bugs 559506, 1513562): the box got no click, pickSelect
+     * never ran, and a shift-click selected no range. So the label does what
+     * the forwarded click would have — flip the box, pick(), tell the
+     * toolbar — and stops the browser's own forwarding, or Chromium, which
+     * does forward, would flip the box a second time.
+     *
+     * A click whose target is the box itself is the forwarded one, or Space
+     * on the focused box: pickSelect already has it.
+     */
+    pickModified(event) {
+        const box = event.currentTarget.querySelector("[data-thread-select]");
+        const modified = true === event.shiftKey || true === event.ctrlKey || true === event.metaKey;
+
+        if (false === modified || null === box || event.target === box) {
+            return;
+        }
+
+        event.preventDefault();
+        box.focus({ preventScroll: true });
+        box.checked = false === box.checked;
+        pick(box, true === event.shiftKey);
+        box.dispatchEvent(new Event("change", { bubbles: true }));
     }
 
     /**

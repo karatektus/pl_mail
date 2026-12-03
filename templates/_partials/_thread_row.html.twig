@@ -494,10 +494,12 @@ be a worse regression than the one this feature fixes.
            circle for the same person on every device — see
            SenderAvatarExtension. #}
         <label class="relative z-10 pointer-events-auto flex-shrink-0 cursor-pointer group/avatar"
-               data-action="mousedown->mail--message-row#keepTextSelection">
+               data-action="mousedown->mail--message-row#keepTextSelection click->mail--message-row#pickModified">
             {# `click` before `change`: the click knows whether Shift was held,
                which is what makes it a range (#667); the change tells the
-               toolbar. Shift on the rest of the row still opens the mail. #}
+               toolbar. Shift on the rest of the row still opens the mail.
+               A Shift- or Ctrl-click on the avatar itself is taken on the
+               label, because Firefox never hands it on to the checkbox (#915). #}
             <input
                 type="checkbox"
                 data-action="click->mail--message-row#pickSelect change->mail--message-row#toggleSelect"
