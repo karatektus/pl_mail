@@ -883,6 +883,15 @@ final readonly class VCardMapper
         $wanted = [];
 
         foreach ($parsed->addresses as $row) {
+            // varchar(255) apiece, like the strings capped in apply() — here
+            // and not in the producers, so all four of them get it and the
+            // dedup key is built from what is actually stored: capped only at
+            // the row, the same card's next pull would not match it and would
+            // remove and re-create the address every sync.
+            foreach (['street', 'city', 'region', 'postcode', 'country'] as $field) {
+                $row[$field] = null === $row[$field] ? null : mb_substr($row[$field], 0, 255);
+            }
+
             $wanted[$this->addressKey($row)] ??= $row;
         }
 

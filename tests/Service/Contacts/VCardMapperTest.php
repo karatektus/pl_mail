@@ -260,6 +260,29 @@ final class VCardMapperTest extends TestCase
         self::assertTrue($kept->isPrimary);
     }
 
+    /**
+     * A street longer than the varchar(255) holding it failed the insert and
+     * retried the whole book forever (prod, 2026-12-03). The cap is applied
+     * before the dedup key sees the row, so the next pull still matches the
+     * stored row instead of removing and re-creating it.
+     */
+    public function testAnAddressPartLongerThanTheColumnIsCapped(): void
+    {
+        $street  = str_repeat('a', 300);
+        $card    = "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:X\r\nADR;type=HOME:;;{$street};London;;SW1Y 4JH;United Kingdom\r\nEND:VCARD\r\n";
+        $contact = Contact::create(new User(), 'x');
+
+        $this->mapper->apply($this->mapper->read($card) ?? self::fail(), $contact);
+
+        $row = $contact->addresses->first();
+        self::assertSame(mb_substr($street, 0, 255), $row->street);
+
+        $this->mapper->apply($this->mapper->read($card) ?? self::fail(), $contact);
+
+        self::assertCount(1, $contact->addresses);
+        self::assertSame($row, $contact->addresses->first(), 'the capped row matches the same card again');
+    }
+
     // ── Fixtures ──────────────────────────────────────────────────────────────
 
     private function contactFrom(string $vcard): Contact
