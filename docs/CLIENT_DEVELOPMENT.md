@@ -615,7 +615,8 @@ paths**, and always re-read `apiUrl` etc. from here:
         "projectId": "plmail-abc123",
         "applicationId": "1:1234567890:android:0123456789abcdef",
         "apiKey": "AIza…",
-        "senderId": "1234567890"
+        "senderId": "1234567890",
+        "packageName": "de.pluetzner.plmail"
       }
     }
   },
@@ -710,6 +711,15 @@ All four ship inside every Firebase app's APK and are public by nature; the serv
 can actually *send* never leaves the server. If the instance registered several Android packages,
 the one published is `de.pluetzner.plmail` (the Play Store app) where present, then
 `de.plmail.google` (the APKs released on GitHub), and the first registered client otherwise.
+
+`packageName` is the fifth value and the only one that is not an input to `FirebaseOptions`: it is
+the Android package the other four were registered against, published so a client can compare it
+with its own. Firebase binds a `mobilesdk_app_id` to one package and refuses a registration from
+any other, so an instance whose project registers a package your build does not use is complete,
+valid, reported live by the admin page — and incapable of delivering anything. Compare it before
+you call `register()` and say both names; the failure is otherwise indistinguishable from a broken
+Firebase. **Treat an absent or empty `packageName` as unknown, not as a mismatch**: every server
+older than this field publishes four values and nothing else.
 
 For (1) this repository can supply the push service too, so a self-hoster does not have to find one:
 

@@ -1121,6 +1121,7 @@ admin:
                 webpush: 'Web Push'
         fcm:
             android_package: 'Android 软件包'
+            android_package_mismatch: '该项目将 Android 应用注册为 %found%，但 Play 商店中的 plMail 应用是 %expected%。Firebase 会拒绝来自其他软件包的注册，因此通知无法送达。请在 Firebase 控制台中添加软件包名为 %expected% 的 Android 应用，并在此处粘贴它的 google-services.json。如果你使用自己的软件包名自行构建应用，请忽略此提示。'
             application_id: '应用 ID'
             clear_key: 移除已保存的密钥
             clear_key_help: '移除服务账户密钥并关闭 FCM。已注册设备将停止接收通知，直到保存新密钥。'
@@ -1131,7 +1132,7 @@ admin:
                 enabled: '通过 FCM 投递通知'
                 enabled_help: '客户端通过会话能力中的“fcm”识别此设置，仅在开启时提供 Firebase 选项。'
                 google_services: google-services.json
-                google_services_help: 'Firebase console → Project settings → Your apps → 对应 Android 应用 → google-services.json。所有部署共用同一应用构建，因此应用会在运行时使用这些值初始化 Firebase；这些是公开信息，会发布到 JMAP 会话中。'
+                google_services_help: 'Firebase console → Project settings → Your apps → 对应 Android 应用 → google-services.json。那里的 Android 应用必须注册为软件包名 %package%，即 Play 商店应用的发布名称——Firebase 会拒绝来自其他软件包的注册。所有部署共用同一应用构建，因此应用会在运行时使用这些值初始化 Firebase；这些是公开信息，会发布到 JMAP 会话中。'
                 service_account: 'Firebase 服务账户密钥（JSON）'
                 service_account_help: 'Firebase console → Project settings → Service accounts → Generate new private key。请粘贴整个文件。加密保存后不再显示，且必须与下方 google-services.json 属于同一项目。'
             heading: 'Firebase Cloud Messaging'

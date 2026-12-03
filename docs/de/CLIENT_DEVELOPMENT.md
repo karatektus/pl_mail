@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:78284d84c4f6c9f30bda38b6e908d53b28ca1b17 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:44b5944b591139f42d9470bcddc1a344ee27529f -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -681,7 +681,8 @@ niemals fest**, und lies `apiUrl` und Konsorten immer wieder von hier:
         "projectId": "plmail-abc123",
         "applicationId": "1:1234567890:android:0123456789abcdef",
         "apiKey": "AIza…",
-        "senderId": "1234567890"
+        "senderId": "1234567890",
+        "packageName": "de.pluetzner.plmail"
       }
     }
   },
@@ -781,6 +782,16 @@ Dienstkonto-Schlüssel, der tatsächlich *senden* kann, verlässt den Server nie
 mehrere Android-Pakete registriert, wird `de.pluetzner.plmail` (die App aus dem Play Store)
 veröffentlicht, sofern vorhanden, dann `de.plmail.google` (die auf GitHub veröffentlichten APKs),
 sonst der erste registrierte Client.
+
+`packageName` ist der fünfte Wert und der einzige, der kein Eingabewert für `FirebaseOptions` ist:
+Es ist das Android-Paket, für das die anderen vier registriert wurden, veröffentlicht damit ein
+Client es mit seinem eigenen vergleichen kann. Firebase bindet eine `mobilesdk_app_id` an genau
+ein Paket und weist eine Registrierung aus jedem anderen ab — eine Instanz, deren Projekt ein
+Paket registriert, das dein Build nicht verwendet, ist also vollständig, gültig, laut Admin-Seite
+aktiv und dennoch nicht zustellbar. Vergleiche den Wert, bevor du `register()` aufrufst, und nenne
+beide Namen; sonst ist der Fehler von einem defekten Firebase nicht zu unterscheiden. **Ein
+fehlender oder leerer `packageName` bedeutet unbekannt, nicht falsch**: Jeder Server, der älter ist
+als dieses Feld, veröffentlicht vier Werte und nichts weiter.
 
 Für (1) kann dieses Repository auch gleich den Push-Dienst liefern, damit Selbsthostende keinen
 suchen müssen:

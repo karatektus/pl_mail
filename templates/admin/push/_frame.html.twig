@@ -94,6 +94,40 @@ poll would empty a field mid-paste.
                         {% endif %}
                     {% endif %}
                 </dl>
+
+                {% if config.hasClientConfig and config.androidPackage and config.androidPackage not in preferredPackages %}
+                    {# The failure this screen could not previously describe.
+
+                       Firebase binds a mobilesdk_app_id to one Android package
+                       and refuses a registration from any other, so a project
+                       whose Android app was registered under some other name
+                       is complete, valid, stored, and undeliverable. Every
+                       check above passes and the status still reads Live,
+                       because the credentials really are good -- they just
+                       belong to an app that is not this one.
+
+                       Membership in PREFERRED_PACKAGES rather than equality
+                       with one of them: both are official. `de.pluetzner.plmail`
+                       is the Play Store app -- Play fixes a package name for
+                       ever at the first upload -- and `de.plmail.google` is what
+                       the GitHub APKs were built as, so a project registered
+                       for either is correct and must not be warned about.
+
+                       A warning and not an error, for the reason
+                       PREFERRED_PACKAGES gives: a fork or a self-built APK has
+                       its own package and refusing it would lock out exactly
+                       the people most likely to self-host. So this says what
+                       was expected and leaves the decision alone. #}
+                    <div role="status" class="flex items-start gap-2.5 rounded-lg bg-amber-500/10 px-3.5 py-3 text-sm text-amber-500">
+                        <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+                        <p class="leading-snug">
+                            {{ 'admin.push.fcm.android_package_mismatch'|trans({
+                                '%found%': config.androidPackage,
+                                '%expected%': playStorePackage,
+                            }) }}
+                        </p>
+                    </div>
+                {% endif %}
             {% endif %}
 
             {{ form_start(form, { attr: { 'data-turbo-frame': 'admin-push' } }) }}
