@@ -1246,6 +1246,7 @@ admin:
                 webpush: 'Web Push'
         fcm:
             android_package: 'Android-Paket'
+            android_package_mismatch: 'Dieses Projekt registriert die Android-App unter %found%, die plMail-App aus dem Play Store ist aber %expected%. Firebase weist eine Registrierung aus jedem anderen Paket ab, Benachrichtigungen können sie also nicht erreichen. Lege in der Firebase-Konsole eine Android-App mit dem Paketnamen %expected% an und füge deren google-services.json hier ein. Ignoriere das, wenn du die App selbst unter deinem eigenen Paketnamen baust.'
             application_id: 'Application ID'
             clear_key: 'Hinterlegten Schlüssel verwerfen'
             clear_key_help: 'Entfernt den Dienstkonto-Schlüssel und schaltet FCM ab. Bereits registrierte Geräte erhalten keine Benachrichtigungen mehr, bis ein neuer Schlüssel gespeichert ist.'
@@ -1256,7 +1257,7 @@ admin:
                 enabled: 'Benachrichtigungen über FCM zustellen'
                 enabled_help: 'Clients sehen das als „fcm“ in der Session-Capability und bieten Firebase nur an, wenn es eingeschaltet ist.'
                 google_services: 'google-services.json'
-                google_services_help: 'Firebase-Konsole → Projekteinstellungen → Deine Apps → die Android-App → google-services.json. Die App ist ein Build für alle Installationen und initialisiert Firebase zur Laufzeit aus diesen Werten — sie sind öffentlich und werden in der JMAP-Session veröffentlicht.'
+                google_services_help: 'Firebase-Konsole → Projekteinstellungen → Deine Apps → die Android-App → google-services.json. Die Android-App dort muss unter dem Paketnamen %package% registriert sein — so ist die Play-Store-App veröffentlicht, und Firebase weist eine Registrierung aus jedem anderen Paket ab. Die App ist ein Build für alle Installationen und initialisiert Firebase zur Laufzeit aus diesen Werten — sie sind öffentlich und werden in der JMAP-Session veröffentlicht.'
                 service_account: 'Firebase-Dienstkonto-Schlüssel (JSON)'
                 service_account_help: 'Firebase-Konsole → Projekteinstellungen → Dienstkonten → Neuen privaten Schlüssel erzeugen. Füge die ganze Datei ein. Sie wird verschlüsselt gespeichert und nie wieder angezeigt. Sie muss zum selben Projekt gehören wie die google-services.json darunter.'
             heading: 'Firebase Cloud Messaging'

@@ -1241,6 +1241,7 @@ admin:
                 webpush: 'Web Push'
         fcm:
             android_package: 'Paquet Android'
+            android_package_mismatch: 'Ce projet enregistre l’application Android sous %found%, alors que l’application plMail du Play Store est %expected%. Firebase refuse toute inscription provenant d’un autre paquet, les notifications ne peuvent donc pas l’atteindre. Dans la console Firebase, ajoute une application Android portant le nom de paquet %expected% et colle ici sa google-services.json. Ignore ceci si tu compiles l’application toi-même sous ton propre nom de paquet.'
             application_id: 'ID d’application'
             clear_key: 'Oublier la clé enregistrée'
             clear_key_help: 'Supprime la clé du compte de service et désactive FCM. Les appareils déjà enregistrés ne reçoivent plus de notifications tant qu’une nouvelle clé n’est pas enregistrée.'
@@ -1251,7 +1252,7 @@ admin:
                 enabled: 'Envoyer les notifications via FCM'
                 enabled_help: 'Les clients le voient comme « fcm » dans les capacités de session, et ne proposent Firebase que s’il est activé.'
                 google_services: 'google-services.json'
-                google_services_help: 'Console Firebase → Paramètres du projet → Vos applications → l’application Android → google-services.json. L’application est une seule version pour toutes les installations : elle initialise donc Firebase à partir de ces valeurs à l’exécution — elles sont publiques et publiées dans la session JMAP.'
+                google_services_help: 'Console Firebase → Paramètres du projet → Vos applications → l’application Android → google-services.json. L’application Android qui y figure doit être enregistrée sous le nom de paquet %package%, celui sous lequel l’application du Play Store est publiée — Firebase refuse toute inscription provenant d’un autre paquet. L’application est une seule version pour toutes les installations : elle initialise donc Firebase à partir de ces valeurs à l’exécution — elles sont publiques et publiées dans la session JMAP.'
                 service_account: 'Clé de compte de service Firebase (JSON)'
                 service_account_help: 'Console Firebase → Paramètres du projet → Comptes de service → Générer une nouvelle clé privée. Collez le fichier entier. Elle est stockée chiffrée et jamais réaffichée. Elle doit appartenir au même projet que le google-services.json ci-dessous.'
             heading: 'Firebase Cloud Messaging'

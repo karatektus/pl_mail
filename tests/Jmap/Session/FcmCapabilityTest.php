@@ -65,7 +65,41 @@ final class FcmCapabilityTest extends JmapTestCase
             'applicationId' => '1:1234567890:android:0123456789abcdef',
             'apiKey'        => 'AIzaSyTestKeyForPlMail',
             'senderId'      => '1234567890',
+            'packageName'   => 'de.pluetzner.plmail',
         ], $push['fcmConfig']);
+    }
+
+    /**
+     * The package travels, and it is the whole point of publishing a fifth value.
+     *
+     * Firebase binds a `mobilesdk_app_id` to one Android package and refuses a registration from
+     * any other, so a project whose Android app was registered under some other name is complete,
+     * valid, stored, advertised as live — and undeliverable. Nothing on the wire said which
+     * package the four values belonged to, so the app could not tell that case from a broken
+     * Firebase and reported whatever Google happened to say.
+     *
+     * Asserted with a package that is in `PREFERRED_PACKAGES` under neither name — not
+     * `de.pluetzner.plmail`, which is the Play Store app, and not `de.plmail.google`, which the
+     * APKs released on GitHub were built as — because the passing case here is the misconfigured
+     * install: the server publishes what the admin actually registered rather than what it wishes
+     * they had, and the client is what compares.
+     */
+    public function testTheRegisteredPackageIsPublishedEvenWhenItIsNotTheOfficialOne(): void
+    {
+        $config = new FcmConfig();
+        $config->useCredentials(
+            FirebaseFixture::serviceAccountJson(),
+            FirebaseFixture::googleServicesJson(package: 'de.example.somebodys-fork'),
+        );
+        $config->isEnabled = true;
+        $this->em->persist($config);
+        $this->em->flush();
+
+        self::assertSame(
+            'de.example.somebodys-fork',
+            $this->push()['fcmConfig']['packageName'],
+            'the client cannot name the mismatch unless the server says what was registered',
+        );
     }
 
     /** Switched off is a decision, and it must read exactly like unconfigured. */

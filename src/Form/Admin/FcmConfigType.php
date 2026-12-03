@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Form\Admin;
 
+use App\Domain\DTO\Push\ClientConfig;
 use App\Domain\Exception\InvalidFirebaseCredentialsException;
 use App\Entity\Push\FcmConfig;
 use App\Form\PasswordManagerIgnore;
@@ -72,6 +73,18 @@ final class FcmConfigType extends AbstractType
                 'required' => false,
                 'mapped'   => false,
                 'help'     => 'admin.push.fcm.field.google_services_help',
+                // The package name the Firebase console will ask for, passed in
+                // rather than written into the help text, because the help text
+                // exists in six catalogues and the package has changed once
+                // already: Play fixed `de.pluetzner.plmail` at the first upload
+                // and the older GitHub APKs are `de.plmail.google`. A literal in
+                // the translations is six places to miss the next time, and the
+                // one that is missed reads as confident and wrong -- which is
+                // how an admin comes to register a package nothing can deliver
+                // to.
+                'help_translation_parameters' => [
+                    '%package%' => ClientConfig::PREFERRED_PACKAGES[0],
+                ],
                 'attr'     => $this->pasteAttributes($hasApp),
             ])
             ->add('isEnabled', CheckboxType::class, [

@@ -1109,6 +1109,7 @@ admin:
                 webpush: 'Web Push'
         fcm:
             android_package: 'Androidパッケージ'
+            android_package_mismatch: 'このプロジェクトは Android アプリを %found% として登録していますが、Play ストアの plMail アプリは %expected% です。Firebase は別のパッケージからの登録を拒否するため、通知は届きません。Firebase コンソールでパッケージ名 %expected% の Android アプリを追加し、その google-services.json をここに貼り付けてください。独自のパッケージ名でアプリを自分でビルドしている場合は、この警告は無視してかまいません。'
             application_id: 'アプリケーションID'
             clear_key: '保存済みのキーを削除'
             clear_key_help: 'サービスアカウントキーを削除し、FCMをオフにします。登録済みのデバイスは、新しいキーが保存されるまで通知を受け取れなくなります。'
@@ -1119,7 +1120,7 @@ admin:
                 enabled: 'FCMで通知を配信する'
                 enabled_help: 'クライアントには、セッション機能の中で「fcm」として表示され、これがオンのときだけFirebaseが選択肢として表示されます。'
                 google_services: 'google-services.json'
-                google_services_help: 'Firebaseコンソール → プロジェクトの設定 → マイアプリ → Androidアプリ → google-services.json。このアプリはすべての環境で共通の1つのビルドのため、実行時にこれらの値からFirebaseを初期化します。値は公開情報で、JMAPセッションで公開されます。'
+                google_services_help: 'Firebaseコンソール → プロジェクトの設定 → マイアプリ → Androidアプリ → google-services.json。そこのAndroidアプリはパッケージ名 %package% で登録されている必要があります。これはPlayストアのアプリが公開されている名前で、Firebaseは別のパッケージからの登録を拒否します。このアプリはすべての環境で共通の1つのビルドのため、実行時にこれらの値からFirebaseを初期化します。値は公開情報で、JMAPセッションで公開されます。'
                 service_account: 'Firebaseサービスアカウントキー（JSON）'
                 service_account_help: 'Firebaseコンソール → プロジェクトの設定 → サービスアカウント → 新しい秘密鍵を生成。ファイル全体を貼り付けてください。暗号化して保存され、再表示はされません。下のgoogle-services.jsonと同じプロジェクトのものである必要があります。'
             heading: 'Firebase Cloud Messaging'
