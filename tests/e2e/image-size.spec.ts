@@ -258,6 +258,9 @@ test("the Adjust panel sets size and quality apart", async ({ page }) => {
  * file.
  */
 test("the attachment strip folds to one line while writing", async ({ page }) => {
+    // Fifteen uploads, each with its image-size answer held back below.
+    test.slow();
+
     await page.goto("/mail/inbox");
     await page.getByRole("link", { name: "Compose" }).first().click();
 
@@ -306,10 +309,51 @@ test("the attachment strip folds to one line while writing", async ({ page }) =>
 
     // A dozen files: the chips scroll inside a strip of capped height, and
     // there is still text to click into. Hide folds it by hand.
+    //
+    // Every upload is followed by an image-size request that redraws the strip
+    // too, and added one after another their answers overlap. The answers are
+    // held back here, so an older one lands after a newer one every time: it
+    // used to put back a strip without the file just added. The number of
+    // chips after each redraw may only grow.
+    let sizing = 0;
+    let lastSizing = Date.now();
+
+    await page.route("**/compose/image-size/*", async (route) => {
+        sizing++;
+        lastSizing = Date.now();
+
+        try {
+            const response = await route.fetch();
+
+            await new Promise((resolve) => setTimeout(resolve, 400));
+            await route.fulfill({ response });
+        } finally {
+            sizing--;
+            lastSizing = Date.now();
+        }
+    });
+    await strip.evaluate((element) => {
+        const counts: number[] = [];
+
+        new MutationObserver(() => counts.push(element.querySelectorAll("[data-compose-part]").length))
+            .observe(element, { childList: true });
+        (window as unknown as { chipCounts: number[] }).chipCounts = counts;
+    });
+
     for (let i = 0; i < 12; i++) {
         await fileInput.setInputFiles({ name: `e2e-many-${i}.txt`, mimeType: "text/plain", buffer: Buffer.from(`file ${i}`) });
         await expect(dock.locator("[data-compose-part]")).toHaveCount(4 + i);
     }
+
+    // Settled: no image-size request for a second. The strip's requests go
+    // one after another, so the gaps between them are far shorter than that.
+    await expect.poll(() => 0 === sizing && Date.now() - lastSizing > 1000, { timeout: 30_000 }).toBe(true);
+    await page.unroute("**/compose/image-size/*");
+
+    const counts = await page.evaluate(() => (window as unknown as { chipCounts: number[] }).chipCounts);
+
+    expect(counts, "no redraw puts back a strip with fewer files").toEqual([...counts].sort((a, b) => a - b));
+    await expect(dock.locator("[data-compose-part]")).toHaveCount(15);
 
     const chips = strip.locator("[data-attachments-chips]");
     expect((await chips.boundingBox())!.height).toBeLessThanOrEqual(152);

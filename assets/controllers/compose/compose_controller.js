@@ -4516,7 +4516,7 @@ export default class extends Controller {
         this.expandAttachments();
 
         await this._renderAttachments(
-            fetch(`/compose/attachments/${id}`, {
+            () => fetch(`/compose/attachments/${id}`, {
                 method: 'POST',
                 body,
                 headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': csrfToken() },
@@ -4539,7 +4539,7 @@ export default class extends Controller {
         this.expandAttachments();
 
         await this._renderAttachments(
-            fetch(`/compose/attachment/${partId}/remove`, {
+            () => fetch(`/compose/attachment/${partId}/remove`, {
                 method: 'POST',
                 headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': csrfToken() },
             }),
@@ -4547,12 +4547,33 @@ export default class extends Controller {
         );
     }
 
-    /** Swap in the server-rendered attachment strip, or report why not. */
-    async _renderAttachments(request, failureMessage) {
+    /**
+     * Swap in the server-rendered attachment strip, or report why not.
+     *
+     * One request at a time, in the order they were asked for. Every upload is
+     * followed by an image-size request that answers with the strip too, and
+     * with files added one after another the two overlapped: the answer to an
+     * older request, arriving after a newer one's, put back a strip without the
+     * file just added, until the next answer brought it back. Ordering the
+     * answers alone would not do, since a request sent first can still reach
+     * the server second; queued, each one is sent once the one before it has
+     * been answered and drawn, so every answer knows of every write before it.
+     *
+     * [send] starts the request; it is called when its turn comes.
+     */
+    _renderAttachments(send, failureMessage) {
+        const run = () => this._drawAttachments(send, failureMessage);
+
+        this._attachmentsQueue = (this._attachmentsQueue ?? Promise.resolve()).then(run, run);
+
+        return this._attachmentsQueue;
+    }
+
+    async _drawAttachments(send, failureMessage) {
         let response;
 
         try {
-            response = await request;
+            response = await send();
         } catch (_) {
             this._setStatus(failureMessage, 'text-danger');
 
@@ -5134,7 +5155,7 @@ export default class extends Controller {
         }
 
         await this._renderAttachments(
-            fetch(`/compose/image-size/${id}`, {
+            () => fetch(`/compose/image-size/${id}`, {
                 method: 'POST',
                 body,
                 headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': csrfToken() },
@@ -5640,7 +5661,7 @@ export default class extends Controller {
         }
 
         await this._renderAttachments(
-            fetch(`/compose/image-size/${id}`, {
+            () => fetch(`/compose/image-size/${id}`, {
                 method: 'POST',
                 body,
                 headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': csrfToken() },
