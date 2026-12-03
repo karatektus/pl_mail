@@ -87,6 +87,19 @@ final class PageBackgroundTest extends TestCase
         self::assertNull(new PageBackground()->of($html));
     }
 
+    /**
+     * The body's own attributes only: a `data-` attribute ending in the same
+     * name, or `style=` written inside another attribute's value, used to be
+     * read as the body's style.
+     */
+    public function testOnlyTheBodysOwnAttributeIsRead(): void
+    {
+        self::assertSame('#ffffff', new PageBackground()->of('<body data-style="background:#000000" style="background:#ffffff">x</body>'));
+        self::assertSame('#ffffff', new PageBackground()->of('<body title="style=background:#000000" style="background-color:#ffffff">x</body>'));
+        self::assertSame('#ffffff', new PageBackground()->of('<body data-bgcolor="#000000" bgcolor=#ffffff>x</body>'));
+        self::assertNull(new PageBackground()->of('<body data-style="background:#000000">x</body>'));
+    }
+
     /** @return iterable<string, array{string}> */
     public static function notColours(): iterable
     {

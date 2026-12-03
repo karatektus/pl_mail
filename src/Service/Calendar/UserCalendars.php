@@ -16,9 +16,10 @@ use Symfony\Contracts\Service\ResetInterface;
  * ── The duplication this removes ────────────────────────────────────────────
  * A MAIL list page read the calendar table three times, which is two more than
  * a page with no calendar on it ought to. The topbar is the reason all three
- * are there: UpcomingEventIndicator lights the calendar dot, HappeningSoonReader
- * fills the "happening soon" trigger beside it, and AccountHealthGlobal asks
- * AccountHealthInspector whether anything is broken. The first two issued the
+ * were there: UpcomingEventIndicator lit the calendar dot (gone with #761),
+ * HappeningSoonReader fills the "happening soon" trigger beside it, and
+ * AccountHealthGlobal asks AccountHealthInspector whether anything is broken.
+ * The first two issued the
  * IDENTICAL `usr_id = ? AND is_visible = ?` statement — same user, same
  * columns, same order, different service — and the third issued its superset.
  * Nothing was wrong with any of them; they simply could not see each other.

@@ -120,7 +120,15 @@ final class TaskRecurrence
                 $task->startDate = $task->startDate->add($delta);
             }
         } else {
-            $task->dueAt = $next->setTimezone($utc);
+            // As for a date: a task that repeats on its start alone (a VTODO
+            // with DTSTART and RRULE but no DUE) moves its start and is not
+            // given a due time it never had, which would go back to the
+            // server as a DUE nobody set.
+            $hasDue = null !== $task->dueAt || null === $task->startAt;
+
+            if (true === $hasDue) {
+                $task->dueAt = $next->setTimezone($utc);
+            }
 
             if (null !== $task->startAt) {
                 $task->startAt = $this->shifted($task->startAt, $delta, $local);

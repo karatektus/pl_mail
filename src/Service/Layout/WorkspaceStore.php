@@ -201,7 +201,7 @@ final readonly class WorkspaceStore
     // ── Private ───────────────────────────────────────────────────────────────
 
     /**
-     * The calendar's old position, read as CalendarPaneMode read it: an
+     * The calendar's old position, read as CalendarPaneMode (removed with #761) read it: an
      * explicit mode, else the older boolean, where only an explicit `false`
      * meant shut — a missing key was the default, which was the pane beside
      * the mail.
@@ -217,7 +217,7 @@ final readonly class WorkspaceStore
         return false !== $user->getSetting(self::LEGACY_CALENDAR_OPEN);
     }
 
-    /** The address book's old position, as ContactsPaneMode read it. */
+    /** The address book's old position, as ContactsPaneMode (removed with #761) read it. */
     private function contactsWereOpen(User $user): bool
     {
         $mode = $user->getSetting(self::LEGACY_CONTACTS_MODE);

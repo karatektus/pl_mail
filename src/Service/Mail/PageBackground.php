@@ -201,14 +201,33 @@ final readonly class PageBackground
         return null;
     }
 
+    /**
+     * One attribute of the body tag, read attribute by attribute.
+     *
+     * Walked in order, each value consumed whole, rather than searched for
+     * `style=`: a search also found `data-style="…"`, and `style=` written
+     * inside another attribute's quoted value, and took either for the body's
+     * own. As in a browser, the first of two same-named attributes wins.
+     */
     private static function attribute(string $tag, string $name): ?string
     {
-        $pattern = sprintf('/\b%s\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))/i', preg_quote($name, '/'));
+        preg_match_all(
+            '/([^\s"\'>\/=]+)(?:\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+)))?/',
+            $tag,
+            $attributes,
+            PREG_SET_ORDER,
+        );
 
-        if (1 !== preg_match($pattern, $tag, $match)) {
-            return null;
+        foreach ($attributes as $attribute) {
+            if (0 !== strcasecmp($attribute[1], $name)) {
+                continue;
+            }
+
+            $value = ($attribute[2] ?? '') . ($attribute[3] ?? '') . ($attribute[4] ?? '');
+
+            return html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         }
 
-        return html_entity_decode($match[3] ?? $match[2] ?? $match[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        return null;
     }
 }

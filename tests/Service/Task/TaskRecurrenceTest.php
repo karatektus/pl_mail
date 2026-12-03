@@ -58,6 +58,24 @@ final class TaskRecurrenceTest extends TestCase
         self::assertSame('2026-03-29 07:00', $task->dueAt->format('Y-m-d H:i'), 'still 09:00 in Berlin, now 07:00 UTC');
     }
 
+    /**
+     * A VTODO with DTSTART and RRULE and no DUE repeats on its start. Moving
+     * it gave it a due time as well, which then went back to the server as a
+     * DUE nobody had set.
+     */
+    public function testATimedTaskWithOnlyAStartGetsNoDueTime(): void
+    {
+        $task                 = new Task();
+        $task->startAt        = new DateTimeImmutable('2026-06-15 07:00:00', new DateTimeZone('UTC'));
+        $task->timeZone       = 'Europe/Berlin';
+        $task->recurrenceRule = 'FREQ=WEEKLY';
+
+        self::assertTrue($this->recurrence->advance($task, $this->at('2026-06-15 10:00'), $this->berlin));
+        self::assertSame('2026-06-22 07:00', $task->startAt->format('Y-m-d H:i'), 'the start moved a week');
+        self::assertNull($task->dueAt, 'and no due time appeared');
+        self::assertNull($task->dueDate);
+    }
+
     public function testTheReminderKeepsItsHourAcrossAClockChange(): void
     {
         // 09:00 in Berlin with a reminder at 08:30, the day before summer time.
