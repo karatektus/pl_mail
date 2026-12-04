@@ -24,8 +24,10 @@ good number of mails that did not look right are fixed.
 and now supports everything plMail does in the browser. Calendar, tasks and contacts have views of
 their own in the app, and each can have its own icon on the home screen beside the mail. Attaching
 from and saving to your connections, such as Nextcloud or Paperless, works in the app too, and so do
-the AI features: writing help, summaries and translations. Get it on Google Play or free from
-GitHub, as linked under Settings → App passwords.
+the AI features: writing help, summaries and translations. It is a paid app on
+[Google Play](https://play.google.com/store/apps/details?id=de.pluetzner.plmail), for now the main
+way this project supports itself, and stays free on
+[GitHub](https://github.com/karatektus/pl_mail_android/releases/latest).
 
 <!-- highlight -->
 **Arrange the panes yourself.** The mail list, the open message, the calendar, contacts and tasks
@@ -74,6 +76,22 @@ picker's search included — and the language uses a 24-hour clock unless you ch
 [#803](https://github.com/karatektus/pl_mail/issues/803), by @imenihs.
 
 <!-- highlight -->
+**A message can be translated into your language.** Where an administrator has switched translation
+on in Admin → AI, **Translate** in a message's ⋮ menu has the writing model translate it into the
+language plMail is in, or the one chosen under Settings → Assistant → **Translate into**, which lists
+far more languages than plMail has an interface in. The translation takes the place of the message
+on a sheet tagged **AI translation**, in the assistant's violet, and a switch under the sender reads
+**Original · German** and **English · AI**; one click on either half shows that one. The model names
+the message's language as it translates, and a message already in the reader's language is left as
+it is, without a translation. It is kept, so the message opens
+translated next time at no cost, and the sheet says when the message has changed since. Only the
+message's own text is sent, without the earlier mail it quotes, and replies and forwards quote the
+original. Off by default, and nothing is translated until somebody asks.
+
+**Migration:** `ai_settings` gains `translation_enabled` (off) and `prompt_translation`, the user
+table `ai_translation_off` and `ai_translate_into`, and a `message_translation` table keeps the
+translations and the language each message was written in. [#713](https://github.com/karatektus/pl_mail/issues/713), by @swell-d.
+
 **Go through unread mail without it disappearing as you open it.** Lists that can be narrowed to
 unread mail have a **Show unread** button in their toolbar, so the filter no longer needs a badge
 to click. And **Settings → Reading & writing → Reading → Marking as read** decides when opening a
@@ -163,22 +181,6 @@ app whether labels are listed by account (`labelsByAccount` in `urn:plmail:param
 and `Mailbox/set` renames a label for one account alone with `"plmail:renameScope": "account"`,
 splitting it off or joining the label that already has the name, like the pencil under an account.
 No schema change. [#698](https://github.com/karatektus/pl_mail/issues/698).
-
-**A message can be translated into your language.** Where an administrator has switched translation
-on in Admin → AI, **Translate** in a message's ⋮ menu has the writing model translate it into the
-language plMail is in, or the one chosen under Settings → Assistant → **Translate into**, which lists
-far more languages than plMail has an interface in. The translation takes the place of the message
-on a sheet tagged **AI translation**, in the assistant's violet, and a switch under the sender reads
-**Original · German** and **English · AI**; one click on either half shows that one. The model names
-the message's language as it translates, and a message already in the reader's language is left as
-it is, without a translation. It is kept, so the message opens
-translated next time at no cost, and the sheet says when the message has changed since. Only the
-message's own text is sent, without the earlier mail it quotes, and replies and forwards quote the
-original. Off by default, and nothing is translated until somebody asks.
-
-**Migration:** `ai_settings` gains `translation_enabled` (off) and `prompt_translation`, the user
-table `ai_translation_off` and `ai_translate_into`, and a `message_translation` table keeps the
-translations and the language each message was written in. [#713](https://github.com/karatektus/pl_mail/issues/713), by @swell-d.
 
 **Testing a Gemini model host no longer calls its models missing.** Gemini's OpenAI-compatible model
 list spells each model with a `models/` prefix, which the Test button on Admin → AI compared
