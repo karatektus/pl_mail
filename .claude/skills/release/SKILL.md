@@ -48,9 +48,12 @@ for n in mail calendar tasks contacts; do
 done
 ```
 
-Compose them in a row with Pillow in a scratch venv (crop `(w/2+22, 22, w-22, h-22)`, resize to
-200 px, paste through a rounded-rectangle mask of radius 0.27, 40 px gaps, 48 px padding, background
-`#f5f3ee`). Look at the result before committing it.
+Compose them as a 2×2 grid (mail, calendar / tasks, contacts) with Pillow in a scratch venv: crop
+`(w/2+22, 22, w-22, h-22)`, resize to 220 px, give each a rounded-rectangle alpha mask of radius
+0.27, 48 px gaps, 56 px padding, the app names (plMail, plCal, plTasks, plContacts) under each in
+Helvetica Neue Medium 32 px, grey `#968e84`, on a **transparent** background, so it sits on the
+dialog in light and dark alike. The app entry says it is paid on Google Play and free on GitHub,
+with both links. Look at the result before committing it.
 
 ## 2. Write the section
 
