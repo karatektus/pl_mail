@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Jmap\Method\Integration;
 
 use App\Controller\Integration\FilePickerController;
+use App\Controller\Mail\ComposeAttachmentController;
+use App\Domain\DTO\Integration\Entry;
 use App\Domain\DTO\Integration\Listing;
 use App\Domain\DTO\Integration\RemoteFile;
 use App\Domain\Enum\Integration\Provider;
@@ -13,6 +15,11 @@ use App\Domain\Interface\IntegrationDriverInterface;
 use App\Entity\Integration\Integration;
 use App\Entity\Mail\MessagePart;
 use App\Jmap\Account\AccountResolver;
+use App\Domain\Helper\UploadStorage;
+use App\Entity\Mail\UploadedBlob;
+use App\Jmap\Blob\BlobId;
+use App\Jmap\Method\Integration\IntegrationBrowseMethod;
+use App\Jmap\Method\Integration\IntegrationFetchMethod;
 use App\Jmap\Method\Integration\IntegrationGetMethod;
 use App\Jmap\Method\Integration\IntegrationUploadMethod;
 use App\Jmap\Protocol\Capability;
@@ -34,6 +41,8 @@ final class IntegrationMethodsTest extends JmapTestCase
 {
     private IntegrationGetMethod $get;
     private IntegrationUploadMethod $upload;
+    private IntegrationBrowseMethod $browse;
+    private IntegrationFetchMethod $fetch;
     private RecordingDriver $driver;
 
     protected function setUp(): void
@@ -46,16 +55,27 @@ final class IntegrationMethodsTest extends JmapTestCase
 
         // The real method over a picker whose driver records instead of
         // reaching a service: everything else is the production path.
+        $registry = new IntegrationDriverRegistry([$this->driver]);
+        $picker   = new IntegrationFilePicker(
+            $registry,
+            $container->get(DraftAttachmentService::class),
+            $container->get(AttachmentResolver::class),
+            $this->em,
+        );
+
         $this->upload = new IntegrationUploadMethod(
             $container->get(IntegrationRepository::class),
             $container->get(AccountResolver::class),
             $container->get(MessagePartRepository::class),
-            new IntegrationFilePicker(
-                new IntegrationDriverRegistry([$this->driver]),
-                $container->get(DraftAttachmentService::class),
-                $container->get(AttachmentResolver::class),
-                $this->em,
-            ),
+            $picker,
+            $this->em,
+        );
+        $this->browse = new IntegrationBrowseMethod($container->get(IntegrationRepository::class), $picker);
+        $this->fetch  = new IntegrationFetchMethod(
+            $container->get(IntegrationRepository::class),
+            $container->get(AccountResolver::class),
+            $registry,
+            $container->get(UploadStorage::class),
             $this->em,
         );
     }
@@ -86,6 +106,92 @@ final class IntegrationMethodsTest extends JmapTestCase
         self::assertNull($list['Archive']['acceptedTypes'], 'a document store takes anything');
         self::assertSame(['image/*', 'video/*'], $list['Photos']['acceptedTypes']);
         self::assertSame((string) $immich->id, $list['Photos']['id']);
+        self::assertTrue($list['Archive']['canUpload']);
+    }
+
+    public function testGetSaysWhichCanBeAttachedFrom(): void
+    {
+        $this->integration(Provider::Nextcloud, 'Cloud');
+        $this->em->flush();
+
+        $list = array_column($this->get->handle([], $this->context())['list'], null, 'name');
+
+        self::assertTrue($list['Cloud']['canAttach']);
+        self::assertTrue($list['Cloud']['canUpload']);
+    }
+
+    public function testBrowseListsAFolderFromTheServer(): void
+    {
+        $integration           = $this->integration(Provider::Nextcloud, 'Cloud');
+        $this->driver->listing = new Listing(
+            [Entry::folder('/Scans', 'Scans'), new Entry('/a.pdf', 'a.pdf', false, 12, 'application/pdf')],
+            [Entry::folder('', 'Cloud')],
+            'next',
+        );
+
+        $result = $this->browse->handle(['integrationId' => (string) $integration->id], $this->context());
+
+        self::assertSame(['Scans', 'a.pdf'], array_column($result['entries'], 'name'));
+        self::assertTrue($result['entries'][0]['isFolder']);
+        self::assertSame('application/pdf', $result['entries'][1]['type']);
+        self::assertSame(12, $result['entries'][1]['size']);
+        self::assertSame('next', $result['nextCursor']);
+        self::assertSame([null], $this->driver->listed);
+    }
+
+    public function testBrowseFailsWithTheServicesReason(): void
+    {
+        $integration         = $this->integration(Provider::Nextcloud, 'Cloud');
+        $this->driver->error = 'Connection refused';
+
+        try {
+            $this->browse->handle(['integrationId' => (string) $integration->id, 'folderId' => '/x'], $this->context());
+            self::fail('expected a method error');
+        } catch (MethodException $e) {
+            self::assertSame('serverFail', $e->errorType);
+            self::assertStringContainsString('Connection refused', $e->getMessage());
+        }
+    }
+
+    public function testFetchStoresTheFileAsAnUploadOfTheAccount(): void
+    {
+        $integration         = $this->integration(Provider::Nextcloud, 'Cloud');
+        $this->driver->files = ['/a.pdf' => ['a.pdf', 'application/pdf; name=a.pdf', '%PDF-1.4']];
+
+        $result = $this->fetch->handle([
+            'accountId'     => $this->accountId(),
+            'integrationId' => (string) $integration->id,
+            'fileIds'       => ['/a.pdf', '/missing'],
+        ], $this->context());
+
+        $created = $result['created']['/a.pdf'];
+        self::assertSame(['application/pdf', 8, 'a.pdf'], [$created['type'], $created['size'], $created['name']]);
+
+        $blobId = BlobId::parse($created['blobId']);
+        self::assertNotNull($blobId);
+        self::assertTrue($blobId->isUpload());
+
+        $blob = $this->em->find(UploadedBlob::class, $blobId->id);
+        self::assertSame($this->account->id, $blob?->account->id);
+        $path = self::getContainer()->get(UploadStorage::class)->getAbsolutePath($blob->path);
+        self::assertSame('%PDF-1.4', file_get_contents($path));
+        unlink($path);
+
+        self::assertSame('serverFail', $result['notCreated']['/missing']['type']);
+    }
+
+    public function testFetchRefusesWhatALocalAttachmentCouldNotBe(): void
+    {
+        $integration         = $this->integration(Provider::Nextcloud, 'Cloud');
+        $this->driver->files = ['/big' => ['big.bin', 'application/octet-stream', str_repeat('x', ComposeAttachmentController::MAX_ATTACHMENT_BYTES + 1)]];
+
+        $result = $this->fetch->handle([
+            'accountId'     => $this->accountId(),
+            'integrationId' => (string) $integration->id,
+            'fileIds'       => ['/big'],
+        ], $this->context());
+
+        self::assertSame('tooLarge', $result['notCreated']['/big']['type']);
     }
 
     public function testUploadSendsTheAttachmentFromTheServerToTheDefault(): void
@@ -223,6 +329,11 @@ final class RecordingDriver implements IntegrationDriverInterface
     /** @var list<array{string,string,?string}> */
     public array $uploads = [];
     public ?string $error = null;
+    public ?Listing $listing = null;
+    /** @var list<?string> */
+    public array $listed = [];
+    /** @var array<string,array{string,string,string}> id => [name, mime, contents] */
+    public array $files = [];
 
     public function supports(Provider $provider): bool
     {
@@ -235,12 +346,24 @@ final class RecordingDriver implements IntegrationDriverInterface
 
     public function list(Integration $integration, ?string $folderId = null, ?string $cursor = null): Listing
     {
-        return new Listing([]);
+        if (null !== $this->error) {
+            throw new IntegrationException($this->error);
+        }
+
+        $this->listed[] = $folderId;
+
+        return $this->listing ?? new Listing([]);
     }
 
     public function download(Integration $integration, string $fileId): RemoteFile
     {
-        throw new IntegrationException('not used');
+        if (false === isset($this->files[$fileId])) {
+            throw new IntegrationException('No such file.');
+        }
+
+        [$name, $mime, $contents] = $this->files[$fileId];
+
+        return new RemoteFile($name, $mime, $contents);
     }
 
     public function upload(

@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:360c12a7d5b1bae500c56690ad928a2328cb6f69 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:592d9db3b205b8884210f6ccd3ae5396381d7bc8 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -405,6 +405,24 @@ durch den Client gehen. Pro **Benutzer**; der Eintrag in der Session ist ein lee
   Antwort nennt die `uploaded` blobIds und `notUploaded` als SetErrors: `notFound` (kein Anhang
   dieses Kontos), `unsupportedType` (ein Typ, den der Dienst ablehnt) oder `serverFail` mit dem
   Grund des Dienstes. Der Aufruf kehrt zurück, wenn die Uploads fertig sind.
+
+Die andere Richtung, „Anhängen aus …“ im Web-Editor
+([#938](https://github.com/karatektus/pl_mail/issues/938)): Der Server holt eine Datei aus einer
+Verbindung ins Konto, und der Client hängt sie an wie alles, was er hochgeladen hat.
+`Integration/get` listet jede Verbindung, die eines von beiden kann; `canUpload` kennzeichnet die,
+die „Speichern in …“ anbietet, `canAttach` die, die die Auswahl anbietet.
+
+- **`Integration/browse`** nimmt `{ integrationId, folderId?, cursor?, query? }` und liefert einen
+  Ordner: `entries`, jeder `{ id, name, kind, isFolder, size, type, modifiedAt }`, dazu
+  `breadcrumb` (Wurzel zuerst), `shortcuts`, `nextCursor` für die nächste Seite und `canSearch`.
+  Ohne `folderId` ist es die Wurzel; `query` sucht im Ordner, wo `canSearch`. IDs sind undurchsichtig.
+  Einen Ordner (auch eine Person in einer Fotobibliothek) öffnet man, indem man seine `id` als
+  `folderId` übergibt. Ein nicht erreichbarer Dienst ist ein `serverFail` mit seinem Grund.
+- **`Integration/fetch`** nimmt `{ accountId, integrationId, fileIds }` und speichert jede Datei als
+  Upload dieses Kontos, genau das, was `POST /jmap/upload` daraus machen würde. `created` ordnet
+  jeder Datei-ID `{ blobId, type, size, name }` zu; die `blobId` kommt wie bei jedem Upload in einen
+  Anhang von `Email/set`. `notCreated` hat `tooLarge` (über dem Anhang-Limit des Editors) oder
+  `serverFail`.
 
 ### Benachrichtigungs-Einstellungen (`urn:plmail:params:jmap:notifications`)
 

@@ -366,6 +366,23 @@ through the client. Per **user**; the Session entry is an empty object.
   of this account), `unsupportedType` (a type the service refuses) or `serverFail` with the
   service's reason. The call returns when the uploads are done.
 
+The other direction, the web composer's "Attach from…"
+([#938](https://github.com/karatektus/pl_mail/issues/938)): the server fetches a file from a
+connection into the account, and the client attaches it like anything it uploaded. `Integration/get`
+lists every connection that can do either; `canUpload` marks those "Save to…" offers and
+`canAttach` those the picker offers.
+
+- **`Integration/browse`** takes `{ integrationId, folderId?, cursor?, query? }` and returns one
+  folder: `entries`, each `{ id, name, kind, isFolder, size, type, modifiedAt }`, plus `breadcrumb`
+  (root first), `shortcuts`, `nextCursor` for the next page and `canSearch`. Without `folderId` it
+  is the root; `query` searches within the folder where `canSearch`. Ids are opaque. Open a folder
+  (a person in a photo library is one too) by passing its `id` as `folderId`. A service that cannot
+  be reached is a `serverFail` with its reason.
+- **`Integration/fetch`** takes `{ accountId, integrationId, fileIds }` and stores each file as an
+  upload of that account, exactly what `POST /jmap/upload` would make of it. `created` maps each
+  file id to `{ blobId, type, size, name }`; put the `blobId` in an `Email/set` attachment as with
+  any upload. `notCreated` has `tooLarge` (over the composer's attachment limit) or `serverFail`.
+
 ### Notification settings (`urn:plmail:params:jmap:notifications`)
 
 Which mail is worth a notification, chosen once per **user** and not per device: the same switches
