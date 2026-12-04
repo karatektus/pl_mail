@@ -29,7 +29,7 @@ the AI features: writing help, summaries and translations. It is a paid app on
 way this project supports itself, and stays free on
 [GitHub](https://github.com/karatektus/pl_mail_android/releases/latest).
 
-<!-- highlight -->
+<!-- highlight screenshot=workspaces -->
 **Arrange the panes yourself.** The mail list, the open message, the calendar, contacts and tasks
 can now sit side by side or above and below each other, in any order. Every pane has a **⋯** menu
 to split it, show something else in its place, move it, put it at full width or close it, and the
@@ -47,7 +47,7 @@ workspaces do what they did. The coloured dot on the calendar button for what is
 went with it; **Happening soon** in the top bar still shows the next thing. No schema change; the
 old settings are read once to build your first workspace.
 
-<!-- highlight -->
+<!-- highlight screenshot=tasks -->
 **Tasks, beside your mail.** A checklist icon in the top bar opens your tasks next to the mail, with or
 without the calendar. Add one by typing and pressing Enter, tick it off in the list, and open it for
 notes, a due date, steps, a repeat, a reminder and files. **My Day** fills itself with what
@@ -69,13 +69,13 @@ permission:** Microsoft Entra admin centre → Enterprise applications → plMai
 admin consent. Do it before switching Tasks on for an account there. Personal Microsoft accounts are
 not affected.
 
-<!-- highlight -->
+<!-- highlight screenshot=japanese -->
 **The interface is available in Japanese.** Choose **日本語** during setup or under Settings →
 General → Language. Every catalogue is translated — sign-in, validation messages and the emoji
 picker's search included — and the language uses a 24-hour clock unless you chose another.
 [#803](https://github.com/karatektus/pl_mail/issues/803), by @imenihs.
 
-<!-- highlight -->
+<!-- highlight screenshot=translate-message -->
 **A message can be translated into your language.** Where an administrator has switched translation
 on in Admin → AI, **Translate** in a message's ⋮ menu has the writing model translate it into the
 language plMail is in, or the one chosen under Settings → Assistant → **Translate into**, which lists
