@@ -218,6 +218,11 @@ final class SessionBuilder
                 // collapseThreads, or without.
                 Capability::LIST_VIEW => [
                     'conversationView' => $user->conversationView,
+                    // Labels listed under each account (#690, #698): a label's
+                    // Mailboxes on several accounts are then rows of their own,
+                    // and a rename from under one is Mailbox/set with
+                    // "plmail:renameScope": "account".
+                    'labelsByAccount' => $user->labelsByAccount,
                 ],
                 // What a scope key may look like, and the list a user who has
                 // not chosen gets — so a client can draw its switches before

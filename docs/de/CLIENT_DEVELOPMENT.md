@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:36372a668b558ec4dab5b20d23d1163f21505578 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:b87a5cf570ba18a54ad8676b36b9b75b2f9597b5 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -331,16 +331,36 @@ zeigt beide.
 ### Listenansicht (`urn:plmail:params:jmap:listview`)
 
 Ob der Nutzer Mail als Konversationen oder als einzelne E-Mails liest (#615), im Web umgeschaltet über
-das Sortiermenü jeder Liste oder die Einstellungen. Nur oben in der Session:
-`{ "conversationView": true }`.
+das Sortiermenü jeder Liste oder die Einstellungen, und ob Labels unter jedem Konto stehen (#690). Nur
+oben in der Session: `{ "conversationView": true, "labelsByAccount": false }`.
 
 - `true`: Liste mit `Email/query` und `collapseThreads: true`, eine Zeile pro Konversation.
 - `false`: Liste mit `collapseThreads: false`, eine Zeile pro E-Mail, und handle nur an dieser
   E-Mail. Die Postfachfilter prüfen jede E-Mail schon an ihren eigenen Postfächern, deine eigenen
   Antworten stehen also unter Gesendet und nicht im Posteingang. Ungelesenes wird in E-Mails gezählt.
 
-Wie die anderen Hinweise oben in der Session gilt er mit Stand der Session: Hol die Session neu,
-wenn er sich ändert.
+**`labelsByAccount`** (#698). `false`: eine Liste von Labels, die Postfächer eines Labels auf allen
+Konten über `Mailbox.labelId` zu einer Zeile zusammengefasst; eine Umbenennung über `Mailbox/set`
+benennt das Label auf allen Konten um. `true`: Jedes Konto listet seine eigenen Labels, verschachtelt,
+neben seinen Ordnern, und die gemeinsame Liste behält nur Labels, die auf keinem Konto sind. Ein Label
+ist geteilt, wenn dieselbe `labelId` auf mehr als einem Konto steht; markier es. Benenne eines unter
+einem Konto nur für dieses Konto um:
+
+```json
+["Mailbox/set", {"accountId": "1", "update": {"42": {"name": "Trips", "plmail:renameScope": "account"}}}, "r"]
+```
+
+Steht das Label auch auf anderen Konten, wird der Teil dieses Kontos zu einem eigenen Label
+abgespalten; hat ein anderes Label den Namen schon, schließt sich der Teil dieses Kontos ihm an
+(„Flights2“ zurück zu „Flights“), und einen Namen, den ein Label auf diesem Konto schon hat, lehnt der
+Server ab. Das Postfach behält seine ID; seine `labelId` ändert sich, wenn es sich anschließt oder
+abgespalten wird. Eine solche Änderung nimmt nur `name`, `parentId` und `color`. `"label"` oder gar
+kein Geltungsbereich benennt das Label überall um. Ein mit `Mailbox/set` angelegtes Postfach ist sofort
+an das Konto gebunden, an das die Anfrage geht, und erreicht seinen Anbieter, wie „Neues Label…“ unter
+einem Konto im Web.
+
+Wie die anderen Hinweise oben in der Session gelten sie mit Stand der Session: Hol die Session neu,
+wenn sie sich ändern.
 
 ### Benachrichtigungs-Einstellungen (`urn:plmail:params:jmap:notifications`)
 
@@ -866,7 +886,7 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 |---|---|
 | `Core/echo` | |
 | `PushSubscription/get` / `PushSubscription/set` | Keine `accountId`; je Nutzerin. |
-| `Mailbox/get` / `Mailbox/query` / `Mailbox/changes` / `Mailbox/set` | |
+| `Mailbox/get` / `Mailbox/query` / `Mailbox/changes` / `Mailbox/set` | `Mailbox/set` nimmt `"plmail:renameScope": "account"`, um für ein Konto umzubenennen; siehe [Listenansicht](#listenansicht-urnplmailparamsjmaplistview). |
 | `Email/get` / `Email/query` / `Email/changes` / `Email/set` | `/get` hat zwei plMail-Erweiterungen, jede nur, wenn sie mit Namen abgefragt wird: `replyFrom` und `senderPicture`. |
 | `Thread/get` / `Thread/changes` | `/get` trägt vier plMail-Erweiterungen: `snoozedUntil`, `category`, `inboxTab`, `isNew`. |
 | `Thread/set` | plMail-Erweiterung. `snoozedUntil`, `isNew`, `inboxTab` und die Anweisung `moveTo` — siehe [Verschieben](#verschieben-threadset-moveto) und §4. |
