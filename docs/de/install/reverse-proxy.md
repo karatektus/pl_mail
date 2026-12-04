@@ -1,4 +1,4 @@
-<!-- translated-from: install/reverse-proxy.md sha1:eea1259bc1ad7c632903d8139fa3fdba092aca9c -->
+<!-- translated-from: install/reverse-proxy.md sha1:2bdb520422f4922974178786f04c8d23b06749c4 -->
 # Hinter einem Reverse-Proxy
 
 Alles, was von außerhalb des eigenen Netzes erreichbar ist, will ein echtes Zertifikat davor, und
@@ -257,6 +257,101 @@ Registrierung.
 **Der typische Fehlerfall ist ein Proxy, der nur `GET` weiterleitet.** Jeder dieser Aufrufe ist ein
 `POST`, und eine für eine reine Leseseite geschriebene Regel verwirft sie mit einem Status, den der
 Anbieter als Zustellfehler wertet und mit Backoff wiederholt.
+
+## Hinter einem SSO-Gateway
+
+Ein Gateway wie Pangolin, der Proxy-Outpost von Authentik oder Authelia stellt eine eigene Anmeldung
+vor alles, was es schützt: Eine Anfrage ohne sein Cookie wird auf seine Anmeldeseite umgeleitet.
+Für die Weboberfläche ist das richtig, für alles andere nicht. Die Android-App, ein CalDAV-Client
+und Googles Push-Dienst können sich an keinem Gateway anmelden. Steht der ganze Host dahinter,
+bekommen sie immer nur dessen Anmeldeseite. Die App sagt das, wenn sie statt plMail eine solche
+Seite bekommt ([pl_mail_android#94](https://github.com/karatektus/pl_mail_android/issues/94)).
+
+Lass das Gateway vor der Weboberfläche und diese Pfade durch. Jeder bringt schon einen eigenen
+Nachweis mit, den plMail selbst prüft; das Gateway käme nur als zweite Anmeldung dazu, die ihre
+Aufrufer nicht bestehen können:
+
+| Pfade | Wer sie aufruft | Womit er sich ausweist |
+|---|---|---|
+| `/.well-known/jmap`, `/jmap/…` | die Android-App und andere JMAP-Clients | ein App-Passwort (`Authorization: Bearer plmail_…` oder Basic) — 32 Zufallsbytes, nichts, was sich jemand ausgedacht hat; abgewiesen mit `401` und `application/problem+json` |
+| `/device/pair` | die App, wenn sie einen Kopplungs-QR-Code einlöst | der Code im QR-Code: zufällig, zwei Minuten gültig, beim ersten Gebrauch verbraucht |
+| `/.well-known/caldav`, `/caldav/…` | Kalender- und Kontakt-Apps (DAVx⁵, Thunderbird, iOS) | ein App-Passwort, wie oben |
+| `/gmail/push`, `/webhook/…` | Google, Microsoft und JMAP-Server, die Push zustellen | die Tokens je Abonnement aus [Webhooks, die dich erreichen müssen](#webhooks-die-dich-erreichen-müssen) |
+| `/share/…`, `/book/…` | wer einen geteilten Kalender- oder Buchungslink hat | das Token im Link |
+| `/avatar/…`, `/.well-known/openpgpkey/…` | andere Mailprogramme, die ein Bild oder einen Schlüssel nachschlagen | nichts: absichtlich öffentlich, und aus, bis jemand zustimmt |
+| `/mail/image-proxy`, `/mail/inline/…` | dein eigener Browser, aus einer Nachricht heraus | eine HMAC-Signatur in der URL; der Nachrichtentext wird in einem abgeschotteten Frame dargestellt, der kein Sitzungs-Cookie mitschickt — zeigen Bilder in Nachrichten hinter dem Gateway nichts an, liegt es an dieser Zeile |
+
+Für die App zählen nur die ersten drei. Lass weg, was du nicht nutzt: Ohne Gmail oder Outlook gibt es
+keine Webhooks zu empfangen.
+
+### Pangolin
+
+Öffne an der Ressource **Rules**, schalte **Enable Rules** ein und lege je Pfad eine Regel mit der
+Aktion **Bypass Auth** und dem Match-Typ **Path** an:
+
+```text
+/.well-known/jmap
+/jmap/*
+/device/pair
+/.well-known/caldav
+/caldav/*
+```
+
+Ein `*`, das allein als Pfadsegment steht, passt auf beliebig viele Segmente, auch auf keines;
+`/jmap/*` deckt also `/jmap` und `/jmap/upload/a1` ab. Regeln werden nach aufsteigender
+Prioritätsnummer geprüft, und die erste, die passt, entscheidet — diese müssen also vor jeder Regel
+stehen, die Anfragen zur Anmeldung weiterschickt. Eine durchgelassene Anfrage erreicht plMail mit
+ihrem `Authorization`-Header, wie er gesendet wurde.
+
+### Authentik
+
+Trag am Proxy-Provider unter **Unauthenticated Paths** einen regulären Ausdruck pro Zeile ein:
+
+```text
+^/\.well-known/(jmap|caldav)$
+^/jmap(/.*)?$
+^/device/pair$
+^/caldav(/.*)?$
+```
+
+Im Proxy-Modus und bei Forward Auth für eine einzelne Anwendung werden die Ausdrücke mit dem Pfad
+verglichen, wie oben. Bei Forward Auth auf **Domain-Ebene** mit der ganzen URL; dann braucht jeder
+Schema und Host davor: `^https://mail\.example\.com/jmap(/.*)?$`. Ein Ausdruck, der sich nicht
+übersetzen lässt, wird mit nur einer Warnung im Log des Outposts übersprungen — der Pfad bleibt dann
+hinter der Anmeldung, ohne dass es irgendwo steht.
+
+Schalte **Intercept header authentication** aus. Ist es an, liest authentik jeden
+`Authorization`-Header als Anmeldung für sich selbst und beantwortet einen, mit dem es nichts
+anfangen kann — etwa ein plMail-App-Passwort —, mit einem eigenen `401`. Ob das auch auf einem Pfad
+ohne Anmeldung geschieht, sagt seine Dokumentation nicht; ausschalten empfiehlt sie für eine
+Anwendung, die den Header selbst benutzt.
+
+### Authelia
+
+Eine `bypass`-Regel über der Regel, die den Host schützt; die erste passende Regel gewinnt:
+
+```yaml
+access_control:
+  rules:
+    - domain: 'mail.example.com'
+      policy: 'bypass'
+      resources:
+        - '^/\.well-known/(jmap|caldav)$'
+        - '^/jmap([/?].*)?$'
+        - '^/device/pair$'
+        - '^/caldav([/?].*)?$'
+    - domain: 'mail.example.com'
+      policy: 'two_factor'
+```
+
+**Der typische Fehlerfall ist ein Gateway vor dem ganzen Host.** Die Weboberfläche funktioniert,
+weil der Browser das Cookie des Gateways mitschickt, und alles andere scheitert: Die App meldet,
+dass etwas anderes als plMail geantwortet hat, Kalender-Apps können sich nicht verbinden, und Push
+von Google und Microsoft kommt nicht mehr an, weil beide auf eine Anmeldeseite umgeleitet werden,
+statt plMail zu erreichen.
+
+Wenn du Single Sign-on für die Menschen willst und keine Mauer vor dem Host, kann plMail das selbst:
+siehe [Single Sign-on](../providers/oidc.md).
 
 ## Fallstricke
 

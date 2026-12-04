@@ -1,4 +1,4 @@
-<!-- translated-from: README.md sha1:3dbe2fe611da268c37545aa6a65aaa5666c8e829 -->
+<!-- translated-from: README.md sha1:f45a286d3603b3b5379a0d4d53e1caddda559de9 -->
 
 # plMail-Dokumentation
 
@@ -54,7 +54,7 @@ wo der Mechanismus dahinter steht.
 | [Docker Compose](install/docker.md) | Der unterstützte Weg, von Anfang bis Ende |
 | [Hinweise zu den Plattformen](install/platforms.md) | Linux, Windows über WSL2, macOS und NAS-Geräte |
 | [Unraid](install/unraid.md) | Ein plMail-Container neben einem Postgres-Container, aus Community Applications |
-| [Hinter einem Reverse Proxy](install/reverse-proxy.md) | TLS, `APP_PUBLIC_URL`, `TRUSTED_PROXIES` — und was ohne sie kaputtgeht |
+| [Hinter einem Reverse Proxy](install/reverse-proxy.md) | TLS, `APP_PUBLIC_URL`, `TRUSTED_PROXIES` — und was ohne sie kaputtgeht; die Pfade, die ein SSO-Gateway wie Pangolin oder Authentik durchlassen muss |
 | [Konfigurationsreferenz](install/configuration.md) | Jede Umgebungsvariable, was sie tut und was passiert, wenn sie falsch steht |
 | [Sichern und Wiederherstellen](install/backup-restore.md) | Was zu sichern ist, der Verschlüsselungsschlüssel und die Wiederherstellung auf einem neuen Host |
 | [Konfigurationssicherung](install/config-backup.md) | Einstellungen und Zugangsdaten einer Installation als eine verschlüsselte Datei zu einer anderen tragen |
