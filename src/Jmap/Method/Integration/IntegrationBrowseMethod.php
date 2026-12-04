@@ -84,6 +84,7 @@ final class IntegrationBrowseMethod implements JmapMethod
                 'label'  => $bucket->label,
                 'count'  => $bucket->count,
                 'title'  => $bucket->title,
+                'month'  => $bucket->month,
             ], $view->buckets),
         ];
     }

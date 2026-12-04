@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:ac8bf95a08e91f2b43129e301a45adc4dbb6ea13 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:6aefabadb397707c7127d6ef3f572af423b2c393 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -421,7 +421,8 @@ dass ihre Dateien Vorschaubilder haben, und `isMediaLibrary`, dass sie eine Foto
   Einen Ordner (auch eine Person in einer Fotobibliothek) öffnet man, indem man seine `id` als
   `folderId` übergibt. Ein nicht erreichbarer Dienst ist ein `serverFail` mit seinem Grund.
   `buckets` ist die Datumsleiste der Web-Auswahl, die Monate einer Fotobibliothek, neueste zuerst,
-  jeder `{ cursor, label, count, title }`: Übergib `folderId: "timeline"` mit dem `cursor` eines
+  jeder `{ cursor, label, count, title, month }` (`month` ist `2026-07`, `title` sein englischer
+  Name): Übergib `folderId: "timeline"` mit dem `cursor` eines
   Monats, um die Bibliothek dort zu öffnen. In einem Ordner, einem Album, bei einer Person und in
   einer Suche ist sie leer.
 - **Vorschaubilder** ([#943](https://github.com/karatektus/pl_mail/issues/943)): `thumbnailUrl` der

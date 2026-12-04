@@ -26,6 +26,12 @@ final readonly class TimelineBucket
         public int    $count,
         /** Full label for the hover readout, e.g. "July 2026". */
         public string $title,
+        /**
+         * The month itself, `2026-07`, for a client that names it in its own
+         * language: `title` is English, and an app in German showed "October
+         * 2019" above German day headings (pl_mail_android#182).
+         */
+        public ?string $month = null,
     ) {
     }
 }
