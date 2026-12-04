@@ -102,6 +102,11 @@ final class IntegrationGetMethod implements JmapMethod
             'lastError'          => $integration->lastError,
             'canUpload'          => self::canUpload($integration),
             'canAttach'          => self::canAttach($integration),
+            // Previews through the session's `thumbnailUrl` (#943), and a
+            // photo library the picker draws as a grid rather than a list,
+            // as the web's picker does.
+            'canThumbnail'       => $integration->supports(IntegrationCapability::Thumbnail),
+            'isMediaLibrary'     => $provider->isMediaLibrary(),
         ];
     }
 

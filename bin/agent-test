@@ -19,9 +19,9 @@
 # one stack, and a second run reuses it (and its port) instead of starting
 # another. The shared checkout keeps the default `pl_mail_test` project.
 #
-# Paths go to both PHPUnit and PHPStan; none means the whole suite and the
-# whole project. PHPStan only looks at the .php files and directories given,
-# so a test directory is analysed, a .twig file is skipped.
+# Paths go to PHPUnit (those under tests/) and PHPStan (the .php files and
+# directories); none means the whole suite and the whole project. So the
+# changed source and its tests can be named in one go.
 #
 # --down stops the stack and deletes its volumes. Do that before removing the
 # worktree: files the containers wrote are root-owned on Linux and need a
@@ -84,11 +84,23 @@ in_app() {
 
 status=0
 if [ "$run_unit" = 1 ]; then
-    echo "agent-test: PHPUnit ${paths[*]:-(whole suite)}"
-    in_app sh bin/test-unit.sh ${paths[@]+"${paths[@]}"}
-    unit=$?
-    echo "agent-test: PHPUnit exit $unit"
-    [ "$unit" = 0 ] || status=1
+    # PHPUnit takes test files only: a src/ path among them is an error, not a
+    # skip, so the paths it gets are the ones under tests/.
+    unit_paths=()
+    for p in ${paths[@]+"${paths[@]}"}; do
+        case "$p" in
+            tests/*|./tests/*) unit_paths+=("$p") ;;
+        esac
+    done
+    if [ "${#paths[@]}" -gt 0 ] && [ "${#unit_paths[@]}" -eq 0 ]; then
+        echo "agent-test: PHPUnit skipped, no path under tests/"
+    else
+        echo "agent-test: PHPUnit ${unit_paths[*]:-(whole suite)}"
+        in_app sh bin/test-unit.sh ${unit_paths[@]+"${unit_paths[@]}"}
+        unit=$?
+        echo "agent-test: PHPUnit exit $unit"
+        [ "$unit" = 0 ] || status=1
+    fi
 fi
 
 if [ "$run_stan" = 1 ]; then

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jmap\Method\Integration;
 
 use App\Domain\DTO\Integration\Entry;
+use App\Domain\DTO\Integration\TimelineBucket;
 use App\Entity\Integration\Integration;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
@@ -22,6 +23,9 @@ use App\Service\Integration\IntegrationFilePicker;
  *                  is the connection's root
  *   cursor         optional: the previous answer's `nextCursor`
  *   query          optional: search within the folder, where `canSearch`
+ *
+ * A file's preview is at the session capability's `thumbnailUrl`, where the
+ * connection has `canThumbnail` (#943).
  *
  * The web picker's IntegrationFilePicker::browse(), the same call: the listing
  * comes from the server's driver, so every provider the web can attach from is
@@ -71,6 +75,16 @@ final class IntegrationBrowseMethod implements JmapMethod
             'breadcrumb'    => array_map(self::entry(...), $listing->breadcrumb),
             'shortcuts'     => array_map(self::entry(...), $listing->shortcuts),
             'nextCursor'    => $listing->nextCursor,
+            // The web's date bar (#943): a photo library's months, newest
+            // first, each with the cursor that opens the timeline there.
+            // Empty everywhere a date bar means nothing — a folder, an album,
+            // a person, a search.
+            'buckets'       => array_map(static fn (TimelineBucket $bucket): array => [
+                'cursor' => $bucket->cursor,
+                'label'  => $bucket->label,
+                'count'  => $bucket->count,
+                'title'  => $bucket->title,
+            ], $view->buckets),
         ];
     }
 

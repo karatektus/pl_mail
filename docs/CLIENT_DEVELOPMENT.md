@@ -370,14 +370,23 @@ The other direction, the web composer's "Attach from…"
 ([#938](https://github.com/karatektus/pl_mail/issues/938)): the server fetches a file from a
 connection into the account, and the client attaches it like anything it uploaded. `Integration/get`
 lists every connection that can do either; `canUpload` marks those "Save to…" offers and
-`canAttach` those the picker offers.
+`canAttach` those the picker offers. `canThumbnail` says its files have previews, and
+`isMediaLibrary` that it is a photo library (Immich, Google Photos), which the web's picker draws as
+a grid of photos rather than a list of names.
 
 - **`Integration/browse`** takes `{ integrationId, folderId?, cursor?, query? }` and returns one
   folder: `entries`, each `{ id, name, kind, isFolder, size, type, modifiedAt }`, plus `breadcrumb`
   (root first), `shortcuts`, `nextCursor` for the next page and `canSearch`. Without `folderId` it
   is the root; `query` searches within the folder where `canSearch`. Ids are opaque. Open a folder
   (a person in a photo library is one too) by passing its `id` as `folderId`. A service that cannot
-  be reached is a `serverFail` with its reason.
+  be reached is a `serverFail` with its reason. `buckets` is the web picker's date bar, a photo
+  library's months newest first, each `{ cursor, label, count, title }`: pass `folderId: "timeline"`
+  with a bucket's `cursor` to open the library at that month. It is empty in a folder, an album, a
+  person and a search.
+- **Previews** ([#943](https://github.com/karatektus/pl_mail/issues/943)): the capability's
+  `thumbnailUrl` is a template like `downloadUrl`, with `{integrationId}` and `{fileId}` (the
+  entry's `id`, URL-encoded). `GET` it with the usual credential; it answers an image, or 404 when
+  the file has no preview, so draw your own icon then.
 - **`Integration/fetch`** takes `{ accountId, integrationId, fileIds }` and stores each file as an
   upload of that account, exactly what `POST /jmap/upload` would make of it. `created` maps each
   file id to `{ blobId, type, size, name }`; put the `blobId` in an `Email/set` attachment as with

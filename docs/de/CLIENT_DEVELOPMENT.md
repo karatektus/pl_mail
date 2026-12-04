@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:ebf09de46dc879ed7efee2db15ab737e91f75de6 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:ac8bf95a08e91f2b43129e301a45adc4dbb6ea13 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -410,7 +410,9 @@ Die andere Richtung, „Anhängen aus …“ im Web-Editor
 ([#938](https://github.com/karatektus/pl_mail/issues/938)): Der Server holt eine Datei aus einer
 Verbindung ins Konto, und der Client hängt sie an wie alles, was er hochgeladen hat.
 `Integration/get` listet jede Verbindung, die eines von beiden kann; `canUpload` kennzeichnet die,
-die „Speichern in …“ anbietet, `canAttach` die, die die Auswahl anbietet.
+die „Speichern in …“ anbietet, `canAttach` die, die die Auswahl anbietet. `canThumbnail` heißt,
+dass ihre Dateien Vorschaubilder haben, und `isMediaLibrary`, dass sie eine Fotobibliothek ist
+(Immich, Google Photos), die die Auswahl im Web als Raster aus Fotos statt als Liste von Namen zeigt.
 
 - **`Integration/browse`** nimmt `{ integrationId, folderId?, cursor?, query? }` und liefert einen
   Ordner: `entries`, jeder `{ id, name, kind, isFolder, size, type, modifiedAt }`, dazu
@@ -418,6 +420,14 @@ die „Speichern in …“ anbietet, `canAttach` die, die die Auswahl anbietet.
   Ohne `folderId` ist es die Wurzel; `query` sucht im Ordner, wo `canSearch`. IDs sind undurchsichtig.
   Einen Ordner (auch eine Person in einer Fotobibliothek) öffnet man, indem man seine `id` als
   `folderId` übergibt. Ein nicht erreichbarer Dienst ist ein `serverFail` mit seinem Grund.
+  `buckets` ist die Datumsleiste der Web-Auswahl, die Monate einer Fotobibliothek, neueste zuerst,
+  jeder `{ cursor, label, count, title }`: Übergib `folderId: "timeline"` mit dem `cursor` eines
+  Monats, um die Bibliothek dort zu öffnen. In einem Ordner, einem Album, bei einer Person und in
+  einer Suche ist sie leer.
+- **Vorschaubilder** ([#943](https://github.com/karatektus/pl_mail/issues/943)): `thumbnailUrl` der
+  Capability ist eine Vorlage wie `downloadUrl`, mit `{integrationId}` und `{fileId}` (die `id` des
+  Eintrags, URL-kodiert). Ruf sie per `GET` mit den üblichen Zugangsdaten ab; sie liefert ein Bild
+  oder 404, wenn die Datei keine Vorschau hat, dann zeichnest du dein eigenes Symbol.
 - **`Integration/fetch`** nimmt `{ accountId, integrationId, fileIds }` und speichert jede Datei als
   Upload dieses Kontos, genau das, was `POST /jmap/upload` daraus machen würde. `created` ordnet
   jeder Datei-ID `{ blobId, type, size, name }` zu; die `blobId` kommt wie bei jedem Upload in einen
