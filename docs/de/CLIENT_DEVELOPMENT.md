@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:e43e0fc5cbfb489583df0b7d69d6748d90dc8510 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:360c12a7d5b1bae500c56690ad928a2328cb6f69 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -382,6 +382,29 @@ Schalter des Benutzers, die Bilder jeder Nachricht zu laden.
   geändert.
 
 Das Zustands-Token ist ein Hash der Liste: Bewegt es sich, lies die Liste neu.
+
+### Anhänge in Integrationen speichern (`urn:plmail:params:jmap:integrations`)
+
+„Speichern in …“ aus dem Web-Leser ([#936](https://github.com/karatektus/pl_mail/issues/936)): Der
+**Server** lädt den Anhang einer Mail zu einer Verbindung des Benutzers hoch — Paperless-ngx,
+Nextcloud, WebDAV, eine Fotobibliothek, jeder Anbieter, der Uploads annimmt —, sodass die Bytes nie
+durch den Client gehen. Pro **Benutzer**; der Eintrag in der Session ist ein leeres Objekt.
+
+- **`Integration/get`** (ohne `accountId`) liefert die Verbindungen, die „Speichern in …“ anbietet:
+  aktiv und für Uploads geeignet. Jede ist `{ id, name, provider, providerName, destinationKind,
+  acceptedTypes, defaultDestination, lastDestination, isHealthy, lastError }`. `destinationKind`
+  ist `folder`, `album` oder `tag`. `acceptedTypes` ist null für „alles“ oder eine Liste von
+  Medientyp-Mustern (`["image/*", "video/*"]` bei einer Fotobibliothek): Biete einen Anhang anderen
+  Typs dort nicht an. `defaultDestination` ist das in den Web-Einstellungen festgelegte Ziel;
+  `lastDestination` ist, wohin die letzte gewählte Speicherung ging. Zugangsdaten und Hosts sind
+  nicht enthalten.
+- **`Integration/upload`** nimmt `{ accountId, integrationId, blobIds, destination? }`. `blobIds`
+  sind `blobId`s von Anhängen aus `Email/get` in diesem Konto. Ohne `destination` geht jeder an das
+  Standardziel der Verbindung, wie eine Speicherung ohne Auswahl im Web; mit einem (eine Ordner-,
+  Album- oder Tag-ID) wird es zuerst beim Dienst geprüft und als `lastDestination` gemerkt. Die
+  Antwort nennt die `uploaded` blobIds und `notUploaded` als SetErrors: `notFound` (kein Anhang
+  dieses Kontos), `unsupportedType` (ein Typ, den der Dienst ablehnt) oder `serverFail` mit dem
+  Grund des Dienstes. Der Aufruf kehrt zurück, wenn die Uploads fertig sind.
 
 ### Benachrichtigungs-Einstellungen (`urn:plmail:params:jmap:notifications`)
 
