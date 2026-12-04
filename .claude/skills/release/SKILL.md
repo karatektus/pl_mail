@@ -15,6 +15,9 @@ except the two marked **ask**.
 
 ## 0. Set up
 
+Never write a dollar sign followed by a digit in this file: the skill loader replaces those
+with the skill's arguments, which is how an awk line in step 3 once arrived mangled.
+
 ```bash
 git fetch origin
 V=v0.5.0                                  # the release
@@ -92,8 +95,8 @@ bin/agent-test --no-stan tests/Service/System/WhatsNew/ChangelogReaderTest.php t
 ```
 
 For each picture it names: `git rm public/whats-new/<name>.png` and turn its marker into plain
-`<!-- highlight -->`. Do all pictures of that release in one go (`awk '/^## v/{r=$2} /screenshot=/{print r, $0}' CHANGELOG.md`)
-rather than one test run per picture. Leave the screenshot spec alone.
+`<!-- highlight -->`. Do all pictures of that release in one go (`grep -nE '^## v|screenshot=' CHANGELOG.md` shows
+which release each picture belongs to) rather than one test run per picture. Leave the screenshot spec alone.
 
 ## 4. Changelog PR into the milestone — merge it straight away
 
@@ -142,8 +145,20 @@ recalled.
 git tag -a $V <main-commit> -m "$V" && git push origin $V
 ```
 
-- Move the milestone's open issues to the next milestone (create it if missing), then close the
-  milestone: `gh api -X PATCH repos/karatektus/pl_mail/milestones/<n> -f state=closed`.
+- Move the milestone's open issues and PRs to the next milestone (create it if missing), and only
+  then close it. Run the loop under bash: zsh does not split `$nums`, the edit fails on the whole
+  list at once, and the milestone closes with its issues still in it.
+
+  ```bash
+  bash <<'SH'
+  mapfile -t nums < <(gh issue list --milestone v0.5.0 --state open --limit 100 --json number -q '.[].number')
+  for i in "${nums[@]}"; do gh issue edit "$i" --milestone v0.5.1 >/dev/null; done
+  gh api repos/karatektus/pl_mail/milestones/<n> -q .open_issues   # 0 before closing
+  SH
+  gh api -X PATCH repos/karatektus/pl_mail/milestones/<n> -f state=closed
+  ```
+
+  Open PRs against the milestone branch: `gh pr edit <n> --milestone <next>`.
 - The tag's `docker.yml` run builds the image and then the `release` job publishes the GitHub
   Release from the changelog. Watch it in the background (`gh run watch` with
   `run_in_background`), not in the foreground, and check the Releases page shows the section.
