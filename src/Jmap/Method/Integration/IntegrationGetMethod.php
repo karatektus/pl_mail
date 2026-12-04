@@ -15,10 +15,11 @@ use App\Repository\Integration\Integration\IntegrationRepository;
 /**
  * "Integration/get" (`urn:plmail:params:jmap:integrations`): the connections an
  * attachment can be saved to, as the web reader's "Save to…" lists them
- * (pl_mail_android#24).
+ * (pl_mail_android#24), and those a file can be attached from, as the web
+ * composer's picker lists them (pl_mail_android#176).
  *
- * Exactly the web's list — active, and able to take an upload — for every
- * provider at once: a Paperless-ngx archive, a Nextcloud or WebDAV store, a
+ * Exactly the web's lists — active, and able to take an upload or to hand a
+ * file over, as `canUpload` and `canAttach` say — for every provider at once: a Paperless-ngx archive, a Nextcloud or WebDAV store, a
  * photo library. Nothing provider-specific reaches the client. `acceptedTypes`
  * carries the one rule that varies, the web's acceptsMime(): a photo library
  * takes images and videos, so a client does not offer a PDF to it; null is
@@ -56,8 +57,10 @@ final class IntegrationGetMethod implements JmapMethod
 
         $byId = [];
 
-        foreach ($this->integrations->findSupportingForUser($context->user, IntegrationCapability::Upload) as $integration) {
-            $byId[(string) $integration->id] = self::toJmap($integration);
+        foreach ($this->integrations->findActiveForUser($context->user) as $integration) {
+            if (true === self::canUpload($integration) || true === self::canAttach($integration)) {
+                $byId[(string) $integration->id] = self::toJmap($integration);
+            }
         }
 
         if (null === $ids) {
@@ -97,7 +100,22 @@ final class IntegrationGetMethod implements JmapMethod
             'lastDestination'    => self::destination($integration->getSetting(FilePickerController::LAST_DESTINATION_SETTING)),
             'isHealthy'          => $integration->isHealthy(),
             'lastError'          => $integration->lastError,
+            'canUpload'          => self::canUpload($integration),
+            'canAttach'          => self::canAttach($integration),
         ];
+    }
+
+    /** Offered by the reader's "Save to…": Integration/upload accepts it. */
+    public static function canUpload(Integration $integration): bool
+    {
+        return $integration->supports(IntegrationCapability::Upload);
+    }
+
+    /** Offered by the composer's picker: Integration/browse and /fetch accept it. */
+    public static function canAttach(Integration $integration): bool
+    {
+        return $integration->supports(IntegrationCapability::Browse)
+            && $integration->supports(IntegrationCapability::Download);
     }
 
     private static function destination(mixed $value): ?string
