@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:84b6640436374ed822b275dd690b33cb65b0e4ea -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:e06f992349a7003263cd26d54fa3cc5e12f71888 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -491,7 +491,7 @@ Die Funktionen, und was jede nimmt und liefert:
   draußen.
 
 Alles, was ein Modell geschrieben hat, ist so gekennzeichnet wie im Web: der Verlauf von Violett
-nach Pink heißt KI, eine Übersetzung steht auf einem gestrichelten violetten Blatt mit einem
+nach Blau heißt KI, eine Übersetzung steht auf einem gestrichelten violetten Blatt mit einem
 „KI“-Zeichen unten rechts, und „Original anzeigen“ ist immer einen Tipp entfernt.
 
 ### Benachrichtigungs-Einstellungen (`urn:plmail:params:jmap:notifications`)
