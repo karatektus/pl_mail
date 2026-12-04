@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:b87a5cf570ba18a54ad8676b36b9b75b2f9597b5 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:e43e0fc5cbfb489583df0b7d69d6748d90dc8510 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -361,6 +361,27 @@ einem Konto im Web.
 
 Wie die anderen Hinweise oben in der Session gelten sie mit Stand der Session: Hol die Session neu,
 wenn sie sich ändern.
+
+### Externe Bilder (`urn:plmail:params:jmap:remoteimages`)
+
+Wessen externe Bilder ohne Nachfrage laden ([#934](https://github.com/karatektus/pl_mail/issues/934)):
+dieselbe Liste wie „Bilder von diesem Absender immer anzeigen“ im Web, pro **Benutzer**, damit
+Telefon und Browser übereinstimmen. Oben in der Session: `{ "alwaysShowImages": false }`, der
+Schalter des Benutzers, die Bilder jeder Nachricht zu laden.
+
+- **`TrustedImageSender/get`** (ohne `accountId`) liefert jeden Eintrag als `{ id, address, kind }`.
+  `kind` ist `address` (dieser Absender), `pattern` (ein `*` im lokalen Teil, der dort auf alles
+  passt; alles andere gilt wörtlich) oder `domain` (`address` ist `*@domain`). Die Bilder eines
+  Absenders laden, wenn ein Eintrag irgendeiner Art auf seine Adresse passt, verglichen in
+  Kleinbuchstaben.
+- **`TrustedImageSender/set`**: `create` mit `{ "address": … }` vertraut einer Adresse, einem
+  Muster oder einer Domain (`*@x.org`, `@x.org` und `x.org` meinen alle die Domain); zweimal
+  vertrauen antwortet mit dem vorhandenen Eintrag. `destroy` entfernt einen Eintrag. plMails
+  `distrust`, eine Liste von Adressen, ist „Nicht mehr anzeigen“ im Leser: jeder Eintrag, der dem
+  Absender vertraut, verschwindet, und seine ID steht in `destroyed`. Einträge werden nicht
+  geändert.
+
+Das Zustands-Token ist ein Hash der Liste: Bewegt es sich, lies die Liste neu.
 
 ### Benachrichtigungs-Einstellungen (`urn:plmail:params:jmap:notifications`)
 
