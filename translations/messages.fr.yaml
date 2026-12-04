@@ -3383,6 +3383,11 @@ layout:
         tabs_label: "Espaces de travail"
 list:
     conversation_view: 'Vue par conversation'
+    conversation_view_switched:
+        conversations: 'Les listes affichent maintenant les conversations. Le menu de tri permet de revenir en arrière.'
+        conversations_key: 'Les listes affichent maintenant les conversations. Appuyez sur t pour revenir en arrière.'
+        emails: 'Les listes affichent maintenant chaque e-mail séparément. Le menu de tri permet de revenir en arrière.'
+        emails_key: 'Les listes affichent maintenant chaque e-mail séparément. Appuyez sur t pour revenir en arrière.'
     sort:
         newest: Plus récents d’abord
         oldest: Plus anciens d’abord

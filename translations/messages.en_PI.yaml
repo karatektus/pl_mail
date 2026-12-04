@@ -3248,6 +3248,11 @@ layout:
         tabs_label: "Decks"
 list:
     conversation_view: 'Yarn view'
+    conversation_view_switched:
+        conversations: 'The lists be showin'' whole yarns now. Haul back in the sortin'' menu.'
+        conversations_key: 'The lists be showin'' whole yarns now. Press t to haul back.'
+        emails: 'The lists be showin'' single letters now. Haul back in the sortin'' menu.'
+        emails_key: 'The lists be showin'' single letters now. Press t to haul back.'
     sort:
         newest: Freshest catch
         oldest: Oldest catch

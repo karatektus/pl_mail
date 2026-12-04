@@ -538,7 +538,8 @@ shown whole wherever it is opened.
 If you would rather see every email on its own, turn conversation view off: **Conversation view**
 at the bottom of any list's sort menu, `t`, or **Settings → Inbox → Message list → Conversation
 view**. The switch takes effect at once, on the list you are looking at, and you can switch back
-and forth whenever you like.
+and forth whenever you like. Switched from the list, a note says which way it went, so a stray `t`
+does not go unnoticed.
 
 With it off, every list has one row per email, dated by that email:
 

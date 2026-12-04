@@ -3063,6 +3063,11 @@ layout:
 
 list:
     conversation_view: 'スレッド表示'
+    conversation_view_switched:
+        conversations: 'リストをスレッドで表示しています。並べ替えメニューで元に戻せます。'
+        conversations_key: 'リストをスレッドで表示しています。tキーで元に戻せます。'
+        emails: 'リストを個別のメールで表示しています。並べ替えメニューで元に戻せます。'
+        emails_key: 'リストを個別のメールで表示しています。tキーで元に戻せます。'
     sort:
         newest: '新しい順'
         oldest: '古い順'

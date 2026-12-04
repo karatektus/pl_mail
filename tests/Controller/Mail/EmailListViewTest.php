@@ -18,6 +18,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 
 /**
  * Conversation view switched off, from the web (#615): the switch itself,
@@ -79,6 +80,34 @@ final class EmailListViewTest extends WebTestCase
         $this->toggle('/mail/inbox');
 
         self::assertTrue($this->reload()->conversationView, 'and back again');
+    }
+
+    /** A stray `t` flips a saved setting: the list it lands on says so, and how to go back. */
+    public function testTheSwitchSaysWhichWayItWent(): void
+    {
+        $this->toggle('/mail/inbox');
+
+        self::assertSame(['info' => ['Lists now show single emails. Press t to switch back.']], $this->flashes());
+
+        $user                    = $this->reload();
+        $user->keyboardShortcuts = false;
+        $this->em->flush();
+
+        $this->toggle('/mail/inbox');
+
+        self::assertSame(['info' => ['Lists now show conversations. Switch back in the sort menu.']], $this->flashes(), 'no key to name with shortcuts off');
+    }
+
+    /** Settings sets the view on its own page, where the choice is in plain sight. */
+    public function testSettingsSetsTheViewWithoutANote(): void
+    {
+        $crawler = $this->client->request('GET', '/mail/inbox');
+        $token   = (string) $crawler->filter('[data-shortcut="conversation-view"]')->closest('form')?->filter('input[name="_token"]')->attr('value');
+
+        $this->client->request('POST', '/settings/conversation-view', ['_token' => $token, 'conversations' => '0']);
+
+        self::assertFalse($this->reload()->conversationView);
+        self::assertSame([], $this->flashes());
     }
 
     /** `back` is a path on this site or nothing: anything else is an open redirect. */
@@ -239,6 +268,22 @@ final class EmailListViewTest extends WebTestCase
             ['CONTENT_TYPE' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $token],
             (string) json_encode($body),
         );
+    }
+
+    /**
+     * What the last request left in the flash bag, without taking it out. The
+     * narrowing is an assertion: SessionInterface does not declare
+     * getFlashBag(), and the test session always has one.
+     *
+     * @return array<string, list<string>>
+     */
+    private function flashes(): array
+    {
+        $session = $this->client->getRequest()->getSession();
+
+        self::assertInstanceOf(FlashBagAwareSessionInterface::class, $session);
+
+        return $session->getFlashBag()->peekAll();
     }
 
     private function reload(): User
