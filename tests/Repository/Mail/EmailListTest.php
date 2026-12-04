@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Repository\Mail;
 
 use App\Domain\Enum\Mail\LabelRole;
+use App\Domain\Enum\Mail\ListLevel;
 use App\Domain\Enum\Mail\ListSortOrder;
 use App\Domain\Enum\Mail\MessageCategory;
 use App\Domain\Enum\Mail\ThreadingMethod;
@@ -15,6 +16,7 @@ use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
 use App\Repository\Mail\Message\MessageListBadgeRepository;
 use App\Repository\Mail\Message\MessageListRepository;
+use App\Repository\Mail\MessageThread\MailListQuery;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
 use App\Service\Label\LabelResolver;
 use App\Service\Label\ThreadLabelSynchronizer;
@@ -101,6 +103,26 @@ final class EmailListTest extends KernelTestCase
             [$this->threads['B']->id, $this->threads['A']->id],
             $this->ids($this->conversations->findForUnifiedInbox($this->user, null)),
             'the same mail as conversations, unchanged: B is not wholly in the bin',
+        );
+    }
+
+    /**
+     * The Inbox and the bin are asked by their labels' ids, not by a label
+     * sub-select inside the email's own test (#922). Postgres ran that form
+     * once per email the reader has, about 0.35 s to count an inbox of 80 on
+     * a 436k-message mailbox, against under a millisecond for this one. The
+     * lists above are what proves the rows; this pins the shape that makes
+     * them cheap.
+     */
+    public function testTheEmailInboxIsAskedByLabelIdsNotByALabelSubSelect(): void
+    {
+        $query = new MailListQuery($this->em)->inbox(ListLevel::Email, $this->user, null)->getQuery();
+
+        self::assertStringNotContainsString('FROM label', $query->getSQL());
+        self::assertContains(
+            $this->labels->systemLabel(LabelRole::Inbox, $this->account)->id,
+            $query->getParameter('roleLabels')?->getValue() ?? [],
+            'every Inbox label, the reader\'s among them',
         );
     }
 
