@@ -1112,8 +1112,9 @@ tells it to, from inside the container network. Its rules, in the order applied:
 5. **The response must be an image and must stop at 8 MB.**
 
 Referer and Cookie are never sent, because the request is built from scratch. Every failure
-answers with the same transparent GIF: distinguishing "refused" from "timed out" against an
-internal address is itself the port-scan result rule 2 exists to deny.
+answers with the same empty image: distinguishing "refused" from "timed out" against an
+internal address is itself the port-scan result rule 2 exists to deny. The image has no size, so
+a picture that could not be fetched leaves no gap in the mail.
 
 The signed URL is **not** the SSRF defence and the docblock says so — anyone with an account
 can mail themselves a link and be handed a valid signature. The signature proves the parameter
