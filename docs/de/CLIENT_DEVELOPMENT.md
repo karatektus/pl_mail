@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:6aefabadb397707c7127d6ef3f572af423b2c393 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:84b6640436374ed822b275dd690b33cb65b0e4ea -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -434,6 +434,65 @@ dass ihre Dateien Vorschaubilder haben, und `isMediaLibrary`, dass sie eine Foto
   jeder Datei-ID `{ blobId, type, size, name }` zu; die `blobId` kommt wie bei jedem Upload in einen
   Anhang von `Email/set`. `notCreated` hat `tooLarge` (über dem Anhang-Limit des Editors) oder
   `serverFail`.
+
+### KI-Funktionen (`urn:plmail:params:jmap:ai`)
+
+Die KI-Funktionen des Webs für eine App ([#946](https://github.com/karatektus/pl_mail/issues/946)):
+Schreibhilfe im Editor, eine Zusammenfassung der Unterhaltung und das Übersetzen einer Nachricht.
+Jeden Aufruf eines Modells macht der **Server**; Host, Modell und Schlüssel bleiben dort. Pro
+**Benutzer**: der Session-Eintrag ist `{ "features": { … } }`, ein Schlüssel für jede Funktion, die
+diese Person nutzen darf. Eine Funktion, die abgeschaltet ist — von der Installation oder in den
+eigenen Einstellungen → KI —, fehlt; biete also nur an, was aufgeführt ist. Ein Server ohne die
+Capability hat nichts davon. Unbekannte Schlüssel überspringen: es kommen weitere, und jede nutzt
+dasselbe Objekt.
+
+Jede Funktion läuft als **`AiJob`**, denn ein Modell kann eine Minute für eine Antwort brauchen, und
+ein Telefon hält eine Verbindung nicht so lange. Einen starten, dann abfragen.
+
+- **`AiJob/set`** `{ accountId, create: { "k1": { feature, input, onlyStored? } } }`. `feature` ist
+  ein Schlüssel aus `features`, `input` das, was diese Funktion nimmt (unten), mit IDs aus
+  `accountId`. `created` enthält den ganzen Job: oft schon `done`, wenn die Antwort gespeichert war
+  (eine Nachricht, die schon im Web oder auf einem anderen Telefon übersetzt wurde). Sonst beginnt
+  die Arbeit, sobald die Antwort gesendet ist. `onlyStored: true` fragt das Modell nie: es liefert,
+  was gespeichert ist, auch veraltet, oder einen `failed`-Job mit `error: "notStored"`.
+  `notCreated`-SetErrors: `forbidden` (abgeschaltet), `notFound` (eine ID nicht in diesem Konto)
+  oder `invalidProperties` mit einem `reason`: `unknownFeature`, `unknownTask`, `tooShort`, `empty`,
+  `encrypted`, `invalid`. `destroy: [id]` stoppt einen Job: der Aufruf des Modells wird abgebrochen,
+  nichts wird gespeichert.
+- **`AiJob/get`** `{ accountId, ids }` liefert je Job `{ id, feature, status, text, result, error,
+  created }`. `status` ist `waiting` (das Modell lädt oder liest — sag das, es kann eine halbe Minute
+  dauern), `generating` (es schreibt; `text` ist, was bisher geschrieben ist), `done` (`result` ist
+  die Antwort) oder `failed` (`error` ist eine Art wie `timeout`, `unreachable` oder `no_answer`;
+  zeig ein allgemeines „konnte nicht antworten“). Alle ein, zwei Sekunden abfragen, bis `done` oder
+  `failed`. Ein Job wird eine Stunde aufbewahrt.
+
+Die Funktionen, und was jede nimmt und liefert:
+
+| `feature` | Capability | `input` | `result` |
+|---|---|---|---|
+| `writing` | `tasks` (`reply`, `shorten`, `formal`, `proofread`), `systemPrompt` (die Notiz der Person, zum Vorbelegen eines bearbeitbaren Felds), `readsReply` | `task`, `draft`, `subject`, `inReplyToEmailId`, `systemPrompt` | `{ text }` |
+| `summary` | `minMessages` | `threadId`, `full` | `{ text, fresh, partial, full }` |
+| `translation` | `language` (die Wahl der Person oder null) | `emailId`, `language` (deine Oberflächensprache) | `{ text, from, fromLabel, alreadyInTarget, partial, leavesOutQuote, fresh }` |
+
+- **Schreiben** antwortet mit reinem Text, den der Editor einfügt oder an die Stelle des Entwurfs
+  setzt. Die Unterhaltung liest der Server aus `inReplyToEmailId`, so weit, wie die Einstellung der
+  Person es sagt. Ohne `systemPrompt` gilt ihre gespeicherte Notiz; `""` setzt sie für diesen
+  Versuch aus. Nichts wird gespeichert.
+- **Zusammenfassung** wird pro Unterhaltung gespeichert und mit dem Web geteilt. Beim Öffnen eines
+  Threads mit `onlyStored: true` eine gespeicherte zeigen; `fresh: false` heißt, die Unterhaltung
+  ist seitdem weitergegangen, also neu zusammenfassen anbieten. `partial` heißt, das Modell hat nur
+  den jüngeren Teil einer langen Unterhaltung gesehen; dann `full: true` anbieten, das alles auf dem
+  Worker des Servers liest und Minuten dauern kann. `full` im Ergebnis sagt, dass eine
+  Zusammenfassung der ganzen Unterhaltung gezeigt wird.
+- **Übersetzung** wird pro Nachricht und Sprache gespeichert und mit dem Web geteilt. `fromLabel`
+  nennt die Ausgangssprache in `language`. `alreadyInTarget` mit leerem `text`: die Nachricht ist
+  schon in der Sprache der Person, und nichts wurde übersetzt. `partial`: nur der Anfang einer
+  langen Nachricht wurde übersetzt; `leavesOutQuote`: der zitierte Verlauf einer Antwort blieb
+  draußen.
+
+Alles, was ein Modell geschrieben hat, ist so gekennzeichnet wie im Web: der Verlauf von Violett
+nach Pink heißt KI, eine Übersetzung steht auf einem gestrichelten violetten Blatt mit einem
+„KI“-Zeichen unten rechts, und „Original anzeigen“ ist immer einen Tipp entfernt.
 
 ### Benachrichtigungs-Einstellungen (`urn:plmail:params:jmap:notifications`)
 
@@ -975,6 +1034,7 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 | `TemplateFolder/get` / `TemplateFolder/set` | Dieselbe Capability. Die Ordner, die ein Benutzer angelegt hat; die Konto-Ordner des Web-Baums sind keine Objekte. |
 | `Email/import` | RFC 8621 §4.8, plus das plMail-Argument `fingerprints` für einen verschlüsselten Entwurf. Siehe [Ende-zu-Ende-Verschlüsselung](#ende-zu-ende-verschlüsselung-urnplmailparamsjmapkeys). |
 | `Keyring/get` / `ContactKey/get` / `ContactKey/lookup` / `ContactKey/smimeSigner` / `RecipientPolicy/set` / `DecryptedMail/pending` / `DecryptedMail/store` | `urn:plmail:params:jmap:keys`. Siehe [Ende-zu-Ende-Verschlüsselung](#ende-zu-ende-verschlüsselung-urnplmailparamsjmapkeys). |
+| `AiJob/get` / `AiJob/set` | `urn:plmail:params:jmap:ai`. Schreibhilfe, Zusammenfassungen und Übersetzungen als Jobs zum Abfragen. Siehe [KI-Funktionen](#ki-funktionen-urnplmailparamsjmapai). |
 
 **Heute nicht implementiert.** Nichts davon ist ein bewusster Ausschluss — es wurde bisher nur
 nicht gebraucht. Wenn dein Client etwas davon will, **frag danach, statt darum herum zu

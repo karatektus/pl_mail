@@ -28,6 +28,7 @@ use App\Jmap\Mail\SubmissionEnvelope;
 use App\Jmap\Mapper\AppearanceMapper;
 use App\Jmap\Method\Contact\ContactAutocompleteMethod;
 use App\Jmap\Protocol\Capability;
+use App\Service\Ai\Job\AiJobFeatureRegistry;
 use App\Service\Calendar\RecurrenceMaterialiser;
 use App\Jmap\Push\FcmSettings;
 use App\Service\Crypto\DecryptedMail;
@@ -69,6 +70,7 @@ final class SessionBuilder
         private readonly string $vapidPublicKey,
         private readonly ?DecryptedMailPolicy $decryptedMail = null,
         private readonly ?ThreadPinService $pins = null,
+        private readonly ?AiJobFeatureRegistry $aiFeatures = null,
     ) {
     }
 
@@ -236,6 +238,15 @@ final class SessionBuilder
                 // proxy in front of the server stays the operator's business.
                 Capability::INTEGRATIONS => [
                     'thumbnailUrl' => $base.'/jmap/integrations/{integrationId}/thumbnail?file={fileId}',
+                ],
+                // The AI features this person may ask for (#946), each with
+                // what an app needs to offer it. A feature switched off — by
+                // the installation or in their own Settings → AI — is absent,
+                // so an empty object means "offer nothing". Advertised either
+                // way, so an app can tell "nothing on" from "a server from
+                // before AiJob".
+                Capability::AI => [
+                    'features' => (object) ($this->aiFeatures?->capabilitiesFor($user) ?? []),
                 ],
                 // What a scope key may look like, and the list a user who has
                 // not chosen gets — so a client can draw its switches before

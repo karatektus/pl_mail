@@ -43,6 +43,7 @@ abstract class JmapTestCase extends KernelTestCase
     protected function setUp(): void
     {
         self::bootKernel();
+        $this->replaceServices();
 
         $container = self::getContainer();
         $this->em            = $container->get(EntityManagerInterface::class);
@@ -52,6 +53,15 @@ abstract class JmapTestCase extends KernelTestCase
         $this->connection->beginTransaction();
 
         $this->seed();
+    }
+
+    /**
+     * Where a test puts its doubles: after the kernel boots and before the
+     * seed, which builds services (a model client, for one) that cannot be
+     * replaced once they exist.
+     */
+    protected function replaceServices(): void
+    {
     }
 
     protected function tearDown(): void

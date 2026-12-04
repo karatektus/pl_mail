@@ -220,6 +220,15 @@ final class Capability
     public const string ACCOUNT = 'urn:plmail:params:jmap:account';
 
     /**
+     * Vendor extension: asking a model for something (#946) — writing help,
+     * a summary, a translation, and whatever is added after them. One
+     * generic object, AiJob, for every feature; the Session's `features`
+     * says which this person may use. The server makes every model call and
+     * keeps the host, the model and any key; a client never sees them.
+     */
+    public const string AI = 'urn:plmail:params:jmap:ai';
+
+    /**
      * Capabilities a client is currently allowed to declare in "using".
      * Grow this list as new object types come online.
      *
@@ -256,5 +265,6 @@ final class Capability
         self::REMOTE_IMAGES,
         self::INTEGRATIONS,
         self::ACCOUNT,
+        self::AI,
     ];
 }

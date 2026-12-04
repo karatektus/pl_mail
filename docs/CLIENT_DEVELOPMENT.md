@@ -393,6 +393,61 @@ a grid of photos rather than a list of names.
   file id to `{ blobId, type, size, name }`; put the `blobId` in an `Email/set` attachment as with
   any upload. `notCreated` has `tooLarge` (over the composer's attachment limit) or `serverFail`.
 
+### AI features (`urn:plmail:params:jmap:ai`)
+
+The web's AI features, for an app ([#946](https://github.com/karatektus/pl_mail/issues/946)):
+writing help in the composer, a summary of a conversation and translating a message. The **server**
+makes every model call; the host, the model and any key stay there. Per **user**: the Session entry
+is `{ "features": { … } }`, one key for each feature this person may use. A feature switched off —
+by the installation or in the person's own Settings → AI — is absent, so offer only what is listed.
+A server without the capability has none of this. Ignore feature keys you do not know: more will
+come, and each will use the same object.
+
+Every feature runs as an **`AiJob`**, because a model can take a minute to answer and a phone does
+not hold a connection that long. Start one, then poll it.
+
+- **`AiJob/set`** `{ accountId, create: { "k1": { feature, input, onlyStored? } } }`. `feature` is a
+  key of `features`, `input` what that feature takes (below), with ids from `accountId`. `created`
+  holds the whole job: often already `done`, when the answer was stored (a message translated
+  before, on the web or another phone). Otherwise the work starts once the response has gone.
+  `onlyStored: true` never asks the model: it answers what is stored, even out of date, or a
+  `failed` job with `error: "notStored"`. `notCreated` SetErrors: `forbidden` (switched off),
+  `notFound` (an id not in this account) or `invalidProperties` with a `reason`: `unknownFeature`,
+  `unknownTask`, `tooShort`, `empty`, `encrypted`, `invalid`. `destroy: [id]` stops a job: the model
+  call is dropped and nothing is stored.
+- **`AiJob/get`** `{ accountId, ids }` returns `{ id, feature, status, text, result, error, created }`
+  per job. `status` is `waiting` (the model is loading or reading — say so, it can take half a
+  minute), `generating` (writing; `text` is what it has written so far), `done` (`result` is the
+  answer) or `failed` (`error` is a kind, such as `timeout`, `unreachable` or `no_answer`; show a
+  generic "could not answer"). Poll every second or two until `done` or `failed`. A job is kept for
+  an hour.
+
+The features, and what each takes and gives:
+
+| `feature` | capability | `input` | `result` |
+|---|---|---|---|
+| `writing` | `tasks` (`reply`, `shorten`, `formal`, `proofread`), `systemPrompt` (the person's note, to prefill an editable box), `readsReply` | `task`, `draft`, `subject`, `inReplyToEmailId`, `systemPrompt` | `{ text }` |
+| `summary` | `minMessages` | `threadId`, `full` | `{ text, fresh, partial, full }` |
+| `translation` | `language` (the person's choice, or null) | `emailId`, `language` (your interface language) | `{ text, from, fromLabel, alreadyInTarget, partial, leavesOutQuote, fresh }` |
+
+- **Writing** answers in plain text for the composer to insert or to replace the draft with. The
+  conversation is read on the server from `inReplyToEmailId`, as deep as the person's setting says.
+  Leave `systemPrompt` out to use their saved note; send `""` to set it aside for this attempt.
+  Nothing is saved.
+- **Summary** is stored per conversation and shared with the web. Open a thread with
+  `onlyStored: true` to show a stored one; `fresh: false` means the conversation has moved on, so
+  offer to summarise again. `partial` means the model saw only the recent part of a long
+  conversation; offer `full: true` then, which reads all of it on the server's worker and can take
+  minutes. `full` in the result says a summary of the whole conversation is what is shown.
+- **Translation** is stored per message and language, and shared with the web. `fromLabel` names
+  the source language in `language`. `alreadyInTarget` with an empty `text`: the message is in the
+  reader's language and nothing was translated. `partial`: only the beginning of a long message was
+  translated; `leavesOutQuote`: the quoted history of a reply was left out.
+
+Everything a model wrote is marked as such, as the web marks it: the violet-to-pink gradient means
+AI, a translation is shown on a dashed violet sheet with an "AI" mark in its lower right corner, and
+"Show original" is always one tap away.
+
 ### Notification settings (`urn:plmail:params:jmap:notifications`)
 
 Which mail is worth a notification, chosen once per **user** and not per device: the same switches
@@ -890,6 +945,7 @@ Everything registered in [`src/Jmap/Method/`](../src/Jmap/Method/):
 | `TemplateFolder/get` / `TemplateFolder/set` | Same capability. The folders a user made; the per-account folders of the web tree are not objects. |
 | `Email/import` | RFC 8621 §4.8, plus the plMail argument `fingerprints` for an encrypted draft. See [End-to-end encryption](#end-to-end-encryption-urnplmailparamsjmapkeys). |
 | `Keyring/get` / `ContactKey/get` / `ContactKey/lookup` / `ContactKey/smimeSigner` / `RecipientPolicy/set` / `DecryptedMail/pending` / `DecryptedMail/store` | `urn:plmail:params:jmap:keys`. See [End-to-end encryption](#end-to-end-encryption-urnplmailparamsjmapkeys). |
+| `AiJob/get` / `AiJob/set` | `urn:plmail:params:jmap:ai`. Writing help, summaries and translations as jobs to poll. See [AI features](#ai-features-urnplmailparamsjmapai). |
 
 **Not implemented today.** None of these is a deliberate exclusion — they haven't been needed yet. If
 your client wants one, **ask for it rather than engineering around it** (see [§0](#0-read-this-first-the-server-is-under-active-development)):
