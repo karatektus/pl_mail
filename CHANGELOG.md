@@ -200,6 +200,13 @@ saves only a state somebody changed, a stale token is answered with a plain refu
 redirect to the login page, and fetching the label lists no longer redraws them in every other tab.
 No schema change. [#745](https://github.com/karatektus/pl_mail/issues/745), reported by @wbilger.
 
+**Workspaces keep working on a page left open across a restart.** A page still on screen from
+before the server restarted, signed back in by "keep me logged in", carried a form token from the
+session the restart ended. Its workspace saves were refused, and the "new" counts on the workspace
+tabs, which the page asks for by itself when it reconnects, left an "Invalid CSRF token" error in
+the log. The workspace token now outlives the session, as the page's other one already did. No
+schema change.
+
 **Tables in mail keep whole words on a phone.** A table with fixed-width columns beside a free
 one, such as Bitbucket's commit notifications, squeezed the free column to one letter a line on a
 narrow screen, because the reading frame let words break between any two letters. Long words and
