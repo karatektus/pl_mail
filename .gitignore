@@ -63,4 +63,6 @@ todo.md
 # is a second answer to the same question.
 /build/
 ###< plmail site ###
-.claude/
+# Claude Code's local state and worktrees stay out; the project's skills are shared.
+/.claude/*
+!/.claude/skills/
