@@ -194,6 +194,14 @@ final class Capability
     public const string LIST_VIEW = 'urn:plmail:params:jmap:listview';
 
     /**
+     * Vendor extension: remote images (#934, pl_mail_android#57). At the top level,
+     * `alwaysShowImages` — the user's switch to load every message's images —
+     * and the methods TrustedImageSender/get and /set, the senders whose images
+     * load. Both per user, as on the web.
+     */
+    public const string REMOTE_IMAGES = 'urn:plmail:params:jmap:remoteimages';
+
+    /**
      * Vendor extension: how an account is presented — its colour, `color` and
      * `darkColor` as `#rrggbb`, the dot and row mark the web paints it with
      * (pl_mail_android#132). Per account in accountCapabilities, like SYNC,
@@ -236,6 +244,7 @@ final class Capability
         self::UNIFIED_INBOXES,
         self::PINS,
         self::LIST_VIEW,
+        self::REMOTE_IMAGES,
         self::ACCOUNT,
     ];
 }

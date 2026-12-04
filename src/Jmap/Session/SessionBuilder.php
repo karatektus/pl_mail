@@ -224,6 +224,11 @@ final class SessionBuilder
                     // "plmail:renameScope": "account".
                     'labelsByAccount' => $user->labelsByAccount,
                 ],
+                // Whether every message's images load, and the methods for the
+                // senders whose images do (pl_mail_android#57).
+                Capability::REMOTE_IMAGES => [
+                    'alwaysShowImages' => $user->alwaysShowImages,
+                ],
                 // What a scope key may look like, and the list a user who has
                 // not chosen gets — so a client can draw its switches before
                 // the first NotificationSettings/get answers.

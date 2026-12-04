@@ -325,6 +325,25 @@ and its `labelId` changes when it joins or splits. Such an update takes `name`, 
 Like the other hints at the top of the Session, these are as of the Session: fetch the Session
 again when they change.
 
+### Remote images (`urn:plmail:params:jmap:remoteimages`)
+
+Whose remote images load without asking ([#934](https://github.com/karatektus/pl_mail/issues/934)):
+the same list as the web's "Always show images from this sender", per **user**, so the phone and
+the browser agree. At the top of the Session: `{ "alwaysShowImages": false }`, the user's switch
+to load every message's images.
+
+- **`TrustedImageSender/get`** (no `accountId`) returns every entry as `{ id, address, kind }`.
+  `kind` is `address` (that sender), `pattern` (a `*` in the local part, matching anything there,
+  everything else literal) or `domain` (`address` is `*@domain`). A sender's images load when an
+  entry of either kind matches its address, compared in lower case.
+- **`TrustedImageSender/set`**: `create` with `{ "address": … }` trusts an address, a pattern or a
+  domain (`*@x.org`, `@x.org` and `x.org` all mean the domain); trusting it twice answers with the
+  entry already there. `destroy` removes one entry. plMail's `distrust`, a list of addresses, is
+  the reader's "Stop showing": every entry that trusts the sender goes, and their ids are in
+  `destroyed`. Entries are not updated.
+
+The state token is a hash of the list: when it moves, read the list again.
+
 ### Notification settings (`urn:plmail:params:jmap:notifications`)
 
 Which mail is worth a notification, chosen once per **user** and not per device: the same switches
