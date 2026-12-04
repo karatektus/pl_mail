@@ -296,16 +296,34 @@ pin belongs to plMail: no mail server stores it. It is kept where it was made, o
 ### List view (`urn:plmail:params:jmap:listview`)
 
 Whether the user reads mail as conversations or as single emails (#615), switched on the web from
-any list's sort menu or Settings. At the top of the Session only:
-`{ "conversationView": true }`.
+any list's sort menu or Settings, and whether labels are listed under each account (#690). At the
+top of the Session only: `{ "conversationView": true, "labelsByAccount": false }`.
 
 - `true`: list with `Email/query` and `collapseThreads: true`, one row per conversation.
 - `false`: list with `collapseThreads: false`, one row per email, and act on that email alone.
   The mailbox filters already match each email by its own mailboxes, so your own replies are in
   Sent and not in the Inbox. Unread counts are counted in emails.
 
-Like the other hints at the top of the Session, it is as of the Session: fetch the Session again
-when it changes.
+**`labelsByAccount`** (#698). `false`: one list of labels, each label's Mailboxes on every account
+collapsed into one row by `Mailbox.labelId`; a rename through `Mailbox/set` renames the label on
+every account. `true`: each account lists its own labels, nested, beside its folders, and the
+merged list keeps only labels on no account. A label is shared when the same `labelId` is on more
+than one account; mark it. Rename one from under an account for that account alone:
+
+```json
+["Mailbox/set", {"accountId": "1", "update": {"42": {"name": "Trips", "plmail:renameScope": "account"}}}, "r"]
+```
+
+Where the label is on other accounts too, this account's part is split off as a label of its own;
+where another label already has the name, this account's part joins it ("Flights2" back to
+"Flights"), and a name a label on this account already has is refused. The Mailbox keeps its id,
+and its `labelId` changes when it joins or splits. Such an update takes `name`, `parentId` and
+`color` only. `"label"`, or no scope at all, renames the label everywhere. A Mailbox created with
+`Mailbox/set` is bound to the account it is sent to straight away and reaches its provider, as
+"New label…" under an account does on the web.
+
+Like the other hints at the top of the Session, these are as of the Session: fetch the Session
+again when they change.
 
 ### Notification settings (`urn:plmail:params:jmap:notifications`)
 
@@ -788,7 +806,7 @@ Everything registered in [`src/Jmap/Method/`](../src/Jmap/Method/):
 |---|---|
 | `Core/echo` | |
 | `PushSubscription/get` / `PushSubscription/set` | No `accountId`; per-user. |
-| `Mailbox/get` / `Mailbox/query` / `Mailbox/changes` / `Mailbox/set` | |
+| `Mailbox/get` / `Mailbox/query` / `Mailbox/changes` / `Mailbox/set` | `Mailbox/set` takes `"plmail:renameScope": "account"` to rename for one account; see [List view](#list-view-urnplmailparamsjmaplistview). |
 | `Email/get` / `Email/query` / `Email/changes` / `Email/set` | `/get` carries two plMail extensions, each only when asked for by name: `replyFrom` and `senderPicture`. |
 | `Thread/get` / `Thread/changes` | `/get` carries four plMail extensions: `snoozedUntil`, `category`, `inboxTab`, `isNew`. |
 | `Thread/set` | plMail extension. `snoozedUntil`, `isNew`, `inboxTab`, and the instruction `moveTo` — see [Moving](#moving-threadset-moveto) and §4. |

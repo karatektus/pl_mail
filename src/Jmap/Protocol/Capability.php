@@ -187,8 +187,9 @@ final class Capability
     /**
      * Vendor extension: how the person lists mail (#615). `conversationView`
      * is the web's switch; off, the lists show one row per email, which a
-     * client draws with Email/query without collapseThreads. A hint at the top
-     * level like PINS, with no methods of its own.
+     * client draws with Email/query without collapseThreads. `labelsByAccount`
+     * is the web's other list switch (#690, #698). A hint at the top level like
+     * PINS, with no methods of its own.
      */
     public const string LIST_VIEW = 'urn:plmail:params:jmap:listview';
 
