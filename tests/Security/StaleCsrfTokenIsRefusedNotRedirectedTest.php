@@ -149,6 +149,44 @@ final class StaleCsrfTokenIsRefusedNotRedirectedTest extends WebTestCase
         self::assertSame([User::SIDEBAR_SECTION_LABELS], $stored->collapsedSidebarSections);
     }
 
+    /**
+     * The same for the workspaces' own token, which every workspace POST
+     * carries (save, settings, and the "new" counts the page asks for by
+     * itself whenever Mercure reconnects). Stored in the session, it went
+     * stale with it, so a server restart that cost the sessions left an
+     * "Invalid CSRF token" error in the log from every open page.
+     */
+    public function testTheWorkspaceTokenFromTheExpiredSessionStillPostsAfterARememberMeLogin(): void
+    {
+        $this->signInRemembered($this->user());
+        $old = (string) $this->client->request('GET', '/mail/inbox')
+            ->filter('[data-layout--workspace-token-value]')
+            ->attr('data-layout--workspace-token-value');
+
+        self::assertNotSame('', $old, 'the page carries no workspace token');
+
+        $jar = $this->client->getCookieJar();
+
+        foreach ($jar->all() as $cookie) {
+            if ('REMEMBERME' !== $cookie->getName() && 'plmail_trusted_device' !== $cookie->getName()) {
+                $jar->expire($cookie->getName(), $cookie->getPath(), $cookie->getDomain());
+            }
+        }
+
+        $this->client->request(
+            'POST',
+            '/layout/news',
+            server: [
+                'HTTP_X_CSRF_TOKEN'       => $old,
+                'HTTP_X_REQUESTED_WITH'   => 'fetch',
+                'HTTP_ORIGIN'             => 'http://localhost',
+                'HTTP_SEC_FETCH_SITE'     => 'same-origin',
+            ],
+        );
+
+        self::assertResponseIsSuccessful();
+    }
+
     private function user(): User
     {
         $user = new User();

@@ -64,3 +64,9 @@ framework:
             # grants, and the origin check refuses what Sec-Fetch-Site or
             # Origin says came from elsewhere, as it does for the forms.
             - ajax
+            # The workspaces' own token (LayoutController: save, settings and
+            # the "new" counts), sent as X-CSRF-Token like `ajax` and stale with
+            # the session for the same reason. The counts are asked for by the
+            # page itself whenever Mercure reconnects, so a restart that cost
+            # the sessions left one "Invalid CSRF token" error per open page.
+            - layout_workspaces
