@@ -444,7 +444,7 @@ The features, and what each takes and gives:
   reader's language and nothing was translated. `partial`: only the beginning of a long message was
   translated; `leavesOutQuote`: the quoted history of a reply was left out.
 
-Everything a model wrote is marked as such, as the web marks it: the violet-to-pink gradient means
+Everything a model wrote is marked as such, as the web marks it: the violet-to-blue gradient means
 AI, a translation is shown on a dashed violet sheet with an "AI" mark in its lower right corner, and
 "Show original" is always one tap away.
 
