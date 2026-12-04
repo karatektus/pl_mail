@@ -36,6 +36,20 @@ open against the milestone and say which are left out.
   (`changelog.d/android-app-….md`): the app was updated, what it now does, where to get it. No
   JMAP, URNs or issue lists in it. Its picture is the four app icons (below) unless the user
   wants another.
+- **Every highlight has a picture.** A plain `<!-- highlight -->` only exists for a highlight whose
+  picture was retired after ten releases (step 3), never for a new one. Before the changelog PR,
+  check `grep -n -A1 '^<!-- highlight' CHANGELOG.md` on the new section: every marker names a
+  `screenshot=`. Missing ones are taken in `tests/e2e/whats-new-screenshots.spec.ts` (one test per
+  name, in a `describe` for the release, against the demo mailbox) and run on this worktree's stack:
+
+  ```bash
+  bin/agent-test --no-stan tests/Service/System/WhatsNew/ChangelogReaderTest.php   # starts the stack, prints the port
+  E2E_SCREENSHOTS=1 E2E_BASE_URL=http://127.0.0.1:<port> \
+    E2E_COMPOSE="docker compose -p <project> -f compose.test.yaml" \
+    npx playwright test whats-new-screenshots.spec.ts --project=chromium --workers=1 -g "<release describe>"
+  ```
+
+  Look at every picture before committing it: no toasts, no hover bars, no open inputs.
 - A picture is `<!-- highlight screenshot=name -->` plus `public/whats-new/name.png` (about
   1000 px wide, light background like the others). Name it by feature, not by release.
 

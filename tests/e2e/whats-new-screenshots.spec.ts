@@ -1,6 +1,7 @@
 import { test, expect } from "./support/test";
 import { TEST_DEMO, TEST_DEMO_ADMIN, ajaxPost, consoleCommand, login, mailRow, seedUser } from "./support/config";
 import { rowAction } from "./support/rows";
+import { col, pane, row, useWorkspace } from "./support/workspace";
 
 /**
  * The pictures beside highlighted entries in What's new (#165).
@@ -1272,5 +1273,161 @@ test.describe("What's new screenshots, thank you", () => {
     test("thank-you", async ({ page }) => {
         await page.setContent(`<body style="margin:0">${starsChart()}</body>`);
         await page.locator("svg").screenshot({ path: `${OUT}/thank-you.png` });
+    });
+});
+
+test.describe("What's new screenshots, v0.5.0", () => {
+    test.skip(undefined === process.env.E2E_SCREENSHOTS, 'Demo mailbox required — run "npm run test:e2e:screenshots".');
+
+    test.use({ storageState: { cookies: [], origins: [] } });
+
+    test.beforeAll(() => {
+        seedUser({ email: TEST_DEMO.email, password: TEST_DEMO.password });
+        consoleCommand(`app:test:seed-demo --email=${TEST_DEMO.email}`);
+        // The demo's tasks, made here, from nothing on every run.
+        consoleCommand(`dbal:run-sql "DELETE FROM task_list WHERE usr_id = (SELECT id FROM \\"user\\" WHERE email = '${TEST_DEMO.email}')"`);
+    });
+
+    test.beforeEach(async ({ page }) => {
+        await login(page, TEST_DEMO.email, TEST_DEMO.password);
+    });
+
+    /** No toasts, no hover: what stays on screen once you stop typing. */
+    async function quiet(page: Page): Promise<void> {
+        await page.mouse.move(600, 2);
+        await page.locator("#toast-region").evaluate((region) => region.replaceChildren());
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+        await page.waitForTimeout(400);
+    }
+
+    /** A few of the demo's tasks, typed into the pane's quick add. */
+    async function demoTasks(page: Page): Promise<void> {
+        const frame = page.locator("turbo-frame#tasks-pane-frame");
+        const add = frame.getByRole("textbox", { name: "Add a task" });
+        await expect(add).toBeVisible();
+
+        for (const title of ["Take the big dish back to Mum", "Pay invoice 2026-0912", "Book seats for the 14th", "Send the meter reading"]) {
+            if (0 === (await frame.getByText(title).count())) {
+                await add.fill(title);
+                await add.press("Enter");
+                await expect(frame.getByText(title)).toBeVisible();
+            }
+        }
+    }
+
+    /**
+     * A workspace of four panes (#755): the list, the open message, and the
+     * calendar above the tasks on the right. The whole window, since the
+     * arrangement is the feature.
+     */
+    test("workspaces", async ({ page }) => {
+        await useWorkspace(page, row("list", "message", col("calendar", "tasks")));
+
+        try {
+            await page.goto("/mail/inbox");
+            await demoTasks(page);
+            await mailRow(page, "Re: Sunday").click();
+            await expect(pane(page, "message").locator(`[id^="thread_message_"]`).last()).toBeVisible();
+
+            await page.waitForLoadState("networkidle");
+            await quiet(page);
+            await page.screenshot({ path: `${OUT}/workspaces.png` });
+        } finally {
+            await useWorkspace(page, row("list", "message"));
+        }
+    });
+
+    /** The tasks pane beside the list (#75): My Day with a few tasks. */
+    test("tasks", async ({ page }) => {
+        await useWorkspace(page, row("list", "tasks"));
+
+        try {
+            await page.goto("/mail/inbox");
+            await demoTasks(page);
+            await quiet(page);
+
+            await capture(page, "tasks", pane(page, "tasks"), 400);
+        } finally {
+            await useWorkspace(page, row("list", "message"));
+        }
+    });
+
+    /**
+     * The interface in Japanese (#803): the sidebar and the top of the list.
+     * The demo mail stays in English. Put back to English afterwards.
+     */
+    test("japanese", async ({ page }) => {
+        const useLocale = async (locale: string): Promise<void> => {
+            await page.goto("/settings/region");
+            const button = page.locator(`form[action*='locale']:has(input[value='${locale}']) button`).first();
+
+            if (false === (await button.isDisabled())) {
+                await button.click();
+                await expect(page).toHaveURL(/\/settings\/region/);
+            }
+        };
+
+        await useLocale("ja");
+
+        try {
+            await page.goto("/mail/inbox");
+            await expect(page.locator("#message-list li").nth(3)).toBeVisible();
+            await expect(page.locator("html")).toHaveAttribute("lang", /^ja/);
+
+            await page.waitForLoadState("networkidle");
+            await page.waitForTimeout(600);
+            await page.screenshot({ path: `${OUT}/japanese.png`, clip: { x: 0, y: 0, width: 760, height: 430 } });
+        } finally {
+            await useLocale("en");
+        }
+    });
+
+    /**
+     * A demo mail translated into German (#713), on the AI's sheet with the
+     * switch above it. The model's answer is served by page.route(), as in
+     * message-translation.spec.ts; translation is switched on for the run and
+     * off again, and the demo user's "Translate into" put back.
+     */
+    test("translate-message", async ({ page }) => {
+        consoleCommand("app:test:ai-translation on");
+
+        // "Translate into" on the demo user, which the switch is drawn from.
+        const translateInto = (language: string | null): void => {
+            const value = null === language ? "NULL" : `'${language}'`;
+            consoleCommand(`dbal:run-sql "UPDATE \\"user\\" SET ai_translate_into = ${value} WHERE email = '${TEST_DEMO.email}'"`);
+        };
+
+        try {
+            translateInto("de");
+
+            const german = "Sonntag passt. Bring nichts mit, es gibt schon viel zu viel zu essen.\n\n"
+                + "Dein Vater hat mal wieder Meinungen zur Hecke.";
+            await page.route(/\/mail\/message\/\d+\/translation$/, (route) =>
+                route.fulfill({
+                    status: 200,
+                    contentType: "application/x-ndjson",
+                    body: [
+                        { type: "state", value: "waiting" },
+                        { type: "token", text: german },
+                        { type: "done", text: german, from: "en", fromLabel: "English", partial: false, leavesOutQuote: false },
+                    ].map((frame) => JSON.stringify(frame) + "\n").join(""),
+                }),
+            );
+
+            await useWorkspace(page, row("list", "message"));
+            await page.goto("/mail/inbox");
+            await mailRow(page, "Re: Sunday").click();
+
+            const message = page.locator('[id^="thread_message_"]').last();
+            await message.locator('[data-action="click->mail--message-actions#toggle"]').click();
+            await message.locator('[data-testid="translate-message"]').click();
+            await expect(message.locator('[data-testid="translation-sheet"]')).toBeVisible();
+            await expect(message.locator('[data-testid="translation-text"]')).toContainText("Hecke");
+
+            await capture(page, "translate-message", message, 460);
+        } finally {
+            translateInto(null);
+            consoleCommand("app:test:ai-translation off");
+        }
     });
 });
