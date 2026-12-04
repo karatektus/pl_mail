@@ -447,6 +447,7 @@ final class ImmichDriverTest extends TestCase
         self::assertSame('2026', $buckets[0]->label, 'the bar is too narrow for a month');
         self::assertSame(120, $buckets[0]->count);
         self::assertSame('2026-07-01@1', $buckets[0]->cursor);
+        self::assertSame('2026-07', $buckets[0]->month, 'for an app that names the month itself');
     }
 
     public function testAMissingBucketsEndpointCostsTheScrubberAndNothingElse(): void

@@ -380,7 +380,8 @@ a grid of photos rather than a list of names.
   is the root; `query` searches within the folder where `canSearch`. Ids are opaque. Open a folder
   (a person in a photo library is one too) by passing its `id` as `folderId`. A service that cannot
   be reached is a `serverFail` with its reason. `buckets` is the web picker's date bar, a photo
-  library's months newest first, each `{ cursor, label, count, title }`: pass `folderId: "timeline"`
+  library's months newest first, each `{ cursor, label, count, title, month }` (`month` is `2026-07`, `title` its English name):
+  pass `folderId: "timeline"`
   with a bucket's `cursor` to open the library at that month. It is empty in a folder, an album, a
   person and a search.
 - **Previews** ([#943](https://github.com/karatektus/pl_mail/issues/943)): the capability's
