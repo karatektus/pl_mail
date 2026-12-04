@@ -73,6 +73,7 @@ final class AppearanceSetMethodTest extends JmapTestCase
             'inkFaint' => '#333333',
             'mainTint' => '#444444',
             'mainAlpha' => 0.55,
+            'darkReading' => false,
         ];
 
         $result = $this->update($patch);

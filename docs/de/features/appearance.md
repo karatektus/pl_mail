@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:9743becf21591a2e2ff62730e90e068fddd32aed -->
+<!-- translated-from: features/appearance.md sha1:3abb69b8e596028987546d3e57098ab4a7391419 -->
 
 # Darstellung
 
@@ -20,6 +20,14 @@ schlichtem Dunkel auf, je nachdem, was der Rechner gerade bevorzugt, und das sin
 beiden am wenigsten durchdachten Paletten. System bleibt für alle da, die das Betriebssystem
 entscheiden lassen wollen, und es wird im Browser aufgelöst, damit die Seite beim Laden nie
 kurz das falsche zeigt.
+
+**Dunkler Lesebereich**, unter den Theme-Kacheln, sagt, was ein dunkles Theme mit dem Sheet macht,
+auf dem du Mails liest. **Wie das Theme**, die Vorgabe, macht es ebenfalls dunkel: Eine Nachricht
+ohne eigene Farben bekommt die Schrift des Themes auf dessen Sheet, und bei einer gestalteten (etwa
+einem Newsletter) werden die Farben invertiert und die Bilder zurückgedreht. Ein Knopf über jeder
+angepassten Nachricht, **Wie gesendet anzeigen**, zeigt sie so, wie sie gesendet wurde, auf Weiß, bis du
+sie wieder öffnest. **Immer hell** behält das helle Sheet in jedem Theme. Ein helles Theme verändert
+keine Mail.
 
 **Layout** ist **Flach** oder **Kacheln**. Flach setzt Kopf- und Seitenleiste direkt auf den
 Hintergrund und lässt nur den Hauptbereich als Karte stehen; Kacheln lässt jede Fläche als

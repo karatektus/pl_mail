@@ -106,6 +106,16 @@ export default class extends Controller {
         reading: { 'row-y': 'readingRowY', gap: 'gap' },
     };
 
+    /**
+     * The dark reading pane (#230), painted at once like the theme: the class
+     * is what app.css keys the dark sheet on. A message open in another pane
+     * re-adapts by itself (message_frame_controller watches the root).
+     */
+    pickDarkReading(event) {
+        this.root.classList.toggle('dark-reading', event.currentTarget.value === '1');
+        this.queue();
+    }
+
     pickSurfaceDensity() {
         this.refreshSurfaces();
         this.queue();

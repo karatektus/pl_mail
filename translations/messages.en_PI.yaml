@@ -3344,6 +3344,9 @@ message:
         signer: "Signed by %signer%"
         smime_unreadable: "This letter be S/MIME-sealed fer a certificate plMail don't hold. Bring it aboard in Settings → Encryption, or open th' letter in a mail program that holds it."
         smime_unsupported: "This letter be sealed with a cipher plMail can't open; only AES serves."
+    dark_reading:
+        show_as_sent: 'Show it as it were sent'
+        show_dark: 'Show it dark'
     filter_check:
         button: 'Try me sortin'' orders on this yarn'
         hide: 'Stow the sortin'' trial'
@@ -4227,6 +4230,11 @@ settings:
             icons: 'Pictures'
             label: 'Action buttons'
             text: 'Words'
+        dark_reading:
+            follow: 'Follow the theme'
+            heading: 'Dark readin'' deck'
+            hint: 'Under a dark theme, bottles be read on dark planks too, each one fitted to the night. "Show it as it were sent" above a bottle shows it as it were sent.'
+            light: 'Always in daylight'
         density:
             comfortable: Roomy
             compact: Cramped
@@ -5357,6 +5365,7 @@ settings:
             compose_behaviour: "mailto email links default mail program forward quote send"
             contacts: "carddav address book"
             conversation_view: 'threads yarns conversations single letters groupin'' flat list'
+            dark_reading: 'dark night mode bottle letter readin'' invert original white'
             disposal: "delete trash bin forever empty"
             encryption: "pgp openpgp gpg key"
             filters: "rules sieve automatic move forward"

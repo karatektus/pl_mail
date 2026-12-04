@@ -3479,6 +3479,9 @@ message:
         signer: Signé par %signer%
         smime_unreadable: Ce message est chiffré avec S/MIME pour un certificat que plMail n’a pas. Importez-le dans Paramètres → Chiffrement, ou ouvrez le message dans un logiciel de messagerie qui le possède.
         smime_unsupported: Ce message est chiffré avec un algorithme que plMail ne sait pas ouvrir ; seul AES est pris en charge.
+    dark_reading:
+        show_as_sent: 'Afficher tel qu''envoyé'
+        show_dark: 'Afficher en sombre'
     filter_check:
         button: 'Tester mes filtres sur ce message'
         hide: 'Masquer le test des filtres'
@@ -4430,6 +4433,11 @@ settings:
             icons: 'Icônes'
             label: "Boutons d'action"
             text: 'Texte'
+        dark_reading:
+            follow: 'Suivre le thème'
+            heading: 'Volet de lecture sombre'
+            hint: 'Avec un thème sombre, les messages se lisent aussi sur fond sombre, adaptés un par un. « Afficher tel qu''envoyé » au-dessus d''un message le montre tel qu''il a été envoyé.'
+            light: 'Toujours clair'
         density:
             comfortable: Confortable
             compact: Compacte
@@ -5610,6 +5618,7 @@ settings:
             compose_behaviour: "mailto liens e-mail messagerie par défaut transférer citation envoyer"
             contacts: "carddav carnet adresses"
             conversation_view: 'fils conversations e-mails individuels regroupement liste simple'
+            dark_reading: 'sombre mode nuit lecture message courriel inverser original blanc'
             disposal: "supprimer corbeille définitivement vider"
             encryption: "pgp openpgp gpg clé"
             filters: "règles sieve automatique déplacer transférer"

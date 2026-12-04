@@ -8082,3 +8082,69 @@ li[data-swipe-side] > [data-swipe-content] {
 .sidebar-boundary[data-no-sidebar] {
     display: none !important;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   The dark reading pane (#230).
+
+   Every theme's sheet is light (see :root), and with Appearance → Theme →
+   "Dark reading pane" on, a DARK theme's is not: the channels are re-pointed
+   at the theme's own main surface and ink, so every token-based class on the
+   sheet — the header, the reply zone, a plain-text body, the translation —
+   follows without knowing anything changed, exactly as it follows the light
+   sheet today. `.dark` is on the root for every dark theme, and for System
+   when the machine prefers dark (the no-flash script), so a light theme is
+   never touched.
+
+   The sheet is the main pane's colour (--rgb-main), not --rgb-surface: the
+   reading pane IS the main pane, and a user who tinted it would otherwise get
+   a sheet of a different colour sitting on it. Opaque all the same, because
+   mail is read on it.
+
+   The mail itself is in a sandboxed frame the cascade cannot reach; the frame
+   is told the sheet is dark (message_frame_controller.js measures it) and
+   adapts each message to it — see _frame_document.html.twig.
+
+   The link is the theme's info blue, which every dark palette has already
+   lightened for its own surface; the sheet's link channel was deepened for
+   the light sheet and would read 2:1 here.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root.dark.dark-reading {
+    --rgb-sheet:           var(--rgb-main);
+    --rgb-sheet-ink:       var(--rgb-ink);
+    --rgb-sheet-ink-soft:  var(--rgb-ink-soft);
+    --rgb-sheet-ink-muted: var(--rgb-ink-muted);
+    --rgb-sheet-ink-faint: var(--rgb-ink-faint);
+    --rgb-sheet-link:      var(--rgb-info);
+    --rgb-sheet-danger:    var(--rgb-danger);
+    --rgb-sheet-warning:   var(--rgb-warning);
+    --rgb-sheet-success:   var(--rgb-success);
+    --rgb-sheet-info:      var(--rgb-info);
+}
+
+/* Everything else mail-sheet re-points, handed back: on a dark sheet the
+   sheet IS the theme, so the hairlines, insets, fields, inverses, status
+   colours and the accent's text are the theme's own, at the theme's own
+   alphas. Re-pointing them at the sheet's ink, as the light sheet must, would
+   draw every field and inset in light ink at an alpha tuned for white. Only
+   the surface stays the sheet's, and opaque. */
+:root.dark.dark-reading .mail-sheet {
+    --rgb-raised:         inherit;
+    --rgb-sunken:         inherit;
+    --rgb-field:          inherit;
+    --rgb-field-border:   inherit;
+    --rgb-line:           inherit;
+    --rgb-border:         inherit;
+    --rgb-inverse:        inherit;
+    --rgb-inverse-ink:    inherit;
+    --rgb-shadow:         inherit;
+    --accent-text:        inherit;
+    --line-alpha:         inherit;
+    --border-alpha:       inherit;
+    --raised-alpha:       inherit;
+    --sunken-alpha:       inherit;
+    --hover-alpha:        inherit;
+    --field-alpha:        inherit;
+    --field-border-alpha: inherit;
+    --shadow-alpha:       inherit;
+    --danger-soft-alpha:  inherit;
+}

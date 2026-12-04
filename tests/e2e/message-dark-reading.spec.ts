@@ -1,0 +1,133 @@
+import { test, expect } from "./support/test";
+import { ajaxPost, mailRow, seed } from "./support/config";
+import { settled } from "./support/motion";
+import type { Page } from "@playwright/test";
+
+/**
+ * The dark reading pane (#230): in a dark theme the sheet is dark too, and
+ * each message is adapted to it inside its sandboxed frame — restyled when it
+ * brought no colours, inverted when it did — with "Show as sent" above it.
+ *
+ * What is asserted is what the frame decided (data-plmail-render on its root)
+ * and what that paints, measured in the frame: the decision is the part
+ * nothing else can check, and the paint is the claim.
+ */
+
+/** Kept in sync with App\Command\Test\SeedRenderingCommand. */
+const QUOTED = "E2E Quoted Reply";
+const TABLE = "E2E Commit Table";
+const REMOTE = "E2E Remote Images";
+
+const WHITE = "rgb(255, 255, 255)";
+
+async function appearance(page: Page, values: Record<string, string>): Promise<void> {
+    const response = await ajaxPost(page, "/settings/appearance", values);
+    expect(response.ok()).toBe(true);
+}
+
+async function open(page: Page, subject: string) {
+    await page.goto("/mail/inbox");
+    await settled(page);
+    await mailRow(page, subject).click();
+    await page.waitForURL(/\/mail\/thread\/\d+/);
+
+    const host = page.locator("[data-controller='mail--message-frame']").first();
+    const frame = host.locator("[data-mail--message-frame-target='frame']").contentFrame();
+
+    return { host, frame, toggle: host.getByTestId("dark-reading-toggle") };
+}
+
+test.beforeEach(async ({ page }) => {
+    seed("seed-mail", "seed-rendering");
+    await appearance(page, { theme: "dark", darkReading: "1" });
+});
+
+test.afterEach(async ({ page }) => {
+    // The rest of the suite reads the same account, on its default theme.
+    await ajaxPost(page, "/settings/appearance/reset").catch(() => {});
+});
+
+test("a mail with no colours of its own is drawn in the theme's ink", async ({ page }) => {
+    const { frame, toggle } = await open(page, QUOTED);
+
+    await expect(frame.locator("html")).toHaveAttribute("data-plmail-render", "restyled");
+    await expect(frame.locator("html")).toHaveAttribute("data-plmail-dark", "on");
+
+    // Light ink on a dark sheet: the reply text is brighter than its page.
+    const [ink, sheet] = await frame.locator("body").evaluate((body) => [
+        getComputedStyle(body).color,
+        getComputedStyle(document.documentElement).backgroundColor,
+    ]);
+    expect(luminance(ink)).toBeGreaterThan(0.5);
+    expect(luminance(sheet)).toBeLessThan(0.1);
+
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveText(/Show as sent/);
+});
+
+test("the sender's page colour gives way to the theme's sheet", async ({ page }) => {
+    const { frame } = await open(page, TABLE);
+
+    // The table only has hairlines, and the cream page is the server's
+    // wrapper rather than the sender's palette: restyled, page transparent.
+    await expect(frame.locator("html")).toHaveAttribute("data-plmail-render", "restyled");
+    await expect(frame.locator("[data-plmail-page]")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+});
+
+test("a mail with a palette of its own is inverted, and a blocked background does not invert its text back", async ({ page }) => {
+    const { frame } = await open(page, REMOTE);
+
+    await expect(frame.locator("html")).toHaveAttribute("data-plmail-render", "inverted");
+    await expect(frame.locator("body")).toHaveCSS("filter", /invert\(1\)/);
+
+    // The digest sits in a box whose remote background is blocked, which
+    // leaves `background-image: none` on it. That is no picture, so the box
+    // is not turned back, and nor is the heading in it.
+    await expect(frame.locator("[data-plmail-style]").first()).toHaveCSS("filter", "none");
+    await expect(frame.locator("h2")).toHaveCSS("filter", "none");
+});
+
+test("Show as sent puts the mail on white, and Show dark brings it back", async ({ page }) => {
+    const { frame, toggle } = await open(page, QUOTED);
+
+    await toggle.click();
+
+    await expect(frame.locator("html")).toHaveAttribute("data-plmail-render", "original");
+    await expect(frame.locator("body")).toHaveCSS("background-color", WHITE);
+    await expect(toggle).toHaveText(/Show dark/);
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+
+    await toggle.click();
+
+    await expect(frame.locator("html")).toHaveAttribute("data-plmail-render", "restyled");
+    await expect(toggle).toHaveText(/Show as sent/);
+});
+
+test("switched off, a dark theme reads mail on the light sheet as before", async ({ page }) => {
+    await appearance(page, { darkReading: "0" });
+
+    const { frame, toggle } = await open(page, REMOTE);
+
+    await expect(frame.locator("html")).toHaveAttribute("data-plmail-render", "original");
+    await expect(frame.locator("html")).not.toHaveAttribute("data-plmail-dark", /.*/);
+    await expect(frame.locator("body")).toHaveCSS("filter", "none");
+    await expect(toggle).toBeHidden();
+});
+
+test("a light theme never touches a mail", async ({ page }) => {
+    await appearance(page, { theme: "paper" });
+
+    const { frame, toggle } = await open(page, REMOTE);
+
+    await expect(frame.locator("html")).toHaveAttribute("data-plmail-render", "original");
+    await expect(toggle).toBeHidden();
+});
+
+/** WCAG relative luminance of a computed `rgb(…)` / `rgba(…)` colour. */
+function luminance(colour: string): number {
+    const [r, g, b] = (colour.match(/[\d.]+/g) ?? ["0", "0", "0"]).slice(0, 3).map((part) => {
+        const c = Number(part) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}

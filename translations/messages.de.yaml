@@ -3466,6 +3466,9 @@ message:
         signer: "Signiert von %signer%"
         smime_unreadable: "Diese Nachricht ist mit S/MIME für ein Zertifikat verschlüsselt, das plMail nicht hat. Importiere es unter Einstellungen → Verschlüsselung oder öffne die Nachricht in einem Mailprogramm, das es hat."
         smime_unsupported: "Diese Nachricht ist mit einem Verfahren verschlüsselt, das plMail nicht öffnen kann; unterstützt wird nur AES."
+    dark_reading:
+        show_as_sent: 'Wie gesendet anzeigen'
+        show_dark: 'Dunkel anzeigen'
     filter_check:
         button: 'Meine Filter an dieser Nachricht testen'
         hide: 'Filtertest ausblenden'
@@ -4373,6 +4376,11 @@ settings:
             icons: 'Symbole'
             label: 'Aktionsschaltflächen'
             text: 'Text'
+        dark_reading:
+            follow: 'Wie das Theme'
+            heading: 'Dunkler Lesebereich'
+            hint: 'In einem dunklen Theme liest du Mails auch auf dunklem Grund, jede Nachricht einzeln angepasst. „Wie gesendet anzeigen“ über einer Nachricht zeigt sie so, wie sie gesendet wurde.'
+            light: 'Immer hell'
         density:
             comfortable: Komfortabel
             compact: Kompakt
@@ -5573,6 +5581,7 @@ settings:
             compose_behaviour: "mailto e-mail-links standard-mailprogramm weiterleiten zitat senden"
             contacts: "carddav adressbuch"
             conversation_view: 'Threads Konversationen einzelne E-Mails gruppieren flache Liste'
+            dark_reading: 'dunkel nachtmodus dark mode mail nachricht lesebereich invertieren original weiß'
             disposal: "löschen papierkorb endgültig leeren"
             encryption: "pgp openpgp gpg schlüssel"
             filters: "regeln sieve automatisch verschieben weiterleiten"
