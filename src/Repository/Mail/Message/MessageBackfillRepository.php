@@ -486,6 +486,58 @@ class MessageBackfillRepository extends ServiceEntityRepository
     }
 
     /**
+     * Messages whose original writes a media query in a spelling the inliner's
+     * library did not recognise: the set the media-query repair walks.
+     *
+     * `@media(` with no space is what minified templates write; a line break
+     * or a tab after it, and the upper case, are the rest. The upper case is
+     * matched without folding, since folded it is indistinguishable from the
+     * spelling that was always recognised. A body that writes a query both
+     * ways is in the set, which only costs it a second sanitising.
+     *
+     * @return list<Message>
+     */
+    public function findWithMissedMediaQuery(int $afterId, int $limit): array
+    {
+        return $this->missedMediaQueryBuilder($afterId)
+            ->orderBy('m.id', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /** Counted through the same builder, so the total and the walk agree. */
+    public function countWithMissedMediaQuery(): int
+    {
+        return (int) $this->missedMediaQueryBuilder(0)
+            ->select('COUNT(m.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /** Shared so the count and the walk can never disagree about the set. */
+    private function missedMediaQueryBuilder(int $afterId): \Doctrine\ORM\QueryBuilder
+    {
+        $qb = $this->createQueryBuilder('m');
+
+        return $qb
+            ->andWhere('m.id > :afterId')
+            ->andWhere('m.bodyHtml IS NOT NULL')
+            ->andWhere($qb->expr()->orX(
+                "LOWER(m.bodyHtml) LIKE '%@media(%'",
+                'LOWER(m.bodyHtml) LIKE :lineFeed',
+                'LOWER(m.bodyHtml) LIKE :carriageReturn',
+                'LOWER(m.bodyHtml) LIKE :tab',
+                "m.bodyHtml LIKE '%@MEDIA%'",
+                "m.bodyHtml LIKE '%@Media%'",
+            ))
+            ->setParameter('afterId', $afterId)
+            ->setParameter('lineFeed', "%@media\n%")
+            ->setParameter('carriageReturn', "%@media\r%")
+            ->setParameter('tab', "%@media\t%");
+    }
+
+    /**
      * Messages whose sanitized body shows an Outlook conditional-comment
      * marker as text — the set the conditional-comment repair has to walk.
      *
