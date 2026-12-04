@@ -14,10 +14,14 @@ use App\Domain\Exception\IntegrationException;
 use App\Domain\Interface\IntegrationDriverInterface;
 use App\Entity\Integration\Integration;
 use App\Entity\Mail\MessagePart;
+use App\Entity\User\User;
 use App\Jmap\Account\AccountResolver;
 use App\Domain\Helper\UploadStorage;
 use App\Entity\Mail\UploadedBlob;
 use App\Jmap\Blob\BlobId;
+use App\Jmap\Controller\JmapIntegrationThumbnailController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use App\Jmap\Method\Integration\IntegrationBrowseMethod;
 use App\Jmap\Method\Integration\IntegrationFetchMethod;
 use App\Jmap\Method\Integration\IntegrationGetMethod;
@@ -44,6 +48,7 @@ final class IntegrationMethodsTest extends JmapTestCase
     private IntegrationBrowseMethod $browse;
     private IntegrationFetchMethod $fetch;
     private RecordingDriver $driver;
+    private IntegrationFilePicker $picker;
 
     protected function setUp(): void
     {
@@ -56,7 +61,7 @@ final class IntegrationMethodsTest extends JmapTestCase
         // The real method over a picker whose driver records instead of
         // reaching a service: everything else is the production path.
         $registry = new IntegrationDriverRegistry([$this->driver]);
-        $picker   = new IntegrationFilePicker(
+        $picker   = $this->picker = new IntegrationFilePicker(
             $registry,
             $container->get(DraftAttachmentService::class),
             $container->get(AttachmentResolver::class),
@@ -86,6 +91,80 @@ final class IntegrationMethodsTest extends JmapTestCase
 
         self::assertArrayHasKey(Capability::INTEGRATIONS, $session['capabilities']);
         self::assertContains(Capability::INTEGRATIONS, Capability::SUPPORTED);
+        self::assertStringEndsWith(
+            '/jmap/integrations/{integrationId}/thumbnail?file={fileId}',
+            $session['capabilities'][Capability::INTEGRATIONS]['thumbnailUrl'],
+        );
+    }
+
+    public function testGetSaysWhichHavePreviewsAndWhichAreAPhotoLibrary(): void
+    {
+        $this->integration(Provider::Immich, 'Photos');
+        $this->integration(Provider::Paperless, 'Archive');
+        $this->em->flush();
+
+        $list = array_column($this->get->handle([], $this->context())['list'], null, 'name');
+
+        self::assertTrue($list['Photos']['isMediaLibrary']);
+        self::assertTrue($list['Photos']['canThumbnail']);
+        self::assertFalse($list['Archive']['isMediaLibrary']);
+    }
+
+    public function testBrowseCarriesTheDateBar(): void
+    {
+        $integration = $this->integration(Provider::Nextcloud, 'Cloud');
+
+        $result = $this->browse->handle(['integrationId' => (string) $integration->id], $this->context());
+
+        // A folder service has no timeline: an empty list, never a missing key.
+        self::assertSame([], $result['buckets']);
+    }
+
+    public function testAPreviewComesFromTheServiceOverTheJmapCredential(): void
+    {
+        $integration                        = $this->integration(Provider::Nextcloud, 'Cloud');
+        $this->driver->thumbnails['/a.jpg'] = new RemoteFile('a.jpg', 'image/jpeg', 'JPEGBYTES');
+
+        $response = $this->thumbnails()->thumbnail((string) $integration->id, new Request(['file' => '/a.jpg']), $this->user);
+
+        self::assertSame('JPEGBYTES', $response->getContent());
+        self::assertSame('image/jpeg', $response->headers->get('Content-Type'));
+        self::assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
+        self::assertTrue($response->headers->hasCacheControlDirective('private'));
+    }
+
+    public function testNoPreviewIsNotFoundRatherThanAPlaceholder(): void
+    {
+        $integration = $this->integration(Provider::Nextcloud, 'Cloud');
+
+        $this->expectException(NotFoundHttpException::class);
+        $this->thumbnails()->thumbnail((string) $integration->id, new Request(['file' => '/none.zip']), $this->user);
+    }
+
+    public function testAPreviewOfATypeTheWebWouldNotShowIsNotPassedOn(): void
+    {
+        $integration                          = $this->integration(Provider::Nextcloud, 'Cloud');
+        $this->driver->thumbnails['/evil.svg'] = new RemoteFile('evil.svg', 'image/svg+xml', '<svg onload="x()"/>');
+
+        $this->expectException(NotFoundHttpException::class);
+        $this->thumbnails()->thumbnail((string) $integration->id, new Request(['file' => '/evil.svg']), $this->user);
+    }
+
+    public function testAnotherUsersConnectionHasNoPreviews(): void
+    {
+        $integration                        = $this->integration(Provider::Nextcloud, 'Cloud');
+        $this->driver->thumbnails['/a.jpg'] = new RemoteFile('a.jpg', 'image/jpeg', 'JPEGBYTES');
+        $stranger                           = new User();
+        $stranger->email                    = 'stranger-'.uniqid('', true).'@example.test';
+        $stranger->nameFirst                = 'Some';
+        $stranger->nameLast                 = 'One';
+        $stranger->roles                    = ['ROLE_USER'];
+        $stranger->password                 = 'x';
+        $this->em->persist($stranger);
+        $this->em->flush();
+
+        $this->expectException(NotFoundHttpException::class);
+        $this->thumbnails()->thumbnail((string) $integration->id, new Request(['file' => '/a.jpg']), $stranger);
     }
 
     public function testGetListsWhatTheWebOffersAndNothingElse(): void
@@ -296,6 +375,14 @@ final class IntegrationMethodsTest extends JmapTestCase
         ], $this->context());
     }
 
+    private function thumbnails(): JmapIntegrationThumbnailController
+    {
+        return new JmapIntegrationThumbnailController(
+            self::getContainer()->get(IntegrationRepository::class),
+            $this->picker,
+        );
+    }
+
     private function integration(Provider $provider, string $name): Integration
     {
         $integration = new Integration($this->user, $provider, $name);
@@ -334,6 +421,8 @@ final class RecordingDriver implements IntegrationDriverInterface
     public array $listed = [];
     /** @var array<string,array{string,string,string}> id => [name, mime, contents] */
     public array $files = [];
+    /** @var array<string,RemoteFile> */
+    public array $thumbnails = [];
 
     public function supports(Provider $provider): bool
     {
@@ -389,6 +478,6 @@ final class RecordingDriver implements IntegrationDriverInterface
 
     public function thumbnail(Integration $integration, string $fileId): ?RemoteFile
     {
-        return null;
+        return $this->thumbnails[$fileId] ?? null;
     }
 }
