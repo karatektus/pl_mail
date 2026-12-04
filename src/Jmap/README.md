@@ -972,7 +972,7 @@ statement that creates the need for it.
   `password` or `passphrase` (an account single sign-on made, which has no
   password) — and `rootKdf`, the salt and iterations to stretch that secret
   with, so an app asks for the right one. See docs/CLIENT_DEVELOPMENT.md.
-- Not implemented: `Email/copy|parse`, `VacationResponse/*`, `Blob/copy`.
+- Not implemented: `Email/copy|parse`, `VacationResponse/*`. `Blob/copy` is (#940).
 
 ---
 

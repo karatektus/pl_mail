@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:592d9db3b205b8884210f6ccd3ae5396381d7bc8 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:ebf09de46dc879ed7efee2db15ab737e91f75de6 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -978,8 +978,13 @@ konstruieren** (siehe [§0](#0-lies-das-zuerst-der-server-wird-aktiv-weiterentwi
 - **`Email/query` liefert `total`, außer du schickst `calculateTotal: false`; `Mailbox/query` nur
   mit `calculateTotal: true`.** Das Zählen ist eine zweite Abfrage, ein Pager ohne Anzeige der
   Anzahl sollte also `false` schicken.
-- **`VacationResponse/*` und `Blob/copy`** fehlen. `SearchSnippet/get` nicht — es stand hier als
-  fehlend, während `SearchSnippetGetMethod` bereits im Baum lag.
+- **`VacationResponse/*`** fehlt. `SearchSnippet/get` nicht — es stand hier als fehlend, während
+  `SearchSnippetGetMethod` bereits im Baum lag.
+- **`Blob/copy`** (RFC 8620 §6.3, [#940](https://github.com/karatektus/pl_mail/issues/940)) kopiert
+  Blobs zwischen zwei Konten des Benutzers: Uploads, Anhänge (`p-`) und Nachrichten (`m-`). Jede
+  Kopie ist ein Upload des Zielkontos, wie ihn `POST /jmap/upload` anlegen würde. Nutze es, wenn
+  das Absender-Konto eines Entwurfs wechselt, damit seine Anhänge mitgehen, ohne durch den Client zu
+  laufen. Ein Blob, der nicht zum Quellkonto gehört, ist `blobNotFound`.
 - **Kontakte sind nur Autovervollständigung.** `Contact/autocomplete`, unter
   `urn:plmail:params:jmap:contacts`, liefert gereihte Empfängervorschläge; es gibt kein
   `Contact/get`, `/query` oder `/set`. Die Vorschläge kommen aus Adressen, die aus Mail-Headern

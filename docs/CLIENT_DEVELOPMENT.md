@@ -893,8 +893,13 @@ your client wants one, **ask for it rather than engineering around it** (see [§
 - **`Email/query` returns `total` unless you send `calculateTotal: false`; `Mailbox/query` only with
   `calculateTotal: true`.** Counting is a second query, so a pager that does not show a count
   should send `false`.
-- **`VacationResponse/*` and `Blob/copy`** are absent. `SearchSnippet/get` is not — it was listed
-  here as missing while `SearchSnippetGetMethod` was in the tree.
+- **`VacationResponse/*`** is absent. `SearchSnippet/get` is not — it was listed here as missing
+  while `SearchSnippetGetMethod` was in the tree.
+- **`Blob/copy`** (RFC 8620 §6.3, [#940](https://github.com/karatektus/pl_mail/issues/940)) copies
+  blobs between two of the user's accounts: uploads, attachments (`p-`) and messages (`m-`). Each
+  copy is an upload of the target account, as `POST /jmap/upload` would make it. Use it when a
+  draft's From moves to another account, so its attachments go along without passing through the
+  client. A blob that is not the source account's is `blobNotFound`.
 - **Contacts are autocomplete only.** `Contact/autocomplete`, under
   `urn:plmail:params:jmap:contacts`, returns ranked recipient suggestions; there is no
   `Contact/get`, `/query` or `/set`. Suggestions come from addresses harvested from mail headers and
