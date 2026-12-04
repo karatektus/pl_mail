@@ -225,6 +225,11 @@ final readonly class ConfigBackupUsers
         // Whether the sidebar draws the accounts' dots (#673): a choice, like
         // the two above it.
         User::SETTING_SIDEBAR_ACCOUNT_DOTS,
+        // What the pane shows after a conversation leaves it (#856): a habit
+        // of reading, and a restore that sent somebody back to the list after
+        // every archive would undo it without a word.
+        User::SETTING_AUTO_ADVANCE,
+        User::SETTING_AUTO_ADVANCE_KEY,
         // What a dragged row does, one key per direction. In the backup for the
         // reason the workspaces are: a choice about one's own screen,
         // a short string with no id, and the same meaning on any install. A

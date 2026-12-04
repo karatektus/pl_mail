@@ -4204,6 +4204,17 @@ settings:
         refresh: 'Refresh from provider'
         subheading: 'Addresses this account sends and receives as.'
         system: 'system'
+    auto_advance:
+        heading: 'Auto-advance'
+        hint: 'After Archive, Delete, Move to, Snooze or Spam on an open conversation. Next is the one below it in the list, Previous the one above. The list comes back when there is none.'
+        key_hint: 'Archives and opens the next conversation. Archive''s own e by default, so e moves on too. Pick another letter or digit to keep e for a plain archive; then only that key moves on, and every button shows the list.'
+        key_label: 'Key for archive and move on'
+        key_refused: 'That key cannot be used: choose one letter or digit that is not already a shortcut.'
+        label: 'Then show'
+        list: 'The list'
+        next: 'Next'
+        previous: 'Previous'
+        subheading: 'What the reading pane shows once the conversation you are reading has left the list.'
     clock:
         heading: Clock
         subheading: Whether times are written on a twelve- or twenty-four-hour clock, and where the current time is shown. Nothing is stored differently — only the digits change.
@@ -5542,6 +5553,7 @@ settings:
             ai: "ai artificial intelligence summary writing help model translation translate"
             aliases: "alias identity sender from address gmail gmailify collect duplicate twice merge"
             app_passwords: "imap smtp client thunderbird token api jmap"
+            auto_advance: 'auto advance next previous archive delete after open conversation key shortcut'
             calendars: "caldav ics subscribe feed"
             clock: "12 24 hour am pm time format"
             compose_behaviour: "mailto email links default mail program forward quote send"
@@ -5963,6 +5975,8 @@ shortcuts:
         panes_hint: "Alt is ⌥ on a Mac. These work with single-key shortcuts off too."
     keys:
         archive: "Archive"
+        archive_next: 'Archive and open the next conversation'
+        archive_previous: 'Archive and open the previous conversation'
         back: "Back to the list"
         compose: "Write a new message"
         conversation_view: 'Switch between conversations and single emails'
