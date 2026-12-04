@@ -31,6 +31,11 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
  * Token ids stay per-action and per-subject at the call site rather than a
  * single shared `ajax` id — see AccountHealthController, where the reasoning is
  * that one token good for every action makes any one XSS worth all of them.
+ * That holds only for ids stored in the session: the ones in csrf.yaml's
+ * `stateless_token_ids` render one placeholder and are guarded by the
+ * same-origin check alone. Every token the page's JavaScript posts with is one
+ * of those since v0.5.0, because a stored one goes stale on a page left open
+ * across a restart (PageTokensAreStatelessTest); #958 is about the rest.
  *
  * A trait rather than a base controller, for the same reason as
  * {@see RendersTurboStreams}: these controllers already extend Symfony's
