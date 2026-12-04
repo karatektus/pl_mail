@@ -70,3 +70,23 @@ framework:
             # page itself whenever Mercure reconnects, so a restart that cost
             # the sessions left one "Invalid CSRF token" error per open page.
             - layout_workspaces
+            # Every other token the page's own JavaScript posts with, read from a
+            # data-…-token-value attribute: the same stale-page case as the two
+            # above, met the first time somebody clicks after a restart.
+            # PageTokensAreStatelessTest fails on one added to a template and not
+            # here. Per-object ids (`reply_signed` ~ part id) cannot be listed.
+            - ai_preferences_toggle
+            - category_report
+            - contacts_ai
+            - contacts_parse
+            - insight-dismiss
+            - insight-pane-dismiss
+            - insight-report
+            - insights_toggle
+            - integration-picker
+            - labels_view_toggle
+            - message_translation
+            - sidebar_state
+            - tasks_toggle
+            - thread_summary
+            - web-push
