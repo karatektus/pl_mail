@@ -15,12 +15,16 @@ import { Controller } from "@hotwired/stimulus";
  *   frame → here   "key"     a key was pressed in the message; see ui--shortcuts
  *   frame → here   "mailto"  a mailto: link was clicked; open it in the dock
  *   frame → here   "pointerdown"  the message was pressed; an open menu closes
+ *   frame → here   "render"  how the frame drew the mail on a dark sheet: whether
+ *                            it was adapted, or is being shown as sent (#230)
  *   here  → frame  "theme"   the live mail-sheet colours, which CSS custom
- *                            properties cannot carry across a document boundary
+ *                            properties cannot carry across a document boundary,
+ *                            and whether that sheet is dark
  *   here  → frame  "show-images"  the reader clicked the bar
+ *   here  → frame  "original"     "Show as sent" / "Show dark" was clicked
  */
 export default class extends Controller {
-    static targets = ["frame", "status"];
+    static targets = ["frame", "status", "original", "originalLabel"];
     static values  = { minHeight: { type: Number, default: 80 } };
 
     connect() {
@@ -41,10 +45,19 @@ export default class extends Controller {
         };
         this.frameTarget.addEventListener("load", this.sync);
         this.sync();
+
+        // A theme changed while the message is open — System following the
+        // machine into the night, or the theme picked in another tab and
+        // repainted here — changes the sheet under the frame, and the frame
+        // cannot see it. The root's class and theme are what every theme
+        // change goes through.
+        this.themeObserver = new MutationObserver(() => this.postTheme());
+        this.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
     }
 
     disconnect() {
         window.removeEventListener("message", this.onMessage);
+        this.themeObserver?.disconnect();
     }
 
     handleMessage(event) {
@@ -65,6 +78,10 @@ export default class extends Controller {
 
         if (data.plmail === "link") {
             this.showLink(data.href);
+        }
+
+        if (data.plmail === "render") {
+            this.showRender(true === data.adapted, true === data.original);
         }
 
         if (data.plmail === "mailto") {
@@ -147,6 +164,32 @@ export default class extends Controller {
         dock.src = url;
     }
 
+    /**
+     * "Show as sent" above a message adapted to the dark sheet, "Show dark"
+     * above one being shown as sent, and nothing under any other (#230).
+     *
+     * Drawn here, outside the frame, like the images bar: the frame says what
+     * it did, and only this page can draw the control that undoes it — a
+     * button inside the mail would be one the mail could forge. Per message
+     * and for this visit only, like the phone apps' toggle.
+     */
+    showRender(adapted, original) {
+        if (!this.hasOriginalTarget) return;
+
+        this.originalTarget.hidden = !(adapted || original);
+        this.originalTarget.setAttribute("aria-pressed", original ? "true" : "false");
+
+        if (this.hasOriginalLabelTarget) {
+            this.originalLabelTarget.textContent = original
+                ? this.originalTarget.dataset.labelAdapted
+                : this.originalTarget.dataset.labelOriginal;
+        }
+    }
+
+    toggleOriginal() {
+        this.post({ plmail: "original", on: this.originalTarget.getAttribute("aria-pressed") !== "true" });
+    }
+
     /** Called by the images bar (see remote_images_controller). */
     showImages() {
         this.post({ plmail: "show-images" });
@@ -174,7 +217,30 @@ export default class extends Controller {
                 ink:   rgb("--rgb-sheet-ink"),
                 link:  rgb("--rgb-sheet-link"),
             },
+            dark: this.sheetIsDark(styles.getPropertyValue("--rgb-sheet")),
         });
+    }
+
+    /**
+     * Whether the sheet the frame sits on is dark (#230).
+     *
+     * Measured rather than looked up: the stylesheet already decided — the
+     * dark reading pane switch, the theme, System's answer from the machine,
+     * a tint the user gave the main pane — and the sheet's own colour is the
+     * one place all of those meet. Dark is below 0.18 on the WCAG luminance
+     * scale, a middle grey: every theme's light sheet is above 0.85 and every
+     * dark theme's surface below 0.05, so the line only matters for a tint.
+     */
+    sheetIsDark(channels) {
+        const parts = String(channels).trim().split(/[\s,]+/).map(Number);
+        if (parts.length < 3 || parts.some((part) => !Number.isFinite(part))) return false;
+
+        const [r, g, b] = parts.map((part) => {
+            const c = part / 255;
+            return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.18;
     }
 
     post(message) {

@@ -81,6 +81,7 @@ final class AppearanceMapper
         'sidebarDensity',
         'listDensity',
         'readingDensity',
+        'darkReading',
         'inboxTabs',
     ];
 
@@ -196,6 +197,7 @@ final class AppearanceMapper
             'sidebarDensity' => $appearance->sidebarDensity?->value,
             'listDensity' => $appearance->listDensity?->value,
             'readingDensity' => $appearance->readingDensity?->value,
+            'darkReading' => $appearance->darkReading,
         ];
     }
 

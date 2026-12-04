@@ -3159,6 +3159,9 @@ message:
         signer: '署名者: %signer%'
         smime_unreadable: 'このメールは、plMailが持っていない証明書宛てにS/MIMEで暗号化されています。「設定 → 暗号化」でインポートするか、その証明書を持つメールソフトでメールを開いてください。'
         smime_unsupported: 'このメールはplMailが開けない暗号方式で暗号化されています。対応しているのはAESのみです。'
+    dark_reading:
+        show_as_sent: '送信時の表示で見る'
+        show_dark: 'ダークで表示'
     filter_check:
         button: 'このメールでフィルターをテスト'
         hide: 'フィルターのテストを隠す'
@@ -3978,6 +3981,11 @@ settings:
             icons: 'アイコン'
             label: '操作ボタン'
             text: 'テキスト'
+        dark_reading:
+            follow: 'テーマに合わせる'
+            heading: 'ダークな閲覧ペイン'
+            hint: 'ダークテーマでは、メールも暗い背景で読めるよう、メッセージごとに調整します。メッセージの上の「送信時の表示で見る」で、送信されたままの表示に戻せます。'
+            light: '常に明るく'
         density:
             comfortable: 'ゆったり'
             compact: 'コンパクト'
@@ -4895,6 +4903,7 @@ settings:
             compose_behaviour: '作成 mailto メールリンク デフォルト メールプログラム 転送 引用 送信 email links default forward quote send'
             contacts: '連絡先 アドレス帳 carddav address book'
             conversation_view: 'スレッド 会話 個別のメール グループ化 リスト threads threading conversations single emails grouping flat list'
+            dark_reading: 'ダーク ダークモード 夜 メール 閲覧 反転 オリジナル 白'
             disposal: '削除 ゴミ箱 完全に削除 空にする delete trash bin forever empty'
             encryption: '暗号化 鍵 pgp openpgp gpg key'
             filters: 'フィルター ルール 振り分け 自動 移動 転送 rules sieve automatic move forward'

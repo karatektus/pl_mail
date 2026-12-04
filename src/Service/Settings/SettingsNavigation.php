@@ -113,6 +113,7 @@ final class SettingsNavigation
             ],
             'appearance' => [
                 ['card-theme', 'settings.appearance.theme.heading', 'settings.search.keywords.theme'],
+                ['card-dark-reading', 'settings.appearance.dark_reading.heading', 'settings.search.keywords.dark_reading'],
                 ['card-accent', 'settings.appearance.accent.heading', 'settings.search.keywords.accent'],
                 ['card-background', 'settings.appearance.background.heading', null],
                 ['card-glass', 'settings.appearance.glass.heading', null],

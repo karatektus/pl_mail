@@ -555,10 +555,16 @@ handing it a dark surface produces black text on black. The web UI's `mail-sheet
 the palette channels locally so *everything inside* — including your own chrome, if you nest any —
 resolves to light values.
 
-**On the web that means a permanently light sheet.** On a phone it cannot: a mail app whose reading
-pane is the one screen that stays white at night is not acceptable, and users will say so.
+**On the web that is the light sheet, and in a dark theme it is a choice.** On a phone it cannot be:
+a mail app whose reading pane is the one screen that stays white at night is not acceptable, and
+users will say so. Since #230 the web follows the phones too: with the appearance's `darkReading`
+on (the default), a dark theme's sheet is the theme's own main surface and every message is
+restyled or inverted as below, with **Show as sent** above it (the third row does not arise
+there: the sanitizer inlines a mail's `<style>` and its media queries go with it). Off, the sheet
+stays light in every theme. A native client may read `darkReading` to do the same; the phone apps adapt in any dark
+theme regardless.
 
-So a native client should render dark — but **not by inverting everything**, which is the approach
+So a client should render dark — but **not by inverting everything**, which is the approach
 that reliably looks broken. Photographs come out as negatives, logos come out in the wrong brand
 colours, and a message that already ships its own dark styles double-inverts into something worse
 than either extreme.
@@ -1925,7 +1931,7 @@ Ordered roughly by how much users will miss them.
 
 **Settings**
 - Appearance — `Appearance/get` and `Appearance/set` serve the whole object, including `fontFamily`,
-  `fontScale`, `previewLines`, `unreadEmphasis`, `actionButtons`, `accountCorner`, `listAvatars`, `tabUnreadCount`, the three
+  `fontScale`, `previewLines`, `unreadEmphasis`, `actionButtons`, `accountCorner`, `listAvatars`, `tabUnreadCount`, `darkReading`, the three
   per-surface densities and the read-only `logoStyle`, `logoMotif` and `logoPaint` (see [§2](#2-look-and-feel)). Build the token system regardless; read the
   server's values into it rather than inventing your own defaults. The five list properties
   (`previewLines`, `unreadEmphasis`, `accountCorner`, `listAvatars`, `tabUnreadCount`) are the web's

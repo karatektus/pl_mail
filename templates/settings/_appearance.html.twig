@@ -206,6 +206,29 @@
                     {% endfor %}
                 </div>
                 <input type="hidden" data-settings--appearance-target="theme" data-settings--appearance-field="theme" value="{{ a.theme.value }}">
+
+                {# ── Dark reading pane (#230) ────────────────────────────────
+                   Under the tiles because it is a question about the theme:
+                   what a dark one does to the sheet mail is read on. Painted
+                   live like the theme itself, by the root's dark-reading class
+                   (app.css); an open message frame notices and re-adapts. #}
+                <div id="card-dark-reading" class="mt-5 scroll-mt-4">
+                    <span class="block text-xs font-medium text-ink-muted" id="dark-reading-label">
+                        {{ 'settings.appearance.dark_reading.heading'|trans }}
+                    </span>
+                    <span class="block text-[11px] text-ink-faint mt-0.5 mb-1.5">
+                        {{ 'settings.appearance.dark_reading.hint'|trans }}
+                    </span>
+                    {{ seg.control('darkReading', [
+                        { value: '1', label: 'settings.appearance.dark_reading.follow'|trans },
+                        { value: '0', label: 'settings.appearance.dark_reading.light'|trans },
+                    ], a.darkReading ? '1' : '0', {
+                        labelledby: 'dark-reading-label',
+                        width:      'max-w-md',
+                        action:     'change->settings--appearance#pickDarkReading',
+                        data:       { 'settings--appearance-field': 'darkReading' },
+                    }) }}
+                </div>
             </section>
 
             {# ── Logo ──────────────────────────────────────────────────────

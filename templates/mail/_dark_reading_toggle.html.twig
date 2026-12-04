@@ -1,0 +1,27 @@
+{#
+mail/_dark_reading_toggle.html.twig
+─────────────────────────────────────────────────────────────────────────────
+"Show as sent" above a message adapted to the dark reading pane (#230), and
+"Show dark" while it is shown as sent.
+
+Hidden until the frame says it changed the mail (mail--message-frame, the
+"render" message), so a light sheet, a plain light theme and a mail with its
+own dark mode never show it. Outside the frame, for the reason the images bar
+is: a button the mail could draw for itself would be worth nothing.
+
+Included inside a mail--message-frame controller, in both places a frame is
+drawn: the server's body and an encrypted one opened in the browser; above
+the frame, right-aligned, because the link preview owns its bottom edge.
+#}
+<button type="button"
+        hidden
+        data-mail--message-frame-target="original"
+        data-action="mail--message-frame#toggleOriginal"
+        data-label-original="{{ 'message.dark_reading.show_as_sent'|trans }}"
+        data-label-adapted="{{ 'message.dark_reading.show_dark'|trans }}"
+        aria-pressed="false"
+        data-testid="dark-reading-toggle"
+        class="flex w-fit ml-auto mb-2 items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink cursor-pointer">
+    <i class="fa-solid fa-circle-half-stroke text-[11px]" aria-hidden="true"></i>
+    <span data-mail--message-frame-target="originalLabel">{{ 'message.dark_reading.show_as_sent'|trans }}</span>
+</button>

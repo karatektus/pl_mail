@@ -3145,6 +3145,9 @@ message:
         signer: "签名者：%signer%"
         smime_unreadable: "此邮件使用 S/MIME 加密，但 plMail 没有对应证书。请在“设置 → 加密”中导入证书，或使用持有该证书的邮件客户端打开。"
         smime_unsupported: "此邮件使用了 plMail 无法解密的算法，目前仅支持 AES。"
+    dark_reading:
+        show_as_sent: '按发送样式显示'
+        show_dark: '以深色显示'
     filter_check:
         button: '用此邮件测试我的过滤器'
         hide: '隐藏过滤器测试'
@@ -3950,6 +3953,11 @@ settings:
             icons: '图标'
             label: '操作按钮'
             text: '文字'
+        dark_reading:
+            follow: '跟随主题'
+            heading: '深色阅读窗格'
+            hint: '使用深色主题时，邮件也在深色背景上阅读，并逐封适配。邮件上方的“按发送样式显示”可按发送时的样子显示。'
+            light: '始终浅色'
         density:
             comfortable: '宽松'
             compact: '紧凑'
@@ -4867,6 +4875,7 @@ settings:
             compose_behaviour: "mailto 邮件链接 默认邮件程序 转发 引用 发送"
             contacts: "carddav 通讯录"
             conversation_view: '会话 线程 单封邮件 分组 平铺列表'
+            dark_reading: '深色 暗色 夜间 模式 邮件 阅读 反转 原始 白色'
             disposal: "删除 回收站 彻底 清空"
             encryption: "pgp openpgp gpg 密钥"
             filters: "规则 sieve 自动 移动 转发"
