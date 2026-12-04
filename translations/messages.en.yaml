@@ -3366,6 +3366,11 @@ layout:
         tabs_label: "Workspaces"
 list:
     conversation_view: 'Conversation view'
+    conversation_view_switched:
+        conversations: 'Lists now show conversations. Switch back in the sort menu.'
+        conversations_key: 'Lists now show conversations. Press t to switch back.'
+        emails: 'Lists now show single emails. Switch back in the sort menu.'
+        emails_key: 'Lists now show single emails. Press t to switch back.'
     sort:
         newest: Newest first
         oldest: Oldest first

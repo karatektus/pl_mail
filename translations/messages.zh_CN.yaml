@@ -3051,6 +3051,11 @@ layout:
         tabs_label: "工作区"
 list:
     conversation_view: '会话视图'
+    conversation_view_switched:
+        conversations: '列表现在按会话显示。可在排序菜单中切换回来。'
+        conversations_key: '列表现在按会话显示。按 t 键切换回来。'
+        emails: '列表现在按单封邮件显示。可在排序菜单中切换回来。'
+        emails_key: '列表现在按单封邮件显示。按 t 键切换回来。'
     sort:
         newest: '最新优先'
         oldest: '最早优先'

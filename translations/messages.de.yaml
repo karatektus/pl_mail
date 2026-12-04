@@ -3370,6 +3370,11 @@ layout:
         tabs_label: "Arbeitsbereiche"
 list:
     conversation_view: 'Konversationsansicht'
+    conversation_view_switched:
+        conversations: 'Listen zeigen jetzt Konversationen. Zurück geht es im Sortiermenü.'
+        conversations_key: 'Listen zeigen jetzt Konversationen. Mit t schaltest du zurück.'
+        emails: 'Listen zeigen jetzt einzelne E-Mails. Zurück geht es im Sortiermenü.'
+        emails_key: 'Listen zeigen jetzt einzelne E-Mails. Mit t schaltest du zurück.'
     sort:
         newest: Neueste zuerst
         oldest: Älteste zuerst
