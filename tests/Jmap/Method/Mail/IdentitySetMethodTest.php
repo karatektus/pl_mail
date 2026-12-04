@@ -24,10 +24,10 @@ use App\Tests\Jmap\JmapTestCase;
  * The round trip through Identity/get is pinned below, as is the sanitising:
  * this is HTML arriving over an API and going into every outgoing message.
  *
- * replyTo and bcc are still REFUSED rather than accepted and dropped, and that
- * refusal is most of what follows: a client told it saved a per-identity Bcc,
- * which then sends mail without it, has no way to discover the difference —
- * and the person finding out is whoever was supposed to be copied.
+ * bcc is stored, as the address's default Bcc (#692), with plMail's
+ * `bccInherited` saying which of its three states is meant. replyTo is still
+ * REFUSED rather than accepted and dropped: a client told it saved one, which
+ * then sends mail without it, has no way to discover the difference.
  *
  * The destroy rules are the other half. An alias the provider discovered is
  * not the client's to remove — it returns on the next sync, so honouring the
@@ -77,7 +77,6 @@ final class IdentitySetMethodTest extends JmapTestCase
     public static function unstorableProperties(): iterable
     {
         yield 'replyTo' => ['replyTo'];
-        yield 'bcc' => ['bcc'];
     }
 
     // ── signatures ────────────────────────────────────────────────────────
@@ -416,6 +415,133 @@ final class IdentitySetMethodTest extends JmapTestCase
             $this->identityById((string) $work->id)['bcc'],
         );
         self::assertNull($this->identityById((string) $personal->id)['bcc']);
+    }
+
+    public function testIdentityGetSaysWhetherTheBccIsTheAccounts(): void
+    {
+        $inheriting = $this->alias('inherits@example.test');
+        $own        = $this->alias('own@example.test');
+
+        $this->account->setSetting(Account::defaultBccAliasSetting((int) $own->id), []);
+        $this->em->flush();
+
+        self::assertTrue($this->identityById((string) $inheriting->id)['bccInherited']);
+        self::assertFalse($this->identityById((string) $own->id)['bccInherited']);
+    }
+
+    // ── default Bcc ───────────────────────────────────────────────────────
+
+    public function testABccListSetOnUpdateIsTheAddresssOwn(): void
+    {
+        $alias = $this->alias('work@example.test');
+        $this->account->setSetting(Account::SETTING_DEFAULT_BCC, ['backup@example.test']);
+        $this->em->flush();
+
+        $result = $this->handle(['update' => [(string) $alias->id => [
+            'bcc' => [['name' => 'Boss', 'email' => 'Boss@Example.test'], ['email' => 'boss@example.test']],
+        ]]]);
+
+        self::assertArrayHasKey((string) $alias->id, (array) $result['updated']);
+
+        $identity = $this->identityById((string) $alias->id);
+        self::assertSame([['name' => null, 'email' => 'boss@example.test']], $identity['bcc']);
+        self::assertFalse($identity['bccInherited']);
+    }
+
+    /**
+     * The spec's null — no Bcc — is stored as the deliberate "nobody", so an
+     * account-wide list does not come back in through the inheritance.
+     */
+    public function testANullBccMeansThisAddressBccsNobody(): void
+    {
+        $alias = $this->alias('quiet@example.test');
+        $this->account->setSetting(Account::SETTING_DEFAULT_BCC, ['backup@example.test']);
+        $this->em->flush();
+
+        $this->handle(['update' => [(string) $alias->id => ['bcc' => null]]]);
+
+        $identity = $this->identityById((string) $alias->id);
+        self::assertNull($identity['bcc']);
+        self::assertFalse($identity['bccInherited']);
+    }
+
+    public function testBccInheritedPutsTheAccountsListBack(): void
+    {
+        $alias = $this->alias('back@example.test');
+        $this->account->setSetting(Account::SETTING_DEFAULT_BCC, ['backup@example.test']);
+        $this->account->setSetting(Account::defaultBccAliasSetting((int) $alias->id), []);
+        $this->em->flush();
+
+        $this->handle(['update' => [(string) $alias->id => ['bccInherited' => true]]]);
+
+        $identity = $this->identityById((string) $alias->id);
+        self::assertSame([['name' => null, 'email' => 'backup@example.test']], $identity['bcc']);
+        self::assertTrue($identity['bccInherited']);
+    }
+
+    /** As the Settings page's "override": an own list, starting from what was in force. */
+    public function testBccInheritedFalseAloneStartsAnOwnListFromTheAccounts(): void
+    {
+        $alias = $this->alias('split@example.test');
+        $this->account->setSetting(Account::SETTING_DEFAULT_BCC, ['backup@example.test']);
+        $this->em->flush();
+
+        $this->handle(['update' => [(string) $alias->id => ['bccInherited' => false]]]);
+
+        self::assertSame(
+            ['backup@example.test'],
+            $this->account->getSetting(Account::defaultBccAliasSetting((int) $alias->id)),
+        );
+        self::assertFalse($this->identityById((string) $alias->id)['bccInherited']);
+    }
+
+    /**
+     * @return iterable<string, array{array<string,mixed>}>
+     */
+    public static function badBcc(): iterable
+    {
+        yield 'not an address' => [['bcc' => [['email' => 'nope']]]];
+        yield 'not a list' => [['bcc' => 'a@example.test']];
+        yield 'inherit and a list' => [['bcc' => [['email' => 'a@example.test']], 'bccInherited' => true]];
+        yield 'flag not a boolean' => [['bccInherited' => 'yes']];
+        yield 'too many' => [['bcc' => array_map(static fn (int $i): array => ['email' => "a{$i}@example.test"], range(1, 11))]];
+    }
+
+    /**
+     * @param array<string,mixed> $patch
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('badBcc')]
+    public function testABccTheSettingsPageWouldRefuseIsRefused(array $patch): void
+    {
+        $alias = $this->alias('strict@example.test', displayName: 'Before');
+
+        $result = $this->handle(['update' => [(string) $alias->id => $patch + ['name' => 'After']]]);
+
+        self::assertSame('invalidProperties', ((array) $result['notUpdated'])[(string) $alias->id]['type']);
+        self::assertNull($this->account->getSetting(Account::defaultBccAliasSetting((int) $alias->id)));
+        // Nothing else in the patch was applied either.
+        self::assertSame('Before', $alias->displayName);
+    }
+
+    public function testABccGivenOnCreateIsStored(): void
+    {
+        $result = $this->handle([
+            'create' => ['i1' => ['email' => 'new@example.test', 'bcc' => [['email' => 'log@example.test']]]],
+        ]);
+
+        $id = ((array) $result['created'])['i1']['id'];
+
+        self::assertSame([['name' => null, 'email' => 'log@example.test']], $this->identityById($id)['bcc']);
+    }
+
+    public function testACreateRefusedForItsBccLeavesNoAlias(): void
+    {
+        $result = $this->handle([
+            'create' => ['i1' => ['email' => 'new@example.test', 'bcc' => [['email' => 'nope']]]],
+        ]);
+
+        self::assertSame('invalidProperties', ((array) $result['notCreated'])['i1']['type']);
+        self::assertCount(0, $this->account->aliases);
     }
 
     public function testIdentityGetRefusesANonArrayIdsArgument(): void
