@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:91d69f2e675649e9443e963574491c577a1ad073 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:36372a668b558ec4dab5b20d23d1163f21505578 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -877,7 +877,7 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 | `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` | Eine ID ist die Serie, nicht eine Termininstanz; `/query` verlangt einen Zeitraum, und `expandRecurrences: true` lässt sie je Termininstanz antworten. |
 | `TaskList/get` / `TaskList/changes` / `TaskList/set`, `Task/get` / `Task/changes` / `Task/set` / `Task/query` / `Task/queryChanges` | `urn:ietf:params:jmap:tasks`, draft-ietf-jmap-tasks-07, jede Liste im Konto ihres Eigentümers, wie Kalender. Ein Schritt ist eine Task mit `plmail.org:parentId`; „Mein Tag“ ist eine Ansicht nach Daten. Siehe [Aufgaben](internals/jmap.md#aufgaben). |
 | `EmailSubmission/get` / `EmailSubmission/set` / `EmailSubmission/changes` | |
-| `Identity/get` / `Identity/set` | |
+| `Identity/get` / `Identity/set` | `bcc` ist die Standard-Bcc der Adresse aus den Einstellungen und schreibbar; plMail ergänzt `bccInherited`. Siehe [Identitäten](#identities-bcc). `replyTo` wird abgelehnt. |
 | `Template/get` / `Template/set` / `Template/render` | `urn:plmail:params:jmap:templates`. Kein `accountId`-Argument bei get und set; pro Benutzer. Siehe [Vorlagen](#vorlagen). |
 | `TemplateFolder/get` / `TemplateFolder/set` | Dieselbe Capability. Die Ordner, die ein Benutzer angelegt hat; die Konto-Ordner des Web-Baums sind keine Objekte. |
 | `Email/import` | RFC 8621 §4.8, plus das plMail-Argument `fingerprints` für einen verschlüsselten Entwurf. Siehe [Ende-zu-Ende-Verschlüsselung](#ende-zu-ende-verschlüsselung-urnplmailparamsjmapkeys). |
@@ -1261,6 +1261,28 @@ voreingestellt ist das primäre: Die `identityId` einer Submission entscheidet �
 Absenderadresse, mit der die Nachricht tatsächlich hinausgeht, und eine, die keine Identität
 dieses Kontos ist, wird mit `forbiddenFrom` abgelehnt, statt auf die Kontoadresse
 zurückzufallen.
+
+<a id="identities-bcc"></a>**Das `bcc` einer Identität** ist die Standard-Bcc, die der Web-Editor für
+diese Adresse setzt (die Einstellung „Immer Bcc an“). Setz sie in Bcc, wenn die Identität gewählt wird,
+und tausch sie beim Wechsel des Absenders aus, wie im Web: nur die Adressen der alten Identität
+heraus, was die Nutzerin selbst eingetragen hat, bleibt, und niemand kommt hinzu, an den die
+Nachricht schon geht. Die Einstellung hat drei Zustände — die Liste des Kontos, eine eigene Liste
+der Adresse, bewusst keine — und `bcc` allein unterscheidet den ersten nicht vom letzten. Darum
+ergänzt plMail an jeder Identität den booleschen Wert `bccInherited`:
+
+```json
+["Identity/set", {"accountId": "1", "update": {
+  "3": {"bcc": [{"email": "archive@example.org"}]},
+  "4": {"bcc": null},
+  "5": {"bccInherited": true}
+}}, "s"]
+```
+
+Identität 3 hat jetzt eine eigene Liste, 4 setzt niemanden in Bcc (`[]` bedeutet dasselbe), und 5
+nutzt wieder die Liste des Kontos. `bccInherited: false` allein beginnt eine eigene Liste mit der
+gerade geltenden. Es gelten die Grenzen der Einstellungsseite: gültige Adressen, höchstens 10.
+Schreibbar ist nur die eigene Bcc eines Alias; die Liste des Kontos selbst wird in den
+Einstellungen gesetzt.
 
 **Welche Identität eine Nachricht beantwortet**, sagt der Server, und zwar in `replyFrom` — einer
 plMail-Eigenschaft von `Email/get`. Frag sie namentlich an, wenn du die Nachricht holst, aus der

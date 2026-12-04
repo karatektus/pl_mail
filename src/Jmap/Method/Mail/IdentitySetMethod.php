@@ -6,6 +6,7 @@ namespace App\Jmap\Method\Mail;
 
 use App\Domain\Enum\Account\EmailAliasSource;
 use App\Domain\Enum\Account\EmailAliasStatus;
+use App\Domain\Helper\AddressHelper;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\EmailAlias;
 use App\Jmap\Account\AccountResolver;
@@ -15,6 +16,7 @@ use App\Jmap\Protocol\JmapContext;
 use App\Jmap\State\JmapObjectType;
 use App\Jmap\State\StateManager;
 use App\Repository\Mail\EmailAlias\EmailAliasRepository;
+use App\Service\Mail\DefaultBccProvider;
 use App\Service\Mail\SignatureProvider;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -32,13 +34,18 @@ use Doctrine\ORM\EntityManagerInterface;
  * `textSignature` is accepted as a convenience for clients that only offer a
  * plain-text field, and is escaped into HTML when it arrives without one.
  *
- * replyTo and bcc are still rejected rather than accepted-and-dropped. bcc is
- * published since #692 (Identity/get reads the default Bcc set in Settings),
- * but writing it is not taken yet: the setting has three states per address —
- * inherit the account's list, a list of its own, deliberately none — and the
- * spec's one `bcc` value cannot say which of the first and last a client
- * meant. A client that thinks it saved a Bcc would otherwise send mail
- * without it.
+ * bcc is the address's default Bcc (#692), the same setting the web's
+ * Settings page writes. It has three states — the account's list, a list of
+ * the address's own, deliberately none — and the spec's one value cannot tell
+ * the first from the last, so plMail adds `bccInherited`:
+ *
+ *   {"bcc": [{"email": …}, …]}  this address's own list
+ *   {"bcc": null} or []         this address Bccs nobody
+ *   {"bccInherited": true}      the account's list applies again
+ *
+ * A client that knows nothing of the flag gets the spec's meaning from bcc
+ * alone. replyTo is still refused rather than accepted-and-dropped: plMail has
+ * nowhere to keep one.
  */
 final class IdentitySetMethod implements JmapMethod
 {
@@ -123,7 +130,10 @@ final class IdentitySetMethod implements JmapMethod
 
             try {
                 $address = $this->requireAddress($properties['email'] ?? null);
-                $this->rejectUnsupported($properties, ['email', 'name', 'htmlSignature', 'textSignature']);
+                $this->rejectUnsupported($properties, ['email', 'name', 'htmlSignature', 'textSignature', 'bcc', 'bccInherited']);
+                // Checked before anything is stored: a create refused for its
+                // Bcc must not leave the alias behind.
+                $bcc = $this->bccIn($properties);
 
                 if (null !== $this->aliasRepository->findOneByAccountAndAddress($account, $address)) {
                     throw new MethodException('invalidProperties', sprintf('"%s" is already an identity on this account.', $address));
@@ -148,6 +158,7 @@ final class IdentitySetMethod implements JmapMethod
             $this->entityManager->flush();
 
             $this->applySignature($account, $alias, $properties);
+            $this->applyBcc($account, $alias, $bcc);
 
             $this->stateManager->recordCreated($account->id, JmapObjectType::Identity, (string) $alias->id);
             $context->recordCreatedId($creationId, (string) $alias->id);
@@ -196,7 +207,8 @@ final class IdentitySetMethod implements JmapMethod
             try {
                 // "email" is create-only in the spec: changing it would mean
                 // silently repointing an identity at a different mailbox.
-                $this->rejectUnsupported($patch, ['name', 'htmlSignature', 'textSignature']);
+                $this->rejectUnsupported($patch, ['name', 'htmlSignature', 'textSignature', 'bcc', 'bccInherited']);
+                $bcc = $this->bccIn($patch);
             } catch (MethodException $exception) {
                 $notUpdated[$id] = $exception->toError();
                 continue;
@@ -207,6 +219,7 @@ final class IdentitySetMethod implements JmapMethod
             }
 
             $this->applySignature($account, $alias, $patch);
+            $this->applyBcc($account, $alias, $bcc);
 
             $this->stateManager->recordUpdated($account->id, JmapObjectType::Identity, (string) $alias->id);
             $updated[$id] = null;
@@ -328,6 +341,105 @@ final class IdentitySetMethod implements JmapMethod
         );
     }
 
+    /**
+     * What a create or patch says about the default Bcc: null for nothing,
+     * `inherit`, `own` (start a list of its own from what is in force), or the
+     * address's own list (empty for nobody). Validated the way the Settings
+     * page validates the same list.
+     *
+     * @param array<string,mixed> $properties
+     *
+     * @return 'inherit'|'own'|list<string>|null
+     */
+    private function bccIn(array $properties): string|array|null
+    {
+        $hasBcc = array_key_exists('bcc', $properties);
+        $inherited = $properties['bccInherited'] ?? null;
+
+        if (array_key_exists('bccInherited', $properties) && false === is_bool($inherited)) {
+            throw new MethodException('invalidProperties', '"bccInherited" must be a boolean.');
+        }
+
+        if (true === $inherited) {
+            if (true === $hasBcc && null !== $properties['bcc'] && [] !== $properties['bcc']) {
+                throw new MethodException('invalidProperties', '"bcc" cannot be given with "bccInherited": true; the account\'s list applies.');
+            }
+
+            return 'inherit';
+        }
+
+        if (false === $hasBcc) {
+            // `bccInherited: false` alone: an own list starting from what is in
+            // force, as the Settings page's "override" does.
+            return false === $inherited ? 'own' : null;
+        }
+
+        $value = $properties['bcc'];
+
+        if (null === $value) {
+            return [];
+        }
+
+        if (false === is_array($value) || false === array_is_list($value)) {
+            throw new MethodException('invalidProperties', '"bcc" must be a list of EmailAddress objects, or null.');
+        }
+
+        $addresses = [];
+
+        foreach ($value as $entry) {
+            $email = is_array($entry) ? ($entry['email'] ?? null) : null;
+
+            if (false === is_string($email) || false === AddressHelper::isValidEmail($email)) {
+                throw new MethodException('invalidProperties', sprintf(
+                    '"bcc" holds an address that is not one: %s.',
+                    is_string($email) ? $email : json_encode($entry),
+                ));
+            }
+
+            $addresses[AddressHelper::email($email)] = true;
+        }
+
+        if (count($addresses) > DefaultBccProvider::MAX_ADDRESSES) {
+            throw new MethodException('invalidProperties', sprintf(
+                '"bcc" may hold at most %d addresses.',
+                DefaultBccProvider::MAX_ADDRESSES,
+            ));
+        }
+
+        return array_map('strval', array_keys($addresses));
+    }
+
+    /**
+     * Store what [bccIn] read, in the setting the Settings page writes.
+     *
+     * @param 'inherit'|'own'|list<string>|null $bcc
+     */
+    private function applyBcc(Account $account, EmailAlias $alias, string|array|null $bcc): void
+    {
+        if (null === $bcc) {
+            return;
+        }
+
+        $key = Account::defaultBccAliasSetting((int) $alias->id);
+
+        if ('inherit' === $bcc) {
+            $account->unsetSetting($key);
+
+            return;
+        }
+
+        if ('own' === $bcc) {
+            // Never over a list that is already the address's own.
+            if (null === $account->getSetting($key)) {
+                $account->setSetting($key, DefaultBccProvider::normalize($account->getSetting(Account::SETTING_DEFAULT_BCC)));
+            }
+
+            return;
+        }
+
+        $account->setSetting($key, $bcc);
+    }
+
     private function requireAddress(mixed $email): string
     {
         if (false === is_string($email)) {
@@ -355,7 +467,7 @@ final class IdentitySetMethod implements JmapMethod
             }
 
             throw new MethodException('invalidProperties', sprintf(
-                'Property "%s" is not supported; plMail does not take replyTo or bcc for an identity (bcc is set in Settings).',
+                'Property "%s" is not supported; plMail stores no replyTo for an identity.',
                 $property,
             ));
         }

@@ -181,6 +181,8 @@ final class IdentityResolver
             'email' => $address,
             'replyTo' => null,
             'bcc' => $this->bcc($account, $address),
+            // A catch-all address has no setting of its own: the account's applies.
+            'bccInherited' => true,
             'textSignature' => $this->signatures->toText($signature),
             'htmlSignature' => $signature ?? '',
             'mayDelete' => false,
@@ -262,6 +264,10 @@ final class IdentityResolver
             // lookup, so a phone and the browser copy a mail to the same
             // places.
             'bcc' => $this->bcc($account, $alias->address),
+            // plMail's: whether that is the account's list or the address's
+            // own (none included), which `bcc` alone cannot say. Identity/set
+            // takes it back.
+            'bccInherited' => null === $account->getSetting(Account::defaultBccAliasSetting((int) $alias->id)),
             'textSignature' => $this->signatures->toText($signature),
             'htmlSignature' => $signature ?? '',
             // Only aliases the user added by hand are theirs to remove. Ones
@@ -285,6 +291,8 @@ final class IdentityResolver
             'email' => (string) $account->email,
             'replyTo' => null,
             'bcc' => $this->bcc($account, $account->email),
+            // The account's own list, which has nothing above it.
+            'bccInherited' => false,
             'textSignature' => $this->signatures->toText($signature),
             'htmlSignature' => $signature ?? '',
             'mayDelete' => false,
