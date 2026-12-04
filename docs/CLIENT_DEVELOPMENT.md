@@ -344,6 +344,28 @@ to load every message's images.
 
 The state token is a hash of the list: when it moves, read the list again.
 
+### Saving attachments to integrations (`urn:plmail:params:jmap:integrations`)
+
+The web reader's "Save to…" ([#936](https://github.com/karatektus/pl_mail/issues/936)): the
+**server** uploads an email's attachment to one of the user's connections — Paperless-ngx,
+Nextcloud, WebDAV, a photo library, any provider that can take an upload — so the bytes never pass
+through the client. Per **user**; the Session entry is an empty object.
+
+- **`Integration/get`** (no `accountId`) returns the connections "Save to…" offers: active and able
+  to take an upload. Each is `{ id, name, provider, providerName, destinationKind, acceptedTypes,
+  defaultDestination, lastDestination, isHealthy, lastError }`. `destinationKind` is `folder`,
+  `album` or `tag`. `acceptedTypes` is null for "anything" or a list of media-type patterns
+  (`["image/*", "video/*"]` for a photo library): do not offer an attachment of another type.
+  `defaultDestination` is the one configured in the web's settings; `lastDestination` is where the
+  last chosen save went. No credentials or hosts are included.
+- **`Integration/upload`** takes `{ accountId, integrationId, blobIds, destination? }`. `blobIds`
+  are attachments' `blobId`s from `Email/get` in that account. Without `destination` each goes to
+  the connection's default, as a save without the picker does on the web; with one (a folder, album
+  or tag id) it is checked against the service first and remembered as `lastDestination`. The
+  response lists `uploaded` blobIds and `notUploaded` as SetErrors: `notFound` (not an attachment
+  of this account), `unsupportedType` (a type the service refuses) or `serverFail` with the
+  service's reason. The call returns when the uploads are done.
+
 ### Notification settings (`urn:plmail:params:jmap:notifications`)
 
 Which mail is worth a notification, chosen once per **user** and not per device: the same switches

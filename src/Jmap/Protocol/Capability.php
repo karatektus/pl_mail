@@ -202,6 +202,15 @@ final class Capability
     public const string REMOTE_IMAGES = 'urn:plmail:params:jmap:remoteimages';
 
     /**
+     * Vendor extension: saving attachments to the user's connections
+     * (pl_mail_android#24). Integration/get lists the connections the web's
+     * "Save to…" offers, and Integration/upload saves an email's attachments
+     * to one of them from the server, so the bytes never pass through the
+     * client. Per user, at the top level, with nothing to advertise there.
+     */
+    public const string INTEGRATIONS = 'urn:plmail:params:jmap:integrations';
+
+    /**
      * Vendor extension: how an account is presented — its colour, `color` and
      * `darkColor` as `#rrggbb`, the dot and row mark the web paints it with
      * (pl_mail_android#132). Per account in accountCapabilities, like SYNC,
@@ -245,6 +254,7 @@ final class Capability
         self::PINS,
         self::LIST_VIEW,
         self::REMOTE_IMAGES,
+        self::INTEGRATIONS,
         self::ACCOUNT,
     ];
 }

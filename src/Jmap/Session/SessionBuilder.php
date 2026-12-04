@@ -229,6 +229,9 @@ final class SessionBuilder
                 Capability::REMOTE_IMAGES => [
                     'alwaysShowImages' => $user->alwaysShowImages,
                 ],
+                // Saving an attachment to a connection, from the server
+                // (pl_mail_android#24): Integration/get and /upload.
+                Capability::INTEGRATIONS => new \stdClass(),
                 // What a scope key may look like, and the list a user who has
                 // not chosen gets — so a client can draw its switches before
                 // the first NotificationSettings/get answers.
