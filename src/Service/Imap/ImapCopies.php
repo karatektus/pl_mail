@@ -139,7 +139,8 @@ final readonly class ImapCopies
     }
 
     /**
-     * Forget every copy this folder had of the email, and leave the email.
+     * Forget the copies this folder had of the email, and leave the email.
+     * Every one of them, or only those at $uids.
      *
      * For a copy the server no longer keeps there while it keeps others: the
      * sweep's absent UID, a folder that is gone. The folder's label comes off
@@ -148,11 +149,13 @@ final readonly class ImapCopies
      * it messages that have another — see VanishedMessageReconciler.
      *
      * Not flushed; the caller flushes.
+     *
+     * @param list<int>|null $uids
      */
-    public function forget(Message $email, Mailbox $mailbox): void
+    public function forget(Message $email, Mailbox $mailbox, ?array $uids = null): void
     {
         foreach ($email->locations->toArray() as $location) {
-            if ($location->mailbox === $mailbox) {
+            if ($location->mailbox === $mailbox && (null === $uids || true === in_array($location->imapUid, $uids, true))) {
                 $email->removeLocation($location);
             }
         }

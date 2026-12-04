@@ -239,6 +239,99 @@ callback host has to be verified in the Cloud project that owns the OAuth client
 rule written for a read-only site drops them with a status the provider treats as a delivery
 failure and retries with backoff.
 
+## Behind an SSO gateway
+
+A gateway such as Pangolin, Authentik's proxy outpost or Authelia puts a login of its own in front
+of everything it guards: a request without its cookie is redirected to its sign-in page. That is
+right for the web interface and wrong for everything that is not a browser. The Android app, a
+CalDAV client and Google's push service cannot sign in to a gateway, so with the whole host behind
+it they only ever receive the gateway's login page. The app says so when it gets one instead of
+plMail ([pl_mail_android#94](https://github.com/karatektus/pl_mail_android/issues/94)).
+
+Keep the gateway in front of the web interface and let these paths through it. Each already carries
+a credential of its own, checked by plMail, so the gateway would only add a second login that their
+callers cannot pass:
+
+| Paths | Who calls them | What proves the caller |
+|---|---|---|
+| `/.well-known/jmap`, `/jmap/…` | the Android app and other JMAP clients | an app password (`Authorization: Bearer plmail_…` or Basic) — 32 random bytes, not something a person chose; refused with `401` and `application/problem+json` |
+| `/device/pair` | the app, redeeming a pairing QR | the code in the QR: random, valid two minutes, burned on first use |
+| `/.well-known/caldav`, `/caldav/…` | calendar and contact apps (DAVx⁵, Thunderbird, iOS) | an app password, as above |
+| `/gmail/push`, `/webhook/…` | Google, Microsoft and JMAP servers delivering push | the per-subscription tokens in [Webhooks that must reach you](#webhooks-that-must-reach-you) |
+| `/share/…`, `/book/…` | whoever holds a shared calendar or booking link | the token in the link |
+| `/avatar/…`, `/.well-known/openpgpkey/…` | other mail clients looking up a picture or a key | nothing: public by design, and off until someone opts in |
+| `/mail/image-proxy`, `/mail/inline/…` | your own browser, from inside a message | an HMAC signature in the URL; the message body renders in a sandboxed frame that sends no session cookie, so if images inside messages show broken behind the gateway, this row is why |
+
+Only the first three matter for the app. Leave out the rows you do not use: without Gmail or Outlook
+there are no webhooks to receive.
+
+### Pangolin
+
+On the resource, open **Rules**, switch on **Enable Rules**, and add one rule per path with the
+action **Bypass Auth** and the match type **Path**:
+
+```text
+/.well-known/jmap
+/jmap/*
+/device/pair
+/.well-known/caldav
+/caldav/*
+```
+
+A `*` standing alone as a path segment matches any number of segments, none included, so `/jmap/*`
+covers `/jmap` and `/jmap/upload/a1`. Rules are tried in ascending order of their priority number
+and the first that matches decides, so these must come before any rule that sends requests on to
+authentication. A bypassed request reaches plMail with its `Authorization` header as sent.
+
+### Authentik
+
+On the proxy provider, put one regular expression per line into **Unauthenticated Paths**:
+
+```text
+^/\.well-known/(jmap|caldav)$
+^/jmap(/.*)?$
+^/device/pair$
+^/caldav(/.*)?$
+```
+
+In proxy mode and in forward auth for a single application, the expressions are matched against
+the path, as above. In forward auth at **domain level** they are matched against the whole URL, so
+each needs the scheme and host in front: `^https://mail\.example\.com/jmap(/.*)?$`. An expression
+that does not compile is skipped with only a warning in the outpost's log, which leaves that path
+behind the login without anything saying so.
+
+Switch **Intercept header authentication** off. With it on, authentik reads every `Authorization`
+header as a credential meant for itself and answers one it cannot use, such as a plMail app
+password, with its own `401`. Its documentation does not say whether that also happens on an
+unauthenticated path; turning it off is what it recommends for an application that uses the
+header itself.
+
+### Authelia
+
+A `bypass` rule above the rule that guards the host; the first rule that matches wins:
+
+```yaml
+access_control:
+  rules:
+    - domain: 'mail.example.com'
+      policy: 'bypass'
+      resources:
+        - '^/\.well-known/(jmap|caldav)$'
+        - '^/jmap([/?].*)?$'
+        - '^/device/pair$'
+        - '^/caldav([/?].*)?$'
+    - domain: 'mail.example.com'
+      policy: 'two_factor'
+```
+
+**The failure mode is a gateway in front of the whole host.** The web interface works, because the
+browser carries the gateway's cookie, and everything else fails: the app reports that something
+other than plMail answered, calendar apps cannot connect, and push from Google and Microsoft stops
+arriving, because they are redirected to a login page instead of reaching plMail.
+
+If what you want is single sign-on for the people rather than a wall in front of the host, plMail
+does that itself: see [Single sign-on](../providers/oidc.md).
+
 ## Things that bite
 
 **`MERCURE_PUBLIC_URL` is only derived once a public address exists.** With no `APP_PUBLIC_URL` in

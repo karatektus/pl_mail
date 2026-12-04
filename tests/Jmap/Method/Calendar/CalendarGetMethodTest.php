@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Jmap\Method\Calendar;
 
 use App\Jmap\Method\Calendar\CalendarGetMethod;
-use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 
 /**
@@ -92,20 +91,28 @@ final class CalendarGetMethodTest extends CalendarMethodTestCase
      * A second mail account is not a second calendar list. Serving the same
      * calendars from both would publish each one twice, under two accountIds
      * and with the same id — which a client has no way to recognise as one
-     * calendar.
+     * calendar. The user's own calendars are in the local account, and a mail
+     * account that owns none has none to list (pl_mail#923).
      */
     public function testASecondAccountDoesNotAlsoServeTheCalendars(): void
     {
-        $this->seedCalendar('Work');
+        $work = $this->seedCalendar('Work');
 
         $second = $this->secondAccount();
 
-        $this->expectException(MethodException::class);
-
-        $this->method->handle([
+        $result = $this->method->handle([
             'accountId' => (string) $second->id,
             'ids' => null,
         ], new JmapContext($this->user));
+
+        self::assertSame([], $result['list']);
+
+        $named = $this->method->handle([
+            'accountId' => (string) $second->id,
+            'ids' => [(string) $work->id],
+        ], new JmapContext($this->user));
+
+        self::assertSame([(string) $work->id], $named['notFound'], 'another account\'s calendar is not found here');
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

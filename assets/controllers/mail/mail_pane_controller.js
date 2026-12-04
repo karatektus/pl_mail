@@ -1,7 +1,10 @@
 import { Controller } from "@hotwired/stimulus";
+import * as Turbo from "@hotwired/turbo";
 import { Idiomorph } from "idiomorph";
 import { leave, makeRoom, motionIsOff } from "../../motion.js";
 import { requestFailed } from "../../request_errors.js";
+import { ownWriteSequence } from "../../mail_writes.js";
+import { wholeView } from "../../mail_selection.js";
 
 // MailboxSpecialUse values (see App\Domain\Enum\MailboxSpecialUse) mapped to
 // the data-sync-scope tokens used by the list templates.
@@ -31,6 +34,16 @@ const MIN_REFRESH_MS = 15000;
 
 /** Asks the server for the list frame alone — see App\Twig\ListFragmentGlobal. */
 const FRAGMENT_HEADER = "X-List-Fragment";
+
+/**
+ * How long a `mail.changed` nudge waits before it is compared (#807).
+ *
+ * For this tab's own write the hub is quicker than the tab: the nudge arrives
+ * before the response that carries the write's sequence has been read, and
+ * compared at once it would look like somebody else's change and fetch the
+ * list for nothing. The sidebar waits the same 400ms for the same reason.
+ */
+const CHANGED_SETTLE_MS = 400;
 
 /**
  * The parts of the list frame a refresh is allowed to replace.
@@ -203,11 +216,11 @@ export default class extends Controller {
         this._onPopState = this._handlePopState.bind(this);
         window.addEventListener("popstate", this._onPopState);
 
-        // The reading pane moved beside the list or away from it — the window
-        // was resized, or the calendar pane opened and took the room. See
-        // _fillBesideList for the one case where that needs anything done.
+        // The workspace changed (#755): the message may have moved into its own
+        // pane beside the list or back into the list's. See _fillBesideList for
+        // the one case where that needs anything done.
         this._onSplitLayout = () => this._fillBesideList();
-        document.addEventListener("reading-split:layout", this._onSplitLayout);
+        document.addEventListener("layout:changed", this._onSplitLayout);
 
         // The open row's mark has to outlive anything that replaces the row.
         //
@@ -289,6 +302,20 @@ export default class extends Controller {
         this._lastRefreshAt = 0;
         this._refreshTimer = null;
 
+        // The change sequences the list is measured against (#807). `heard` is
+        // the newest `mail.changed` this tab has been told about; `shown` is
+        // what the list on screen includes — the page's own when it was drawn
+        // (the sidebar renders it), then whatever had been heard when the last
+        // refresh set off, since every change announced by then was committed
+        // before the fetch asked. See onMailChanged().
+        const rendered = parseInt(
+            document.querySelector("[data-ui--sidebar-sequence-value]")?.getAttribute("data-ui--sidebar-sequence-value") ?? "",
+            10,
+        );
+
+        this._shownSequence = Number.isFinite(rendered) ? rendered : 0;
+        this._heardSequence = this._shownSequence;
+
         // Depth, not a boolean, for the reason auto_refresh_controller gives:
         // a bulk action fires one write per selected row and they overlap, so
         // the first to finish would otherwise resume refreshing while the rest
@@ -334,7 +361,7 @@ export default class extends Controller {
 
     disconnect() {
         window.removeEventListener("popstate", this._onPopState);
-        document.removeEventListener("reading-split:layout", this._onSplitLayout);
+        document.removeEventListener("layout:changed", this._onSplitLayout);
         this._selectionObserver?.disconnect();
         document.removeEventListener("turbo:frame-load", this._onListSwap);
         document.removeEventListener("turbo:before-frame-render", this._onListRendering);
@@ -407,47 +434,33 @@ export default class extends Controller {
     }
 
     async _openUrl(url) {
-        const fromContacts = this._contactsFull();
+        // A pane's own page has no list and no workspace drawn around its
+        // pane, so a message asked for there — the address book's "Reference
+        // emails" — is the conversation's page, visited. Back returns to the
+        // contact.
+        if (this._onPanePage()) {
+            Turbo.visit(url);
 
-        // Remember where to go back to, if we don't already know. Not the full
-        // contacts page's own address: closing a message opened from it shows
-        // the Inbox, in the mail column the message brought in.
-        if (fromContacts) {
-            this._listUrl = this.inboxUrlValue;
-        } else if (!this._listUrl) {
+            return;
+        }
+
+        // Remember where to go back to, if we don't already know.
+        if (!this._listUrl) {
             this._listUrl = window.location.href;
         }
 
         await this._loadMessage(url);
 
         history.pushState({ mailPaneOpen: true }, "", url);
-
-        // Loaded while the column was still put away, so it arrives filled.
-        if (fromContacts) {
-            await this._revealFromContacts();
-            this._fillBesideList();
-        }
     }
 
     /**
-     * Whether this is the full contacts page, with the mail column put away
-     * (contacts/_page_shell.html.twig).
+     * Whether this is a pane's own page — /contacts or /tasks — which draws
+     * that pane at full width with no list behind it (#755; see the page
+     * shells).
      */
-    _contactsFull() {
-        return null !== document.querySelector("[data-contacts-full]");
-    }
-
-    /**
-     * Asks contacts--pane to bring the mail column in beside the address book,
-     * and waits until it is in the DOM — the transition itself may still be
-     * running. The shell owns that state, so it is asked rather than told;
-     * nobody answering is a page without one, where there is nothing to wait for.
-     */
-    async _revealFromContacts() {
-        const request = new CustomEvent("contacts-pane:reveal", { detail: { done: null } });
-        document.dispatchEvent(request);
-
-        await request.detail.done;
+    _onPanePage() {
+        return null !== document.querySelector("[data-layout-page]");
     }
 
     close(event) {
@@ -528,18 +541,15 @@ export default class extends Controller {
     }
 
     /**
-     * Whether the reading pane sits beside the list at this moment.
-     *
-     * Asked of the divider rather than of the mode or the width. The mode is a
-     * preference and the width is a measurement; what decides is the container
-     * query in app.css, and the one thing it leaves behind that script can read
-     * is whether the divider is drawn. A second copy of the threshold here
-     * would be a second number to keep in step with the stylesheet's.
+     * Whether the message has a pane of its own beside the list at this moment
+     * (#755). layout--workspace marks the workspace so whenever it puts the
+     * message's element in the Message pane — which it does only with that
+     * pane in the workspace, the list not at full width, and the window lg or
+     * wider. Asked of the mark rather than worked out again here, so the two
+     * cannot disagree.
      */
     _besideList() {
-        const handle = document.querySelector("[data-reading-handle]");
-
-        return null !== handle && "none" !== getComputedStyle(handle).display;
+        return null !== document.querySelector("[data-message-beside]");
     }
 
     /**
@@ -562,8 +572,8 @@ export default class extends Controller {
      * widened after the page loaded is the same situation arriving late.
      */
     _fillBesideList() {
-        // Nothing is beside anything while the contacts have the row.
-        if (this._contactsFull() || false === this._besideList() || false === this._listNeedsRendering() || "" === this.inboxUrlValue) {
+        // Nothing is beside anything on a pane's own page.
+        if (this._onPanePage() || false === this._besideList() || false === this._listNeedsRendering() || "" === this.inboxUrlValue) {
             return;
         }
 
@@ -723,6 +733,49 @@ export default class extends Controller {
     }
 
     /**
+     * The user's mail changed, by any route (#807).
+     *
+     * The sidebar has re-read its badges on this nudge for a while, and the
+     * list did not listen at all: it re-read itself only on the sync events,
+     * which a sync sends and almost nothing else does. Everything recorded
+     * without one moved the badges and left the list as it was — mail the
+     * assistant moved to another tab after it had been shown, a message read
+     * or archived on the phone or in another tab. The reported case: a tab
+     * saying "1" over a list without the mail, until the tab was clicked.
+     *
+     * Not on every nudge. Opening a message marks it read, which is a change,
+     * so listening blindly would fetch the whole list each time a message is
+     * opened — the most common thing done in the app. A nudge is followed only
+     * when it is newer than both what the list already shows and what this
+     * tab's own writes were answered with (ownWriteSequence(), from
+     * X-Mail-Changed): those it drew itself.
+     *
+     * A nudge without a sequence (a send finishing) is about the sidebar's
+     * Drafts warning, and the list has nothing to do for it.
+     */
+    async onMailChanged(event) {
+        const sequence = event.detail?.sequence;
+
+        if ("number" !== typeof sequence || false === this.hasListTarget) {
+            return;
+        }
+
+        this._heardSequence = Math.max(this._heardSequence, sequence);
+
+        await new Promise((resolve) => setTimeout(resolve, CHANGED_SETTLE_MS));
+
+        if (false === this.element.isConnected) {
+            return;
+        }
+
+        if (sequence <= Math.max(this._shownSequence, ownWriteSequence())) {
+            return;
+        }
+
+        this._refreshList();
+    }
+
+    /**
      * A bulk job moved a chunk, or finished.
      *
      * THE LIST HAD NO WAY OF FINDING OUT, and for as long as the work happened
@@ -855,10 +908,9 @@ export default class extends Controller {
             return;
         }
 
-        // The full contacts page: no list on screen, and its address would
-        // answer with a contacts page. The list is fetched when the mail
-        // column comes in.
-        if (this._contactsFull()) {
+        // A pane's own page: no list on screen, and its address would answer
+        // with that page.
+        if (this._onPanePage()) {
             return;
         }
 
@@ -919,6 +971,10 @@ export default class extends Controller {
         this._refreshPending = false;
         this._lastRefreshAt = Date.now();
 
+        // Every change heard so far was committed before this request leaves,
+        // so the list it brings back includes them. See onMailChanged().
+        const covers = this._heardSequence;
+
         try {
             // Beside a message the page's own address is the MESSAGE's, whose
             // list frame is empty by design, so a refresh of it would be
@@ -960,6 +1016,7 @@ export default class extends Controller {
             }
 
             this._swapRegions(frame, fresh);
+            this._shownSequence = Math.max(this._shownSequence, covers);
 
             // The morph keeps the attributes this controller owns, but a list
             // that was replaced whole — or filled for the first time, beside a
@@ -1206,8 +1263,13 @@ export default class extends Controller {
     }
 
     _restoreSelection(frame, selected) {
+        // A whole-list selection ticks every row, including one the refresh
+        // brought in: it is in the list, so it is in the selection, and an
+        // unticked row would tell the toolbar the reader had taken it out.
+        const whole = wholeView();
+
         frame.querySelectorAll(ROW_SELECT).forEach((checkbox) => {
-            checkbox.checked = selected.has(checkbox.value);
+            checkbox.checked = whole || selected.has(checkbox.value);
         });
 
         // Unconditionally, even for an empty selection: the toolbar's master

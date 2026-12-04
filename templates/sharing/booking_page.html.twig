@@ -166,8 +166,8 @@ Variables:
                     <h2 class="text-sm font-medium text-ink truncate min-w-0">
                         {{ week.startsOn|intl_date(week.startsOn|date('Y') == weekEnd|date('Y')
                             ? (week.startsOn|date('n') == weekEnd|date('n') ? 'd' : 'dMMM')
-                            : 'dMMMy') }}
-                        – {{ weekEnd|intl_date('dMMMy') }}
+                            : 'dMMMy', false) }}
+                        – {{ weekEnd|intl_date('dMMMy', false) }}
                     </h2>
                 </div>
 
@@ -199,7 +199,7 @@ Variables:
                                         {{ day.isPast ? 'opacity-50' : '' }}">
                                 <p class="mb-1.5 text-[10px] uppercase tracking-wide
                                           {{ day.isToday ? 'text-accent font-semibold' : 'text-ink-faint' }}">
-                                    {{ day.date|intl_date('EEE') }}
+                                    {{ day.date|intl_date('EEE', false) }}
                                     <span class="tabular-nums">{{ day.date|date('j') }}</span>
                                 </p>
 

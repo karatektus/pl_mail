@@ -142,6 +142,7 @@ test("opens with the current time in view, not midnight", async ({ page }) => {
 
     const view = await page.evaluate(() => {
         const scroller = document.querySelector('[data-calendar--time-grid-target="scroller"]')!;
+        const hours = document.querySelector('[data-calendar--time-grid-target="hours"]')!;
         const line = document.querySelector('[data-calendar--time-grid-target="nowLine"]');
         if (null === line) return null;
 
@@ -150,6 +151,7 @@ test("opens with the current time in view, not midnight", async ({ page }) => {
         return {
             portHeight: port.height,
             below: line.getBoundingClientRect().top - port.top,
+            head: hours.getBoundingClientRect().top - port.top + scroller.scrollTop,
             scrollTop: scroller.scrollTop,
             maxScroll: scroller.scrollHeight - scroller.clientHeight,
         };
@@ -182,11 +184,17 @@ test("opens with the current time in view, not midnight", async ({ page }) => {
     //
     // Pinned at either end, "visible" above is the whole claim. In between it
     // is the real one.
+    //
+    // The quarter at the top is measured from where the hours begin, not from
+    // the top of the scroller: the controller places now against the hours box,
+    // and the sticky day header and all-day band sit above it inside the same
+    // scroller. Measured from the scroller this failed only while now was
+    // within that header's height of the quarter mark, about 01:30 to 03:00.
     const pinnedToTop = 0 === Math.round(view!.scrollTop);
     const pinnedToBottom = Math.round(view!.scrollTop) >= Math.round(view!.maxScroll) - 1;
 
     if (pinnedToTop) {
-        expect(view!.below).toBeLessThanOrEqual(view!.portHeight / 4 + 1);
+        expect(view!.below).toBeLessThanOrEqual(view!.head + view!.portHeight / 4 + 1);
     } else if (false === pinnedToBottom) {
         expect(view!.below).toBeLessThanOrEqual(view!.portHeight / 2);
     }

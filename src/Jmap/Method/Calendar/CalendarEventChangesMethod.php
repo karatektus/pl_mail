@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Jmap\Method\Calendar;
 
 use App\Domain\Exception\CalendarStateTokenException;
-use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Account\JmapAccounts;
+use App\Jmap\Account\OwnedChanges;
+use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
@@ -22,10 +24,10 @@ use App\Service\Calendar\Change\CalendarChangeReader;
  * listener, so a change is recorded because Doctrine saw it, not because a
  * caller remembered to say so.
  *
- * Scoped to the user, not the account. CalendarAccountResolver has already
- * proved the accountId is the one that serves calendars, and past that point
- * the objects belong to the user; a delta filtered by account would answer for
- * a set the ids do not come from.
+ * Read from the user's log, whose state is the user's and the same in every
+ * account, then split by the account each event's calendar is in now
+ * (OwnedChanges): an event moved to another account's calendar is destroyed
+ * here and updated there.
  *
  * Every refusal is "cannotCalculateChanges", which is JMAP's way of saying
  * "start over" and is what a token this server cannot place deserves — whether
@@ -36,8 +38,9 @@ use App\Service\Calendar\Change\CalendarChangeReader;
 final class CalendarEventChangesMethod implements JmapMethod
 {
     public function __construct(
-        private readonly CalendarAccountResolver $accountResolver,
+        private readonly JmapAccounts         $accounts,
         private readonly CalendarChangeReader $changes,
+        private readonly CalendarEventRepository $events,
     ) {
     }
 
@@ -48,7 +51,7 @@ final class CalendarEventChangesMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $owner = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
 
         $sinceState = $arguments['sinceState'] ?? null;
 
@@ -68,14 +71,16 @@ final class CalendarEventChangesMethod implements JmapMethod
             throw new MethodException('cannotCalculateChanges', $e->getMessage());
         }
 
+        $ownerOf = $this->events->ownerAccountIdsOf(
+            $context->user,
+            OwnedChanges::idsToPlace($delta->createdIds(), $delta->updatedIds()),
+        );
+
         return [
-            'accountId'      => (string) $account->id,
+            'accountId'      => $owner->id(),
             'oldState'       => $delta->oldState,
             'newState'       => $delta->newState,
             'hasMoreChanges' => $delta->hasMoreChanges,
-            'created'        => $delta->createdIds(),
-            'updated'        => $delta->updatedIds(),
-            'destroyed'      => $delta->destroyedIds(),
-        ];
+        ] + OwnedChanges::for($owner, $delta->createdIds(), $delta->updatedIds(), $delta->destroyedIds(), $ownerOf);
     }
 }

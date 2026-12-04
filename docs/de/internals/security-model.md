@@ -1,4 +1,4 @@
-<!-- translated-from: internals/security-model.md sha1:e6b487fb2b28f0622530664887a12bbc60f2cfed -->
+<!-- translated-from: internals/security-model.md sha1:d6ebac2ed5faa4b7888842b33fa30fda765b057e -->
 # Sicherheitsmodell
 
 Verschlüsselung ruhender Daten und die Prüfung, die den Start ohne brauchbaren Schlüssel
@@ -1163,9 +1163,12 @@ ist die übliche Tarnung.
 Absolute `http(s)`- und protokollrelative `img`-Quellen sowie externe `url()`-Referenzen in
 Inline-Styles — dort landet durch das CSS-Flatten in `MailBodySanitizer` jede `<style>`-Regel —
 verlieren ihre Referenz an einen transparenten Platzhalter; die Proxy-URL wird für das spätere
-Freigeben auf `data-plmail-src` geparkt. `cid:`-Inline-Bilder wurden beim Ingest auf unsere
-eigene Anhang-Route aufgelöst und bleiben unangetastet, ebenso `data:`-URIs, die keine Anfrage
-stellen.
+Freigeben auf `data-plmail-src` geparkt. Jede externe URL in einem `srcset` — an einem `img` und
+am `<source>` eines `<picture>` — geht denselben Weg und wird auf `data-plmail-srcset` geparkt. Auf
+das `<source>` kommt es an: Wo es passt, zeichnet der Browser es und liest das `src` des `img` gar
+nicht erst, ein unverändert gelassenes `<source>` war also eine Absender-URL im Frame.
+`cid:`-Inline-Bilder wurden beim Ingest auf unsere eigene Anhang-Route aufgelöst und bleiben
+unangetastet, ebenso `data:`-URIs, die keine Anfrage stellen.
 
 **Das läuft zur Renderzeit, nicht beim Ingest**, aus zwei Gründen, die es wert sind, behalten
 zu werden: Jede bereits gespeicherte Nachricht wurde sanitisiert, bevor es dies gab — eine
@@ -1173,6 +1176,16 @@ Blockade beim Ingest schützte also nur künftige Post; und die Antwort hängt d
 fragt*, denn „Bilder dieser Absenderin immer anzeigen“ gilt pro Benutzerin
 (`trusted_image_sender`). Eine gespeicherte Form kann keine Antwort tragen, die je nach
 Lesender anders ausfällt.
+
+**Ein Eintrag ist eine Adresse, ein Muster oder eine Domain** (#807), alle in derselben Spalte
+`address`: `news@example.com`, `invoice+*@stripe.com` (ein `*` vor dem `@` passt auf beliebige
+Zeichen) oder `*@example.com`. Der Domain-Teil ist immer exakt. Er ist der Teil, den eine
+Absenderin nicht frei wählen kann, deshalb wird ein Platzhalter dort (`*.example.com`) abgelehnt,
+statt als „alle Subdomains“ gelesen zu werden. Die Bilderleiste bietet die Domain-Form nur außerhalb
+von `PersonalMailDomains` an, denn allen bei gmail.com mit einem Klick zu vertrauen, höbe die
+Blockade auf. Ein Muster wird als die Adresse geprüft, die es mit ausgefüllten Sternen wäre, und
+der engste passende Eintrag ist der, den die Nachricht nennt; „Nicht mehr anzeigen“ entfernt jeden
+passenden Eintrag, sonst würden die Bilder weiter laden.
 
 **Post, die die Lesende selbst gesendet hat, wird nicht blockiert.** Die Blockade verhindert,
 dass eine Fremde erfährt, dass ihre Nachricht geöffnet wurde — bei der eigenen Post hieße das zu
@@ -1469,6 +1482,13 @@ arbeitet. `tests/e2e/rendering-security.spec.ts` nutzt ein Prädikat
 **Alles, was `bodyHtmlSafe` darstellt, muss über `message_render()` gehen.** Die Twig-Funktion
 gibt es, damit keine Vorlage eine Sicherheitsfrage stellen muss — denn das Vergessen scheitert
 lautlos: Die Mail wird perfekt dargestellt, und die Zählpixel feuern.
+
+**Das Einzige, was die Darstellung aus `bodyHtml` liest, ist eine Farbe.** Der Sanitizer behält, was
+in `<body>` steht, nicht das Element, also fehlt die Seitenfarbe, die eine Mail dort setzt, in
+`bodyHtmlSafe`. `PageBackground` liest sie beim Anzeigen aus dem rohen Körper, damit auch schon
+gespeicherte Mail sie bekommt, und gibt einen Wert zurück, der eine strenge Farbprüfung besteht, oder
+nichts: kein Markup, keine URL und keine Deklaration des Absenders verlässt die Klasse. Regeln in
+`@media` werden übersprungen, so bleiben die Dunkelmodus-Farben einer Mail vom hellen Blatt fern.
 
 **Erneut prüfen darf nie veröffentlichen.** `KeyPublishing::refresh()` lädt nur einen Schlüssel hoch,
 der auf diesem Server schon Zeilen hat; ein Upload ist die Art, nach dem Stand zu fragen, und ohne

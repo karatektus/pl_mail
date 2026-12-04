@@ -16,7 +16,7 @@
 
 {% block body %}
     <turbo-frame id="modal">
-        <template data-ui--modal-frame-title>{{ 'settings.accounts.folders.title'|trans({ '%account%': account.displayAddress }) }}</template>
+        <template data-ui--modal-frame-title>{{ 'settings.accounts.folders.title'|trans({ '%account%': account.label }) }}</template>
 
         <div class="flex-1 min-h-0 overflow-y-auto pb-2">
             <div class="flex items-start gap-3 px-6 pb-3">

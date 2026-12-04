@@ -254,7 +254,23 @@ final class GmailApiClient
      *   - payloads:  id → decoded message resource (200 parts)
      *   - retryable: ids whose part failed transiently (429/403/5xx) or was
      *                missing from the response — the caller must re-queue them
-     *   - gone:      ids that are permanently unfetchable (404/410/other 4xx)
+     *   - gone:      ids Gmail says do not exist (404/410), with that status.
+     *                Only these two are Gmail's word about the message itself
+     *   - doubtful:  ids answered with anything else — a 400, a 408, a 200 whose
+     *                body could not be read — with the status. Worth asking
+     *                for again, though not for ever: the caller counts
+     *
+     * A part refused for the account's sake (401, or a 403 that only
+     * re-consent or Google lifts) is in none of them. A refused token is
+     * replaced once and those parts asked for again; a refusal that outlives
+     * that throws, like the whole request being refused would. It all used to
+     * be `gone`, and one refused token wrote off every message asked for
+     * with it, for good (#843). Google checks the token per part, so a batch
+     * with a dead one is answered 200 with a 401 in each.
+     *
+     * If part of the batch did arrive it is returned instead of thrown away,
+     * and the refused ids are `retryable`: they come round on their own, where
+     * the same refusal finds nothing beside it and throws.
      *
      * A whole-batch failure THROWS instead of returning empty — returning
      * empty would let the Messenger message ack and silently drop every id
@@ -266,7 +282,7 @@ final class GmailApiClient
      * caller can ask it how long to wait before trying them again.
      *
      * @param list<string> $messageIds  Maximum 50 per call (enforced by caller via BATCH_SIZE)
-     * @return array{payloads: array<string,array<string,mixed>>, retryable: list<string>, gone: list<string>}
+     * @return array{payloads: array<string,array<string,mixed>>, retryable: list<string>, gone: array<string,int>, doubtful: array<string,int>}
      */
     public function getMessages(Account $account, array $messageIds): array
     {
@@ -274,7 +290,10 @@ final class GmailApiClient
             'payloads'  => [],
             'retryable' => [],
             'gone'      => [],
+            'doubtful'  => [],
         ];
+
+        $tokenReplaced = false;
 
         // A FEW AT A TIME, with the pacer asked before each few.
         //
@@ -289,13 +308,39 @@ final class GmailApiClient
         $chunks = array_chunk(array_values($messageIds), self::MESSAGES_PER_REQUEST);
 
         foreach ($chunks as $index => $chunk) {
-            $part = $this->getMessagesInOneRequest($account, $chunk);
+            $token = $this->tokenManager->getValidAccessToken($account);
+            $part  = $this->getMessagesInOneRequest($account, $chunk, $token);
+
+            if (false === $tokenReplaced && false === $part['refused'] && 401 === $part['denial']?->getStatus()) {
+                // Not put back for later: the stored token looks valid until
+                // its expiry, so every later try would send the same one.
+                $tokenReplaced = true;
+                $token         = $this->tokenManager->replaceRejectedToken($account, $token);
+                $again         = $this->getMessagesInOneRequest($account, $part['denied'], $token);
+
+                $part = [
+                    'payloads'  => $part['payloads'] + $again['payloads'],
+                    'retryable' => [...$part['retryable'], ...$again['retryable']],
+                    'gone'      => $part['gone'] + $again['gone'],
+                    'doubtful'  => $part['doubtful'] + $again['doubtful'],
+                    'refused'   => $again['refused'],
+                    'denied'    => $again['denied'],
+                    'denial'    => $again['denial'],
+                ];
+            }
 
             $fetched['payloads'] += $part['payloads'];
-            $fetched['retryable'] = [...$fetched['retryable'], ...$part['retryable']];
-            $fetched['gone']      = [...$fetched['gone'], ...$part['gone']];
+            $fetched['retryable'] = [...$fetched['retryable'], ...$part['retryable'], ...$part['denied']];
+            $fetched['gone']     += $part['gone'];
+            $fetched['doubtful'] += $part['doubtful'];
 
-            if (true === $part['refused']) {
+            // Not while the quota is refusing too: that clears by itself, and
+            // the token has not been replaced yet.
+            if (false === $part['refused'] && null !== $part['denial'] && [] === $fetched['payloads']) {
+                throw $part['denial'];
+            }
+
+            if (true === $part['refused'] || null !== $part['denial']) {
                 // Not asked for at all: what is left would only be refused
                 // too, and counted against the minute all the same.
                 foreach (array_slice($chunks, $index + 1) as $rest) {
@@ -312,13 +357,12 @@ final class GmailApiClient
     /**
      * @param list<string> $messageIds at most MESSAGES_PER_REQUEST
      *
-     * @return array{payloads: array<string,array<string,mixed>>, retryable: list<string>, gone: list<string>, refused: bool}
+     * @return array{payloads: array<string,array<string,mixed>>, retryable: list<string>, gone: array<string,int>, doubtful: array<string,int>, refused: bool, denied: list<string>, denial: ?GmailApiException}
      */
-    private function getMessagesInOneRequest(Account $account, array $messageIds): array
+    private function getMessagesInOneRequest(Account $account, array $messageIds, string $token): array
     {
         $this->pacer->spend($account, GmailQuotaPacer::UNITS_PER_MESSAGE * count($messageIds));
 
-        $token    = $this->tokenManager->getValidAccessToken($account);
         $boundary = 'plmail_batch_' . bin2hex(random_bytes(8));
         $body     = $this->buildBatchBody($messageIds, $boundary);
 
@@ -341,7 +385,25 @@ final class GmailApiClient
                 'payloads'  => [],
                 'retryable' => array_values($messageIds),
                 'gone'      => [],
+                'doubtful'  => [],
                 'refused'   => true,
+                'denied'    => [],
+                'denial'    => null,
+            ];
+        } catch (GmailApiException $e) {
+            // Refused as a whole, which is every part refused at once.
+            if (401 !== $e->getStatus()) {
+                throw $e;
+            }
+
+            return [
+                'payloads'  => [],
+                'retryable' => [],
+                'gone'      => [],
+                'doubtful'  => [],
+                'refused'   => false,
+                'denied'    => array_values($messageIds),
+                'denial'    => $e,
             ];
         } catch (HttpException $e) {
             throw new \RuntimeException(
@@ -357,37 +419,47 @@ final class GmailApiClient
             $this->pacer->refused($account, $parsed['refusal']['limitName'], $parsed['refusal']['limitValue']);
         }
 
-        $payloads  = $parsed['payloads'];
-        $retryable = [];
-        $gone      = [];
+        $result = [
+            'payloads'  => $parsed['payloads'],
+            'retryable' => [],
+            'gone'      => [],
+            'doubtful'  => [],
+            'refused'   => null !== $parsed['refusal'],
+            'denied'    => [],
+            'denial'    => null,
+        ];
 
         foreach ($messageIds as $id) {
-            if (true === isset($payloads[$id])) {
+            if (true === isset($result['payloads'][$id])) {
                 continue;
             }
 
             $status = $parsed['statuses'][$id] ?? null;
+            $denial = $parsed['denials'][$id] ?? null;
 
-            if (null === $status) {
-                // Part missing or unparseable — assume transient.
-                $retryable[] = $id;
+            // Refused for who is asking, which says nothing about the message.
+            if (null !== $denial) {
+                $result['denied'][] = $id;
+                $result['denial'] ??= $denial;
                 continue;
             }
 
-            if (true === in_array($status, [429, 403, 500, 502, 503, 504], true)) {
-                $retryable[] = $id;
+            // A null status is a part missing or unparseable — assume transient.
+            // Every 5xx is the server's bad moment, not only the well-known ones.
+            if (null === $status || 403 === $status || 429 === $status || $status >= 500) {
+                $result['retryable'][] = $id;
                 continue;
             }
 
-            $gone[] = $id;
+            if (404 === $status || 410 === $status) {
+                $result['gone'][$id] = $status;
+                continue;
+            }
+
+            $result['doubtful'][$id] = $status;
         }
 
-        return [
-            'payloads'  => $payloads,
-            'retryable' => $retryable,
-            'gone'      => $gone,
-            'refused'   => null !== $parsed['refusal'],
-        ];
+        return $result;
     }
 
     /**
@@ -674,9 +746,11 @@ final class GmailApiClient
      * status is recorded so the caller can classify failures per id.
      *
      * `refusal` is the first part Google refused on quota, read the way a
-     * refused response of its own would be; null when no part was.
+     * refused response of its own would be; null when no part was. `denials`
+     * are the parts refused for the account's sake, as the exception the same
+     * answer to a request of its own throws.
      *
-     * @return array{payloads: array<string,array<string,mixed>>, statuses: array<string,int>, refusal: ?array{limitName: string, limitValue: ?int}}
+     * @return array{payloads: array<string,array<string,mixed>>, statuses: array<string,int>, denials: array<string,GmailApiException>, refusal: ?array{limitName: string, limitValue: ?int}}
      */
     private function parseBatchResponse(string $rawBody): array
     {
@@ -685,10 +759,14 @@ final class GmailApiClient
         // Match anywhere in the first 512 bytes to be safe.
         $head = substr($rawBody, 0, 512);
 
-        if (1 !== preg_match('/--([a-zA-Z0-9_\-]+)/', $head, $m)) {
+        // Every character RFC 2046 allows in one bar the space: a boundary cut
+        // short at an "=" matches no delimiter, and the whole response is then
+        // read as one part.
+        if (1 !== preg_match('/--([a-zA-Z0-9\'()+_,\-.\/:=?]+)/', $head, $m)) {
             return [
                 'payloads' => [],
                 'statuses' => [],
+                'denials'  => [],
                 'refusal'  => null,
             ];
         }
@@ -696,6 +774,7 @@ final class GmailApiClient
         $boundary = $m[1];
         $payloads = [];
         $statuses = [];
+        $denials  = [];
         $refusal  = null;
 
         // Split on the boundary lines, drop the preamble and epilogue.
@@ -705,6 +784,7 @@ final class GmailApiClient
             return [
                 'payloads' => [],
                 'statuses' => [],
+                'denials'  => [],
                 'refusal'  => null,
             ];
         }
@@ -736,9 +816,9 @@ final class GmailApiClient
             $json      = false !== $jsonStart ? substr($part, $jsonStart) : '';
 
             if (200 === $status && '' !== $json) {
-                $decoded = json_decode($json, true);
+                $decoded = $this->decodePart($json);
 
-                if (true === is_array($decoded) && true === isset($decoded['id'])) {
+                if (null !== $decoded && true === isset($decoded['id'])) {
                     $gmailId            = (string) $decoded['id'];
                     $payloads[$gmailId] = $decoded;
                     $statuses[$gmailId] = 200;
@@ -748,6 +828,11 @@ final class GmailApiClient
 
             if (null !== $contentId && null !== $status) {
                 $statuses[$contentId] = $status;
+                $denial               = $this->denial($status, $json);
+
+                if (null !== $denial) {
+                    $denials[$contentId] = $denial;
+                }
             }
 
             if (null === $refusal && true === in_array($status, [403, 429], true)) {
@@ -762,9 +847,64 @@ final class GmailApiClient
         return [
             'payloads' => $payloads,
             'statuses' => $statuses,
+            'denials'  => $denials,
             'refusal'  => $refusal,
         ];
     }
+
+    /**
+     * A batch part's status, when it is about the account and not the message.
+     *
+     * An unrecognised 403 is not one: see PERMANENT_REASONS on why it stays
+     * unclassified.
+     */
+    private function denial(int $status, string $json): ?GmailApiException
+    {
+        if (401 !== $status && 403 !== $status) {
+            return null;
+        }
+
+        $failure = $this->describeErrorBody($json);
+        $reason  = $failure['reason'];
+        $message = sprintf('Gmail messages.get(batch part) failed with %d%s: %s', $status, '' !== $reason ? ' (' . $reason . ')' : '', $failure['message']);
+
+        if (401 === $status) {
+            return new GmailApiException($message, $status, $reason);
+        }
+
+        return true === in_array($reason, self::PERMANENT_REASONS, true)
+            ? new GmailPermanentException($message, $status, $reason)
+            : null;
+    }
+
+    /**
+     * A message's JSON, read even where a character in it is broken: one bad
+     * byte, or a snippet cut in the middle of an emoji, is not a reason to
+     * have no message at all.
+     *
+     * Half an emoji is an unpaired surrogate escape, which json_decode()
+     * refuses with no flag to say otherwise, so those are replaced first. Walked
+     * escape by escape, because "\\ud83d" after an escaped backslash is text.
+     *
+     * @return array<string,mixed>|null
+     */
+    private function decodePart(string $json): ?array
+    {
+        $decoded = json_decode($json, true, 512, JSON_INVALID_UTF8_SUBSTITUTE);
+
+        if (JSON_ERROR_UTF16 === json_last_error()) {
+            $repaired = preg_replace_callback(
+                '/\\\\(?:(ud[89ab][0-9a-f]{2}\\\\ud[c-f][0-9a-f]{2})|(ud[89a-f][0-9a-f]{2})|.)/is',
+                static fn (array $escape): string => '' !== ($escape[2] ?? '') ? '\ufffd' : $escape[0],
+                $json,
+            );
+
+            $decoded = json_decode($repaired ?? $json, true, 512, JSON_INVALID_UTF8_SUBSTITUTE);
+        }
+
+        return true === is_array($decoded) ? $decoded : null;
+    }
+
     // ── labels ────────────────────────────────────────────────────────────────
 
     /**

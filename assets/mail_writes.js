@@ -54,6 +54,63 @@ const ANNOUNCE_WINDOW_MS = 120;
 let announcing = null;
 
 /**
+ * The highest change sequence this tab's own writes were answered with (#807).
+ *
+ * The server sends the same change to every open tab as `mail.changed`, this
+ * one included, and the mail list re-reads itself for a change it has not seen.
+ * A change this tab made, it has seen: it drew the result from the answer to
+ * its own request. Reading the list again after every message opened (opening
+ * marks it read) is the cost this number exists to avoid.
+ */
+let ownSequence = 0;
+
+/** See ownSequence. */
+export function ownWriteSequence() {
+    return ownSequence;
+}
+
+/** The response header the server sets on a request that changed the user's tasks. */
+const TASKS_CHANGED_HEADER = "X-Tasks-Changed";
+
+/**
+ * ownSequence's counterpart for tasks: the highest task change sequence this
+ * tab's own writes were answered with (TaskChangedHeaderSubscriber).
+ *
+ * A counter of its own, because it is one on the server: task_change_log, not
+ * the mail change log. tasks--live leaves the pane alone for a `tasks.changed`
+ * nudge at or below it. Read here rather than in a watcher of its own because
+ * this file already sees every response the page receives, by both routes, and
+ * a second fetch wrapper would be a second place for that to go wrong.
+ */
+let ownTasksSequence = 0;
+
+/** See ownTasksSequence. */
+export function ownTasksWriteSequence() {
+    return ownTasksSequence;
+}
+
+/**
+ * How many writes this tab has sent through fetch() and not had answered yet,
+ * and the event fired on `document` each time one is answered, after its
+ * headers have been read.
+ *
+ * For tasks--live: the server tells every tab about a change as soon as it has
+ * recorded it, and on a slow connection that nudge can arrive before the answer
+ * to the request that made it — before X-Tasks-Changed says the change was this
+ * tab's own. A nudge heard while a write is under way waits for its answer.
+ * Turbo's own submissions are not counted here (they do not pass through this
+ * fetch); tasks--live sees those as its frame being busy.
+ */
+let writesInFlight = 0;
+
+export const WRITES_SETTLED_EVENT = "mail-writes:settled";
+
+/** See writesInFlight. */
+export function ownWritesInFlight() {
+    return writesInFlight;
+}
+
+/**
  * Announce that a write landed.
  * Bubbling and dispatched on `document`, because the listeners are the two
  * sidebars (the mobile drawer and the desktop column) and the writers are
@@ -115,21 +172,56 @@ export function watchForMailChanges() {
 
         seen.add(response);
 
-        // Null for a cross-origin response that does not expose the header,
-        // which is every one of them: only this server sets it.
-        if ("1" === response.headers.get(CHANGED_HEADER)) {
-            announceWrite();
+        // Before the mail header's early return: a task write changes no mail.
+        // No announceWrite() for it either, since the sidebar counts no tasks.
+        const tasks = parseInt(response.headers.get(TASKS_CHANGED_HEADER) ?? "", 10);
+
+        if (Number.isFinite(tasks) && tasks > ownTasksSequence) {
+            ownTasksSequence = tasks;
         }
+
+        // Null for a cross-origin response that does not expose the header,
+        // which is every one of them: only this server sets it. Its value is
+        // the change sequence the write was recorded at (a bare 1 where there
+        // was nobody signed in to read one for).
+        const changed = response.headers.get(CHANGED_HEADER);
+
+        if (null === changed) {
+            return;
+        }
+
+        const sequence = parseInt(changed, 10);
+
+        if (Number.isFinite(sequence) && sequence > ownSequence) {
+            ownSequence = sequence;
+        }
+
+        announceWrite();
     };
 
     const nativeFetch = window.fetch.bind(window);
 
     window.fetch = async (...args) => {
-        const response = await nativeFetch(...args);
+        const [resource, options] = args;
+        const method = String(options?.method ?? (resource instanceof Request ? resource.method : "GET")).toUpperCase();
+        const writing = "GET" !== method && "HEAD" !== method;
 
-        inspect(response);
+        if (writing) {
+            writesInFlight++;
+        }
 
-        return response;
+        try {
+            const response = await nativeFetch(...args);
+
+            inspect(response);
+
+            return response;
+        } finally {
+            if (writing) {
+                writesInFlight--;
+                document.dispatchEvent(new CustomEvent(WRITES_SETTLED_EVENT));
+            }
+        }
     };
 
     document.addEventListener("turbo:before-fetch-response", (event) => {

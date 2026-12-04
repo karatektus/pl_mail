@@ -30,10 +30,13 @@ use App\Service\Ai\ThreadSummaryStore;
 use App\Service\Ai\ThreadTranscript;
 use App\Service\Mail\BinView;
 use App\Service\Mail\InboxTabs;
+use App\Service\Layout\WorkspaceScope;
 use App\Service\Mail\MailLists;
 use App\Service\Mail\MailPlacement;
 use App\Service\Mail\NewMailMarkers;
+use App\Service\Label\LabelKinds;
 use App\Service\Mail\SidebarCounts;
+use App\Service\Mail\TabIconCount;
 use App\Service\Mail\ThreadListRenderer;
 use App\Service\Mail\SenderPicture\SenderPictures;
 use App\Service\Mail\ThreadRows;
@@ -79,6 +82,7 @@ final class MailController extends AbstractController
         private readonly NewMailMarkers $newMail,
         private readonly SenderPictures $senderPictures,
         private readonly MailLists $mailLists,
+        private readonly WorkspaceScope $workspaceScope,
     )
     {
     }
@@ -96,7 +100,10 @@ final class MailController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        return $this->mailLists->for($user);
+        // Narrowed to the workspace's accounts (#783). A list that names its
+        // account (one account's inbox, its All Mail) asks by that account and
+        // is not narrowed further: it shows what it says.
+        return $this->mailLists->for($user, $this->workspaceScope->accountIds($user));
     }
 
     /**
@@ -313,10 +320,16 @@ final class MailController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $accountIds = $this->unifiedInboxes->scopeOf($user, $unified);
+        // The plain /mail/inbox in a workspace of some account groups (#783)
+        // is those groups together — a workspace of one group draws it as its
+        // one Inbox row. A group asked for by id is that group, within the
+        // workspace's accounts.
+        $scope      = $this->workspaceScope->accountIds($user);
+        $wholeScope = null === $inbox && null !== $scope;
+        $accountIds = $wholeScope ? $scope : $this->workspaceScope->narrow($user, $this->unifiedInboxes->scopeOf($user, $unified));
 
         // The tab marks the strip draws are this inbox's, not every account's.
-        $this->newMail->scopeTabsTo($unified);
+        $this->newMail->scopeTabsTo($wholeScope ? null : $unified);
 
         // What `?tab=` may hold, what a key that is not a tab opens, and the
         // one list somebody with the tabs switched off gets: requestedTab().
@@ -1050,12 +1063,20 @@ final class MailController extends AbstractController
 
         if (true === $request->request->has('key')) {
             // An unknown key is a bug in our own page, not something to store.
-            if ('peek' !== $request->request->getString('key')) {
+            // The account dots (#673) are the peek's neighbour in the Sidebar
+            // card and answer the same way: with the sidebar redrawn.
+            $key     = $request->request->getString('key');
+            $enabled = $request->request->getBoolean('enabled');
+
+            if ('peek' === $key) {
+                $user->sidebarPeek = $enabled;
+            } elseif ('accountDots' === $key) {
+                $user->sidebarAccountDots = $enabled;
+            } else {
                 return $this->json(['ok' => false], Response::HTTP_BAD_REQUEST);
             }
 
-            $user->sidebarPeek = $request->request->getBoolean('enabled');
-            $peek              = true;
+            $peek = true;
         }
 
         $em->flush();
@@ -1079,7 +1100,7 @@ final class MailController extends AbstractController
      * scroll position and any collapsed tree mid-sync.
      */
     #[Route('/sidebar/counts', name: 'sidebar_counts', methods: ['GET'])]
-    public function sidebarCounts(Request $request, SidebarCounts $counts, NewMailMarkers $newMail): JsonResponse
+    public function sidebarCounts(Request $request, SidebarCounts $counts, NewMailMarkers $newMail, TabIconCount $tabIconCount, LabelKinds $labelKinds): JsonResponse
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
@@ -1147,6 +1168,12 @@ final class MailController extends AbstractController
 
         $newMail->scopeTabsTo($stripInbox);
 
+        // And within the workspace's accounts (#783): the strip on screen is
+        // the scoped inbox's, so its numbers are too.
+        if ($countsUser instanceof User) {
+            $stripAccounts = $this->workspaceScope->narrow($countsUser, $stripAccounts);
+        }
+
         $tabUnread  = $tabbed ? $this->lists()->countUnreadByCategoryForUnifiedInbox($countsUser, $stripAccounts) : [];
 
         // One badge and one dot per unified inbox in the sidebar, keyed by
@@ -1180,6 +1207,13 @@ final class MailController extends AbstractController
         // be read as a badge's, nor a badge's as it. See _unsent_mark.html.twig.
         $payload['unsent:role:drafts'] = $counts->unsentDrafts();
 
+        // The number on the browser tab icon (#662), for somebody who has it
+        // on: its own key, because it need not be any badge's number. See
+        // TabIconCount. Absent while it is off, which leaves the icon plain.
+        if ($countsUser instanceof User && null !== ($icon = $tabIconCount->for($countsUser))) {
+            $payload[TabIconCount::KEY] = $icon;
+        }
+
         // One key per label now that the sidebar renders labels directly —
         // this used to also emit "node:<path>" keys for the merged tree.
         $labels = $this->labelRepository->findVisibleForUser($this->getUser());
@@ -1187,6 +1221,23 @@ final class MailController extends AbstractController
         foreach ($labels as $label) {
             $payload['label:' . $label->id]            = $counts->forLabel($label);
             $payload[NewMailMarkers::labelKey($label)] = $newMail->forLabel($label);
+        }
+
+        // A parent label's number while its tree is collapsed (#807): its own
+        // and everything under it. Only for labels with something under them
+        // in LABELS — the only ones drawn as a tree that can be collapsed.
+        if ($countsUser instanceof User) {
+            foreach ($labels as $label) {
+                if ([] === $counts->visibleChildrenOf($label)) {
+                    continue;
+                }
+
+                $treeIds = $labelKinds->treeIds($label, $countsUser);
+
+                if (count($treeIds) > 1) {
+                    $payload['labeltree:' . $label->id] = $counts->forLabelTree($label, $treeIds);
+                }
+            }
         }
 
         // The expanded accounts' folder rows count within their account and

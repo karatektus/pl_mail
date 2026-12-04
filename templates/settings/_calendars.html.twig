@@ -85,7 +85,7 @@ Variables:
                refuses. Calendar::isSynced() is the one place that decides. #}
             {% set mirrors = calendar.isSynced %}
             {% set origin = calendar.integration ? calendar.integration.name
-                          : (calendar.account ? calendar.account.displayAddress : null) %}
+                          : (calendar.account ? calendar.account.label : null) %}
 
             <li class="flex items-center gap-3 px-4 py-1.5">
 
@@ -123,7 +123,7 @@ Variables:
                         {% if calendar.account and not mirrors %}
                             <span class="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium bg-zinc-500/10 text-ink-muted"
                                   title="{{ 'settings.calendars.account_hint'|trans({ '%address%': calendar.account.displayAddress }) }}">
-                                {{ calendar.account.displayAddress }}
+                                {{ calendar.account.label }}
                             </span>
                         {% endif %}
 

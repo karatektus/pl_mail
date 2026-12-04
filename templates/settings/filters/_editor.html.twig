@@ -9,7 +9,8 @@ indent and wrapped control rows rather than a reduced set of options — there i
 nothing here a narrow screen has to give up.
 
 Variables:
-  rule, errors, submitted*, labels, accounts, actionTypes, categories
+  rule, errors, submitted*, labels, accounts, actionTypes, categories,
+  builtInCategories
 #}
 {% import '_partials/_select.html.twig' as select %}
 <turbo-frame id="filter-editor">
@@ -34,6 +35,8 @@ Variables:
               data-rules--rule-builder-labels-value="{{ labels|map(l => { id: l.id, name: l.fullName, system: l.isSystem, folder: move_labels([l]) is not empty })|json_encode|e('html_attr') }}"
               {# The reader's own categories, for the "File in category" row. #}
               data-rules--rule-builder-categories-value="{{ categories|json_encode|e('html_attr') }}"
+              {# And the built-in tabs beside them, named as the tab strip names them. #}
+              data-rules--rule-builder-built-in-categories-value="{{ builtInCategories|map(c => { key: c.key, name: ('tabs.' ~ c.key)|trans, off: c.off })|json_encode|e('html_attr') }}"
               {# More than id and name: the editor opens the shared destination
                  picker for whichever connection is selected, so each one brings
                  the URL that chooser lives at and whether it is a photo library
@@ -82,9 +85,21 @@ Variables:
                   'placeholder.text': 'settings.filters.placeholder.text'|trans,
                   'placeholder.number': 'settings.filters.placeholder.number'|trans,
                   'placeholder.date': 'settings.filters.placeholder.date'|trans,
+                  'placeholder.fromAddressPattern': 'settings.filters.placeholder.fromAddressPattern'|trans,
+                  'placeholder.fromDomainPattern': 'settings.filters.placeholder.fromDomainPattern'|trans,
+                  'placeholder.subjectPattern': 'settings.filters.placeholder.subjectPattern'|trans,
+                  'placeholder.headerName': 'settings.filters.placeholder.headerName'|trans,
+                  'placeholder.headerValue': 'settings.filters.placeholder.headerValue'|trans,
+                  'placeholder.headerPattern': 'settings.filters.placeholder.headerPattern'|trans,
+                  advanced_fields: 'settings.filters.advanced_fields'|trans,
                   'field.from': 'settings.filters.field.from'|trans,
                   'field.fromAddress': 'settings.filters.field.fromAddress'|trans,
+                  'field.fromAddressPattern': 'settings.filters.field.fromAddressPattern'|trans,
                   'field.fromDomain': 'settings.filters.field.fromDomain'|trans,
+                  'field.fromDomainPattern': 'settings.filters.field.fromDomainPattern'|trans,
+                  'field.subjectPattern': 'settings.filters.field.subjectPattern'|trans,
+                  'field.header': 'settings.filters.field.header'|trans,
+                  'field.headerPattern': 'settings.filters.field.headerPattern'|trans,
                   'field.to': 'settings.filters.field.to'|trans,
                   'field.cc': 'settings.filters.field.cc'|trans,
                   'field.bcc': 'settings.filters.field.bcc'|trans,
@@ -174,7 +189,7 @@ Variables:
                             <option value="">{{ 'settings.filters.all_accounts'|trans }}</option>
                             {% for account in accounts %}
                                 <option value="{{ account.id }}" {{ rule.account and rule.account.id == account.id ? 'selected' : '' }}>
-                                    {{ account.displayAddress }}
+                                    {{ account.label }}
                                 </option>
                             {% endfor %}
                         </select>

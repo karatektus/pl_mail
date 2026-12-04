@@ -52,6 +52,12 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final readonly class LabelChangePropagator
 {
+    /**
+     * The Gmail labels that are flags here: read and starred. A job carrying
+     * only these is a flag change, guarded by Message::$flagsTouchedAt; any
+     * other label in it is a label change, guarded by $labelsTouchedAt.
+     */
+    public const array GMAIL_FLAG_LABELS = ['UNREAD', 'STARRED'];
 
     public function __construct(
         private MessageBusInterface $bus,
@@ -198,7 +204,7 @@ final readonly class LabelChangePropagator
      *
      * @param iterable<Message> $messages
      */
-    public function attachLabel(iterable $messages, Label $label): void
+    public function attachLabel(iterable $messages, Label $label, bool $copyIntoFolder = false): void
     {
         foreach ($messages as $message) {
             $this->resolver->usedAsTagOn($label, $message->account);
@@ -207,6 +213,10 @@ final readonly class LabelChangePropagator
         $this->dispatchGmail($messages, ['add' => [(string) $label->id], 'remove' => []]);
         $this->dispatchJmap($messages, add: [self::entryFor($label)]);
         $this->dispatchKeywords($messages, $label, true);
+
+        if (true === $copyIntoFolder) {
+            $this->dispatchCopies($messages, $label);
+        }
 
         // Graph: a folder-backed label is a move into that folder; a plain
         // (category) label is derived from DB state by the handler. Folder
@@ -230,7 +240,7 @@ final readonly class LabelChangePropagator
      *
      * @param iterable<Message> $messages
      */
-    public function detachLabel(iterable $messages, Label $label, bool $moveOnImap = true): void
+    public function detachLabel(iterable $messages, Label $label, bool $moveOnImap = true, bool $deleteCopy = false): void
     {
         $this->dispatchGmail($messages, ['add' => [], 'remove' => [(string) $label->id]]);
         $this->dispatchGraph($messages);
@@ -251,10 +261,30 @@ final readonly class LabelChangePropagator
         /** @var array<int, Message[]> $archives  accountless bucket for rule 3 */
         $archives = [];
 
+        /** @var list<array{int, int, int}> $deletes [message id, folder id, UID] of each copy to delete */
+        $deletes = [];
+
         foreach ($messages as $message) {
             $sourceMailbox = $message->mailbox;
 
             if (null === $sourceMailbox || null === $message->imapUid) {
+                continue;
+            }
+
+            // The mail is in the label's folder AND somewhere else: the label
+            // was put on as a copy (attachLabel(), #693), or another client
+            // filed it twice. Taking it off deletes the copy in that folder and
+            // leaves the others where they are. Moving it, the rule below,
+            // would put a second copy where one already is.
+            // Only where the user takes a label off ($deleteCopy): a move
+            // detaches the folder it leaves and moves that copy itself.
+            $copiesHere = true === $deleteCopy ? self::copiesInLabelFolder($message, $label) : [];
+
+            if ([] !== $copiesHere && true === self::keptElsewhere($message, $label)) {
+                foreach ($copiesHere as $copy) {
+                    $deletes[] = [(int) $message->id, (int) $copy->mailbox->id, (int) $copy->imapUid];
+                }
+
                 continue;
             }
 
@@ -289,6 +319,16 @@ final readonly class LabelChangePropagator
 
         if (count($archives) > 0) {
             $this->dispatchFlags($archives, 'archive');
+        }
+
+        if ([] !== $deletes) {
+            $idMap = [];
+
+            foreach ($deletes as [$messageId, $folderId]) {
+                $idMap[$messageId] = $folderId;
+            }
+
+            $this->bus->dispatch(new ApplyImapFlagsMessage($idMap, 'delete', null, [], $deletes));
         }
     }
 
@@ -377,6 +417,99 @@ final readonly class LabelChangePropagator
     }
 
     // ── Private ───────────────────────────────────────────────────────────────
+
+    /**
+     * A folder label put on mail on a plain IMAP account, as a copy into that
+     * folder (#693).
+     *
+     * With "Folders in Labels" a folder is offered in "Label as", and labelling
+     * mail with it means what a label means: the mail is there too, and stays
+     * where it was. On IMAP that is a COPY. The copy becomes one more location
+     * of the email when the server says where it landed, or when the folder is
+     * next read (ImapCopies), and a location in a folder is that folder's label
+     * (#415), so the label the database already has stays true.
+     *
+     * Only on plain IMAP: Gmail and JMAP keep labels as such, Outlook's
+     * folder-backed labels are moves (dispatchGraph()), and POP3 has no folders.
+     * Not for mail already in that folder.
+     *
+     * @param iterable<Message> $messages
+     */
+    private function dispatchCopies(iterable $messages, Label $label): void
+    {
+        if (null !== $label->role) {
+            return;
+        }
+
+        /** @var array<string, array{0: array<int,int>, 1: array<int,int>}> $byFolder destination path → [message id => source folder id, message id => source UID] */
+        $byFolder = [];
+
+        foreach ($messages as $message) {
+            $account = $message->account;
+            $source  = $message->mailbox;
+
+            if (false === $account->isPlainImap() || null === $source || null === $message->imapUid || null === $message->id) {
+                continue;
+            }
+
+            $folder = $label->bindingFor($account)?->mailbox;
+
+            if (null === $folder || [] !== self::copiesInLabelFolder($message, $label)) {
+                continue;
+            }
+
+            $byFolder[(string) $folder->fullPath][0][$message->id] = (int) $source->id;
+            $byFolder[(string) $folder->fullPath][1][$message->id] = $message->imapUid;
+        }
+
+        foreach ($byFolder as $path => [$idMap, $uidMap]) {
+            $this->bus->dispatch(new ApplyImapFlagsMessage($idMap, 'copy', $path, $uidMap));
+        }
+    }
+
+    /**
+     * The message's copies, with an address, in the folder that is this
+     * label on its account.
+     *
+     * @return list<MessageLocation>
+     */
+    private static function copiesInLabelFolder(Message $message, Label $label): array
+    {
+        $folder = $label->bindingFor($message->account)?->mailbox;
+
+        if (null === $folder) {
+            return [];
+        }
+
+        $copies = [];
+
+        foreach ($message->locations as $location) {
+            if ($location->mailbox === $folder && null !== $location->imapUid) {
+                $copies[] = $location;
+            }
+        }
+
+        return $copies;
+    }
+
+    /**
+     * Whether the message has a copy in a real folder other than this label's.
+     * A mirror (All Mail) does not count: it is wherever the mail is, and
+     * says nothing about where that is.
+     */
+    private static function keptElsewhere(Message $message, Label $label): bool
+    {
+        foreach ($message->locations as $location) {
+            if (null !== $location->imapUid
+                && $location->mailbox->label !== $label
+                && false === $location->mailbox->mirrorsOtherFolders
+            ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /**
      * A label as an IMAP keyword on every server copy of these messages, where
@@ -573,6 +706,12 @@ final readonly class LabelChangePropagator
         /** @var array<int, int[]> $byAccount accountId → messageIds */
         $byAccount = [];
 
+        // The echo guard for labels (#810), on every row whose change is
+        // actually going to Gmail. Not for a read or a star: those are flags,
+        // and markFlagsInFlight() has already written theirs.
+        $now      = new \DateTimeImmutable();
+        $relabels = [] !== array_diff([...$payload['add'], ...$payload['remove']], self::GMAIL_FLAG_LABELS);
+
         foreach ($messages as $message) {
             $gmailId = $message->gmailId;
 
@@ -580,10 +719,19 @@ final readonly class LabelChangePropagator
                 continue;
             }
 
-            $account = $this->gmailAccountFor($message);
+            // Not the message's own account: for mail Gmail collects from
+            // another mailbox that is the IMAP one, and asking it stopped
+            // every archive, star and label change at IMAP. The symptom was a
+            // mail dragged out of spam that Hetzner obeyed and Gmail filed
+            // straight back, because Gmail was never told.
+            $account = $message->gmailApiAccount;
 
             if (null === $account) {
                 continue;
+            }
+
+            if (true === $relabels) {
+                $message->labelsTouchedAt = $now;
             }
 
             $byAccount[(int) $account->id][] = (int) $message->id;
@@ -595,6 +743,7 @@ final readonly class LabelChangePropagator
                 $messageIds,
                 $payload['add'],
                 $payload['remove'],
+                $now,
             ));
         }
     }
@@ -698,46 +847,6 @@ final readonly class LabelChangePropagator
         $role = $label->role;
 
         return true === $label->isSystem && null !== $role ? self::role($role) : (string) $label->id;
-    }
-
-    /**
-     * The account that can tell Gmail about this message, or null if none can.
-     *
-     * Normally the message's own — a native Gmail row belongs to the account
-     * that fetched it. The exception is Gmailify, and it is not a rare one for
-     * anybody using it: Google fetches another mailbox into Gmail, both are
-     * connected here, and SyncGmailMessageBatchHandler merges the two copies
-     * onto the IMAP row rather than keeping both. That row then carries a
-     * gmailId while belonging to an account with no Gmail credentials.
-     *
-     * This asked `accountOf($message)->isGmail()` and therefore answered "no
-     * Gmail here" for every one of those, silently. The message had a usable
-     * Gmail id and a Gmail account sitting beside it, and archive, trash,
-     * restore, star, mark-read and every label change stopped at IMAP. The
-     * symptom is a mail dragged out of spam that Hetzner obeys and Gmail files
-     * straight back, because Gmail was never told.
-     *
-     * The carrier is stored rather than looked up. A gmailId is issued by one
-     * Gmail mailbox and means nothing to another, so on an install with two
-     * Google accounts there is no deriving which one — see
-     * Message::$gmailCarrierAccount.
-     *
-     * A carrier that is somehow no longer a Gmail account is refused rather
-     * than used. The column is set null when the account is disconnected, but
-     * an account can also be re-authenticated as something else, and pushing a
-     * Gmail id at whatever it is now is worse than not pushing it.
-     */
-    private function gmailAccountFor(Message $message): ?Account
-    {
-        $own = $this->accountOf($message);
-
-        if (true === $own->isGmail()) {
-            return $own;
-        }
-
-        $carrier = $message->gmailCarrierAccount;
-
-        return null !== $carrier && true === $carrier->isGmail() ? $carrier : null;
     }
 
     private function graphDestinationLabelId(Account $account, LabelRole $role): ?int

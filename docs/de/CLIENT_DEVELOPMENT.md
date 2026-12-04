@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:74da721fdd1da9a7ef899d8355f2240a49eb3523 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:e06f992349a7003263cd26d54fa3cc5e12f71888 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -56,8 +56,9 @@ in den Client gehört.
 funktioniert.** In diesem Abschnitt stand früher, es gebe keine JMAP-Kalender-API und ein `using`
 mit einem Kalender-URN werde rundheraus abgelehnt. Es gibt sie: `Calendar/get`,
 `CalendarEvent/get`, `CalendarEvent/query` und `CalendarEvent/set`, unter
-`urn:plmail:params:jmap:calendars`, ausgewiesen in `Capability::SUPPORTED` und aus genau einem
-Konto bedient. Siehe [JMAP](internals/jmap.md) zu den ID-Räumen und den zwei Dingen, die
+`urn:ietf:params:jmap:calendars` in der Form des Entwurfs, ausgewiesen in `Capability::SUPPORTED` und aus dem Konto
+bedient, dem der jeweilige Kalender gehört — einem Mail-Konto, einer Verbindung (`c<id>`) oder `local`;
+lies jedes Konto, das die Capability ausweist. Siehe [JMAP](internals/jmap.md) zu den ID-Räumen und den zwei Dingen, die
 Menschen überraschen — eine `CalendarEvent`-ID ist die *Serie* und nicht eine datierte
 Termininstanz, und `CalendarEvent/query` verlangt ein Zeitfenster.
 
@@ -66,9 +67,10 @@ JSCalendar, damit die API JSCalendar sein kann, und der Zuschnitt der Methoden (
 `CalendarEvent/query`, `/changes` gegen den bestehenden `StateManager`) steht fest. Zwei Dinge
 solltest du wissen, bevor du fragst:
 
-- JMAP for Calendars ist noch ein **Entwurf** der IETF; wenn das ausgeliefert wird, wird deshalb
-  ein Hersteller-URN ausgewiesen (`urn:plmail:params:jmap:calendars`), dem Präzedenzfall
-  `urn:plmail:params:jmap:push` folgend. Verdrahte den URN des Entwurfs nicht fest.
+- JMAP for Calendars ist noch ein **Entwurf** der IETF, und plMail folgt ihm unter seinem eigenen
+  URN, `urn:ietf:params:jmap:calendars`. Ein Hersteller-URN `urn:plmail:params:jmap:calendars` in
+  plMails eigener Form ist mit #879 weggefallen. Ändert sich der Entwurf, ändern sich Server und
+  Apps mit.
 - Lies `calendar_event.jscalendar` **nicht** über irgendeinen Seitenkanal, und baue Serienregeln
   nicht clientseitig nach. Termininstanzen werden serverseitig bis zu einem begrenzten Horizont
   materialisiert, und das aus guten Gründen (ein unbegrenztes `FREQ=DAILY` hat keine letzte
@@ -280,8 +282,9 @@ Posteingang tragen kann), und an jedem Konto; jedes Konto antwortet mit derselbe
   ist null bei einem Posteingang, dem die Nutzerin keinen Namen gegeben hat: Nenn ihn
   „Posteingang“, bei Sonstige „Sonstige“, in deiner eigenen Sprache. `icon` ist ein
   Font-Awesome-Solid-Name aus den `icons` der Capability; bilde ihn auf deine eigenen Symbole ab.
-  `accountIds` sind die Konten, deren Posteingang er listet, **eine Liste**: Heute ist ein Konto in
-  einem Posteingang, und das Format ändert sich nicht, falls es einmal mehrere werden.
+  `accountIds` sind die Konten, deren Posteingang er listet, **eine Liste**, und ein Konto kann in
+  mehreren Posteingängen sein (Kontogruppen, #783) — außer in Sonstige, das nur die Konten enthält,
+  die in keinem der anderen sind.
 - Zeichne einen Posteingang wie das Web: den Posteingang seiner Konten als eine Liste, die Tabs nur
   über diese Konten gezählt. Das Web lässt Sonstige weg, solange keines seiner Konten eingeschaltet
   ist.
@@ -328,16 +331,168 @@ zeigt beide.
 ### Listenansicht (`urn:plmail:params:jmap:listview`)
 
 Ob der Nutzer Mail als Konversationen oder als einzelne E-Mails liest (#615), im Web umgeschaltet über
-das Sortiermenü jeder Liste oder die Einstellungen. Nur oben in der Session:
-`{ "conversationView": true }`.
+das Sortiermenü jeder Liste oder die Einstellungen, und ob Labels unter jedem Konto stehen (#690). Nur
+oben in der Session: `{ "conversationView": true, "labelsByAccount": false }`.
 
 - `true`: Liste mit `Email/query` und `collapseThreads: true`, eine Zeile pro Konversation.
 - `false`: Liste mit `collapseThreads: false`, eine Zeile pro E-Mail, und handle nur an dieser
   E-Mail. Die Postfachfilter prüfen jede E-Mail schon an ihren eigenen Postfächern, deine eigenen
   Antworten stehen also unter Gesendet und nicht im Posteingang. Ungelesenes wird in E-Mails gezählt.
 
-Wie die anderen Hinweise oben in der Session gilt er mit Stand der Session: Hol die Session neu,
-wenn er sich ändert.
+**`labelsByAccount`** (#698). `false`: eine Liste von Labels, die Postfächer eines Labels auf allen
+Konten über `Mailbox.labelId` zu einer Zeile zusammengefasst; eine Umbenennung über `Mailbox/set`
+benennt das Label auf allen Konten um. `true`: Jedes Konto listet seine eigenen Labels, verschachtelt,
+neben seinen Ordnern, und die gemeinsame Liste behält nur Labels, die auf keinem Konto sind. Ein Label
+ist geteilt, wenn dieselbe `labelId` auf mehr als einem Konto steht; markier es. Benenne eines unter
+einem Konto nur für dieses Konto um:
+
+```json
+["Mailbox/set", {"accountId": "1", "update": {"42": {"name": "Trips", "plmail:renameScope": "account"}}}, "r"]
+```
+
+Steht das Label auch auf anderen Konten, wird der Teil dieses Kontos zu einem eigenen Label
+abgespalten; hat ein anderes Label den Namen schon, schließt sich der Teil dieses Kontos ihm an
+(„Flights2“ zurück zu „Flights“), und einen Namen, den ein Label auf diesem Konto schon hat, lehnt der
+Server ab. Das Postfach behält seine ID; seine `labelId` ändert sich, wenn es sich anschließt oder
+abgespalten wird. Eine solche Änderung nimmt nur `name`, `parentId` und `color`. `"label"` oder gar
+kein Geltungsbereich benennt das Label überall um. Ein mit `Mailbox/set` angelegtes Postfach ist sofort
+an das Konto gebunden, an das die Anfrage geht, und erreicht seinen Anbieter, wie „Neues Label…“ unter
+einem Konto im Web.
+
+Wie die anderen Hinweise oben in der Session gelten sie mit Stand der Session: Hol die Session neu,
+wenn sie sich ändern.
+
+### Externe Bilder (`urn:plmail:params:jmap:remoteimages`)
+
+Wessen externe Bilder ohne Nachfrage laden ([#934](https://github.com/karatektus/pl_mail/issues/934)):
+dieselbe Liste wie „Bilder von diesem Absender immer anzeigen“ im Web, pro **Benutzer**, damit
+Telefon und Browser übereinstimmen. Oben in der Session: `{ "alwaysShowImages": false }`, der
+Schalter des Benutzers, die Bilder jeder Nachricht zu laden.
+
+- **`TrustedImageSender/get`** (ohne `accountId`) liefert jeden Eintrag als `{ id, address, kind }`.
+  `kind` ist `address` (dieser Absender), `pattern` (ein `*` im lokalen Teil, der dort auf alles
+  passt; alles andere gilt wörtlich) oder `domain` (`address` ist `*@domain`). Die Bilder eines
+  Absenders laden, wenn ein Eintrag irgendeiner Art auf seine Adresse passt, verglichen in
+  Kleinbuchstaben.
+- **`TrustedImageSender/set`**: `create` mit `{ "address": … }` vertraut einer Adresse, einem
+  Muster oder einer Domain (`*@x.org`, `@x.org` und `x.org` meinen alle die Domain); zweimal
+  vertrauen antwortet mit dem vorhandenen Eintrag. `destroy` entfernt einen Eintrag. plMails
+  `distrust`, eine Liste von Adressen, ist „Nicht mehr anzeigen“ im Leser: jeder Eintrag, der dem
+  Absender vertraut, verschwindet, und seine ID steht in `destroyed`. Einträge werden nicht
+  geändert.
+
+Das Zustands-Token ist ein Hash der Liste: Bewegt es sich, lies die Liste neu.
+
+### Anhänge in Integrationen speichern (`urn:plmail:params:jmap:integrations`)
+
+„Speichern in …“ aus dem Web-Leser ([#936](https://github.com/karatektus/pl_mail/issues/936)): Der
+**Server** lädt den Anhang einer Mail zu einer Verbindung des Benutzers hoch — Paperless-ngx,
+Nextcloud, WebDAV, eine Fotobibliothek, jeder Anbieter, der Uploads annimmt —, sodass die Bytes nie
+durch den Client gehen. Pro **Benutzer**; der Eintrag in der Session ist ein leeres Objekt.
+
+- **`Integration/get`** (ohne `accountId`) liefert die Verbindungen, die „Speichern in …“ anbietet:
+  aktiv und für Uploads geeignet. Jede ist `{ id, name, provider, providerName, destinationKind,
+  acceptedTypes, defaultDestination, lastDestination, isHealthy, lastError }`. `destinationKind`
+  ist `folder`, `album` oder `tag`. `acceptedTypes` ist null für „alles“ oder eine Liste von
+  Medientyp-Mustern (`["image/*", "video/*"]` bei einer Fotobibliothek): Biete einen Anhang anderen
+  Typs dort nicht an. `defaultDestination` ist das in den Web-Einstellungen festgelegte Ziel;
+  `lastDestination` ist, wohin die letzte gewählte Speicherung ging. Zugangsdaten und Hosts sind
+  nicht enthalten.
+- **`Integration/upload`** nimmt `{ accountId, integrationId, blobIds, destination? }`. `blobIds`
+  sind `blobId`s von Anhängen aus `Email/get` in diesem Konto. Ohne `destination` geht jeder an das
+  Standardziel der Verbindung, wie eine Speicherung ohne Auswahl im Web; mit einem (eine Ordner-,
+  Album- oder Tag-ID) wird es zuerst beim Dienst geprüft und als `lastDestination` gemerkt. Die
+  Antwort nennt die `uploaded` blobIds und `notUploaded` als SetErrors: `notFound` (kein Anhang
+  dieses Kontos), `unsupportedType` (ein Typ, den der Dienst ablehnt) oder `serverFail` mit dem
+  Grund des Dienstes. Der Aufruf kehrt zurück, wenn die Uploads fertig sind.
+
+Die andere Richtung, „Anhängen aus …“ im Web-Editor
+([#938](https://github.com/karatektus/pl_mail/issues/938)): Der Server holt eine Datei aus einer
+Verbindung ins Konto, und der Client hängt sie an wie alles, was er hochgeladen hat.
+`Integration/get` listet jede Verbindung, die eines von beiden kann; `canUpload` kennzeichnet die,
+die „Speichern in …“ anbietet, `canAttach` die, die die Auswahl anbietet. `canThumbnail` heißt,
+dass ihre Dateien Vorschaubilder haben, und `isMediaLibrary`, dass sie eine Fotobibliothek ist
+(Immich, Google Photos), die die Auswahl im Web als Raster aus Fotos statt als Liste von Namen zeigt.
+
+- **`Integration/browse`** nimmt `{ integrationId, folderId?, cursor?, query? }` und liefert einen
+  Ordner: `entries`, jeder `{ id, name, kind, isFolder, size, type, modifiedAt }`, dazu
+  `breadcrumb` (Wurzel zuerst), `shortcuts`, `nextCursor` für die nächste Seite und `canSearch`.
+  Ohne `folderId` ist es die Wurzel; `query` sucht im Ordner, wo `canSearch`. IDs sind undurchsichtig.
+  Einen Ordner (auch eine Person in einer Fotobibliothek) öffnet man, indem man seine `id` als
+  `folderId` übergibt. Ein nicht erreichbarer Dienst ist ein `serverFail` mit seinem Grund.
+  `buckets` ist die Datumsleiste der Web-Auswahl, die Monate einer Fotobibliothek, neueste zuerst,
+  jeder `{ cursor, label, count, title, month }` (`month` ist `2026-07`, `title` sein englischer
+  Name): Übergib `folderId: "timeline"` mit dem `cursor` eines
+  Monats, um die Bibliothek dort zu öffnen. In einem Ordner, einem Album, bei einer Person und in
+  einer Suche ist sie leer.
+- **Vorschaubilder** ([#943](https://github.com/karatektus/pl_mail/issues/943)): `thumbnailUrl` der
+  Capability ist eine Vorlage wie `downloadUrl`, mit `{integrationId}` und `{fileId}` (die `id` des
+  Eintrags, URL-kodiert). Ruf sie per `GET` mit den üblichen Zugangsdaten ab; sie liefert ein Bild
+  oder 404, wenn die Datei keine Vorschau hat, dann zeichnest du dein eigenes Symbol.
+- **`Integration/fetch`** nimmt `{ accountId, integrationId, fileIds }` und speichert jede Datei als
+  Upload dieses Kontos, genau das, was `POST /jmap/upload` daraus machen würde. `created` ordnet
+  jeder Datei-ID `{ blobId, type, size, name }` zu; die `blobId` kommt wie bei jedem Upload in einen
+  Anhang von `Email/set`. `notCreated` hat `tooLarge` (über dem Anhang-Limit des Editors) oder
+  `serverFail`.
+
+### KI-Funktionen (`urn:plmail:params:jmap:ai`)
+
+Die KI-Funktionen des Webs für eine App ([#946](https://github.com/karatektus/pl_mail/issues/946)):
+Schreibhilfe im Editor, eine Zusammenfassung der Unterhaltung und das Übersetzen einer Nachricht.
+Jeden Aufruf eines Modells macht der **Server**; Host, Modell und Schlüssel bleiben dort. Pro
+**Benutzer**: der Session-Eintrag ist `{ "features": { … } }`, ein Schlüssel für jede Funktion, die
+diese Person nutzen darf. Eine Funktion, die abgeschaltet ist — von der Installation oder in den
+eigenen Einstellungen → KI —, fehlt; biete also nur an, was aufgeführt ist. Ein Server ohne die
+Capability hat nichts davon. Unbekannte Schlüssel überspringen: es kommen weitere, und jede nutzt
+dasselbe Objekt.
+
+Jede Funktion läuft als **`AiJob`**, denn ein Modell kann eine Minute für eine Antwort brauchen, und
+ein Telefon hält eine Verbindung nicht so lange. Einen starten, dann abfragen.
+
+- **`AiJob/set`** `{ accountId, create: { "k1": { feature, input, onlyStored? } } }`. `feature` ist
+  ein Schlüssel aus `features`, `input` das, was diese Funktion nimmt (unten), mit IDs aus
+  `accountId`. `created` enthält den ganzen Job: oft schon `done`, wenn die Antwort gespeichert war
+  (eine Nachricht, die schon im Web oder auf einem anderen Telefon übersetzt wurde). Sonst beginnt
+  die Arbeit, sobald die Antwort gesendet ist. `onlyStored: true` fragt das Modell nie: es liefert,
+  was gespeichert ist, auch veraltet, oder einen `failed`-Job mit `error: "notStored"`.
+  `notCreated`-SetErrors: `forbidden` (abgeschaltet), `notFound` (eine ID nicht in diesem Konto)
+  oder `invalidProperties` mit einem `reason`: `unknownFeature`, `unknownTask`, `tooShort`, `empty`,
+  `encrypted`, `invalid`. `destroy: [id]` stoppt einen Job: der Aufruf des Modells wird abgebrochen,
+  nichts wird gespeichert.
+- **`AiJob/get`** `{ accountId, ids }` liefert je Job `{ id, feature, status, text, result, error,
+  created }`. `status` ist `waiting` (das Modell lädt oder liest — sag das, es kann eine halbe Minute
+  dauern), `generating` (es schreibt; `text` ist, was bisher geschrieben ist), `done` (`result` ist
+  die Antwort) oder `failed` (`error` ist eine Art wie `timeout`, `unreachable` oder `no_answer`;
+  zeig ein allgemeines „konnte nicht antworten“). Alle ein, zwei Sekunden abfragen, bis `done` oder
+  `failed`. Ein Job wird eine Stunde aufbewahrt.
+
+Die Funktionen, und was jede nimmt und liefert:
+
+| `feature` | Capability | `input` | `result` |
+|---|---|---|---|
+| `writing` | `tasks` (`reply`, `shorten`, `formal`, `proofread`), `systemPrompt` (die Notiz der Person, zum Vorbelegen eines bearbeitbaren Felds), `readsReply` | `task`, `draft`, `subject`, `inReplyToEmailId`, `systemPrompt` | `{ text }` |
+| `summary` | `minMessages` | `threadId`, `full` | `{ text, fresh, partial, full }` |
+| `translation` | `language` (die Wahl der Person oder null) | `emailId`, `language` (deine Oberflächensprache) | `{ text, from, fromLabel, alreadyInTarget, partial, leavesOutQuote, fresh }` |
+
+- **Schreiben** antwortet mit reinem Text, den der Editor einfügt oder an die Stelle des Entwurfs
+  setzt. Die Unterhaltung liest der Server aus `inReplyToEmailId`, so weit, wie die Einstellung der
+  Person es sagt. Ohne `systemPrompt` gilt ihre gespeicherte Notiz; `""` setzt sie für diesen
+  Versuch aus. Nichts wird gespeichert.
+- **Zusammenfassung** wird pro Unterhaltung gespeichert und mit dem Web geteilt. Beim Öffnen eines
+  Threads mit `onlyStored: true` eine gespeicherte zeigen; `fresh: false` heißt, die Unterhaltung
+  ist seitdem weitergegangen, also neu zusammenfassen anbieten. `partial` heißt, das Modell hat nur
+  den jüngeren Teil einer langen Unterhaltung gesehen; dann `full: true` anbieten, das alles auf dem
+  Worker des Servers liest und Minuten dauern kann. `full` im Ergebnis sagt, dass eine
+  Zusammenfassung der ganzen Unterhaltung gezeigt wird.
+- **Übersetzung** wird pro Nachricht und Sprache gespeichert und mit dem Web geteilt. `fromLabel`
+  nennt die Ausgangssprache in `language`. `alreadyInTarget` mit leerem `text`: die Nachricht ist
+  schon in der Sprache der Person, und nichts wurde übersetzt. `partial`: nur der Anfang einer
+  langen Nachricht wurde übersetzt; `leavesOutQuote`: der zitierte Verlauf einer Antwort blieb
+  draußen.
+
+Alles, was ein Modell geschrieben hat, ist so gekennzeichnet wie im Web: der Verlauf von Violett
+nach Blau heißt KI, eine Übersetzung steht auf einem gestrichelten violetten Blatt mit einem
+„KI“-Zeichen unten rechts, und „Original anzeigen“ ist immer einen Tipp entfernt.
 
 ### Benachrichtigungs-Einstellungen (`urn:plmail:params:jmap:notifications`)
 
@@ -679,7 +834,8 @@ niemals fest**, und lies `apiUrl` und Konsorten immer wieder von hier:
         "projectId": "plmail-abc123",
         "applicationId": "1:1234567890:android:0123456789abcdef",
         "apiKey": "AIza…",
-        "senderId": "1234567890"
+        "senderId": "1234567890",
+        "packageName": "de.pluetzner.plmail"
       }
     }
   },
@@ -780,6 +936,16 @@ mehrere Android-Pakete registriert, wird `de.pluetzner.plmail` (die App aus dem 
 veröffentlicht, sofern vorhanden, dann `de.plmail.google` (die auf GitHub veröffentlichten APKs),
 sonst der erste registrierte Client.
 
+`packageName` ist der fünfte Wert und der einzige, der kein Eingabewert für `FirebaseOptions` ist:
+Es ist das Android-Paket, für das die anderen vier registriert wurden, veröffentlicht damit ein
+Client es mit seinem eigenen vergleichen kann. Firebase bindet eine `mobilesdk_app_id` an genau
+ein Paket und weist eine Registrierung aus jedem anderen ab — eine Instanz, deren Projekt ein
+Paket registriert, das dein Build nicht verwendet, ist also vollständig, gültig, laut Admin-Seite
+aktiv und dennoch nicht zustellbar. Vergleiche den Wert, bevor du `register()` aufrufst, und nenne
+beide Namen; sonst ist der Fehler von einem defekten Firebase nicht zu unterscheiden. **Ein
+fehlender oder leerer `packageName` bedeutet unbekannt, nicht falsch**: Jeder Server, der älter ist
+als dieses Feld, veröffentlicht vier Werte und nichts weiter.
+
 Für (1) kann dieses Repository auch gleich den Push-Dienst liefern, damit Selbsthostende keinen
 suchen müssen:
 
@@ -852,21 +1018,23 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 |---|---|
 | `Core/echo` | |
 | `PushSubscription/get` / `PushSubscription/set` | Keine `accountId`; je Nutzerin. |
-| `Mailbox/get` / `Mailbox/query` / `Mailbox/changes` / `Mailbox/set` | |
+| `Mailbox/get` / `Mailbox/query` / `Mailbox/changes` / `Mailbox/set` | `Mailbox/set` nimmt `"plmail:renameScope": "account"`, um für ein Konto umzubenennen; siehe [Listenansicht](#listenansicht-urnplmailparamsjmaplistview). |
 | `Email/get` / `Email/query` / `Email/changes` / `Email/set` | `/get` hat zwei plMail-Erweiterungen, jede nur, wenn sie mit Namen abgefragt wird: `replyFrom` und `senderPicture`. |
 | `Thread/get` / `Thread/changes` | `/get` trägt vier plMail-Erweiterungen: `snoozedUntil`, `category`, `inboxTab`, `isNew`. |
 | `Thread/set` | plMail-Erweiterung. `snoozedUntil`, `isNew`, `inboxTab` und die Anweisung `moveTo` — siehe [Verschieben](#verschieben-threadset-moveto) und §4. |
 | `InboxTab/get` / `InboxTab/changes` | `urn:plmail:params:jmap:inboxtabs`. Die Tabs der Nutzerin, an jedem Konto dieselben. Siehe [Posteingangs-Tabs](#posteingangs-tabs-urnplmailparamsjmapinboxtabs). |
 | `UnifiedInbox/get` / `UnifiedInbox/changes` | `urn:plmail:params:jmap:unifiedinboxes`. Die Sammel-Posteingänge der Nutzerin und ihre Konten, an jedem Konto dieselben. Siehe [Sammel-Posteingänge](#sammel-posteingänge-urnplmailparamsjmapunifiedinboxes). |
 | `SearchSnippet/get` | |
-| `Calendar/get` | `urn:plmail:params:jmap:calendars`. Kalender liefert genau ein Konto. |
+| `Calendar/get` | `urn:ietf:params:jmap:calendars`, in der Form des Entwurfs. Jeder Kalender liegt im Konto seines Eigentümers: einem Mail-Konto, einer Verbindung (`c<id>`) oder `local`. |
 | `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` | Eine ID ist die Serie, nicht eine Termininstanz; `/query` verlangt einen Zeitraum, und `expandRecurrences: true` lässt sie je Termininstanz antworten. |
+| `TaskList/get` / `TaskList/changes` / `TaskList/set`, `Task/get` / `Task/changes` / `Task/set` / `Task/query` / `Task/queryChanges` | `urn:ietf:params:jmap:tasks`, draft-ietf-jmap-tasks-07, jede Liste im Konto ihres Eigentümers, wie Kalender. Ein Schritt ist eine Task mit `plmail.org:parentId`; „Mein Tag“ ist eine Ansicht nach Daten. Siehe [Aufgaben](internals/jmap.md#aufgaben). |
 | `EmailSubmission/get` / `EmailSubmission/set` / `EmailSubmission/changes` | |
-| `Identity/get` / `Identity/set` | |
+| `Identity/get` / `Identity/set` | `bcc` ist die Standard-Bcc der Adresse aus den Einstellungen und schreibbar; plMail ergänzt `bccInherited`. Siehe [Identitäten](#identities-bcc). `replyTo` wird abgelehnt. |
 | `Template/get` / `Template/set` / `Template/render` | `urn:plmail:params:jmap:templates`. Kein `accountId`-Argument bei get und set; pro Benutzer. Siehe [Vorlagen](#vorlagen). |
 | `TemplateFolder/get` / `TemplateFolder/set` | Dieselbe Capability. Die Ordner, die ein Benutzer angelegt hat; die Konto-Ordner des Web-Baums sind keine Objekte. |
 | `Email/import` | RFC 8621 §4.8, plus das plMail-Argument `fingerprints` für einen verschlüsselten Entwurf. Siehe [Ende-zu-Ende-Verschlüsselung](#ende-zu-ende-verschlüsselung-urnplmailparamsjmapkeys). |
 | `Keyring/get` / `ContactKey/get` / `ContactKey/lookup` / `ContactKey/smimeSigner` / `RecipientPolicy/set` / `DecryptedMail/pending` / `DecryptedMail/store` | `urn:plmail:params:jmap:keys`. Siehe [Ende-zu-Ende-Verschlüsselung](#ende-zu-ende-verschlüsselung-urnplmailparamsjmapkeys). |
+| `AiJob/get` / `AiJob/set` | `urn:plmail:params:jmap:ai`. Schreibhilfe, Zusammenfassungen und Übersetzungen als Jobs zum Abfragen. Siehe [KI-Funktionen](#ki-funktionen-urnplmailparamsjmapai). |
 
 **Heute nicht implementiert.** Nichts davon ist ein bewusster Ausschluss — es wurde bisher nur
 nicht gebraucht. Wenn dein Client etwas davon will, **frag danach, statt darum herum zu
@@ -881,14 +1049,19 @@ konstruieren** (siehe [§0](#0-lies-das-zuerst-der-server-wird-aktiv-weiterentwi
 - **`Email/query` liefert `total`, außer du schickst `calculateTotal: false`; `Mailbox/query` nur
   mit `calculateTotal: true`.** Das Zählen ist eine zweite Abfrage, ein Pager ohne Anzeige der
   Anzahl sollte also `false` schicken.
-- **`VacationResponse/*` und `Blob/copy`** fehlen. `SearchSnippet/get` nicht — es stand hier als
-  fehlend, während `SearchSnippetGetMethod` bereits im Baum lag.
+- **`VacationResponse/*`** fehlt. `SearchSnippet/get` nicht — es stand hier als fehlend, während
+  `SearchSnippetGetMethod` bereits im Baum lag.
+- **`Blob/copy`** (RFC 8620 §6.3, [#940](https://github.com/karatektus/pl_mail/issues/940)) kopiert
+  Blobs zwischen zwei Konten des Benutzers: Uploads, Anhänge (`p-`) und Nachrichten (`m-`). Jede
+  Kopie ist ein Upload des Zielkontos, wie ihn `POST /jmap/upload` anlegen würde. Nutze es, wenn
+  das Absender-Konto eines Entwurfs wechselt, damit seine Anhänge mitgehen, ohne durch den Client zu
+  laufen. Ein Blob, der nicht zum Quellkonto gehört, ist `blobNotFound`.
 - **Kontakte sind nur Autovervollständigung.** `Contact/autocomplete`, unter
   `urn:plmail:params:jmap:contacts`, liefert gereihte Empfängervorschläge; es gibt kein
   `Contact/get`, `/query` oder `/set`. Die Vorschläge kommen aus Adressen, die aus Mail-Headern
   geerntet werden, und aus den CardDAV-Adressbüchern des Nutzers (`inAddressBook: true`); diese
   Bücher werden in der Web-App bearbeitet und mit ihrem Server synchronisiert, nicht über JMAP.
-  Kalender werden bedient, unter `urn:plmail:params:jmap:calendars`; es
+  Kalender werden bedient, unter `urn:ietf:params:jmap:calendars`; es
   gibt kein `Calendar/set` und kein `/changes` auf beiden Typen, weil Kalender keine Änderungen
   berechnen können — siehe [JMAP](internals/jmap.md).
 
@@ -1033,9 +1206,14 @@ merken.
 | `body` / `subject` / `from` | `ILIKE` auf Teilzeichenketten. `from` deckt Adresse und Anzeigename ab. |
 | `fromAddress` | **plMail-Erweiterung.** Die ganze Adresse des Absenders, ohne Beachtung der Groß- und Kleinschreibung. Keine Teilzeichenkette, und nicht der Anzeigename. |
 | `fromDomain` | **plMail-Erweiterung.** Der Teil der Absenderadresse hinter dem `@`, vollständig und ohne Beachtung der Groß- und Kleinschreibung; ohne das `@` angegeben. Eine Subdomain trifft nicht. |
+| `fromAddressPattern` | **plMail-Erweiterung.** Die ganze Adresse des Absenders gegen ein Muster, in dem `*` für eine beliebige, auch leere Zeichenfolge steht; ohne Beachtung der Groß- und Kleinschreibung. Sonst hat kein Zeichen eine besondere Bedeutung. |
+| `fromDomainPattern` | **plMail-Erweiterung.** Die Domain des Absenders (hinter dem letzten `@`) gegen ein Muster: `*.example.com` ist jede Subdomain, nicht `example.com` selbst. |
+| `subjectPattern` | **plMail-Erweiterung.** Der ganze Betreff gegen ein Muster. |
 | `to` / `cc` / `bcc` | Teilzeichenkette über dem serialisierten JSON-Adressarray (trifft Name oder Adresse). |
 | `filename` | Teilzeichenkette über Dateinamen von Anhängen. Inline-Parts haben leere Dateinamen und treffen nie. |
 | `listId` | Teilzeichenkette über den kanonisierten `list-id`-Header. |
+| `header` | RFC 8621: `[name]` trifft, wenn die Nachricht diesen Header hat, `[name, text]`, wenn einer seiner Werte den Text enthält (ohne Beachtung der Groß- und Kleinschreibung). Der Name wird ohne Doppelpunkt angegeben. Ein Header, der mehrfach vorkommt, trifft über jeden seiner Werte. |
+| `headerPattern` | **plMail-Erweiterung.** `[name, muster]`: einer der Werte des Headers, ganz, gegen ein Muster. |
 
 `AND` / `OR` / `NOT` als FilterOperator lassen sich beliebig verschachteln. Beachte, dass `NOT`
 als `NOT (a OR b …)` implementiert ist.
@@ -1241,6 +1419,28 @@ voreingestellt ist das primäre: Die `identityId` einer Submission entscheidet �
 Absenderadresse, mit der die Nachricht tatsächlich hinausgeht, und eine, die keine Identität
 dieses Kontos ist, wird mit `forbiddenFrom` abgelehnt, statt auf die Kontoadresse
 zurückzufallen.
+
+<a id="identities-bcc"></a>**Das `bcc` einer Identität** ist die Standard-Bcc, die der Web-Editor für
+diese Adresse setzt (die Einstellung „Immer Bcc an“). Setz sie in Bcc, wenn die Identität gewählt wird,
+und tausch sie beim Wechsel des Absenders aus, wie im Web: nur die Adressen der alten Identität
+heraus, was die Nutzerin selbst eingetragen hat, bleibt, und niemand kommt hinzu, an den die
+Nachricht schon geht. Die Einstellung hat drei Zustände — die Liste des Kontos, eine eigene Liste
+der Adresse, bewusst keine — und `bcc` allein unterscheidet den ersten nicht vom letzten. Darum
+ergänzt plMail an jeder Identität den booleschen Wert `bccInherited`:
+
+```json
+["Identity/set", {"accountId": "1", "update": {
+  "3": {"bcc": [{"email": "archive@example.org"}]},
+  "4": {"bcc": null},
+  "5": {"bccInherited": true}
+}}, "s"]
+```
+
+Identität 3 hat jetzt eine eigene Liste, 4 setzt niemanden in Bcc (`[]` bedeutet dasselbe), und 5
+nutzt wieder die Liste des Kontos. `bccInherited: false` allein beginnt eine eigene Liste mit der
+gerade geltenden. Es gelten die Grenzen der Einstellungsseite: gültige Adressen, höchstens 10.
+Schreibbar ist nur die eigene Bcc eines Alias; die Liste des Kontos selbst wird in den
+Einstellungen gesetzt.
 
 **Welche Identität eine Nachricht beantwortet**, sagt der Server, und zwar in `replyFrom` — einer
 plMail-Eigenschaft von `Email/get`. Frag sie namentlich an, wenn du die Nachricht holst, aus der

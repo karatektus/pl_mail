@@ -153,6 +153,34 @@ final class FilterAstValidator
             return;
         }
 
+        if (true === in_array($property, FilterVocabulary::PATTERN_CONDITIONS, true)) {
+            if (false === FilterVocabulary::isPatternValue($property, $value)) {
+                throw new InvalidFilterException(sprintf(
+                    match ($property) {
+                        'fromAddressPattern' => '"%s" needs an address pattern with an @, such as invoice-*@example.com.',
+                        'fromDomainPattern'  => '"%s" needs a domain pattern without the @, such as *.example.com.',
+                        default              => '"%s" needs some text to match.',
+                    },
+                    $property,
+                ));
+            }
+
+            return;
+        }
+
+        if (true === in_array($property, FilterVocabulary::HEADER_CONDITIONS, true)) {
+            if (false === FilterVocabulary::isHeaderValue($property, $value)) {
+                throw new InvalidFilterException(sprintf(
+                    'headerPattern' === $property
+                        ? '"%s" needs a header name, without the colon, and a pattern to match.'
+                        : '"%s" needs a header name, without the colon.',
+                    $property,
+                ));
+            }
+
+            return;
+        }
+
         if (true === in_array($property, FilterVocabulary::INT_CONDITIONS, true)) {
             if (false === is_int($value)) {
                 throw new InvalidFilterException(sprintf('"%s" must be a whole number.', $property));

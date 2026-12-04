@@ -97,6 +97,16 @@ final class HeaderNormalizer
      */
     public function key(string $name): string
     {
+        return self::canonicalName($name);
+    }
+
+    /**
+     * The same, for the one reader that is not handed this service:
+     * EmailFilterCompiler, which looks a header up by the name a filter was
+     * typed with (#903) and has to land on the key this class stored.
+     */
+    public static function canonicalName(string $name): string
+    {
         $name = strtolower(trim($name));
 
         // php-imap reported "list_id"; the wire name is "List-Id".

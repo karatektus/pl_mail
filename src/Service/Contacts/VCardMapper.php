@@ -202,13 +202,17 @@ final readonly class VCardMapper
      * that is still there keeps its row (and its id, which JMAP clients hold).
      * The photo is not handled here: storing it is a file write, and the
      * caller decides whether to (see AddressBookSync).
+     *
+     * Nothing is shortened: the columns are TEXT (see Contact). A value cut
+     * to fit here would differ from the card's, and write() would send the
+     * cut one back to the server on the contact's next edit (#892).
      */
     public function apply(ParsedContact $parsed, Contact $contact): void
     {
         $contact->displayName = $this->displayNameOf($parsed);
 
         foreach (ContactFields::SCALARS as $field) {
-            $contact->{$field} = null === $parsed->{$field} ? null : mb_substr($parsed->{$field}, 0, 'notes' === $field ? 65535 : 255);
+            $contact->{$field} = $parsed->{$field};
         }
 
         $contact->tags     = $parsed->tags;
@@ -219,7 +223,7 @@ final readonly class VCardMapper
         }
 
         if (null !== $parsed->uid) {
-            $contact->uid = mb_substr($parsed->uid, 0, 255);
+            $contact->uid = $parsed->uid;
         }
 
         $this->applyEmails($parsed, $contact);
@@ -242,7 +246,7 @@ final readonly class VCardMapper
             $candidate = trim((string) $candidate);
 
             if ('' !== $candidate) {
-                return mb_substr($candidate, 0, 255);
+                return $candidate;
             }
         }
 
@@ -874,7 +878,7 @@ final readonly class VCardMapper
         // Kept as written — "+44 20 7946 0000" reads better than its digits —
         // and matched by phoneKey(), so a reformatted number is the same row.
         foreach ($wanted as $row) {
-            ContactPhone::create($contact, mb_substr(trim($row['phone']), 0, 64), $row['label'], $row['primary'] ?? false);
+            ContactPhone::create($contact, trim($row['phone']), $row['label'], $row['primary'] ?? false);
         }
     }
 

@@ -7,10 +7,12 @@ namespace App\Tests\Controller\Settings;
 use App\Domain\DTO\Push\NotifyScope;
 use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\MessageCategory;
+use App\Domain\Enum\User\TabIconCountKind;
 use App\Entity\Label\Label;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\Message;
 use App\Entity\User\User;
+use App\Service\Mail\UnifiedInboxes;
 use App\Tests\Support\Mail\SeedsMarkerFixtures;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
@@ -154,6 +156,77 @@ final class NotificationPreferenceTest extends WebTestCase
         self::assertNull($this->reread()->getSetting(User::SETTING_NOTIFY_SKIP_READ));
     }
 
+    /**
+     * The count on the tab icon (#662): off until switched on, stored as the
+     * absent key when off again, left alone by a save that does not mention it
+     * — and while on, every page carries the number for the icon. What that
+     * number is made of is TabIconCountTest's.
+     */
+    public function testTheTabIconCountSwitchesOnAndOffAndThePageCarriesIt(): void
+    {
+        $page = $this->client->request('GET', '/settings/notifications');
+
+        self::assertSame('0', $page->filter('input[name="tabIconCount"]:checked')->attr('value'));
+        self::assertCount(0, $page->filter('meta[name="tab-icon-count"]'), 'off: no count for the icon');
+        self::assertCount(0, $page->filter('input[name="tabIconCountKind"]'), 'off: nothing to choose about it');
+
+        $this->arrived('Waiting', minutesAgo: 1);
+        $this->post(['tabIconCount' => '1']);
+
+        self::assertTrue($this->reread()->tabIconCount);
+
+        $page = $this->client->request('GET', '/settings/notifications');
+
+        self::assertSame('1', $page->filter('input[name="tabIconCount"]:checked')->attr('value'));
+        self::assertSame('1', $page->filter('meta[name="tab-icon-count"]')->attr('content'), 'the new conversation');
+        self::assertSame('new', $page->filter('input[name="tabIconCountKind"]:checked')->attr('value'), 'new by default');
+
+        // A post that does not mention it leaves it alone.
+        $this->post(['skipRead' => '1']);
+        self::assertTrue($this->reread()->tabIconCount);
+
+        $this->post(['tabIconCount' => '0']);
+
+        self::assertFalse($this->reread()->tabIconCount);
+        self::assertNull($this->reread()->getSetting(User::SETTING_TAB_ICON_COUNT));
+        self::assertTrue($this->reread()->notifySkipsRead, 'and the other switch is its own');
+    }
+
+    /**
+     * The three choices about the count (#662): each stored when posted, the
+     * defaults stored as absent keys, an unknown kind ignored, and a group
+     * that is not the reader's read as every group.
+     */
+    public function testTheTabIconChoicesAreStoredAndTheDefaultsAreAbsentKeys(): void
+    {
+        $this->post(['tabIconCount' => '1', 'tabIconCountKind' => 'unread', 'tabIconCountWorkspace' => '1']);
+
+        $user = $this->reread();
+        self::assertSame(TabIconCountKind::Unread, $user->tabIconCountKind);
+        self::assertTrue($user->tabIconCountThisWorkspace);
+
+        $this->post(['tabIconCountKind' => 'sometimes']);
+        self::assertSame(TabIconCountKind::Unread, $this->reread()->tabIconCountKind, 'an unknown kind changes nothing');
+
+        $this->post(['tabIconCountKind' => 'new', 'tabIconCountWorkspace' => '0']);
+
+        $user = $this->reread();
+        self::assertSame(TabIconCountKind::New, $user->tabIconCountKind);
+        self::assertNull($user->getSetting(User::SETTING_TAB_ICON_COUNT_KIND));
+        self::assertNull($user->getSetting(User::SETTING_TAB_ICON_COUNT_WORKSPACE));
+
+        $group = static::getContainer()->get(UnifiedInboxes::class)->first($this->reread());
+
+        $this->post(['tabIconCountInbox' => (string) $group->id]);
+        self::assertSame((int) $group->id, $this->reread()->tabIconCountInbox);
+
+        $this->post(['tabIconCountInbox' => '987654']);
+        self::assertNull($this->reread()->tabIconCountInbox, 'not one of theirs: every group');
+
+        $this->post(['tabIconCountInbox' => '']);
+        self::assertNull($this->reread()->tabIconCountInbox);
+    }
+
     public function testAPostWithoutATokenIsRefused(): void
     {
         $this->client->request('POST', '/settings/notifications', ['skipRead' => '1']);
@@ -221,13 +294,161 @@ final class NotificationPreferenceTest extends WebTestCase
         self::assertResponseRedirects();
     }
 
+    /** "Show sender and subject" (#760): off until switched on, and off again is the absent key. */
+    public function testShowContentSwitchesOnAndOffAgain(): void
+    {
+        self::assertSame('0', $this->client->request('GET', '/settings/notifications')->filter('input[name="showContent"]:checked')->attr('value'));
+
+        $this->post(['showContent' => '1']);
+
+        self::assertTrue($this->reread()->notifyShowsContent);
+        self::assertSame('1', $this->client->request('GET', '/settings/notifications')->filter('input[name="showContent"]:checked')->attr('value'));
+
+        // A post that does not mention it leaves it alone.
+        $this->post(['skipRead' => '1']);
+        self::assertTrue($this->reread()->notifyShowsContent);
+
+        $this->post(['showContent' => '0']);
+
+        self::assertFalse($this->reread()->notifyShowsContent);
+        self::assertNull($this->reread()->getSetting(User::SETTING_NOTIFY_SHOW_CONTENT));
+    }
+
+    /**
+     * The words a notification shows (#760): only for somebody who asked, and
+     * then the sender, the subject and the conversation to open — of the mail
+     * the push was about, not of anything unread.
+     */
+    public function testTheNoticeNamesTheSenderAndTheSubjectOnlyWhenAsked(): void
+    {
+        $message = $this->arrived('Lunch on Friday', minutesAgo: 1, from: 'Ada Lovelace');
+
+        self::assertNull($this->inboxState()['notice'], 'off: the worker says "New mail"');
+
+        $this->post(['showContent' => '1']);
+
+        $state = $this->inboxState();
+
+        self::assertSame(
+            ['title' => 'Ada Lovelace', 'body' => 'Lunch on Friday', 'url' => sprintf('/mail/thread/%d', $message->thread?->id)],
+            $state['notice'],
+        );
+        self::assertFalse($state['hasUnread'], 'the skip-read check is its own switch, still off');
+    }
+
+    /**
+     * Several at once is what arrived together with the newest, not all that
+     * is unread: a letter from five minutes ago must not turn the next
+     * notification into "2 new messages" and hide the subject that just came.
+     */
+    public function testTheNoticeCountsWhatArrivedTogetherAndNothingEarlier(): void
+    {
+        $this->post(['showContent' => '1']);
+
+        $this->arrived('Five minutes old', minutesAgo: 5, from: 'Early Bird');
+        $this->arrived('Just in', minutesAgo: 1, from: 'Ada Lovelace');
+
+        $notice = $this->inboxState()['notice'];
+
+        self::assertSame('Ada Lovelace', $notice['title'] ?? null, 'the newest alone, not "2 new messages"');
+        self::assertSame('Just in', $notice['body'] ?? null);
+
+        $this->arrived('Came with it', minutesAgo: 1, from: 'Grace Hopper');
+
+        $notice = $this->inboxState()['notice'];
+
+        self::assertSame('2 new messages', $notice['title'] ?? null);
+        self::assertStringContainsString('Ada Lovelace', $notice['body'] ?? '');
+        self::assertStringContainsString('Grace Hopper', $notice['body'] ?? '');
+        self::assertStringNotContainsString('Early Bird', $notice['body'] ?? '', 'the earlier letter is not part of this delivery');
+        self::assertSame('/mail/inbox', $notice['url'] ?? null);
+    }
+
+    /** Mail the reader did not tick, read already or old says nothing: "New mail" then. */
+    public function testTheNoticeLeavesOutMailNobodyAskedFor(): void
+    {
+        $this->post(['showContent' => '1']);
+
+        $this->arrived('A promotion', minutesAgo: 1, category: MessageCategory::Promotions, from: 'A Shop');
+        $this->arrived('Last week', minutesAgo: 60 * 24 * 7, from: 'Old Friend');
+
+        $read         = $this->arrived('Read on the phone', minutesAgo: 1, from: 'Ada Lovelace');
+        $read->seenAt = new DateTimeImmutable();
+        $this->em->flush();
+
+        self::assertNull($this->inboxState()['notice']);
+    }
+
+    /** The server writes the words, so they are in the reader's language, fallbacks included. */
+    public function testTheNoticeIsInTheReadersLanguage(): void
+    {
+        $this->user->locale = 'de';
+        $this->em->flush();
+        $this->post(['showContent' => '1']);
+
+        $this->arrived('', minutesAgo: 1);
+
+        self::assertSame(
+            ['sender@example.test', '(kein Betreff)'],
+            [$this->inboxState()['notice']['title'] ?? null, $this->inboxState()['notice']['body'] ?? null],
+            'no name: the address; no subject: said so',
+        );
+
+        $this->arrived('Zweite', minutesAgo: 1, from: 'Grace Hopper');
+
+        self::assertSame('2 neue Nachrichten', $this->inboxState()['notice']['title'] ?? null);
+    }
+
+    /**
+     * The second ask, after the wait, is about the mail of the first answer
+     * and anything newer: read on the phone meanwhile, it is not stood in for
+     * by an older unread letter, neither by its presence nor by its words.
+     */
+    public function testTheSecondAskLooksOnlyAtTheMailOfTheFirst(): void
+    {
+        $this->post(['skipRead' => '1', 'showContent' => '1']);
+
+        $this->arrived('Five minutes old', minutesAgo: 5, from: 'Early Bird');
+        $pushed = $this->arrived('Just in', minutesAgo: 1, from: 'Ada Lovelace');
+
+        $first = $this->inboxState();
+        self::assertSame($pushed->createdAt->getTimestamp(), $first['newest']);
+
+        // Read on the phone while the worker waited.
+        $this->readElsewhere($pushed);
+
+        $second = $this->inboxState($first['newest']);
+        self::assertFalse($second['hasUnread'], 'the mail this push was about is read');
+        self::assertNull($second['notice'], 'and the older letter is not named as if it had just come');
+
+        // Something newer that came during the wait still counts.
+        $this->arrived('Came during the wait', minutesAgo: 0, from: 'Grace Hopper');
+
+        $third = $this->inboxState($first['newest']);
+        self::assertTrue($third['hasUnread']);
+        self::assertSame('Grace Hopper', $third['notice']['title'] ?? null);
+
+        // A worker from before `since` gets the old answer: any recent unread mail.
+        self::assertTrue($this->inboxState()['hasUnread']);
+    }
+
+    /** Marks a message read as another device would, past the entity manager inboxState() clears. */
+    private function readElsewhere(Message $message): void
+    {
+        $reloaded = $this->em->find(Message::class, $message->id);
+        self::assertInstanceOf(Message::class, $reloaded);
+
+        $reloaded->seenAt = new DateTimeImmutable();
+        $this->em->flush();
+    }
+
     /**
      * An unread message that reached the Inbox $minutesAgo — stored then, as
      * the endpoint asks by when plMail stored it, and dated then too.
      */
-    private function arrived(string $subject, int $minutesAgo, MessageCategory $category = MessageCategory::Primary): Message
+    private function arrived(string $subject, int $minutesAgo, MessageCategory $category = MessageCategory::Primary, ?string $from = null): Message
     {
-        $thread  = $this->thread($subject, $category, sprintf('-%d minutes', $minutesAgo), unread: 1);
+        $thread  = $this->thread($subject, $category, sprintf('-%d minutes', $minutesAgo), unread: 1, fromName: $from);
         $message = $thread->messages->first();
         self::assertInstanceOf(Message::class, $message);
 
@@ -244,10 +465,10 @@ final class NotificationPreferenceTest extends WebTestCase
         return $message;
     }
 
-    /** @return array{skipRead: bool, hasUnread: bool, delay: int} */
-    private function inboxState(): array
+    /** @return array{skipRead: bool, hasUnread: bool, delay: int, newest: int|null, notice: array{title: string, body: string, url: string}|null} */
+    private function inboxState(?int $since = null): array
     {
-        $this->client->request('GET', '/settings/push/inbox-state');
+        $this->client->request('GET', '/settings/push/inbox-state', null === $since ? [] : ['since' => $since]);
 
         self::assertResponseIsSuccessful();
 

@@ -71,11 +71,14 @@ import { liftAbove, visible } from "../../place_above.js";
  * without it: a sealed draft or an encrypted quote to open, a draft about to
  * be sealed, a message about to be built encrypted or signed. Cancelled, the
  * draft is not sealed and not saved, and an autosave does not ask again in
- * this window — a send does, since that is the person asking for it.
+ * this window — a send does, since that is the person asking for it. Until the
+ * keys are open the hint says what is waiting for them, with a button that
+ * asks again (#841): naming Settings → Encryption instead sent people out of
+ * the window for a dialog it can show itself.
  */
 export default class extends Controller {
     static targets = [
-        "indicator", "hint", "fields", "encryptToggle", "encryptButton", "signToggle", "aiAssist",
+        "indicator", "hint", "hintText", "unlockButton", "settingsLink", "fields", "encryptToggle", "encryptButton", "signToggle", "aiAssist",
         "policyPanel", "policyList", "policyRow", "policyNoKey", "moreButton",
     ];
 
@@ -117,6 +120,17 @@ export default class extends Controller {
     #onKeyring = null;
     /** The person cancelled the dialog an autosave raised; autosaves stop asking. */
     #declined = false;
+    /** requireOpen() is out: the opening it announces belongs to whoever asked. */
+    #asking = false;
+    /**
+     * What this window is stuck on until it can open something, kept rather
+     * than only written into the hint: every #paint() rewrites the hint, so
+     * the note about an unopened draft was gone as soon as the recipients had
+     * been looked up, leaving an empty window that did not say why.
+     *
+     * @type {null|"send"|"save"|"draft"|"failedDraft"}
+     */
+    #stuck = null;
     /** Takes the recipients' panel out of the top layer again; null while it is shut. */
     #dropPolicies = null;
     #onPolicyOutside = null;
@@ -141,7 +155,12 @@ export default class extends Controller {
         this.#onKeyring = (event) => {
             if ("open" === event.detail?.status && "open" !== this.#status && "pending" !== this.#status) {
                 this.#status = "open";
-                this.#scheduleRefresh();
+
+                if (null !== this.#stuck && false === this.#asking) {
+                    this.#resume();
+                } else {
+                    this.#scheduleRefresh();
+                }
             }
         };
         window.addEventListener("crypto:keyring", this.#onKeyring);
@@ -183,7 +202,9 @@ export default class extends Controller {
         }
 
         if ("open" !== this.#status && (true === this.#declined || false === await this.#requireOpen())) {
-            this.#note(this.messagesValue.lockedNotSaved, true);
+            // A refused send keeps its own words: they ask for the same thing.
+            this.#stuck ??= "save";
+            this.#paint();
 
             return false;
         }
@@ -321,7 +342,7 @@ export default class extends Controller {
             case "partial":
                 return messages.partialBlocked.replace("%emails%", emails);
             case "locked":
-                return messages.locked;
+                return this.#lockedText(messages.locked);
             case "no_own_key":
                 return messages.noOwnKey;
             case "no_own_certificate":
@@ -331,13 +352,24 @@ export default class extends Controller {
         }
     }
 
-    /** explain(), said in the window as well: the reason a send did not go. */
+    /**
+     * Says in the hint why a send did not go, and nowhere else. It was also
+     * put under To, where it marked a recipient as wrong who was not, and
+     * stayed after that recipient had been removed (#841).
+     */
     report(error) {
-        const text = this.explain(error);
+        if ("locked" === error?.message) {
+            this.#stuck = "send";
+            this.#paint();
+        } else {
+            this.#note(this.explain(error), true);
+        }
 
-        this.#note(text, true);
-
-        return text;
+        // The hint sits at the top; an inline reply can be taller than the
+        // pane, with Send pressed at its other end.
+        if (true === this.hasHintTarget) {
+            this.hintTarget.scrollIntoView({ block: "nearest" });
+        }
     }
 
     /**
@@ -388,6 +420,18 @@ export default class extends Controller {
     }
 
     // ── Actions ─────────────────────────────────────────────────────────────
+
+    /**
+     * The hint's button: the dialog again, then on with what was waiting. The
+     * message is not sent by it — that is what Send is for.
+     */
+    async unlock() {
+        if (true === await this.#requireOpen()) {
+            await this.#resume();
+        } else {
+            this.#paint();
+        }
+    }
 
     /**
      * The lock, or More options → Encrypt: on, then off, then back to deciding
@@ -584,10 +628,14 @@ export default class extends Controller {
             return true;
         }
 
+        this.#asking = true;
+
         try {
             this.#status = (await this.#ring.requireOpen()).status;
         } catch {
             this.#status = "broken";
+        } finally {
+            this.#asking = false;
         }
 
         // Said no (or the dialog could not be shown): autosaves in this
@@ -597,10 +645,35 @@ export default class extends Controller {
         return "open" === this.#status;
     }
 
+    /** The keys have just been opened: on with what was waiting for them. */
+    async #resume() {
+        const stuck = this.#stuck;
+
+        this.#stuck = null;
+
+        if (false === this.#ready) {
+            await this.#openSealedDraft();
+        }
+
+        await this.#openSealedQuotes();
+        await this.#refresh(false);
+
+        // Typed while it could not be saved; nothing else would save it before
+        // the next keystroke.
+        if ("save" === stuck || "send" === stuck) {
+            this.dispatch("unlocked");
+        }
+    }
+
     /** The sealed draft, back into the editor. Nothing is saved until it is. */
     async #openSealedDraft() {
         if (false === await this.#requireOpen()) {
-            this.#note(this.messagesValue.lockedDraft, true);
+            this.#stuck = "draft";
+            // Not writable until it is opened: what is typed meanwhile cannot
+            // be saved, and the draft arriving would replace it. Only now, as
+            // toggling it on every open would cost the window its caret.
+            this.#editable(false);
+            this.#paint();
 
             return;
         }
@@ -624,8 +697,11 @@ export default class extends Controller {
             this.#htmlInput().value = draft.html;
             this.#editor().innerHTML = await this.#clean(draft.html);
             this.#ready = true;
+            this.#editable(true);
         } catch {
-            this.#note(this.messagesValue.failedDraft, true);
+            this.#stuck = "failedDraft";
+            this.#editable(false);
+            this.#paint();
         }
     }
 
@@ -817,14 +893,23 @@ export default class extends Controller {
             this.indicatorTarget.hidden = false === plan.encrypt;
         }
 
-        if (true === this.hasHintTarget) {
-            const text = 0 < plan.partial.length && null === plan.blocked
-                ? messages.partial.replace("%emails%", plan.partial.join(", "))
-                : (null !== plan.blocked ? this.explain(Object.assign(new Error(plan.blocked.reason), { emails: plan.blocked.emails })) : "");
+        // Encryption switched off, or no recipient left that needs it: what
+        // was waiting for the keys no longer is.
+        if (("save" === this.#stuck && false === this.isSealing())
+            || ("send" === this.#stuck && null === plan.kind && false === this.isSealing())) {
+            this.#stuck = null;
+        }
 
-            this.hintTarget.textContent = text;
-            this.hintTarget.hidden = "" === text;
-            this.hintTarget.classList.toggle("text-danger", null !== plan.blocked);
+        if ("failedDraft" === this.#stuck) {
+            this.#note(messages.failedDraft, true);
+        } else if ("draft" === this.#stuck) {
+            this.#note(this.#lockedText(messages.lockedDraft), true, true);
+        } else if (null !== plan.blocked) {
+            this.#note(this.explain(Object.assign(new Error(plan.blocked.reason), { emails: plan.blocked.emails })), true);
+        } else if (null !== this.#stuck) {
+            this.#note(this.#lockedText("send" === this.#stuck ? messages.locked : messages.lockedNotSaved), true, true);
+        } else {
+            this.#note(0 < plan.partial.length ? messages.partial.replace("%emails%", plan.partial.join(", ")) : "", false);
         }
 
         this.encryptToggleTargets.forEach((button) => button.setAttribute("aria-checked", String(plan.encrypt)));
@@ -868,12 +953,39 @@ export default class extends Controller {
         }
     }
 
-    #note(text, problem) {
-        if (true === this.hasHintTarget) {
-            this.hintTarget.textContent = text;
-            this.hintTarget.hidden = false;
-            this.hintTarget.classList.toggle("text-danger", true === problem);
+    /** The hint; empty hides it. `locked` offers the way to open the keys. */
+    #note(text, problem, locked = false) {
+        if (false === this.hasHintTarget) {
+            return;
         }
+
+        // Only when it differs: the hint is a live region, and rewriting it on
+        // every repaint would have it read out again.
+        if (text !== this.hintTextTarget.textContent) {
+            this.hintTextTarget.textContent = text;
+        }
+
+        this.hintTarget.hidden = "" === text;
+        // Both, because the stylesheet decides which of two colours wins, not
+        // the order they were added in — and it chose the muted one.
+        this.hintTarget.classList.toggle("text-danger", true === problem);
+        this.hintTarget.classList.toggle("text-ink-muted", true !== problem);
+
+        // A password can open keys that are locked. For any other state —
+        // none set up, none that can be opened — the dialog has nothing to
+        // ask, and Settings → Encryption is where that is put right.
+        this.unlockButtonTarget.hidden = false === locked || "locked" !== this.#status;
+        this.settingsLinkTarget.hidden = false === locked || "locked" === this.#status;
+    }
+
+    /** `text`, unless the keys are shut for a reason unlocking cannot change. */
+    #lockedText(text) {
+        return "locked" === this.#status || "open" === this.#status ? text : this.messagesValue.unopenable;
+    }
+
+    #editable(editable) {
+        this.#editor().setAttribute("contenteditable", String(editable));
+        this.#textInput().readOnly = false === editable;
     }
 
     /** Every address on the message, or only those in the named rows. */

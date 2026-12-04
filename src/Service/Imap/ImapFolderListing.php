@@ -128,8 +128,7 @@ final readonly class ImapFolderListing
 
             // An empty folder answers OK and nothing, which is the listing of
             // a folder with no messages — a fact, and the commonest one a
-            // Trash or a Junk folder ever gives. Whether to BELIEVE an empty
-            // listing is the sweep's decision, with its bulk guard.
+            // Trash or a Junk folder ever gives.
             $found = 0 === $examined->exists
                 ? []
                 : $session->uidFetch($path, '1:*', ['FLAGS', 'RFC822.SIZE']);
@@ -156,6 +155,29 @@ final readonly class ImapFolderListing
                 }
 
                 $flags[$uid] = array_values(array_filter($items['FLAGS'], is_string(...)));
+            }
+
+            // A FETCH that answers OK with fewer messages than the folder says
+            // it holds. SEARCH is asked as well before a UID counts as absent:
+            // iCloud keeps a message deleted and not yet expunged out of FETCH
+            // and in SEARCH (#96), so the count alone would refuse that folder
+            // for good. Still short after both is an incomplete answer, and
+            // that is no answer. (A message expunged since the EXAMINE reads
+            // the same way and costs one sweep.)
+            if (count($uids) < $examined->exists) {
+                foreach ($session->uidSearch($path, 'ALL') as $uid) {
+                    $uids[$uid] = true;
+                }
+            }
+
+            if (count($uids) < $examined->exists) {
+                $this->logger->notice('Folder listing skipped: the server listed fewer messages than it says the folder holds', [
+                    'mailbox' => $path,
+                    'exists'  => $examined->exists,
+                    'listed'  => count($uids),
+                ]);
+
+                return null;
             }
 
             return [

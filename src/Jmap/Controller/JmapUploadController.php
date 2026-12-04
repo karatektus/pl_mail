@@ -7,7 +7,7 @@ namespace App\Jmap\Controller;
 use App\Domain\Helper\UploadStorage;
 use App\Entity\Mail\UploadedBlob;
 use App\Entity\User\User;
-use App\Jmap\Account\AccountResolver;
+use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Blob\BlobId;
 use App\Jmap\Protocol\Exception\MethodException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -35,7 +35,7 @@ final class JmapUploadController extends AbstractController
     private const int MAX_SIZE = 50_000_000;
 
     public function __construct(
-        private readonly AccountResolver $accountResolver,
+        private readonly JmapAccounts $accounts,
         private readonly UploadStorage $storage,
         private readonly EntityManagerInterface $entityManager,
     ) {
@@ -48,9 +48,19 @@ final class JmapUploadController extends AbstractController
         #[CurrentUser] User $user,
     ): Response {
         try {
-            $account = $this->accountResolver->resolve($user, $accountId);
+            $owner = $this->accounts->resolve($user, $accountId);
         } catch (MethodException) {
             return $this->problem('accountNotFound', 'No such account.', Response::HTTP_NOT_FOUND);
+        }
+
+        // An upload to the local account or a connection's — a contact's
+        // photo, say (pl_mail#923) — is stored under the user's first mail
+        // account: a blob is filed by mail account, and which one is only its
+        // namespacing. ContactCards finds it by id and owner either way.
+        $account = $owner->account ?? $this->accounts->primaryMailAccount($user);
+
+        if (null === $account) {
+            return $this->problem('accountNotFound', 'Uploads need a mail account to be stored under.', Response::HTTP_NOT_FOUND);
         }
 
         $content = $request->getContent();
@@ -77,7 +87,7 @@ final class JmapUploadController extends AbstractController
         $this->entityManager->flush();
 
         return new JsonResponse([
-            'accountId' => (string) $account->id,
+            'accountId' => $owner->id(),
             'blobId' => (string) BlobId::forUpload((int) $blob->id),
             'type' => $contentType,
             'size' => $size,

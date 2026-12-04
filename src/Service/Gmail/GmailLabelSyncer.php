@@ -6,8 +6,10 @@ namespace App\Service\Gmail;
 
 use App\Domain\Enum\Mail\LabelRole;
 use App\Entity\Mail\Account;
+use App\Repository\Label\LabelBinding\LabelBindingRepository;
 use App\Repository\Label\Label\LabelRepository;
 use App\Service\Label\LabelResolver;
+use App\Service\Label\RemoteLabelLinker;
 use App\Service\Mail\GmailApiClient;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -28,6 +30,20 @@ use Psr\Log\LoggerInterface;
  *     skipped: starred and read state are message columns, the rest are
  *     not modelled.
  *
+ * A user label is found by its Gmail id before its name (RemoteLabelLinker,
+ * #691), so a label renamed in Gmail is renamed here rather than coming back
+ * as a second label. Parents are read before their children: Gmail renames
+ * "Work/Invoices" with "Work", and the child then finds its label already
+ * under the new parent.
+ *
+ * A label deleted in Gmail loses its dead id here, so applying it creates it
+ * on Gmail again instead of sending Gmail an id it no longer knows. Gmail
+ * takes a deleted label off every message, so it comes off this account's
+ * mail here too: once unlinked the label is plMail's own, and GmailLabelPolicy
+ * would otherwise keep it on mail Gmail has already unfiled. The label row
+ * stays for the user to delete. Only a list that carries INBOX is trusted to
+ * say what is gone; Gmail always lists it.
+ *
  * Remote labelListVisibility is adopted ONCE, when the remote label is
  * first linked. After that, visibility belongs to the user (label settings)
  * and is never overwritten by sync.
@@ -46,6 +62,8 @@ final readonly class GmailLabelSyncer
         private GmailApiClient         $apiClient,
         private LabelResolver          $labelResolver,
         private LabelRepository        $labelRepository,
+        private LabelBindingRepository $bindingRepository,
+        private RemoteLabelLinker      $linker,
         private GmailLabelColorMapper  $colorMapper,
         private EntityManagerInterface $em,
         private LoggerInterface        $logger,
@@ -55,7 +73,10 @@ final readonly class GmailLabelSyncer
     {
         $remoteLabels = $this->apiClient->listLabels($account);
 
+        usort($remoteLabels, static fn (array $a, array $b): int => substr_count((string) ($a['name'] ?? ''), '/') <=> substr_count((string) ($b['name'] ?? ''), '/'));
+
         $synced = 0;
+        $listed = [];
 
         foreach ($remoteLabels as $remoteLabel) {
             $gmailLabelId = (string) ($remoteLabel['id'] ?? '');
@@ -65,6 +86,8 @@ final readonly class GmailLabelSyncer
             if ('' === $gmailLabelId || '' === $name) {
                 continue;
             }
+
+            $listed[$gmailLabelId] = true;
 
             if (true === array_key_exists($gmailLabelId, self::SYSTEM_MAP)) {
                 $label   = $this->labelResolver->systemLabel(self::SYSTEM_MAP[$gmailLabelId], $account);
@@ -88,8 +111,7 @@ final readonly class GmailLabelSyncer
             // owns it via the label settings.
             $firstLink = null === $this->labelRepository->findOneByGmailLabelId($gmailLabelId, $account);
 
-            $segments = explode('/', $name);
-            $label    = $this->labelResolver->customChain($segments, $account);
+            $label = $this->linker->link('gmailLabelId', $gmailLabelId, explode('/', $name), $account);
 
             if (null === $label) {
                 continue;
@@ -127,11 +149,40 @@ final readonly class GmailLabelSyncer
             $synced++;
         }
 
+        if (true === isset($listed['INBOX'])) {
+            $this->unlinkDeleted($account, $listed);
+        }
+
         $this->em->flush();
 
         $this->logger->info('GmailLabelSyncer: labels synced', [
             'accountId' => $account->id,
             'count'     => $synced,
         ]);
+    }
+
+    // ── Private ───────────────────────────────────────────────────────────────
+
+    /**
+     * @param array<string, true> $listed the Gmail label ids labels.list returned
+     */
+    private function unlinkDeleted(Account $account, array $listed): void
+    {
+        foreach ($this->bindingRepository->findWithGmailLabelIdForAccount($account) as $binding) {
+            $linkedId = (string) $binding->gmailLabelId;
+
+            if (false === array_key_exists($linkedId, $listed)) {
+                $binding->gmailLabelId = null;
+
+                if (null !== $binding->label) {
+                    $this->labelRepository->unlabelAccountMessagesAndThreads($account, $binding->label);
+                }
+
+                $this->logger->info('GmailLabelSyncer: label gone from Gmail, unlinked', [
+                    'accountId'    => $account->id,
+                    'gmailLabelId' => $linkedId,
+                ]);
+            }
+        }
     }
 }

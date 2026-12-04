@@ -50,6 +50,11 @@ hover** in Settings → General → Layout & controls → Sidebar switches it of
 neither. Only the row you are on is highlighted; a parent label stays plain while one of its
 children is open.
 
+Each account in the sidebar has a dot in its [colour](accounts.md#the-account-list). With many
+accounts told apart by [nickname](accounts.md#nickname) the dots stop helping, and **Account dots**
+in the same place switches them off. That is the sidebar only: the triangle on message rows is
+**Account corner** under [Message list](#what-a-list-row-shows), a switch of its own.
+
 **Unread** gathers unread mail from everywhere — archived and labelled conversations included, with
 no category tabs — and leaves out only what you have put away: the bin, spam and anything snoozed.
 Dropping a conversation on it marks the conversation unread and leaves it where it is, which is
@@ -88,6 +93,10 @@ across all of them — so the number on the pill is the number of rows you land 
 of it being a count of conversations rather than of unread messages: a conversation holding three
 unread replies is one row, and a badge you click has to say how many rows it will give you.
 
+The same filter is in the toolbar of each of those lists, as **Show unread**, for a list whose badge
+is hidden or reads zero on the tab you are on. Sent, Trash, Drafts and Spam have it too, though
+there is rarely anything unread in them; **Unread** and a search do not.
+
 While a list is narrowed it says **Unread only**, with **Show all** beside it, because a filtered
 list and a genuinely quiet one look identical otherwise. Everything else about the view survives the
 filter — the account it was narrowed to, the sort order, the tab — so **Show all** puts you back
@@ -105,29 +114,36 @@ be counted twice, and the heading would promise more than expanding it could sho
 no such number, because there is no honest one to give — those counts are per account, and only the
 account you have expanded is loaded.
 
+A label with labels nested under it folds the same way, and the same rule applies: collapsed, its
+number counts the conversations in it and in every label under it, each once. Open, each label shows
+its own number again.
+
 Every list pages at fifty conversations. **Newer** and **Older** in the toolbar move between pages.
 
 ### Several inboxes
 
 One **Inbox** over every account is where everybody starts. If you would rather read work and private
-mail apart, **Settings → Unified inboxes** makes more of them: add one, give it a name and an icon,
-and under **Accounts** choose which inbox each account's mail is listed in. Every inbox is a row of
-its own in the sidebar, in the order you drag them into, with its own unread badge, its own "new"
-dot and its own tabs — the strip of an inbox only counts the mail of its accounts, and **Select all**
-in it reaches no further. The first inbox is the one the plain **Inbox** address opens, and a new
-account goes there until you move it.
+mail apart, **Settings → Inbox → Account groups** makes more of them: add a group, give it a name and
+an icon, and put accounts in it with **+ Add account**. Every group is an inbox row of its own in the
+sidebar, in the order you drag them into, with its own unread badge, its own "new" dot and its own
+tabs — the strip of a group only counts the mail of its accounts, and **Select all** in it reaches no
+further. The first group is the one the plain **Inbox** address opens, and a new account goes there
+unless you tick other groups when you add it. Groups are also what a [workspace](workspaces.md)
+shows.
 
-An account is in one inbox at a time. The one you take out of all of yours goes to **Other**, an inbox
-plMail keeps for exactly that, so it is still one click away; Other shows in the sidebar only while
-it holds a switched-on account, and you can rename it, change its icon and move it like the others,
-but not delete it. Deleting an inbox of your own moves its accounts there too — no mail is deleted
-either way, an inbox is only a way of listing it. Leave a name empty and the inbox is called
-**Inbox** (or **Other**) in your language.
+An account can be in several groups. Take it out of its last one and it goes to **Other**, the rest:
+the accounts in none of your own groups. You cannot put an account in Other or rename it; putting an
+account in one of your groups takes it out of Other. Other shows in the sidebar only while it holds
+a switched-on account; you can change its icon and move it, but not delete it. Deleting a group of
+your own moves the accounts that are in no other group to Other — no mail is deleted either way, a
+group is only a way of listing it. Leave a name empty and the group is called **Inbox** in your
+language.
 
-**Unread**, **Starred**, **Snoozed** and the rest of the system rows still span every account, and the
-browser tab counts the inbox you have open. Each account keeps its own inbox under **Accounts**. A
-configuration backup carries the inboxes and which account is in which. Phone apps can read them
-over JMAP (`UnifiedInbox/get`); they are arranged only here.
+**Unread**, **Starred**, **Snoozed** and the rest of the system rows span every account, unless a
+workspace limits them to its groups, and the browser tab counts the inbox you have open. Each
+account keeps its own inbox under **Accounts**. A configuration backup carries the groups and which
+accounts are in each. Phone apps can read them over JMAP (`UnifiedInbox/get`); they are arranged
+only here.
 
 ## Tabs
 
@@ -226,7 +242,7 @@ you had dragged into a tab you switch off goes back to being sorted like any oth
 
 The five are what plMail knows how to recognise. If you want a tab for something it cannot — parcels,
 receipts, one client's mail — add it at the bottom of the **Tabs** card under **Settings →
-Categories**: a name, and nothing else. It goes to the end of the strip until you move it. A tab of your own holds nothing until a [filter](filters.md#filing-into-your-own-tabs)
+Categories**: a name, and nothing else. It goes to the end of the strip until you move it. A tab of your own holds nothing until a [filter](filters.md#filing-into-a-tab)
 whose action is **File in category** puts mail into it, and like the others it only shows in the
 inbox while it holds mail. A filter files Gmail mail too: Google's categories outrank plMail's own
 sorting unless you say otherwise, but a filter is something you wrote, and it outranks both.
@@ -397,7 +413,7 @@ up in the calendar's **Happening Soon** panel, under **On your radar**; a conver
 something also shows its cards in a **Found in this conversation** strip above the messages.
 
 Mail in Spam yields no cards, and neither does mail you move there later: its cards leave the panel
-and the strip above the mail list, and a spam conversation shows none above its messages, because a
+and the Happening soon pane, and a spam conversation shows none above its messages, because a
 fake delivery notice is exactly what spam imitates. **Not spam** (or moving it to the inbox) brings
 them back. The bin is different: deleting a shipping confirmation does not stop the parcel, so its
 cards stay.
@@ -429,26 +445,41 @@ be delivered", "scheduled to be delivered" or "when it's delivered" are about a 
 come. And a number labelled as something else, such as "Order number", "Reference" or
 "Bestellnummer", is not taken for a tracking number even when it has the same shape.
 
-### The strip above the mail list
+### The Happening soon pane
 
-Dated insights also appear as a band directly above the mail list — up to three of them, soonest
-first, each with what it is, when it is, and the one button worth having (**Track package**, or the
-thing on GitHub). It is the same set the radar panel holds, said where you already are: the panel
-answers "what is coming up?" for someone who went looking, the strip tells you a parcel is out for
-delivery when you did not.
+Dated insights also appear in the **Happening soon** pane: up to three of them, soonest first, each
+with what it is, when it is, and the one button worth having (**Track package**, or the thing on
+GitHub). It is the same set the radar panel holds, said where you already are: the panel answers
+"what is coming up?" for someone who went looking, the pane tells you a parcel is out for delivery
+when you did not.
 
-The band updates itself. A sync that finds something new refreshes it in place, with no reload and
+It is a pane like the others in a [workspace](workspaces.md): split it, move it, put it beside the
+list or under the calendar, or close it from its `⋯` menu. A workspace with no mail list can show it
+too. It shows the workspace's accounts: in a workspace of some [account
+groups](workspaces.md#accounts-sidebar-and-what-is-new) only their insights, and every account's in
+one that shows every account. New accounts, and workspaces saved before it was a pane, have it above
+the mail list, where it used to be drawn as a strip.
+
+**It takes no room while it has nothing to say.** On the ordinary day with nothing coming up the
+pane folds away and the panes beside it fill its space; it comes back on its own when something
+turns up, at the size you gave it. Edit mode always shows it, so it can be moved or closed there.
+On a phone it is a tab, with a badge counting its cards, and only while it has some.
+
+The pane updates itself. A sync that finds something new refreshes it in place, with no reload and
 no page you have to be on.
 
-**The ✕ on the band means "not now", not "never".** Dismissing it hides the strip until an insight
-it has never shown you is extracted — a parcel that ships tomorrow brings it back, while the one
+**The ✕ in its header means "not now", not "never".** It hides the cards until an insight the pane
+has never shown you is extracted: a parcel that ships tomorrow brings the pane back, while the one
 you just waved away stays gone. Dismissing a single card through its `⋮` menu is the permanent
-one, and when the last card goes the band goes with it. To be rid of it altogether there is a
-switch under **Settings → Insights**; switching it off hides the band only — the facts are still
-read, and still reach the radar panel and the conversation strip.
+one, and when the last card goes the pane folds. To be rid of it altogether, close the pane, or use
+the switch under **Settings → Insights**, which keeps the pane empty everywhere; the facts are still
+read either way, and still reach the radar panel and the conversation strip.
 
-The band takes height and never width: no pane gives up a pixel for it, it is only fetched after
-the mail is on screen, and on the ordinary day when there is nothing to say it is not there at all.
+**Show again** under **Settings → Insights** takes the ✕ back, so the cards it hid return without
+waiting for a new one; it is there while something is hidden that way. To keep the pane on screen
+but small, minimise it instead (`⌥ M`, or **Minimise** in its `⋯` menu): it folds to one line, such as
+*3 coming up · next: Parcel — Today · 14:00*, and a click opens it again. See [Workspaces →
+Minimised, hidden and on demand](workspaces.md#minimised-hidden-and-on-demand).
 
 Extraction is deterministic and local. It runs on your own server against sender domains, headers
 and regular shapes — tracking numbers, flight codes, `#123` — with no cloud service and no model:
@@ -602,6 +633,46 @@ the messages themselves changing.
 
 It is a model's account of the mail, not the mail. The line under it says so, and the messages are
 directly below.
+
+### Translating a message
+
+Where the administrator has switched translation on, a message's **⋮** menu carries **Translate**.
+It translates that one message into your language: the language plMail is in, or the one you chose
+under **Settings → Assistant → Translate into**, which lists many more languages than plMail has an
+interface in. Nothing is translated until you ask.
+
+The translation takes the place of the message, on a sheet with a dashed violet edge and an **AI
+translation** tag on its corner, so it never passes for what the sender wrote. Pointing at the
+sheet names the model that wrote it. Above it, under the sender, a switch reads **Original ·
+German** and **English · AI**: the half that is pressed is the one you are reading, and one click
+on the other half switches, as often as you like. The language of the message is the one the model
+names while translating; when it names none, the switch says only **Original**. The translation arrives a few words at a time; how long it takes
+depends on the machine running the model, and on one without a graphics card a long message takes
+minutes. You do not have to wait for it: leave the message and it is finished anyway, and the
+message opens translated the next time.
+
+Once written, a translation is kept, and the message opens as its translation, at no cost. If the
+message itself changes afterwards, the sheet says so and **Translate again** appears beside the
+switch.
+
+A message that is already in your language is not translated: the model stops as soon as it has
+named the language, a line under the sender says there is nothing to translate, and the message
+stays as it is.
+That is remembered too, so asking again costs nothing.
+
+What is sent is the message's own text, as plain text:
+
+- **Without the earlier messages it quotes.** They are mail you already have, each translatable on
+  its own, and sending them again would make every reply in a long conversation slower to translate.
+  The sheet says when something was left out. A forward that adds nothing of its own is sent whole.
+- **Up to about 6,000 characters.** A longer message is translated from its beginning, and the sheet
+  says so.
+
+The translation is plain text: the layout, pictures and links of the original stay in the original.
+Replying or forwarding always quotes the original, never the translation.
+
+It is a model's translation, and small models make mistakes that read well — a day of the week, a
+number, a name. Where it matters, check the original or ask the sender.
 
 ## Labels
 
@@ -855,8 +926,11 @@ A selection belongs to the list, not to the page: what you tick stays ticked whe
 next page, and the number beside the actions counts all of it. On a list longer than a page the
 menu also offers **All … in this view**, which selects every conversation in it. In search results
 that is every conversation the search's words found; one listed only because it is similar in
-meaning is left out. One account's own inbox does not offer it. **None** clears every page, and
-going to a different list starts with nothing selected.
+meaning is left out. One account's own inbox does not offer it. It stays selected on the other
+pages, and **Label as**, **Move to**, **Archive**, **Delete**, mark as read or unread and snooze
+then run over all of it in the background. Star and **Pin** work on ticked conversations only and
+are greyed out meanwhile. **None** clears every page, and going to a different list starts with
+nothing selected.
 
 To select a run of conversations, click one avatar, then hold Shift and click another: both, and
 every conversation between them on the page, are selected. The run always starts at the avatar you
@@ -1013,47 +1087,42 @@ bin, so `#` does nothing in those places; the flame, with its question, is the o
 selection there. With it off, `#` works in Spam as it does elsewhere, and does nothing in the bin,
 which has no **Delete**.
 
-## The reading pane
+## When opening marks a message read
 
-**Settings → Reading & writing → Reading** decides where the message you open goes: **Off** or **Right**. Off is how plMail
-has always worked — the list and the open message take turns on the same space, and the back arrow
-returns you to the list. Right puts the message beside the list, so you can read one conversation
-and see the rest of the mailbox at the same time. Off is the default, and nothing about your
-mailbox changes until you pick Right.
+By default a conversation is marked read the moment it opens. **Settings → Reading & writing →
+Reading → Marking as read** has two other choices, for going through unread mail without deciding
+about all of it at once:
 
-With the pane on the right, the list stays where it is when you open something. The open row is
-marked with a tint and a bar on its leading edge, and the area beside the list says
-*Select a conversation to read it here* until you open one. The back arrow closes the message and
-leaves the list as it was.
+- **After a few seconds** marks it read only once it has been open for that long — five unless you
+  change it, at most 300. Close it or open the next one sooner and it stays unread, still in an
+  **Unread only** list and still in the count.
+- **Never** leaves read and unread to you: the buttons, `Shift`+`i` and `Shift`+`u`, a swipe.
+
+The buttons and keys work the same whichever you pick. The setting is for this site; the Android
+and iOS apps decide for themselves.
+
+## The message beside the list
+
+Where an opened conversation goes depends on your workspace (see [Workspaces](workspaces.md)). With
+a **Message** pane in it, the conversation opens there, beside or below the list, so you can read one
+conversation and see the rest of the mailbox at the same time. Without one, the list and the open
+message take turns on the same space, and the back arrow returns you to the list — how plMail always
+worked, and what a phone or a window narrower than 1024 pixels does whatever the workspace.
+
+With a Message pane, the list stays where it is when you open something. The open row is marked with
+a tint and a bar on its leading edge, and the Message pane says *Select a conversation to read it
+here* until you open one. The back arrow closes the message and leaves the list as it was.
 
 The open message also stays put while you move around the list. Choosing another folder, switching
 a category tab, turning the page, sorting or searching changes what the list shows and leaves the
 conversation you were reading where it is, so you can look for the next one without losing this one.
 No row is marked while the list shows a folder the message is not in, and the mark comes back when
 you return to its folder. The back arrow then closes the message and leaves you on the folder you
-switched to. With one pane at a time (see below) the message has covered the list, so choosing a
-folder closes it and shows the new list, as it always did.
+switched to. With one pane at a time the message has covered the list, so choosing a folder closes
+it and shows the new list, as it always did.
 
-**The divider** between the two is dragged with the mouse, or moved with the arrow keys once it has
-focus (two percent a step; Home and End go to the ends). A double-click puts it back to the
-default. What is stored is the message's share of the **mail card** — the list and the message
-together, without the sidebar or a docked calendar — as a percentage between 25 and 75, 55 to
-begin with. It is a percentage rather than a width in pixels because the card changes size whenever
-the calendar pane opens, closes or is dragged, and a share keeps its meaning across all of those.
-It is remembered for your account, not for the browser. It is set on the mailbox itself, against
-real mail, and there is no slider for it in Settings.
-
-**It steps aside when there is no room.** Right is a preference, not a promise: it is drawn only
-while the mail card is at least 52rem (832 pixels at the default text size) wide. A narrow window,
-a phone, or a wide window with the calendar docked beside the mail all fall back to one pane at a
-time, with no setting to change. Each pane also keeps a minimum width, so a share of 75% on a card
-only just wide enough gives way before the list becomes a sliver.
-
-The reading pane is not part of an exported theme, although it changes how the mailbox looks: where
-a message is drawn is a decision about the mailbox, not part of a look somebody might share, and
-importing a colour scheme does not rearrange the mail it lands in. **Reset to defaults** on the Appearance page
-leaves it alone for the same reason. A config backup does carry it, so a restore puts the mailbox back the way
-you had it.
+Opening a conversation by its own address — a bookmark, a link — with a Message pane in the
+workspace shows the Inbox beside it, with the conversation marked if it is on that page.
 
 **Keys and ticked rows.** Beside the list a selection and an open conversation can be on screen
 together. A key still goes to the selection first: `e` with two rows ticked archives those two and
@@ -1081,6 +1150,27 @@ says how many it held back, with two ways to show them — **Show images** for t
 **Always show images from** the sender, which remembers that sender for your account. A trusted
 sender's messages say so under the body, with **Stop showing** to take it back. Mail you sent
 yourself shows its pictures without asking.
+
+Some senders never use the same address twice: Stripe's receipts come from
+`invoice+statements+acct_…@stripe.com`, a new one each time. For those the bar also offers
+**Always show images from everyone at** the sender's domain. It is not offered for gmail.com,
+outlook.com and the other providers where anybody can have an address, because everyone at those
+domains is everyone.
+
+**Settings → Reading & writing → Reading** lists every sender you trusted, under **Senders whose
+images always show**, each with its own remove button and **Remove all** above them. The field
+above the list adds entries by hand, several at once if you separate them with commas or spaces.
+An entry can be:
+
+- an address, `news@example.com`;
+- a whole domain, `*@example.com` (or just `example.com`), which is exactly that domain and not
+  its subdomains;
+- a pattern, `invoice+*@stripe.com`, where each `*` before the `@` stands for anything. It trusts
+  Stripe's receipts without trusting everything else Stripe sends. The part after the `@` is
+  never a pattern.
+
+When several entries trust a sender, the line under the message names the narrowest, and **Stop
+showing** removes all of them, so the pictures really stop.
 
 Shown pictures always come through plMail, and only over an encrypted connection: a picture the
 mail links as `http://` is fetched as `https://`. The rare host that cannot answer that way leaves
@@ -1199,6 +1289,11 @@ of it; the web lists stop showing them at the top the moment they end.
 Attachments show as chips under the message, with a preview for images. Clicking one downloads it;
 only images are ever served inline, so email-supplied HTML can never run on plMail's own origin.
 
+**A file is an attachment unless the message shows it in place.** A picture the message's HTML
+embeds by its `cid:` stays in the text; every other part is listed as a chip, whatever the sender's
+mail program marked it as. Apple Mail marks the files it attaches as "inline", and before #753 those
+were shown nowhere.
+
 **A PDF opens in a reader** instead of downloading — pages, zoom, and the download button still
 there in the toolbar. The document is drawn by plMail's own code in your browser rather than handed
 to the browser's PDF plugin, which is what keeps the rule above intact: the file is still served as
@@ -1287,6 +1382,23 @@ reasons come as one question, and **Send anyway** sends.
 
 On a phone the toolbar wraps rather than scrolling out of reach, and the send pill moves up into the
 window's header, where the old button used to be.
+
+### Pasting text
+
+A paste keeps what you copied and drops the page it came from. Bold, italic, underline,
+strikethrough, superscript and subscript, text colour, highlighting, font and size come along,
+whether the source app marks them with tags, inline styles or a stylesheet of its own (Google Docs,
+Word, Pages and TextEdit do it each a different way). The source page's layout does not: margins,
+line spacing, widths, its stylesheet and class names, and plain black text or a white background,
+which would stay black on a dark screen. Lines that sat directly under each other in the source stay
+that way, and an empty line stays one empty line.
+
+Some apps also put a picture of what you copied on the clipboard. When there is text, the text is
+pasted; the picture is used only when it is all there is, such as a screenshot, and then goes into
+the body like any other image.
+
+**Paste as plain text** in the formatting bar pastes only the words, one line per line, in the
+formatting where the cursor is. On a keyboard, Ctrl+Shift+V (⌘⇧V on a Mac) does the same.
 
 ### Emoji
 

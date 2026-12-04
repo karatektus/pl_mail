@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Jmap\Method\Calendar;
 
 use App\Domain\Exception\CalendarStateTokenException;
-use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Account\JmapAccounts;
+use App\Jmap\Account\OwnedChanges;
+use App\Jmap\Account\Owner;
+use App\Repository\Calendar\Calendar\CalendarRepository;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
@@ -22,8 +25,9 @@ use App\Service\Calendar\Change\CalendarChangeReader;
  * client is entitled to believe it. Renaming a calendar left the old name in
  * the sidebar until something unrelated forced a reload.
  *
- * Scoped to the user, like every other calendar method, after
- * CalendarAccountResolver has proved the accountId is the one that serves them.
+ * Read from the user's log, like every other calendar method, then split by
+ * who owns each calendar now (OwnedChanges): the account asked hears of its
+ * own calendars, and of one that left it as destroyed.
  *
  * The delta reports calendar ids, not event ids — the rows behind it are the
  * ones with no event, and the collapse keys them by the calendar they are
@@ -33,8 +37,9 @@ use App\Service\Calendar\Change\CalendarChangeReader;
 final class CalendarChangesMethod implements JmapMethod
 {
     public function __construct(
-        private readonly CalendarAccountResolver $accountResolver,
+        private readonly JmapAccounts         $accounts,
         private readonly CalendarChangeReader $changes,
+        private readonly CalendarRepository $calendars,
     ) {
     }
 
@@ -45,7 +50,7 @@ final class CalendarChangesMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $owner = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
 
         $sinceState = $arguments['sinceState'] ?? null;
 
@@ -69,14 +74,17 @@ final class CalendarChangesMethod implements JmapMethod
             throw new MethodException('cannotCalculateChanges', $e->getMessage());
         }
 
+        $ownerOf = [];
+
+        foreach ($this->calendars->findForUser($context->user) as $calendar) {
+            $ownerOf[(string) $calendar->id] = Owner::of($calendar)->id();
+        }
+
         return [
-            'accountId'      => (string) $account->id,
+            'accountId'      => $owner->id(),
             'oldState'       => $delta->oldState,
             'newState'       => $delta->newState,
             'hasMoreChanges' => $delta->hasMoreChanges,
-            'created'        => $delta->createdIds(),
-            'updated'        => $delta->updatedIds(),
-            'destroyed'      => $delta->destroyedIds(),
-        ];
+        ] + OwnedChanges::for($owner, $delta->createdIds(), $delta->updatedIds(), $delta->destroyedIds(), $ownerOf);
     }
 }

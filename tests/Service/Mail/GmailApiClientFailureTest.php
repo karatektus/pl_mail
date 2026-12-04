@@ -12,6 +12,7 @@ use App\Entity\User\User;
 use App\Service\Gmail\GmailQuotaPacer;
 use App\Service\Mail\GmailApiClient;
 use App\Service\OAuth\OAuthTokenManager;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -487,7 +488,191 @@ final class GmailApiClientFailureTest extends TestCase
         self::assertGreaterThan(0, $pacer->waitSeconds($this->account()));
     }
 
+    /**
+     * What Gmail would not hand over comes back with the status it answered,
+     * so a message deleted before it was fetched (404) can be told from a
+     * request Gmail would not take (400).
+     */
+    public function testAnUnfetchableMessageComesBackWithItsStatus(): void
+    {
+        $part = static fn (string $id, string $status): string => implode("\r\n", [
+            '--batch_x',
+            'Content-Type: application/http',
+            'Content-ID: <response-' . $id . '>',
+            '',
+            'HTTP/1.1 ' . $status,
+            'Content-Type: application/json',
+            '',
+            '{"error": {"code": ' . (int) $status . '}}',
+        ]);
+
+        $body = implode("\r\n", [$part('m1', '404 Not Found'), $part('m2', '400 Bad Request'), '--batch_x--']);
+
+        $fetched = $this->clientWith(new GmailQuotaPacer(new MockClock()), new MockResponse($body, ['http_code' => 200]))
+            ->getMessages($this->account(), ['m1', 'm2']);
+
+        self::assertSame(['m1' => 404], $fetched['gone']);
+        self::assertSame(['m2' => 400], $fetched['doubtful']);
+        self::assertSame([], $fetched['retryable']);
+    }
+
+    // ── A batch refused for the account's sake (#843) ────────────────────────
+
+    /**
+     * Google checks the token per part, so a token it has ended early comes
+     * back as a 200 with a 401 in each. The stored expiry still looks fine,
+     * so without replacing it every later try would send the same token.
+     */
+    #[TestWith([200])]
+    #[TestWith([401])]
+    public function testARefusedTokenIsReplacedAndTheMessagesAskedForAgain(int $outer): void
+    {
+        $sent = [];
+        $http = new MockHttpClient(function (string $method, string $url, array $options) use (&$sent, $outer): MockResponse {
+            $sent[] = implode(' ', $options['headers']);
+
+            if (1 === count($sent)) {
+                return 401 === $outer
+                    ? new MockResponse('{"error": {"code": 401}}', ['http_code' => 401])
+                    : $this->batch([['m1', '401 Unauthorized', '{"error": {"code": 401}}']]);
+            }
+
+            return $this->batch([['m1', '200 OK', '{"id": "m1"}']]);
+        });
+
+        $fetched = $this->clientOver($http, 'fresh-token')->getMessages($this->account(), ['m1']);
+
+        self::assertSame(['m1'], array_keys($fetched['payloads']));
+        self::assertSame([], $fetched['retryable']);
+        self::assertCount(2, $sent);
+        self::assertStringContainsString('Bearer test-token', $sent[0]);
+        self::assertStringContainsString('Bearer fresh-token', $sent[1]);
+    }
+
+    public function testATokenRefusedAgainAfterBeingReplacedFailsTheBatch(): void
+    {
+        $requests = 0;
+        $http     = new MockHttpClient(function () use (&$requests): MockResponse {
+            ++$requests;
+
+            return $this->batch([['m1', '401 Unauthorized', '{"error": {"code": 401}}']]);
+        });
+
+        try {
+            $this->clientOver($http, 'fresh-token')->getMessages($this->account(), ['m1']);
+            self::fail('a refused sign-in must not be swallowed');
+        } catch (GmailApiException $e) {
+            self::assertSame(401, $e->getStatus());
+        }
+
+        self::assertSame(2, $requests, 'the token is replaced once, not for ever');
+    }
+
+    /** What arrived beside the refusal is kept; throwing would fetch it again on every try. */
+    public function testWhatArrivedBesideARefusalIsKept(): void
+    {
+        $http = new MockHttpClient(fn (): MockResponse => $this->batch([
+            ['m1', '200 OK', '{"id": "m1"}'],
+            ['m2', '401 Unauthorized', '{"error": {"code": 401}}'],
+        ]));
+
+        $fetched = $this->clientOver($http, 'fresh-token')->getMessages($this->account(), ['m1', 'm2', 'm3', 'm4', 'm5', 'm6']);
+
+        self::assertSame(['m1'], array_keys($fetched['payloads']));
+        self::assertContains('m2', $fetched['retryable']);
+        self::assertContains('m6', $fetched['retryable'], 'not asked for, and not lost');
+        self::assertSame([], $fetched['gone']);
+    }
+
+    /** It answers the same way for ever, so it must not be put back every thirty seconds for ever. */
+    public function testAPartRefusedForThePermissionFailsForGood(): void
+    {
+        $http = new MockHttpClient(fn (): MockResponse => $this->batch([
+            ['m1', '403 Forbidden', json_encode($this->quotaBody('insufficientPermissions'), JSON_THROW_ON_ERROR)],
+        ]));
+
+        $this->expectException(GmailPermanentException::class);
+
+        $this->clientOver($http, 'fresh-token')->getMessages($this->account(), ['m1']);
+    }
+
+    /** The quota clears by itself; the account must not be failed on the same answer. */
+    public function testAQuotaRefusalBesideARefusedTokenIsPutBack(): void
+    {
+        $http = new MockHttpClient(fn (): MockResponse => $this->batch([
+            ['m1', '401 Unauthorized', '{"error": {"code": 401}}'],
+            ['m2', '403 Forbidden', json_encode($this->quotaBody('rateLimitExceeded'), JSON_THROW_ON_ERROR)],
+        ]));
+
+        $fetched = $this->clientOver($http, 'fresh-token')->getMessages($this->account(), ['m1', 'm2']);
+
+        self::assertEqualsCanonicalizing(['m1', 'm2'], $fetched['retryable']);
+    }
+
+    // ── A batch that is hard to read (#843) ──────────────────────────────────
+
+    #[TestWith(['{"id": "m1", "snippet": "a \ud83d b"}', "a \u{FFFD} b"])]
+    #[TestWith(['{"id": "m1", "snippet": "a \udc4d b"}', "a \u{FFFD} b"])]
+    #[TestWith(['{"id": "m1", "snippet": "\ud83d\udc4d \ud83d"}', "\u{1F44D} \u{FFFD}"])]
+    #[TestWith(['{"id": "m1", "snippet": "\\\\ud83d \ud83d"}', "\\ud83d \u{FFFD}"])]
+    #[TestWith(["{\"id\": \"m1\", \"snippet\": \"a \xC3 b\"}", "a \u{FFFD} b"])]
+    public function testABrokenCharacterDoesNotCostTheMessage(string $json, string $snippet): void
+    {
+        $http    = new MockHttpClient($this->batch([['m1', '200 OK', $json]]));
+        $fetched = $this->clientOver($http)->getMessages($this->account(), ['m1']);
+
+        self::assertSame($snippet, $fetched['payloads']['m1']['snippet'] ?? null);
+    }
+
+    public function testAMessageThatCannotBeReadIsDoubtfulNotGone(): void
+    {
+        $http    = new MockHttpClient($this->batch([['m1', '200 OK', '{"id": "m1", "snip']]));
+        $fetched = $this->clientOver($http)->getMessages($this->account(), ['m1']);
+
+        self::assertSame([], $fetched['gone']);
+        self::assertSame(['m1' => 200], $fetched['doubtful']);
+    }
+
+    public function testABoundaryWithPunctuationInItIsReadWhole(): void
+    {
+        $http    = new MockHttpClient($this->batch([['m1', '200 OK', '{"id": "m1"}'], ['m2', '200 OK', '{"id": "m2"}']], "batch_a=b'c.d:e"));
+        $fetched = $this->clientOver($http)->getMessages($this->account(), ['m1', 'm2']);
+
+        self::assertSame(['m1', 'm2'], array_keys($fetched['payloads']));
+    }
+
     // ── Fixture ──────────────────────────────────────────────────────────────
+
+    /** @param list<array{string, string, string}> $parts id, status line and body of each */
+    private function batch(array $parts, string $boundary = 'batch_x'): MockResponse
+    {
+        $body = '';
+
+        foreach ($parts as [$id, $status, $json]) {
+            $body .= implode("\r\n", [
+                '--' . $boundary,
+                'Content-Type: application/http',
+                'Content-ID: <response-' . $id . '>',
+                '',
+                'HTTP/1.1 ' . $status,
+                'Content-Type: application/json',
+                '',
+                $json,
+                '',
+            ]);
+        }
+
+        return new MockResponse($body . '--' . $boundary . '--', ['http_code' => 200]);
+    }
+
+    private function clientOver(MockHttpClient $http, string $replacement = ''): GmailApiClient
+    {
+        $tokens = $this->createStub(OAuthTokenManager::class);
+        $tokens->method('getValidAccessToken')->willReturn('test-token');
+        $tokens->method('replaceRejectedToken')->willReturn($replacement);
+
+        return new GmailApiClient($http, $tokens, new GmailQuotaPacer(new MockClock()));
+    }
 
     private function clientWith(GmailQuotaPacer $pacer, MockResponse $response): GmailApiClient
     {

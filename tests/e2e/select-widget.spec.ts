@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { SERVER_WAIT } from "./support/config";
 import { test } from "./support/test";
 
 /**
@@ -75,7 +76,7 @@ async function editor(page: Page) {
     await page.getByRole("button", { name: "New event", exact: true }).click();
 
     await expect
-        .poll(() => page.evaluate(() => (window as unknown as { __modalLoads: number }).__modalLoads))
+        .poll(() => page.evaluate(() => (window as unknown as { __modalLoads: number }).__modalLoads), { timeout: SERVER_WAIT })
         .toBeGreaterThan(0);
 
     const modal = page.locator("#modal-backdrop");
@@ -136,6 +137,84 @@ test.describe("the themed select widget", () => {
 
         await expect(control).toHaveText("Every week");
         await expect(native).toHaveValue("weekly");
+    });
+
+    /**
+     * Regression guard (#842): a select that saves on change is redrawn by a
+     * Turbo stream, and Turbo gives the focus back to the new one by its id.
+     * The widget opens on focus, so the list just chosen from opened again.
+     *
+     * The stream is drawn here rather than by a page that saves, so the guard
+     * does not hang on one setting's fixture.
+     */
+    test("stays closed when a stream redraws it, and opens when asked", async ({ page }) => {
+        const control = (await editor(page)).getByLabel("Repeat", { exact: true });
+
+        await control.click();
+        await expect(control).toHaveAttribute("aria-expanded", "true");
+        // Not Escape, which closes the editor around it.
+        await page.keyboard.press("Enter");
+        await expect(control).toHaveAttribute("aria-expanded", "false");
+        await expect(control).toBeFocused();
+
+        await page.evaluate(() => {
+            const select = document.querySelector<HTMLSelectElement>("select#event-repeat")!;
+            const holder = select.parentElement!;
+            const fresh = document.createElement("select");
+
+            for (const { name, value } of Array.from(select.attributes)) {
+                if (/^(id|name|aria-label|data-controller|data-ui--select)/.test(name)) fresh.setAttribute(name, value);
+            }
+
+            fresh.className = "select-field h-9";
+            // A stream is drawn a frame later: told apart from the old one, which has the same id.
+            fresh.dataset.redrawn = "";
+            // Tom Select has moved the chosen option within the old one.
+            fresh.append(...Array.from(select.options)
+                .sort((one, other) => Number("none" === other.value) - Number("none" === one.value))
+                .map(({ text, value }) => new Option(text, value, "none" === value, "none" === value)));
+            holder.id = "redrawn-select";
+
+            const stream = document.createElement("turbo-stream");
+            stream.setAttribute("action", "update");
+            stream.setAttribute("target", holder.id);
+
+            const template = document.createElement("template");
+            template.innerHTML = fresh.outerHTML;
+            stream.append(template);
+
+            // Through the message renderer, as a form's answer comes: only there
+            // does Turbo give the focus back.
+            (window as unknown as { Turbo: { renderStreamMessage(html: string): void } }).Turbo
+                .renderStreamMessage(stream.outerHTML);
+        });
+
+        const redrawn = page.locator("select[data-redrawn] + .ts-wrapper .ts-control");
+
+        await expect(redrawn).toBeFocused();
+        await expect(redrawn).toHaveAttribute("aria-expanded", "false");
+
+        await page.keyboard.press("ArrowDown");
+        await expect(redrawn).toHaveAttribute("aria-expanded", "true");
+
+        // Opening makes Tom Select put the focus right on a timer, and that step
+        // opens the list. Keys faster than the timer had it open again after
+        // the choice; a person's are not.
+        await page.waitForFunction(() =>
+            false === (document.querySelector("select[data-redrawn]") as unknown as { tomselect: { ignoreFocus: boolean } }).tomselect.ignoreFocus);
+
+        // The highlight is drawn after the list: a key pressed before it moves nothing.
+        const option = page.locator(".ts-dropdown [data-selectable].active");
+        await expect(option.filter({ visible: true })).toHaveText("Does not repeat");
+        await page.keyboard.press("ArrowDown");
+        await expect(option.filter({ visible: true })).not.toHaveText("Does not repeat");
+        await page.keyboard.press("Enter");
+
+        await expect(page.locator("select#event-repeat")).not.toHaveValue("none");
+        await expect(redrawn).toHaveAttribute("aria-expanded", "false");
+
+        await redrawn.click();
+        await expect(redrawn).toHaveAttribute("aria-expanded", "true");
     });
 
     /**

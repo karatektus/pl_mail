@@ -1,4 +1,4 @@
-<!-- translated-from: internals/mail-ingest.md sha1:9cb66e176c5d6af8fcc0fea019ab2ed2fa520eb8 -->
+<!-- translated-from: internals/mail-ingest.md sha1:491bc2b31577b8ab00734fab9661e701191b07df -->
 # Mail-Ingest
 
 Vom Anbieter in die Datenbank: wie aus Bytes eine Zeile `Message` wird, was mit ihr geschieht,
@@ -97,6 +97,11 @@ die Vorgeschichte gehört `App\Service\Mail\MailImporter`, auf der Warteschlange
   entsteht, indem der Server gefragt wird, welche UIDs unterhalb der Marke existieren, und die
   schon gespeicherten herausgenommen werden — eine Nachricht, die da ist, wird nie zweimal
   abgerufen.
+- **Derselbe Import holt Mail unterhalb der Marke zurück.** Der Durchlauf eines Ordners kennt
+  jede UID, die der Server auflistet, und `ImapMailRecovery` merkt sich die unterhalb von
+  `lastSeenUid`, die nicht gespeichert sind. Fehlt eine in zwei Durchläufen, wird der Import für
+  genau diese UIDs noch einmal geöffnet. Hier endgültig gelöschte Mail, als `\Deleted` markierte
+  Mail und UIDs, nach denen schon einmal gefragt wurde, bleiben außen vor.
 - **Ordner kommen in der Reihenfolge, die jemand sich wünschen würde:** Posteingang, Gesendet,
   Entwürfe, eigene Ordner, das Archiv und zuletzt Spam und Papierkorb.
   `MailboxSpecialUse::importRank()` ist die Regel.
@@ -118,7 +123,8 @@ die Vorgeschichte gehört `App\Service\Mail\MailImporter`, auf der Warteschlange
   trifft, wird zurückgestellt und läuft, wenn die Minute des Kontos vorbei ist.
 - **Eine Gmail-Nachricht gehört zu dem Postfach, in dem sie liegt.** Der Stapel-Handler gibt
   eine Nachricht nur dann einem anderen verbundenen Konto, wenn dieses den besseren Anspruch
-  hat (Gmailify: ein Geschwisterkonto, das in ihren Headern genannt ist); alles andere im
+  hat (Gmailify: ein Konto, dessen Besitzerin gesagt hat, dass dieses Gmail-Konto seine Mail
+  abholt, `Account::$gmailCollectedBy`, und das in ihren Headern genannt ist); alles andere im
   Postfach gehört dem Gmail-Konto, auch von einer „Senden als“-Adresse verschickte Mail, von
   einer hier nicht verbundenen Adresse weitergeleitete Mail und Gmail-Entwürfe, die als
   Entwürfe ankommen. Die Auflistung fragt auch nach Spam und Papierkorb (`includeSpamTrash`),
@@ -129,7 +135,13 @@ die Vorgeschichte gehört `App\Service\Mail\MailImporter`, auf der Warteschlange
   keine, die die Datenbank ablehnt. Ein Stapel, dessen Flush abgelehnt wird, kommt als
   Einzelstapel zurück in die Warteschlange, und die Nachricht, die auch allein abgelehnt wird,
   wird als nicht speicherbar notiert, mit dem Fehler im Log: Eine Nachricht, die nicht passt,
-  hält nicht mehr jede Stunde ihre 49 Nachbarn auf. Jede
+  hält nicht mehr jede Stunde ihre 49 Nachbarn auf. Nur 404 und 410 gelten als Auskunft, dass
+  eine Nachricht weg ist. Ein 401 betrifft die Anmeldung: Das Zugriffstoken wird einmal ersetzt
+  und die Nachrichten werden erneut abgefragt; wird auch das abgelehnt, schlägt der Job fehl und
+  nichts wird notiert, ebenso bei einem 403, das nur ein erneutes Verbinden behebt. Eine
+  Kontingent-Ablehnung, jeder 5xx und ein fehlender Teil kommen zurück in die Warteschlange.
+  Jeder andere Status und eine Antwort, die sich nicht lesen lässt, wird über zweieinhalb Stunden
+  fünfmal abgefragt, bevor sie notiert wird, mit dem Status. Jede
   bekommt eine Zeile in
   `gmail_skipped_message` (`App\Entity\Mail\GmailSkippedMessage`) mit dem Grund, ihren Labels
   und ihren Adress-Headern. Die Auflistung behandelt eine notierte id wie eine gespeicherte, die

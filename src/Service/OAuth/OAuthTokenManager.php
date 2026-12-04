@@ -50,6 +50,31 @@ class OAuthTokenManager
         return $token;
     }
 
+    /**
+     * A token in place of one the provider has just refused.
+     *
+     * The stored expiry is when the token was going to end, and a provider can
+     * end it sooner: getValidAccessToken() goes on handing out the dead one
+     * until then. The account is read again first, because another worker or
+     * the user reconnecting may have replaced it since this job loaded the row,
+     * and refreshing with the refresh token of a connection that has been
+     * replaced would report the new one as broken.
+     */
+    public function replaceRejectedToken(Account $account, string $rejected): string
+    {
+        if (true === $this->em->contains($account)) {
+            $this->em->refresh($account);
+        }
+
+        $current = $this->getValidAccessToken($account);
+
+        if ($current !== $rejected) {
+            return $current;
+        }
+
+        return $this->refresh($account);
+    }
+
     private function isExpiring(Account $account): bool
     {
         $expiry = $account->oauthTokenExpiry;

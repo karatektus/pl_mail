@@ -118,7 +118,16 @@ readonly class MessageEraser
         }
 
         $thread->removeMessage($message);
+        $this->settleThread($thread, $accountId);
+    }
 
+    /**
+     * A conversation one of whose messages has left it: gone when that was the
+     * last, recounted and relabelled otherwise. Public for a message that is
+     * moved to another account rather than erased (GmailMailReturner).
+     */
+    public function settleThread(MessageThread $thread, ?int $accountId): void
+    {
         if (0 === $thread->messages->count()) {
             $this->removeThread($thread, $accountId);
 

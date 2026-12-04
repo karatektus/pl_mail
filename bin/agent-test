@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# PHPUnit and PHPStan for one checkout, on a test stack of its own.
+#
+#   bin/agent-test [--no-stan | --stan-only] [path ...]
+#   bin/agent-test --down
+#
+# WHY THIS EXISTS
+# ───────────────
+# Running the suites from a worktree means a compose project of its own (the
+# test stack mounts the directory it was started from), a free port, the
+# stack's own init (composer, migrations, Tailwind, assets, seed users) and
+# then bin/test-unit.sh and PHPStan inside it. Every agent rebuilt that
+# ~300-character command line from memory, and each piece it forgot failed
+# in its own way: no worker, no var/tailwind, the shared stack's port, the
+# shared checkout's code under test. CONTRIBUTING.md → Tests explains the
+# pieces; this is them in one place.
+#
+# The project name comes from the checkout's directory, so one worktree is
+# one stack, and a second run reuses it (and its port) instead of starting
+# another. The shared checkout keeps the default `pl_mail_test` project.
+#
+# Paths go to PHPUnit (those under tests/) and PHPStan (the .php files and
+# directories); none means the whole suite and the whole project. So the
+# changed source and its tests can be named in one go.
+#
+# --down stops the stack and deletes its volumes. Do that before removing the
+# worktree: files the containers wrote are root-owned on Linux and need a
+# container to delete.
+#
+# Written for bash 3.2 (macOS's /bin/bash): no mapfile, no associative arrays.
+set -u
+
+root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "agent-test: not inside a git checkout" >&2; exit 2; }
+cd "$root" || exit 2
+
+run_unit=1
+run_stan=1
+down=0
+paths=()
+for arg in "$@"; do
+    case "$arg" in
+        --no-stan) run_stan=0 ;;
+        --stan-only) run_unit=0 ;;
+        --down) down=1 ;;
+        -h|--help) sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -*) echo "agent-test: unknown option $arg" >&2; exit 2 ;;
+        *) paths+=("$arg") ;;
+    esac
+done
+
+dir=$(basename "$root")
+if [ "$dir" = "pl_mail" ]; then
+    project=pl_mail_test
+else
+    project=$(printf 'plmail_%s' "$dir" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9_\n' '_')
+fi
+compose=(docker compose -p "$project" -f compose.test.yaml)
+
+if [ "$down" = 1 ]; then
+    "${compose[@]}" down -v
+    exit $?
+fi
+
+# Reuse the port of a stack that is already up; otherwise take the first free
+# one from 8100, clear of the shared stack's 8001.
+port=$("${compose[@]}" port app 80 2>/dev/null | sed 's/.*://')
+if [ -z "$port" ]; then
+    port=8100
+    while nc -z 127.0.0.1 "$port" >/dev/null 2>&1; do
+        port=$((port + 1))
+    done
+fi
+export TEST_HTTP_PORT="$port"
+
+echo "agent-test: stack $project on port $port"
+"${compose[@]}" up -d --build --wait app worker-bulk </dev/null || {
+    echo "agent-test: the stack did not come up; see: ${compose[*]} logs app-init" >&2
+    exit 1
+}
+
+in_app() {
+    "${compose[@]}" run --rm -T --no-deps --entrypoint docker-php-entrypoint app "$@" </dev/null
+}
+
+status=0
+if [ "$run_unit" = 1 ]; then
+    # PHPUnit takes test files only: a src/ path among them is an error, not a
+    # skip, so the paths it gets are the ones under tests/.
+    unit_paths=()
+    for p in ${paths[@]+"${paths[@]}"}; do
+        case "$p" in
+            tests/*|./tests/*) unit_paths+=("$p") ;;
+        esac
+    done
+    if [ "${#paths[@]}" -gt 0 ] && [ "${#unit_paths[@]}" -eq 0 ]; then
+        echo "agent-test: PHPUnit skipped, no path under tests/"
+    else
+        echo "agent-test: PHPUnit ${unit_paths[*]:-(whole suite)}"
+        in_app sh bin/test-unit.sh ${unit_paths[@]+"${unit_paths[@]}"}
+        unit=$?
+        echo "agent-test: PHPUnit exit $unit"
+        [ "$unit" = 0 ] || status=1
+    fi
+fi
+
+if [ "$run_stan" = 1 ]; then
+    stan_paths=()
+    for p in ${paths[@]+"${paths[@]}"}; do
+        case "$p" in
+            *.php) stan_paths+=("$p") ;;
+            *) [ -d "$p" ] && stan_paths+=("$p") ;;
+        esac
+    done
+    if [ "${#paths[@]}" -gt 0 ] && [ "${#stan_paths[@]}" -eq 0 ]; then
+        echo "agent-test: PHPStan skipped, no PHP among the paths"
+    else
+        echo "agent-test: PHPStan ${stan_paths[*]:-(whole project)}"
+        in_app php -d memory_limit=2G vendor/bin/phpstan analyse --no-progress ${stan_paths[@]+"${stan_paths[@]}"}
+        stan=$?
+        echo "agent-test: PHPStan exit $stan"
+        [ "$stan" = 0 ] || status=1
+    fi
+fi
+
+echo "agent-test: stack $project stays up on port $port; bin/agent-test --down removes it"
+exit $status

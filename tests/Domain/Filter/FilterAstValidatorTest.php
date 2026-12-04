@@ -44,6 +44,20 @@ final class FilterAstValidatorTest extends TestCase
         yield 'list id'               => [['listId' => 'acme.test']];
         yield 'exact sender'          => [['fromAddress' => 'billing@acme.test']];
         yield 'sender domain'         => [['fromDomain' => 'acme.test']];
+        // Patterns (#899): `*` anywhere, an address pattern with its @, a
+        // domain pattern without one, and a lone star, which is legal and
+        // simply broad — the live count says so before it is saved.
+        yield 'address pattern'       => [['fromAddressPattern' => 'invoice-*@example.com']];
+        yield 'address pattern, star domain' => [['fromAddressPattern' => 'noreply@*']];
+        yield 'domain pattern'        => [['fromDomainPattern' => '*.example.com']];
+        yield 'domain pattern, no star' => [['fromDomainPattern' => 'example.com']];
+        yield 'subject pattern'       => [['subjectPattern' => 'Order * shipped']];
+        yield 'subject pattern, lone star' => [['subjectPattern' => '*']];
+        // Headers (#903): RFC 8621's [name] and [name, text], and a pattern.
+        yield 'header present'        => [['header' => ['X-Original-To']]];
+        yield 'header contains'       => [['header' => ['Delivered-To', 'alias@']]];
+        yield 'header pattern'        => [['headerPattern' => ['Delivered-To', 'alias-*@example.com']]];
+        yield 'header pattern, exact' => [['headerPattern' => ['Reply-To', 'billing@example.com']]];
         yield 'operator tree'         => [[
             'operator' => 'AND',
             'conditions' => [
@@ -71,7 +85,24 @@ final class FilterAstValidatorTest extends TestCase
     {
         // Excluded from rules on purpose — see FilterVocabulary.
         yield 'inMailbox is JMAP-only'      => [['inMailbox' => 3]];
-        yield 'no generic header condition' => [['header' => 'List-Id']];
+
+        // A header condition is a list, as RFC 8621 has it: a bare string
+        // would be read as neither a name nor a value.
+        yield 'header given a string'       => [['header' => 'List-Id']];
+        yield 'header with no name'         => [['header' => []]];
+        yield 'header with three entries'   => [['header' => ['X-To', 'a', 'b']]];
+        yield 'header name with its colon'  => [['header' => ['X-To:', 'alias']]];
+        yield 'header name with a space'    => [['header' => ['X To']]];
+        yield 'header name too long'        => [['header' => [str_repeat('x', 101)]]];
+        yield 'header with blank text'      => [['header' => ['X-To', '  ']]];
+        yield 'header keyed, not listed'    => [['header' => ['name' => 'X-To']]];
+        yield 'header pattern with no pattern' => [['headerPattern' => ['X-To']]];
+        // Patterns: the shape each compares against.
+        yield 'address pattern without an @' => [['fromAddressPattern' => 'invoice-*']];
+        yield 'domain pattern with an @'     => [['fromDomainPattern' => '*@example.com']];
+        yield 'address pattern with a space' => [['fromAddressPattern' => 'invoice *@example.com']];
+        yield 'blank subject pattern'        => [['subjectPattern' => ' ']];
+        yield 'pattern given a list'         => [['subjectPattern' => ['Order *']]];
 
         yield 'unknown condition'    => [['subjectt' => 'typo']];
         yield 'bad operator'         => [['operator' => 'XOR', 'conditions' => [['subject' => 'x']]]];

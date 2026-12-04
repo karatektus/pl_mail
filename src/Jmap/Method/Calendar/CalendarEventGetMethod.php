@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Calendar;
 
-use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Account\JmapAccounts;
+use App\Jmap\Account\Owner;
 use App\Jmap\Calendar\IetfCalendarShape;
 use App\Jmap\Calendar\OccurrenceId;
 use App\Jmap\Mapper\CalendarEventMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
-use App\Jmap\Protocol\Capability;
 use App\Jmap\Protocol\JmapContext;
 use App\Service\Calendar\Change\CalendarChangeReader;
 use App\Repository\Calendar\CalendarEventOccurrence\CalendarEventOccurrenceRepository;
@@ -39,28 +39,21 @@ use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
  * Each id is resolved through CalendarEventRepository::findOneForUser(), which
  * scopes on the owner. That makes somebody else's event indistinguishable from
  * one that does not exist, which is the answer that leaks nothing; it also means
- * one query per id, and the cap below is lower than mail's 500 because of it.
- * The batch method this wants — findByIdsForUser() — does not exist in
- * CalendarEventRepository, and that repository is not this directory's to
- * extend.
+ * one query per id. The batch method this wants — findByIdsForUser() — does
+ * not exist in CalendarEventRepository, and that repository is not this
+ * directory's to extend.
  */
 final class CalendarEventGetMethod implements JmapMethod
 {
     /**
-     * Ceiling on ids per call, matching maxEventsInGet in the Session's
-     * calendars capability.
+     * Ceiling on ids per call. The draft gives a client no calendar limit to
+     * obey and the Session's maxObjectsInGet is the only one it knows, so this
+     * is kept in step with that number, which a client chunks by.
      */
-    private const int MAX_OBJECTS = 100;
-
-    /**
-     * The same ceiling under the IETF URN, where the draft gives a client no
-     * calendar limit to obey and the Session's maxObjectsInGet is the only one
-     * it knows. Kept in step with that number, which a client chunks by.
-     */
-    private const int MAX_OBJECTS_IETF = 500;
+    private const int MAX_OBJECTS = 500;
 
     public function __construct(
-        private readonly CalendarAccountResolver $accountResolver,
+        private readonly JmapAccounts            $accounts,
         private readonly CalendarEventRepository $events,
         private readonly CalendarEventOccurrenceRepository $occurrences,
         private readonly CalendarEventMapper $mapper,
@@ -76,7 +69,7 @@ final class CalendarEventGetMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $owner = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
 
         $requestedIds = $arguments['ids'] ?? null;
 
@@ -88,10 +81,8 @@ final class CalendarEventGetMethod implements JmapMethod
             throw new MethodException('invalidArguments', '"ids" must be an array.');
         }
 
-        $maxObjects = $context->uses(Capability::IETF_CALENDARS) ? self::MAX_OBJECTS_IETF : self::MAX_OBJECTS;
-
-        if (count($requestedIds) > $maxObjects) {
-            throw new MethodException('requestTooLarge', sprintf('At most %d ids per CalendarEvent/get.', $maxObjects));
+        if (count($requestedIds) > self::MAX_OBJECTS) {
+            throw new MethodException('requestTooLarge', sprintf('At most %d ids per CalendarEvent/get.', self::MAX_OBJECTS));
         }
 
         $properties = $arguments['properties'] ?? null;
@@ -100,12 +91,8 @@ final class CalendarEventGetMethod implements JmapMethod
             throw new MethodException('invalidArguments', '"properties" must be an array or null.');
         }
 
-        // Asked for in the draft's names under its URN; answered in them too.
-        $ietf = $context->uses(Capability::IETF_CALENDARS);
-
-        if (true === $ietf) {
-            $properties = $this->ietf->properties(null === $properties ? null : array_values(array_map('strval', $properties)));
-        }
+        // Asked for in the draft's names; answered in them too.
+        $properties = $this->ietf->properties(null === $properties ? null : array_values(array_map('strval', $properties)));
 
         $list = [];
         $notFound = [];
@@ -118,7 +105,7 @@ final class CalendarEventGetMethod implements JmapMethod
             $instance = OccurrenceId::parse($id);
 
             if (null !== $instance) {
-                $object = $this->instance($context, $instance, $properties);
+                $object = $this->instance($context, $owner, $instance, $properties);
 
                 if (null === $object) {
                     $notFound[] = $id;
@@ -126,7 +113,7 @@ final class CalendarEventGetMethod implements JmapMethod
                     continue;
                 }
 
-                $list[] = true === $ietf ? $this->ietf->event($object) : $object;
+                $list[] = $this->ietf->event($object);
 
                 continue;
             }
@@ -135,18 +122,18 @@ final class CalendarEventGetMethod implements JmapMethod
                 ? null
                 : $this->events->findOneForUser($context->user, (int) $id);
 
-            if (null === $event) {
+            // An event on another account's calendar is not in this account.
+            if (null === $event || false === $owner->owns($event->calendar)) {
                 $notFound[] = $id;
 
                 continue;
             }
 
-            $object = $this->mapper->toJmap($event, $properties);
-            $list[] = true === $ietf ? $this->ietf->event($object) : $object;
+            $list[] = $this->ietf->event($this->mapper->toJmap($event, $properties));
         }
 
         return [
-            'accountId' => (string) $account->id,
+            'accountId' => $owner->id(),
             'state' => $this->changes->stateForUser((int) $context->user->id),
             'list' => $list,
             'notFound' => $notFound,
@@ -173,11 +160,11 @@ final class CalendarEventGetMethod implements JmapMethod
      *
      * @return array<string,mixed>|null
      */
-    private function instance(JmapContext $context, OccurrenceId $instance, ?array $properties): ?array
+    private function instance(JmapContext $context, Owner $owner, OccurrenceId $instance, ?array $properties): ?array
     {
         $event = $this->events->findOneForUser($context->user, $instance->eventId);
 
-        if (null === $event) {
+        if (null === $event || false === $owner->owns($event->calendar)) {
             return null;
         }
 

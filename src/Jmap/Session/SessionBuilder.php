@@ -21,20 +21,23 @@ use App\Entity\Embeddable\Appearance;
 use App\Entity\Embeddable\MessageList;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
-use App\Jmap\Account\CalendarAccountResolver;
+use App\Jmap\Account\Holdings;
+use App\Jmap\Account\JmapAccounts;
+use App\Jmap\Account\Owner;
 use App\Jmap\Mail\SubmissionEnvelope;
 use App\Jmap\Mapper\AppearanceMapper;
 use App\Jmap\Method\Contact\ContactAutocompleteMethod;
 use App\Jmap\Protocol\Capability;
-use App\Jmap\Push\FcmSettings;
-use App\Jmap\State\StateManager;
+use App\Service\Ai\Job\AiJobFeatureRegistry;
 use App\Service\Calendar\RecurrenceMaterialiser;
+use App\Jmap\Push\FcmSettings;
 use App\Service\Crypto\DecryptedMail;
 use App\Service\Crypto\DecryptedMailPolicy;
 use App\Service\Crypto\RecipientKeys;
 use App\Service\Health\AccountHealthInspector;
 use App\Service\Mail\ThreadPinService;
 use App\Service\User\DevicePairingService;
+use App\Twig\SenderAvatarExtension;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -59,8 +62,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 final class SessionBuilder
 {
     public function __construct(
-        private readonly StateManager $stateManager,
-        private readonly CalendarAccountResolver $calendarAccountResolver,
+        private readonly JmapAccounts $jmapAccounts,
         private readonly AppearanceMapper $appearanceMapper,
         private readonly UrlGeneratorInterface $urlGenerator,
         private readonly FcmSettings $fcmSettings,
@@ -68,6 +70,7 @@ final class SessionBuilder
         private readonly string $vapidPublicKey,
         private readonly ?DecryptedMailPolicy $decryptedMail = null,
         private readonly ?ThreadPinService $pins = null,
+        private readonly ?AiJobFeatureRegistry $aiFeatures = null,
     ) {
     }
 
@@ -81,15 +84,14 @@ final class SessionBuilder
 
         $accounts = [];
         $primaryId = null;
-        // Calendars are the user's, not an account's, so exactly one account
-        // publishes them — see CalendarAccountResolver, which is also what
-        // every calendar method checks an accountId against. Two rules for
-        // which account that is would advertise calendars where they cannot be
-        // fetched.
-        $calendarAccount = $this->calendarAccountResolver->accountFor($user);
-        $calendarAccountId = null === $calendarAccount ? null : (string) $calendarAccount->id;
+        // Calendars, task lists and address books are each published under
+        // the account that owns them (pl_mail#923): a mail account's under its
+        // id, a connection's under its own account, the user's own under
+        // `local`. A client reads every account that lists the capability and
+        // finds each collection once.
+        $holdings = $this->jmapAccounts->holdings($user);
 
-        foreach ($user->accounts as $account) {
+        foreach ($this->jmapAccounts->mailAccounts($user) as $account) {
             $accountId = (string) $account->id;
             $primaryId ??= $accountId;
 
@@ -97,11 +99,11 @@ final class SessionBuilder
                 Capability::MAIL => $this->mailAccountCapabilities(),
                 Capability::SUBMISSION => $this->submissionCapabilities(),
                 Capability::SYNC => $this->syncAccountCapabilities($account),
-                // On every account, unlike calendars below. The address book is
-                // the user's, and Contact/autocomplete returns no ids for a
-                // client to key by (accountId, id) — so there is nothing here
-                // to draw once per account, and a client composing from the
-                // second account can ask the account it is composing from.
+                // On every account. The address book is the user's, and
+                // Contact/autocomplete returns no ids for a client to key by
+                // (accountId, id) — so there is nothing here to draw once per
+                // account, and a client composing from the second account can
+                // ask the account it is composing from.
                 Capability::CONTACTS => new \stdClass(),
                 // Whether this account's encrypted mail is to be decrypted and
                 // handed over (DecryptedMail/pending, DecryptedMail/store).
@@ -112,24 +114,35 @@ final class SessionBuilder
                 // The user's unified inboxes, likewise — see
                 // Capability::UNIFIED_INBOXES.
                 Capability::UNIFIED_INBOXES => new \stdClass(),
+                // How this account is drawn: the colour of its dot and of
+                // the corner mark on its rows, which an app draws itself and
+                // so has to be told (pl_mail_android#132). See
+                // Capability::ACCOUNT.
+                Capability::ACCOUNT => $this->accountAppearance($account),
             ];
 
-            if ($accountId === $calendarAccountId) {
-                $accountCapabilities[Capability::CALENDARS] = $this->calendarAccountCapabilities();
-                $accountCapabilities[Capability::IETF_CALENDARS] = $this->ietfCalendarAccountCapabilities();
-                // From the same one account, for the same reason; see
-                // ContactAccountResolver.
-                $accountCapabilities[Capability::IETF_CONTACTS] = [
-                    'maxAddressBooksPerCard' => 1,
-                    'mayCreateAddressBook' => false,
-                ];
+            $held = $holdings[$accountId] ?? null;
+
+            $accounts[$accountId] = [
+                'name' => (string) ($account->label ?? $account->email),
+                'isPersonal' => true,
+                'isReadOnly' => false,
+                'accountCapabilities' => $accountCapabilities + (null === $held ? [] : $this->collectionCapabilities($held)),
+            ];
+        }
+
+        // The connections that carry calendars, lists or books, and the local
+        // account: accounts with no mail, holding only those.
+        foreach ($holdings as $accountId => $held) {
+            if (null !== $held->owner->account || false === $held->holdsAnything()) {
+                continue;
             }
 
             $accounts[$accountId] = [
-                'name' => (string) $account->email,
+                'name' => $held->owner->name(JmapAccounts::LOCAL_NAME),
                 'isPersonal' => true,
                 'isReadOnly' => false,
-                'accountCapabilities' => $accountCapabilities,
+                'accountCapabilities' => $this->collectionCapabilities($held),
             ];
         }
 
@@ -147,11 +160,11 @@ final class SessionBuilder
             $primaryAccounts[Capability::UNIFIED_INBOXES] = $primaryId;
         }
 
-        if (null !== $calendarAccountId) {
-            $primaryAccounts[Capability::CALENDARS] = $calendarAccountId;
-            $primaryAccounts[Capability::IETF_CALENDARS] = $calendarAccountId;
-            $primaryAccounts[Capability::IETF_CONTACTS] = $calendarAccountId;
-        }
+        // The local account is where a new calendar, list or card goes when
+        // the client picks nothing, so it is the primary one for all three.
+        $primaryAccounts[Capability::CALENDARS] = Owner::LOCAL;
+        $primaryAccounts[Capability::TASKS] = Owner::LOCAL;
+        $primaryAccounts[Capability::IETF_CONTACTS] = Owner::LOCAL;
 
         // Empty JMAP maps must serialise as {} rather than [].
         $accountsValue = new \stdClass();
@@ -173,13 +186,14 @@ final class SessionBuilder
                 Capability::SUBMISSION => new \stdClass(),
                 Capability::PUSH => $this->pushCapabilities(),
                 Capability::CALENDARS => new \stdClass(),
-                Capability::IETF_CALENDARS => new \stdClass(),
+                Capability::TASKS => new \stdClass(),
                 Capability::IETF_CONTACTS => new \stdClass(),
                 Capability::APPEARANCE => $this->appearanceCapabilities($user),
                 // Empty at the top level on purpose: backfill progress is a
                 // property of one account, and every value lives in that
                 // account's entry under the same URN.
                 Capability::SYNC => new \stdClass(),
+                Capability::ACCOUNT => new \stdClass(),
                 Capability::CONTACTS => $this->contactsCapabilities($base),
                 Capability::TEMPLATES => $this->templatesCapabilities(),
                 Capability::KEYS => $this->keysCapabilities(),
@@ -206,6 +220,33 @@ final class SessionBuilder
                 // collapseThreads, or without.
                 Capability::LIST_VIEW => [
                     'conversationView' => $user->conversationView,
+                    // Labels listed under each account (#690, #698): a label's
+                    // Mailboxes on several accounts are then rows of their own,
+                    // and a rename from under one is Mailbox/set with
+                    // "plmail:renameScope": "account".
+                    'labelsByAccount' => $user->labelsByAccount,
+                ],
+                // Whether every message's images load, and the methods for the
+                // senders whose images do (pl_mail_android#57).
+                Capability::REMOTE_IMAGES => [
+                    'alwaysShowImages' => $user->alwaysShowImages,
+                ],
+                // Saving an attachment to a connection, from the server
+                // (pl_mail_android#24): Integration/get and /upload. Attaching
+                // from one (pl_mail_android#176) shows previews from
+                // `thumbnailUrl` (#943), a template like `downloadUrl` so a
+                // proxy in front of the server stays the operator's business.
+                Capability::INTEGRATIONS => [
+                    'thumbnailUrl' => $base.'/jmap/integrations/{integrationId}/thumbnail?file={fileId}',
+                ],
+                // The AI features this person may ask for (#946), each with
+                // what an app needs to offer it. A feature switched off — by
+                // the installation or in their own Settings → AI — is absent,
+                // so an empty object means "offer nothing". Advertised either
+                // way, so an app can tell "nothing on" from "a server from
+                // before AiJob".
+                Capability::AI => [
+                    'features' => (object) ($this->aiFeatures?->capabilitiesFor($user) ?? []),
                 ],
                 // What a scope key may look like, and the list a user who has
                 // not chosen gets — so a client can draw its switches before
@@ -222,7 +263,7 @@ final class SessionBuilder
             'downloadUrl' => $base.'/jmap/download/{accountId}/{blobId}/{name}?accept={type}',
             'uploadUrl' => $base.'/jmap/upload/{accountId}',
             'eventSourceUrl' => $base.'/jmap/eventsource?types={types}&closeafter={closeafter}&ping={ping}',
-            'state' => $this->stateManager->sessionState($user),
+            'state' => $this->jmapAccounts->sessionState($user),
         ];
     }
 
@@ -269,34 +310,61 @@ final class SessionBuilder
     }
 
     /**
-     * The draft's account capability for calendars (draft-ietf-jmap-calendars
-     * §1.5): the same limits, under the draft's names. One calendar per event,
-     * because plMail files an event in exactly one; no expanded query longer
-     * than the materialised horizon, for the reason calendarAccountCapabilities()
-     * states it.
+     * The draft's account capability for tasks (#870).
+     *
+     * One list per task, as a plMail Task has one list. Repeating tasks are not
+     * expanded — a plMail repeating task is one row that moves on when ticked,
+     * with a finished entry left behind — so Task/query refuses
+     * expandRecurrences and the duration it may span is none. Lists are made
+     * in the local account only, so only that one may create them.
      *
      * @return array<string,mixed>
      */
-    private function ietfCalendarAccountCapabilities(): array
+    private function taskAccountCapabilities(bool $mayCreateTaskList): array
     {
         return [
-            'maxCalendarsPerEvent' => 1,
+            'maxTaskListsPerTask' => 1,
             'minDateTime' => '0001-01-01T00:00:00Z',
             'maxDateTime' => '9999-12-31T23:59:59Z',
-            'maxExpandedQueryDuration' => 'P1Y',
-            'maxParticipantsPerEvent' => 0,
-            'mayCreateCalendar' => false,
+            'maxExpandedQueryDuration' => 'P0D',
+            'mayCreateTaskList' => $mayCreateTaskList,
         ];
     }
 
     /**
-     * What a client may assume about this account's calendars.
+     * The calendar, task and contact capabilities of one owner account: the
+     * ones for what it holds.
      *
-     * maxEventsInGet is lower than the Session's global maxObjectsInGet on
-     * purpose and is stated here for that reason: CalendarEvent/get resolves
-     * one id at a time, because the ownership-scoped lookup it uses is the only
-     * one CalendarEventRepository offers, and a client obeying 500 would
-     * otherwise meet a requestTooLarge it was told not to expect.
+     * @return array<string, mixed>
+     */
+    private function collectionCapabilities(Holdings $held): array
+    {
+        $capabilities = [];
+
+        if (true === $held->calendars) {
+            $capabilities[Capability::CALENDARS] = $this->calendarAccountCapabilities();
+        }
+
+        if (true === $held->tasks) {
+            $capabilities[Capability::TASKS] = $this->taskAccountCapabilities($held->owner->isLocal());
+        }
+
+        if (true === $held->contacts) {
+            $capabilities[Capability::IETF_CONTACTS] = [
+                'maxAddressBooksPerCard' => 1,
+                'mayCreateAddressBook' => false,
+            ];
+        }
+
+        return $capabilities;
+    }
+
+    /**
+     * The draft's account capability for calendars (draft-ietf-jmap-calendars
+     * §1.5). One calendar per event, because plMail files an event in exactly
+     * one. No expanded query longer than a year, and the horizon itself
+     * stated: occurrences are materialised to RecurrenceMaterialiser's horizon
+     * and no further, so a window past it would answer from a partial index.
      *
      * mayCreateCalendar is false because Calendar/set is not implemented: the
      * two provisioned roles are created by CalendarProvisioner and a subscribed
@@ -308,14 +376,16 @@ final class SessionBuilder
     private function calendarAccountCapabilities(): array
     {
         return [
-            'maxEventsInGet' => 100,
-            'maxEventsInSet' => 500,
+            'maxCalendarsPerEvent' => 1,
+            'minDateTime' => '0001-01-01T00:00:00Z',
+            'maxDateTime' => '9999-12-31T23:59:59Z',
+            'maxExpandedQueryDuration' => 'P1Y',
+            'maxParticipantsPerEvent' => 0,
             'mayCreateCalendar' => false,
-            // The window CalendarEvent/query can be trusted over. Occurrences
-            // are materialised to RecurrenceMaterialiser's horizon and no
-            // further, so a query outside it answers from a partial index —
+            // A plMail key in the draft's object, as draftIdentity is in the
+            // mail one: the window CalendarEvent/query can be trusted over,
             // stated rather than left for a client to discover as a recurring
-            // meeting that stops.
+            // meeting that stops. Clients ignore keys they do not know.
             'materialisedHorizon' => [
                 'past' => RecurrenceMaterialiser::HORIZON_PAST,
                 'future' => RecurrenceMaterialiser::HORIZON_FUTURE,
@@ -369,6 +439,25 @@ final class SessionBuilder
      *
      * @return array<string,mixed>
      */
+    /**
+     * The account's colour, as `#rrggbb`: `color` for a light theme and
+     * `darkColor` for a dark one — the two shades the web paints the palette
+     * entry in, or the user's own colour as both (#638).
+     *
+     * Hexes rather than the palette index, so a client does not have to carry
+     * a copy of the palette that goes stale the day it changes. Like every
+     * value in the Session it is as fresh as the client's copy of the Session:
+     * a colour changed on the web arrives with the next one it reads.
+     *
+     * @return array{color: string, darkColor: string}
+     */
+    private function accountAppearance(Account $account): array
+    {
+        $shades = SenderAvatarExtension::accountShades($account);
+
+        return ['color' => $shades['light'], 'darkColor' => $shades['dark']];
+    }
+
     private function syncAccountCapabilities(Account $account): array
     {
         $issue = $this->health->inspectAccount($account);
@@ -527,9 +616,7 @@ final class SessionBuilder
      * per-account, because the address book is the user's and the cap is the
      * method's.
      *
-     * Read off the method so there is one place per fact — the same reason the
-     * calendar block below reads RecurrenceMaterialiser's horizon rather than
-     * repeating it.
+     * Read off the method so there is one place per fact.
      *
      * @return array<string,mixed>
      */
@@ -589,6 +676,17 @@ final class SessionBuilder
                 'applicationId' => $client->applicationId,
                 'apiKey'        => $client->apiKey,
                 'senderId'      => $client->senderId,
+                // The package the four values above were registered against,
+                // and the only one of the five the client cannot work out for
+                // itself. Firebase binds a mobilesdk_app_id to one Android
+                // package and rejects a registration from any other, so an
+                // instance whose project registers a package no plMail build
+                // uses fails inside Google with nothing on the wire to say so.
+                // Published so the app can compare it with its own
+                // applicationId and name both -- see PushUnavailable's
+                // PACKAGE_MISMATCH. Public like the rest: it is readable by
+                // anyone who unzips the APK it belongs to.
+                'packageName'   => $client->packageName,
             ];
         }
 

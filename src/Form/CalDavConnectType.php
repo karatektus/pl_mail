@@ -97,7 +97,7 @@ final class CalDavConnectType extends AbstractType
                 'label'        => $field . 'reuse_account',
                 'class'        => Account::class,
                 'choices'      => $options['lending_accounts'],
-                'choice_label' => static fn (Account $account): string => (string) $account->displayAddress,
+                'choice_label' => static fn (Account $account): string => (string) $account->label,
                 'required'     => false,
                 'mapped'       => false,
                 'placeholder'  => $field . 'reuse_account_none',

@@ -34,6 +34,9 @@ Authentication is app passwords on a stateless firewall — see the
 **Calendars** — `Calendar/get`, `CalendarEvent/get`, `CalendarEvent/query`,
 `CalendarEvent/set`.
 
+**Tasks** — `TaskList/get`, `TaskList/changes`, `TaskList/set`; `Task/get`, `Task/changes`,
+`Task/set`, `Task/query`, `Task/queryChanges`. See [Tasks](#tasks) below.
+
 `App\Jmap\Method\MethodRegistry` indexes every class tagged `app.jmap_method` by its `name()`,
 so adding a method is a class implementing `App\Jmap\Method\JmapMethod` and nothing else.
 `App\Jmap\Protocol\JmapProcessor` runs the calls in order, resolving back-references through
@@ -61,19 +64,15 @@ so adding a method is a class implementing `App\Jmap\Method\JmapMethod` and noth
 | `CORE` | `urn:ietf:params:jmap:core` | yes |
 | `MAIL` | `urn:ietf:params:jmap:mail` | yes |
 | `SUBMISSION` | `urn:ietf:params:jmap:submission` | yes |
-| `CALENDARS` | `urn:plmail:params:jmap:calendars` | yes |
+| `CALENDARS` | `urn:ietf:params:jmap:calendars` | yes |
+| `TASKS` | `urn:ietf:params:jmap:tasks` | yes |
 | `PUSH` | `urn:plmail:params:jmap:push` | no — Session-only |
 
-Two of those are vendor URNs, and both are vendor URNs on purpose.
-
-**`CALENDARS` is deliberately not `urn:ietf:params:jmap:calendars`.** JMAP for Calendars is an
-unratified draft whose object shape is still moving — properties have been renamed and
-re-scoped between revisions — so advertising the IETF URN would promise a contract no client
-could rely on, and a client that believed it would break on the revision after the one this
-was written against. A vendor URN says what is true: this is plMail's calendar surface, and
-only something written for plMail should use it. Switching when the draft is ratified is then
-an *addition* rather than a breaking change, since both can be advertised while clients move
-across.
+**`CALENDARS` is the IETF draft's URN**, answered in the draft's shape (`calendarIds`, one
+`recurrenceRule`, the draft's `myRights`) by `App\Jmap\Calendar\IetfCalendarShape`. Until #879
+a vendor `urn:plmail:params:jmap:calendars` stood beside it in plMail's own shape; nothing but
+plMail's apps could read that one, and they moved to the draft's. When the draft changes, this
+changes with it, and the apps are released alongside.
 
 **`PUSH` carries the VAPID public key**, because RFC 8620 defines no standard place for it and
 a client cannot call `pushManager.subscribe()` without one. An empty key is a client's signal
@@ -93,21 +92,19 @@ Core limits: `maxSizeUpload` 50 MB, `maxConcurrentUpload` 4, `maxSizeRequestObje
 `maxConcurrentRequests` 4, `maxCallsInRequest` 32, `maxObjectsInGet` 500, `maxObjectsInSet`
 500.
 
-The calendars capability states three account-level facts and each is there because a client
-would otherwise discover it the hard way:
+The calendars capability is the draft's (`maxCalendarsPerEvent: 1`, `maxExpandedQueryDuration`,
+`minDateTime`/`maxDateTime`), and two of its facts are there because a client would otherwise
+discover them the hard way:
 
-- **`maxEventsInGet: 100`**, lower than the global 500, because `CalendarEvent/get` resolves
-  one id at a time — the ownership-scoped lookup is the only one `CalendarEventRepository`
-  offers, and a client obeying 500 would meet a `requestTooLarge` it was told not to expect.
 - **`mayCreateCalendar: false`**, matching the absent `Calendar/set`.
-- **`materialisedHorizon`**, read straight from `RecurrenceMaterialiser::HORIZON_PAST` and
+- **`materialisedHorizon`**, a plMail key in the draft's object, read straight from `RecurrenceMaterialiser::HORIZON_PAST` and
   `HORIZON_FUTURE`. Occurrences exist only within it, so a query outside answers from a
   partial index — stated rather than left for a client to discover as a recurring meeting that
   stops.
 
 `SessionBuilder` is one of only three places coupled to the mail-account entity shape, and its
 docblock names the three calls it makes so a rename has one place to look. The others are
-`App\Jmap\Account\AccountResolver` and `CalendarAccountResolver`.
+`App\Jmap\Account\AccountResolver` and `JmapAccounts`.
 
 ## Id spaces
 
@@ -118,14 +115,16 @@ not fail — it names a real, wrong object, which a client fetches and renders.
 
 | JMAP object | plMail id | Why |
 |---|---|---|
-| Account | `Account` row id | a JMAP account is a connected mail account |
+| Account | `Account` row id, `c<Integration id>`, or `local` | a mail account; a connection with calendars, lists or books; the user's own |
 | Mailbox | **`LabelBinding`** row id | a `Label` is user-scoped; a JMAP Mailbox is per account |
 | Email | `Message` row id | |
 | Thread | `MessageThread` row id | |
 | EmailSubmission | the **Email** id | a submission has no table of its own |
-| Calendar | `Calendar` row id | one account serves calendars, so there is nothing to translate |
+| Calendar | `Calendar` row id | each calendar is in one account, its owner's, so there is nothing to translate |
 | CalendarEvent | **`CalendarEvent`** row id — the series | see below |
 | CalendarEvent, expanded | `<eventId>_<recurrenceId>` — one dated instance | only from a query that asked for it |
+| TaskList | `TaskList` row id | in its owner's account, as a calendar is |
+| Task | `Task` row id — a task, a step or a finished entry | the draft has no word for the last two |
 | blobId | `m-<id>` / `p-<id>` / `u-<id>` | two independent sources of bytes, plus staged uploads |
 
 ### Mailbox is a binding, not a label
@@ -264,28 +263,40 @@ not being consulted. `isVisible` is published rather than acted on: it is the we
 tick, and a JMAP client filtering on it would hide from a phone what its user had chosen to
 hide in a browser.
 
-### Calendars are served from exactly one account
+### Calendars, task lists and address books are in their owner's account
 
-A `Calendar` is the **user's** — user-scoped like `Label` and `MailRule`, with a mail account
-only ever an optional owner for the one calendar extraction files into. There is no
-per-account identity for a calendar the way `LabelBinding` gives a label one.
+A calendar, a task list or an address book belongs to a mail account, to a connection, or to
+nobody but the user, and it is published under the JMAP account of what it belongs to
+(`App\Jmap\Account\Owner`, pl_mail#923):
 
-Serving the list from every account would publish one calendar under three accountIds. A
-client keys every object by `(accountId, id)`, so it would draw the calendar three times, and
-an event created on it would appear to exist three times over — with no way for the client to
-tell the three are one.
+- a **mail account's** — the calendar extraction files into, a Microsoft To Do list, a book reached
+  through the account's own grant — under that account's id;
+- a **connection's** — a CalDAV calendar, a CardDAV book — under `c<id>`, an account of its own
+  that holds only those and no mail;
+- the **user's own** — the default calendar, calendars and lists made in plMail, the `plmail`
+  address book — under `local`.
 
-So `App\Jmap\Account\CalendarAccountResolver` names exactly one: the account the Session
-already lists in `primaryAccounts`, which is the user's first. Any other is refused with
-`accountNotSupportedByMethod`, RFC 8620's error for precisely this. It resolves through
-`AccountResolver` first, so an unknown or foreign accountId is still `accountNotFound` —
-telling a stranger that an id they do not own is merely *unsupported here* would confirm the
-id exists.
+The Session lists each mail account as before, adds the calendar, task and contact capabilities
+to whichever account holds such a collection, lists a connection only when it holds one, and lists
+`local` always; `primaryAccounts` names `local` for all three. Every method resolves the accountId
+with `JmapAccounts` and answers for that owner alone: another account's calendar or event is
+`notFound`, a create goes to one of the account's own collections, and an unknown or foreign id is
+`accountNotFound` whatever its shape.
 
-A user with no mail account has nowhere to serve calendars from and the Session advertises
-none. That is a real state — a user can delete their last account and keep a calendar — and it
-degrades to "this install has no calendar account" rather than to an error at some other
-account's expense.
+This replaced "one account serves them all": the user's first mail account, which was whatever
+order the database returned. A client that kept calendars per account held every calendar once
+per account it had ever been told was the one, and drew it that many times.
+
+**State is the user's.** The change logs are per user, so every owner account reports the same
+state for a type — a spurious state change now and then, which RFC 8620 allows. `/changes` splits
+the user's delta by who owns each object now (`OwnedChanges`): created or updated in this account
+is reported here; updated and now in another account, or gone, is destroyed here; destroyed is
+destroyed everywhere. An event moved to another account's calendar is therefore destroyed in the
+one it left and updated in the one it joined — `CalendarEvent/set` allows that move, a create into
+another account's calendar it refuses.
+
+The session state is a digest of the accounts and what each holds, so a client learns to read the
+Session again when a connection gains its first calendar.
 
 ### Blob ids are namespaced
 
@@ -486,6 +497,64 @@ the submission names its identity again and refuses there.
 The account's `urn:ietf:params:jmap:mail` capability carries `draftIdentity: true`. A client needs
 to know before it sends the key, because a server from before this answers `invalidPatch` to an
 update naming a property it cannot change, and that takes the rest of the autosave with it.
+
+## Tasks
+
+Task lists and tasks are served under the draft's URN, `urn:ietf:params:jmap:tasks`
+(draft-ietf-jmap-tasks-07), in the draft's shape (#870). Named after the draft from the start: plMail's
+own apps are the only clients, and when the draft moves the server moves with it and the apps are
+released alongside, as a breaking change.
+
+**Each list in its owner's account**, as a calendar is: a Microsoft To Do list in its mail account's, a
+CalDAV list in its connection's, a list made in plMail in `local`. Lists are created in `local` only, so
+only that account says `mayCreateTaskList`, and a task created without a list lands on the default list
+only when it is created in `local`.
+
+**Every write goes through `TaskWriter`**, by way of `App\Jmap\Task\JmapTaskWriter`, so a task changed
+on a phone is marked as owed to Microsoft To Do or CalDAV exactly as one changed in the browser is, and a
+sync of the list is asked for after the flush. Completing a repeating task over JMAP moves it to its next
+date and leaves a finished entry, as a tick in the browser does. Unknown properties are refused by name;
+read-only ones echoed back unchanged are let through. A patch that is refused leaves the task as it was.
+
+**What the draft has no word for** is a `plmail.org:` property:
+
+| Property | On | Meaning |
+|---|---|---|
+| `plmail.org:parentId` | Task | the task this is a step of; set on create, never changed. `relatedTo` says the same by uid |
+| `plmail.org:occurrenceOf` | Task | the repeating task this finished entry was left by; read-only |
+| `plmail.org:rrule` | Task | the RRULE as stored, only when it cannot be written as a JSCalendar rule |
+| `plmail.org:isSynced` | TaskList | a remote stands behind the list and owns its name |
+
+My Day needs none: it is a view by dates (`TaskView`), which a client draws from `due` and `start`.
+
+**Dates.** A day without a time is a floating LocalDateTime at midnight with `showWithoutTime: true`;
+an instant is written in the zone it was set in and that zone is the task's `timeZone`. A list on
+Microsoft To Do keeps the day only, so an instant written to one is kept as its day.
+
+**`TaskList.isDefault`** is where new tasks land — the list the user chose for that, or the default
+list — which `TaskList/set`'s `onSuccessSetIsDefault` chooses. The default list itself and a synced list
+cannot be destroyed, and a synced list's name is its remote's. A list that still holds tasks is destroyed
+only with `onDestroyRemoveTasks`, `taskListHasTask` otherwise.
+
+**`Task/query`** takes the draft's conditions (`inTaskList`, `after`, `before`, `progress`, `text`,
+`title`, `description`, `uid`) and `plmail.org:parentId` — null for top-level tasks only, a task's id for
+its steps — but no FilterOperator. `expandRecurrences` is refused (`maxExpandedQueryDuration: P0D`): a
+plMail repeating task is one row that moves on when ticked. `Task/queryChanges` always answers
+`cannotCalculateChanges`.
+
+**State** comes from `task_change_log`, written by `TaskChangeLogListener` the way
+`calendar_change_log` is. A task the remote still holds is marked rather than removed when it is
+deleted; the mark is what is logged as destroyed. Rows the database cascades away — a list's tasks, a
+task's steps and finished entries — are read before the delete and logged too.
+
+**Push.** `JmapPushSubscriber` drains the users whose tasks changed (`TaskChangeTracker`), and
+`TaskStateCollector` turns them into their `Task` and `TaskList` states, sent beside the mail ones;
+the EventSource snapshot carries them as well. The same drain tells the user's open browser tabs
+with a Mercure `tasks.changed` and the newest task log sequence (`TaskNotifier`), on its own type
+because `mail.changed` carries a mail sequence. The tasks pane reloads for a number above the one it
+was drawn at and above the one its own last write was answered with (`X-Tasks-Changed`).
+A task's reminder goes out through the same sealed push as a calendar reminder, with the draft's
+`TaskAlert` fields (`accountId`, `taskId`, `uid`, `alertId`) beside the title and body.
 
 ## Push
 

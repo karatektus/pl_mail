@@ -75,3 +75,12 @@ framework:
                 adapter: cache.adapter.doctrine_dbal
                 provider: doctrine.dbal.default_connection
                 default_lifetime: 900
+
+            # AI jobs started from an app (#946): status, the text so far and
+            # the answer, while somebody polls AiJob/get. In the database so
+            # every web process sees every other's; AiJobStore sets each
+            # item's lifetime.
+            app.ai_jobs:
+                adapter: cache.adapter.doctrine_dbal
+                provider: doctrine.dbal.default_connection
+                default_lifetime: 3600

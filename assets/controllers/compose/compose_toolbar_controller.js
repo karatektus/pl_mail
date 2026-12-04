@@ -1,6 +1,7 @@
 // assets/controllers/compose-toolbar_controller.js
 import { Controller } from '@hotwired/stimulus';
 import { liftAbove, visible } from '../../place_above.js';
+import { showToast } from '../../toast.js';
 
 export default class extends Controller {
     static targets = [
@@ -88,6 +89,20 @@ export default class extends Controller {
         this._boundOutside     = this._handleOutside.bind(this);
         this._boundEscape      = this._handleEscape.bind(this);
         this._boundSelection   = this._handleSelectionChange.bind(this);
+
+        // Enter starts a new line, not a new paragraph (#807). A <p> carries
+        // 1em above and below in every mail client, so a line per Enter
+        // arrived as a gap per Enter — #790 made the editor show that gap
+        // honestly, and people read it as Enter inserting two lines. A <div>
+        // has no margin anywhere: one Enter is one line, in the editor and in
+        // the recipient's inbox, which is how Gmail and Outlook write too.
+        // Chromium and Firefox already default to div, Safari to div as well;
+        // said once here so no browser has to be relied on. It only decides
+        // what Enter makes where the caret is not already in a <p> — which is
+        // why the writing space every body opens with is a <div> as well
+        // (ComposeWindow, ReplyDraftBuilder). Real paragraphs, pasted or
+        // loaded, stay paragraphs and keep their spacing.
+        document.execCommand('defaultParagraphSeparator', false, 'div');
 
         if (this.hasEditorTarget) {
             this.editorTarget.addEventListener('keyup',   this._boundUpdateState);
@@ -307,6 +322,43 @@ export default class extends Controller {
     alignCenter()  { this._exec('justifyCenter'); }
     alignRight()   { this._exec('justifyRight'); }
     alignJustify() { this._exec('justifyFull'); }
+
+    /**
+     * Paste as plain text (#807): the clipboard's text, one line per line, in
+     * whatever formatting the caret is already in.
+     *
+     * The keyboard has this already — Shift-paste, which the paste handler
+     * leaves to the browser — but a phone has no Shift, and the formatted paste
+     * was the only one an iPhone could make. Safari asks before handing a page
+     * the clipboard, with a small "Paste" bubble at the button; that bubble is
+     * the permission, and declining it lands in the catch below.
+     *
+     * insertText rather than markup built here: it is the browser's own plain
+     * paste, so a line break becomes a new line exactly as Shift-paste makes
+     * it, and the paste is one step for undo.
+     */
+    async pastePlain() {
+        this._captureRange();
+
+        let text;
+
+        try {
+            text = await navigator.clipboard.readText();
+        } catch {
+            showToast(this._t('pastePlainDenied', 'The browser did not let plMail read the clipboard. Paste with Shift held down instead.'), { type: 'error' });
+
+            return;
+        }
+
+        if ('' === text) {
+            return;
+        }
+
+        this._restoreRange();
+        document.execCommand('insertText', false, text.replace(/\r\n?/g, '\n'));
+        this._updateButtonState();
+        this._syncHiddenInput();
+    }
 
     // ── Caret insertion ───────────────────────────────────────────────
     //
@@ -629,7 +681,7 @@ export default class extends Controller {
         // A caret can be INSIDE an element that cannot have children, and one
         // routinely is: compose--compose#_focusCursorAtTop() parks it at
         // offset 0 of the first node of the first block, which in a fresh
-        // reply is the <br> of `<p><br></p>`. insertNode() obliges and puts
+        // reply is the <br> of `<div><br></div>`. insertNode() obliges and puts
         // the node inside the <br> — where the DOM holds it and nothing ever
         // renders or serialises it. Whatever was inserted into a reply nobody
         // had clicked into yet simply did not appear: that was "the template

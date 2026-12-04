@@ -6,14 +6,25 @@
 
    Variables: manageableAccounts #}
 
-{# Sidebar list (mail pages) — uses the active-only accounts global. #}
-<turbo-stream action="replace" target="account-list">
-    <template>
-        <div id="account-list" class="space-y-0.5">
-            {% include '_partials/_account_list.html.twig' %}
-        </div>
-    </template>
-</turbo-stream>
+{# Sidebar list (mail pages) — uses the active-only accounts global. Both
+   copies: the desktop sidebar's and the phone drawer's, which _sidebar.html.twig
+   renders on every page. Only the first used to be streamed, so a rename or a
+   colour showed in one and not the other until the next page (#673). The
+   container is the one the sidebar renders, `nav-rows`, not a spacing of its
+   own. #}
+{% for _drawer in [false, true] %}
+    {% set _listId = _drawer ? 'account-list-drawer' : 'account-list' %}
+    <turbo-stream action="replace" target="{{ _listId }}">
+        <template>
+            <div id="{{ _listId }}" class="nav-rows">
+                {% include '_partials/_account_list.html.twig' with {
+                    _drawerClose: _drawer ? 'click->ui--sidebar-drawer#close' : '',
+                    _idSuffix: _drawer ? '-drawer' : '',
+                } %}
+            </div>
+        </template>
+    </turbo-stream>
+{% endfor %}
 
 {# Settings pane — uses the full, explicitly-passed account list. #}
 <turbo-stream action="replace" target="settings-account-list">

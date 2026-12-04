@@ -58,10 +58,11 @@ final readonly class ImageProxySigner
      */
     public function proxyUrl(string $remoteUrl): string
     {
-        return $this->urlGenerator->generate(
-            'app_mail_image_proxy',
-            ['u' => $remoteUrl, 's' => $this->sign($remoteUrl)],
-            UrlGeneratorInterface::ABSOLUTE_PATH,
-        );
+        // The query is built here, not by the router: the router writes an
+        // encoded slash in a parameter back as `%2F`, so a URL that carries
+        // one arrives with `/` in its place and no longer matches its
+        // signature.
+        return $this->urlGenerator->generate('app_mail_image_proxy', [], UrlGeneratorInterface::ABSOLUTE_PATH)
+            . '?' . http_build_query(['u' => $remoteUrl, 's' => $this->sign($remoteUrl)], '', '&', PHP_QUERY_RFC3986);
     }
 }

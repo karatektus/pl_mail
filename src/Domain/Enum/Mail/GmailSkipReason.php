@@ -20,7 +20,11 @@ enum GmailSkipReason: string
      */
     case Unattributable = 'unattributable';
 
-    /** Listed by Gmail, and answered with a permanent error when asked for. */
+    /**
+     * Listed by Gmail, and answered 404 or 410 when asked for, or with
+     * something else that is not the message every time it was asked for. A refusal
+     * of the account (401) is never this: it says nothing about the message.
+     */
     case Unfetchable = 'unfetchable';
 
     /**

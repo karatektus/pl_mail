@@ -73,7 +73,7 @@ Variables:
 
                                 {% if elsewhere is not null %}
                                     <span class="text-[11px] text-ink-faint leading-snug" data-book-elsewhere>
-                                        {{ 'settings.contacts.subscribe.mirrored_elsewhere'|trans({ '%name%': elsewhere.integration.name ?? elsewhere.account.displayAddress ?? '' }) }}
+                                        {{ 'settings.contacts.subscribe.mirrored_elsewhere'|trans({ '%name%': elsewhere.integration.name ?? elsewhere.account.label ?? '' }) }}
                                     </span>
                                 {% elseif offer.local is not null %}
                                     <span class="text-[11px] text-ink-faint leading-snug">

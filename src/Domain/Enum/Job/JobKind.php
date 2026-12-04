@@ -35,6 +35,14 @@ enum JobKind: string
     case MoveTo = 'move_to';
 
     /**
+     * "Label as" over a whole view (#804), putting a label on or taking it
+     * off. The label travels as a move-to's does (`view.labelId`); which way
+     * is the kind, as read and unread are, so the indicator says which.
+     */
+    case Label   = 'label';
+    case Unlabel = 'unlabel';
+
+    /**
      * Emptying Spam or the bin: every conversation in the view deleted for
      * good. The one kind here whose work cannot be undone, which is why
      * RunBulkStatusHandler checks the user's switch and each conversation's
@@ -100,6 +108,19 @@ enum JobKind: string
      */
     case ResortRemovedCategory = 'resort_removed_category';
 
+    /**
+     * Merging the mail an account and the Gmail account collecting it both
+     * list, after the two were linked. See MergeGmailTwinsHandler: every pair
+     * is a message rewritten and another erased, over a whole mailbox.
+     */
+    case MergeGmailTwins = 'merge_gmail_twins';
+
+    /**
+     * Giving the mail Gmail filed under an account back to the Gmail account.
+     * See ReturnGmailMailHandler: a whole mailbox, in the case it exists for.
+     */
+    case ReturnGmailMail = 'return_gmail_mail';
+
     /** What the indicator calls it while it runs. */
     public function labelKey(): string
     {
@@ -122,13 +143,14 @@ enum JobKind: string
             self::Restore                    => 'restore',
             self::Snooze, self::Wake         => 'snooze',
             self::MoveTo                     => 'move-to',
+            self::Label, self::Unlabel       => 'label',
             self::Purge                      => 'purge',
             // Reclassify has no bulk action behind it and no caller that could
             // want one: RunBulkStatusHandler is the only reader of this method
             // and only ever holds a kind it was dispatched for. Throwing beats
             // inventing a string, which would be silently accepted by a
             // switch somewhere and act on somebody's mail.
-            self::Reclassify, self::DeleteLabel, self::DeleteAccount, self::ImportContacts, self::ImportCalendar, self::ResortRemovedCategory => throw new \LogicException(
+            self::Reclassify, self::DeleteLabel, self::DeleteAccount, self::ImportContacts, self::ImportCalendar, self::ResortRemovedCategory, self::MergeGmailTwins, self::ReturnGmailMail => throw new \LogicException(
                 sprintf('%s is not a bulk action; nothing should be asking it for one.', $this->name),
             ),
         };
@@ -139,10 +161,20 @@ enum JobKind: string
         return self::MarkRead === $this;
     }
 
-    /** @param bool $wake for `snooze`: true when no wake time was given, which clears the snooze */
-    public static function forAction(string $action, bool $read, bool $wake = false): self
+    /** For a label job: whether the label goes on (Label) or comes off (Unlabel). */
+    public function attachFlag(): bool
+    {
+        return self::Unlabel !== $this;
+    }
+
+    /**
+     * @param bool $wake   for `snooze`: true when no wake time was given, which clears the snooze
+     * @param bool $attach for `label`: false when the label comes off
+     */
+    public static function forAction(string $action, bool $read, bool $wake = false, bool $attach = true): self
     {
         return match ($action) {
+            'label'   => true === $attach ? self::Label : self::Unlabel,
             'read'    => true === $read ? self::MarkRead : self::MarkUnread,
             'snooze'  => true === $wake ? self::Wake : self::Snooze,
             'archive' => self::Archive,

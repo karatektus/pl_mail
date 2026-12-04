@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Twig;
 
+use App\Entity\Mail\Account;
 use App\Entity\Mail\MessageThread;
+use App\Service\Mail\ConversationFold;
 use App\Service\Mail\ThreadParticipants;
 use App\Service\Mail\ThreadPinService;
 use App\Service\Mail\ThreadRows;
@@ -31,6 +33,10 @@ final class ThreadParticipantsExtension extends AbstractExtension
     {
         return [
             new TwigFunction('thread_participants', $this->forThread(...)),
+            // The long-conversation fold (#896): what is shown and what is
+            // folded, and who wrote what is folded.
+            new TwigFunction('conversation_fold', ConversationFold::segments(...)),
+            new TwigFunction('fold_senders', $this->foldSenders(...)),
             new TwigFunction('thread_row', $this->rows->for(...)),
             // Whether an email row shows pinned (#615): its own pin, or being
             // the newest received email of a pinned conversation.
@@ -52,5 +58,15 @@ final class ThreadParticipantsExtension extends AbstractExtension
             $thread->account,
             $this->translator->trans('thread_row.me'),
         );
+    }
+
+    /**
+     * @param list<\App\Entity\Mail\Message> $messages
+     *
+     * @return list<array{name: string, address: string, count: int}>
+     */
+    public function foldSenders(array $messages, ?Account $account): array
+    {
+        return $this->participants->senderCounts($messages, $account, $this->translator->trans('thread_row.me'));
     }
 }

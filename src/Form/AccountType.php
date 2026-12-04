@@ -8,7 +8,11 @@ use App\Domain\Enum\Account\IncomingProtocol;
 use App\Domain\Enum\Account\Pop3DeleteMode;
 use App\Domain\Helper\MailServerHost;
 use App\Entity\Mail\Account;
+use App\Entity\User\User;
+use App\Service\Gmail\GmailCollection;
+use App\Service\Mail\AccountServiceName;
 use App\Service\Mail\MailPresetProvider;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -31,6 +35,9 @@ class AccountType extends AbstractType
     public function __construct(
         private readonly MailPresetProvider $presetProvider,
         private readonly TranslatorInterface $translator,
+        private readonly GmailCollection $gmailCollection,
+        private readonly Security $security,
+        private readonly AccountServiceName $serviceName,
     )
     {
     }
@@ -62,12 +69,20 @@ class AccountType extends AbstractType
                     'data-presets'                      => json_encode($this->presetProvider->toClientArray(), JSON_THROW_ON_ERROR),
                 ],
             ])
+            // Fixed once the account exists (#666). Changing it renamed
+            // nothing: the address the account is shown and sends as is its
+            // primary alias, made from this field when the account was added,
+            // and the edit left that alias as it was. What people wanted was a
+            // different name, which is the nickname (Settings → Accounts).
+            // Disabled, so a submitted value is ignored, not merely hidden.
             ->add('email', TextType::class, [
                 'attr' => [
                     'placeholder' => 'you@example.com',
                     'class' => 'form-input',
                 ] + PasswordManagerIgnore::ATTR,
-                'label' => 'Account label',
+                'label'    => 'account.form.email',
+                'disabled' => $options['address_locked'],
+                'help'     => true === $options['address_locked'] ? 'account.form.email_locked' : null,
             ])
             ->add('username', TextType::class, [
                 'attr' => [
@@ -332,6 +347,8 @@ class AccountType extends AbstractType
             $account->sendEnabled = true === $event->getForm()->get('sending')->getData();
         });
 
+        $this->addGmailCollection($builder);
+
         // ── The POP3 delete mode: a form field, a jsonb setting ────────────
         // Not a column, so it cannot be mapped. The value lives in the
         // account's settings bag behind Account::$pop3DeleteMode, and this is
@@ -423,14 +440,65 @@ class AccountType extends AbstractType
         });
     }
 
+    /**
+     * Does Gmail collect this account's mail? (#842) Asked here, when the
+     * account is added, because nothing in the mail can say. Only of somebody
+     * with a Gmail account it could be.
+     *
+     * Not mapped, for receiving and sending's reason: on an account that exists
+     * the change goes through GmailCollection, which the edit action calls; a
+     * new one has no mail to unlink and takes it straight onto its column.
+     *
+     * @param FormBuilderInterface<mixed> $builder
+     */
+    private function addGmailCollection(FormBuilderInterface $builder): void
+    {
+        $user    = $this->security->getUser();
+        $account = $builder->getData();
+
+        if (false === $user instanceof User) {
+            return;
+        }
+
+        $carriers = $this->gmailCollection->carriersFor($account instanceof Account ? $account : new Account(), $user);
+
+        if ([] === $carriers) {
+            return;
+        }
+
+        $builder->add('gmailCollectedBy', ChoiceType::class, [
+            'mapped'                    => false,
+            'required'                  => false,
+            'label'                     => 'account.form.gmail.question_other_blank',
+            'placeholder'               => 'account.form.gmail.no_other',
+            'choices'                   => $carriers,
+            'choice_value'              => static fn (?Account $carrier): string => (string) $carrier?->id,
+            'choice_label'              => fn (Account $carrier): string => $this->translator->trans('account.form.gmail.yes_other', ['%account%' => $this->serviceName->title($carrier)]),
+            'choice_translation_domain' => false,
+            'data'                      => $account instanceof Account ? $account->gmailCollectedBy : null,
+            'attr'                      => ['class' => 'form-select'],
+        ]);
+
+        $builder->addEventListener(FormEvents::POST_SUBMIT, static function (FormEvent $event): void {
+            $account = $event->getData();
+
+            if ($account instanceof Account && null === $account->id) {
+                $account->gmailCollectedBy = $event->getForm()->get('gmailCollectedBy')->getData();
+            }
+        });
+    }
+
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
             'data_class'       => Account::class,
             'require_password' => true,
+            // The edit form: the address is shown, and not changed (#666).
+            'address_locked'   => false,
         ]);
 
         $resolver->setAllowedTypes('require_password', 'bool');
+        $resolver->setAllowedTypes('address_locked', 'bool');
     }
 
     /**

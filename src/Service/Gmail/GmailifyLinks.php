@@ -24,10 +24,15 @@ use Doctrine\ORM\EntityManagerInterface;
  * server's: its folder says where it is, and IMAP alone may delete it.
  *
  * ── Which rows these are ─────────────────────────────────────────────────────
- * A carried row WITH an IMAP folder. A carried row without one was built from
- * the Gmail copy for a sibling whose own sync did not have it; Gmail is that
- * row's only source, it is left to Gmail in every case here, and the history
- * feed's deletions still erase it.
+ * A carried row the account has a copy of itself: an IMAP folder, a JMAP or
+ * Graph id, or no Gmail conversation, which is what POP3 fetched. A carried row
+ * with none of these was built from the Gmail copy for a sibling whose own sync
+ * did not have it, and Gmail files every row it builds in a conversation. Gmail
+ * is that row's only source: it is left to Gmail in every case here, and the
+ * history feed's deletions still erase it.
+ *
+ * Only the IMAP folder counted once. Mail of a POP3, JMAP or Outlook account
+ * was taken for Gmail's, and erased here when Gmail deleted its copy.
  */
 final readonly class GmailifyLinks
 {
@@ -41,10 +46,15 @@ final readonly class GmailifyLinks
         private EntityManagerInterface  $em
     ) {}
 
-    /** Whether a row is a sibling's own IMAP copy that a Gmail mailbox carries. */
-    public static function isImapCopy(Message $row): bool
+    /** Whether a row is a sibling's own copy that a Gmail mailbox carries. See the class comment. */
+    public static function isOwnCopy(Message $row): bool
     {
-        return null !== $row->gmailCarrierAccount && null !== $row->mailbox;
+        return null !== $row->gmailCarrierAccount && (
+            null !== $row->mailbox
+            || null !== $row->jmapId
+            || null !== $row->graphId
+            || null === $row->providerThreadKey
+        );
     }
 
     /**
@@ -85,27 +95,26 @@ final readonly class GmailifyLinks
     }
 
     /**
-     * Detach every IMAP copy this Gmail mailbox carries. For the Gmailify
-     * switch being turned off: from then on the mailbox keeps only mail
-     * addressed to itself, and a sibling's mail it went on carrying would keep
-     * changing on Gmail's word.
+     * Detach every copy of one account's mail that this Gmail mailbox carries.
+     * For the link between the two being cleared: a copy that stayed linked
+     * would keep changing on Gmail's word.
      *
-     * Rows Gmail built for a sibling are left linked; see the class comment.
+     * Rows Gmail built for the account are left linked; see the class comment.
      *
      * Run from SeverGmailifyLinksHandler, never inside a request: a mailbox
      * that collected an address's mail for years carries tens of thousands of
      * copies. Flushed and cleared per page so the identity map never holds
-     * them all, which is why it takes the carrier's id and not the entity.
+     * them all, which is why it takes ids and not entities.
      *
      * @return int the rows detached
      */
-    public function severCarriedBy(int $carrierId): int
+    public function sever(int $carrierId, int $accountId): int
     {
         $detached = 0;
         $afterId  = 0;
 
         while (true) {
-            $rows = $this->messageImapRepository->findImapCopiesCarried($carrierId, $afterId, self::BATCH_SIZE);
+            $rows = $this->messageImapRepository->findOwnCopiesCarried($carrierId, $accountId, $afterId, self::BATCH_SIZE);
 
             if (0 === count($rows)) {
                 break;
@@ -180,19 +189,13 @@ final readonly class GmailifyLinks
         return $changed;
     }
 
-    // ── Private ───────────────────────────────────────────────────────────────
-
-    private static function isPlacement(?LabelRole $role): bool
-    {
-        return null !== $role && true === in_array($role, GmailMessageBuilder::PLACEMENT_ROLES, true);
-    }
-
     /**
      * The thread's labels are the union of its messages', and the inbox list
      * and the sidebar counts read the thread; a JMAP client reads mailboxIds
-     * off the message and Thread state off the thread.
+     * off the message and Thread state off the thread. Public for
+     * GmailTwinMerger, which makes such a link outside the sync.
      */
-    private function touched(Message $row): void
+    public function touched(Message $row): void
     {
         $accountId = (int) $row->account->id;
 
@@ -204,5 +207,12 @@ final readonly class GmailifyLinks
             $this->threadLabels->sync($thread);
             $this->stateManager->recordThreadsTouched($accountId, [(int) $thread->id]);
         }
+    }
+
+    // ── Private ───────────────────────────────────────────────────────────────
+
+    private static function isPlacement(?LabelRole $role): bool
+    {
+        return null !== $role && true === in_array($role, GmailMessageBuilder::PLACEMENT_ROLES, true);
     }
 }

@@ -48,11 +48,11 @@ use Symfony\Component\Routing\RouterInterface;
  * has nowhere to compute it.
  *
  * The accountId is resolved with the plain AccountResolver, so **every** one of
- * the user's accounts answers — a deliberate difference from calendars, which
- * are user-scoped in exactly the same way and yet are served from one account
- * only (see CalendarAccountResolver). That rule exists because a client keys
- * every object by (accountId, id) and would draw one calendar once per
- * connected account. Nothing here has an id and nothing is cached as an object,
+ * the user's mail accounts answers — a deliberate difference from calendars
+ * and contact cards, each of which is in one account only, the account of its
+ * owner (Owner). That rule exists because a client keys every object by
+ * (accountId, id) and would draw one calendar once per account it was
+ * published under. Nothing here has an id and nothing is cached as an object,
  * so there is no such collision to prevent — while refusing every account but
  * one would fail a perfectly sensible call from whichever account the user
  * happens to be composing from. `primaryAccounts` still names one, for a client

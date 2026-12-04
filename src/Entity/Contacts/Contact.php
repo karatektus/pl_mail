@@ -45,6 +45,15 @@ use Symfony\Component\Uid\Uuid;
  * $uid is the card's UID, and every contact has one, local or not: it is what
  * an export carries, and what keeps the contact the same card if it is ever
  * written to a server.
+ *
+ * **No length limits.** Every string a server or client can send — the
+ * names, the scalars, uid, href, etag, and the phone and address rows — is
+ * TEXT, not varchar(n) (#892). A limit had two bad outcomes and no good one: a
+ * value over it either failed the insert and with it the whole book's sync,
+ * or was cut to fit, and the cut value then went back to the server on the
+ * next edit (write() sees "changed" and replaces the card's line), so plMail
+ * shortened the person's contact everywhere. In Postgres varchar(n) and
+ * TEXT are stored alike; the limit bought nothing.
  */
 #[ORM\Entity(repositoryClass: ContactRepository::class)]
 #[ORM\Table(name: 'contacts_contact')]
@@ -70,14 +79,14 @@ class Contact
     #[ORM\JoinColumn(name: 'address_book_id', nullable: true, onDelete: 'CASCADE')]
     public ?AddressBook $addressBook = null;
 
-    #[ORM\Column(length: 255)]
+    #[ORM\Column(type: Types::TEXT)]
     public string $uid;
 
     /** Where the card lives on the server; null until it has been written there. */
-    #[ORM\Column(length: 1024, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $href = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $etag = null;
 
     /** The card as the server last sent it, with this side's edits patched in. Null for a local contact. */
@@ -96,49 +105,49 @@ class Contact
     #[ORM\Column(length: 20, enumType: SyncState::class, options: ['default' => 'clean'])]
     public SyncState $syncState = SyncState::Clean;
 
-    #[ORM\Column(length: 255)]
+    #[ORM\Column(type: Types::TEXT)]
     public string $displayName;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $givenName = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $familyName = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $namePrefix = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $middleName = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $nameSuffix = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $phoneticGivenName = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $phoneticMiddleName = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $phoneticFamilyName = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $nickname = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $company = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $phoneticCompany = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $department = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $jobTitle = null;
 
-    #[ORM\Column(length: 255, nullable: true)]
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $officeLocation = null;
 
     /** `YYYY-MM-DD`, or `--MM-DD` for a birthday without a year; see ContactDate. */

@@ -135,7 +135,10 @@ final class JmapDraftWriter
         // through the part ids in textBody/htmlBody, so naming either without
         // the other's values is what an editor sends.
         if (true === array_key_exists('bodyValues', $patch)) {
-            $message->bodyHtml = $this->body($patch);
+            // Through the composer's allow-list as a create is (markAsDraft):
+            // the field goes out on the wire and the web composer echoes it,
+            // and a patch carried the client's HTML into it unsanitised.
+            $message->bodyHtml = $this->bodySanitizer->sanitizeComposedBody($this->body($patch));
             $this->bodySanitizer->sanitize($message);
             $message->bodyText = $this->plainText($message->bodyHtml);
         }

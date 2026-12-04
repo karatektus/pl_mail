@@ -227,6 +227,7 @@ final readonly class ImmichDriver implements IntegrationDriverInterface, Searcha
                 label: $at->format('Y'),
                 count: $count,
                 title: $at->format('F Y'),
+                month: $at->format('Y-m'),
             );
         }
 

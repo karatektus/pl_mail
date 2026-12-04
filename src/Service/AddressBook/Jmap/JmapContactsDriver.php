@@ -73,24 +73,26 @@ final readonly class JmapContactsDriver implements AddressBookDriverInterface
             return [];
         }
 
-        $account   = $source->account;
-        $accountId = $this->contactsAccountId($account);
+        $account = $source->account;
+        $primary = $this->contactsAccountId($account);
+        $books   = [];
 
-        if (null === $accountId) {
-            return [];
-        }
+        // Every account that has address books, as for calendars: a book of
+        // an account other than the primary one is `<accountId>/<bookId>`, a
+        // slash being no character a JMAP id has, so the books already
+        // mirrored from the primary account keep their ids (pl_mail#923).
+        foreach ($this->contactsAccountIds($account) as $accountId) {
+            $result = $this->call($account, [['AddressBook/get', ['accountId' => $accountId, 'ids' => null], 'b']], 'b', 'AddressBook/get');
 
-        $result = $this->call($account, [['AddressBook/get', ['accountId' => $accountId, 'ids' => null], 'b']], 'b', 'AddressBook/get');
-        $books  = [];
-
-        foreach (is_array($result['list'] ?? null) ? $result['list'] : [] as $book) {
-            if (true === is_array($book) && true === is_string($book['id'] ?? null)) {
-                $rights  = is_array($book['myRights'] ?? null) ? $book['myRights'] : [];
-                $books[] = new RemoteAddressBook(
-                    $book['id'],
-                    is_string($book['name'] ?? null) && '' !== $book['name'] ? $book['name'] : 'Contacts',
-                    false === ($rights['mayWrite'] ?? true),
-                );
+            foreach (is_array($result['list'] ?? null) ? $result['list'] : [] as $book) {
+                if (true === is_array($book) && true === is_string($book['id'] ?? null)) {
+                    $rights  = is_array($book['myRights'] ?? null) ? $book['myRights'] : [];
+                    $books[] = new RemoteAddressBook(
+                        $accountId === $primary ? $book['id'] : $accountId . '/' . $book['id'],
+                        is_string($book['name'] ?? null) && '' !== $book['name'] ? $book['name'] : 'Contacts',
+                        false === ($rights['mayWrite'] ?? true),
+                    );
+                }
             }
         }
 
@@ -99,12 +101,12 @@ final readonly class JmapContactsDriver implements AddressBookDriverInterface
 
     public function pull(AddressBook $book, ?string $syncToken): AddressBookChangeSet
     {
-        $account   = $this->accountOf($book);
-        $accountId = $this->contactsAccountId($account) ?? throw new CalendarSyncPermanentException('The JMAP server no longer offers contacts for this account.');
+        $account              = $this->accountOf($book);
+        [$accountId, $bookId] = $this->locate($account, $book);
 
         if (null === $syncToken) {
             $query = $this->call($account, [
-                ['ContactCard/query', ['accountId' => $accountId, 'filter' => ['inAddressBook' => $book->remoteId]], 'q'],
+                ['ContactCard/query', ['accountId' => $accountId, 'filter' => ['inAddressBook' => $bookId]], 'q'],
             ], 'q', 'ContactCard/query');
 
             [$cards, $state] = $this->get($account, $accountId, array_values(array_filter(is_array($query['ids'] ?? null) ? $query['ids'] : [], 'is_string')));
@@ -155,7 +157,7 @@ final readonly class JmapContactsDriver implements AddressBookDriverInterface
             [$cards] = $this->get($account, $accountId, array_map(strval(...), array_keys($changed)));
 
             foreach ($cards as $card) {
-                $remote[] = true === ($card['addressBookIds'][$book->remoteId] ?? false)
+                $remote[] = true === ($card['addressBookIds'][$bookId] ?? false)
                     ? $this->toRemote($card)
                     : RemoteCard::deleted((string) $card['id']);
             }
@@ -170,8 +172,8 @@ final readonly class JmapContactsDriver implements AddressBookDriverInterface
 
     public function put(AddressBook $book, Contact $contact): RemoteContactWrite
     {
-        $account   = $this->accountOf($book);
-        $accountId = $this->contactsAccountId($account) ?? throw new CalendarSyncPermanentException('The JMAP server no longer offers contacts for this account.');
+        $account              = $this->accountOf($book);
+        [$accountId, $bookId] = $this->locate($account, $book);
         $card      = $this->mapper->toCard($contact);
 
         if (true === $contact->photoDirty || (null === $contact->href && null !== $contact->photoPath)) {
@@ -188,7 +190,7 @@ final readonly class JmapContactsDriver implements AddressBookDriverInterface
                 '@type'          => 'Card',
                 'version'        => '1.0',
                 'uid'            => $contact->uid,
-                'addressBookIds' => [$book->remoteId => true],
+                'addressBookIds' => [$bookId => true],
             ];
 
             $result = $this->call($account, [
@@ -245,7 +247,7 @@ final readonly class JmapContactsDriver implements AddressBookDriverInterface
         }
 
         $account   = $this->accountOf($book);
-        $accountId = $this->contactsAccountId($account);
+        $accountId = $this->locateOrNull($account, $book);
 
         if (null === $accountId) {
             return null;
@@ -265,7 +267,7 @@ final readonly class JmapContactsDriver implements AddressBookDriverInterface
         }
 
         $account   = $this->accountOf($book);
-        $accountId = $this->contactsAccountId($account);
+        $accountId = $this->locateOrNull($account, $book);
 
         if (null === $accountId) {
             return;
@@ -376,6 +378,51 @@ final readonly class JmapContactsDriver implements AddressBookDriverInterface
             return $this->jmap->session($account)->accountFor(JmapCapability::CONTACTS);
         } catch (JmapApiException $e) {
             throw $this->translate($e);
+        }
+    }
+
+    /** @return list<string> */
+    private function contactsAccountIds(Account $account): array
+    {
+        try {
+            return $this->jmap->session($account)->accountsWith(JmapCapability::CONTACTS);
+        } catch (JmapApiException $e) {
+            throw $this->translate($e);
+        }
+    }
+
+    /**
+     * The JMAP account a mirrored book is in, and its id there: the account
+     * its remote id names, or the primary one for a bare id.
+     *
+     * @return array{string, string}
+     */
+    private function locate(Account $account, AddressBook $book): array
+    {
+        $remoteId = $book->remoteId;
+
+        if (true === str_contains($remoteId, '/')) {
+            [$accountId, $bookId] = explode('/', $remoteId, 2);
+
+            if (false === in_array($accountId, $this->contactsAccountIds($account), true)) {
+                throw new CalendarSyncPermanentException('The JMAP server no longer offers this address book\'s account.');
+            }
+
+            return [$accountId, $bookId];
+        }
+
+        $accountId = $this->contactsAccountId($account) ?? throw new CalendarSyncPermanentException('The JMAP server no longer offers contacts for this account.');
+
+        return [$accountId, $remoteId];
+    }
+
+    /** The account for a call that has nothing to do when there is none. */
+    private function locateOrNull(Account $account, AddressBook $book): ?string
+    {
+        try {
+            return $this->locate($account, $book)[0];
+        } catch (CalendarSyncPermanentException) {
+            return null;
         }
     }
 

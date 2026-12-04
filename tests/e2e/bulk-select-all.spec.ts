@@ -171,6 +171,83 @@ test.describe("selecting past the page", () => {
     });
 
     /**
+     * "All N in this view" survives the pager (#804).
+     *
+     * The flag lived on the toolbar, which is a new one on every page, so
+     * page two showed its rows unticked and page one, on the way back, its
+     * fifty ticks and no word of the rest.
+     */
+    test("the whole view stays selected across pages", async ({ page }) => {
+        await page.goto("/mail/inbox");
+        await expect(page.locator("#message-list li").first()).toBeVisible();
+
+        const total = Number(await page.locator(TOOLBAR).getAttribute("data-mail--list-toolbar-total-value"));
+        const count = page.locator('[data-mail--list-toolbar-target="selectionCount"]');
+        const unticked = page.locator("#message-list li [data-thread-select]:not(:checked)");
+
+        await page.locator('[data-mail--list-toolbar-target="selectMenuBtn"]').click();
+        await page.locator('[data-mail--list-toolbar-target="wholeView"]').click();
+        await expect(count).toHaveText(String(total));
+
+        await page.getByRole("link", { name: "Older" }).click();
+        await expect(page.locator("#message-list li").first()).toBeVisible();
+        await expect(unticked, "a row on the next page is not part of the whole view").toHaveCount(0);
+        await expect(count).toHaveText(String(total));
+        await expect(page.locator(BANNER)).toContainText(String(total));
+
+        await page.getByRole("link", { name: "Newer" }).click();
+        await expect(page.locator("#message-list li").first()).toBeVisible();
+        await expect(unticked).toHaveCount(0);
+        await expect(count).toHaveText(String(total));
+    });
+
+    /**
+     * "Label as" takes the whole view, and Star and Pin say they do not (#804).
+     *
+     * The label menu posted the ticked rows whatever the banner said, so the
+     * label went on the fifty on screen. The request is answered here rather
+     * than by the server: a whole view spans every account, and labelling it
+     * for real would reach every other spec's mail (see BulkStatusOffloadTest
+     * for the job the server starts).
+     */
+    test("Label as reaches the whole view, and Star and Pin are greyed out", async ({ page }) => {
+        // A label of the user's own for the menu to offer; nothing is labelled
+        // with it, so there is nothing to take away again.
+        seed("seed-label");
+
+        await page.goto("/mail/inbox");
+        await expect(page.locator("#message-list li").first()).toBeVisible();
+
+        await page.locator('[data-mail--list-toolbar-target="selectMenuBtn"]').click();
+        await page.locator('[data-mail--list-toolbar-target="wholeView"]').click();
+
+        const actions = page.locator('[data-mail--list-toolbar-target="actions"]');
+
+        await actions.getByRole("button", { name: "More", exact: true }).click();
+        await expect(actions.getByRole("menuitem", { name: "Star", exact: true })).toBeDisabled();
+        await expect(actions.getByRole("menuitem", { name: "Pin", exact: true })).toBeDisabled();
+        await page.keyboard.press("Escape");
+
+        let body: Record<string, unknown> | null = null;
+
+        await page.route("**/status/bulk/label", async (route) => {
+            body = route.request().postDataJSON();
+            await route.fulfill({ status: 200, contentType: "text/vnd.turbo-stream.html", body: "" });
+        });
+
+        await bulkMore(page, "Label as");
+
+        const option = page.locator(`${TOOLBAR} [data-controller~="mail--label-menu"] [data-label-id]`).first();
+        await expect(option, "the fixture user has no label to offer").toBeVisible();
+        await option.click();
+
+        await expect.poll(() => body, { timeout: 10_000 }).not.toBeNull();
+        expect(body!.all, "Label as posted the ticked rows instead of the whole view").toBe(true);
+        expect(body!.ids).toEqual([]);
+        expect(body!.scope).toBe("inbox");
+    });
+
+    /**
      * A selection is not a property of the page it was made on (#37).
      *
      * It was nothing but the ticked checkboxes, so "next page" replaced the

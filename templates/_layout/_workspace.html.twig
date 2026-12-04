@@ -1,0 +1,119 @@
+{#
+_workspace.html.twig — the active workspace's layout tree, as markup (#755).
+
+    {% import '_layout/_workspace.html.twig' as workspace %}
+    {{ workspace.node(layout.active.root, bodies) }}
+
+`bodies` maps a pane's key ('list', 'calendar', 'calendar~a1b2', …; see
+LayoutPane::key()) to that pane's whole markup:
+the <section data-layout-pane> and everything in it, rendered once by the
+mailbox shell. This file only places them. The page's layout--workspace
+controller builds the same structure when the layout changes, and it MOVES
+those sections between cells rather than re-rendering them, so a pane's frame,
+scroll position and open contact survive a split or a move. Its build is the
+reference for the markup below; the two must agree, or the first change after
+a load would redraw the page into a slightly different shape.
+
+  .layout-split   one split: data-layout-split is its id (the device's sizes
+                  are keyed by it), data-dir its direction
+  .layout-cell    one child of a split, carrying the child's share as its
+                  flex-grow — the only place a size lives in the DOM
+  .layout-divider the boundary between two cells, a window splitter in the
+                  ARIA sense
+
+Sizes are this device's (layout.sizes, from the cookie DeviceLayout reads),
+falling back to the workspace's own proportions.
+#}
+
+{% macro node(node, bodies) %}
+    {% import _self as workspace %}
+    {% if node.kind is defined %}
+        {{ bodies[node.key] }}
+    {% else %}
+        {% set sizes = layout.sizes(node) %}
+        {# A pane that takes no room — Happening soon, which starts out folded
+           (data-pane-empty), one this device has hidden, one minimised to its
+           bar — leaves the cells beside it to fill the split, as
+           layout--workspace#foldShares draws them, or they would fill only
+           what their shares add up to until the script connects. The share
+           itself is `data-share`. #}
+        {% set open = 0 %}
+        {% for child in node.children %}
+            {% if workspace.folds(child) is empty %}
+                {% set open = open + sizes[loop.index0] %}
+            {% endif %}
+        {% endfor %}
+        {% set scale = open > 0 ? 1 / open : 1 %}
+        <div class="layout-split" data-layout-split="{{ node.id }}" data-dir="{{ node.direction.value }}">
+            {% for child in node.children %}
+                {% if not loop.first %}
+                    {{ workspace.divider(node) }}
+                {% endif %}
+                {% set folded = workspace.folds(child) is not empty %}
+                <div class="layout-cell" data-share="{{ sizes[loop.index0] }}" style="flex-grow: {{ (folded ? sizes[loop.index0] : sizes[loop.index0] * scale)|round(4) }}">
+                    {{ workspace.node(child, bodies) }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endmacro %}
+
+{#
+Whether a child of a split takes none of its share on first paint: a pane
+that is Happening soon (folded until it has something to say), or one this
+device has hidden or minimised (LayoutGlobal::paneState()). A macro's output
+is markup, which is always an object, so the answer is "1" or nothing and the
+caller tests it with `is empty`.
+#}
+{% macro folds(child) -%}
+    {%- if child.kind is defined and (child.kind.value == 'insights' or layout.paneState(child.key) != 'open') -%}1{%- endif -%}
+{%- endmacro %}
+
+{#
+The boundary between two cells. A separator rather than a button: it has a
+position and arrow keys, which is what a window splitter is. Its value is not
+announced as a number — the share of a box whose size changes with the window
+means nothing read aloud — so it carries a label only.
+#}
+{% macro divider(split) %}
+    <div class="layout-divider"
+         role="separator"
+         tabindex="0"
+         aria-orientation="{{ split.direction.value == 'row' ? 'vertical' : 'horizontal' }}"
+         aria-label="{{ 'layout.divider'|trans }}"
+         title="{{ 'layout.divider_hint'|trans }}"
+         data-action="pointerdown->layout--workspace#startResize keydown->layout--workspace#nudge dblclick->layout--workspace#evenOut"></div>
+{% endmacro %}
+
+{#
+The attributes of one pane's outer <section class="layout-pane">. `kind` is
+the PaneKind case; `key` names the pane for the controller and the stylesheet
+(LayoutPane::key(): the kind's value, or `calendar~<id>` for a further
+calendar) and `data-pane-kind` says what it shows; the two minimums are what a divider
+stops at and what a split must leave room for (PaneKind::minWidth(),
+minHeight()). The section and its content are the caller's.
+#}
+{% macro attrs(kind, key = null) -%}
+    data-layout-pane="{{ key ?? kind.value }}" data-pane-kind="{{ kind.value }}" data-min-w="{{ kind.minWidth }}" data-min-h="{{ kind.minHeight }}" aria-label="{{ kind.transKey|trans }}" data-pane-state="{{ app.user ? layout.paneState(key ?? kind.value) : 'open' }}"
+{%- endmacro %}
+
+{#
+A pane's bar: what it is while minimised (data-pane-state="min"), and shown
+only then (see "Minimised and hidden panes" in app.css). Every pane has one,
+first in its section, so minimising any of them is one attribute and no
+markup. Across a column of panes it is a strip with the pane's name, the
+line its pane writes into `data-pane-summary` and its count; down a row of
+them, a rail with the icon and the count. A click anywhere on it opens the
+pane again. layout--workspace fills the summary and the count.
+#}
+{% macro bar(kind) -%}
+    <button type="button" class="layout-pane-bar" data-pane-bar
+            data-action="layout--workspace#unminimise"
+            title="{{ 'layout.menu.unminimise'|trans }}">
+        <i class="{{ kind.icon }} layout-pane-bar-icon" aria-hidden="true"></i>
+        <span class="layout-pane-bar-name">{{ kind.transKey|trans }}</span>
+        <span class="layout-pane-bar-summary" data-pane-bar-summary></span>
+        <span class="layout-pane-bar-count" data-pane-bar-count hidden></span>
+        <i class="fa-solid fa-chevron-down layout-pane-bar-chevron" aria-hidden="true"></i>
+    </button>
+{%- endmacro %}

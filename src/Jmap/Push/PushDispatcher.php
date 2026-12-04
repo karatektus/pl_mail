@@ -45,17 +45,29 @@ final class PushDispatcher
     }
 
     /**
-     * @param array<int,array<string,string>> $changed  accountId => type => state
-     * @param array<int,list<string>>         $arrivals accountId => the notification scopes mail
-     *                                                  arrived under since the last drain
+     * @param array<int,array<string,string>>                $changed  accountId => type => state
+     * @param array<int,list<string>>                        $arrivals accountId => the notification scopes mail
+     *                                                                 arrived under since the last drain
+     * @param array<int,array<string,array<string,string>>> $byUser   userId => accountId => type => state,
+     *                                                                 for changes under accounts that are not
+     *                                                                 mail accounts (`local`, `c<id>`) and so
+     *                                                                 cannot be traced to a user by their id
      */
-    public function dispatch(array $changed, array $arrivals): void
+    public function dispatch(array $changed, array $arrivals, array $byUser = []): void
     {
-        if (0 === count($changed) || false === $this->senders->anyConfigured()) {
+        if ((0 === count($changed) && 0 === count($byUser)) || false === $this->senders->anyConfigured()) {
             return;
         }
 
-        foreach ($this->groupByUser($changed) as $userId => $userChanges) {
+        $grouped = 0 === count($changed) ? [] : $this->groupByUser($changed);
+
+        foreach ($byUser as $userId => $accounts) {
+            foreach ($accounts as $accountId => $types) {
+                $grouped[$userId][$accountId] = [...($grouped[$userId][$accountId] ?? []), ...$types];
+            }
+        }
+
+        foreach ($grouped as $userId => $userChanges) {
             $deliverable = $this->subscriptions->findDeliverableForUser($userId);
 
             foreach ($deliverable as $subscription) {

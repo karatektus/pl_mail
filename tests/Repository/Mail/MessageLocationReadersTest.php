@@ -88,7 +88,7 @@ final class MessageLocationReadersTest extends KernelTestCase
 
     public function testTheSweepNamesTheMessageByThatFoldersUid(): void
     {
-        self::assertSame([$this->message->id => 905], $this->messageImapRepository->findLocatedUidsById($this->allMail));
+        self::assertSame([905 => $this->message->id], $this->messageImapRepository->findMessageIdsByUid($this->allMail));
     }
 
     /**
@@ -152,7 +152,7 @@ final class MessageLocationReadersTest extends KernelTestCase
 
         self::assertSame(1, $this->messageImapRepository->countImapCopiesCarried((int) $carrier->id), 'carried once, not once per copy');
 
-        self::assertSame(1, self::getContainer()->get(GmailifyLinks::class)->severCarriedBy((int) $carrier->id));
+        self::assertSame(1, self::getContainer()->get(GmailifyLinks::class)->sever((int) $carrier->id, (int) $this->account->id));
 
         $this->em->clear();
 

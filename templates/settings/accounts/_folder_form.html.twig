@@ -27,7 +27,7 @@
     <template data-ui--modal-frame-title>
         {{- renaming
             ? 'settings.accounts.folders.rename.title'|trans({ '%folder%': mailbox.name })
-            : 'settings.accounts.folders.new.title'|trans({ '%account%': account.displayAddress }) -}}
+            : 'settings.accounts.folders.new.title'|trans({ '%account%': account.label }) -}}
     </template>
 
     {# No keep-open: a success answers with a turbo-stream (toast, sidebars)
@@ -48,7 +48,7 @@
             <h3 data-folder-form-title class="text-sm font-medium text-ink">
                 {{- renaming
                     ? 'settings.accounts.folders.rename.title'|trans({ '%folder%': mailbox.name })
-                    : 'settings.accounts.folders.new.title'|trans({ '%account%': account.displayAddress }) -}}
+                    : 'settings.accounts.folders.new.title'|trans({ '%account%': account.label }) -}}
             </h3>
             <p class="text-xs text-ink-muted leading-relaxed">{{ (renaming ? 'settings.accounts.folders.rename.intro' : 'settings.accounts.folders.new.intro')|trans }}</p>
 

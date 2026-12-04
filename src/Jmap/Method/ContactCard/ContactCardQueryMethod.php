@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\ContactCard;
 
-use App\Jmap\Account\ContactAccountResolver;
+use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Contact\ContactCards;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
@@ -22,8 +22,9 @@ use App\Service\Contacts\Change\ContactChangeReader;
 final class ContactCardQueryMethod implements JmapMethod
 {
     public function __construct(
-        private readonly ContactAccountResolver $accounts,
+        private readonly JmapAccounts      $accounts,
         private readonly ContactRepository $contacts,
+        private readonly ContactCards $cards,
         private readonly ContactChangeReader $changes,
     ) {
     }
@@ -35,7 +36,7 @@ final class ContactCardQueryMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
+        $owner   = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
         $filter  = $arguments['filter'] ?? null;
 
         if (null !== $filter && false === is_array($filter)) {
@@ -59,16 +60,27 @@ final class ContactCardQueryMethod implements JmapMethod
             throw new MethodException('invalidArguments', '"position" and "limit" must be non-negative integers.');
         }
 
-        $book = $filter['inAddressBook'] ?? null;
-        $ids  = match (true) {
-            null === $book                     => $this->contacts->findIdsForCards($context->user, null),
-            ContactCards::LOCAL_BOOK === $book => $this->contacts->findIdsForCards($context->user, 0),
-            is_string($book) && ctype_digit($book) && '0' !== $book => $this->contacts->findIdsForCards($context->user, (int) $book),
-            default                            => [],
+        $book  = $filter['inAddressBook'] ?? null;
+        $books = $this->cards->bookKeysIn($context->user, $owner);
+        $key   = match (true) {
+            null === $book                     => null,
+            ContactCards::LOCAL_BOOK === $book => 0,
+            is_string($book) && ctype_digit($book) && '0' !== $book => (int) $book,
+            default                            => -1,
         };
 
+        // Only this account's books: a book of another account, or none at
+        // all, selects no cards rather than an error that would confirm it.
+        $ids = [];
+
+        foreach (null === $key ? $books : array_intersect($books, [$key]) as $inBook) {
+            $ids = [...$ids, ...$this->contacts->findIdsForCards($context->user, $inBook)];
+        }
+
+        sort($ids);
+
         return [
-            'accountId'           => (string) $account->id,
+            'accountId'           => $owner->id(),
             // The card state: it moves whenever a card does, which is every
             // time this answer could. No queryChanges, so the client re-runs
             // the query, as RFC 8620 allows.

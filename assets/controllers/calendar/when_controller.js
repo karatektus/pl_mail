@@ -55,6 +55,7 @@ export default class extends Controller {
         this.month = false;
         this.view = null;
         this.fine = false;
+        this.stripAnchor = null;
 
         this.native = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
         for (const input of this.inputs()) {
@@ -100,12 +101,14 @@ export default class extends Controller {
     editStart() {
         this.side = "start";
         this.month = false;
+        this.stripAnchor = null;
         this.render();
     }
 
     editEnd() {
         this.side = "end";
         this.month = false;
+        this.stripAnchor = null;
         this.render();
     }
 
@@ -142,7 +145,7 @@ export default class extends Controller {
 
     write(input, at) {
         const pad = (n) => String(n).padStart(2, "0");
-        const minutes = ((at % DAY) + DAY) % DAY;
+        const minutes = clockOf(at);
         const clock = `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
         let value = clock;
         if (!this.timeOnly) {
@@ -199,6 +202,28 @@ export default class extends Controller {
         this.write(this.editing(), this.clamp(at, this.bounds()));
     }
 
+    /** Whether the side being set is the end of an all-day event. */
+    allDayEnd() {
+        return true === this.allDayBox?.checked && "end" === this.side && this.hasEndTarget;
+    }
+
+    /**
+     * The last day an all-day event covers, as that day's midnight. Its end is
+     * stored exclusive, so an end at midnight belongs to the day before — and
+     * never before the start's own day, which an end still carrying the hours
+     * of a timed event (ticked all-day a moment ago) could otherwise be.
+     */
+    lastDay(end, start) {
+        if (null === end) {
+            return null;
+        }
+        let day = Math.floor((end - 1) / DAY);
+        if (null !== start) {
+            day = Math.max(day, Math.floor(start / DAY));
+        }
+        return day * DAY;
+    }
+
     // ── The panel's buttons ──────────────────────────────────────────────────
 
     pick(event) {
@@ -210,15 +235,22 @@ export default class extends Controller {
         const n = Number(value);
         const at = this.read(this.editing()) ?? 0;
         const day = Math.floor(at / DAY);
-        const hh = Math.floor((at % DAY) / 60);
-        const mm = at % 60;
+        const hh = Math.floor(clockOf(at) / 60);
+        const mm = clockOf(at) % 60;
         const quarterRow = !this.fine && mm % 15 === 0;
 
         this.focusKey = button.dataset.key;
 
         switch (when) {
             case "day":
-                this.put(n * DAY + (at % DAY));
+                // An all-day end is stored as the midnight AFTER its last day
+                // (exclusive, as the server snaps it and iCalendar writes it),
+                // while the strip shows the last day itself.
+                if (this.allDayEnd()) {
+                    this.put((n + 1) * DAY);
+                } else {
+                    this.put(n * DAY + clockOf(at));
+                }
                 this.month = false;
                 break;
             case "month":
@@ -243,6 +275,7 @@ export default class extends Controller {
                 // adjusting, so it stays.
                 if (quarterRow && this.hasEndTarget && "start" === this.side) {
                     this.side = "end";
+                    this.stripAnchor = null;
                     this.focusKey = null;
                     this.render();
                     this.endCardTarget.focus();
@@ -300,10 +333,10 @@ export default class extends Controller {
             this.card(this.startCardTarget, !editingEnd, this.startTarget, start, null, allDay);
         }
         if (this.hasEndCardTarget) {
-            this.card(this.endCardTarget, editingEnd, this.endTarget, end, start, allDay);
+            this.card(this.endCardTarget, editingEnd, this.endTarget, allDay ? this.lastDay(end, start) : end, start, allDay);
         }
 
-        const at = editingEnd ? end : start;
+        const at = editingEnd ? (allDay ? this.lastDay(end, start) : end) : start;
         if (null === at) {
             this.panelTarget.replaceChildren();
             return;
@@ -311,8 +344,8 @@ export default class extends Controller {
 
         const bounds = this.bounds();
         const day = Math.floor(at / DAY);
-        const hh = Math.floor((at % DAY) / 60);
-        const mm = at % 60;
+        const hh = Math.floor(clockOf(at) / 60);
+        const mm = clockOf(at) % 60;
         const parts = [];
 
         if (editingEnd && !allDay && !this.timeOnly && null !== start) {
@@ -384,8 +417,18 @@ export default class extends Controller {
 
     strip(day, bounds, startDay) {
         const L = this.labelsValue;
-        // Six days from today, or around the chosen day when it is further out.
-        const anchor = day > 5 || day < 0 ? day - 2 : 0;
+        // Six days from today, or around the chosen day when it is further out
+        // — from the start's day, for an end within six days of it. Picked once
+        // and kept while the chosen day stays inside: re-centring on every
+        // click slid the strip under the pointer, so the day just clicked was
+        // drawn where the old one had been and the pick looked ignored.
+        let anchor = this.stripAnchor;
+        if (null == anchor || day < anchor || day > anchor + 5) {
+            anchor = day >= 0 && day <= 5 ? 0
+                : null !== startDay && day >= startDay && day - startDay <= 5 ? startDay
+                : day - 2;
+        }
+        this.stripAnchor = anchor;
         let html = "";
         for (let n = anchor; n < anchor + 6; n++) {
             const off = !this.open(n * DAY, n * DAY + DAY - 1, bounds);
@@ -558,7 +601,7 @@ export default class extends Controller {
 
     /** "15:00" or "3:00 pm" — ClockFormat::time(), to the character. */
     time(at) {
-        const m = this.timeOnly && DAY === at ? DAY : ((at % DAY) + DAY) % DAY;
+        const m = this.timeOnly && DAY === at ? DAY : clockOf(at);
         const h = Math.floor(m / 60), mm = String(m % 60).padStart(2, "0");
         if (!this.hour12) {
             return `${String(h).padStart(2, "0")}:${mm}`;
@@ -628,6 +671,15 @@ export default class extends Controller {
         const now = new Date();
         return [now.getFullYear(), now.getMonth() + 1, now.getDate()];
     }
+}
+
+/**
+ * Minutes past midnight. A day before `today` is a negative number of minutes,
+ * and `%` keeps the sign: -28785 % 1440 is -1425, which read as a time of day
+ * put every pick in the past at the day before, and the hour and minute with it.
+ */
+function clockOf(at) {
+    return ((at % DAY) + DAY) % DAY;
 }
 
 function esc(text) {

@@ -21,38 +21,34 @@ final class Capability
     public const string PUSH = 'urn:plmail:params:jmap:push';
 
     /**
-     * Vendor extension: Calendar and CalendarEvent.
+     * Calendar and CalendarEvent under the IETF draft's URN
+     * (draft-ietf-jmap-calendars), in the draft's shape: an event's
+     * `calendarIds` map, one `recurrenceRule`, a full read without a window —
+     * what Stalwart speaks, and what plMail's own JMAP client reads from any
+     * server, another plMail included.
      *
-     * Deliberately NOT "urn:ietf:params:jmap:calendars". JMAP for Calendars is
-     * an unratified draft whose object shape is still moving — properties have
-     * been renamed and re-scoped between revisions — so advertising its URN
-     * would promise a contract no client could rely on, and a client that
-     * believed it would break on the revision after the one this was written
-     * against. A vendor URN says what is true: this is plMail's calendar
-     * surface, and only something written for plMail should use it.
-     *
-     * The same call PUSH above already made, for the same reason: RFC 8620
-     * defines nowhere to put a VAPID key, so the key went behind a URN nobody
-     * can mistake for a standard. Switching to the IETF URN when the draft is
-     * ratified is then an addition rather than a breaking change — both can be
-     * advertised while clients move across.
+     * Once there was a vendor `urn:plmail:params:jmap:calendars` beside it, in
+     * plMail's own shape, kept back from the IETF name while the draft moved.
+     * That bought nothing but a second shape to answer in: no client but
+     * plMail's own could read the vendor one, and the apps moved to this one.
+     * It went in #879, as a breaking change. When the draft moves, this moves
+     * with it, and the apps are released alongside.
      */
-    public const string CALENDARS = 'urn:plmail:params:jmap:calendars';
+    public const string CALENDARS = 'urn:ietf:params:jmap:calendars';
 
     /**
-     * The same calendars under the IETF draft's URN (draft-ietf-jmap-calendars),
-     * in the draft's shape: an event's `calendarIds` map, one `recurrenceRule`,
-     * a full read without a window — what Stalwart speaks, and what plMail's
-     * own JMAP client reads from any server, another plMail included.
+     * TaskList and Task under the IETF draft's URN (draft-ietf-jmap-tasks-07),
+     * in the draft's shape (#870). Named after the draft from the start, as
+     * calendars came to be: plMail's own apps are its only clients so far, and
+     * when the draft moves, this moves with it and the apps are released
+     * alongside — a breaking change, said so in the changelog.
      *
-     * Advertised beside CALENDARS, as that docblock foresaw: the draft is still
-     * moving, but the alternative turned out to be worse — no client but
-     * plMail's own apps could read these calendars at all. The methods are the
-     * same ones; a request that lists this URN in `using` is answered in the
-     * draft's shape (IetfCalendarShape), one that lists CALENDARS in plMail's.
-     * CALENDARS is to go once the Android and iOS apps read this one.
+     * What the draft has no word for is a `plmail.org:` property on the object:
+     * a step is a Task with `plmail.org:parentId`, and a finished entry of a
+     * repeating task names it in `plmail.org:occurrenceOf`. My Day needs none —
+     * it is a view by dates, which a client draws from `due` and `start`.
      */
-    public const string IETF_CALENDARS = 'urn:ietf:params:jmap:calendars';
+    public const string TASKS = 'urn:ietf:params:jmap:tasks';
 
     /**
      * Vendor extension: Appearance/get and Appearance/set — the theme the user
@@ -96,7 +92,7 @@ final class Capability
      * write to, and the first client to try would fail on a method that does
      * not exist rather than on a capability it could have checked for.
      *
-     * The same call PUSH and CALENDARS already made. Should plMail ever grow a
+     * The same call PUSH already made. Should plMail ever grow a
      * real address book, the standard URN can be advertised alongside this one
      * rather than in place of it.
      *
@@ -191,10 +187,46 @@ final class Capability
     /**
      * Vendor extension: how the person lists mail (#615). `conversationView`
      * is the web's switch; off, the lists show one row per email, which a
-     * client draws with Email/query without collapseThreads. A hint at the top
-     * level like PINS, with no methods of its own.
+     * client draws with Email/query without collapseThreads. `labelsByAccount`
+     * is the web's other list switch (#690, #698). A hint at the top level like
+     * PINS, with no methods of its own.
      */
     public const string LIST_VIEW = 'urn:plmail:params:jmap:listview';
+
+    /**
+     * Vendor extension: remote images (#934, pl_mail_android#57). At the top level,
+     * `alwaysShowImages` — the user's switch to load every message's images —
+     * and the methods TrustedImageSender/get and /set, the senders whose images
+     * load. Both per user, as on the web.
+     */
+    public const string REMOTE_IMAGES = 'urn:plmail:params:jmap:remoteimages';
+
+    /**
+     * Vendor extension: saving attachments to the user's connections
+     * (pl_mail_android#24). Integration/get lists the connections the web's
+     * "Save to…" offers, and Integration/upload saves an email's attachments
+     * to one of them from the server, so the bytes never pass through the
+     * client. Per user, at the top level, with nothing to advertise there.
+     */
+    public const string INTEGRATIONS = 'urn:plmail:params:jmap:integrations';
+
+    /**
+     * Vendor extension: how an account is presented — its colour, `color` and
+     * `darkColor` as `#rrggbb`, the dot and row mark the web paints it with
+     * (pl_mail_android#132). Per account in accountCapabilities, like SYNC,
+     * and with no methods; not under APPEARANCE, which is the user's and is
+     * deliberately not repeated per account.
+     */
+    public const string ACCOUNT = 'urn:plmail:params:jmap:account';
+
+    /**
+     * Vendor extension: asking a model for something (#946) — writing help,
+     * a summary, a translation, and whatever is added after them. One
+     * generic object, AiJob, for every feature; the Session's `features`
+     * says which this person may use. The server makes every model call and
+     * keeps the host, the model and any key; a client never sees them.
+     */
+    public const string AI = 'urn:plmail:params:jmap:ai';
 
     /**
      * Capabilities a client is currently allowed to declare in "using".
@@ -205,14 +237,20 @@ final class Capability
      * with a capability you depend on — would otherwise have its whole request
      * refused with unknownCapability.
      *
+     * PUSH is here for the same reason: the Session has advertised it since Web
+     * Push came in, and a client that copied the Session's capabilities into
+     * "using" had every request refused. AdvertisedCapabilitiesTest now holds
+     * every advertised URN to this list, so the next one cannot slip past.
+     *
      * @var list<string>
      */
     public const array SUPPORTED = [
         self::CORE,
         self::MAIL,
         self::SUBMISSION,
+        self::PUSH,
         self::CALENDARS,
-        self::IETF_CALENDARS,
+        self::TASKS,
         self::APPEARANCE,
         self::SYNC,
         self::CONTACTS,
@@ -224,5 +262,9 @@ final class Capability
         self::UNIFIED_INBOXES,
         self::PINS,
         self::LIST_VIEW,
+        self::REMOTE_IMAGES,
+        self::INTEGRATIONS,
+        self::ACCOUNT,
+        self::AI,
     ];
 }

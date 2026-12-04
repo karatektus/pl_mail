@@ -86,6 +86,10 @@ The two are separate now. A sync arranges for new mail to be seen and stops; the
   `ImapMailboxImporter` walks that down fifty messages at a call. A page is found by asking
   the server which UIDs exist below the floor and taking out the ones already stored, so a
   message that is here is never fetched twice.
+- **The same import recovers mail below the mark.** A folder's sweep has every UID the server
+  lists, and `ImapMailRecovery` notes those below `lastSeenUid` that are not stored. One missing
+  from two sweeps opens the import again for exactly those UIDs. Mail purged here, mail flagged
+  `\Deleted` and a UID already asked for once are left out.
 - **Folders are read in the order somebody would ask for:** Inbox, Sent, Drafts, a person's own
   folders, the archive, and Spam and the bin last. `MailboxSpecialUse::importRank()` is the
   rule.
@@ -103,8 +107,9 @@ The two are separate now. A sync arranges for new mail to be seen and stops; the
   refusal is not an error anywhere on this path: a batch, an import page or a sync that meets
   one is put back to run when the account's minute is over.
 - **A Gmail message belongs to the mailbox it is in.** The batch handler gives a message to
-  another connected account only when that account has the better claim (Gmailify: a sibling
-  named in its headers); everything else in the mailbox is the Gmail account's, including mail
+  another connected account only when that account has the better claim (Gmailify: an account
+  whose owner said this Gmail account collects its mail, `Account::$gmailCollectedBy`, and which
+  is named in its headers); everything else in the mailbox is the Gmail account's, including mail
   sent from a "send mail as" address, mail forwarded in from an address not connected here and
   Gmail drafts, which arrive as drafts. The listing asks for Spam and Trash as well
   (`includeSpamTrash`), which `messages.list` otherwise leaves out and `messagesTotal` counts.
@@ -113,7 +118,12 @@ The two are separate now. A sync arranges for new mail to be seen and stops; the
   lists and answers 404 for, nor one the database refuses. A batch whose flush is refused is
   put back as batches of one, and the one refused again on its own is recorded as unstorable,
   with the error in the log: one message that does not fit no longer holds its 49 neighbours
-  back every hour. Each gets a row
+  back every hour. Only 404 and 410 are taken as Gmail's word that a message is gone. A 401 is
+  about the sign-in: the access token is replaced once and the messages asked for again, and
+  if that is refused too the job fails and nothing is recorded, as for a 403 only a reconnect
+  lifts. A quota refusal, any 5xx and a missing part are put back. Any other status, and an
+  answer that cannot be read, is asked for five times over two and a half hours before it is
+  recorded, with the status. Each gets a row
   in `gmail_skipped_message` (`App\Entity\Mail\GmailSkippedMessage`) with the reason, its labels
   and its address headers. The listing treats a recorded id like a stored one, so the message
   is not fetched again every hour and an import whose every outstanding message has an answer

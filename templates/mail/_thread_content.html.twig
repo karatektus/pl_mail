@@ -192,15 +192,26 @@ self-contained: no {% extends %}, no block dependencies.
         carried:  threadOwnLabelIds,
         placement: mail_placement(subject),
     } only %}
+
+    {# The pane's menu (#755), at the far end. Whichever pane this
+       conversation is open in — the message pane, or the list's when the
+       workspace has no message pane — the menu finds it by the nearest
+       [data-layout-pane]. #}
+    <span class="ml-auto flex">{% include '_partials/_pane_controls.html.twig' only %}</span>
 </div>
 </div>{# /toolbar #}
 
 {# ── Conversation ────────────────────────────────────────────────────────── #}
+{# When opening marks it read is the reader's (#901): at once, after
+   User::$markReadAfter seconds, or never, which the controller is told as a
+   negative delay. The controller stays on the element either way — it is the
+   conversation's scroller, and other code finds it by that name. #}
+{% set markReadAfter = app.user ? app.user.markReadAfter : 0 %}
 <div class="flex-1 overflow-y-auto"
      data-controller="mail--thread-read"
      data-mail--thread-read-mark-url-value="{{ path('app_status_mark_read', {'type': subjectType, 'id': subjectId}) }}"
      data-mail--thread-read-id-value="{{ subjectId }}"
-     data-mail--thread-read-delay-value="0"
+     data-mail--thread-read-delay-value="{{ markReadAfter is null ? -1 : markReadAfter * 1000 }}"
      {# Whether this conversation still counted towards a badge when the page
         was rendered, so the controller knows whether reading it moved a
         number. Re-opening mail you have already read must not fire a counts
@@ -216,10 +227,17 @@ self-contained: no {% extends %}, no block dependencies.
        _thread_summary, which stamps the attributes and owns the vocabulary. #}
     <div class="w-full px-4 md:px-6 py-5"{{ thread_summary.root(thread) }}>
 
-        <div class="flex items-baseline gap-3 mb-6">
+        {# Wraps (#886): the subject asks for 20rem and grows into whatever is
+           left. Where the pane cannot give it 20rem beside the count and the
+           Summarise pill, those two move to a line of their own and the
+           subject takes the full width. Without the wrap a phone squeezed it
+           into a column a few letters wide, broken inside words. The pane's
+           width decides this, not the screen's, since a workspace can make
+           the reading pane narrow on a desktop too. #}
+        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-2 mb-6">
             {# data-thread-subject: mail--encrypted-message puts a subject it
                decrypted here when the outside only said "..." (RFC 9788). #}
-            <h1 class="text-xl font-semibold text-ink min-w-0 break-words" data-thread-subject>
+            <h1 class="text-xl font-semibold text-ink min-w-0 flex-[1_1_20rem] break-words" data-thread-subject>
                 {{ subject.subject ?: ('thread.no_subject'|trans) }}
             </h1>
             {# The messages shown, not thread.messageCount: a conversation
@@ -289,11 +307,20 @@ self-contained: no {% extends %}, no block dependencies.
            else (MailController::side()). So the messages here are all deleted
            or none of them is, and none needs marking as such. #}
         <div id="thread_messages_{{ thread.id }}" class="thread-messages" data-enter-stagger>
-            {% for message in messages %}
-                {% include 'mail/_thread_message.html.twig' with {
-                    message:  message,
-                    expanded: loop.last or message.seenAt is null,
-                } only %}
+            {# A long conversation folds its middle into one card (#896):
+               see ConversationFold for what stays out of the fold. #}
+            {% for segment in conversation_fold(messages) %}
+                {% if segment.fold %}
+                    {% include 'mail/_conversation_fold.html.twig' with {
+                        messages: segment.messages,
+                        account:  thread.account,
+                    } only %}
+                {% else %}
+                    {% include 'mail/_thread_message.html.twig' with {
+                        message:  segment.message,
+                        expanded: segment.message is same as(messages|last) or segment.message.seenAt is null,
+                    } only %}
+                {% endif %}
             {% endfor %}
         </div>
 

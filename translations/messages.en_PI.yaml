@@ -4,7 +4,17 @@ account:
     colour_set: Th' colours be changed
     form:
         email: Parrot address
+        email_locked: "Th' address be nailed down once th' berth exists. To call it somethin' else, give it a nickname in Settings → Accounts."
         encryption: Cipher
+        gmail:
+            no_other: 'Nay'
+            no_same: 'Nay, it only gets me aboard'
+            question_other: 'Does Gmail also get letters to %address%?'
+            question_other_blank: 'Does Gmail also get this ship''s letters?'
+            question_same: 'Does %service% also get letters to %address%?'
+            question_same_new: 'Does this ship also get letters to %address%?'
+            yes_other: 'Aye, in %account%'
+            yes_same: 'Aye, they be the same letters as in %account%'
         imap:
             heading: Incomin' — IMAP
             host: Port o' call
@@ -49,7 +59,12 @@ account:
             username: "Name fer sendin'"
             username_help: "Leave it bare t' sail under th' name above."
         username: Name ye go by
+    groups:
+        help: "Where its letters be listed, an’ which berths show it. None ticked puts it in the catch-all fleet."
+        legend: "Fleets"
     mail_purge_queued: 'Heavin’ this ship’s letters out o’ plMail. The far port keeps its copy.'
+    nickname_cleared: "Th' berth flies its address again"
+    nickname_set: "Th' berth be renamed"
     oauth:
         calendar_declined: The account be aboard, but ye never granted the almanac — so its calendars will not sync. Sign in again and tick the calendar box when Google asks.
         google: Sail on with Google
@@ -58,6 +73,7 @@ account:
         services:
             help: 'The next screen only asks for what ye tick. Ye can change it later under Settings → Accounts.'
             legend: 'Sail this ship for'
+            tasks_microsoft: '(Microsoft To Do)'
     primary_set: A new flagship be named
     removal_started: 'Scuttlin’ this ship. Her letters go overboard below decks; the far port keeps its copy.'
     removed: Crew member put ashore
@@ -68,6 +84,9 @@ account:
         contacts:
             off: 'Crew roster be lashed shut'
             on: 'Crew roster be open again'
+        tasks:
+            off: 'Tasks struck'
+            on: 'Tasks hoisted'
         mail:
             off: 'Receivin’ becalmed. What’s aboard stays aboard.'
             on: 'Receivin’ under way'
@@ -97,6 +116,7 @@ account:
             jmap_submission: 'Messages sail out through the JMAP server.'
             missing_fields: 'Give us an email address an’ one server at least first.'
             missing_password: 'No password to test with. Enter one above — on the edit form a blank field keeps the stored one, which the test can only use once the ship be saved.'
+            password_for_new_server: 'Type the password again, matey: the ports of call changed, and the stowed password only sails to the ports it were saved for.'
             pop3_ok: 'Aye, connected — %count% messages in the hold.'
             private_network: 'This server lies in private waters. Th'' captain must let it aboard under Admin → Friendly ports → Holds in private waters afore plMail may sail to it.'
             smtp_none: 'No SMTP host charted — this ship sends no letters.'
@@ -203,6 +223,8 @@ admin:
             base_url: "Oracle's berth"
             contact_help: 'Crew roster help'
             contact_help_help: 'Reads a shipmate out o’ pasted text, an’ suggests fixes from the signature o’ their latest letter. Uses the writin’ model, an’ sends it that text.'
+            translation: "Turnin' a letter into yer tongue"
+            translation_help: "Uses the writin' model, an' sends it the letter. Th' answer be as long as th' letter, so on a berth without a GPU a long one takes minutes."
             embedding_base_url: "Searcher's berth"
             embedding_own: 'The searcher sails from another berth'
             embedding_own_help: "For keepin' the search model somewhere other than the scrivener: a hired oracle for writin' an' a small one at home for searchin', or t'other way about. Ev'ry message goes to the searcher's berth once to be charted. If the search model bears the same name there, the old chart be kept."
@@ -219,7 +241,7 @@ admin:
             chat_keep_alive: "Keep the scrivener aboard for"
             chat_keep_alive_help: "5m, 30m, 4h, or a plain count o' seconds. -1 keeps it aboard for good, 0 puts it ashore after ev'ry errand. Longer means the first reply comes quicker — but the berth stays taken the whole while. Leave it empty to sail by whatever the host itself says."
             chat_model: 'Scrivener model'
-            chat_model_help: "For replies, summaries an' sortin'. Somethin' instruction-tuned."
+            chat_model_help: "For replies, summaries, translations an' sortin'. Somethin' instruction-tuned."
             embedding_keep_alive: "Keep the diviner aboard for"
             embedding_keep_alive_help: "Same shape as above. This one be small an' called for constantly, so -1 — aboard for good — mostly costs barely a crumb an' spares a wait on ev'ry search; worth settin' if the host has the hold to spare. Leave it empty to sail by whatever the host itself says."
             embedding_model: "Divinin' model"
@@ -264,6 +286,7 @@ admin:
                 warm: 'Aboard'
             feature:
                 thread_summary: 'Yarns-in-short'
+                message_translation: "Translatin'"
                 categorise: "Sortin' mail"
                 mail_index: "Chartin' mail"
                 search_query: 'Search'
@@ -275,6 +298,7 @@ admin:
                 embedding: "Divinin' model"
                 missing: 'not at this berth'
                 missing_body: "A model named here be not aboard the berth. Haul her in, or name one that be there — 'til then ev'ry askin' founders."
+                missing_body_listed: "A model named here be not on this berth's list. Check the name 'gainst what she offers — a name she don't know founders ev'ry askin'."
                 none: 'not set'
                 resident: 'aboard'
             no_history: "Nowt has asked the oracle in this stretch. The numbers come once somethin' does."
@@ -312,6 +336,7 @@ admin:
             openai: 'OpenAI-compatible'
         probe:
             missing_model: "That berth answered, but holds no: %models%. Haul 'em aboard there first."
+            missing_model_listed: "That berth answered, but her list holds no: %models%. Check the names 'gainst the list below."
             host:
                 search: "Searcher's berth"
                 writing: "Oracle's berth"
@@ -331,7 +356,7 @@ admin:
                 hint: 'Used when someone asks for the same message in a statelier tone.'
                 label: 'Make it statelier'
             language:
-                hint: "Hung on the end o' ev'ry order above, save the sortin'. 'Tis what makes a German letter get a German answer — without it the oracle follows the English these orders be writ in, an' proofreadin' a German draft turns it English. Ye may reword her; ye cannot cast her overboard. Empty the box an' the shipped words come back."
+                hint: "Hung on the end o' ev'ry order above, save the sortin' an' the translatin'. 'Tis what makes a German letter get a German answer — without it the oracle follows the English these orders be writ in, an' proofreadin' a German draft turns it English. Ye may reword her; ye cannot cast her overboard. Empty the box an' the shipped words come back."
                 label: "Answer in the tongue o' the letter"
             proofread:
                 hint: "Used when someone asks for spellin' an' grammar mended an' nowt else. Keep \"change nowt else\" in it — without that the oracle rewrites lines that were already sound."
@@ -345,13 +370,16 @@ admin:
             summary:
                 hint: "Used by the yarn button in the readin' pane. Change this an' ev'ry yarn already writ be stale — nowt goes overboard, they be writ anew next time someone asks."
                 label: 'Yarn-in-short'
+            translation:
+                hint: "Used by 'Translate' in a letter's menu. Th' tongue goes with th' letter, not in here. Changin' this marks ev'ry translation already writ as stale — nowt be thrown overboard, they be writ anew next time somebody asks."
+                label: 'Turn a letter into another tongue'
         prompts:
             changed: '%count% rewritten'
             heading: "The oracle's standin' orders"
             intro: "These be the orders plMail gives the oracle. Leave a box empty an' the shipped words stand — that way a later update can still better 'em. What ye write replaces the shipped words entire."
             reset: 'Back to the shipped words'
             save: 'Save the orders'
-            saved: 'Saved. New yarns use these; yarns already writ be stale now.'
+            saved: "Saved. New yarns an' translations use these; them already writ be stale now."
             show_shipped: 'Show the shipped words'
             untouched: 'As shipped'
         save: 'Save'
@@ -427,6 +455,12 @@ admin:
 
                     This reads each such message’s stored original an’ gives the attachment back its true name, where the original names it plain. It also sails by itself after an update.
                 summary: 'Give attachments back their names'
+            attachment_unreferenced_inline:
+                explanation: >-
+                    Some attachments, like files lashed on in Apple Mail, were marked "inline" by the sender’s mail program an’ stowed as pictures in the text. Nothin’ in the text showed ’em, so they appeared nowhere: no chip under the message an’ no paperclip in the list.
+
+                    This hoists every such part back up as an attachment; pictures the text truly shows, an’ calendar invites, stay as they be. It also sails by itself after an update.
+                summary: 'Show attachments hidden as inline parts'
             calendars:
                 explanation: >-
                     Every new hand gets a calendar o’ their own, an’ one fer each mail account. This gives the same calendars to the hands who were aboard afore. It only fills gaps, so sailin’ it again after addin’ accounts does no harm.
@@ -521,6 +555,10 @@ admin:
                 explanation: >-
                     HTML post with a form, or with certain styles, could lose or hide part o’ its cargo. This scrubs those messages’ display copy again with the mended rules.
                 summary: 'Bring back cargo hidden in HTML post'
+            safe_html_media_query:
+                explanation: >-
+                    HTML post whose stylesheet wrote a screen-size rule without a space, as squeezed newsletter templates do, showed its spyglass-sized layout on every screen: phone-only buttons appeared, cards meant to sit side by side stacked full width, an' some headings ran one letter a line. This scrubs them messages' display copy again with the mended rules.
+                summary: 'Bring back the full-deck layout o'' HTML post shown in its phone layout'
             safe_html_table_links:
                 explanation: >-
                     In HTML post where a whole table was a link, the link could come out empty. This scrubs those messages’ display copy again with the mended rules.
@@ -529,6 +567,10 @@ admin:
                 explanation: >-
                     HTML post usin’ elements the scrubber didn’t know — some booking confirmations, fer one — could show with an empty body. This reads every HTML message an’ scrubs the display copy again fer them that hold such an element.
                 summary: 'Bring back HTML post shown empty from strange elements'
+            safe_html_xhtml_namespace:
+                explanation: >-
+                    HTML post that declares the XHTML namespace, as many a newsletter template does, was stowed without its stylesheet: spacin’, link styles an’ picture layout were lost overboard. This scrubs them messages’ display copy again with the mended rules.
+                summary: 'Bring back the styles o’ HTML post written as XHTML'
             spam_in_archive:
                 explanation: >-
                     Until a fix, a "Mark as spam" filter flagged post as Spam here but archived it on the server, so the next sync found it in the archive an’ there it sat unread.
@@ -578,6 +620,7 @@ admin:
         export:
             error:
                 mismatch: "The two passwords didn't match, so naught were sent ashore."
+                remembered_session: 'A remembered boarding cannot do this, matey. Go ashore, board again and try once more; nothing were taken or changed.'
                 too_short: "That password be too short, so naught were sent ashore."
             heading: "Send the ship's papers ashore"
             intro: "Every settin' and credential this installation sails on, in one password-locked chest: the environment values, the files in the secrets hold, the provider and Firebase credentials from the database, and the crew — each with their password, their second factor, their mailboxes and all else they rigged up. No post, no calendar entries and no contacts; that be what `app:backup` is for."
@@ -775,7 +818,7 @@ admin:
                 come aboard with the same boardin' they already use for mail.
                 Without it, mail sails on an' the almanacs simply never appear.
             consent_heading: 'If yer fleet approves apps for its crew'
-            consent_microsoft: 'Some Microsoft 365 fleets don''t let the crew approve apps themselves: an admiral approved plMail once, for the permissions it asked for then. plMail now also asks for Contacts.ReadWrite, which that approval don''t cover, so Microsoft turns away every sign-in to plMail, mail and all, till it be approved again. Before any hand signs in again, open the Microsoft Entra admin centre → Enterprise applications → plMail → Permissions and choose Grant admin consent. Personal Microsoft accounts, and fleets where the crew approve apps themselves, be not affected.'
+            consent_microsoft: 'Some Microsoft 365 fleets don''t let the crew approve apps themselves: an admiral approved plMail once, for the permissions it asked for then. plMail now also asks for Contacts.ReadWrite, which that approval don''t cover, so Microsoft turns away every sign-in to plMail, mail and all, till it be approved again. Before any hand signs in again, open the Microsoft Entra admin centre → Enterprise applications → plMail → Permissions and choose Grant admin consent. Tasks.ReadWrite be asked for only when an account''s Tasks switch be thrown, and it be turned away the same till it be approved. Personal Microsoft accounts, and fleets where the crew approve apps themselves, be not affected.'
             contacts_google: >-
                 Hoist the Google People API for this project and add the
                 .../auth/contacts scope to the consent screen — the crew then
@@ -783,6 +826,8 @@ admin:
                 came aboard earlier are asked once, in their settings, to sign
                 in again. Without it, post and almanacs sail on and the
                 shipmates simply stay ashore.
+            tasks_heading: 'Microsoft To Do sails under this same charter'
+            tasks_microsoft: 'Add the Tasks.ReadWrite delegated permission to this app registration — the crew then get their To Do lists with the same sign-in. Accounts that came aboard before are asked once, in their settings, to sign in again. Without it, mail, charts and shipmates sail on and To Do lists simply cannot be mustered.'
             contacts_heading: 'The crew rolls sail under this same charter'
             contacts_microsoft: >-
                 Add the Contacts.ReadWrite delegated permission to this app
@@ -1127,6 +1172,7 @@ admin:
                 webpush: "Web Push"
         fcm:
             android_package: "Android package"
+            android_package_mismatch: "This here project be registerin' the Android app under %found%, but the plMail app from the Play Store be %expected%. Firebase keelhauls any registration from another package, so notifications can never reach it. In the Firebase console, add an Android app with the package name %expected% and paste its google-services.json here. Pay this no heed if ye build the app yerself under yer own package name."
             application_id: "Application ID"
             clear_key: "Forget the stowed key"
             clear_key_help: "Throws out the service-account key and strikes FCM's colours. Devices already signed on stop gettin' notifications until a new key be saved."
@@ -1137,7 +1183,7 @@ admin:
                 enabled: "Deliver notifications over FCM"
                 enabled_help: "Clients see this as \"fcm\" in the session capability, and only offer Firebase when it be on."
                 google_services: "google-services.json"
-                google_services_help: "Firebase console → Project settings → Your apps → the Android app → google-services.json. The app be one build for every installation, so it rigs Firebase from these values at runtime — they be public and be published in the JMAP session."
+                google_services_help: "Firebase console → Project settings → Your apps → the Android app → google-services.json. The Android app there must be registered under the package name %package%, which be what the Play Store app sails under — Firebase keelhauls any registration from another package. The app be one build for every installation, so it rigs Firebase from these values at runtime — they be public and be published in the JMAP session."
                 service_account: "Firebase service-account key (JSON)"
                 service_account_help: "Firebase console → Project settings → Service accounts → Generate new private key. Paste the whole file. It be stowed encrypted and never shown again. It must belong to the same project as the google-services.json below."
             heading: "Firebase Cloud Messaging"
@@ -1197,6 +1243,7 @@ admin:
             issuer_help: 'Th'' fleet''s issuer URL, exactly as its discovery document states it. In Authentik it be th'' "OpenID Configuration Issuer" on th'' provider''s page.'
             password_login_disabled: 'Th'' fleet''s seal only'
             password_login_disabled_help: 'Hides th'' password form an'' turns away password boardin''s, so every sailor comes in through th'' fleet. Only holds while a fleet be set up here. Ye can tick it only after ye''ve boarded through th'' fleet yerself, an'' if th'' fleet ever sinks, run bin/console app:sso:allow-password-login t'' bring th'' form back. Passwords fer mail clients (app passwords) be left alone.'
+            password_login_disabled_locked_help: 'In force, matey. Only the console can strike it: run bin/console app:sso:allow-password-login. Till then the provider cannot be thrown overboard here neither.'
             require_verified_email: 'Only tie a bottle address th'' fleet has vouched fer'
             require_verified_email_help: 'A first boardin'' finds its berth by bottle address. Shut this off only where sailors cannot change their own address at th'' fleet: with it off, any who can may claim any berth that has not boarded through th'' fleet yet.'
             scopes: 'Scopes'
@@ -1426,9 +1473,13 @@ alias:
     catch_all_unsupported: 'Gmail and Outlook only sail under addresses their harbourmaster knows, so a catch-all harbour be no use to this crew member.'
     deleted: 'Address struck from the roster.'
     duplicate: 'That address already sails with this crew member.'
-    gmailify_off: 'Gmailify be furled. This Gmail ship keeps only letters addressed to her, and the other crew’s own copies no longer follow Gmail.'
-    gmailify_on: 'Gmailify be hoisted. Letters this Gmail ship hauls in for yer other crew be stowed with them.'
-    gmailify_unsupported: 'Gmailify be a rigging of Gmail ships only.'
+    gmailify_merge_refused: 'Nothin'' to set sail: no Gmail ship be picked, or a merge be already under way.'
+    gmailify_merge_started: 'Mergin'' letters listed twice, below deck.'
+    gmailify_off: 'Stowed. Each ship shows her own letters.'
+    gmailify_on: 'Stowed. New letters be shown once.'
+    gmailify_return_refused: 'Nothin'' to set sail: there be no such letters, or they be movin'' already.'
+    gmailify_return_started: 'Movin'' the letters to the Gmail ship, below deck.'
+    gmailify_unsupported: 'That Gmail ship can''t haul in this ship''s letters.'
     invalid: 'That don''t look like a proper parrot address.'
     name_cleared: 'Sender name struck. This address sails under the crew member''s name again.'
     name_set: 'Sender name stowed.'
@@ -1464,6 +1515,15 @@ attachment:
         zoom_out: Further off
 calendar:
     # plMail's date-and-time picker; see calendar--when.
+    pane:
+        scope_all: "All"
+        scope_all_hint: "Every chart alike"
+        scope_label: "Which charts"
+        scope_overlay: "+ Others"
+        scope_overlay_hint: "This berth’s charts, an’ the others faint"
+        scope_workspace: "Deck"
+        scope_workspace_hint: "Only the charts o’ this deck’s ships"
+        show_all: "Show every chart"
     when:
         previous_month: 'Last moon'
         next_month: 'Next moon'
@@ -1727,6 +1787,8 @@ calendar:
             The bell a new reckonin' on this almanac be written by. Followin'
             plMail takes yer own, now %zone%. Reckonin's always show at the hour
             they happen by yer own bell.
+        workspace: "Deck"
+        workspace_help: "A chart with no ship's account has no fleet t' follow, so it shows on this deck. Decks over every account show it too."
     grid:
         all_day: All the day long
         continues_after: Sails on into the next day
@@ -1853,13 +1915,6 @@ calendar:
         next: Onward
         previous: Back
     open_day: 'All that be on %date%'
-    pane:
-        close: 'Stow the almanac'
-        mode:
-            calendar: Give the almanac the whole deck
-            mail: Show the letters
-            split: Set the almanac alongside the letters
-        resize: Shift the almanac's width
     proposal:
         action:
             add: Write it in the almanac
@@ -1990,11 +2045,8 @@ calendar:
         range_day: '%day%'
         range_short: '%start%–%end%'
         range_short_month: '%month% %start%–%end%'
-    upcoming:
-        imminent: Within the hour
-        later: Later this day
-        soon: In a few hours
     view:
+        label: "Spyglass"
         agenda: The list
         day: Day
         monday_week: Week
@@ -2186,9 +2238,12 @@ compose:
         partial: "%emails% can't be reached in cipher, so this letter sails open to all hands."
         partial_blocked: "%emails% can't be reached in cipher. Strike 'em off, or sail this one without cipher."
         missing: "No key aboard fer %emails%. Strike 'em off, or sail this one without cipher."
-        locked: "Yer keys be chained up in this browser. Free 'em in Settings → Encryption, or sail this one without cipher."
+        locked: "Yer keys be chained up in this browser. Free 'em to send this letter, or sail it without cipher."
         locked_not_saved: "Not stowed: this draft be ciphered, and yer keys be chained up in this browser."
-        locked_draft: "This draft be ciphered, and yer keys be chained up in this browser. Free 'em in Settings → Encryption to keep scribblin'."
+        locked_draft: "This draft be ciphered, and yer keys be chained up in this browser. Free 'em to keep scribblin'."
+        unlock: "Free 'em"
+        unopenable: "Yer keys won't be opened in this browser."
+        settings: "Open the cipher settin's"
         failed_draft: "This ciphered draft wouldn't open."
         no_own_key: "Ye hold no key fer this From port, so nothin' can be marked or ciphered from it."
         no_own_certificate: "Ye hold no S/MIME certificate fer this From port, so this letter can't be marked or ciphered the S/MIME way."
@@ -2286,6 +2341,8 @@ compose:
     more_options: More riggin'
     new_message: A Fresh Scroll
     outdent: Shove it outboard
+    paste_plain: 'Paste as plain words'
+    paste_plain_denied: 'The browser wouldn''t let plMail peek in the clipboard. Paste with Shift held down instead (Ctrl+Shift+V, or ⌘⇧V on a Mac).'
     plain_text: "Plain hand, no flourishes"
     plain_warning:
         cancel: "Keep the flourishes"
@@ -2773,6 +2830,8 @@ discarded:
 
 header:
     search:
+        chip_remove: "Cast off %token%"
+        clear: "Clear the search"
         close: Batten the hunt
         live:
             status: "%count% matchin' parleys"
@@ -2820,6 +2879,7 @@ insights:
         dismiss_all: Strike the whole banner
         heading: Soon upon ye
         more: More doings
+        summary: "%count% on the horizon · next: %title% — %when%"
         when:
             today: This very day
             tomorrow: On the morrow
@@ -2934,6 +2994,8 @@ jobs:
         snooze: Lettin' it drift
         wake: Haulin' it back from the drift
         move_to: Haulin'
+        label: "Flyin' a flag"
+        unlabel: "Strikin' a flag"
         purge: Sendin' to Davy Jones for good
         reclassify: Stowin' recent post again
         delete_label: "Strikin' a flag"
@@ -2941,6 +3003,8 @@ jobs:
         import_contacts: Haulin’ aboard sailors
         import_calendar: Haulin’ in a chart
         resort_removed_category: Re-stowin’ a scuttled tab’s letters
+        merge_gmail_twins: 'Mergin'' letters listed twice'
+        return_gmail_mail: 'Movin'' letters to the Gmail ship'
     state:
         done: '%count% done'
         failed: foundered
@@ -2957,7 +3021,6 @@ label:
         red: Red
         teal: Teal
         violet: Violet
-    empty: No yarns flyin' this flag.
     created: Flag hoisted.
     delete:
         already_running: '"%name%" be comin'' down already.'
@@ -2977,8 +3040,10 @@ label:
     delete_confirm: 'Strike the flag "%name%"? It comes down on every ship in the fleet. Yarns keep their other flags and be not thrown overboard.'
     delete_confirm_children: 'Strike "%name%" and the %count% flag(s) beneath it? They come down on every ship in the fleet. No yarns be thrown overboard.'
     deleted: Flag struck.
+    empty: No yarns flyin' this flag.
     error:
         duplicate: A flag by that name already flies here. Shoutin it in capitals dont make it a new one.
+    filters: "Filters"
     form:
         account_note:
             new: 'Hoisted on %account% only.'
@@ -3018,11 +3083,169 @@ label:
     menu:
         create: Hoist a new one
         empty: No flags yet.
+    remove_filter: "Cast off the filter “%name%”"
     updated: Flag mended.
     visibility:
         hidden: That flag be lowered.
         shown: That flag flies again.
 
+layout:
+    divider: "Haul the bulkhead"
+    divider_hint: "Drag to shift the bulkhead, double-click to square her up"
+    drop:
+        bottom: "Below %pane%"
+        left: "Port o' %pane%"
+        replace: "Make %pane% walk the plank"
+        right: "Starboard o' %pane%"
+        swap: "Swap berths with %pane%"
+        top: "Above %pane%"
+    edit:
+        add_below: "Below"
+        add_right: "Starboard"
+        cancel: "Belay that"
+        delete: "Scuttle this deck"
+        delete_confirm: "Scuttle the deck “%name%”? Yer other decks stay shipshape."
+        grip: "Drag to shift this cabin"
+        hint: "Click a cabin to pick it. Haul its grip to shift it, or drop a cabin from the hold onto an edge."
+        kind: "What this cabin shows"
+        name: "Name o' the deck"
+        on_demand_help: "Stowed till its button up top hails it"
+        percent_high: "%n%% tall"
+        percent_wide: "%n%% broad"
+        remove: "Clear the cabin"
+        save: "Stow the deck"
+        title: "Refittin'"
+        tray: "Add a cabin"
+        tray_empty: "Every cabin be on deck already."
+        tray_hint: "Drop on an edge to split, amidships to replace. Or click to berth it beside the picked cabin."
+    menu:
+        all_shown: "Every cabin be on deck already."
+        close: "Batten the cabin"
+        full_width: "Full beam"
+        hide: "Stow the pane"
+        label: "Cabin orders"
+        layout: "Deck plan"
+        layout_title: "Decks an' deck plans (⌥L)"
+        minimise: "Reef it in"
+        move: "Shift"
+        move_down: "Below decks"
+        move_left: "To port"
+        move_right: "To starboard"
+        move_up: "Aloft"
+        on_demand: "Show when hailed"
+        restore: "Back to the deck plan"
+        show_instead: "Show instead"
+        show_instead_heading: "Show in this cabin"
+        split_col: "Split below decks"
+        split_col_heading: "New cabin below"
+        split_row: "Split to starboard"
+        split_row_heading: "New cabin to starboard"
+        unminimise: "Unfurl the pane"
+    pane:
+        calendar: "Cap'n's log"
+        contacts: "Crew roster"
+        insights: "Soon upon ye"
+        list: "Bottle rack"
+        message: "Message in a bottle"
+        tasks: "Chores"
+    presets:
+        apply: "Use fer this deck"
+        back: "Back"
+        edit: "Refit this deck"
+        new: "New deck"
+        save_new: "Stow as a new deck"
+        shape:
+            four: "Four"
+            list_stack: "Rack + stack"
+            list_stack_side: "Rack, stack, side"
+            one: "One cabin"
+            rows: "Aloft an' below"
+            side: "Side by side"
+            three: "Three masts"
+            top_two: "Crow's nest + two"
+        shapes: "Start from a deck plan"
+        slots: "What goes where"
+        workspaces: "Decks"
+    settings:
+        all_accounts: "All accounts"
+        built_in: "Mail (built in)"
+        delete_sidebar: "Scuttle this sidebar"
+        duplicate_mail: "Copy o’ the Mail sidebar…"
+        edit_groups: "Refit the fleets"
+        gone: "(lost at sea)"
+        group:
+            blocks: "Grows by itself"
+            calendars: "Calendars"
+            labels: "Labels"
+            mail: "Mail"
+            other: "Other"
+            panes: "Hail or stow a pane"
+            tasks: "Task lists"
+        groups: "Fleets"
+        groups_help: "What this berth shows: the mail list, Starred an’ Unread, the sidebar an’ its tallies, an’ the new count on its tab."
+        heading: "Headin’"
+        heading_prompt: "Words fer the headin’"
+        intro: "Settin’s o’ the berth “%name%”."
+        live: "live"
+        mail_clock: "Hang the ship’s clock at the bottom"
+        missing: "When this berth has no pane fer a link"
+        missing_edge: "Lash the pane to the starboard edge"
+        missing_switch: "Sail to a berth that has one"
+        missing_switch_help: "Best one that shows the account the calendar or list belongs to."
+        move_down: "Haul down"
+        move_up: "Haul up"
+        new_name: "Sidebar %n%"
+        new_sidebar: "New sidebar…"
+        'off': "Nay"
+        'on': "Aye"
+        open: "Fleets & sidebar"
+        remove: "Throw overboard"
+        save_failed: "The settin’s could not be stowed. Nothin’ changed."
+        sidebar: "Sidebar"
+        sidebar_help: "Sidebars be shared: change one an’ it changes in every berth that uses it."
+        sidebar_none: "No sidebar"
+        target_calendar: "Calendar"
+        target_default: "default"
+        target_nth: "%kind% %n%"
+        targets: "Sidebar links open in"
+        targets_help: "This berth has more than one calendar. Without a choice, links open in the first."
+        title: "Berth settin’s"
+        used_by: "Also flown in %names%: change it here an’ it changes there too."
+    sidebar:
+        block:
+            accounts: "Accounts an’ their holds"
+            calendars: "All calendars"
+            inboxes: "Inboxes"
+            labels: "All labels"
+            tasklists: "All task lists"
+        clock: "Ship’s clock"
+        empty: "This sidebar be empty. Add rows in the berth settin’s."
+    tabs:
+        label: "Cabins"
+    toast:
+        all_shown: "Every cabin be on deck already."
+        applied: "Deck plan changed."
+        at_edge: "That cabin be at the rail already."
+        deleted: "Scuttled “%name%”."
+        edit_first: "Stow or belay the deck ye be refittin' first."
+        last_shown: "That be the last pane on deck. Leave it be, or hail another first."
+        no_list: "This deck has no bottle rack, so it be shown full beam."
+        no_room: "No room beside %pane%. Make her bigger first, or batten a cabin."
+        on_demand: "%pane% comes when hailed now: its button up top stows it an' brings it back."
+        only_pane: "This be the only cabin. Pick somethin' else fer it with Show instead."
+        save_failed: "The deck plan could not be stowed. She stays as she be on this page; reload to see the stowed one."
+        saved: "Stowed “%name%”."
+    toggles:
+        hide: "Stow %pane%"
+        label: "Panes shown when hailed"
+        show: "Hail %pane%"
+    workspace:
+        first_name: "Bottles"
+        more: "Other berths"
+        new: "%count% new since ye were last aboard"
+        new_name: "Deck %n%"
+        soon: "Somethin’ here starts within the hour"
+        tabs_label: "Decks"
 list:
     conversation_view: 'Yarn view'
     sort:
@@ -3065,6 +3288,7 @@ message:
         filter_from_message: 'Rig a sorting order from this yarn'
         show_original: Show the original scroll
         star: Mark with an X
+        translate: 'Translate'
         unstar: Rub out the X
     attachments: Cargo
     back: Back
@@ -3138,6 +3362,8 @@ message:
             ai: "an oracle, for no rule knew it: "
             ai_differs: 'the rules say otherwise'
             awaiting_resort: "Bein' re-stowed — ye changed how post be sorted, an' this one has not shifted yet."
+            # A filter's "File in category" chose this built-in tab.
+            filter: "stowed there by one o' yer sieves"
             own_filter: "stowed there by one o' yer sieves"
             gmail_overruled: "not used — ye asked plMail to stow this itself"
             in_force: 'this one decides'
@@ -3180,12 +3406,21 @@ message:
         to_label: to
         undisclosed: hands unnamed
     draft: "Scroll"
+    # The long-conversation fold (#896): the card that stands for the
+    # messages in the middle of a long conversation.
+    fold:
+        count: '{1}1 earlier message|]1,Inf[ %count% earlier messages'
+        show: Show all
+        show_label: Show the folded messages
     images:
         always: 'Always show the pictures from %sender%'
+        always_domain: 'Always show the pictures from the whole crew at %domain%'
         blocked: '{1}1 picture was held back so none may spy yer reading|]1,Inf[ %count% pictures were held back so none may spy yer reading'
         show_once: Show the pictures
         stop_trusting: Hold them back again
         trusted: 'Pictures from %sender% are always shown'
+        trusted_domain: 'Pictures from the whole crew at %domain% are always shown'
+        trusted_pattern: 'Pictures from senders matchin'' %pattern% are always shown'
     original:
         copied: Copied
         copy: Copy to the slate
@@ -3198,6 +3433,9 @@ message:
             to: To
         heading: The original scroll
         reconstructed: "The true scroll be lost to the deep, so what ye see here be redrawn from the headers we kept and the plain text. The MIME riggin' and any HTML sail be missin', and it'll ne'er answer to a DKIM seal."
+    push_notice:
+        several: '{1}1 new bottle|]1,Inf[ %count% new bottles'
+        unknown_sender: 'Unknown sailor'
     quote:
         hide: Stow the quoted words
         show: Unfurl the quoted words
@@ -3221,6 +3459,35 @@ message:
         spam:
             body: "This bottle was fished from the bilge. Its links and pictures be treacherous — treat aught it asks of ye as a stranger's demand."
             title: This bottle sits in the bilge
+    translation:
+        again: "Translate 'er again"
+        already_in: 'This message already be in %language%. There be naught to translate.'
+        error:
+            connection_lost: "Th' line to plMail parted while th' translation were bein' writ. Th' oracle's berth be blameless — summat betwixt this glass an' th' server cut it."
+            disabled: "Translatin' be switched off."
+            empty: "There be no words in this letter t' translate."
+            encrypted: "This letter were sealed, an' its account keeps th' unsealed words from th' oracle."
+            generic: "Th' letter could nay be translated."
+            model_missing: "That berth holds no writin' oracle. Somebody with the captain's keys must haul it aboard first."
+            no_answer: "Th' oracle gave nowt back."
+            refused: "Th' oracle's berth turned th' askin' away."
+            timeout: "Th' oracle's berth took o'er long t' answer."
+            unreachable: "Th' oracle's berth could nay be raised."
+        generated: "Turned into %language% by th' oracle (%model%). This be NOT th' original text."
+        generated_from: "Turned from %source% into %language% by th' oracle (%model%). This be NOT th' original text."
+        partial: "This letter be long, so only its beginnin' were translated."
+        quote_left_out: "Th' quoted earlier letters were left out; they can be translated on their own."
+        stale: "Th' letter has changed since this were translated."
+        state:
+            reading: "Still readin' th' letter — %elapsed% so far. After that, th' translation comes word by word."
+            waiting: "Th' first askin' after a while waits for th' oracle t' wake."
+            working: "Turnin' it into %language%…"
+        switch:
+            label: 'Show'
+            original: "Th' original"
+            original_from: "Th' original · %source%"
+            translation: "%language% · th' oracle"
+        tag: "Th' oracle's translation"
 
 mercure:
     status:
@@ -3393,7 +3660,6 @@ profile:
 # `handle` is what a screen reader calls the divider between the two; the
 # placeholder stands where the message will be until one is opened.
 reading_pane:
-    handle: Shift the rail 'tween list an' letter
     placeholder: Pick a conversation, matey, an' it'll be laid out here
 
 # Said in a toast when a request fails and there is no better place to say it;
@@ -3534,6 +3800,8 @@ settings:
             search_hint: "Finds mail that means what ye asked, not only mail that spells it so. Off stops yer mail bein' charted as well as searched."
             summary: 'Yarn-in-short'
             summary_hint: 'Boils a long yarn down when ye ask. Nowt be boiled unasked.'
+            translation: 'Translate a letter'
+            translation_hint: "Turns a letter into yer own tongue when ye ask, from th' letter's menu. Nowt be translated unasked."
             writing_help: "Quill Wranglin'"
             writing_help_hint: "Drafts a reply, shortens, makes fancy, proofreads — in the writin' window, when ye ask."
         features:
@@ -3556,10 +3824,14 @@ settings:
             heading: 'What the Oracle Be Handed'
             search: "Chartin': the subject, the sender an' the start o' each message."
             summary: "Th' messages o' a yarn ye ask t' have boiled down"
+            translation: "Translatin': th' words o' th' letter ye ask t' have translated, without th' earlier letters it quotes."
             writing_help: "Writin': yer subject line, what ye typed, an' as much o' the parley as the setting above allows."
         seg:
             off: 'Nay'
             on: 'Aye'
+        translate_into:
+            follow_language: "Th' tongue o' plMail (%language%)"
+            label: 'Translate into'
     accounts:
         categories:
             off_hint: 'Off: a category hoisted or struck in Outlook changes no flags here. Turning it on charts every folder of this account once more.'
@@ -3655,6 +3927,10 @@ settings:
         heading: Th' crew
         make_primary: Name her flagship
         make_primary_explained: 'Send new bottles from %account% by default'
+        nickname:
+            change: "Rename %account%"
+            heading: "Nickname"
+            help: "Flown instead o' th' address in th' sidebar, th' lists an' th' apps. Leave it empty to fly th' address."
         reconnect: Sign on again
         reconnect_explained: 'Sign on to %account% afresh — to grant leave ye once refused, or after changin'' yer word'
         move_down: 'Move %account% down the roster'
@@ -3719,6 +3995,8 @@ settings:
             close: 'Aye'
             contacts: 'Crew roster'
             contacts_help: 'Its crew rosters, kept true both ways'
+            tasks: 'Tasks'
+            tasks_help: 'Its Microsoft To Do lists, kept true both ways'
             intro: 'Furl what ye don’t sail this ship for. plMail then stops hailin’ the far port about it an’ keeps what’s already aboard.'
             mail: 'Receive letters'
             mail_help: 'Fetchin’ its letters an’ every change ye make to ’em'
@@ -3757,10 +4035,12 @@ settings:
         empty: 'No addresses yet.'
         enable: 'Unfurl it'
         gmailify:
-            hint: 'For a Gmail ship that hauls in letters from another address ye have moored here. Hoisted, those letters be stowed with the other crew member, and their copy there follows what ye do in Gmail. Furled, this ship keeps only letters addressed to her, and the other crew’s copies stop following Gmail. Best furled once Gmail no longer hauls those letters: while it still does, a letter Bcc’d to the other address names nobody, so it lands here as well as there.'
-            label: 'Stow letters for me other crew with them (Gmailify)'
-            'off': 'Furled'
-            'on': 'Hoisted'
+            merge: 'Merge now'
+            merge_confirm: "Merge the letters aboard both ships?\n\nKept in: %account%\nTaken off: %gmail%\n\nOnly in plMail. Nothin' be scuttled at Gmail."
+            merge_hint: 'Letters ye already see twice stay so until ye merge them.'
+            return: 'Move to Gmail'
+            return_confirm: "Move %count% letters to the Gmail ship?\n\nThey be stowed under %account%, but came from Gmail. Nothin' changes at Gmail."
+            return_hint: '%count% letters here came from Gmail.'
         heading: 'Parrot addresses'
         make_primary: 'Make it the flagship'
         ms_sender_hint: 'Outlook always sails under yer crew member''s flagship alias, whatever ye pick here — change it in yer'
@@ -4163,6 +4443,7 @@ settings:
         error:
             action_required: Add at least one order, else the sieve does nothin.
             name_required: Name the sieve.
+        advanced_fields: Deep waters
         field:
             after: Aboard after
             bcc: Bcc carries
@@ -4172,16 +4453,21 @@ settings:
             filename: Cargo named
             from: From carries
             fromAddress: 'From be exactly'
+            fromAddressPattern: 'From be shaped like'
             fromDomain: 'Sender''s home port be'
+            fromDomainPattern: 'Sender''s home port be shaped like'
             hasAttachment: Carries cargo
             hasKeyword: Be
             hasLabel: Flies flag
+            header: 'Masthead carries'
+            headerPattern: 'Masthead be shaped like'
             listId: Crew list be
             maxSize: Lighter than (bytes)
             minSize: Heavier than (bytes)
             notKeyword: Be not
             notLabel: Flies not flag
             subject: Heading carries
+            subjectPattern: 'Heading be shaped like'
             text: Anywhere in the yarn
             to: To carries
         folder:
@@ -4216,7 +4502,13 @@ settings:
             none: None
         placeholder:
             date: Pick a day
+            fromAddressPattern: 'plunder-*@example.com'
+            fromDomainPattern: '*.example.com'
+            headerName: 'Masthead, e.g. Delivered-To'
+            headerPattern: 'alias-*@example.com'
+            headerValue: 'Any old value'
             number: 0
+            subjectPattern: 'Chest * shipped'
             text: Type a value…
         already_running: That sieve be already workin'.
         queued: Put to the crew — runnin' over the yarns aboard.
@@ -4242,6 +4534,9 @@ settings:
             every_message: 'it be any bottle at all'
             every_message_in: 'it be any bottle at all in %account%'
             full: 'If %conditions% → %actions%'
+            header_contains: 'Masthead %name% carries %value%'
+            header_matches: 'Masthead %name% be shaped like %value%'
+            header_present: 'Flies the %name% masthead'
             in_account: '%conditions%, aboard %account%'
             into_folder: '%action% into %folder%'
             no_actions: 'If %conditions% → (no orders yet)'
@@ -4345,6 +4640,9 @@ settings:
                     on unharmed. Sign aboard once more and allow the shipmates,
                     and the crew roll appears under Shipmates.
                 title: 'Bring %account% aboard again to muster its shipmates'
+            account_tasks_scope_missing:
+                body: 'plMail can now keep this vessel''s Microsoft To Do lists, but %account% came aboard before it asked. Post, charts and shipmates sail on unharmed. Sign aboard once more and allow the tasks, and its lists can be mustered under Tasks.'
+                title: 'Bring %account% aboard again to muster its Microsoft To Do lists'
             account_scope_missing:
                 body: >-
                     Some leave plMail asked for when ye signed this account on
@@ -4501,6 +4799,9 @@ settings:
                 promise: >-
                     Tries th'' abandoned tasks once more. Safe t'' press — any
                     that fail again just wash back up here.
+            grant_tasks:
+                label: 'Allow the tasks'
+                promise: 'Sends ye back to the harbourmaster to sign aboard as %account% and allow the tasks. Yer post stays as it is, and nothing is hauled aboard twice.'
             grant_contacts:
                 label: 'Allow the shipmates'
                 promise: >-
@@ -4578,12 +4879,15 @@ settings:
             ticket: Passage papers
             ticket_hint: "Tickets an' bookin's with a date writ on them."
         heading: The spyglass
-        pane: "Banner o'er the mail list"
+        pane: "Soon upon ye pane"
+        pane_dismissed: "The pane be stowed with its ✕ till somethin' new sails in."
         pane_hint: >-
-            Hoists yer next cargo, passage or ticket on a banner above the
-            inbox. Strikin' it lowers the banner an' nothin' else — plMail
-            still spies those facts in yer post, an' they bide in the
-            spyglass an' on the mail itself.
+            Hoists yer next cargo, passage or ticket in the Soon upon ye pane,
+            wherever ye stow it. It takes no room while there be naught to
+            show. Strikin' it leaves that pane bare an' nothin' else — plMail
+            still spies those facts in yer post, an' they bide in the radar
+            an' on the letter.
+        pane_restore: "Hail it back"
         seg:
             'off': 'Nay'
             'on': 'Aye'
@@ -4668,22 +4972,6 @@ settings:
         test_failed: 'Soundin'' came back foul'
         test_ok: 'Passage be clear'
         unavailable_heading: 'No passage from here'
-    calendar_behaviour:
-        button: Calendar button
-        button_hint: 'Which views the button up top steps through. A view it leaves out be not scuttled: the drag handle still reaches it.'
-        heading: Behaviour
-        option_calendar: Split only
-        option_none: All three
-        option_split: Full breadth only
-        subheading: 'How the calendar button up top moves between views.'
-    contacts_behaviour:
-        button: 'Crew log button'
-        button_hint: 'Which views the button up top steps through. A view it skips be not thrown overboard: the drag handle still reaches it.'
-        heading: 'Behaviour'
-        option_contacts: 'Beside the post only'
-        option_none: 'All three'
-        option_split: 'Full deck only'
-        subheading: 'How the crew log button up top moves between views.'
     contacts:
         allow_contacts: 'Allow the shipmates'
         allow_contacts_hint: 'Came aboard before plMail asked for shipmates. Sign aboard once more and allow them, and this vessel''s crew roll appears here.'
@@ -4908,7 +5196,39 @@ settings:
         heading: Pictures
         'off': Off
         'on': On
+        senders:
+            add: 'Add'
+            add_label: 'Add senders'
+            clear: 'Toss them all overboard'
+            clear_confirm: '{1}Stop always showin'' pictures from this sender?|]1,Inf[Stop always showin'' pictures from all %count% senders?'
+            domain: 'The whole crew at %domain%'
+            empty: 'Nobody yet. The "Always show the pictures from …" button on a bottle adds its sender here.'
+            heading: 'Senders whose pictures always show'
+            hint: 'Addresses, patterns like invoice+*@example.com, or a whole port as *@example.com. Several at once work too, split by commas or spaces. Bottles in Spam stay blocked whatever this list says.'
+            placeholder: 'name@example.com, *@example.com'
+            rejected: '{1}Not an address nor a port, so not added: %entries%|]1,Inf[Not addresses nor ports, so not added: %entries%'
+            remove: 'Toss out %entry%'
         subheading: "Whether pictures a bottle hauls in from elsewhere wait to be asked for."
+    mark_read:
+        delay: 'After a few seconds'
+        heading: 'Markin'' as read'
+        hint: 'The buttons an'' keys mark read an'' unread, whatever ye pick.'
+        label: 'Mark as read'
+        never: 'Never'
+        open: 'When opened'
+        seconds: 'Seconds open'
+        seconds_hint: 'Shut the bottle or open another afore then, an'' it stays unread.'
+        subheading: 'When openin'' a bottle counts as readin'' it.'
+    search_meaning:
+        heading: "Search by meanin’"
+        subheading: "Besides the words ye typed, also finds letters about what ye meant. Yer captain decides whether it be aboard."
+    search_scope:
+        heading: "Search"
+        hint: "Adds the berth as a filter (space:Name) when ye start typin’. One backspace casts it off."
+        label: "Start search in the berth"
+        'off': "Nay"
+        'on': "Aye"
+        subheading: "Whether search scours every ship or starts in the berth ye be in."
     sender_pictures:
         admin_off: 'Yer captain hasn''t let this ship go lookin'' fer pictures across the seven seas, so these switches do naught fer now. Yer choice be kept fer when they do.'
         bimi: 'Company flags'
@@ -4940,17 +5260,16 @@ settings:
             label: "Swipe right"
         subheading: "What a swipe across a bottle does on yer phone."
     unified_inboxes:
-        account_label: 'Gathered hold fer %account%'
         account_off: 'Letters becalmed — none o’ its letters be shown here till ye raise ’em again.'
-        accounts_heading: 'Ships'
-        accounts_subheading: 'Which hold each ship’s letters be stowed in. A new ship goes in yer first hold.'
         add: 'Add'
+        add_account: "Add a ship to %group%"
+        add_account_short: "Add ship"
         created: 'Built "%name%".'
         delete: 'Scuttle %inbox%'
-        delete_confirm: 'Scuttle "%name%"? Its ships move to %other%. No letters be lost.'
-        deleted: 'Hold scuttled. Its ships be in the catch-all hold now.'
-        heading: 'Gathered holds'
-        hint: 'Each hold shows the letters o’ the ships ye put in it as one list, with its own tabs. Leave a name empty fer the usual one.'
+        delete_confirm: "Scuttle \"%name%\"? Ships in no other fleet move to %other%. No letters be lost."
+        deleted: "Fleet scuttled. Ships that sailed only in it be in the catch-all fleet now."
+        heading: "Fleets"
+        hint: "A fleet shows the letters o’ its ships as one hold, with its own tabs. A ship can sail in several fleets; a new ship joins yer first. Leave a name empty fer the usual one."
         icon_label: 'Flag fer %inbox%'
         icon_new: 'Flag fer the new hold'
         last_stays: 'Keep at least one hold o’ yer own, matey.'
@@ -4959,16 +5278,18 @@ settings:
         name_label: 'Name'
         name_required: 'A hold needs a name.'
         name_too_long: 'That name be too long (40 letters at most).'
-        no_accounts: 'No ships yet.'
+        no_accounts_in_group: "No ships yet."
         not_found: 'That hold be gone.'
-        other_hint: 'Gathers every ship ye take out o’ yer own holds. Stays off the sidebar while it holds none.'
-        other_option: 'catch-all'
+        other_is_the_rest: "Other holds the rest o’ the fleet: put the ship in one o’ yer own fleets instead."
+        other_hint: "Takes every ship ye pull out o’ its last fleet. Stays off the sidebar while it holds none."
         other_stays: 'The catch-all hold cannot be scuttled: ships in none o’ yer holds be stowed there.'
         placeholder: 'e.g. Plunder'
+        remove_account: "Pull %account% out o’ %group%"
+        remove_to_other: "Pull %account% out o’ %group%; it sails in no other fleet, so it joins the catch-all"
         reorder: 'Drag to reorder'
         save: 'Stow'
         saved: 'Stowed.'
-        subheading: 'Name ’em, give ’em a flag an’ drag ’em into the order the sidebar shows.'
+        subheading: "Each fleet be a hold in the sidebar an’ somethin’ a berth can show. Name ’em, flag ’em, put ships in ’em an’ drag ’em into order."
     whats_new:
         heading: 'What''s new aboard'
         'off': 'Off'
@@ -4991,6 +5312,7 @@ settings:
             integrations: "Friendly ports"
             mail_accounts: "Mail crews"
             reading_writing: "Readin' an' scribblin'"
+            search: "Search"
         calendar_behaviour: "Almanac's habits"
         calendars: Almanacs
         categories: "Holds an' sortin'"
@@ -5001,11 +5323,12 @@ settings:
         filters: Sieves
         health: "State o' yer crew"
         health_banner: "Somethin' needs yer eye — see State o' yer crew."
-        inboxes: 'Gathered holds'
+        inboxes: "Fleets"
         insights: The spyglass
         integrations: 'Friendly ports'
         labels: Flags
         layout: "Riggin' an' helm"
+        mail_search: "Search"
         message_list: 'Manifest'
         notifications: Word from the crow's nest
         profile: Yer colours
@@ -5025,9 +5348,9 @@ settings:
         keyword: "Keyword"
         keywords:
             accent: "colour color highlight"
-            accounts: "imap smtp pop3 jmap server add mailbox"
-            ai: "ai artificial intelligence summary writing help model"
-            aliases: "alias identity sender from address"
+            accounts: "imap smtp pop3 jmap server add mailbox nickname rename name"
+            ai: "ai artificial intelligence summary writing help model translation translate"
+            aliases: "alias identity sender from address gmail gmailify haul twice merge"
             app_passwords: "imap smtp client thunderbird token api jmap"
             calendars: "caldav ics subscribe feed"
             clock: "12 24 hour am pm time format"
@@ -5038,7 +5361,7 @@ settings:
             encryption: "pgp openpgp gpg key"
             filters: "rules sieve automatic move forward"
             handwriting: "sign pdf draw"
-            images: "tracking pixel remote load block"
+            images: "tracking pixel remote load block allowlist senders domain"
             inbox_tabs: "tabs promotions social updates forums"
             insights: "parcel tracking invoice flight"
             integrations: "nextcloud dropbox drive onedrive immich paperless cloud webdav"
@@ -5049,17 +5372,21 @@ settings:
             list_content: 'cargo attachments chips paperclip files flags labels sender date hour tally answered'
             list_layout: 'rows one line compact dense peek preview stacked width'
             list_markers: 'mark star hover medallion avatar crew corner unread bold'
-            notifications: "push browser phone sound alert"
+            mark_read: 'read unread mark opened seen delay automatically spyglass'
+            notification_rules: "notify push sender heading unread tab label"
+            notifications: "push browser phone sound alert device"
             password: "login sign-in"
             pinning: 'pin pinned nail mast top nag'
             profile: "name avatar photo picture"
             read_receipts: "mdn receipt confirmation bcc copy backup always"
-            reading_pane: "preview split right bottom"
+            search_meaning: "semantic meaning ai search similar"
+            search_scope: "search scope berth space filter"
             sender_pictures: 'avatar picture photo gravatar libravatar bimi logo icon sender likeness flag'
             sharing: "link public booking"
             shortcuts: "keyboard hotkeys keys"
-            sidebar: 'width wide narrow resize haul long names cut short hover more folders'
+            sidebar: 'width wide narrow resize haul long names cut short hover more folders berth dots colours'
             swipe_actions: "swipe gesture phone archive"
+            tab_icon: "tab flag favicon new unread tally pinned workspace"
             templates: "canned responses snippets text blocks"
             theme: "dark light mode night colours colors"
             two_factor: "2fa totp otp authenticator mfa"
@@ -5101,6 +5428,10 @@ settings:
         notify_for_hint: 'Which bottles ring the bell: a box for each Inbox tab an'' each flag. Holds for all yer browsers an'' the Android app. Tick nothin'' an'' no bottle rings it.'
         'off': Off
         'on': On
+        rules_heading: 'Which post rings the bell'
+        rules_subheading: 'Fer every browser o'' yers, an'' which post fer the Android app too: what rings the bell an'' what it shows.'
+        show_content: 'Show who wrote an'' what about'
+        show_content_hint: 'A browser notice names th'' sender an'' th'' heading, not just "New mail". They show on a locked screen too, mind. Holds fer every browser o'' yers.'
         skip_read: 'Only for bottles still unread'
         skip_read_hint: 'Afore showin'' a notice in yer browser, plMail waits a few seconds an'' checks if the new bottle be still unread. If ye already read or sunk it, say on yer phone, nothing be shown.'
         state_denied: >-
@@ -5119,6 +5450,21 @@ settings:
         subheading: >-
             Get word o' new mail on this here device, even when plMail be
             battened down.
+        tab_icon_count: 'Show a tally'
+        tab_icon_count_hint: 'Holds fer every browser o'' yers.'
+        tab_icon_heading: 'Browser tab''s flag'
+        tab_icon_inbox: 'Which inbox'
+        tab_icon_inbox_all: 'All together'
+        tab_icon_inbox_hint: 'One fleet''s Inbox, or every fleet''s together.'
+        tab_icon_kind: 'What be tallied'
+        tab_icon_kind_hint: 'New: yarns from the last day no list has shown ye yet, as the sidebar''s dots count ''em. Unread: every yarn ye''ve not read.'
+        tab_icon_kind_new: 'New'
+        tab_icon_kind_unread: 'Unread'
+        tab_icon_subheading: 'A number painted on plMail''s flag in yer browser tab, so a pinned or hidden tab shows whether post be waitin''. Needs no bells.'
+        tab_icon_workspace: 'Which workspaces'
+        tab_icon_workspace_all: 'All'
+        tab_icon_workspace_hint: 'All tallies every account. This one tallies only the accounts o'' the workspace on screen, as the tab''s title does.'
+        tab_icon_workspace_this: 'This one'
         this_device: This here device
         toggle: Send up the lookout
         toggle_off: Call down the lookout
@@ -5139,13 +5485,6 @@ settings:
         subheading: 'What ye board with. Only ye can change it — not even a quartermaster may set it for ye.'
         submit: Change th' secret word
         submitting: Stowin'…
-    reading_pane:
-        heading: Spyglass deck
-        hint: 'Stowed shows the list an'' the letter one at a time; Starboard lays the letter beside the list when the ship has room for both — drag the rail between ''em to say how much deck each gets.'
-        label: 'Lay out the open letter'
-        off: Stowed
-        right: Starboard
-        subheading: 'Where a parley opens: in place o'' the list, or beside it.'
     security:
         codes:
             copy: Copy the tokens
@@ -5220,6 +5559,11 @@ settings:
         show: "Show the shortcuts"
         subheading: "Single keys fer the things ye do all day."
     sidebar:
+        account_dots:
+            hint: "Th' coloured dot beside each berth in th' sidebar. Th' pennant in a row's corner be under Message list."
+            off: "Nay"
+            on: "Aye"
+            title: "Berth colours"
         heading: Sidebar
         hide_note: To hide a folder altogether, switch it off under Labels.
         hint: Ticked folders wait behind More. The rest stay on deck, in the sidebar itself.
@@ -5230,7 +5574,7 @@ settings:
             on: 'Aye'
             title: 'Show long names on hover'
         pinned: The Inbox always stays where it be.
-        subheading: 'How long names show, and which folders be stowed behind More.'
+        subheading: 'How long names show, whether berths fly a colour dot, and which folders be stowed behind More.'
     signature:
         for_alias: 'Yer mark fer %alias%'
         heading: Yer marks
@@ -5414,6 +5758,8 @@ shortcuts:
         anywhere: "Anywhere"
         conversation: "In a yarn"
         list: "In a list"
+        panes: "Cabins an' decks"
+        panes_hint: "Alt be ⌥ on a Mac. These work even with single-key orders off."
     keys:
         archive: "Stow in the hold"
         back: "Back to the list"
@@ -5428,12 +5774,19 @@ shortcuts:
         go_starred: "Sail to Marked"
         help: "Show this list"
         label: "Label as"
+        layout_menu: "Deck plan menu"
         mark_read: "Mark as read"
         mark_unread: "Mark as unread"
         move: "Move to"
         next: "Down one yarn"
         next_conversation: "Open the next yarn"
         open: "Open the marked yarn"
+        pane_close: "Batten the cabin"
+        pane_focus: "Look to the next cabin that way"
+        pane_full_width: "Full beam, an' back"
+        pane_move: "Shift the cabin that way"
+        pane_split_below: "Split the cabin below"
+        pane_split_right: "Split the cabin to starboard"
         pin: 'Nail to the mast or pry it off'
         previous: "Up one yarn"
         previous_conversation: "Open the yarn afore"
@@ -5450,6 +5803,8 @@ shortcuts:
         spam: "Mark as bilge"
         star: "Mark or unmark"
         undo: "Undo the last deed"
+        workspace_edit: "Refit the deck"
+        workspace_switch: "Change decks"
     or: "or"
     switched_off: "Shortcuts be struck fer ye. Raise 'em under Settings → General → Riggin' an' helm."
     then: "then"
@@ -5628,6 +5983,7 @@ toolbar:
         offer_action: "Choose all %count%"
         selected: "All %count% conversations in this view be chosen."
         clear: "Choose only this page"
+        ticked_only: "Only fer the ones ye tick, not a whole view"
     actions:
         archive: Stow in the hold
         delete: Feed to the fishes
@@ -5648,6 +6004,7 @@ toolbar:
         many: "Sink these %count% conversations for good? They can't be fished back up, and they be struck from the mail server too."
     filter:
         show_all: Show every last one
+        show_unread: 'Show unread'
         unread_only: Unread only
     pagination:
         next: Saltier
@@ -5918,13 +6275,6 @@ contacts:
     no_subject: '(no subject)'
     notes: Scribblings
     page: 'Page %page%'
-    pane:
-        close: 'Stow the shipmates'
-        mode:
-            contacts: 'Spread the crew log across the deck'
-            mail: 'Stow the shipmates'
-            split: 'Muster the shipmates beside the post'
-        resize: 'Haul the shipmates wider or narrower'
     pending: 'Waiting on a fair wind to the server'
     phone_placeholder: '+1 555 010 2030'
     phonetic: 'As it be spoken'
@@ -6081,3 +6431,139 @@ contacts:
         unsure_one: 'Where does this line belong?'
         use_as: 'Use as…'
         you_placed: 'Ye berthed this line'
+tasks:
+    pane:
+        scope_label: "Which lists"
+        scope_workspace_hint: "Only the lists o’ this deck"
+        scope_overlay_hint: "This deck’s lists, an’ the others faint"
+        scope_all_hint: "Every list alike"
+    occurrence_undone: 'Tick undone.'
+    added: 'Task added.'
+    completed: 'Task done.'
+    reopened: 'Task reopened.'
+    moved: 'Task moved to another hold.'
+    step_completed: 'Step done.'
+    step_reopened: 'Step reopened.'
+    advanced: 'Done. The task moved to its next date.'
+    advanced_remote: 'Done. Microsoft To Do moves it to its next date once the word reaches it.'
+    title: 'Tasks to do'
+    default_list: 'Tasks to do'
+    new: 'New task'
+    my_day: 'Me Day'
+    quick_add: 'Add a task'
+    read_only: 'This list be read-only, so its tasks can''t be changed here.'
+    saved: 'Task stowed.'
+    deleted: 'Task sent overboard.'
+    section:
+        loading: 'Haulin'' it aboard…'
+        more: 'Show more'
+        overdue: 'Overdue'
+        today: 'Today'
+        upcoming: 'On the horizon'
+        no_date: 'No date'
+        completed: 'Done'
+        pending: 'Pending'
+    empty:
+        my_day: 'Nothin'' for today. Tasks due, startin'' or remindin'' today show up here.'
+        list: 'No tasks here.'
+    row:
+        steps: '%done% of %total%'
+        steps_toggle: 'Steps of “%title%”'
+        repeats: 'Repeats'
+        complete: 'Mark “%title%” as done'
+        reopen: 'Mark “%title%” as not done'
+        edit: 'Edit “%title%”'
+    editor:
+        reminder: 'Remind me'
+        reminder_hint: 'Sent as a browser or phone notification, once notifications be on.'
+        repeat: 'Repeat'
+        repeat_none: 'Does not repeat'
+        repeat_daily: 'Every day'
+        repeat_weekly: 'Every week'
+        repeat_monthly: 'Every month'
+        repeat_yearly: 'Every year'
+        repeat_keep: 'Keep the current schedule'
+        repeat_hint: 'Tickin'' it off moves it to its next date in the future.'
+        steps: 'Steps'
+        step_add: 'Add a step'
+        step_done: 'Step done'
+        step_title: 'Step'
+        step_remove: 'Toss this step overboard'
+        step_delete: 'Scuttle step “%title%”'
+        new: 'New task'
+        edit: 'Edit task'
+        title: 'Title'
+        title_required: 'Enter a title — a task without one can''t be told from the others.'
+        notes: 'Notes'
+        list: 'Hold'
+        due_date: 'Due date'
+        due_time: 'Time (optional)'
+        due_day_only: 'Microsoft To Do keeps the day only, so a due date here has no hour. Use a reminder for the hour.'
+        save: 'Stow'
+        delete: 'Scuttle'
+    lists:
+        move_down: 'Lower “%name%” down'
+        move_up: 'Hoist “%name%” up'
+        reorder: 'Drag to change the order'
+        landing: 'New tasks come aboard here'
+        landing_set: 'New tasks now come aboard in %name%.'
+        make_landing: 'Stow new tasks in “%name%”'
+        manage: 'Lists'
+        settings: 'Task settings'
+        back: 'Back to the lists'
+        synced: 'Synced'
+        done: 'Done'
+        edit_named: 'Edit “%name%”'
+        delete_named: 'Scuttle “%name%”'
+        sync_failed: 'This list could not be synced:'
+        label: 'Task lists'
+        all: 'All'
+        new: 'New list'
+        edit: 'Edit list'
+        name: 'Name'
+        name_required: 'Enter a name for the list.'
+        color: 'Colour'
+        read_only: 'Read-only'
+        saved: 'List stowed.'
+        deleted: 'List sent overboard.'
+        delete_confirm: 'Scuttle “%name%” and every task aboard?'
+        default_hint: 'New tasks land here when nothin'' else was picked, so this list can''t be scuttled.'
+        synced_hint: 'This list be synced, so its name comes from the server. The colour be yers.'
+        workspace: "Deck"
+        workspace_help: "A list with no ship's account has no fleet t' follow, so it shows on this deck. Decks over every account show it too."
+        transferred: 'Hauled %count% task over to “%name%”.|Hauled %count% tasks over to “%name%”.'
+    transfer:
+        title: 'Haul to a local list'
+        open_named: 'Haul “%name%” to a local list'
+        what: '“%name%” holds %open% open an’ %finished% finished tasks.'
+        target: 'Haul ’em to'
+        new_list: 'A fresh list “%name%”'
+        moves: 'Every task goes, open an’ finished, with its steps, notes, dates, repeat, reminder an’ files.'
+        remote_kept: 'Naught be deleted on the server. The tasks stay there as they be.'
+        unsubscribes: 'plMail stops syncin’ “%name%” after, so naught shows up twice.'
+        foreign: 'Details only other apps understand, like links to other items, be not kept.'
+        submit: 'Haul'
+        submit_stale: 'Haul anyway'
+        pull_failed: 'The latest changes could not be read from the server:'
+        stale_since: 'Ye can haul what plMail has, as of its last sync on %date%. Changes made elsewhere since then be not included.'
+        stale: 'Ye can haul what plMail has. Changes made elsewhere be not included.'
+    subscribe:
+        color: 'Colours of %name%'
+        title: 'Sync lists from a server'
+        intro: 'Tick the task lists on %name% to keep in sync with plMail.'
+        empty: '%name% has no task lists.'
+        saved: 'Task lists updated. Their tasks be on their way.'
+        pick_source: 'Pick the connection to look for task lists on.'
+        no_sources: 'There be no connection to sync tasks from yet. Connect a CalDAV server under Settings → Calendars first.'
+        open_settings: 'Open the calendar settings'
+        untick_hint: 'Unticking a list removes it and its tasks from plMail. They stay on the server.'
+    alert:
+        untitled: 'Task'
+        due: 'Due %when%'
+        reminder: 'Reminder'
+    attachments:
+        heading: 'Files'
+        add: 'Choose a file'
+        delete: 'Scuttle “%name%”'
+        limit: 'Up to 25 MB. On a synced list, other apps get a link that needs a plMail sign-in.'
+        too_large: 'That file could not be taken. Files can be up to 25 MB.'

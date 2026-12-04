@@ -18,6 +18,7 @@ use App\Domain\Enum\Mail\SyncTrigger;
 use App\Domain\Helper\ReadableBody;
 use App\Domain\Model\MessageModel;
 use App\Entity\Label\Label;
+use App\Entity\Rule\MailRule;
 use App\Repository\Mail\Message\MessageRepository;
 use DateTimeImmutable;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -46,6 +47,8 @@ use Doctrine\ORM\Mapping as ORM;
 // nearly every row. Serves "which mail is in this category" and the SET NULL a
 // category's removal performs.
 #[ORM\Index(name: 'idx_message_rule_category', columns: ['rule_category_id'], options: ['where' => '(rule_category_id IS NOT NULL)'])]
+// Which mail a filter filed into a built-in tab, for when it is deleted or changed.
+#[ORM\Index(name: 'idx_message_rule_builtin_rule', columns: ['rule_builtin_rule_id'], options: ['where' => '(rule_builtin_rule_id IS NOT NULL)'])]
 // The sidebar's unsent-draft warning counts these on every refresh; partial,
 // because nearly every row is null here and only the few marked ones matter.
 #[ORM\Index(name: 'idx_message_send_failed', columns: ['account_id'], options: ['where' => '(send_failed_at IS NOT NULL)'])]
@@ -75,6 +78,8 @@ use Doctrine\ORM\Mapping as ORM;
 // provider accepted it. They cannot use the index above, because they no
 // longer measure from received_at.
 #[ORM\Index(name: 'idx_message_account_accepted_at', columns: ['account_id', 'provider_accepted_at'])]
+// What arrived in an account since a workspace was last looked at (#783).
+#[ORM\Index(name: 'idx_message_account_created_at', columns: ['account_id', 'created_at'])]
 #[ORM\Entity(repositoryClass: MessageRepository::class)]
 #[ORM\HasLifecycleCallbacks]
 // Partial, and declared so the mapping and the migrations agree. A where clause
@@ -82,6 +87,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_message_ai_categorised', columns: ['ai_categorised_at'], options: ['where' => "(ai_categorised_at IS NOT NULL)"])]
 #[ORM\Index(name: 'idx_message_category_held', columns: ['category_held_at'], options: ['where' => "(category_held_at IS NOT NULL)"])]
 #[ORM\Index(name: 'idx_message_flags_touched_at', columns: ['flags_touched_at'], options: ['where' => "(flags_touched_at IS NOT NULL)"])]
+#[ORM\Index(name: 'idx_message_labels_touched_at', columns: ['labels_touched_at'], options: ['where' => "(labels_touched_at IS NOT NULL)"])]
 #[ORM\Index(name: 'idx_message_unseen_mailbox', columns: ['mailbox_id'], options: ['where' => "(seen_at IS NULL)"])]
 #[ORM\Index(name: 'idx_message_search_vector_pending', columns: ['id'], options: ['where' => '(search_vector IS NULL)'])]
 #[ORM\Index(name: 'idx_message_epoch_ghost', columns: ['id'], options: ['where' => "(received_at < '1971-01-01 00:00:00'::timestamp without time zone)"])]
@@ -345,6 +351,30 @@ class Message extends MessageModel
      */
     #[ORM\Column(nullable: true)]
     public ?DateTimeImmutable $flagsTouchedAt = null;
+
+    /**
+     * When a local label change — archive, trash, spam, restore, a label put
+     * on or taken off — was queued for Gmail and not yet confirmed (#810).
+     *
+     * $flagsTouchedAt's counterpart, for the same race. Gmail re-reads a
+     * message whenever its history says it changed, on a worker of its own,
+     * and nothing orders that re-read after the batchModify carrying the local
+     * change: opening a conversation and trashing it at once let the re-read
+     * the opening's push asked for land in between, write Gmail's still-old
+     * labels back, and put the conversation in the Inbox until the next push.
+     *
+     * Written by LabelChangePropagator where the Gmail job is queued; cleared
+     * by ApplyGmailLabelsHandler when batchModify succeeds, or by a re-read
+     * that finds Gmail already agreeing. While set, a re-read keeps the row's
+     * own labels (SyncGmailMessageBatchHandler::enrichExisting), and after
+     * ThreadStatusUpdater::PENDING_GRACE_MINUTES it stops: a change that never
+     * arrived is not to freeze the row against Gmail for good.
+     *
+     * Separate from $flagsTouchedAt because the two settle separately — a read
+     * in flight is no reason to distrust Gmail about a label, nor the reverse.
+     */
+    #[ORM\Column(nullable: true)]
+    public ?DateTimeImmutable $labelsTouchedAt = null;
 
     #[ORM\Column(type: 'json', nullable: true)]
     public ?array $inReplyTo = [];
@@ -869,6 +899,43 @@ class Message extends MessageModel
     public ?InboxCategory $ruleCategory = null;
 
     /**
+     * The BUILT-IN tab a filter filed this message under — "Amazon goes to
+     * Notifications".
+     *
+     * Its own column for the reason $ruleCategory is: $category is recomputed
+     * by five writers, and a filter's verdict written there alone would be
+     * erased by the next re-sort. Unlike $ruleCategory it is not a second
+     * answer beside $category but an input to it: MessageCategorizer reads it
+     * first, so every one of those writers arrives at the filter's answer by
+     * itself, and $category — the column every tab query and JMAP read — goes
+     * on holding the built-in the message is in.
+     *
+     * Only a filter's action writes it. Filing under a tab of the reader's own
+     * leaves it be: $ruleCategory wins the tab, and this is still the built-in
+     * underneath it.
+     *
+     * Undone with the filter: deleting it, or changing it to file somewhere
+     * else, clears this and $ruleBuiltinRule and re-sorts the mail
+     * (RuleBuiltinTabReleaser). A built-in tab cannot be removed the way one
+     * of the reader's own can, so without that a filter written too broadly
+     * would hold its mail in the tab for good.
+     */
+    #[ORM\Column(name: 'rule_builtin_category', enumType: MessageCategory::class, nullable: true)]
+    public ?MessageCategory $ruleBuiltinCategory = null;
+
+    /**
+     * The filter that chose $ruleBuiltinCategory, so that deleting or changing
+     * it can let go of exactly the mail it filed.
+     *
+     * ON DELETE SET NULL only as the database's last word: every way the
+     * application deletes a filter releases its mail first, while this column
+     * still says which mail that is.
+     */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'rule_builtin_rule_id', nullable: true, onDelete: 'SET NULL')]
+    public ?MailRule $ruleBuiltinRule = null;
+
+    /**
      * The Gmail account that can act on this message, when it is not this
      * message's own account.
      *
@@ -898,6 +965,29 @@ class Message extends MessageModel
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'gmail_carrier_account_id', nullable: true, onDelete: 'SET NULL')]
     public ?Account $gmailCarrierAccount = null;
+
+    /**
+     * The account to ask Gmail about this message as, or null when none can.
+     *
+     * A Gmail id means something to the one mailbox that issued it. That is
+     * the carrier's where there is one, and only then the message's own
+     * account's: the own account can be a Gmail account too, and the id is not
+     * its mailbox's. Whatever calls Gmail with $gmailId asks here. Reading
+     * $account instead left mail deleted for good in Gmail, and the attachments
+     * of mail Gmail collected could not be opened (#844).
+     *
+     * Either is refused unless it is a Gmail account. Disconnecting the carrier
+     * sets it null and leaves the Gmail id, so the own account may be one with
+     * no Google grant; and an account can be signed in again as something else.
+     * Sending a Gmail id to whatever it is now is worse than not sending it.
+     */
+    public ?Account $gmailApiAccount {
+        get {
+            $account = $this->gmailCarrierAccount ?? $this->account;
+
+            return true === $account->isGmail() ? $account : null;
+        }
+    }
 
     /**
      * When the model was asked — not when it answered usefully.

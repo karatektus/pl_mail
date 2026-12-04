@@ -4,7 +4,17 @@ account:
     colour_set: Account colour changed
     form:
         email: Email address
+        email_locked: "The address can't be changed once the account exists. To call the account something else, give it a nickname in Settings → Accounts."
         encryption: Encryption
+        gmail:
+            no_other: 'No'
+            no_same: 'No, it''s only my login'
+            question_other: 'Does Gmail also receive mail to %address%?'
+            question_other_blank: 'Does Gmail also receive this account''s mail?'
+            question_same: 'Does %service% also receive mail to %address%?'
+            question_same_new: 'Does this account also receive mail to %address%?'
+            yes_other: 'Yes, in %account%'
+            yes_same: 'Yes, it''s the same mail as in %account%'
         imap:
             heading: Incoming — IMAP
             host: Host
@@ -49,7 +59,12 @@ account:
             username: Sending username
             username_help: 'Leave blank to send as the username above.'
         username: Username
+    groups:
+        help: "Where its mail is listed, and which workspaces show it. None ticked puts it in the catch-all group."
+        legend: "Account groups"
     mail_purge_queued: 'Removing this account’s mail from plMail. The server keeps its copy.'
+    nickname_cleared: "The account shows its address again"
+    nickname_set: "Account renamed"
     oauth:
         calendar_declined: The account is connected, but calendar access was not granted — so its calendars will not sync. Reconnect it and tick calendar access on Google's consent screen.
         google: Continue with Google
@@ -58,6 +73,7 @@ account:
         services:
             help: 'The next screen only asks for what you tick. You can change it later in Settings → Accounts.'
             legend: 'Use this account for'
+            tasks_microsoft: '(Microsoft To Do)'
     primary_set: Primary account changed
     removal_started: 'Removing the account. Its mail goes in the background; the server keeps its copy.'
     removed: Account removed
@@ -68,6 +84,9 @@ account:
         contacts:
             off: 'Contacts switched off'
             on: 'Contacts switched on'
+        tasks:
+            off: 'Tasks switched off'
+            on: 'Tasks switched on'
         mail:
             off: 'Receiving switched off. What is already here stays.'
             on: 'Receiving switched on'
@@ -97,6 +116,7 @@ account:
             jmap_submission: 'Sending goes through the JMAP server.'
             missing_fields: 'Enter an email address and at least one server first.'
             missing_password: 'No password to test with. Enter one above — on the edit form a blank field keeps the stored password, which the test can only use once the account is saved.'
+            password_for_new_server: 'Type the password again: the servers changed, and the stored password only goes to the servers it was saved for.'
             pop3_ok: 'Connected — %count% messages in the mailbox.'
             private_network: 'This server is on a private network. An administrator has to allow it under Admin → Integrations → Servers on a private network before plMail may connect to it.'
             smtp_none: 'No SMTP host configured — sending is disabled for this account.'
@@ -206,9 +226,11 @@ admin:
             chat_keep_alive: 'Keep the writing model loaded for'
             chat_keep_alive_help: '5m, 30m, 4h, or a plain number of seconds. -1 keeps it loaded for good, 0 unloads it after every request. Longer means the first reply comes back sooner; the host keeps the memory reserved for the whole time either way. Leave empty to use whatever the host itself is set to.'
             chat_model: 'Writing model'
-            chat_model_help: 'Used for replies, summaries and sorting. Something instruction-tuned.'
+            chat_model_help: 'Used for replies, summaries, translations and sorting. Something instruction-tuned.'
             contact_help: 'Contact help'
             contact_help_help: 'Reads a contact out of pasted text, and suggests fixes to a contact from the signature of their latest mail. Uses the writing model, and sends that text to it.'
+            translation: 'Translating a message'
+            translation_help: 'Uses the writing model, and sends it the message. The answer is as long as the mail, so on a host without a GPU a long message takes minutes.'
             embedding_keep_alive: 'Keep the search model loaded for'
             embedding_keep_alive_help: 'Same format as above. This model is small and asked for constantly, so -1 — loaded for good — usually costs little and saves a wait on every search; it is worth setting if the host has the memory to spare. Leave empty to use whatever the host itself is set to.'
             embedding_base_url: 'Search host'
@@ -263,6 +285,7 @@ admin:
                 warm: 'Loaded'
             feature:
                 thread_summary: 'Summaries'
+                message_translation: 'Translations'
                 categorise: 'Sorting mail'
                 mail_index: 'Indexing mail'
                 search_query: 'Search'
@@ -274,6 +297,7 @@ admin:
                 embedding: 'Search model'
                 missing: 'not on this host'
                 missing_body: 'A model named here is not installed on the host. Pull it there, or name one that is — until then every request for it fails.'
+                missing_body_listed: 'A model named here is not in this host’s model list. Check the name against what the host offers — a name it does not know fails every request.'
                 none: 'not set'
                 resident: 'in memory'
             no_history: 'Nothing has asked a model for anything in this window. The numbers appear once something has.'
@@ -314,6 +338,7 @@ admin:
                 search: 'Search host'
                 writing: 'Model host'
             missing_model: 'That host answered, but it is not holding: %models%. Pull them on the host first.'
+            missing_model_listed: 'That host answered, but its model list has no: %models%. Check the names against the list below.'
             no_host: 'Type an address first.'
             no_model_list: 'Something answered at that address, but it has no model list (HTTP %status%). Check that the address ends in the API version, usually /v1. Some servers have no list and still work; save and try a draft to find out.'
             not_an_api: 'Something answered at that address, but not with JSON. That is usually a login page or a proxy, not the API.'
@@ -330,7 +355,7 @@ admin:
                 hint: 'Used when someone asks for the same message in a more formal tone.'
                 label: 'Make it more formal'
             language:
-                hint: 'Added to the end of every prompt above except sorting. It is what makes a German mail get a German reply — without it the model follows the English these instructions are written in, and proofreading a German draft translates it. You can reword it; you cannot remove it. Empty the box and the shipped wording comes back.'
+                hint: 'Added to the end of every prompt above except sorting and translation. It is what makes a German mail get a German reply — without it the model follows the English these instructions are written in, and proofreading a German draft translates it. You can reword it; you cannot remove it. Empty the box and the shipped wording comes back.'
                 label: 'Always answer in the language of the mail'
             proofread:
                 hint: 'Used when someone asks for spelling and grammar to be fixed and nothing else. Keep "change nothing else" in it — without that the model rewrites sentences that were already right.'
@@ -344,13 +369,16 @@ admin:
             summary:
                 hint: 'Used by the summary button in the reading pane. Changing this marks every summary already written as out of date — nothing is deleted, they are rewritten the next time somebody asks.'
                 label: 'Summarise a conversation'
+            translation:
+                hint: "Used by \"Translate\" in a message's menu. The language goes with the message, not in here. Changing this marks every translation already written as out of date — nothing is deleted, they are rewritten the next time somebody asks."
+                label: 'Translate a message'
         prompts:
             changed: '%count% changed'
             heading: 'System prompts'
             intro: 'These are the instructions plMail gives the model. Leave a box empty to use the wording plMail ships — that way a later update can still improve it. What you type replaces the shipped wording completely.'
             reset: 'Back to the shipped wording'
             save: 'Save prompts'
-            saved: 'Saved. New summaries use these; summaries already written are now out of date.'
+            saved: 'Saved. New summaries and translations use these; the ones already written are now out of date.'
             show_shipped: 'Show the shipped wording'
             untouched: 'As shipped'
         save: 'Save'
@@ -426,6 +454,12 @@ admin:
 
                     This reads each affected message's stored original and gives the attachment back its real name, where the original names it unambiguously. It also runs by itself after an update.
                 summary: 'Give back their names to attachments stored under a checksum'
+            attachment_unreferenced_inline:
+                explanation: >-
+                    Some attachments, such as files attached in Apple Mail, were marked "inline" by the sender's mail program and stored as pictures inside the text. Nothing in the text showed them, so they appeared nowhere: no chip under the message and no paperclip in the list.
+
+                    This lists every such part as an attachment again; pictures the text really shows, and calendar invites, stay as they are. It also runs by itself after an update.
+                summary: 'Show attachments that were hidden as inline parts'
             calendars:
                 explanation: >-
                     Every new user gets a personal calendar, and one for each mail account. This gives the same calendars to users who were here before that started. It only fills gaps, so running it again after adding accounts is fine.
@@ -520,6 +554,10 @@ admin:
                 explanation: >-
                     HTML mail with a form, or with certain styles, could lose or hide part of its content. This cleans those messages' display copy again with the fixed rules.
                 summary: 'Restore content hidden in HTML mail'
+            safe_html_media_query:
+                explanation: >-
+                    HTML mail whose stylesheet wrote a screen-size rule without a space, as minified newsletter templates do, was shown with its phone layout on every screen: phone-only buttons appeared, side-by-side cards stacked at full width and some headings ran one letter per line. This cleans those messages' display copy again with the fixed rules.
+                summary: 'Restore the desktop layout of HTML mail shown in its phone layout'
             safe_html_table_links:
                 explanation: >-
                     In HTML mail where a whole table was a link, the link could come out empty. This cleans those messages' display copy again with the fixed rules.
@@ -528,6 +566,10 @@ admin:
                 explanation: >-
                     HTML mail using elements the cleaner did not know — some booking confirmations, for example — could be shown with a blank body. This reads every HTML message and cleans the display copy again for those that hold such an element.
                 summary: 'Restore HTML mail shown blank because of unknown elements'
+            safe_html_xhtml_namespace:
+                explanation: >-
+                    HTML mail that declares the XHTML namespace, as many newsletter templates do, was stored without its stylesheet: spacing, link styles and image layout were lost. This cleans those messages' display copy again with the fixed rules.
+                summary: 'Restore the styles of HTML mail written as XHTML'
             spam_in_archive:
                 explanation: >-
                     Until a fix, a "Mark as spam" filter labelled mail Spam here but archived it on the server, so the next sync found it in the archive and it sat there unread.
@@ -606,6 +648,7 @@ admin:
         export:
             error:
                 mismatch: 'The two passwords did not match, so nothing was exported.'
+                remembered_session: 'A remembered sign-in cannot do this. Sign out, sign in again and try once more; nothing was exported or changed.'
                 too_short: 'That password is too short, so nothing was exported.'
             heading: 'Export configuration'
             intro: >-
@@ -832,7 +875,7 @@ admin:
                 Without it, mail keeps working and calendars simply do not
                 appear.
             consent_heading: 'If your organisation approves apps for its users'
-            consent_microsoft: 'Some Microsoft 365 organisations do not let users approve apps themselves: an administrator approved plMail once, for the permissions it asked for then. plMail now also asks for Contacts.ReadWrite, which that approval does not cover, so Microsoft refuses every sign-in to plMail, mail included, until it is approved again. Before anyone signs in again, open the Microsoft Entra admin centre → Enterprise applications → plMail → Permissions and choose Grant admin consent. Personal Microsoft accounts, and organisations where users approve apps themselves, are not affected.'
+            consent_microsoft: 'Some Microsoft 365 organisations do not let users approve apps themselves: an administrator approved plMail once, for the permissions it asked for then. plMail now also asks for Contacts.ReadWrite, which that approval does not cover, so Microsoft refuses every sign-in to plMail, mail included, until it is approved again. Before anyone signs in again, open the Microsoft Entra admin centre → Enterprise applications → plMail → Permissions and choose Grant admin consent. Tasks.ReadWrite is asked for only when an account''s Tasks switch is turned on, and is refused the same way until it is approved. Personal Microsoft accounts, and organisations where users approve apps themselves, are not affected.'
             contacts_google: >-
                 Enable the Google People API for this project and add the
                 .../auth/contacts scope to the consent screen — users then get
@@ -840,6 +883,8 @@ admin:
                 are asked once, in their settings, to sign in again. Without it,
                 mail and calendars keep working and contacts simply do not
                 appear.
+            tasks_heading: 'Microsoft To Do uses this same app'
+            tasks_microsoft: 'Add the Tasks.ReadWrite delegated permission to this app registration — users then get their To Do lists with the same sign-in. Accounts connected before are asked once, in their settings, to sign in again. Without it, mail, calendars and contacts keep working and To Do lists simply cannot be subscribed to.'
             contacts_heading: 'Contact sync uses this same app'
             contacts_microsoft: >-
                 Add the Contacts.ReadWrite delegated permission to this app
@@ -1192,6 +1237,7 @@ admin:
                 webpush: 'Web Push'
         fcm:
             android_package: 'Android package'
+            android_package_mismatch: 'This project registers the Android app under %found%, but the plMail app from the Play Store is %expected%. Firebase will refuse a registration from any other package, so notifications cannot reach it. In the Firebase console, add an Android app with the package name %expected% and paste its google-services.json here. Ignore this if you build the app yourself under your own package name.'
             application_id: 'Application ID'
             clear_key: 'Forget the stored key'
             clear_key_help: 'Removes the service-account key and switches FCM off. Devices already registered stop receiving notifications until a new key is saved.'
@@ -1202,7 +1248,7 @@ admin:
                 enabled: 'Deliver notifications over FCM'
                 enabled_help: 'Clients see this as "fcm" in the session capability, and only offer Firebase when it is on.'
                 google_services: 'google-services.json'
-                google_services_help: 'Firebase console → Project settings → Your apps → the Android app → google-services.json. The app is one build for every installation, so it initialises Firebase from these values at runtime — they are public and are published in the JMAP session.'
+                google_services_help: 'Firebase console → Project settings → Your apps → the Android app → google-services.json. The Android app there must be registered under the package name %package%, which is what the Play Store app is published as — Firebase refuses a registration from any other package. The app is one build for every installation, so it initialises Firebase from these values at runtime — they are public and are published in the JMAP session.'
                 service_account: 'Firebase service-account key (JSON)'
                 service_account_help: 'Firebase console → Project settings → Service accounts → Generate new private key. Paste the whole file. It is stored encrypted and never shown again. It must belong to the same project as the google-services.json below.'
             heading: 'Firebase Cloud Messaging'
@@ -1264,6 +1310,7 @@ admin:
             issuer_help: 'The provider''s issuer URL, exactly as its discovery document states it. In Authentik it is the "OpenID Configuration Issuer" on the provider''s page.'
             password_login_disabled: 'Single sign-on only'
             password_login_disabled_help: 'Hides the password form and refuses password sign-ins, so everybody comes in through the provider. Only in force while a provider is set up here. You can tick it only after you have signed in through the provider yourself, and if the provider is ever down, run bin/console app:sso:allow-password-login to bring the form back. Passwords for mail clients (app passwords) are not affected.'
+            password_login_disabled_locked_help: 'In force. Only the console can switch it off: run bin/console app:sso:allow-password-login. Until then the provider cannot be cleared here either.'
             require_verified_email: 'Only link an address the provider has verified'
             require_verified_email_help: 'A first sign-in finds its account by email address. Switch this off only where people cannot edit their own address at the provider: with it off, anybody who can is able to claim any account that has not signed in through the provider yet.'
             scopes: 'Scopes'
@@ -1505,9 +1552,13 @@ alias:
     catch_all_unsupported: 'Gmail and Outlook only send as addresses the provider knows, so a catch-all domain cannot be used on this account.'
     deleted: 'Address removed.'
     duplicate: 'That address is already on this account.'
-    gmailify_off: 'Gmailify is off. This Gmail account keeps only mail addressed to it, and the other accounts’ own copies no longer follow Gmail.'
-    gmailify_on: 'Gmailify is on. Mail this Gmail account collects for your other accounts is filed under them.'
-    gmailify_unsupported: 'Gmailify is a setting of Gmail accounts.'
+    gmailify_merge_refused: 'Nothing to start: no Gmail account is chosen, or a merge is already running.'
+    gmailify_merge_started: 'Merging mail listed twice. It runs in the background.'
+    gmailify_off: 'Saved. Each account shows its own mail.'
+    gmailify_on: 'Saved. New mail is shown once.'
+    gmailify_return_refused: 'Nothing to start: there is no such mail, or it is being moved already.'
+    gmailify_return_started: 'Moving the mail to the Gmail account. It runs in the background.'
+    gmailify_unsupported: 'That Gmail account cannot collect this account''s mail.'
     invalid: "That doesn't look like a valid email address."
     name_cleared: 'Sender name removed. This address sends under the account name again.'
     name_set: 'Sender name saved.'
@@ -1547,6 +1598,15 @@ attachment:
         zoom_out: Zoom out
 calendar:
     # plMail's date-and-time picker; see calendar--when.
+    pane:
+        scope_all: "All"
+        scope_all_hint: "Every calendar alike"
+        scope_label: "Which calendars"
+        scope_overlay: "+ Others"
+        scope_overlay_hint: "This workspace’s calendars, and the others faint"
+        scope_workspace: "Workspace"
+        scope_workspace_hint: "Only the calendars of this workspace’s accounts"
+        show_all: "Show every calendar"
     when:
         previous_month: 'Previous month'
         next_month: 'Next month'
@@ -1809,6 +1869,8 @@ calendar:
             The zone a new event on this calendar is written in. Follow plMail uses
             your own, currently %zone%. Events always show at the time they
             happen on your clock.
+        workspace: "Workspace"
+        workspace_help: "A calendar without an account has no account group to follow, so it shows in this workspace. Workspaces over every account show it too."
     grid:
         all_day: All day
         continues_after: Carries on into the next day
@@ -1936,13 +1998,6 @@ calendar:
         next: Next
         previous: Previous
     open_day: 'Everything on %date%'
-    pane:
-        close: 'Close the calendar'
-        mode:
-            calendar: Show the calendar full width
-            mail: Show the mail
-            split: Show the calendar beside the mail
-        resize: Resize the calendar
     proposal:
         action:
             add: Add to calendar
@@ -2074,11 +2129,8 @@ calendar:
         range_day: '%day%'
         range_short: '%start%–%end%'
         range_short_month: '%month% %start%–%end%'
-    upcoming:
-        imminent: Starting within the hour
-        later: Coming up today
-        soon: Coming up in a few hours
     view:
+        label: "View"
         agenda: Agenda
         day: Day
         monday_week: Week
@@ -2290,9 +2342,12 @@ compose:
         partial: "%emails% cannot be reached encrypted, so this message goes out unencrypted to everybody."
         partial_blocked: "%emails% cannot be reached encrypted. Remove them, or switch encryption off for this message."
         missing: "There is no key for %emails%. Remove them, or switch encryption off for this message."
-        locked: "Your keys are locked in this browser. Open them in Settings → Encryption, or switch encryption off for this message."
+        locked: "Your keys are locked in this browser. Unlock them to send this message, or switch encryption off for it."
         locked_not_saved: "Not saved: this draft is encrypted, and your keys are locked in this browser."
-        locked_draft: "This draft is encrypted, and your keys are locked in this browser. Open them in Settings → Encryption to keep writing."
+        locked_draft: "This draft is encrypted, and your keys are locked in this browser. Unlock them to keep writing."
+        unlock: "Unlock them"
+        unopenable: "Your keys cannot be opened in this browser."
+        settings: "Open the encryption settings"
         failed_draft: "This encrypted draft could not be opened."
         no_own_key: "You have no key for this From address, so nothing can be signed or encrypted from it."
         no_own_certificate: "You have no S/MIME certificate for this From address, so this message cannot be signed or encrypted with S/MIME."
@@ -2393,6 +2448,8 @@ compose:
     more_options: More options
     new_message: New Message
     outdent: Outdent
+    paste_plain: 'Paste as plain text'
+    paste_plain_denied: 'The browser did not let plMail read the clipboard. Paste with Shift held down instead (Ctrl+Shift+V, or ⌘⇧V on a Mac).'
     plain_text: Plain text mode
     # The warning that used to be a browser confirm(). The question itself is
     # still compose.confirm.plain_text — only the frame around it is new.
@@ -2889,6 +2946,8 @@ discarded:
         restore: Move to inbox
 header:
     search:
+        chip_remove: "Remove %token%"
+        clear: "Clear search"
         close: Close search
         live:
             status: '%count% matching conversations'
@@ -2936,6 +2995,7 @@ insights:
         dismiss_all: Hide this strip
         heading: Happening soon
         more: More actions
+        summary: "%count% coming up · next: %title% — %when%"
         when:
             today: Today
             tomorrow: Tomorrow
@@ -3052,6 +3112,8 @@ jobs:
         snooze: Snoozing
         wake: Bringing back from snooze
         move_to: Moving
+        label: Labelling
+        unlabel: Removing a label
         purge: Deleting for good
         reclassify: Sorting recent mail again
         delete_label: Deleting a label
@@ -3059,6 +3121,8 @@ jobs:
         import_contacts: Importing contacts
         import_calendar: Importing a calendar file
         resort_removed_category: Re-sorting a removed tab's mail
+        merge_gmail_twins: 'Merging mail listed twice'
+        return_gmail_mail: 'Moving mail to the Gmail account'
     state:
         done: '%count% done'
         failed: failed
@@ -3075,7 +3139,6 @@ label:
         red: Red
         teal: Teal
         violet: Violet
-    empty: No conversations with this label.
     created: Label created.
     delete:
         already_running: '"%name%" is already being deleted.'
@@ -3095,8 +3158,10 @@ label:
     delete_confirm: 'Delete the label "%name%"? It goes from every account. Messages keep their other labels and are not deleted.'
     delete_confirm_children: 'Delete "%name%" and its %count% nested label(s)? They go from every account. Messages are not deleted.'
     deleted: Label deleted.
+    empty: No conversations with this label.
     error:
         duplicate: A label with this name already exists here. Capitals do not make it a different name.
+    filters: "Filters"
     form:
         account_note:
             new: 'Made on %account% only.'
@@ -3136,11 +3201,169 @@ label:
     menu:
         create: Create new
         empty: No labels yet.
+    remove_filter: "Remove the filter “%name%”"
     updated: Label updated.
     visibility:
         hidden: Label is now hidden.
         shown: Label is now visible.
 
+layout:
+    divider: "Resize panes"
+    divider_hint: "Drag to resize, double-click to even out"
+    drop:
+        bottom: "Below %pane%"
+        left: "Left of %pane%"
+        replace: "Replace %pane%"
+        right: "Right of %pane%"
+        swap: "Swap with %pane%"
+        top: "Above %pane%"
+    edit:
+        add_below: "Below"
+        add_right: "Right"
+        cancel: "Cancel"
+        delete: "Delete workspace"
+        delete_confirm: "Delete the workspace “%name%”? Your other workspaces stay as they are."
+        grip: "Drag to move this pane"
+        hint: "Click a pane to select it. Drag its grip to move it, or drop a pane from the tray onto an edge."
+        kind: "What this pane shows"
+        name: "Workspace name"
+        on_demand_help: "Hidden until its button in the top bar shows it"
+        percent_high: "%n%% high"
+        percent_wide: "%n%% wide"
+        remove: "Remove pane"
+        save: "Save workspace"
+        title: "Editing"
+        tray: "Add a pane"
+        tray_empty: "Every pane is on screen."
+        tray_hint: "Drop on an edge to split, in the middle to replace. Or click to add beside the selected pane."
+    menu:
+        all_shown: "Every pane is on screen already."
+        close: "Close pane"
+        full_width: "Full width"
+        hide: "Hide pane"
+        label: "Pane menu"
+        layout: "Layout"
+        layout_title: "Workspaces and layouts (⌥L)"
+        minimise: "Minimise"
+        move: "Move"
+        move_down: "Down"
+        move_left: "Left"
+        move_right: "Right"
+        move_up: "Up"
+        on_demand: "Show on demand"
+        restore: "Back to the layout"
+        show_instead: "Show instead"
+        show_instead_heading: "Show in this pane"
+        split_col: "Split below"
+        split_col_heading: "New pane below"
+        split_row: "Split right"
+        split_row_heading: "New pane to the right"
+        unminimise: "Open pane"
+    pane:
+        calendar: "Calendar"
+        contacts: "Contacts"
+        insights: "Happening soon"
+        list: "Mail list"
+        message: "Message"
+        tasks: "Tasks"
+    presets:
+        apply: "Use for this workspace"
+        back: "Back"
+        edit: "Edit this workspace"
+        new: "New workspace"
+        save_new: "Save as new workspace"
+        shape:
+            four: "Four"
+            list_stack: "List + stack"
+            list_stack_side: "List, stack, side"
+            one: "One pane"
+            rows: "Above and below"
+            side: "Side by side"
+            three: "Three columns"
+            top_two: "Top + two"
+        shapes: "Start from a shape"
+        slots: "What goes where"
+        workspaces: "Workspaces"
+    settings:
+        all_accounts: "All accounts"
+        built_in: "Mail (built in)"
+        delete_sidebar: "Delete this sidebar"
+        duplicate_mail: "Copy of the Mail sidebar…"
+        edit_groups: "Edit account groups"
+        gone: "(no longer there)"
+        group:
+            blocks: "Grows by itself"
+            calendars: "Calendars"
+            labels: "Labels"
+            mail: "Mail"
+            other: "Other"
+            panes: "Show or hide a pane"
+            tasks: "Task lists"
+        groups: "Account groups"
+        groups_help: "What this workspace shows: the mail list, Starred and Unread, the sidebar and its counts, and the new count on its tab."
+        heading: "Heading"
+        heading_prompt: "Text of the heading"
+        intro: "Settings of the workspace “%name%”."
+        live: "live"
+        mail_clock: "Show the clock at the bottom"
+        missing: "When this workspace has no pane for a link"
+        missing_edge: "Add the pane at the right-hand edge"
+        missing_switch: "Switch to a workspace that has one"
+        missing_switch_help: "Preferably one that shows the account the calendar or list belongs to."
+        move_down: "Move down"
+        move_up: "Move up"
+        new_name: "Sidebar %n%"
+        new_sidebar: "New sidebar…"
+        'off': "Off"
+        'on': "On"
+        open: "Groups & sidebar"
+        remove: "Remove"
+        save_failed: "The settings could not be saved. Nothing changed."
+        sidebar: "Sidebar"
+        sidebar_help: "Sidebars are shared: changing one changes it in every workspace that uses it."
+        sidebar_none: "No sidebar"
+        target_calendar: "Calendar"
+        target_default: "default"
+        target_nth: "%kind% %n%"
+        targets: "Sidebar links open in"
+        targets_help: "This workspace has more than one calendar. Without a choice, links open in the first."
+        title: "Workspace settings"
+        used_by: "Also shown in %names%: a change here changes it there too."
+    sidebar:
+        block:
+            accounts: "Accounts and their folders"
+            calendars: "All calendars"
+            inboxes: "Inboxes"
+            labels: "All labels"
+            tasklists: "All task lists"
+        clock: "Clock"
+        empty: "This sidebar is empty. Add rows in the workspace settings."
+    tabs:
+        label: "Panes"
+    toast:
+        all_shown: "Every pane is on screen already."
+        applied: "Layout changed."
+        at_edge: "That pane is already at that edge."
+        deleted: "Deleted “%name%”."
+        edit_first: "Save or cancel the workspace you are editing first."
+        last_shown: "This is the last pane on screen. Leave it open, or show another one first."
+        no_list: "This workspace has no mail list, so the list is shown at full width."
+        no_room: "Not enough room beside %pane%. Make it bigger first, or close a pane."
+        on_demand: "%pane% is shown on demand now: its button in the top bar hides it and brings it back."
+        only_pane: "This is the only pane. Pick something else for it with Show instead."
+        save_failed: "The layout could not be saved. It stays as it is on this page; reload to see the saved one."
+        saved: "Saved “%name%”."
+    toggles:
+        hide: "Hide %pane%"
+        label: "Panes on demand"
+        show: "Show %pane%"
+    workspace:
+        first_name: "Mail"
+        more: "Other workspaces"
+        new: "%count% new since you were last here"
+        new_name: "Workspace %n%"
+        soon: "Something here starts within the hour"
+        tabs_label: "Workspaces"
 list:
     conversation_view: 'Conversation view'
     sort:
@@ -3183,6 +3406,7 @@ message:
         filter_from_message: 'Create a filter from this message'
         show_original: Show original
         star: Star
+        translate: 'Translate'
         unstar: Remove star
     attachments: Attachments
     back: Back
@@ -3259,6 +3483,8 @@ message:
             # difference between them is the finding.
             ai_differs: 'the rules disagree'
             awaiting_resort: 'Being re-filed — you changed how mail is sorted, and this one has not moved yet.'
+            # A filter's "File in category" chose this built-in tab.
+            filter: 'filed there by one of your filters'
             own_filter: 'filed there by one of your filters'
             gmail_overruled: 'not used — you asked plMail to sort this itself'
             in_force: 'this one decides'
@@ -3316,12 +3542,21 @@ message:
         to_label: to
         undisclosed: undisclosed recipients
     draft: "Draft"
+    # The long-conversation fold (#896): the card that stands for the
+    # messages in the middle of a long conversation.
+    fold:
+        count: '{1}1 earlier message|]1,Inf[ %count% earlier messages'
+        show: Show all
+        show_label: Show the folded messages
     images:
         always: 'Always show images from %sender%'
+        always_domain: 'Always show images from everyone at %domain%'
         blocked: '{1}1 image was blocked to keep this read private|]1,Inf[ %count% images were blocked to keep this read private'
         show_once: Show images
         stop_trusting: Stop showing
         trusted: 'Images are always shown for %sender%'
+        trusted_domain: 'Images are always shown for everyone at %domain%'
+        trusted_pattern: 'Images are always shown for senders matching %pattern%'
     original:
         copied: Copied
         copy: Copy to clipboard
@@ -3334,6 +3569,9 @@ message:
             to: To
         heading: Original message
         reconstructed: 'The original bytes of this message were not kept, so this is a reconstruction from the stored headers and the text body. The MIME structure and any HTML part are missing, and it will not verify against a DKIM signature.'
+    push_notice:
+        several: '{1}1 new message|]1,Inf[ %count% new messages'
+        unknown_sender: 'Unknown sender'
     quote:
         hide: Hide quoted text
         show: Show quoted text
@@ -3357,6 +3595,35 @@ message:
         spam:
             body: "This message was filed as spam. Its links and images are risky — treat anything it asks of you as a stranger's request."
             title: This message is in Spam
+    translation:
+        again: 'Translate again'
+        already_in: 'This message is already in %language%. There is nothing to translate.'
+        error:
+            connection_lost: 'The connection to plMail was lost while the translation was being written. The model host is not involved; something between this browser and the server closed the connection.'
+            disabled: 'Translating is switched off.'
+            empty: 'There is no text in this message to translate.'
+            encrypted: 'This message was encrypted, and its account keeps the decrypted text from the assistant.'
+            generic: 'The message could not be translated.'
+            model_missing: 'The model host does not have the writing model. An administrator has to pull it first.'
+            no_answer: 'The model gave no answer.'
+            refused: 'The model host refused the request.'
+            timeout: 'The model host took too long to answer.'
+            unreachable: 'The model host could not be reached.'
+        generated: 'Translated into %language% by AI (%model%). This is not the original text.'
+        generated_from: 'Translated from %source% into %language% by AI (%model%). This is not the original text.'
+        partial: 'This message is long, so only its beginning was translated.'
+        quote_left_out: 'The quoted earlier messages were left out; they can be translated on their own.'
+        stale: 'The message has changed since this was translated.'
+        state:
+            reading: 'Still reading the message — %elapsed% so far. After that, the translation appears word by word.'
+            waiting: 'The first request after a while waits for the model to load.'
+            working: 'Translating into %language%…'
+        switch:
+            label: 'Show'
+            original: 'Original'
+            original_from: 'Original · %source%'
+            translation: '%language% · AI'
+        tag: 'AI translation'
 
 mercure:
     status:
@@ -3530,7 +3797,6 @@ profile:
 # `handle` is what a screen reader calls the divider between the two; the
 # placeholder stands where the message will be until one is opened.
 reading_pane:
-    handle: Resize the message pane
     placeholder: Select a conversation to read it here
 
 # Said in a toast when a request fails and there is no better place to say it;
@@ -3685,6 +3951,8 @@ settings:
             search_hint: 'Finds mail that means what you asked for, not only mail that spells it the same way. Off stops your mail being indexed as well as searched.'
             summary: 'Thread summaries'
             summary_hint: 'Summarise a long conversation when you ask for it. Nothing is summarised on its own.'
+            translation: 'Translate a message'
+            translation_hint: "Translates a message into your language when you ask for it, from the message's menu. Nothing is translated on its own."
             writing_help: 'Help me write'
             writing_help_hint: 'Drafts a reply, shortens, makes formal, proofreads — in the compose window, when you ask for it.'
         features:
@@ -3707,10 +3975,14 @@ settings:
             heading: 'What the assistant is given'
             search: 'Indexing: the subject, the sender and the start of each message.'
             summary: 'The messages in a conversation you ask to have summarised'
+            translation: 'Translating: the text of the message you ask to have translated, without the earlier messages it quotes.'
             writing_help: 'Writing: your subject line, what you have typed, and as much of the conversation as the setting above allows.'
         seg:
             off: 'Off'
             on: 'On'
+        translate_into:
+            follow_language: 'The language of plMail (%language%)'
+            label: 'Translate into'
     accounts:
         categories:
             off_hint: 'Off: a category put on or taken off in Outlook does not change labels here. Turning it on lists every folder of this account once more.'
@@ -3806,6 +4078,10 @@ settings:
         heading: Mail accounts
         make_primary: Make primary
         make_primary_explained: 'Send new messages from %account% by default'
+        nickname:
+            change: "Rename %account%"
+            heading: "Nickname"
+            help: "Shown instead of the address in the sidebar, lists and apps. Leave it empty to show the address."
         reconnect: Reconnect
         reconnect_explained: 'Sign in to %account% again — to grant a permission you declined, or after changing your password'
         move_down: 'Move %account% down the list'
@@ -3871,6 +4147,8 @@ settings:
             close: 'Done'
             contacts: 'Contacts'
             contacts_help: 'Its address books, kept in step both ways'
+            tasks: 'Tasks'
+            tasks_help: 'Its Microsoft To Do lists, kept in step both ways'
             intro: 'Switch off what you do not use this account for. plMail then stops talking to the server about it and keeps what is already here.'
             mail: 'Receive mail'
             mail_help: 'Syncing its mail and every change you make to it'
@@ -3909,10 +4187,12 @@ settings:
         empty: 'No addresses yet.'
         enable: 'Enable'
         gmailify:
-            hint: 'For a Gmail account that collects mail from another address you have connected here. On, that mail is filed under the other account, and its copy there follows what you do in Gmail. Off, this account keeps only mail addressed to itself, and the other account’s copies stop following Gmail. Best switched off once Gmail no longer collects that mail: while it still does, mail Bcc’d to the other address names nobody, so it is kept here as well as there.'
-            label: 'File mail for my other accounts under them (Gmailify)'
-            'off': 'Off'
-            'on': 'On'
+            merge: 'Merge now'
+            merge_confirm: "Merge the mail that is in both accounts?\n\nKept in: %account%\nRemoved from: %gmail%\n\nOnly in plMail. Nothing is deleted at Gmail."
+            merge_hint: 'Mail you already see twice stays that way until you merge it.'
+            return: 'Move to Gmail'
+            return_confirm: "Move %count% messages to the Gmail account?\n\nThey are filed under %account%, but came from Gmail. Nothing changes at Gmail."
+            return_hint: '%count% messages here came from Gmail.'
         heading: 'Email addresses'
         make_primary: 'Make primary'
         ms_sender_hint: 'Outlook sends as your account’s primary alias regardless of the address chosen here — change it in your'
@@ -4318,6 +4598,7 @@ settings:
         error:
             action_required: Add at least one action, or the filter would do nothing.
             name_required: Give the filter a name.
+        advanced_fields: Advanced
         field:
             after: Received after
             bcc: Bcc contains
@@ -4327,16 +4608,21 @@ settings:
             filename: Attachment named
             from: From contains
             fromAddress: 'From is exactly'
+            fromAddressPattern: 'From matches'
             fromDomain: 'Sender''s domain is'
+            fromDomainPattern: 'Sender''s domain matches'
             hasAttachment: Has an attachment
             hasKeyword: Is
             hasLabel: Has label
+            header: 'Header contains'
+            headerPattern: 'Header matches'
             listId: Mailing list is
             maxSize: Smaller than (bytes)
             minSize: Larger than (bytes)
             notKeyword: Is not
             notLabel: Does not have label
             subject: Subject contains
+            subjectPattern: 'Subject matches'
             text: Anywhere in the message
             to: To contains
         folder:
@@ -4375,7 +4661,13 @@ settings:
             none: None
         placeholder:
             date: Pick a date
+            fromAddressPattern: 'invoice-*@example.com'
+            fromDomainPattern: '*.example.com'
+            headerName: 'Header, e.g. Delivered-To'
+            headerPattern: 'alias-*@example.com'
+            headerValue: 'Any value'
             number: 0
+            subjectPattern: 'Order * shipped'
             text: Type a value…
         already_running: That filter is already running.
         queued: Queued — applying to existing mail in the background.
@@ -4403,6 +4695,9 @@ settings:
             every_message: 'this is any message'
             every_message_in: 'this is any message in %account%'
             full: 'If %conditions% → %actions%'
+            header_contains: 'Header %name% contains %value%'
+            header_matches: 'Header %name% matches %value%'
+            header_present: 'Has the %name% header'
             in_account: '%conditions%, in %account%'
             # Two rules saving to the same connection read identically without
             # this, which is exactly what picking a folder was for.
@@ -4517,6 +4812,9 @@ settings:
                     are not affected. Sign in once more and allow contacts, and
                     its address book appears under Contacts.
                 title: 'Connect %account% again to sync its contacts'
+            account_tasks_scope_missing:
+                body: 'plMail can now sync this account''s Microsoft To Do lists, but %account% was connected before it asked for them. Mail, calendars and contacts are not affected. Sign in once more and allow tasks, and its lists can be subscribed to under Tasks.'
+                title: 'Connect %account% again to sync its Microsoft To Do lists'
             account_scope_missing:
                 body: >-
                     Some of the permissions plMail asked for when this account
@@ -4682,6 +4980,9 @@ settings:
                 promise: >-
                     Tries the abandoned jobs once more. Safe to press — any
                     that fail again simply end up back here.
+            grant_tasks:
+                label: 'Allow tasks'
+                promise: 'Takes you back to the provider to sign in as %account% and allow tasks. Nothing about your mail changes, and no mail is re-downloaded.'
             grant_contacts:
                 label: 'Allow contacts'
                 promise: >-
@@ -4762,12 +5063,15 @@ settings:
             ticket: Tickets
             ticket_hint: Event tickets and bookings with a date attached.
         heading: Insights
-        pane: Strip above the mail list
+        pane: Happening soon pane
+        pane_dismissed: "The pane is hidden with its ✕ until something new turns up."
         pane_hint: >-
-            Shows the next parcel, flight or ticket in a band above your
-            inbox. Switching it off hides that band and nothing else —
-            plMail still reads those facts out of your mail, and they stay
-            in the radar panel and on the mail itself.
+            Shows the next parcel, flight or ticket in the Happening soon pane,
+            wherever you put it in a workspace. It takes no room while there
+            is nothing to show. Switching it off keeps that pane empty and
+            nothing else — plMail still reads those facts out of your mail,
+            and they stay in the radar panel and on the message.
+        pane_restore: "Show again"
         seg:
             'off': 'Off'
             'on': 'On'
@@ -4852,22 +5156,6 @@ settings:
         test_failed: 'Connection test failed'
         test_ok: 'Connection is working'
         unavailable_heading: 'Not available here'
-    calendar_behaviour:
-        button: Calendar button
-        button_hint: 'Which views the button in the top bar steps through. A view it leaves out is not removed: the drag handle still reaches it.'
-        heading: Behaviour
-        option_calendar: Split only
-        option_none: All three
-        option_split: Full width only
-        subheading: 'How the calendar button in the top bar moves between views.'
-    contacts_behaviour:
-        button: 'Contacts button'
-        button_hint: 'Which views the button in the top bar steps through. A view it leaves out is not removed: the drag handle still reaches it.'
-        heading: 'Behaviour'
-        option_contacts: 'Beside mail only'
-        option_none: 'All three'
-        option_split: 'Full width only'
-        subheading: 'How the contacts button in the top bar moves between views.'
     contacts:
         allow_contacts: 'Allow contacts'
         allow_contacts_hint: 'Connected before plMail asked for contacts. Sign in once more and allow them, and this account''s address book appears here.'
@@ -5099,7 +5387,39 @@ settings:
         heading: Images
         'off': 'Off'
         'on': 'On'
+        senders:
+            add: Add
+            add_label: 'Add senders'
+            clear: 'Remove all'
+            clear_confirm: '{1}Stop always showing images from this sender?|]1,Inf[Stop always showing images from all %count% senders?'
+            domain: 'Everyone at %domain%'
+            empty: 'Nobody yet. The "Always show images from …" button on a message adds its sender here.'
+            heading: 'Senders whose images always show'
+            hint: 'Addresses, patterns such as invoice+*@example.com, or a whole domain as *@example.com. Several at once work too, separated by commas or spaces. Mail in Spam stays blocked whatever this list says.'
+            placeholder: 'name@example.com, *@example.com'
+            rejected: '{1}Not an address or a domain, so not added: %entries%|]1,Inf[Not addresses or domains, so not added: %entries%'
+            remove: 'Remove %entry%'
         subheading: Whether pictures that mail loads from elsewhere wait to be asked for.
+    mark_read:
+        delay: 'After a few seconds'
+        heading: 'Marking as read'
+        hint: 'The buttons and shortcuts mark read and unread whichever you pick.'
+        label: 'Mark as read'
+        never: 'Never'
+        open: 'When opened'
+        seconds: 'Seconds open'
+        seconds_hint: 'Closing the message or opening another before then leaves it unread.'
+        subheading: 'When opening a message counts as reading it.'
+    search_meaning:
+        heading: "Search by meaning"
+        subheading: "Besides the words you typed, also find mail about what you meant. Your administrator decides whether it is available."
+    search_scope:
+        heading: "Search"
+        hint: "Adds the workspace as a filter (space:Name) when you start typing. One backspace takes it off."
+        label: "Start search in the workspace"
+        'off': "Off"
+        'on': "On"
+        subheading: "Whether search covers every account or starts with the workspace on screen."
     sender_pictures:
         admin_off: 'Your administrator has not allowed this server to look pictures up on the internet, so these switches do nothing for now. Your choice is kept for when they do.'
         bimi: 'Company logos'
@@ -5130,17 +5450,16 @@ settings:
             label: Swipe right
         subheading: What a swipe across a row does on a phone.
     unified_inboxes:
-        account_label: 'Unified inbox for %account%'
         account_off: 'Mail switched off — none of its mail is listed here until you switch it back on.'
-        accounts_heading: 'Accounts'
-        accounts_subheading: 'Which inbox each account''s mail is listed in. A new account goes into your first inbox.'
         add: 'Add'
+        add_account: "Add an account to %group%"
+        add_account_short: "Add account"
         created: 'Created "%name%".'
         delete: 'Delete %inbox%'
-        delete_confirm: 'Delete "%name%"? Its accounts move to %other%. No mail is deleted.'
-        deleted: 'Inbox deleted. Its accounts are listed in the catch-all inbox now.'
-        heading: 'Unified inboxes'
-        hint: 'Each inbox shows the mail of the accounts you put in it as one list, with its own tabs. Leave a name empty to use the standard one.'
+        delete_confirm: "Delete \"%name%\"? Accounts in no other group move to %other%. No mail is deleted."
+        deleted: "Group deleted. Accounts that were only in it are in the catch-all group now."
+        heading: "Account groups"
+        hint: "A group lists the mail of its accounts as one inbox, with its own tabs. An account can be in several groups; a new account goes into your first. Leave a name empty to use the standard one."
         icon_label: 'Icon for %inbox%'
         icon_new: 'Icon for the new inbox'
         last_stays: 'Keep at least one inbox of your own.'
@@ -5149,16 +5468,18 @@ settings:
         name_label: 'Name'
         name_required: 'An inbox needs a name.'
         name_too_long: 'That name is too long (40 characters at most).'
-        no_accounts: 'No mail accounts yet.'
+        no_accounts_in_group: "No accounts yet."
         not_found: 'That inbox does not exist any more.'
-        other_hint: 'Collects every account you take out of your own inboxes. It stays out of the sidebar while it holds none.'
-        other_option: 'catch-all'
+        other_is_the_rest: "Other holds the rest: put an account in one of your own groups instead."
+        other_hint: "Holds every account you take out of its last group. It stays out of the sidebar while it holds none."
         other_stays: 'The catch-all inbox cannot be deleted: accounts that are in none of your own inboxes are listed there.'
         placeholder: 'e.g. Work'
+        remove_account: "Take %account% out of %group%"
+        remove_to_other: "Take %account% out of %group%; it is in no other group, so it moves to the catch-all one"
         reorder: 'Drag to reorder'
         save: 'Save'
         saved: 'Saved.'
-        subheading: 'Name them, give them an icon and drag them into the order the sidebar shows them in.'
+        subheading: "Each group is an inbox in the sidebar and something a workspace can show. Name them, give them an icon, put accounts in them and drag them into order."
     whats_new:
         heading: 'What''s new'
         'off': 'Off'
@@ -5181,6 +5502,7 @@ settings:
             integrations: "Integrations"
             mail_accounts: "Mail accounts"
             reading_writing: "Reading & writing"
+            search: "Search"
         calendar_behaviour: "Calendar behaviour"
         calendars: Calendars
         categories: "Categories & sorting"
@@ -5191,11 +5513,12 @@ settings:
         filters: Filters
         health: 'Account health'
         health_banner: "Something needs your attention — see Account health."
-        inboxes: 'Unified inboxes'
+        inboxes: "Account groups"
         insights: Insights
         integrations: Integrations
         labels: Labels
         layout: "Layout & controls"
+        mail_search: "Search"
         message_list: 'Message list'
         notifications: Notifications
         profile: Profile
@@ -5215,9 +5538,9 @@ settings:
         keyword: "Keyword"
         keywords:
             accent: "colour color highlight"
-            accounts: "imap smtp pop3 jmap server add mailbox"
-            ai: "ai artificial intelligence summary writing help model"
-            aliases: "alias identity sender from address"
+            accounts: "imap smtp pop3 jmap server add mailbox nickname rename name"
+            ai: "ai artificial intelligence summary writing help model translation translate"
+            aliases: "alias identity sender from address gmail gmailify collect duplicate twice merge"
             app_passwords: "imap smtp client thunderbird token api jmap"
             calendars: "caldav ics subscribe feed"
             clock: "12 24 hour am pm time format"
@@ -5228,7 +5551,7 @@ settings:
             encryption: "pgp openpgp gpg key"
             filters: "rules sieve automatic move forward"
             handwriting: "sign pdf draw"
-            images: "tracking pixel remote load block"
+            images: "tracking pixel remote load block allowlist senders domain"
             inbox_tabs: "tabs promotions social updates forums"
             insights: "parcel tracking invoice flight"
             integrations: "nextcloud dropbox drive onedrive immich paperless cloud webdav"
@@ -5239,17 +5562,21 @@ settings:
             list_content: 'attachments chips paperclip files labels sender date time count replied answered'
             list_layout: 'rows one line compact dense preview snippet stacked lines width'
             list_markers: 'star hover avatar disc account corner unread bold'
-            notifications: "push browser phone sound alert"
+            mark_read: 'read unread mark opened seen delay automatically'
+            notification_rules: "notify push sender subject unread tab label lock screen"
+            notifications: "push browser phone sound alert device"
             password: "login sign-in"
             pinning: 'pin pinned thumbtack sticky top reminder'
             profile: "name avatar photo picture"
             read_receipts: "mdn receipt confirmation bcc copy backup always"
-            reading_pane: "preview split right bottom"
+            search_meaning: "semantic meaning ai search similar"
+            search_scope: "search scope workspace space filter"
             sender_pictures: 'avatar picture photo gravatar libravatar bimi logo icon sender'
             sharing: "link public booking"
             shortcuts: "keyboard hotkeys keys"
-            sidebar: 'width wide narrow resize drag long names truncated cut off hover peek more folders'
+            sidebar: 'width wide narrow resize drag long names truncated cut off hover peek more folders account dots colours colors'
             swipe_actions: "swipe gesture phone archive"
+            tab_icon: "tab icon favicon new unread count number badge pinned workspace"
             templates: "canned responses snippets text blocks"
             theme: "dark light mode night colours colors"
             two_factor: "2fa totp otp authenticator mfa"
@@ -5299,6 +5626,10 @@ settings:
         notify_for_hint: 'Which mail makes a notification: a box for each inbox tab and each label. Applies to every browser of yours and to the Android app. With nothing ticked, no mail notifies.'
         'off': 'Off'
         'on': 'On'
+        rules_heading: 'Which mail notifies'
+        rules_subheading: 'For every browser of yours, and which mail for the Android app too: what makes a notification and what it shows.'
+        show_content: 'Show sender and subject'
+        show_content_hint: 'A browser notification names who wrote and the subject, instead of only "New mail". They then also show on a locked screen. Applies to every browser of yours.'
         skip_read: 'Only notify for unread mail'
         skip_read_hint: 'Before showing a browser notification, plMail waits a few seconds and checks whether the new mail is still unread. If you have already read or deleted it, for example on your phone, nothing is shown.'
         state_denied: >-
@@ -5316,6 +5647,21 @@ settings:
         state_working: Working…
         subheading: >-
             Get notified of new mail on this device, even when plMail is closed.
+        tab_icon_count: 'Show a count'
+        tab_icon_count_hint: 'Applies to every browser of yours.'
+        tab_icon_heading: 'Browser tab icon'
+        tab_icon_inbox: 'Which inbox'
+        tab_icon_inbox_all: 'All combined'
+        tab_icon_inbox_hint: 'One account group''s Inbox, or every group''s together.'
+        tab_icon_kind: 'What it counts'
+        tab_icon_kind_hint: 'New: conversations from the last day that no list has shown you yet, as the sidebar''s dots count them. Unread: every conversation you have not read.'
+        tab_icon_kind_new: 'New'
+        tab_icon_kind_unread: 'Unread'
+        tab_icon_subheading: 'A number on plMail''s icon in the browser tab, so a pinned or background tab shows whether mail is waiting. It needs no notifications.'
+        tab_icon_workspace: 'Which workspaces'
+        tab_icon_workspace_all: 'All'
+        tab_icon_workspace_hint: 'All counts every account. This one counts only the accounts of the workspace on screen, as the tab title does.'
+        tab_icon_workspace_this: 'This one'
         this_device: This device
         toggle: Enable notifications
         toggle_off: Disable notifications
@@ -5336,13 +5682,6 @@ settings:
         subheading: 'What you sign in with. Only you can change it — not even an administrator can set it for you.'
         submit: Change password
         submitting: Saving…
-    reading_pane:
-        heading: Reading pane
-        hint: 'Off shows the list and the message one at a time. Right puts the message beside the list when the window has room for both — drag the divider between them to choose how much each gets.'
-        label: 'Show the open message'
-        off: Off
-        right: Right
-        subheading: 'Where a conversation opens: in place of the list, or beside it.'
     security:
         codes:
             copy: Copy codes
@@ -5421,6 +5760,11 @@ settings:
         show: "Show the shortcuts"
         subheading: "Single keys for the things you do all day."
     sidebar:
+        account_dots:
+            hint: "The coloured dot beside each account in the sidebar. The corner on message rows is under Message list."
+            off: "Off"
+            on: "On"
+            title: "Account dots"
         heading: Sidebar
         hide_note: To hide a folder altogether, switch it off under Labels.
         hint: Ticked folders wait behind More. The others stay in the sidebar itself.
@@ -5431,7 +5775,7 @@ settings:
             on: 'On'
             title: 'Show long names on hover'
         pinned: The Inbox always stays where it is.
-        subheading: 'How long names show, and which folders wait behind More.'
+        subheading: 'How long names show, whether accounts have a colour dot, and which folders wait behind More.'
     signature:
         for_alias: 'Signature for %alias%'
         heading: Signatures
@@ -5615,6 +5959,8 @@ shortcuts:
         anywhere: "Anywhere"
         conversation: "In a conversation"
         list: "In a list"
+        panes: "Panes and workspaces"
+        panes_hint: "Alt is ⌥ on a Mac. These work with single-key shortcuts off too."
     keys:
         archive: "Archive"
         back: "Back to the list"
@@ -5629,12 +5975,19 @@ shortcuts:
         go_starred: "Go to Starred"
         help: "Show this list"
         label: "Label as"
+        layout_menu: "Layout menu"
         mark_read: "Mark as read"
         mark_unread: "Mark as unread"
         move: "Move to"
         next: "Down one conversation"
         next_conversation: "Open the next conversation"
         open: "Open the highlighted conversation"
+        pane_close: "Close the pane"
+        pane_focus: "Focus the next pane that way"
+        pane_full_width: "Full width, and back"
+        pane_move: "Move the pane that way"
+        pane_split_below: "Split the pane below"
+        pane_split_right: "Split the pane right"
         pin: 'Pin or unpin'
         previous: "Up one conversation"
         previous_conversation: "Open the previous conversation"
@@ -5651,6 +6004,8 @@ shortcuts:
         spam: "Mark as spam"
         star: "Star or unstar"
         undo: "Undo the last action"
+        workspace_edit: "Edit the workspace"
+        workspace_switch: "Switch workspace"
     or: "or"
     switched_off: "Shortcuts are switched off for you. Switch them on under Settings → General → Layout & controls."
     then: "then"
@@ -5854,6 +6209,7 @@ toolbar:
         offer_action: 'Select all %count%'
         selected: 'All %count% conversations in this view are selected.'
         clear: 'Select only this page'
+        ticked_only: 'Only for conversations you tick, not for a whole view'
     actions:
         archive: Archive
         delete: Delete
@@ -5876,6 +6232,7 @@ toolbar:
         many: 'Delete these %count% conversations for good? They cannot be brought back, and they are removed from the mail server too.'
     filter:
         show_all: Show all
+        show_unread: 'Show unread'
         unread_only: Unread only
     pagination:
         next: Older
@@ -6147,13 +6504,6 @@ contacts:
     no_subject: '(no subject)'
     notes: Notes
     page: 'Page %page%'
-    pane:
-        close: 'Close contacts'
-        mode:
-            contacts: 'Show contacts full width'
-            mail: 'Hide contacts'
-            split: 'Show contacts beside the mail'
-        resize: 'Resize contacts'
     pending: 'Waiting to be sent to the server'
     phone_placeholder: '+1 555 010 2030'
     phonetic: 'Phonetic spelling'
@@ -6310,3 +6660,139 @@ contacts:
         unsure_one: 'Where does this line go?'
         use_as: 'Use as…'
         you_placed: 'You placed this line'
+tasks:
+    pane:
+        scope_label: "Which lists"
+        scope_workspace_hint: "Only this workspace’s task lists"
+        scope_overlay_hint: "This workspace’s lists, and the others faint"
+        scope_all_hint: "Every list alike"
+    occurrence_undone: 'Tick undone.'
+    added: 'Task added.'
+    completed: 'Task completed.'
+    reopened: 'Task reopened.'
+    moved: 'Task moved.'
+    step_completed: 'Step completed.'
+    step_reopened: 'Step reopened.'
+    advanced: 'Done. The task moved to its next date.'
+    advanced_remote: 'Done. Microsoft To Do moves it to its next date once the change arrives.'
+    title: 'Tasks'
+    default_list: 'Tasks'
+    new: 'New task'
+    my_day: 'My Day'
+    quick_add: 'Add a task'
+    read_only: 'This list is read-only, so its tasks can''t be changed here.'
+    saved: 'Task saved.'
+    deleted: 'Task deleted.'
+    section:
+        loading: 'Loading…'
+        more: 'Show more'
+        overdue: 'Overdue'
+        today: 'Today'
+        upcoming: 'Upcoming'
+        no_date: 'No date'
+        completed: 'Completed'
+        pending: 'Pending'
+    empty:
+        my_day: 'Nothing for today. Tasks due, starting or reminding today show up here.'
+        list: 'No tasks here.'
+    row:
+        steps: '%done% of %total%'
+        steps_toggle: 'Steps of “%title%”'
+        repeats: 'Repeats'
+        complete: 'Mark “%title%” as completed'
+        reopen: 'Mark “%title%” as not completed'
+        edit: 'Edit “%title%”'
+    editor:
+        reminder: 'Remind me'
+        reminder_hint: 'Sent as a browser or phone notification, once notifications are on.'
+        repeat: 'Repeat'
+        repeat_none: 'Does not repeat'
+        repeat_daily: 'Every day'
+        repeat_weekly: 'Every week'
+        repeat_monthly: 'Every month'
+        repeat_yearly: 'Every year'
+        repeat_keep: 'Keep the current schedule'
+        repeat_hint: 'Ticking it off moves it to its next date in the future.'
+        steps: 'Steps'
+        step_add: 'Add a step'
+        step_done: 'Step done'
+        step_title: 'Step'
+        step_remove: 'Remove this step'
+        step_delete: 'Delete step “%title%”'
+        new: 'New task'
+        edit: 'Edit task'
+        title: 'Title'
+        title_required: 'Enter a title — a task without one can''t be told from the others.'
+        notes: 'Notes'
+        list: 'List'
+        due_date: 'Due date'
+        due_time: 'Time (optional)'
+        due_day_only: 'Microsoft To Do keeps the day only, so a due date here has no time. Use a reminder for the time.'
+        save: 'Save'
+        delete: 'Delete'
+    lists:
+        move_down: 'Move “%name%” down'
+        move_up: 'Move “%name%” up'
+        reorder: 'Drag to change the order'
+        landing: 'New tasks land here'
+        landing_set: 'New tasks now land in %name%.'
+        make_landing: 'Put new tasks in “%name%”'
+        manage: 'Lists'
+        settings: 'Task settings'
+        back: 'Back to lists'
+        synced: 'Synced'
+        done: 'Done'
+        edit_named: 'Edit “%name%”'
+        delete_named: 'Delete “%name%”'
+        sync_failed: 'This list could not be synced:'
+        label: 'Task lists'
+        all: 'All'
+        new: 'New list'
+        edit: 'Edit list'
+        name: 'Name'
+        name_required: 'Enter a name for the list.'
+        color: 'Colour'
+        read_only: 'Read-only'
+        saved: 'List saved.'
+        deleted: 'List deleted.'
+        delete_confirm: 'Delete “%name%” and every task on it?'
+        default_hint: 'New tasks land here when nothing else was picked, so this list can''t be deleted.'
+        synced_hint: 'This list is synced, so its name comes from the server. The colour is yours.'
+        workspace: "Workspace"
+        workspace_help: "A list without an account has no account group to follow, so it shows in this workspace. Workspaces over every account show it too."
+        transferred: '%count% task moved to “%name%”.|%count% tasks moved to “%name%”.'
+    transfer:
+        title: 'Transfer to a local list'
+        open_named: 'Transfer “%name%” to a local list'
+        what: '“%name%” has %open% open and %finished% finished tasks.'
+        target: 'Move them to'
+        new_list: 'A new list “%name%”'
+        moves: 'Every task moves, open and finished, with its steps, notes, dates, repeat, reminder and files.'
+        remote_kept: 'Nothing is deleted on the server. The tasks stay there as they are.'
+        unsubscribes: 'plMail stops syncing “%name%” afterwards, so nothing shows up twice.'
+        foreign: 'Details only other apps understand, such as links to other items, are not kept.'
+        submit: 'Transfer'
+        submit_stale: 'Transfer anyway'
+        pull_failed: 'The latest changes could not be read from the server:'
+        stale_since: 'You can transfer what plMail has, as of its last sync on %date%. Changes made elsewhere since then are not included.'
+        stale: 'You can transfer what plMail has. Changes made elsewhere are not included.'
+    subscribe:
+        color: 'Colour of %name%'
+        title: 'Sync lists from a server'
+        intro: 'Tick the task lists on %name% to keep in sync with plMail.'
+        empty: '%name% has no task lists.'
+        saved: 'Task lists updated. Their tasks are on their way.'
+        pick_source: 'Pick the connection to look for task lists on.'
+        no_sources: 'There is no connection to sync tasks from yet. Connect a CalDAV server under Settings → Calendars first.'
+        open_settings: 'Open the calendar settings'
+        untick_hint: 'Unticking a list removes it and its tasks from plMail. They stay on the server.'
+    alert:
+        untitled: 'Task'
+        due: 'Due %when%'
+        reminder: 'Reminder'
+    attachments:
+        heading: 'Files'
+        add: 'Choose a file'
+        delete: 'Delete “%name%”'
+        limit: 'Up to 25 MB. On a synced list, other apps get a link that needs a plMail sign-in.'
+        too_large: 'That file could not be taken. Files can be up to 25 MB.'

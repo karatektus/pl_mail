@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Contact;
 
-use App\Jmap\Account\AccountResolver;
+use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
@@ -28,7 +28,7 @@ final class ContactMergeMethod implements JmapMethod
     private const array ACCEPTED_ARGUMENTS = ['accountId', 'keepId', 'mergeIds'];
 
     public function __construct(
-        private readonly AccountResolver $accountResolver,
+        private readonly JmapAccounts $accounts,
         private readonly ContactRepository $contacts,
         private readonly ContactMerger $merger,
         private readonly EntityManagerInterface $entityManager,
@@ -42,7 +42,10 @@ final class ContactMergeMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        // Any of the user's accounts: duplicates, merges and the mail exchanged
+        // with a contact span every address book the user has, and since #923
+        // a client finds its cards under `local` or a connection's account.
+        $owner = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
 
         $this->rejectUnknownArguments($arguments);
 
@@ -79,7 +82,7 @@ final class ContactMergeMethod implements JmapMethod
         $this->entityManager->flush();
 
         return [
-            'accountId' => (string) $account->id,
+            'accountId' => $owner->id(),
             'mergeRecordId' => (string) $record->id,
         ];
     }

@@ -30,9 +30,10 @@ use Doctrine\ORM\Mapping as ORM;
  * That table is keyed `(account_id, object_type, sequence)`, and neither half of
  * the key fits a calendar.
  *
- * **A calendar has no account.** CalendarAccountResolver says it outright: a
- * plMail Calendar is the user's, and the mail account is only ever an optional
- * owner of the one calendar extraction files into. It also names the state that
+ * **A calendar has no mail account.** A plMail Calendar is the user's, and a
+ * mail account is only ever an optional owner of the one calendar extraction
+ * files into — JMAP publishes the rest under a connection's account or the
+ * local one (Owner). It also names the state that
  * breaks the reuse — "a user can delete their last account and keep a calendar".
  * Keyed by account_id, that user's calendar becomes untrackable, and CalDAV,
  * which has no notion of a mail account at all, would stop working for them.

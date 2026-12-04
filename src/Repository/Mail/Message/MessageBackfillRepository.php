@@ -6,6 +6,7 @@ namespace App\Repository\Mail\Message;
 
 use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\MailboxSpecialUse;
+use App\Domain\Helper\CalendarAttachment;
 use App\Entity\Label\Label;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageLocation;
@@ -448,6 +449,95 @@ class MessageBackfillRepository extends ServiceEntityRepository
     }
 
     /**
+     * Messages whose original declares the XHTML namespace and has a
+     * stylesheet: the set the XHTML-namespace repair walks.
+     *
+     * @return list<Message>
+     */
+    public function findWithXhtmlNamespaceAndStyle(int $afterId, int $limit): array
+    {
+        return $this->xhtmlNamespaceQueryBuilder($afterId)
+            ->orderBy('m.id', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /** Counted through the same builder, so the total and the walk agree. */
+    public function countWithXhtmlNamespaceAndStyle(): int
+    {
+        return (int) $this->xhtmlNamespaceQueryBuilder(0)
+            ->select('COUNT(m.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /** Shared so the count and the walk can never disagree about the set. */
+    private function xhtmlNamespaceQueryBuilder(int $afterId): \Doctrine\ORM\QueryBuilder
+    {
+        return $this->createQueryBuilder('m')
+            ->andWhere('m.id > :afterId')
+            ->andWhere('m.bodyHtml IS NOT NULL')
+            // Folded, as the table-link walk is: tags and attributes are
+            // written in every case there is.
+            ->andWhere("LOWER(m.bodyHtml) LIKE '%xmlns=\"http://www.w3.org/1999/xhtml\"%'")
+            ->andWhere("LOWER(m.bodyHtml) LIKE '%<style%'")
+            ->setParameter('afterId', $afterId);
+    }
+
+    /**
+     * Messages whose original writes a media query in a spelling the inliner's
+     * library did not recognise: the set the media-query repair walks.
+     *
+     * `@media(` with no space is what minified templates write; a line break
+     * or a tab after it, and the upper case, are the rest. The upper case is
+     * matched without folding, since folded it is indistinguishable from the
+     * spelling that was always recognised. A body that writes a query both
+     * ways is in the set, which only costs it a second sanitising.
+     *
+     * @return list<Message>
+     */
+    public function findWithMissedMediaQuery(int $afterId, int $limit): array
+    {
+        return $this->missedMediaQueryBuilder($afterId)
+            ->orderBy('m.id', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /** Counted through the same builder, so the total and the walk agree. */
+    public function countWithMissedMediaQuery(): int
+    {
+        return (int) $this->missedMediaQueryBuilder(0)
+            ->select('COUNT(m.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /** Shared so the count and the walk can never disagree about the set. */
+    private function missedMediaQueryBuilder(int $afterId): \Doctrine\ORM\QueryBuilder
+    {
+        $qb = $this->createQueryBuilder('m');
+
+        return $qb
+            ->andWhere('m.id > :afterId')
+            ->andWhere('m.bodyHtml IS NOT NULL')
+            ->andWhere($qb->expr()->orX(
+                "LOWER(m.bodyHtml) LIKE '%@media(%'",
+                'LOWER(m.bodyHtml) LIKE :lineFeed',
+                'LOWER(m.bodyHtml) LIKE :carriageReturn',
+                'LOWER(m.bodyHtml) LIKE :tab',
+                "m.bodyHtml LIKE '%@MEDIA%'",
+                "m.bodyHtml LIKE '%@Media%'",
+            ))
+            ->setParameter('afterId', $afterId)
+            ->setParameter('lineFeed', "%@media\n%")
+            ->setParameter('carriageReturn', "%@media\r%")
+            ->setParameter('tab', "%@media\t%");
+    }
+
+    /**
      * Messages whose sanitized body shows an Outlook conditional-comment
      * marker as text — the set the conditional-comment repair has to walk.
      *
@@ -571,6 +661,45 @@ class MessageBackfillRepository extends ServiceEntityRepository
                 . ' WHERE p.message = m AND p.sealed = false AND LENGTH(p.filename) = 8)',
             )
             ->setParameter('afterId', $afterId);
+    }
+
+    /**
+     * Messages after $afterId, in id order, with a part stored as inline that
+     * is not a calendar invite: the set InlineAttachmentBackfillTask reads.
+     * Whether the body references the part is the detector's call, made in
+     * PHP; this only narrows the walk to messages where the answer can change.
+     *
+     * @return list<Message>
+     */
+    public function findWithInlinePart(int $afterId, int $limit): array
+    {
+        return $this->inlinePartQueryBuilder($afterId)
+            ->orderBy('m.id', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /** Counted through the same builder, so the total and the walk agree. */
+    public function countWithInlinePart(): int
+    {
+        return (int) $this->inlinePartQueryBuilder(0)
+            ->select('COUNT(m.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /** Shared so the count and the walk can never disagree about the set. */
+    private function inlinePartQueryBuilder(int $afterId): \Doctrine\ORM\QueryBuilder
+    {
+        return $this->createQueryBuilder('m')
+            ->andWhere('m.id > :afterId')
+            ->andWhere(
+                'EXISTS (SELECT p.id FROM ' . MessagePart::class . ' p'
+                . ' WHERE p.message = m AND p.isInline = true AND LOWER(p.contentType) NOT IN (:calendarTypes))',
+            )
+            ->setParameter('afterId', $afterId)
+            ->setParameter('calendarTypes', CalendarAttachment::CONTENT_TYPES);
     }
 
     /**

@@ -18,6 +18,7 @@ use App\Jmap\State\StateManager;
 use App\Repository\Label\LabelBinding\LabelBindingRepository;
 use App\Repository\Label\Label\LabelRepository;
 use App\Service\Label\LabelResolver;
+use App\Service\Label\LabelSplitter;
 use App\Service\Label\LabelStructurePropagator;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -32,6 +33,12 @@ use Doctrine\ORM\EntityManagerInterface;
  * System labels (role !== null) are immutable: they map onto provider built-ins
  * like INBOX and SENT that cannot be renamed or deleted through any API, and
  * Mailbox/get already advertises that via myRights.mayRename/mayDelete.
+ *
+ * A rename is of the label, on every account it is on, unless the update says
+ * `"plmail:renameScope": "account"` (#698): then it is of this account's part
+ * alone, as the pencil under an account on the web renames it (#690) — split
+ * off when the label is on other accounts too, or joined to the label that
+ * already has the new name. The Mailbox keeps its id either way.
  */
 final class MailboxSetMethod implements JmapMethod
 {
@@ -41,6 +48,7 @@ final class MailboxSetMethod implements JmapMethod
         private readonly LabelBindingRepository $bindingRepository,
         private readonly LabelResolver $labelResolver,
         private readonly LabelStructurePropagator $propagator,
+        private readonly LabelSplitter $splitter,
         private readonly StateManager $stateManager,
         private readonly EntityManagerInterface $entityManager,
     ) {
@@ -298,6 +306,13 @@ final class MailboxSetMethod implements JmapMethod
             $previousFullName = $label->fullName;
 
             try {
+                if (true === $this->renamesOnAccountAlone($account, $label, $patch, $context)) {
+                    $this->recordMovedOn($account, $binding);
+                    $updated[$id] = null;
+                    continue;
+                }
+
+                unset($patch['plmail:renameScope']);
                 $renamed = $this->applyPatch($account, $label, $patch, $context);
             } catch (MethodException $exception) {
                 $notUpdated[$id] = $exception->toError();
@@ -310,6 +325,98 @@ final class MailboxSetMethod implements JmapMethod
 
             $this->stateManager->recordUpdated($account->id, JmapObjectType::Mailbox, (string) $binding->id);
             $updated[$id] = null;
+        }
+    }
+
+    /**
+     * A rename of this account's part of the label (#698), made here and told
+     * to this account's server only. False when the patch does not ask for one,
+     * and when it asks but the label is on this account alone and takes no
+     * other label's name: then it is an ordinary rename, which the caller makes.
+     *
+     * The rules are the web's (LabelController::renameOnAccount()): a name
+     * another label has is joined unless that label is on this account already,
+     * and a new label may not differ from an existing one in capitals alone.
+     *
+     * @param array<string,mixed> $patch
+     */
+    private function renamesOnAccountAlone(Account $account, Label $label, array $patch, JmapContext $context): bool
+    {
+        if (false === array_key_exists('plmail:renameScope', $patch)) {
+            return false;
+        }
+
+        $scope = $patch['plmail:renameScope'];
+
+        if ('label' === $scope) {
+            return false;
+        }
+
+        if ('account' !== $scope) {
+            throw new MethodException('invalidProperties', '"plmail:renameScope" must be "account" or "label".');
+        }
+
+        foreach (array_keys($patch) as $property) {
+            if (false === in_array((string) $property, ['plmail:renameScope', 'name', 'parentId', 'color'], true)) {
+                throw new MethodException('invalidPatch', sprintf(
+                    'Property "%s" cannot be updated in a rename for one account; send it in an update of its own.',
+                    $property,
+                ));
+            }
+        }
+
+        $this->assertMutable($label);
+
+        $name   = array_key_exists('name', $patch) ? $this->requireName($patch['name']) : (string) $label->name;
+        $parent = array_key_exists('parentId', $patch) ? $this->resolveParent($account, $patch['parentId'], $context) : $label->parent;
+        $color  = array_key_exists('color', $patch) ? $this->requireColor($patch['color'])?->value : $label->color;
+
+        $into = $this->splitter->joins($label, $parent, $name);
+
+        if (null === $into && false === $this->splitter->splits($label, $account)) {
+            return false;
+        }
+
+        if (null !== $parent) {
+            $this->assertNoCycle($label, $parent);
+        }
+
+        if (null === $into && null !== $this->labelRepository->findNameConflict($account->usr, $parent, $name, $label)) {
+            $this->assertNameFree($account, $parent, $name, $label);
+        }
+
+        if (false === $this->splitter->canMove($label, $account, $parent, $name)) {
+            throw new MethodException(
+                'invalidProperties',
+                sprintf('"%s" is already a label on this account.', $name),
+                ['properties' => ['name']],
+            );
+        }
+
+        $this->splitter->renameOnAccount($label, $account, $name, $parent, $color);
+
+        return true;
+    }
+
+    /**
+     * This account's Mailbox, and those below it, after a rename for this
+     * account alone: their names and parents are this account's to see change.
+     */
+    private function recordMovedOn(Account $account, LabelBinding $binding): void
+    {
+        $pending = [$binding->label];
+
+        while ([] !== $pending) {
+            $label = array_shift($pending);
+            $mine  = $label->bindingFor($account);
+
+            if (null !== $mine) {
+                $this->stateManager->recordUpdated($account->id, JmapObjectType::Mailbox, (string) $mine->id);
+            }
+
+            foreach ($label->children as $child) {
+                $pending[] = $child;
+            }
         }
     }
 

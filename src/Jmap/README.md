@@ -13,7 +13,11 @@ key fits one — and `App\Service\Calendar\Change\CalendarChangeReader` is the
 `StateManager` equivalent behind `Calendar/changes` and `CalendarEvent/changes`.
 The same log is what CalDAV's sync-collection counts in.
 
-**34 methods**, 6 HTTP endpoints. Tested against ltt.rs (Bearer) and Sterna
+Tasks (#870) are served under the draft's own URN, `urn:ietf:params:jmap:tasks`,
+and count in a log of their own, `App\Entity\Task\TaskChangeLog`, read by
+`App\Service\Task\Change\TaskChangeReader`.
+
+**42 methods**, 6 HTTP endpoints. Tested against ltt.rs (Bearer) and Sterna
 Mail (Basic).
 
 | | |
@@ -27,6 +31,8 @@ Mail (Basic).
 | `SearchSnippet/` | `get` |
 | `Calendar/` | `get`, `changes` |
 | `CalendarEvent/` | `get`, `query`, `changes`, `set` |
+| `TaskList/` | `get`, `changes`, `set` |
+| `Task/` | `get`, `changes`, `set`, `query`, `queryChanges` |
 | `Appearance/` | `get`, `set` (plMail extension: the user's theme, a singleton) |
 | `Contact/` | `autocomplete` (plMail extension: recipient suggestions) |
 | `Template/` | `get`, `set`, `render` (plMail extension: reusable messages) |
@@ -86,8 +92,11 @@ rather than leaking.
   what a passed submission carries to the dispatch after the flush.
 
 **Calendar glue**
-- `Account/CalendarAccountResolver` — which JMAP account serves calendars, and
-  the refusal for every other one.
+- `Account/Owner`, `Account/JmapAccounts` — which JMAP account a calendar, a
+  task list or an address book is in: its mail account's, its connection's
+  (`c<id>`) or `local`; the accounts the Session lists for them, and resolving
+  an accountId to one. `Account/OwnedChanges` splits a user-wide delta by
+  account.
 - `Mapper/CalendarMapper`, `Mapper/CalendarEventMapper` — the two objects. The
   second one carries the id-space argument, and maps one dated instance as well
   as a series.
@@ -97,6 +106,14 @@ rather than leaking.
   was asked to expand recurrences, and why it is spelled the way it is.
 - `Calendar/JmapEventWriter` — reads a JSCalendar object off the wire and hands
   it to `CalendarEventWriter`; nothing here assigns a column.
+
+**Task glue** (#870)
+- `Mapper/TaskListMapper`, `Mapper/TaskMapper` — the draft's two objects, and
+  the `plmail.org:` properties for what it has no word for: steps, finished
+  entries of a repeating task, a list's remote.
+- `Task/JmapTaskWriter` — reads a draft Task off the wire and hands it to
+  `TaskWriter`, which marks what the remote is owed; a refused patch is undone.
+- `Push/TaskStateCollector` — the task states the push drain sends beside mail's.
 
 **State — the sync engine**
 - `State/ChangeLog` (entity) — append-only; the autoincrement PK *is* the state
@@ -165,10 +182,12 @@ the web composer's autocomplete runs.
   runs in the browser.
 
 **Session** — `Session/SessionBuilder`. One JMAP account per connected mail
-account; a unified inbox is a client-side concern. It also carries two things
+account; a unified inbox is a client-side concern. It also carries three things
 that have no methods of their own: per-account **backfill progress**
-(`urn:plmail:params:jmap:sync`) and the user's **appearance** plus the closed
-vocabularies `Appearance/set` accepts (`urn:plmail:params:jmap:appearance`).
+(`urn:plmail:params:jmap:sync`), each account's **colour**
+(`urn:plmail:params:jmap:account`), and the user's **appearance** plus the
+closed vocabularies `Appearance/set` accepts
+(`urn:plmail:params:jmap:appearance`).
 
 ---
 
@@ -776,14 +795,13 @@ statement that creates the need for it.
   the tags. A client may render these strings as HTML; a sender's own markup
   inside one arrives escaped and is displayed rather than parsed. See
   `App\Service\Search\SearchHighlighter`, which the web search page shares.
-- **Calendars are advertised under two URNs**, `urn:plmail:params:jmap:calendars`
-  and `urn:ietf:params:jmap:calendars`, for the same methods. A request whose
-  `using` names the IETF one is answered and read in the draft's shape —
-  `calendarIds`, one `recurrenceRule`, the draft's `myRights` — by
-  `Calendar/IetfCalendarShape`; under plMail's URN nothing changed. The IETF
+- **Calendars are advertised under `urn:ietf:params:jmap:calendars` only**, in
+  the draft's shape — `calendarIds`, one `recurrenceRule`, the draft's
+  `myRights` — translated at the edge by `Calendar/IetfCalendarShape`, since
+  the mapper and the writer speak plMail's own vocabulary. A vendor
+  `urn:plmail:params:jmap:calendars` in that vocabulary went in #879. The IETF
   URN is what Stalwart speaks and what plMail's own JMAP client reads, so one
-  plMail syncs another's calendars. The plMail URN goes once the Android and
-  iOS apps read the IETF one. `isRecurring` stays under the IETF URN as
+  plMail syncs another's calendars. `isRecurring` is published as
   `plmail.org:isRecurring` (RFC 8984's vendor property names): the rule is not
   the same answer, because a rule this server could not convert is stored
   verbatim and expands to one occurrence. The Android app reads it.
@@ -796,13 +814,12 @@ statement that creates the need for it.
   `expandRecurrences`, a window past the horizon and a `timeZone` argument are
   refused too — see the load-bearing fact above.
 - `CalendarEvent/set` cannot write ONE instance of a series. An instance id from
-  an expanded query is refused by name (`invalidArguments`, naming `seriesId`)
+  an expanded query is refused by name (`invalidArguments`, naming `baseEventId`)
   rather than answered `notFound`; the draft expects `/set` to resolve those ids
   into a `recurrenceOverrides` patch, and `EventInstanceEditor` is the service
   that would do it. The web editor already writes per-instance patches, so this
   is a wiring job, not a design one.
-- `CalendarEvent/get` caps at 100 ids, not the session's 500, and says so in the
-  calendars accountCapabilities. Ids are resolved one at a time through
+- `CalendarEvent/get` caps at the session's 500 ids. Ids are resolved one at a time through
   `CalendarEventRepository::findOneForUser()`, which is the only lookup there
   that scopes on the owner; a `findByIdsForUser()` would make this one query. An
   instance id costs a second lookup on top, for the occurrence row.
@@ -875,19 +892,32 @@ statement that creates the need for it.
   and `logoMotifs` are published there, because a list of enum cases cannot go
   stale — and because a read-only vocabulary, unlike a settable one, can never
   be discovered by being refused.
+- **An account's colour is published per account and read-only.** The
+  Session's `accountCapabilities` carry `urn:plmail:params:jmap:account`:
+  `color` and `darkColor`, as `#rrggbb` — the light and dark shade the web
+  paints the account's palette entry in, or the user's own colour as both. Hexes
+  rather than `colorIndex`, so an app does not carry a copy of the palette that
+  goes stale (pl_mail_android#132). Not under the appearance URN, which is the
+  user's and is not repeated per account.
 - `urn:plmail:params:jmap:sync` has no methods, and is in `Capability::SUPPORTED`
-  anyway. A client that lists a capability it depends on in `using` — the
+  anyway (as is `urn:plmail:params:jmap:account`, for the same reason). A client that lists a capability it depends on in `using` — the
   obvious thing to do — would otherwise have its whole request refused with
   `unknownCapability` rather than merely losing the extension.
 - **Contacts are served under two URNs.** `urn:ietf:params:jmap:contacts` is
   RFC 9610 — `AddressBook/get` and `/changes`, `ContactCard/get`, `/changes`,
-  `/query` (by `inAddressBook`) and `/set`, cards in JSContact — from the one
-  account `ContactAccountResolver` names. plMail's own contacts are the book
+  `/query` (by `inAddressBook`) and `/set`, cards in JSContact — each book from
+  the account of its owner: `plmail` from `local`, a mirrored book from its
+  connection's or mail account's (`Account/Owner`). plMail's own contacts are the book
   `plmail`; each mirrored address book is another, by its row id. Cards are
   written through `JsContactMapper` and `VCardMapper::apply()`, the same pair
   every sync uses (`Contact/ContactCards`), and `contact_change_log`, written
   by `ContactChangeLogListener` inside the flush, is their state. A destroy
-  bins the contact. `urn:plmail:params:jmap:contacts` is plMail's own surface:
+  bins the contact. The fields JSContact has no property for — office
+  location, phonetic company, custom fields — are on the card as
+  `plmail.org:officeLocation`, `plmail.org:phoneticCompany` and
+  `plmail.org:customFields` (RFC 9553's vendor property names), on the cards
+  served here only: what goes to a foreign server through `JsContactMapper::toCard()`
+  leaves them out. `urn:plmail:params:jmap:contacts` is plMail's own surface:
   `Contact/autocomplete`, duplicates, merge and reference emails, which have no
   RFC equivalent, beside its older `Contact/get`, `/query` and `/set`, which
   the phone apps are to move off. `Contact/autocomplete` is named so rather
@@ -942,7 +972,7 @@ statement that creates the need for it.
   `password` or `passphrase` (an account single sign-on made, which has no
   password) — and `rootKdf`, the salt and iterations to stretch that secret
   with, so an app asks for the right one. See docs/CLIENT_DEVELOPMENT.md.
-- Not implemented: `Email/copy|parse`, `VacationResponse/*`, `Blob/copy`.
+- Not implemented: `Email/copy|parse`, `VacationResponse/*`. `Blob/copy` is (#940).
 
 ---
 

@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\ContactCard;
 
-use App\Jmap\Account\ContactAccountResolver;
+use App\Jmap\Account\JmapAccounts;
+use App\Jmap\Account\Owner;
 use App\Jmap\Contact\ContactCards;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
@@ -22,7 +23,7 @@ final class ContactCardGetMethod implements JmapMethod
     private const int MAX_OBJECTS = 500;
 
     public function __construct(
-        private readonly ContactAccountResolver $accounts,
+        private readonly JmapAccounts      $accounts,
         private readonly ContactRepository $contacts,
         private readonly ContactCards $cards,
         private readonly ContactChangeReader $changes,
@@ -36,7 +37,7 @@ final class ContactCardGetMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account    = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
+        $owner      = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
         $ids        = $arguments['ids'] ?? null;
         $properties = $arguments['properties'] ?? null;
 
@@ -51,7 +52,7 @@ final class ContactCardGetMethod implements JmapMethod
         // Read before the cards, so a change landing in between is one the
         // client is told about again rather than one it never hears of.
         $state = $this->changes->cardState((int) $context->user->id);
-        $ids ??= array_map(strval(...), $this->contacts->findIdsForCards($context->user, null));
+        $ids ??= array_map(strval(...), $this->idsIn($context, $owner));
 
         if (count($ids) > self::MAX_OBJECTS) {
             throw new MethodException('requestTooLarge', sprintf('At most %d ids per ContactCard/get.', self::MAX_OBJECTS));
@@ -64,7 +65,8 @@ final class ContactCardGetMethod implements JmapMethod
             $id      = $context->resolveId((string) $id) ?? (string) $id;
             $contact = $this->contacts->findOneCardForUser($context->user, $id);
 
-            if (null === $contact) {
+            // A card in another account's book is not in this account.
+            if (null === $contact || false === $owner->owns($contact->addressBook)) {
                 $notFound[] = $id;
 
                 continue;
@@ -75,10 +77,28 @@ final class ContactCardGetMethod implements JmapMethod
         }
 
         return [
-            'accountId' => (string) $account->id,
+            'accountId' => $owner->id(),
             'state'     => $state,
             'list'      => $list,
             'notFound'  => $notFound,
         ];
+    }
+
+    /**
+     * Every card in one account's books, by id.
+     *
+     * @return list<int>
+     */
+    private function idsIn(JmapContext $context, Owner $owner): array
+    {
+        $ids = [];
+
+        foreach ($this->cards->bookKeysIn($context->user, $owner) as $book) {
+            $ids = [...$ids, ...$this->contacts->findIdsForCards($context->user, $book)];
+        }
+
+        sort($ids);
+
+        return $ids;
     }
 }

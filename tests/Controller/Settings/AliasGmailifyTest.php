@@ -6,11 +6,15 @@ namespace App\Tests\Controller\Settings;
 
 use App\Domain\Enum\Account\EmailAliasSource;
 use App\Domain\Enum\Account\EmailAliasStatus;
+use App\Domain\Enum\Job\JobKind;
+use App\Entity\Job\BackgroundJob;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\EmailAlias;
+use App\Entity\Mail\Message;
 use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\SeverGmailifyLinksMessage;
 use App\Repository\User\User\UserRepository;
+use App\Tests\Command\MailFixtures;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -18,10 +22,12 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
- * Settings → Aliases: the Gmailify switch on a Gmail account (#205).
+ * Settings → Aliases: which Gmail account collects an account's mail
+ * (#842). The switch was on the Gmail account before, and covered every other
+ * account at once.
  *
  * Driven through the page's own form, as AliasSenderNameAndCatchAllTest is,
- * so a switch that stops being drawn fails here as well as one that stops
+ * so a field that stops being drawn fails here as well as one that stops
  * being stored.
  */
 final class AliasGmailifyTest extends WebTestCase
@@ -40,8 +46,7 @@ final class AliasGmailifyTest extends WebTestCase
         parent::tearDown();
     }
 
-    /** On by default, which is what every install did before the switch. */
-    public function testAGmailAccountIsOfferedTheSwitchAndItStartsOn(): void
+    public function testAnAccountIsOfferedTheUsersGmailAccountsAndStartsOnNo(): void
     {
         $client = static::createClient();
         $user   = $this->boot($client);
@@ -49,60 +54,180 @@ final class AliasGmailifyTest extends WebTestCase
         $plain  = $this->account($user, 'me@joder.dev', false);
 
         $crawler = $client->request('GET', '/settings/aliases');
+        $select  = $crawler->filter(sprintf('[data-gmailify="%d"] select[name="carrier"]', $plain->id));
 
-        $form = $crawler->filter(sprintf('[data-gmailify="%d"]', $gmail->id));
-
-        self::assertSame(1, $form->count());
-        self::assertSame('1', $form->filter('input[name="enabled"]:checked')->attr('value'));
-        self::assertSame(0, $crawler->filter(sprintf('[data-gmailify="%d"]', $plain->id))->count(), 'not a setting of an IMAP account');
+        self::assertSame(1, $select->count());
+        self::assertSame('Does Gmail also receive mail to me@joder.dev?', $crawler->filter(sprintf('[data-gmailify="%d"] label', $plain->id))->text());
+        self::assertContains((string) $gmail->id, $select->filter('option')->each(static fn ($option): ?string => $option->attr('value')));
+        self::assertSame(0, $select->filter('option[selected]')->count());
+        self::assertSame(
+            0,
+            $crawler->filter(sprintf('[data-gmailify="%d"] option[value="%d"]', $gmail->id, $gmail->id))->count(),
+            'an account cannot collect its own mail',
+        );
+        self::assertSame(0, $crawler->filter(sprintf('[data-gmailify="%d"] button', $plain->id))->count(), 'nothing to merge yet');
     }
 
     /**
-     * Off is stored at once and the detaching is queued: a mailbox that
-     * collected for years carries tens of thousands of copies, minutes of work
-     * a request has no time for. On again only clears the setting.
+     * Linking changes nothing stored and queues nothing. Unlinking queues the
+     * detaching: a mailbox that collected for years carries tens of thousands
+     * of copies, minutes of work a request has no time for.
      */
-    public function testSwitchingItOffQueuesTheDetaching(): void
+    public function testLinkingQueuesNothingAndUnlinkingQueuesTheDetaching(): void
     {
         $client = static::createClient();
         $user   = $this->boot($client);
         $gmail  = $this->account($user, 'me@gmail.test', true);
+        $plain  = $this->account($user, 'me@joder.dev', false);
 
-        $url   = sprintf('/account/%d/alias/gmailify', $gmail->id);
+        $url   = sprintf('/account/%d/alias/gmailify', $plain->id);
         $token = $this->token($client, $url);
 
-        $client->request('POST', $url, ['_token' => $token, 'enabled' => '0']);
+        $client->request('POST', $url, ['_token' => $token, 'carrier' => (string) $gmail->id]);
 
         self::assertResponseRedirects();
-        self::assertFalse($this->reload($gmail)->gmailifyEnabled);
+        self::assertSame($gmail->id, $this->reload($plain)->gmailCollectedBy?->id);
+        self::assertCount(0, $this->queued());
+
+        $client->request('POST', $url, ['_token' => $token, 'carrier' => '0']);
+
+        self::assertNull($this->reload($plain)->gmailCollectedBy);
 
         $queued = $this->queued();
         self::assertCount(1, $queued);
-        self::assertSame($gmail->id, $queued[0]->accountId);
-
-        $client->request('POST', $url, ['_token' => $token, 'enabled' => '1']);
-
-        $gmail = $this->reload($gmail);
-        self::assertTrue($gmail->gmailifyEnabled);
-        self::assertSame('absent', $gmail->getSetting(Account::SETTING_GMAILIFY, 'absent'), 'on is the default, and is not stored');
-        // The in-memory transport is reset between requests, so this is what
-        // the second request queued: nothing.
-        self::assertCount(0, $this->queued(), 'turning it on queues nothing');
+        self::assertSame([$gmail->id, $plain->id], [$queued[0]->accountId, $queued[0]->collectedId]);
     }
 
-    public function testTheSwitchCannotBeFlippedWithoutTheRowsToken(): void
+    public function testTheMergeIsAJobTheIndicatorShows(): void
+    {
+        $client = static::createClient();
+        $user   = $this->boot($client);
+        $gmail  = $this->account($user, 'me@gmail.test', true);
+        $plain  = $this->account($user, 'me@joder.dev', false);
+
+        $this->em->find(Account::class, $plain->id)->gmailCollectedBy = $this->em->find(Account::class, $gmail->id);
+        $this->em->flush();
+
+        $url = sprintf('/account/%d/alias/gmailify/merge', $plain->id);
+
+        $client->request('POST', $url, ['_token' => $this->token($client, $url)], [], ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html']);
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Merging mail listed twice', (string) $client->getResponse()->getContent());
+
+        $jobs = $this->em->getRepository(BackgroundJob::class)->findBy(['usr' => $user->id, 'kind' => JobKind::MergeGmailTwins]);
+
+        self::assertContains((string) $plain->id, array_map(static fn (BackgroundJob $job): string => $job->view['value'], $jobs));
+    }
+
+    /** Two accounts at one address: the service is what tells them apart. */
+    public function testAccountsAtOneAddressAreToldApartByTheirService(): void
+    {
+        $client = static::createClient();
+        $user   = $this->boot($client);
+        $gmail  = $this->account($user, 'me@gmail.test', true);
+        $icloud = $this->account($user, 'me@gmail.test', false);
+        $icloud->imapHost = 'imap.mail.me.com';
+        $this->em->flush();
+
+        $crawler = $client->request('GET', '/settings/aliases');
+
+        self::assertStringContainsString('Gmail', $crawler->filter(sprintf('[data-account-title="%d"] p', $gmail->id))->first()->text());
+        self::assertStringContainsString('iCloud Mail', $crawler->filter(sprintf('[data-account-title="%d"] p', $icloud->id))->first()->text());
+        self::assertSame("Yes, it's the same mail as in Gmail · me@gmail.test", $crawler->filter(sprintf('[data-gmailify="%d"] option[value="%d"]', $icloud->id, $gmail->id))->text());
+        self::assertSame('Does iCloud Mail also receive mail to me@gmail.test?', $crawler->filter(sprintf('[data-gmailify="%d"] label', $icloud->id))->text());
+        self::assertSame("No, it's only my login", $crawler->filter(sprintf('[data-gmailify="%d"] option[value="0"]', $icloud->id))->text());
+    }
+
+    /** Set to No with Gmail's mail still under it: the mail can be sent back. */
+    public function testMailFromGmailCanBeMovedBack(): void
+    {
+        $client = static::createClient();
+        $user   = $this->boot($client);
+        $gmail  = $this->account($user, 'me@gmail.test', true);
+        $icloud = $this->account($user, 'me@gmail.test', false);
+
+        $message                      = new Message();
+        $message->account             = $this->em->find(Account::class, $icloud->id);
+        $message->gmailCarrierAccount = $this->em->find(Account::class, $gmail->id);
+        $message->gmailId             = 'filed-here';
+        $message->providerThreadKey   = 'thread';
+        $message->hasAttachments      = false;
+        $message->flags               = [];
+        $this->em->persist($message);
+        $this->em->flush();
+
+        $url = sprintf('/account/%d/alias/gmailify/return', $icloud->id);
+
+        $client->request('POST', $url, ['_token' => $this->token($client, $url)], [], ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html']);
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Moving mail to the Gmail account', (string) $client->getResponse()->getContent());
+    }
+
+    /** Another person's Gmail account is nobody's to choose. */
+    public function testAnotherUsersGmailAccountIsRefused(): void
+    {
+        $client = static::createClient();
+        $user   = $this->boot($client);
+        $plain  = $this->account($user, 'me@joder.dev', false);
+        $this->account($user, 'me@gmail.test', true);
+
+        $stranger = MailFixtures::user($this->em, 'gmailify-stranger');
+        $theirs   = $this->account($stranger, 'them@gmail.test', true);
+
+        $url = sprintf('/account/%d/alias/gmailify', $plain->id);
+
+        $client->request('POST', $url, ['_token' => $this->token($client, $url), 'carrier' => (string) $theirs->id]);
+
+        self::assertNull($this->reload($plain)->gmailCollectedBy);
+    }
+
+    public function testTheLinkCannotBeSetWithoutTheRowsToken(): void
+    {
+        $client = static::createClient();
+        $user   = $this->boot($client);
+        $gmail  = $this->account($user, 'me@gmail.test', true);
+        $plain  = $this->account($user, 'me@joder.dev', false);
+
+        foreach (['gmailify', 'gmailify/merge', 'gmailify/return'] as $action) {
+            $client->request('POST', sprintf('/account/%d/alias/%s', $plain->id, $action), [
+                '_token'  => 'not-the-token',
+                'carrier' => (string) $gmail->id,
+            ]);
+
+            self::assertResponseStatusCodeSame(403);
+        }
+
+        self::assertNull($this->reload($plain)->gmailCollectedBy);
+    }
+
+    /** The account form asks too, and the answer lands on a new account at once. */
+    public function testTheFormForANewAccountStoresTheAnswer(): void
     {
         $client = static::createClient();
         $user   = $this->boot($client);
         $gmail  = $this->account($user, 'me@gmail.test', true);
 
-        $client->request('POST', sprintf('/account/%d/alias/gmailify', $gmail->id), [
-            '_token'  => 'not-the-token',
-            'enabled' => '0',
-        ]);
+        $crawler = $client->request('GET', '/account/new');
+        $form    = $crawler->filter('form[action$="/account/new"]')->form();
+        $address = uniqid('collected-', true) . '@joder.dev';
 
-        self::assertResponseStatusCodeSame(403);
-        self::assertTrue($this->reload($gmail)->gmailifyEnabled);
+        self::assertSame(1, $crawler->filter('[data-gmail-collection]')->count());
+
+        $client->request('POST', '/account/new', array_replace_recursive($form->getPhpValues(), ['account' => [
+            'email'            => $address,
+            'username'         => $address,
+            'password'         => 'secret',
+            'imapHost'         => '127.0.0.1',
+            'imapPort'         => '1',
+            'smtpHost'         => '127.0.0.1',
+            'smtpPort'         => '1',
+            'gmailCollectedBy' => (string) $gmail->id,
+        ]]));
+
+        self::assertResponseIsSuccessful();
+        self::assertSame($gmail->id, $this->em->getRepository(Account::class)->findOneBy(['email' => $address])?->gmailCollectedBy?->id);
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────

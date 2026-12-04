@@ -143,9 +143,9 @@ final readonly class HappeningSoonReader
     {
         $calendarIds = [];
 
-        // Through UserCalendars rather than the repository — see
-        // UpcomingEventIndicator, the other half of the topbar that was asking
-        // for the identical set on the identical render.
+        // Through UserCalendars rather than the repository, so the visible
+        // calendars are read once a render whoever else asks for them —
+        // AccountHealthInspector does, on the same page. See UserCalendars.
         foreach ($this->calendars->visible($user) as $calendar) {
             $calendarIds[] = (int) $calendar->id;
         }

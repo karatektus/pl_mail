@@ -14,6 +14,7 @@ use App\Entity\Mail\Account;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -49,7 +50,17 @@ use Symfony\Component\Security\Core\User\UserInterface;
  */
 final readonly class MailListQuery
 {
-    public function __construct(private EntityManagerInterface $em)
+    /**
+     * @param list<int>|null $scope the workspace's accounts (#783): every list
+     *                              that spans the reader's accounts is narrowed
+     *                              to them. Null is every account, which is what
+     *                              anything that is not drawing a workspace
+     *                              (JMAP, the workers) means.
+     */
+    public function __construct(
+        private EntityManagerInterface $em,
+        private ?array                 $scope = null,
+    )
     {
     }
 
@@ -139,6 +150,11 @@ final readonly class MailListQuery
 
         if (null !== $account) {
             $this->inAccount($qb, $level, $account);
+        } elseif (null !== $this->scope) {
+            // A label spans every account it is bound to; in a workspace, only
+            // the workspace's. One account asked for by name is shown as asked.
+            $qb->join(self::root($level) . '.account', 'sa');
+            $this->inScope($qb, 'sa');
         }
 
         if (LabelRole::Trash !== $label->role) {
@@ -311,6 +327,29 @@ final readonly class MailListQuery
             ->andWhere('a.usr = :user')
             ->andWhere('a.mailEnabled = true')
             ->setParameter('user', $user);
+
+        $this->inScope($qb, 'a');
+    }
+
+    /**
+     * Narrowed to the workspace's accounts (#783), on the account joined as
+     * $alias. Its own parameter name, because a unified inbox narrows the same
+     * join by its accounts as well and both conditions have to hold.
+     */
+    private function inScope(QueryBuilder $qb, string $alias): void
+    {
+        if (null === $this->scope) {
+            return;
+        }
+
+        if ([] === $this->scope) {
+            $qb->andWhere('1 = 0');
+
+            return;
+        }
+
+        $qb->andWhere($alias . '.id IN (:workspaceAccounts)')
+            ->setParameter('workspaceAccounts', $this->scope, ArrayParameterType::INTEGER);
     }
 
     private function inAccount(QueryBuilder $qb, ListLevel $level, Account $account): void
@@ -323,7 +362,19 @@ final readonly class MailListQuery
      * Filed under a system role. A conversation by its labels, which are its
      * emails' together — joined, as every conversation list always has, which
      * is what makes those lists DISTINCT. An email by its own labels, asked
-     * with EXISTS: one row per email, and nothing to de-duplicate.
+     * by label ids: one row per email, and nothing to de-duplicate.
+     *
+     * By the ids of the role's labels, read first (roleLabelIds()), rather
+     * than `EXISTS (SELECT … FROM Label roleLabel WHERE roleLabel MEMBER OF
+     * m.labels AND roleLabel.role = :role)`. That form nests the label test
+     * inside the email's, and Postgres ran it as a sub-plan for every email
+     * the reader has: 436,628 probes and 340 ms to count an inbox of 80
+     * (#922), seven times the cost estimate JIT starts compiling at. Asked
+     * with an IN over the role's emails instead, the planner still cannot see
+     * which label_id the role means and guesses a fifth of message_label.
+     * With the ids written into the query it reads their row counts from the
+     * label_id statistics and starts from the inbox: 0.4 ms on the same
+     * mailbox.
      */
     private function withRole(QueryBuilder $qb, ListLevel $level, LabelRole $role): void
     {
@@ -336,8 +387,16 @@ final readonly class MailListQuery
             return;
         }
 
-        $qb->andWhere('EXISTS (SELECT roleLabel.id FROM ' . Label::class . ' roleLabel WHERE roleLabel MEMBER OF m.labels AND roleLabel.role = :role)')
-            ->setParameter('role', $role);
+        $ids = $this->roleLabelIds([$role]);
+
+        if ([] === $ids) {
+            $qb->andWhere('1 = 0');
+
+            return;
+        }
+
+        $qb->andWhere(':roleLabels MEMBER OF m.labels')
+            ->setParameter('roleLabels', $ids, ArrayParameterType::INTEGER);
     }
 
     /**
@@ -370,15 +429,44 @@ final readonly class MailListQuery
                 $name,
                 MessageThread::class,
             ));
-        } else {
-            $qb->andWhere(sprintf(
-                'NOT EXISTS (SELECT %1$sLabel.id FROM %2$s %1$sLabel WHERE %1$sLabel MEMBER OF m.labels AND %1$sLabel.role IN (:%1$sRoles))',
-                $name,
-                Label::class,
-            ));
+            $qb->setParameter($name . 'Roles', $roles);
+
+            return;
         }
 
-        $qb->setParameter($name . 'Roles', $roles);
+        // By label ids, for the reason withRole() gives. No such label
+        // anywhere leaves nothing to exclude.
+        $ids = $this->roleLabelIds($roles);
+
+        if ([] === $ids) {
+            return;
+        }
+
+        $qb->andWhere(sprintf(':%1$sLabels NOT MEMBER OF m.labels', $name))
+            ->setParameter($name . 'Labels', $ids, ArrayParameterType::INTEGER);
+    }
+
+    /**
+     * The ids of every label filed under these roles, for the email-level
+     * filters (withRole()). Every reader's, not the list owner's: a label row
+     * is tested against an email's own labels, so another reader's Inbox can
+     * never match, and the condition stays exactly the old role test. A few
+     * rows per reader, read for each list built: kept across requests, the
+     * ids would miss the Inbox label of an account added since.
+     *
+     * @param non-empty-list<LabelRole> $roles
+     *
+     * @return list<int>
+     */
+    private function roleLabelIds(array $roles): array
+    {
+        return array_map('intval', $this->em->createQueryBuilder()
+            ->select('label.id')
+            ->from(Label::class, 'label')
+            ->where('label.role IN (:roles)')
+            ->setParameter('roles', $roles)
+            ->getQuery()
+            ->getSingleColumnResult());
     }
 
     private static function unreadCondition(ListLevel $level): string

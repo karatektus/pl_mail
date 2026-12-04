@@ -18,8 +18,8 @@ use Doctrine\ORM\Mapping as ORM;
  *
  * A table of its own rather than a state on CalendarEvent, and that is the
  * whole point of the feature rather than a detail of it. CalendarEventWriter
- * materialises occurrences on every write, every range query reads occurrences,
- * and UpcomingEventIndicator lights the topbar dot from them — so an event row
+ * materialises occurrences on every write, and every range query and the
+ * "happening soon" list read occurrences — so an event row
  * is *visible* by construction, and keeping a guess in that table would make it
  * a view's job to remember to exclude it. One view forgetting once is an
  * invented flight time on somebody's calendar. A proposal materialises nothing

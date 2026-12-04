@@ -1,4 +1,4 @@
-<!-- translated-from: internals/jmap.md sha1:368f6bda681419949dd23bc265d8a201327b8685 -->
+<!-- translated-from: internals/jmap.md sha1:5eeae45ea78ef58d3b17741af0b87b5b66d11e49 -->
 # JMAP
 
 Was implementiert ist, was bewusst nicht, die ID-Räume und warum jeder von ihnen so aussieht,
@@ -36,6 +36,9 @@ Authentifiziert wird mit App-Passwörtern an einer zustandslosen Firewall — si
 **Kalender** — `Calendar/get`, `CalendarEvent/get`, `CalendarEvent/query`,
 `CalendarEvent/set`.
 
+**Aufgaben** — `TaskList/get`, `TaskList/changes`, `TaskList/set`; `Task/get`, `Task/changes`,
+`Task/set`, `Task/query`, `Task/queryChanges`. Siehe [Aufgaben](#aufgaben) weiter unten.
+
 `App\Jmap\Method\MethodRegistry` indiziert jede mit `app.jmap_method` getaggte Klasse über deren
 `name()`; eine Methode hinzuzufügen ist also eine Klasse, die `App\Jmap\Method\JmapMethod`
 implementiert, und sonst nichts. `App\Jmap\Protocol\JmapProcessor` führt die Aufrufe der Reihe
@@ -65,20 +68,16 @@ liefert einen Fehler an Ort und Stelle, ohne den Rest abzubrechen.
 | `CORE` | `urn:ietf:params:jmap:core` | ja |
 | `MAIL` | `urn:ietf:params:jmap:mail` | ja |
 | `SUBMISSION` | `urn:ietf:params:jmap:submission` | ja |
-| `CALENDARS` | `urn:plmail:params:jmap:calendars` | ja |
+| `CALENDARS` | `urn:ietf:params:jmap:calendars` | ja |
+| `TASKS` | `urn:ietf:params:jmap:tasks` | ja |
 | `PUSH` | `urn:plmail:params:jmap:push` | nein — nur in der Session |
 
-Zwei davon sind Hersteller-URNs, und beide sind es mit Absicht.
-
-**`CALENDARS` ist bewusst nicht `urn:ietf:params:jmap:calendars`.** JMAP for Calendars ist ein
-nicht verabschiedeter Entwurf, dessen Objektform noch in Bewegung ist — zwischen Revisionen
-wurden Eigenschaften umbenannt und anders eingeordnet —, und den IETF-URN auszuweisen versprach
-damit einen Vertrag, auf den sich kein Client verlassen könnte; ein Client, der ihm glaubte,
-ginge bei der Revision nach derjenigen kaputt, gegen die das hier geschrieben wurde. Ein
-Hersteller-URN sagt, was wahr ist: Das ist plMails Kalenderoberfläche, und nur was für plMail
-geschrieben wurde, sollte sie verwenden. Der Wechsel bei Verabschiedung des Entwurfs ist dann
-eine *Ergänzung* statt eines Bruchs, denn beide lassen sich ausweisen, während die Clients
-hinüberwandern.
+**`CALENDARS` ist der URN des IETF-Entwurfs**, beantwortet in der Form des Entwurfs
+(`calendarIds`, eine `recurrenceRule`, die `myRights` des Entwurfs) von
+`App\Jmap\Calendar\IetfCalendarShape`. Bis #879 stand daneben ein Hersteller-URN
+`urn:plmail:params:jmap:calendars` in plMails eigener Form; lesen konnten ihn nur plMails Apps,
+und die sind zu dem des Entwurfs gewechselt. Ändert sich der Entwurf, ändert sich das hier mit,
+und die Apps erscheinen zugleich.
 
 **`PUSH` trägt den öffentlichen VAPID-Schlüssel**, denn RFC 8620 definiert keinen
 standardisierten Platz dafür, und ohne ihn kann ein Client `pushManager.subscribe()` nicht
@@ -98,15 +97,12 @@ Die Core-Limits: `maxSizeUpload` 50 MB, `maxConcurrentUpload` 4, `maxSizeRequest
 `maxConcurrentRequests` 4, `maxCallsInRequest` 32, `maxObjectsInGet` 500, `maxObjectsInSet`
 500.
 
-Die Kalender-Capability stellt drei Tatsachen auf Kontoebene fest, und jede davon steht dort,
+Die Kalender-Capability ist die des Entwurfs (`maxCalendarsPerEvent: 1`,
+`maxExpandedQueryDuration`, `minDateTime`/`maxDateTime`), und zwei ihrer Tatsachen stehen dort,
 weil ein Client sie sonst auf die harte Tour herausfände:
 
-- **`maxEventsInGet: 100`**, niedriger als die globalen 500, denn `CalendarEvent/get` löst eine
-  ID nach der anderen auf — der auf Eigentümerschaft eingegrenzte Lookup ist der einzige, den
-  das `CalendarEventRepository` anbietet, und ein Client, der sich an 500 hielte, träfe auf ein
-  `requestTooLarge`, das ihm nicht angekündigt wurde.
 - **`mayCreateCalendar: false`**, passend zum fehlenden `Calendar/set`.
-- **`materialisedHorizon`**, direkt aus `RecurrenceMaterialiser::HORIZON_PAST` und
+- **`materialisedHorizon`**, ein plMail-Schlüssel im Objekt des Entwurfs, direkt aus `RecurrenceMaterialiser::HORIZON_PAST` und
   `HORIZON_FUTURE` gelesen. Termininstanzen existieren nur innerhalb dieses Horizonts, eine
   Abfrage außerhalb antwortet also aus einem unvollständigen Index — was ausgesprochen wird,
   statt es einen Client als eine Serie entdecken zu lassen, die einfach aufhört.
@@ -114,7 +110,7 @@ weil ein Client sie sonst auf die harte Tour herausfände:
 Der `SessionBuilder` ist eine von nur drei Stellen, die an die Form der Mail-Konto-Entität
 gekoppelt sind, und sein Docblock nennt die drei Aufrufe, die er macht, damit eine Umbenennung
 genau einen Ort zum Nachsehen hat. Die anderen sind `App\Jmap\Account\AccountResolver` und
-`CalendarAccountResolver`.
+`JmapAccounts`.
 
 ## ID-Räume
 
@@ -126,14 +122,16 @@ echtes, falsches Objekt, das ein Client dann holt und darstellt.
 
 | JMAP-Objekt | plMail-ID | Warum |
 |---|---|---|
-| Account | Zeilen-ID von `Account` | ein JMAP-Konto ist ein verbundenes Mail-Konto |
+| Account | Zeilen-ID von `Account`, `c<Integration-ID>` oder `local` | ein Mail-Konto; eine Verbindung mit Kalendern, Listen oder Adressbüchern; das Eigene der Nutzerin |
 | Mailbox | **Zeilen-ID von `LabelBinding`** | ein `Label` ist nutzerbezogen; eine JMAP-Mailbox ist kontobezogen |
 | Email | Zeilen-ID von `Message` | |
 | Thread | Zeilen-ID von `MessageThread` | |
 | EmailSubmission | die **Email**-ID | eine Submission hat keine eigene Tabelle |
-| Calendar | Zeilen-ID von `Calendar` | ein Konto liefert die Kalender, es gibt also nichts zu übersetzen |
+| Calendar | Zeilen-ID von `Calendar` | jeder Kalender liegt in einem Konto, dem seines Eigentümers, es gibt also nichts zu übersetzen |
 | CalendarEvent | **Zeilen-ID von `CalendarEvent`** — die Serie | siehe unten |
 | CalendarEvent, expandiert | `<eventId>_<recurrenceId>` — eine datierte Instanz | nur aus einer Abfrage, die danach gefragt hat |
+| TaskList | `TaskList`-Zeilen-ID | im Konto ihres Eigentümers, wie ein Kalender |
+| Task | `Task`-Zeilen-ID — eine Aufgabe, ein Schritt oder ein erledigter Eintrag | der Entwurf hat für die letzten beiden kein Wort |
 | blobId | `m-<id>` / `p-<id>` / `u-<id>` | zwei unabhängige Byte-Quellen, dazu vorgemerkte Uploads |
 
 ### Eine Mailbox ist ein Binding, kein Label
@@ -284,29 +282,44 @@ Art, wie eine von beiden am Ende nicht mehr abgefragt wird. `isVisible` wird ver
 nicht ausgewertet: Es ist der Haken in der Web-Seitenleiste, und ein JMAP-Client, der danach
 filterte, verbärge auf dem Telefon, was seine Nutzerin im Browser verstecken wollte.
 
-### Kalender werden aus genau einem Konto bedient
+### Kalender, Aufgabenlisten und Adressbücher liegen im Konto ihres Eigentümers
 
-Ein `Calendar` gehört der **Nutzerin** — nutzerbezogen wie `Label` und `MailRule`, wobei ein
-Mail-Konto stets nur ein optionaler Eigentümer für den einen Kalender ist, in den die
-Terminextraktion ablegt. Es gibt keine kontobezogene Identität für einen Kalender, wie
-`LabelBinding` sie einem Label gibt.
+Ein Kalender, eine Aufgabenliste oder ein Adressbuch gehört einem Mail-Konto, einer Verbindung
+oder niemandem außer der Nutzerin, und es wird unter dem JMAP-Konto dessen veröffentlicht, dem es
+gehört (`App\Jmap\Account\Owner`, pl_mail#923):
 
-Die Liste aus jedem Konto zu bedienen veröffentlichte einen Kalender unter drei accountIds. Ein
-Client schlüsselt jedes Objekt über `(accountId, id)`, er zeichnete den Kalender also dreimal,
-und ein darin angelegter Termin sähe so aus, als existierte er dreifach — ohne jede Möglichkeit
-für den Client zu erkennen, dass die drei eines sind.
+- das eines **Mail-Kontos** — der Kalender, in den die Terminextraktion ablegt, eine Liste aus
+  Microsoft To Do, ein Buch, das über die eigene Berechtigung des Kontos erreicht wird — unter der
+  ID dieses Kontos;
+- das einer **Verbindung** — ein CalDAV-Kalender, ein CardDAV-Buch — unter `c<id>`, einem eigenen
+  Konto, das nur diese und keine Mail enthält;
+- das **eigene** der Nutzerin — der Standardkalender, in plMail angelegte Kalender und Listen, das
+  Adressbuch `plmail` — unter `local`.
 
-Deshalb benennt `App\Jmap\Account\CalendarAccountResolver` genau eines: das Konto, das die
-Session ohnehin in `primaryAccounts` aufführt, nämlich das erste der Nutzerin. Jedes andere wird
-mit `accountNotSupportedByMethod` abgelehnt, RFC 8620s Fehler für genau diesen Fall. Aufgelöst
-wird zuerst über den `AccountResolver`, damit eine unbekannte oder fremde accountId weiterhin
-`accountNotFound` ergibt — einer Fremden zu sagen, eine ID, die ihr nicht gehört, sei lediglich
-*hier nicht unterstützt*, bestätigte, dass es die ID gibt.
+Die Session führt jedes Mail-Konto wie bisher auf, ergänzt die Kalender-, Aufgaben- und
+Kontakt-Capabilities bei dem Konto, das eine solche Sammlung enthält, führt eine Verbindung nur
+auf, wenn sie eine enthält, und `local` immer; `primaryAccounts` nennt für alle drei `local`.
+Jede Methode löst die accountId über `JmapAccounts` auf und antwortet nur für diesen Eigentümer:
+Ein Kalender oder Termin eines anderen Kontos ist `notFound`, ein Anlegen landet in einer der
+eigenen Sammlungen des Kontos, und eine unbekannte oder fremde ID ist `accountNotFound`, welche Form
+sie auch hat.
 
-Eine Nutzerin ohne Mail-Konto hat keinen Ort, aus dem sich Kalender bedienen ließen, und die
-Session weist keine aus. Das ist ein realer Zustand — man kann sein letztes Konto löschen und
-einen Kalender behalten —, und er verfällt zu „diese Installation hat kein Kalenderkonto" statt
-zu einem Fehler auf Kosten irgendeines anderen Kontos.
+Das ersetzt „ein Konto liefert alle“: das erste Mail-Konto der Nutzerin, also das, was die
+Datenbank gerade zuerst lieferte. Ein Client, der Kalender je Konto hielt, hatte jeden Kalender
+einmal pro Konto, das ihm je als das richtige genannt worden war, und zeichnete ihn so oft.
+
+**Der Zustand gehört der Nutzerin.** Die Änderungsprotokolle sind je Nutzerin geführt, also nennt
+jedes Konto eines Eigentümers für einen Typ denselben Zustand — hin und wieder eine überflüssige
+Zustandsänderung, die RFC 8620 erlaubt. `/changes` teilt das Delta der Nutzerin danach auf, wem
+jedes Objekt jetzt gehört (`OwnedChanges`): in diesem Konto angelegt oder geändert wird hier
+gemeldet; geändert und jetzt in einem anderen Konto, oder weg, ist hier gelöscht; gelöscht ist
+überall gelöscht. Ein Termin, der in den Kalender eines anderen Kontos verschoben wurde, ist darum
+in dem Konto gelöscht, das er verlassen hat, und in dem geändert, in das er kam —
+`CalendarEvent/set` erlaubt diese Verschiebung, ein Anlegen im Kalender eines anderen Kontos lehnt
+es ab.
+
+Der Session-Zustand ist ein Digest der Konten und dessen, was jedes enthält, sodass ein Client
+erfährt, dass er die Session neu lesen muss, wenn eine Verbindung ihren ersten Kalender bekommt.
 
 ### Blob-IDs haben einen Namensraum
 
@@ -524,6 +537,72 @@ Die `urn:ietf:params:jmap:mail`-Capability des Kontos trägt `draftIdentity: tru
 das wissen, bevor er den Schlüssel schickt, denn ein Server von davor antwortet auf ein Update, das
 eine Eigenschaft nennt, die er nicht ändern kann, mit `invalidPatch` — und das nimmt den Rest des
 Speicherns mit.
+
+## Aufgaben
+
+Aufgabenlisten und Aufgaben werden unter der URN des Entwurfs ausgeliefert,
+`urn:ietf:params:jmap:tasks` (draft-ietf-jmap-tasks-07), in der Form des Entwurfs (#870). Von Anfang an
+nach dem Entwurf benannt: plMails eigene Apps sind die einzigen Clients, und wenn sich der Entwurf
+bewegt, zieht der Server mit und die Apps erscheinen gleichzeitig, als inkompatible Änderung.
+
+**Jede Liste im Konto ihres Eigentümers**, wie ein Kalender: eine Liste aus Microsoft To Do in dem
+ihres Mail-Kontos, eine CalDAV-Liste in dem ihrer Verbindung, eine in plMail angelegte Liste in `local`.
+Listen werden nur in `local` angelegt, also sagt nur dieses Konto `mayCreateTaskList`, und eine ohne
+Liste angelegte Aufgabe landet nur dann auf der Standardliste, wenn sie in `local` angelegt wird.
+
+**Jeder Schreibzugriff geht durch `TaskWriter`**, über `App\Jmap\Task\JmapTaskWriter`, sodass eine
+auf dem Telefon geänderte Aufgabe genauso als an Microsoft To Do oder CalDAV geschuldet markiert wird wie
+eine im Browser geänderte, und nach dem Flush wird eine Synchronisierung der Liste angestoßen. Eine
+wiederkehrende Aufgabe, die über JMAP erledigt wird, rückt auf ihr nächstes Datum vor und hinterlässt
+einen erledigten Eintrag, wie ein Haken im Browser. Unbekannte Eigenschaften werden mit Namen abgelehnt;
+unverändert zurückgeschickte schreibgeschützte werden durchgelassen. Ein abgelehnter Patch lässt die
+Aufgabe, wie sie war.
+
+**Wofür der Entwurf kein Wort hat**, ist eine `plmail.org:`-Eigenschaft:
+
+| Eigenschaft | An | Bedeutung |
+|---|---|---|
+| `plmail.org:parentId` | Task | die Aufgabe, deren Schritt dies ist; beim Anlegen gesetzt, nie geändert. `relatedTo` sagt dasselbe per UID |
+| `plmail.org:occurrenceOf` | Task | die wiederkehrende Aufgabe, die diesen erledigten Eintrag hinterlassen hat; schreibgeschützt |
+| `plmail.org:rrule` | Task | die RRULE wie gespeichert, nur wenn sie sich nicht als JSCalendar-Regel schreiben lässt |
+| `plmail.org:isSynced` | TaskList | hinter der Liste steht ein entferntes Gegenstück, dem ihr Name gehört |
+
+„Mein Tag“ braucht keine: Es ist eine Ansicht nach Daten (`TaskView`), die ein Client aus `due` und
+`start` zeichnet.
+
+**Daten.** Ein Tag ohne Uhrzeit ist eine schwebende LocalDateTime um Mitternacht mit
+`showWithoutTime: true`; ein Zeitpunkt wird in der Zone geschrieben, in der er gesetzt wurde, und diese
+Zone ist die `timeZone` der Aufgabe. Eine Liste bei Microsoft To Do behält nur den Tag, also wird ein dort
+geschriebener Zeitpunkt als sein Tag behalten.
+
+**`TaskList.isDefault`** ist, wo neue Aufgaben landen — die Liste, die der Nutzer dafür gewählt hat,
+oder die Standardliste —, und `onSuccessSetIsDefault` von `TaskList/set` wählt sie. Die Standardliste
+selbst und eine synchronisierte Liste lassen sich nicht löschen, und der Name einer synchronisierten
+Liste gehört ihrem Gegenstück. Eine Liste, die noch Aufgaben enthält, wird nur mit
+`onDestroyRemoveTasks` gelöscht, sonst mit `taskListHasTask` abgelehnt.
+
+**`Task/query`** nimmt die Bedingungen des Entwurfs (`inTaskList`, `after`, `before`, `progress`,
+`text`, `title`, `description`, `uid`) und `plmail.org:parentId` — null nur für Aufgaben der obersten
+Ebene, die ID einer Aufgabe für ihre Schritte —, aber keinen FilterOperator. `expandRecurrences` wird
+abgelehnt (`maxExpandedQueryDuration: P0D`): Eine wiederkehrende Aufgabe in plMail ist eine Zeile, die
+beim Abhaken vorrückt. `Task/queryChanges` antwortet immer mit `cannotCalculateChanges`.
+
+**State** kommt aus `task_change_log`, geschrieben von `TaskChangeLogListener` wie
+`calendar_change_log`. Eine Aufgabe, die das Gegenstück noch hält, wird beim Löschen markiert statt
+entfernt; die Markierung wird als gelöscht protokolliert. Zeilen, die die Datenbank kaskadierend
+entfernt — die Aufgaben einer Liste, die Schritte und erledigten Einträge einer Aufgabe —, werden vor dem
+Löschen gelesen und ebenfalls protokolliert.
+
+**Push.** `JmapPushSubscriber` leert die Nutzer, deren Aufgaben sich geändert haben
+(`TaskChangeTracker`), und `TaskStateCollector` macht daraus ihre `Task`- und `TaskList`-States, die
+neben denen der Mail verschickt werden; auch der EventSource-Schnappschuss trägt sie. Derselbe
+Durchlauf sagt den offenen Browser-Tabs des Nutzers Bescheid, mit einem Mercure-`tasks.changed` und
+der neuesten Sequenz des Aufgabenprotokolls (`TaskNotifier`), als eigener Typ, weil `mail.changed`
+eine Mail-Sequenz trägt. Der Aufgabenbereich lädt neu, wenn die Zahl über der liegt, mit der er
+gezeichnet wurde, und über der, mit der sein eigener letzter Schreibzugriff beantwortet wurde
+(`X-Tasks-Changed`). Die Erinnerung einer Aufgabe geht über denselben versiegelten
+Push wie eine Kalendererinnerung, mit den `TaskAlert`-Feldern des Entwurfs (`accountId`, `taskId`,
+`uid`, `alertId`) neben Titel und Text.
 
 ## Push
 

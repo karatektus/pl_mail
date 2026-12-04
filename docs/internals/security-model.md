@@ -1059,14 +1059,27 @@ is the usual disguise.
 `http(s)` and protocol-relative `img` sources, and remote `url()` references in inline styles
 — which is where `MailBodySanitizer`'s CSS flattening puts every `<style>` rule — lose their
 reference to a transparent placeholder, and the proxy URL is parked on `data-plmail-src` for
-the un-block. `cid:` inline images were resolved to our own attachment route at ingest and are
-left alone; so are `data:` URIs, which make no request.
+the un-block. Each remote URL in a `srcset` — on an `img`, and on the `<source>` of a
+`<picture>` — goes the same way, parked on `data-plmail-srcset`. The `<source>` is the one that
+matters: wherever it matches, the browser draws it and never reads the `img`'s `src`, so a
+source left as it came was a sender's URL in the frame. `cid:` inline images were resolved to
+our own attachment route at ingest and are left alone; so are `data:` URIs, which make no
+request.
 
 **It runs at render time, not at ingest**, for two reasons that are worth keeping: every
 message already in the database was sanitized before this existed, so an ingest-time block
 would protect only future mail; and the answer depends on *who is asking*, because
 "always show images from this sender" is per user (`trusted_image_sender`). A stored form
 cannot carry an answer that varies by reader.
+
+**An entry is an address, a pattern or a domain** (#807), all in the one `address` column:
+`news@example.com`, `invoice+*@stripe.com` (a `*` before the `@` matches any run of characters),
+or `*@example.com`. The domain part is always exact. It is the part a sender cannot choose freely,
+so a wildcard there (`*.example.com`) is refused rather than read as "every subdomain". The images
+bar offers the domain form only outside `PersonalMailDomains`, since trusting everyone at
+gmail.com in one click would undo the block. A pattern is checked as the address it would be
+with its stars filled in, and the narrowest matching entry is the one the message names;
+"Stop showing" removes every entry that matches, or the images would keep loading.
 
 **Mail the reader sent is not blocked.** The block keeps a stranger from learning that their
 message was opened, and asking it of your own mail is asking whether you trust yourself. "Your
@@ -1330,6 +1343,13 @@ leak at the exact moment the feature is working. `tests/e2e/rendering-security.s
 **Anything that renders `bodyHtmlSafe` must go through `message_render()`.** The Twig function
 exists so no template has to ask a security question, because the failure mode of forgetting is
 silent: the mail renders perfectly and the tracking pixels fire.
+
+**The one thing render reads from `bodyHtml` is a colour.** The sanitizer keeps what is inside
+`<body>`, not the element, so the page colour a mail sets there is gone from `bodyHtmlSafe`.
+`PageBackground` reads it from the raw body when the message is shown, so mail already stored gets
+it too, and returns a value that passes a strict colour check or nothing: no markup, URL or
+declaration of the sender's leaves it. Rules inside `@media` are skipped, which keeps a mail's own
+dark-mode colours off the light sheet.
 
 **Refreshing a publication must never publish.** `KeyPublishing::refresh()` uploads only a key that
 already has rows on that server; an upload is how the state is asked, and without that guard a

@@ -81,6 +81,8 @@ final class GmailSkippedCommandTest extends KernelTestCase
         $this->skip('f1', GmailSkipReason::Unattributable, ['INBOX'], ['to' => 'old@isp.test', 'delivered-to' => 'old@isp.test']);
         $this->skip('n1', GmailSkipReason::Unattributable, ['INBOX'], ['from' => 'list@elsewhere.test']);
         $this->skip('g1', GmailSkipReason::Unfetchable);
+        $this->em->persist(new GmailSkippedMessage($this->account, 'g2', GmailSkipReason::Unfetchable, status: 400));
+        $this->em->persist(new GmailSkippedMessage($this->account, 'g3', GmailSkipReason::Unfetchable, status: 200));
         $this->em->flush();
 
         $output = $this->show((string) $this->account->id);
@@ -91,6 +93,8 @@ final class GmailSkippedCommandTest extends KernelTestCase
         self::assertMatchesRegularExpression('/Delivered to another address\s+1\b/', $output);
         self::assertMatchesRegularExpression('/No recipient headers at all\s+1\b/', $output);
         self::assertMatchesRegularExpression('/Gmail lists it and could not return it\s+1\b/', $output);
+        self::assertMatchesRegularExpression('/could not return it \(answered 400\)\s+1\b/', $output);
+        self::assertMatchesRegularExpression('/returned something unreadable\s+1\b/', $output);
 
         // The address a "send mail as" identity writes from, once, with both.
         self::assertMatchesRegularExpression('/me@work\.test\s+2\b/', $output);
@@ -121,6 +125,32 @@ final class GmailSkippedCommandTest extends KernelTestCase
 
         self::assertStringContainsString('Forgot 2 skipped message(s)', $output);
         self::assertSame(0, self::getContainer()->get(GmailSkippedMessageRepository::class)->countForAccount($this->account));
+    }
+
+    /**
+     * Forgetting has the account list its mailbox again (#823): an import
+     * that had finished is followed by Gmail's history alone and never lists
+     * again, and the forgotten messages stayed missing.
+     */
+    public function testForgettingAFinishedImportListsTheMailboxAgain(): void
+    {
+        $this->account->backfillTarget   = 0;
+        $this->account->backfillRanAt    = new \DateTimeImmutable('-5 minutes');
+        $this->account->backfillAttempts = 2;
+        $this->skip('d1', GmailSkipReason::HeldElsewhere, ['INBOX']);
+        $this->em->flush();
+        self::assertFalse($this->account->needsBackfill());
+
+        $output = $this->show('me@gmail.test', ['--forget' => true]);
+
+        self::assertStringContainsString('Forgot 1 skipped message(s)', $output);
+
+        $this->em->clear();
+        $account = $this->em->find(Account::class, $this->account->id);
+        self::assertNotNull($account);
+        self::assertTrue($account->needsBackfill());
+        self::assertNull($account->backfillRanAt, 'the cooldown between listings would hold it back');
+        self::assertSame(0, $account->backfillAttempts);
     }
 
     /**

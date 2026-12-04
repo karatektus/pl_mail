@@ -66,17 +66,19 @@ final class BulkStatusController extends AbstractController
      * them can arrive in. Spelled as a list rather than inline so the guard
      * below and this reasoning stay in one place as they are joined.
      *
-     * `label` has a second caller now — the toolbar's label menu, which sends
-     * the ticked rows — and still no whole-view one. `move-to` is absent on
-     * purpose: it is a toolbar button, the toolbar can select a whole view,
-     * and JobKind::MoveTo runs it.
+     * `label` is absent since #804: the toolbar's label menu is its second
+     * caller, the toolbar can select a whole view, and JobKind::Label and
+     * ::Unlabel run it — refusing it left "Label as" labelling the page on
+     * screen under a banner saying every conversation was selected.
+     * `move-to` is absent for the same reason, and JobKind::MoveTo runs it.
+     * Star and Pin stay: the toolbar greys them out for a whole view.
      *
      * `purge` is not in it either: emptying Spam or the bin is a whole view
      * by definition. What it may be a whole view OF is PURGEABLE_VIEWS below.
      *
      * @var list<string>
      */
-    private const array EXPLICIT_ONLY = ['move', 'label', 'category', 'star', 'pin'];
+    private const array EXPLICIT_ONLY = ['move', 'category', 'star', 'pin'];
 
     /**
      * The views a delete for good may take whole.
@@ -156,10 +158,11 @@ final class BulkStatusController extends AbstractController
         $fromAllMail = AllMailView::names((string) ($body['scope'] ?? ''));
         $unifiedRows = false === $fromAllMail || AllMailView::isUnified((string) ($body['value'] ?? ''));
 
-        // Only a drag posts move, label, category or star, and a drag carries
+        // Only a drag posts move or category, and a drag carries
         // the rows it picked up. There is no "select every conversation in this view and
         // drop it" gesture, so the whole-view path below has no caller for
-        // these and no JobKind to run them under — JobKind::forAction()
+        // these (nor for star and pin, which the toolbar greys out for a
+        // whole view) and no JobKind to run them under — JobKind::forAction()
         // would throw for them, deep inside startJob(). Refused here instead,
         // where the reason is legible.
         if (true === ($body['all'] ?? false) && true === in_array($action, self::EXPLICIT_ONLY, true)) {
@@ -216,6 +219,23 @@ final class BulkStatusController extends AbstractController
                 throw $this->createAccessDeniedException(
                     sprintf('Mail cannot be moved to %s.', $target->role?->value),
                 );
+            }
+        }
+
+        // The label of a whole-view "Label as" (#804), checked as the inline
+        // branch below checks it — a job started for a label that is somebody
+        // else's, or for Inbox, would otherwise fail in a worker.
+        if ('label' === $action && true === ($body['all'] ?? false)) {
+            $target = $this->labelRepository->find((int) ($body['labelId'] ?? 0));
+
+            if (null === $target) {
+                throw $this->createAccessDeniedException('Unknown label.');
+            }
+
+            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $target);
+
+            if (true === $target->isSystem) {
+                throw $this->createAccessDeniedException('System state is moved into, not labelled with.');
             }
         }
 
@@ -601,7 +621,7 @@ final class BulkStatusController extends AbstractController
             $undoToken = $this->undo->remember($selected);
 
             foreach ($byAccount as $messages) {
-                $this->status->applyLabel($messages, $label, $attach);
+                $this->status->applyLabel($messages, $label, $attach, asCopy: true);
             }
 
             return $this->renderTurboStream('thread/status/_labelled.stream.html.twig', [
@@ -697,14 +717,14 @@ final class BulkStatusController extends AbstractController
      * instead of a spinner waiting for a worker to pick the envelope up.
      *
      * @param array<string, mixed> $body
-     * @param int|null             $labelId the resolved target of a move-to;
+     * @param int|null             $labelId the resolved target of a move-to or a label;
      *                             the id rather than what the body said,
      *                             because the body may have named a role
      */
     private function startJob(User $user, string $action, array $body, ?int $labelId = null): Response
     {
         $until = 'snooze' === $action ? self::snoozeUntil($body) : null;
-        $job   = new BackgroundJob($user, JobKind::forAction($action, true === ($body['read'] ?? true), null === $until));
+        $job   = new BackgroundJob($user, JobKind::forAction($action, true === ($body['read'] ?? true), null === $until, false !== ($body['attach'] ?? true)));
 
         $job->view = [
             'scope'      => (string) ($body['scope'] ?? ''),
@@ -723,7 +743,7 @@ final class BulkStatusController extends AbstractController
         }
 
         // Already resolved, owned and accepted by bulk() before it got here.
-        if ('move-to' === $action) {
+        if ('move-to' === $action || 'label' === $action) {
             $job->view['labelId'] = $labelId;
         }
 
