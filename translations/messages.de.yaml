@@ -4199,6 +4199,17 @@ settings:
         refresh: 'Vom Anbieter aktualisieren'
         subheading: 'Adressen, unter denen dieses Konto sendet und empfängt.'
         system: 'System'
+    auto_advance:
+        heading: 'Automatisch weiter'
+        hint: 'Nach Archivieren, Löschen, Verschieben, Zurückstellen oder Spam bei einer geöffneten Konversation. „Nächste“ ist die darunter in der Liste, „Vorherige“ die darüber. Gibt es keine, kommt die Liste zurück.'
+        key_hint: 'Archiviert und öffnet die nächste Konversation. Standardmäßig das e von Archivieren, also geht auch e weiter. Wähle einen anderen Buchstaben oder eine Ziffer, damit e nur archiviert; dann geht nur diese Taste weiter, und jede Schaltfläche zeigt die Liste.'
+        key_label: 'Taste für Archivieren und weiter'
+        key_refused: 'Diese Taste geht nicht: Wähle einen Buchstaben oder eine Ziffer, die noch kein Tastenkürzel ist.'
+        label: 'Danach zeigen'
+        list: 'Die Liste'
+        next: 'Nächste'
+        previous: 'Vorherige'
+        subheading: 'Was der Lesebereich zeigt, wenn die Konversation, die du liest, die Liste verlassen hat.'
     clock:
         heading: Uhrzeitformat
         subheading: Ob Zeiten im 12- oder 24-Stunden-Format geschrieben werden und wo die aktuelle Uhrzeit steht. Gespeichert wird nichts anders — es ändern sich nur die Ziffern.
@@ -5576,6 +5587,7 @@ settings:
             ai: "ki künstliche intelligenz zusammenfassung schreibhilfe modell ai übersetzung übersetzen translation"
             aliases: "alias identität absender von adresse gmail gmailify abholen doppelt zusammenführen"
             app_passwords: "imap smtp programm thunderbird token api jmap"
+            auto_advance: 'automatisch weiter nächste vorherige archivieren löschen danach taste kürzel'
             calendars: "caldav ics abonnieren feed"
             clock: "12 24 stunden uhrzeit format am pm"
             compose_behaviour: "mailto e-mail-links standard-mailprogramm weiterleiten zitat senden"
@@ -6004,6 +6016,8 @@ shortcuts:
         panes_hint: "Alt ist ⌥ auf dem Mac. Diese gehen auch bei ausgeschalteten Einzeltasten-Kürzeln."
     keys:
         archive: "Archivieren"
+        archive_next: 'Archivieren und die nächste Unterhaltung öffnen'
+        archive_previous: 'Archivieren und die vorherige Unterhaltung öffnen'
         back: "Zurück zur Liste"
         compose: "Neue Nachricht schreiben"
         conversation_view: 'Zwischen Konversationen und einzelnen E-Mails wechseln'

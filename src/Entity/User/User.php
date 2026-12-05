@@ -7,6 +7,7 @@ namespace App\Entity\User;
 use App\Domain\DTO\Push\NotifyScope;
 use App\Domain\Enum\Calendar\CalendarView;
 use App\Domain\Enum\Crypto\KeyringRoot;
+use App\Domain\Enum\Mail\AutoAdvance;
 use App\Domain\Enum\Mail\ComposeAction;
 use App\Domain\Enum\Mail\SearchSortOrder;
 use App\Domain\Enum\Mail\SenderPictureKind;
@@ -959,6 +960,22 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     public const string SETTING_TASKS_ADD_TO = 'tasks.add_to';
 
     /**
+     * What the reading pane shows once the open conversation has left the list
+     * — see AutoAdvance. The bag, like the pane's own keys beside it: a choice
+     * about how this person reads, with no column and no migration. Stored only
+     * when it is not the default, so the key is absent for nearly everybody.
+     */
+    public const string SETTING_AUTO_ADVANCE = 'reading.auto_advance';
+
+    /**
+     * The key that archives and then opens the next conversation, for somebody
+     * who wants Archive itself to go on showing the list. Absent means
+     * AutoAdvance::DEFAULT_KEY, Archive's own key, and then every button and
+     * key follows the choice alike.
+     */
+    public const string SETTING_AUTO_ADVANCE_KEY = 'reading.auto_advance_key';
+
+    /**
      * What a dragged row does, one key per direction — see SwipeAction and
      * SwipeDirection. The bag, for a choice about THIS screen that needs no column and no migration. Each
      * stores one SwipeAction value; anything else stored reads as the
@@ -1104,6 +1121,31 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
 
             return is_int($id) && 0 < $id ? $id : null;
         }
+    }
+
+    /** Virtual, out of the settings bag — see SETTING_AUTO_ADVANCE. */
+    public AutoAdvance $autoAdvance {
+        get => AutoAdvance::fromSetting($this->getSetting(self::SETTING_AUTO_ADVANCE));
+        set (AutoAdvance $choice) {
+            $this->setSetting(self::SETTING_AUTO_ADVANCE, AutoAdvance::List === $choice ? null : $choice->value);
+        }
+    }
+
+    /** Virtual, out of the settings bag — see SETTING_AUTO_ADVANCE_KEY. */
+    public string $autoAdvanceKey {
+        get => AutoAdvance::keyFromSetting($this->getSetting(self::SETTING_AUTO_ADVANCE_KEY));
+        set (string $key) {
+            $this->setSetting(self::SETTING_AUTO_ADVANCE_KEY, AutoAdvance::DEFAULT_KEY === $key ? null : $key);
+        }
+    }
+
+    /**
+     * Whether the pane's buttons, and the keys that press them, follow the
+     * auto-advance choice. Not once a key of its own does that instead: then
+     * Archive is a plain archive again and only that key moves on.
+     */
+    public bool $autoAdvanceOnButtons {
+        get => AutoAdvance::DEFAULT_KEY === $this->autoAdvanceKey;
     }
 
     /**
