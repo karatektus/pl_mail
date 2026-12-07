@@ -5142,7 +5142,7 @@ settings:
             name: Name
             name_help: 'Nur für dich sichtbar, um zwei Verbindungen auseinanderzuhalten.'
             permissions:
-                immich: 'asset.read — Fotos und Videos sehen|asset.download — die Originaldatei anhängen|asset.view — Vorschauen im Dialog anzeigen|asset.upload — Anhänge in Immich speichern|album.read — Alben auflisten und durchsehen|albumAsset.create — gespeicherte Anhänge einem Album zuordnen'
+                immich: 'asset.read — Fotos und Videos sehen|asset.download — die Originaldatei anhängen|asset.view — Vorschauen im Dialog anzeigen|asset.upload — Anhänge in Immich speichern|album.read — Alben auflisten und durchsehen|albumAsset.create — gespeicherte Anhänge einem Album zuordnen|user.read — den verbundenen Immich-Benutzer erkennen'
             permissions_heading: 'Berechtigungen für diesen Schlüssel'
             permissions_note: 'Ein Schlüssel mit allen Berechtigungen funktioniert ebenfalls und ist einfacher, wenn du nicht einzeln auswählen möchtest.'
             secret:

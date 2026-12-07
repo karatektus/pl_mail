@@ -5179,7 +5179,7 @@ settings:
             name: Nom
             name_help: 'Visible de vous seul, pour distinguer deux connexions.'
             permissions:
-                immich: 'asset.read — voir vos photos et vidéos|asset.download — joindre le fichier original|asset.view — afficher les aperçus dans le sélecteur|asset.upload — enregistrer des pièces jointes dans Immich|album.read — lister et parcourir vos albums|albumAsset.create — classer les pièces jointes enregistrées dans un album'
+                immich: 'asset.read — voir vos photos et vidéos|asset.download — joindre le fichier original|asset.view — afficher les aperçus dans le sélecteur|asset.upload — enregistrer des pièces jointes dans Immich|album.read — lister et parcourir vos albums|albumAsset.create — classer les pièces jointes enregistrées dans un album|user.read — identifier l''utilisateur Immich connecté'
             permissions_heading: 'Autorisations nécessaires à cette clé'
             permissions_note: 'Accorder toutes les autorisations à la clé fonctionne aussi, et c’est plus simple si vous préférez ne pas cocher de cases.'
             secret:

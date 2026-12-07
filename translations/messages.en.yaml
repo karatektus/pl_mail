@@ -5123,7 +5123,7 @@ settings:
             name: Name
             name_help: 'Only shown to you, so you can tell two connections apart.'
             permissions:
-                immich: 'asset.read — see your photos and videos|asset.download — attach the original file|asset.view — show previews in the picker|asset.upload — save attachments into Immich|album.read — list and browse your albums|albumAsset.create — file saved attachments into an album'
+                immich: 'asset.read — see your photos and videos|asset.download — attach the original file|asset.view — show previews in the picker|asset.upload — save attachments into Immich|album.read — list and browse your albums|albumAsset.create — file saved attachments into an album|user.read — identify the connected Immich user'
             permissions_heading: 'Permissions this key needs'
             permissions_note: 'Granting the key all permissions also works, and is simpler if you would rather not tick boxes.'
             secret:
