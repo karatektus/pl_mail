@@ -805,6 +805,7 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                             {% block actions %}
                                                 <div class="shrink-0 flex items-center gap-3">
                                                     {% include 'settings/labels/_count.html.twig' with { labels: labels } %}
+                                                    {% if feature_allowed('labels') %}
                                                     <button
                                                         type="button"
                                                         data-controller="ui--modal"
@@ -817,6 +818,7 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                                         <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
                                                         {{ 'sidebar.labels.add'|trans }}
                                                     </button>
+                                                    {% endif %}
                                                 </div>
                                             {% endblock %}
 
@@ -905,6 +907,7 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                             subheading: 'settings.accounts.subheading'|trans,
                                         } %}
                                             {% block actions %}
+                                                {% if mailbox_adding_allowed() %}
                                                 <button
                                                     type="button"
                                                     data-controller="ui--modal"
@@ -917,6 +920,7 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                                     <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
                                                     {{ 'sidebar.accounts.add'|trans }}
                                                 </button>
+                                                {% endif %}
                                             {% endblock %}
 
                                             {% block body %}

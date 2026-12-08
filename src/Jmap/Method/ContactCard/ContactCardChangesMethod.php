@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\ContactCard;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\ContactStateTokenException;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Account\OwnedChanges;
-use App\Repository\Contacts\Contact\ContactRepository;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
+use App\Repository\Contacts\Contact\ContactRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Contacts\Change\ContactChangeReader;
 
 /**
@@ -18,6 +20,7 @@ use App\Service\Contacts\Change\ContactChangeReader;
  * binned reads as destroyed, one restored as created; see
  * ContactChangeLogListener.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class ContactCardChangesMethod implements JmapMethod
 {
     public function __construct(

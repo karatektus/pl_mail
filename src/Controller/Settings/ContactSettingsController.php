@@ -7,6 +7,7 @@ namespace App\Controller\Settings;
 use App\Controller\ChecksCsrf;
 use App\Domain\Enum\Integration\Provider;
 use App\Domain\Enum\Integration\ServiceKind;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\CalendarSyncException;
 use App\Entity\Integration\Integration;
 use App\Entity\Mail\Account;
@@ -16,6 +17,7 @@ use App\Infrastructure\Messaging\Message\SyncAddressBookMessage;
 use App\Repository\AddressBook\AddressBook\AddressBookRepository;
 use App\Repository\Integration\Integration\IntegrationRepository;
 use App\Repository\Mail\Account\AccountRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\AddressBook\AddressBookLister;
 use App\Service\AddressBook\AddressBookSubscriber;
 use App\Service\Calendar\Subscription\CalDavConnector;
@@ -43,6 +45,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  */
 #[Route('/settings/contacts', name: 'app_settings_contacts_')]
 #[IsGranted('IS_AUTHENTICATED')]
+#[RequiresFeature(PolicyKey::Groupware)]
 final class ContactSettingsController extends AbstractController
 {
     use ChecksCsrf;

@@ -75,6 +75,11 @@ account:
             legend: 'Konto verwenden für'
             tasks_microsoft: '(Microsoft To Do)'
     primary_set: Primäres Konto geändert
+    refused:
+        domain: 'Du kannst nur Postfächer unter %domains% hinzufügen.'
+        limit: 'Du hast die Grenze von %count% Postfach für dein Konto erreicht.|Du hast die Grenze von %count% Postfächern für dein Konto erreicht.'
+        oauth_off: 'Postfächer mit Google- oder Microsoft-Anmeldung hinzuzufügen ist für dein Konto ausgeschaltet.'
+        own_off: 'Eigene Postfächer hinzuzufügen ist für dein Konto ausgeschaltet.'
     removal_started: 'Das Konto wird entfernt. Seine E-Mails werden im Hintergrund gelöscht; auf dem Server bleiben sie.'
     removed: Konto entfernt
     service:
@@ -1128,6 +1133,7 @@ admin:
         integrations: Integrationen
         logs: Protokolle
         performance: Leistung
+        policies: 'Richtlinien'
         push: Push
         reset: Zurücksetzen
         sender_pictures: 'Absenderbilder'
@@ -1232,6 +1238,67 @@ admin:
             heading: 'Was bei jedem Worker wartet'
             lead: 'Welcher Prozess im Rückstand ist, und um wie viel. worker-ingest führt mehrere Mail-Jobs gleichzeitig aus, einen pro Konto; jeder andere Worker nimmt einen Job nach dem anderen.'
             refresh: 'Aktualisieren'
+    policies:
+        clear: 'Wert für %name% entfernen'
+        col:
+            for: 'Für %name%'
+        domains_help: 'Mit „Nur diese Domains“ lassen sich nur Postfächer unter diesen Domains hinzufügen.'
+        domains_label: 'Erlaubte Domains'
+        domains_placeholder: 'example.com, example.org'
+        domains_save: 'Domains speichern'
+        everyone_label: '%policy% für alle'
+        explain_for: 'Erklären für'
+        heading: 'Richtlinien'
+        hint:
+            ai: 'Zusammenfassungen, Schreibhilfe und Suche nach Bedeutung.'
+            encryption: 'Schlüssel anlegen und veröffentlichen und verschlüsselt senden. Verschlüsselte Mail öffnet sich weiter.'
+            groupware: 'Kalender, Kontakte und Aufgaben, im Web, über JMAP und über DAV.'
+            integrations: 'Verbindungen zu Dateiablagen wie Nextcloud oder Google Drive.'
+            labels: 'Labels anlegen, umbenennen und löschen. Vorhandene vergeben geht weiter.'
+            max_mailboxes: 'Wie viele Postfächer eine Person haben darf. Vorhandene bleiben.'
+            oauth: 'Ein Google- oder Microsoft-Postfach über die Anmeldung dort verbinden.'
+            own_mailboxes: 'Ob eigene Postfächer verbunden werden dürfen.'
+            rules: 'Regeln, die neue Mail ablegen, labeln und weiterleiten. Ausgeschaltet pausieren sie.'
+            signature: 'Die Signatur unter jedem Postfach ändern.'
+            templates: 'Vorlagen, die eine Person für sich selbst schreibt.'
+        key:
+            ai: 'KI-Assistent'
+            encryption: 'Verschlüsselung (PGP)'
+            groupware: 'Kalender, Kontakte und Aufgaben'
+            integrations: 'Integrationen'
+            labels: 'Labels anlegen und bearbeiten'
+            mailbox_domains: 'Erlaubte Domains'
+            max_mailboxes: 'Höchstzahl an Postfächern'
+            oauth: 'Postfächer mit Google oder Microsoft hinzufügen'
+            own_mailboxes: 'Eigene Postfächer hinzufügen'
+            rules: 'Regeln und Filter'
+            signature: 'Signatur bearbeiten'
+            templates: 'Eigene Vorlagen'
+        lead: 'Leg fest, welche Funktionen genutzt werden dürfen. Setz einen Wert für alle und gib dann einer Gruppe oder einer Person einen eigenen.'
+        note: 'Eine ausgeschaltete Funktion lehnt auch der Server ab: in der Web-App, über JMAP und in den Apps. Teamfunktionen auszuschalten pausiert alle Richtlinien, ohne sie zu löschen.'
+        order: 'Alle → Gruppen (die großzügigste gilt) → die Person'
+        override:
+            add: 'Eigenen Wert für %policy% hinzufügen'
+            groups: 'Gruppen'
+            people: 'Personen'
+            title: '%policy% für eine Gruppe oder Person'
+            who: 'Für'
+        section:
+            features: 'Funktionen'
+            mailboxes: 'Postfächer'
+        source:
+            default: 'Standard'
+            everyone: 'für alle'
+            group: 'aus Gruppe %names%|aus den Gruppen %names%'
+            user: 'für diese Person gesetzt'
+        value:
+            count: '%count% Postfach|%count% Postfächer'
+            domains: 'Nur diese Domains'
+            'no': 'Nein'
+            no_limit: 'Keine Grenze'
+            'off': 'Aus'
+            'on': 'An'
+            'yes': 'Ja'
     processes:
         empty: 'Noch keine Heartbeats — Prozesse melden sich hier nach ihrem ersten Lebenszeichen.'
         heading: 'Prozesse'
@@ -1328,6 +1395,7 @@ admin:
         placeholder: 'Seite finden …'
         keywords:
             groups: 'Teams Abteilungen Mitglieder Personen SSO Claim'
+            policies: 'richtlinien sperren einschränken funktionen rechte erlauben verbieten oauth postfächer limit policies'
             users: 'Personen Konten Anmeldung Administrator einladen deaktivieren'
             address: 'Domain URL Hostname Weiterleitung öffentlich Basis'
             integrations: 'OAuth Google Microsoft Anbieter Client-ID Secret'
@@ -1577,6 +1645,7 @@ admin:
             title: 'plMail %version% ist verfügbar'
             body: 'Du verwendest %running%. Öffne Admin → Aktualisierungen, um zu sehen, was sich geändert hat.'
     users:
+        policies: 'Richtlinien'
         sso_groups: 'Über Single Sign-on: %groups%'
         team_offer: 'Ihr arbeitet zusammen? Team-Funktionen bringen Gruppen, geteilte Postfächer und Richtlinien.'
         team_offer_button: 'Team-Funktionen einschalten'

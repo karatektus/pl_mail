@@ -95,6 +95,7 @@ differently read as a different kind of thing rather than as a shortcut.
                     {% set pages = area.pages|filter(p =>
                         (p.slug != 'ai' or aiOn or section == 'ai')
                         and (p.slug != 'health' or attention or section == 'health')
+                        and settings_page_allowed(p.slug)
                     ) %}
                     {% if pages is not empty %}
                         <li data-settings--nav-target="area">

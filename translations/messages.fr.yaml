@@ -75,6 +75,11 @@ account:
             legend: 'Utiliser ce compte pour'
             tasks_microsoft: '(Microsoft To Do)'
     primary_set: Compte principal modifié
+    refused:
+        domain: 'Vous ne pouvez ajouter que des boîtes mail en %domains%.'
+        limit: 'Vous avez atteint la limite de %count% boîte mail pour votre compte.|Vous avez atteint la limite de %count% boîtes mail pour votre compte.'
+        oauth_off: 'L’ajout de boîtes mail via Google ou Microsoft est désactivé pour votre compte.'
+        own_off: 'L’ajout de vos propres boîtes mail est désactivé pour votre compte.'
     removal_started: 'Suppression du compte. Son courrier est supprimé en arrière-plan ; le serveur garde sa copie.'
     removed: Compte supprimé
     service:
@@ -1124,6 +1129,7 @@ admin:
         integrations: Intégrations
         logs: Journaux
         performance: Performances
+        policies: 'Règles d’usage'
         push: Push
         reset: Réinitialisation
         sender_pictures: 'Images des expéditeurs'
@@ -1228,6 +1234,67 @@ admin:
             heading: 'Ce que chaque worker a en attente'
             lead: 'Quel processus est en retard, et de combien. worker-ingest traite plusieurs tâches de messagerie à la fois, une par compte ; chaque autre worker traite une tâche à la fois.'
             refresh: 'Actualiser'
+    policies:
+        clear: 'Retirer la valeur de %name%'
+        col:
+            for: 'Pour %name%'
+        domains_help: 'Avec « Seulement ces domaines », on ne peut ajouter que des boîtes mail de ces domaines.'
+        domains_label: 'Domaines autorisés'
+        domains_placeholder: 'example.com, example.org'
+        domains_save: 'Enregistrer les domaines'
+        everyone_label: '%policy% pour tout le monde'
+        explain_for: 'Expliquer pour'
+        heading: 'Règles d’usage'
+        hint:
+            ai: 'Résumés, aide à la rédaction et recherche par le sens.'
+            encryption: 'Créer et publier des clés et envoyer chiffré. Le courrier chiffré s’ouvre toujours.'
+            groupware: 'L’agenda, les contacts et les tâches, sur le web, via JMAP et via DAV.'
+            integrations: 'Les connexions à des stockages comme Nextcloud ou Google Drive.'
+            labels: 'Créer, renommer et supprimer des libellés. Appliquer ceux qui existent reste possible.'
+            max_mailboxes: 'Combien de boîtes mail une personne peut avoir. Celles qu’elle a déjà restent.'
+            oauth: 'Connecter une boîte Google ou Microsoft en s’y identifiant.'
+            own_mailboxes: 'Si chacun peut connecter ses propres boîtes mail.'
+            rules: 'Les règles qui classent, libellent et transfèrent le courrier. Désactivées, elles sont en pause.'
+            signature: 'Modifier la signature de chaque boîte mail.'
+            templates: 'Les modèles qu’une personne écrit pour elle-même.'
+        key:
+            ai: 'Assistant IA'
+            encryption: 'Chiffrement (PGP)'
+            groupware: 'Agenda, contacts et tâches'
+            integrations: 'Intégrations'
+            labels: 'Créer et modifier des libellés'
+            mailbox_domains: 'Domaines autorisés'
+            max_mailboxes: 'Nombre maximal de boîtes mail'
+            oauth: 'Ajouter des boîtes mail via Google ou Microsoft'
+            own_mailboxes: 'Ajouter ses propres boîtes mail'
+            rules: 'Règles et filtres'
+            signature: 'Modifier la signature'
+            templates: 'Modèles personnels'
+        lead: 'Décidez quelles fonctions chacun peut utiliser. Définissez une valeur pour tout le monde, puis donnez à un groupe ou à une personne sa propre valeur.'
+        note: 'Une fonction désactivée est aussi refusée par le serveur : dans l’application web, via JMAP et dans les applis. Désactiver les fonctions d’équipe met toutes les règles en pause sans les supprimer.'
+        order: 'Tout le monde → groupes (le plus permissif l’emporte) → la personne'
+        override:
+            add: 'Ajouter une valeur propre pour %policy%'
+            groups: 'Groupes'
+            people: 'Personnes'
+            title: '%policy% pour un groupe ou une personne'
+            who: 'Pour'
+        section:
+            features: 'Fonctions'
+            mailboxes: 'Boîtes mail'
+        source:
+            default: 'par défaut'
+            everyone: 'pour tout le monde'
+            group: 'du groupe %names%|des groupes %names%'
+            user: 'défini pour cette personne'
+        value:
+            count: '%count% boîte mail|%count% boîtes mail'
+            domains: 'Seulement ces domaines'
+            'no': 'Non'
+            no_limit: 'Sans limite'
+            'off': 'Désactivé'
+            'on': 'Activé'
+            'yes': 'Oui'
     processes:
         empty: 'Aucun signal de vie pour l’instant — les processus apparaissent ici après leur premier signal.'
         heading: 'Processus'
@@ -1323,6 +1390,7 @@ admin:
         placeholder: 'Trouver une page…'
         keywords:
             groups: 'équipes services membres personnes sso claim'
+            policies: 'règles politiques verrouiller restreindre fonctions droits autoriser interdire oauth boîtes limite policies'
             users: 'personnes comptes connexion administrateur inviter désactiver'
             address: 'domaine url nom d’hôte redirection publique base'
             integrations: 'oauth google microsoft fournisseur identifiant client secret'
@@ -1571,6 +1639,7 @@ admin:
             title: 'plMail %version% est disponible'
             body: 'Vous utilisez %running%. Ouvrez Administration → Mises à jour pour voir ce qui a changé.'
     users:
+        policies: 'Règles d’usage'
         sso_groups: 'Par l’authentification unique : %groups%'
         team_offer: 'Vous travaillez ensemble ? Les fonctions d’équipe ajoutent groupes, boîtes partagées et règles.'
         team_offer_button: 'Activer les fonctions d’équipe'

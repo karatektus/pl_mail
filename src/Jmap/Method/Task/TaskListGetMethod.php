@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Task;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Mapper\TaskListMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Task\TaskListRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Task\Change\TaskChangeReader;
 use App\Service\Task\TaskListProvisioner;
 use Doctrine\ORM\EntityManagerInterface;
@@ -26,6 +28,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * default here, as the pane gives it: a client with no list has nowhere to put
  * the first task, and the draft expects one list to be the default.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final readonly class TaskListGetMethod implements JmapMethod
 {
     public function __construct(

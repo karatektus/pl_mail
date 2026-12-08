@@ -6,20 +6,22 @@ namespace App\Jmap\Method\Mail;
 
 use App\Domain\Enum\Mail\LabelColor;
 use App\Domain\Enum\Mail\LabelRole;
-use App\Entity\Mail\Account;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Label\Label;
 use App\Entity\Label\LabelBinding;
+use App\Entity\Mail\Account;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Jmap\State\JmapObjectType;
 use App\Jmap\State\StateManager;
-use App\Repository\Label\LabelBinding\LabelBindingRepository;
 use App\Repository\Label\Label\LabelRepository;
+use App\Repository\Label\LabelBinding\LabelBindingRepository;
 use App\Service\Label\LabelResolver;
 use App\Service\Label\LabelSplitter;
 use App\Service\Label\LabelStructurePropagator;
+use App\Service\Policy\PolicyResolver;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -42,6 +44,17 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final class MailboxSetMethod implements JmapMethod
 {
+    /**
+     * The error for a label change the person's policy forbids (#596). Not a
+     * method-level "forbidden" as the switched-off features get: a client
+     * still has to be able to hide a label and to make the six role
+     * mailboxes, so only the objects that change labels are refused.
+     */
+    private const array LABELS_OFF = ['type' => 'forbidden', 'description' => 'Creating and editing labels is switched off for this account.'];
+
+    /** @var list<string> */
+    private const array VIEW_PROPERTIES = ['isSubscribed', 'sortOrder'];
+
     public function __construct(
         private readonly AccountResolver $accountResolver,
         private readonly LabelRepository $labelRepository,
@@ -51,6 +64,7 @@ final class MailboxSetMethod implements JmapMethod
         private readonly LabelSplitter $splitter,
         private readonly StateManager $stateManager,
         private readonly EntityManagerInterface $entityManager,
+        private readonly PolicyResolver $policies,
     ) {
     }
 
@@ -128,6 +142,11 @@ final class MailboxSetMethod implements JmapMethod
 
             if (false === is_array($properties)) {
                 $notCreated[$creationId] = ['type' => 'invalidProperties', 'description' => 'Each create must be an object.'];
+                continue;
+            }
+
+            if (null === ($properties['role'] ?? null) && false === $this->labelsAllowed($context)) {
+                $notCreated[$creationId] = self::LABELS_OFF;
                 continue;
             }
 
@@ -294,6 +313,14 @@ final class MailboxSetMethod implements JmapMethod
 
             if (null === $binding) {
                 $notUpdated[$id] = ['type' => 'notFound', 'description' => 'No such Mailbox in this account.'];
+                continue;
+            }
+
+            // Showing, hiding and ordering are the person's own view of their
+            // labels and stay theirs; renaming and moving are what the policy
+            // switches off.
+            if ([] !== array_diff(array_keys($patch), self::VIEW_PROPERTIES) && false === $this->labelsAllowed($context)) {
+                $notUpdated[$id] = self::LABELS_OFF;
                 continue;
             }
 
@@ -513,6 +540,11 @@ final class MailboxSetMethod implements JmapMethod
                 continue;
             }
 
+            if (false === $this->labelsAllowed($context)) {
+                $notDestroyed[$id] = self::LABELS_OFF;
+                continue;
+            }
+
             $label = $binding->label;
 
             if (true === $label->isSystem) {
@@ -563,6 +595,11 @@ final class MailboxSetMethod implements JmapMethod
 
             $destroyed[] = $id;
         }
+    }
+
+    private function labelsAllowed(JmapContext $context): bool
+    {
+        return $this->policies->allows($context->user, PolicyKey::Labels);
     }
 
     private function requireName(mixed $name): string

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Template;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Template\TemplateFolder;
 use App\Jmap\Mapper\TemplateMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Template\TemplateFolder\TemplateFolderRepository;
+use App\Security\Policy\RequiresFeature;
 
 /**
  * "TemplateFolder/get" — plMail extension, `urn:plmail:params:jmap:templates`.
@@ -19,6 +21,7 @@ use App\Repository\Template\TemplateFolder\TemplateFolderRepository;
  * does — one node per account in the Session, holding every template and
  * folder whose `accountId` is that account and whose folder/parent is null.
  */
+#[RequiresFeature(PolicyKey::Templates)]
 final class TemplateFolderGetMethod implements JmapMethod
 {
     use TemplateMethodSupport;

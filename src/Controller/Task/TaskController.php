@@ -9,6 +9,7 @@ use App\Controller\RendersTurboStreams;
 use App\Domain\DTO\Task\TaskDraft;
 use App\Domain\DTO\Task\TaskEdit;
 use App\Domain\DTO\Task\TaskPaneQuery;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Enum\Task\TaskView;
 use App\Domain\Exception\CalendarSyncException;
 use App\Domain\Exception\TaskListReadOnlyException;
@@ -21,6 +22,7 @@ use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\SyncTaskListMessage;
 use App\Repository\Task\TaskListRepository;
 use App\Repository\Task\TaskRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Calendar\CalendarTimeResolver;
 use App\Service\Demo\DemoMode;
@@ -56,6 +58,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 #[Route('/tasks', name: 'app_tasks_')]
 #[IsGranted('ROLE_USER')]
+#[RequiresFeature(PolicyKey::Groupware)]
 final class TaskController extends AbstractController
 {
     use ChecksCsrf;

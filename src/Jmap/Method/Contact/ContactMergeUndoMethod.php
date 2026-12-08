@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Contact;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Contacts\ContactMergeRecord\ContactMergeRecordRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Contacts\ContactMerger;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -22,6 +24,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * with the reason spelled out, because "no such merge" and "too late to
  * undo it" are different facts and a client can act on only one of them.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class ContactMergeUndoMethod implements JmapMethod
 {
     /**

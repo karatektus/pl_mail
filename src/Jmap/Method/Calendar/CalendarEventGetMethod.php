@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Calendar;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Account\Owner;
 use App\Jmap\Calendar\IetfCalendarShape;
@@ -12,9 +13,10 @@ use App\Jmap\Mapper\CalendarEventMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
-use App\Service\Calendar\Change\CalendarChangeReader;
-use App\Repository\Calendar\CalendarEventOccurrence\CalendarEventOccurrenceRepository;
 use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
+use App\Repository\Calendar\CalendarEventOccurrence\CalendarEventOccurrenceRepository;
+use App\Security\Policy\RequiresFeature;
+use App\Service\Calendar\Change\CalendarChangeReader;
 
 /**
  * "CalendarEvent/get".
@@ -43,6 +45,7 @@ use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
  * not exist in CalendarEventRepository, and that repository is not this
  * directory's to extend.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class CalendarEventGetMethod implements JmapMethod
 {
     /**

@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Calendar;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\CalendarStateTokenException;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Account\OwnedChanges;
-use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
+use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Calendar\Change\CalendarChangeReader;
 
 /**
@@ -35,6 +37,7 @@ use App\Service\Calendar\Change\CalendarChangeReader;
  * client re-runs its query and is correct again; there is no partial answer
  * worth inventing.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class CalendarEventChangesMethod implements JmapMethod
 {
     public function __construct(

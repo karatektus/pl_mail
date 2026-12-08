@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace App\Controller\Auth;
 
-use App\Service\Mail\UnifiedInboxes;
 use App\Domain\Enum\Account\AccountService;
 use App\Domain\Enum\Account\MailProvider;
 use App\Domain\Exception\AccountIdentityMismatch;
+use App\Domain\Exception\MailboxRefused;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Security\Voter\OwnershipVoter;
+use App\Service\Mail\UnifiedInboxes;
 use App\Service\OAuth\MicrosoftOAuthErrorTranslator;
 use App\Service\OAuth\OAuthAccountLinker;
 use App\Service\OAuth\OAuthProviderFactory;
@@ -227,7 +228,13 @@ class OAuthController extends AbstractController
         $session->remove(self::SESSION_GROUPS);
 
         if (false === is_int($reconnect)) {
-            $linked = $this->accountLinker->link($user, $mailProvider, $email, $token, $services);
+            try {
+                $linked = $this->accountLinker->link($user, $mailProvider, $email, $token, $services);
+            } catch (MailboxRefused $refused) {
+                $this->addFlash('error', $this->translator->trans($refused->messageKey, $refused->parameters));
+
+                return $this->redirectToRoute($this->landingRoute());
+            }
 
             if (is_array($groups)) {
                 $this->unifiedInboxes->placeNew($user, $linked, $groups);

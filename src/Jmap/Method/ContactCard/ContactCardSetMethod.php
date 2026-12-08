@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\ContactCard;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\ContactReadOnlyException;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Contact\ContactCards;
@@ -11,8 +12,9 @@ use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Contacts\Contact\ContactRepository;
-use App\Service\Contacts\ContactManager;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Contacts\Change\ContactChangeReader;
+use App\Service\Contacts\ContactManager;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -24,6 +26,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * book takes all three, and the change goes on to that book's server
  * (ContactSyncTracker); one in a read-only book answers forbidden.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class ContactCardSetMethod implements JmapMethod
 {
     public function __construct(

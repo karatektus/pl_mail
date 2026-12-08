@@ -6,6 +6,7 @@ namespace App\Jmap\Method\Integration;
 
 use App\Controller\Integration\FilePickerController;
 use App\Domain\Enum\Integration\Capability as IntegrationCapability;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Blob\BlobId;
 use App\Jmap\Method\JmapMethod;
@@ -13,6 +14,7 @@ use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Integration\Integration\IntegrationRepository;
 use App\Repository\Mail\MessagePart\MessagePartRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Integration\IntegrationFilePicker;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -38,6 +40,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * account's, `unsupportedType` for a type the service refuses (a PDF to a photo
  * library), `serverFail` with the service's own reason for the rest.
  */
+#[RequiresFeature(PolicyKey::Integrations)]
 final class IntegrationUploadMethod implements JmapMethod
 {
     public function __construct(

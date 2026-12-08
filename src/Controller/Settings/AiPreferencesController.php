@@ -7,8 +7,10 @@ namespace App\Controller\Settings;
 use App\Controller\ChecksCsrf;
 use App\Domain\Enum\Ai\ReplyContext;
 use App\Domain\Enum\Ai\TranslationLanguage;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Ai\AiFeature;
 use App\Entity\User\User;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Ai\AiAssistant;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -48,6 +50,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 #[Route('/settings/ai', name: 'app_settings_ai_')]
 #[IsGranted('ROLE_USER')]
+#[RequiresFeature(PolicyKey::Ai)]
 final class AiPreferencesController extends AbstractController
 {
     use ChecksCsrf;

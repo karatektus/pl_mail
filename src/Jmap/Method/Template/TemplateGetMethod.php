@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Template;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Template\MailTemplate;
 use App\Jmap\Mapper\TemplateMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Template\MailTemplate\MailTemplateRepository;
+use App\Security\Policy\RequiresFeature;
 
 /**
  * "Template/get" — plMail extension, `urn:plmail:params:jmap:templates`.
@@ -24,6 +26,7 @@ use App\Repository\Template\MailTemplate\MailTemplateRepository;
  * few dozen, the client shows them as a tree it builds from `accountId` and
  * `folderId`, and filtering a list that size is not a server's job.
  */
+#[RequiresFeature(PolicyKey::Templates)]
 final class TemplateGetMethod implements JmapMethod
 {
     use TemplateMethodSupport;

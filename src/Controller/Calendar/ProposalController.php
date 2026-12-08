@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Controller\Calendar;
 
 use App\Controller\ChecksCsrf;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Calendar\EventProposal;
 use App\Entity\Mail\Message;
 use App\Entity\User\User;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Calendar\Proposal\ProposalReader;
 use App\Service\Calendar\Proposal\ProposalResponder;
 use Doctrine\ORM\EntityManagerInterface;
@@ -34,6 +36,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  */
 #[Route('/calendar/proposal', name: 'app_calendar_proposal_')]
 #[IsGranted('IS_AUTHENTICATED')]
+#[RequiresFeature(PolicyKey::Groupware)]
 final class ProposalController extends AbstractController
 {
     use ChecksCsrf;

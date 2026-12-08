@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Contact;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Contacts\Contact\ContactRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Contacts\ContactMerger;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -20,6 +22,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * rather than forbidden, and merging a contact into itself is refused as
  * invalidArguments before the merger ever sees it.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class ContactMergeMethod implements JmapMethod
 {
     /**

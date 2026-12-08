@@ -10,6 +10,7 @@ use App\Domain\Enum\Account\MailProvider;
 use App\Domain\Enum\Ai\AiProvider;
 use App\Domain\Enum\Ai\PromptSlot;
 use App\Domain\Enum\Integration\Provider;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Enum\System\UpdateChannel;
 use App\Entity\Ai\AiSettings;
 use App\Entity\Integration\IntegrationProviderConfig;
@@ -27,12 +28,15 @@ use App\Repository\Monitoring\LogSettings\LogSettingsRepository;
 use App\Repository\System\SenderPictureSettings\SenderPictureSettingsRepository;
 use App\Repository\System\WorkerSettings\WorkerSettingsRepository;
 use App\Repository\Oidc\OidcConfig\OidcConfigRepository;
+use App\Repository\Policy\PolicySetting\PolicySettingRepository;
 use App\Repository\Push\FcmConfig\FcmConfigRepository;
 use App\Repository\System\InstanceFeatures\InstanceFeaturesRepository;
 use App\Repository\System\UpdateCheck\UpdateCheckRepository;
 use App\Repository\User\Group\GroupRepository;
 use App\Repository\User\User\UserRepository;
+use App\Service\Policy\PolicyEditor;
 use Doctrine\ORM\EntityManagerInterface;
+use InvalidArgumentException;
 
 /**
  * The three tables that hold admin-configured settings, read out in the clear
@@ -138,6 +142,14 @@ final readonly class ConfigBackupDatabase
     public const string GROUPS = 'groups';
 
     /**
+     * The policies — Admin → Team → Policies (#596). One entry per stored
+     * value, keyed `<policy>:everyone`, `<policy>:group:<name>` or
+     * `<policy>:user:<address>`, since ids mean nothing on another install.
+     * Restored after the groups and users the overrides belong to.
+     */
+    public const string POLICIES = 'policies';
+
+    /**
      * Every key the section carries.
      *
      * Exists so {@see \App\Tests\Service\Backup\ConfigBackupCompletenessTest}
@@ -159,6 +171,7 @@ final readonly class ConfigBackupDatabase
         self::SENDER_PICTURE_SETTINGS,
         self::INSTANCE_FEATURES,
         self::GROUPS,
+        self::POLICIES,
     ];
 
     public function __construct(
@@ -174,6 +187,8 @@ final readonly class ConfigBackupDatabase
         private SenderPictureSettingsRepository     $senderPictureSettings,
         private InstanceFeaturesRepository          $instanceFeatures,
         private GroupRepository                     $groups,
+        private PolicySettingRepository             $policySettings,
+        private PolicyEditor                        $policyEditor,
         private UserRepository                      $users,
         private EntityManagerInterface              $entityManager,
     ) {
@@ -197,6 +212,7 @@ final readonly class ConfigBackupDatabase
             self::SENDER_PICTURE_SETTINGS => $this->exportSenderPictureSettings(),
             self::INSTANCE_FEATURES     => $this->exportInstanceFeatures(),
             self::GROUPS                => $this->exportGroups(),
+            self::POLICIES              => $this->exportPolicies(),
         ];
     }
 
@@ -689,6 +705,85 @@ final readonly class ConfigBackupDatabase
     }
 
     /**
+     * One policy value, for the owner its key names. An owner this install does
+     * not have — a group or person neither here nor brought back by the same
+     * file — is skipped, as a group member is; so is a value this build does
+     * not accept for the policy.
+     *
+     * @param array<string, mixed> $values
+     */
+    public function restorePolicy(string $entry, array $values): void
+    {
+        $parsed = self::parsePolicyEntry($entry);
+        $value  = $values['value'] ?? null;
+
+        if (null === $parsed || false === is_string($value)) {
+            return;
+        }
+
+        [$key, $kind, $name] = $parsed;
+
+        $group = null;
+        $user  = null;
+
+        if ('group' === $kind) {
+            $group = $this->groups->findOneByNameIgnoringCase($name);
+
+            if (null === $group) {
+                return;
+            }
+        }
+
+        if ('user' === $kind) {
+            $matches = $this->users->findUndeletedByEmailIgnoringCase($name);
+
+            if (1 !== count($matches)) {
+                return;
+            }
+
+            $user = $matches[0];
+        }
+
+        try {
+            $this->policyEditor->set($key, $value, $group, $user);
+        } catch (InvalidArgumentException) {
+            return;
+        }
+    }
+
+    /**
+     * The policy, owner kind and owner name an entry key carries, or null for
+     * one this build cannot read.
+     *
+     * @return array{PolicyKey, 'everyone'|'group'|'user', string}|null
+     */
+    public static function parsePolicyEntry(string $entry): ?array
+    {
+        $parts = explode(':', $entry, 3);
+        $key   = PolicyKey::tryFrom($parts[0]);
+
+        if (null === $key) {
+            return null;
+        }
+
+        if ('everyone' === ($parts[1] ?? null) && 2 === count($parts)) {
+            return [$key, 'everyone', ''];
+        }
+
+        $name = trim($parts[2] ?? '');
+
+        if ('' === $name || false === $key->isOverridable()) {
+            return null;
+        }
+
+        return match ($parts[1] ?? null) {
+            'group' => [$key, 'group', $name],
+            'user'  => [$key, 'user', $name],
+            default => null,
+        };
+    }
+
+    /**
      * @param array<string, mixed> $values
      */
     public function restoreTrustedHost(string $host, array $values): void
@@ -739,6 +834,28 @@ final readonly class ConfigBackupDatabase
                 'members'  => $emails,
             ];
         }
+
+        return $rows;
+    }
+
+    /**
+     * @return array<string, array<string, string>>
+     */
+    private function exportPolicies(): array
+    {
+        $rows = [];
+
+        foreach ($this->policySettings->findAllWithOwners() as $setting) {
+            $owner = match (true) {
+                null !== $setting->group => 'group:' . $setting->group->name,
+                null !== $setting->usr   => 'user:' . $setting->usr->email,
+                default                  => 'everyone',
+            };
+
+            $rows[$setting->key->value . ':' . $owner] = ['value' => $setting->value];
+        }
+
+        ksort($rows);
 
         return $rows;
     }

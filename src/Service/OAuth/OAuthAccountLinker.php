@@ -8,14 +8,16 @@ use App\Domain\Enum\Account\AccountService;
 use App\Domain\Enum\Account\AuthType;
 use App\Domain\Enum\Account\MailProvider;
 use App\Domain\Exception\AccountIdentityMismatch;
+use App\Domain\Exception\MailboxRefused;
 use App\Entity\Mail\Account;
-use App\Infrastructure\Messaging\Message\SubscribeAccountContactsMessage;
 use App\Entity\User\User;
+use App\Infrastructure\Messaging\Message\SubscribeAccountContactsMessage;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Service\Mail\AccountCreator;
 use App\Service\Mail\AccountServiceSwitch;
 use App\Service\Mail\AliasSeeder;
 use App\Service\Mail\GmailApiClient;
+use App\Service\Policy\MailboxCreationGuard;
 use App\Service\Push\PushSubscriptionRegistry;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -42,6 +44,7 @@ final readonly class OAuthAccountLinker
         private MessageBusInterface      $bus,
         private AccountServiceSwitch     $switch,
         private GmailApiClient           $gmail,
+        private MailboxCreationGuard     $guard,
     ) {
     }
 
@@ -60,6 +63,8 @@ final readonly class OAuthAccountLinker
      * Push and aliases are mail's, and only set up when mail is wanted.
      *
      * @param list<AccountService> $services
+     *
+     * @throws MailboxRefused when the person's policy does not allow a new mailbox (#596)
      */
     public function link(
         User                 $user,
@@ -302,6 +307,11 @@ final readonly class OAuthAccountLinker
         ]);
 
         if (null === $account) {
+            // Only a mailbox that is new to the person is asked about (#596):
+            // the same one connected again is a reconnect, which a policy that
+            // came later must not turn into a way to lose it.
+            $this->guard->assertMayAdd($user, $email, true);
+
             $duplicate = $this->accounts->count(['usr' => $user, 'email' => $email]) > 0;
 
             $account = new Account();

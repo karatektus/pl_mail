@@ -7,6 +7,7 @@ namespace App\Controller\Mail;
 use App\Controller\ChecksCsrf;
 use App\Controller\RendersTurboStreams;
 use App\Domain\Enum\Job\JobKind;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Job\BackgroundJob;
 use App\Entity\Label\Label;
 use App\Entity\Mail\Account;
@@ -15,13 +16,14 @@ use App\Form\LabelDeleteType;
 use App\Infrastructure\Messaging\Message\MakeLabelFolderMessage;
 use App\Infrastructure\Messaging\Message\MakeLabelTagMessage;
 use App\Repository\Label\Label\LabelRepository;
+use App\Repository\Mail\Mailbox\MailboxRepository;
 use App\Repository\Mail\Message\MessageLabelRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Security\Voter\OwnershipVoter;
-use App\Service\Label\LabelDeletion;
-use App\Service\Label\LabelFolderMaker;
 use App\Service\Imap\FolderTree;
 use App\Service\Imap\NewFolderPlace;
-use App\Repository\Mail\Mailbox\MailboxRepository;
+use App\Service\Label\LabelDeletion;
+use App\Service\Label\LabelFolderMaker;
 use App\Service\Label\LabelPlaces;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -43,6 +45,7 @@ use Throwable;
  */
 #[Route('/labels', name: 'app_label_')]
 #[IsGranted('IS_AUTHENTICATED')]
+#[RequiresFeature(PolicyKey::Labels)]
 final class LabelFolderController extends AbstractController
 {
     use ChecksCsrf;

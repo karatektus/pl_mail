@@ -6,9 +6,11 @@ namespace App\Controller\Crypto;
 
 use App\Controller\ChecksCsrf;
 use App\Domain\Enum\Crypto\UserKeyCopyKind;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\ContactKeyRefused;
 use App\Domain\Exception\KeyringRefused;
 use App\Entity\User\User;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Crypto\KeyPublishing;
 use App\Service\Crypto\Keyring;
 use App\Service\Crypto\KeyringView;
@@ -63,6 +65,8 @@ final class KeyringController extends AbstractController
         return $this->keyringResponse($user);
     }
 
+    #[RequiresFeature(PolicyKey::Encryption)]
+
     #[Route('', name: 'create', methods: ['POST'])]
     public function create(Request $request, #[CurrentUser] User $user): JsonResponse
     {
@@ -83,6 +87,7 @@ final class KeyringController extends AbstractController
      * and iteration count, and every active user key re-wrapped under it. The
      * passphrase itself never comes here. See Keyring::changePassphrase().
      */
+    #[RequiresFeature(PolicyKey::Encryption)]
     #[Route('/passphrase', name: 'passphrase_change', methods: ['POST'])]
     public function changePassphrase(Request $request, #[CurrentUser] User $user): JsonResponse
     {
@@ -94,6 +99,8 @@ final class KeyringController extends AbstractController
             );
         });
     }
+
+    #[RequiresFeature(PolicyKey::Encryption)]
 
     #[Route('/address-keys', name: 'address_keys_add', methods: ['POST'])]
     public function addAddressKeys(Request $request, #[CurrentUser] User $user): JsonResponse
@@ -110,6 +117,8 @@ final class KeyringController extends AbstractController
             $this->keyring->markUsed($user, $this->list($body['ids'] ?? null));
         });
     }
+
+    #[RequiresFeature(PolicyKey::Encryption)]
 
     #[Route('/address-keys/{id}/primary', name: 'address_key_primary', methods: ['POST'], requirements: ['id' => '\d+'])]
     public function makePrimary(Request $request, #[CurrentUser] User $user, int $id): JsonResponse
@@ -147,6 +156,7 @@ final class KeyringController extends AbstractController
      * mail every address not yet confirmed a link. The page asked the person
      * first; this is what they agreed to.
      */
+    #[RequiresFeature(PolicyKey::Encryption)]
     #[Route('/address-keys/{id}/publish', name: 'address_key_publish', methods: ['POST'], requirements: ['id' => '\d+'])]
     public function publish(Request $request, #[CurrentUser] User $user, int $id): JsonResponse
     {
@@ -156,6 +166,7 @@ final class KeyringController extends AbstractController
     }
 
     /** What the key server holds now, for a key already published there. */
+    #[RequiresFeature(PolicyKey::Encryption)]
     #[Route('/address-keys/{id}/publication', name: 'address_key_publication', methods: ['POST'], requirements: ['id' => '\d+'])]
     public function refreshPublication(Request $request, #[CurrentUser] User $user, int $id): JsonResponse
     {
@@ -171,6 +182,8 @@ final class KeyringController extends AbstractController
             $this->keyring->rewrap($user, $id, (string) ($body['wrapped'] ?? ''));
         });
     }
+
+    #[RequiresFeature(PolicyKey::Encryption)]
 
     #[Route('/copies', name: 'copy_add', methods: ['POST'])]
     public function addCopy(Request $request, #[CurrentUser] User $user): JsonResponse
@@ -210,6 +223,7 @@ final class KeyringController extends AbstractController
      * certificate and its chain as PEM, the private key wrapped under the
      * user key named. See SmimeCertificates for what is refused.
      */
+    #[RequiresFeature(PolicyKey::Encryption)]
     #[Route('/smime', name: 'smime_import', methods: ['POST'])]
     public function importSmime(Request $request, #[CurrentUser] User $user): JsonResponse
     {

@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Jmap\Method\Keys;
 
 use App\Domain\Enum\Crypto\RecipientPolicy;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\ContactKeyRefused;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Crypto\RecipientPolicies;
 
 /**
@@ -26,6 +28,7 @@ use App\Service\Crypto\RecipientPolicies;
  * Arguments: email, encrypt (`auto`, `always` or `never`). Answers
  * `{email, encrypt}`. `notFound` when plMail has no key for the address.
  */
+#[RequiresFeature(PolicyKey::Encryption)]
 final class RecipientPolicySetMethod implements JmapMethod
 {
     use KeysMethodSupport;

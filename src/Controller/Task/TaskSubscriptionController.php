@@ -8,11 +8,13 @@ use App\Controller\ChecksCsrf;
 use App\Controller\RendersTurboStreams;
 use App\Domain\DTO\Calendar\CalendarSource;
 use App\Domain\DTO\Task\TaskPaneQuery;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\CalendarSyncException;
 use App\Entity\Calendar\Calendar;
 use App\Entity\User\User;
 use App\Repository\Integration\Integration\IntegrationRepository;
 use App\Repository\Mail\Account\AccountRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Task\Sync\TaskListSubscriber;
 use App\Service\Task\Sync\TaskSyncDriverRegistry;
 use App\Service\Task\Sync\TaskSyncSources;
@@ -34,6 +36,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 #[Route('/tasks/subscribe', name: 'app_tasks_subscribe')]
 #[IsGranted('ROLE_USER')]
+#[RequiresFeature(PolicyKey::Groupware)]
 final class TaskSubscriptionController extends AbstractController
 {
     use ChecksCsrf;

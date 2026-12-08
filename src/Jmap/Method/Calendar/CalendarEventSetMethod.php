@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Calendar;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Calendar\Calendar;
 use App\Entity\Calendar\CalendarEvent;
 use App\Infrastructure\Messaging\Message\SyncCalendarMessage;
@@ -11,14 +12,15 @@ use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Account\Owner;
 use App\Jmap\Calendar\IetfCalendarShape;
 use App\Jmap\Calendar\JmapEventWriter;
-use App\Jmap\Mapper\CalendarEventMapper;
 use App\Jmap\Calendar\OccurrenceId;
+use App\Jmap\Mapper\CalendarEventMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
-use App\Service\Calendar\Change\CalendarChangeReader;
 use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Calendar\CalendarEventWriter;
+use App\Service\Calendar\Change\CalendarChangeReader;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -56,6 +58,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * `stateMismatch` rather than allowed to overwrite what it never saw. It is the
  * same protection If-Match gives a CalDAV client, from the same number.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class CalendarEventSetMethod implements JmapMethod
 {
     public function __construct(

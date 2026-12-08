@@ -75,6 +75,11 @@ account:
             legend: '此账户用于'
             tasks_microsoft: '（Microsoft To Do）'
     primary_set: 主账户已更改
+    refused:
+        domain: '你只能添加 %domains% 的邮箱。'
+        limit: '你的账户已达到 %count% 个邮箱的上限。|你的账户已达到 %count% 个邮箱的上限。'
+        oauth_off: '你的账户已关闭通过 Google 或 Microsoft 添加邮箱。'
+        own_off: '你的账户已关闭添加自己的邮箱。'
     removal_started: '正在移除此账户。其邮件将在后台删除，服务器上的副本会保留。'
     removed: 账户已移除
     service:
@@ -1015,6 +1020,7 @@ admin:
         integrations: 集成
         logs: 日志
         performance: 性能
+        policies: '策略'
         push: 推送
         reset: 重置
         sender_pictures: '发件人图片'
@@ -1119,6 +1125,67 @@ admin:
             heading: 各后台工作进程的待处理任务
             lead: 查看哪些进程存在积压以及积压程度。worker-ingest 可同时运行多个邮件任务（每个账户一个）；其他后台工作进程一次处理一个任务。
             refresh: 刷新
+    policies:
+        clear: '移除 %name% 的值'
+        col:
+            for: '%name% 的结果'
+        domains_help: '选择“仅限这些域名”时,只能添加这些域名下的邮箱。'
+        domains_label: '允许的域名'
+        domains_placeholder: 'example.com, example.org'
+        domains_save: '保存域名'
+        everyone_label: '所有人的 %policy%'
+        explain_for: '说明对象'
+        heading: '策略'
+        hint:
+            ai: '摘要、写作帮助和按含义搜索。'
+            encryption: '创建和发布密钥以及加密发送。加密邮件仍可打开。'
+            groupware: '日历、联系人和任务(网页、JMAP 和 DAV)。'
+            integrations: '与 Nextcloud 或 Google Drive 等文件存储的连接。'
+            labels: '创建、重命名和删除标签。仍可使用已有标签。'
+            max_mailboxes: '每人最多可拥有的邮箱数量。已有的邮箱保留。'
+            oauth: '通过登录 Google 或 Microsoft 连接邮箱。'
+            own_mailboxes: '是否可以连接自己的邮箱。'
+            rules: '归档、加标签和转发新邮件的规则。关闭后暂停。'
+            signature: '修改每个邮箱的签名。'
+            templates: '个人为自己编写的模板。'
+        key:
+            ai: 'AI 助手'
+            encryption: '加密(PGP)'
+            groupware: '日历、联系人和任务'
+            integrations: '集成'
+            labels: '创建和编辑标签'
+            mailbox_domains: '允许的域名'
+            max_mailboxes: '邮箱数量上限'
+            oauth: '通过 Google 或 Microsoft 添加邮箱'
+            own_mailboxes: '添加自己的邮箱'
+            rules: '规则和过滤器'
+            signature: '编辑签名'
+            templates: '自己的模板'
+        lead: '决定大家可以使用哪些功能。先为所有人设置一个值,再为某个群组或某个人单独设置。'
+        note: '关闭的功能也会被服务器拒绝:网页版、JMAP 和应用中均如此。关闭团队功能会暂停所有策略,但不会删除。'
+        order: '所有人 → 群组(最宽松的生效)→ 个人'
+        override:
+            add: '为 %policy% 添加单独的值'
+            groups: '群组'
+            people: '用户'
+            title: '群组或个人的 %policy%'
+            who: '对象'
+        section:
+            features: '功能'
+            mailboxes: '邮箱'
+        source:
+            default: '默认'
+            everyone: '适用于所有人'
+            group: '来自群组 %names%|来自群组 %names%'
+            user: '为此人设置'
+        value:
+            count: '%count% 个邮箱|%count% 个邮箱'
+            domains: '仅限这些域名'
+            'no': '否'
+            no_limit: '无上限'
+            'off': '关闭'
+            'on': '开启'
+            'yes': '是'
     processes:
         empty: 暂无心跳，进程首次报告心跳后会显示在此处。
         heading: 进程
@@ -1203,6 +1270,7 @@ admin:
         placeholder: '查找页面…'
         keywords:
             groups: '团队 部门 成员 人员 SSO 声明'
+            policies: '策略 限制 锁定 功能 权限 允许 禁止 oauth 邮箱 上限 policies'
             users: '用户 账户 登录 管理员 邀请 停用'
             address: '域名 URL 主机名 重定向 公开 地址'
             integrations: 'OAuth Google Microsoft 提供商 客户端ID 密钥'
@@ -1427,6 +1495,7 @@ admin:
             title: 'plMail %version% 已可用'
             body: '当前运行版本为 %running%。打开“管理 → 更新”查看更改内容。'
     users:
+        policies: '策略'
         sso_groups: '通过单点登录：%groups%'
         team_offer: '需要协作？团队功能可提供群组、共享邮箱和策略。'
         team_offer_button: '开启团队功能'

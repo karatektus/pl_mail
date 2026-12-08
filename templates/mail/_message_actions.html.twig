@@ -136,6 +136,7 @@ Variables:
 
         {# Opens Settings → Filters with the editor already holding this
            message's sender; the reader chooses what the filter does. #}
+        {% if feature_allowed('rules') %}
         <a href="{{ path('app_settings_page', { page: 'filters', from_message: message.id }) }}"
            data-turbo-frame="_top"
            data-action="click->mail--message-actions#dismiss"
@@ -143,6 +144,7 @@ Variables:
             <i class="fa-solid fa-filter w-4 text-ink-faint" aria-hidden="true"></i>
             {{ 'message.actions.filter_from_message'|trans }}
         </a>
+        {% endif %}
 
         <a href="{{ path('app_mail_message_original', { id: message.id }) }}"
            target="_blank" rel="noopener"

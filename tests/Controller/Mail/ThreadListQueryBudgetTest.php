@@ -113,7 +113,13 @@ final class ThreadListQueryBudgetTest extends WebTestCase
     // the tasks, each answering both (WorkspaceNews::pulse()). The other
     // workspaces' counts add nothing for somebody with one workspace, which
     // the fixture user is.
-    private const int BUDGET = 36;
+    //
+    // 37 since policies decide which features a person may use (#596): the
+    // sidebar, the settings tree and the layout ask, and one read answers
+    // them all — the values that apply to the reader, with the team switch
+    // and their groups folded into the same statement
+    // (PolicySettingRepository::findApplyingTo()).
+    private const int BUDGET = 37;
 
     /**
      * The ceiling for the INBOX alone: one above BUDGET, and the one read that
@@ -131,9 +137,10 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      * of the others regress by a query and still pass.
      *
      * Raised with BUDGET, by the same two reads, for #265, by the same
-     * three for #639, and by the same two for #783.
+     * three for #639, by the same two for #783, and by the same one for
+     * #596.
      */
-    private const int INBOX_BUDGET = 37;
+    private const int INBOX_BUDGET = 38;
 
     /**
      * The ceiling for the same list NAVIGATED rather than visited.
@@ -173,8 +180,11 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      * administrator's lookup switch is the third read on a full page; inside a
      * frame it is answered by the same read the page already made or, on the
      * inbox, adds one.
+     *
+     * Eighteen since policies (#596): the rows' actions ask whether rules and
+     * labels are on for the reader, the one read BUDGET names.
      */
-    private const int FRAME_BUDGET = 17;
+    private const int FRAME_BUDGET = 18;
 
     /**
      * The same ceiling for the INBOX frame alone: sixteen, since the reader's own
@@ -196,8 +206,11 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      * Sixteen since the pager total, every tab's total and every tab's unread
      * come out of one grouped read (countTabsForUnifiedInbox()): those were
      * three reads of the whole inbox, the largest fixed cost of a tab click.
+     *
+     * Twenty since policies (#596): the rows' actions ask whether rules and
+     * labels are on for the reader, the one read BUDGET names.
      */
-    private const int INBOX_FRAME_BUDGET = 19;
+    private const int INBOX_FRAME_BUDGET = 20;
 
     private KernelBrowser $client;
     private Connection $connection;

@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Template;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Mail\IdentityResolver;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Template\MailTemplate\MailTemplateRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Mail\SignatureProvider;
 use App\Service\Template\TemplateRecipientFiller;
 use App\Service\Template\TemplateRenderer;
@@ -54,6 +56,7 @@ use App\Service\Template\TemplateRenderer;
  * Nothing is written, and nothing is rendered that the caller could not read
  * already: their own template, their own signature, their own clock.
  */
+#[RequiresFeature(PolicyKey::Templates)]
 final class TemplateRenderMethod implements JmapMethod
 {
     public function __construct(

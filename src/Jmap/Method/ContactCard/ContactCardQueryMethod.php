@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\ContactCard;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Contact\ContactCards;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Contacts\Contact\ContactRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Contacts\Change\ContactChangeReader;
 
 /**
@@ -19,6 +21,7 @@ use App\Service\Contacts\Change\ContactChangeReader;
  * condition quietly dropped returns too much. Searching contacts is plMail's
  * own Contact/autocomplete.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class ContactCardQueryMethod implements JmapMethod
 {
     public function __construct(

@@ -100,6 +100,12 @@ final class OnboardingController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             $handler->persist($user, $form);
+        }
+
+        // persist() can still refuse — a mailbox the person's policy does not
+        // allow (#596) — and says so as an error on the form, which is then
+        // drawn again below like any other rejected submission.
+        if ($form->isSubmitted() && $form->isValid()) {
 
             // A step can ask to be re-rendered rather than advanced. The
             // credential steps do it when the admin switches provider, so what

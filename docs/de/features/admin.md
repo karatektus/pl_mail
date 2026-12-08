@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:5f3a5858b8ab69d49684de00c796e46e15d78b2d -->
+<!-- translated-from: features/admin.md sha1:7e3ec6680a092171e427840b14cf00cb0f05877a -->
 
 # Administration
 
@@ -1073,6 +1073,47 @@ Wird eine Person entfernt, verlässt sie alle ihre Gruppen. Wird eine Gruppe gel
 ihre Mitglieder nur die Gruppe: Ihre Konten, ihre eigenen Zugriffe und ihre anderen Gruppen
 bleiben.
 
+## Richtlinien
+
+Unter **Team**, solange die Team-Funktionen an sind. Eine Richtlinie legt fest, was Leute mit plMail
+tun dürfen: als Wert für alle, statt dem eine Gruppe oder eine einzelne Person einen eigenen
+bekommen kann:
+
+| Richtlinie | Werte |
+|---|---|
+| **Eigene Postfächer hinzufügen** | Ja · Nur diese Domains · Nein |
+| **Postfächer mit Google oder Microsoft hinzufügen** | An · Aus |
+| **Höchstzahl an Postfächern** | Keine Grenze oder 1 bis 25 |
+| **KI-Assistent**, **Regeln und Filter**, **Eigene Vorlagen**, **Labels anlegen und bearbeiten**, **Verschlüsselung (PGP)**, **Integrationen**, **Kalender, Kontakte und Aufgaben**, **Signatur bearbeiten** | An · Aus |
+
+Alles ist an und ohne Grenze, bis du es änderst. Bei **Nur diese Domains** nimmt das Feld
+**Erlaubte Domains** darunter die Domains, unter denen Postfächer hinzugefügt werden dürfen, durch Kommas getrennt.
+
+Zuerst kommt der Wert für alle, dann die Gruppen der Person, dann ein Wert für die Person allein;
+jeder ersetzt den davor. Unter mehreren Gruppen gilt der **großzügigste** Wert: Wer zusätzlich zu
+Support in Praktikum steckt, verliert nichts, was Support erlaubt. Um ein Mitglied einer großzügigen
+Gruppe einzuschränken, gib dieser Person einen eigenen Wert. Das **+** unter einer Richtlinie setzt
+einen Wert für eine Gruppe oder Person; das × an ihrem Chip nimmt ihn wieder weg, dann gilt der Wert
+darüber.
+
+**Erklären für** wählt eine Person, mit Name und Adresse, und das Ende der Zeile jeder Richtlinie
+sagt, was sie für diese Person ergibt und woher: „Aus · aus Gruppe Praktikum“, „An · für diese Person gesetzt“. Dieselbe Liste steht im
+Bearbeiten-Formular jeder Person unter **Benutzer**, bei **Richtlinien**.
+
+Eine ausgeschaltete Funktion ist weg, nicht nur versteckt: Ihre Einstellungsseiten verschwinden
+aus dem Baum und aus ⌘K, ihre Knöpfe aus der Mailansicht, und der Server lehnt sie ab – eine
+gespeicherte Seite antwortet mit 403, und die Apps bekommen für ihre Methoden JMAPs `forbidden`.
+**Konto hinzufügen** verschwindet, sobald jemand kein weiteres Postfach hinzufügen darf, und ein
+Postfach außerhalb der Domains oder über der Grenze wird mit Begründung abgelehnt – in den
+Einstellungen, im Einrichtungsassistenten und nach einer OAuth-Anmeldung gleichermaßen. Postfächer,
+die jemand schon hat, bleiben, wenn eine Grenze unter ihre Zahl sinkt; neue kommen nicht dazu.
+
+### Solange die Team-Funktionen aus sind
+
+Jede Richtlinie steht auf ihrem Standard: alles an, keine Grenze. Gelöscht wird nichts, und
+schaltest du die Team-Funktionen wieder ein, sind die Werte wieder da wie vorher. Die
+Konfigurationssicherung nimmt sie mit, eigene Werte nach Gruppenname und E-Mail-Adresse.
+
 ## Sicherung
 
 Alles, womit diese Installation *konfiguriert* ist, in einer passwortverschlüsselten Datei — und der
@@ -1226,6 +1267,13 @@ sich jedes davon anmeldet.
 verliert es mit der nächsten Seite, und eine Nachricht, die daraus noch in der Warteschlange lag,
 wird abgelehnt, wenn sie hinausgehen würde. Gelöscht wird nichts, aber nichts davon funktioniert,
 bis der Schalter wieder an ist.
+
+**Eine ausgeschaltete Richtlinie lässt die Daten, wo sie sind.** Verschlüsselung auszuschalten
+verhindert neue Schlüssel, Veröffentlichen und verschlüsseltes Senden, aber verschlüsselt
+angekommene Mail öffnet sich weiter. Regeln auszuschalten pausiert sie; eingeschaltet laufen sie
+wieder. Kalender, Kontakte und Aufgaben auszuschalten nimmt ihre Bereiche auch aus jedem
+Arbeitsbereich, in dem sie angedockt waren; wieder eingeschaltet sind die Bereiche zurück, sofern die Person
+den Arbeitsbereich in der Zwischenzeit nicht umgebaut hat.
 
 **Die letzte Administratorin oder dich selbst kannst du nicht entfernen.** Beides wird abgelehnt
 statt mit einer Warnung versehen, was gelegentlich wie ein kaputter Knopf aussieht. Dasselbe Paar

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\ContactCard;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Account\Owner;
 use App\Jmap\Contact\ContactCards;
@@ -11,12 +12,14 @@ use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Contacts\Contact\ContactRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Contacts\Change\ContactChangeReader;
 
 /**
  * "ContactCard/get" (RFC 9610 §3.1). A contact in the bin is notFound: to a
  * JMAP client it was destroyed when it went there.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class ContactCardGetMethod implements JmapMethod
 {
     /** The Session's maxObjectsInGet, which is the limit a client chunks by. */

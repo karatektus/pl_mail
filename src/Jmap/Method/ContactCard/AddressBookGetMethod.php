@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\ContactCard;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Contact\ContactCards;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Contacts\Change\ContactChangeReader;
 
 /**
  * "AddressBook/get" (RFC 9610 §2.1): plMail's own book and every mirrored one.
  * See ContactCards for what a book is here.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class AddressBookGetMethod implements JmapMethod
 {
     public function __construct(

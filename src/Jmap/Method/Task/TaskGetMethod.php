@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Jmap\Method\Task;
 
 use App\Domain\DTO\Task\TaskQueryFilter;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Mapper\TaskMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Task\TaskJmapRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Calendar\CalendarTimeResolver;
 use App\Service\Task\Change\TaskChangeReader;
 
@@ -23,6 +25,7 @@ use App\Service\Task\Change\TaskChangeReader;
  * change nothing; nor does `timeZone`, since every date goes out in the zone it
  * was set in (TaskMapper).
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final readonly class TaskGetMethod implements JmapMethod
 {
     /** core's maxObjectsInGet. */

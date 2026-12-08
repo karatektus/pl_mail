@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Contact;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Contacts\Contact\ContactRepository;
+use App\Security\Policy\RequiresFeature;
 
 /**
  * "Contact/get": resolves contact ids into ContactObjects.
@@ -17,6 +19,7 @@ use App\Repository\Contacts\Contact\ContactRepository;
  * forbidden — the two are distinguishable to a client, and only one of them
  * confirms that the id exists.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class ContactGetMethod implements JmapMethod
 {
     /**

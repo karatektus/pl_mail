@@ -7,14 +7,16 @@ namespace App\Controller\Integration;
 use App\Controller\ChecksCsrf;
 use App\Controller\Mail\ComposeAttachmentController;
 use App\Domain\Enum\Integration\Capability;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\IntegrationException;
 use App\Domain\Helper\AvatarStorage;
 use App\Domain\Helper\InlineDisposition;
 use App\Entity\Integration\Integration;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessagePart;
-use App\Repository\Mail\MessagePart\MessagePartRepository;
 use App\Repository\Mail\Message\MessageRepository;
+use App\Repository\Mail\MessagePart\MessagePartRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Integration\IntegrationFilePicker;
 use App\Service\User\AvatarFromIntegration;
@@ -50,6 +52,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  */
 #[Route('/integrations', name: 'app_integration_')]
 #[IsGranted('IS_AUTHENTICATED')]
+#[RequiresFeature(PolicyKey::Integrations)]
 final class FilePickerController extends AbstractController
 {
     use ChecksCsrf;

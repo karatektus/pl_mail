@@ -6,6 +6,7 @@ namespace App\Controller\Contacts;
 
 use App\Controller\ChecksCsrf;
 use App\Domain\Enum\Job\JobKind;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\ContactReadOnlyException;
 use App\Domain\Helper\AddressHelper;
 use App\Entity\AddressBook\AddressBook;
@@ -17,6 +18,7 @@ use App\Repository\AddressBook\AddressBook\AddressBookRepository;
 use App\Repository\Contacts\Contact\ContactRepository;
 use App\Repository\Contacts\ContactMergeRecord\ContactMergeRecordRepository;
 use App\Repository\Contacts\ContactRelation\ContactRelationRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Contacts\ContactFields;
 use App\Service\Contacts\ContactManager;
 use App\Service\Contacts\ContactMerger;
@@ -64,6 +66,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 #[Route('/contacts', name: 'app_contacts_')]
 #[IsGranted('ROLE_USER')]
+#[RequiresFeature(PolicyKey::Groupware)]
 final class ContactController extends AbstractController
 {
     use ChecksCsrf;

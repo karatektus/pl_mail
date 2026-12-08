@@ -37,7 +37,7 @@ account in the list instead of moving on. Next is still the way forward.
     losing your place.
     #}
     <div class="flex flex-wrap items-center gap-2 mb-5">
-        {% for mailProvider in oauthProviders %}
+        {% for mailProvider in feature_allowed('oauth') ? oauthProviders : [] %}
             <a href="{{ path('app_oauth_connect', { provider: mailProvider.value }) }}"
                data-turbo-frame="_top"
                id="onboarding-account-oauth-{{ mailProvider.value }}"

@@ -75,6 +75,11 @@ account:
             legend: 'Sail this ship for'
             tasks_microsoft: '(Microsoft To Do)'
     primary_set: A new flagship be named
+    refused:
+        domain: 'Ye may only bring aboard mailboxes at %domains%.'
+        limit: 'Ye''ve reached yer limit o'' %count% mailbox.|Ye''ve reached yer limit o'' %count% mailboxes.'
+        oauth_off: 'Bringin'' aboard mailboxes through Google or Microsoft be forbidden for ye.'
+        own_off: 'Bringin'' aboard yer own mailboxes be forbidden for ye.'
     removal_started: 'Scuttlin’ this ship. Her letters go overboard below decks; the far port keeps its copy.'
     removed: Crew member put ashore
     service:
@@ -1054,6 +1059,7 @@ admin:
         integrations: 'Friendly ports'
         logs: Ship's log
         performance: Speed
+        policies: 'Ship''s articles'
         push: "Signal flags"
         reset: "Scuttle"
         sender_pictures: 'Sender likenesses'
@@ -1158,6 +1164,67 @@ admin:
             heading: "What each hand has waitin'"
             lead: "Which hand be behind, an' by how much. worker-ingest works several mail jobs at once, one per account; ev'ry other hand takes one job at a time."
             refresh: 'Look again'
+    policies:
+        clear: 'Strike the rule fer %name%'
+        col:
+            for: 'Fer %name%'
+        domains_help: 'With “Only these ports”, the crew may bring aboard mailboxes at these domains only.'
+        domains_label: 'Allowed ports'
+        domains_placeholder: 'example.com, example.org'
+        domains_save: 'Save ports'
+        everyone_label: '%policy% fer all hands'
+        explain_for: 'Explain fer'
+        heading: 'Ship''s articles'
+        hint:
+            ai: 'Summaries, writin'' help an'' searchin'' by meanin''.'
+            encryption: 'Forgin'' an'' postin'' keys an'' sendin'' in secret code. Coded mail still opens.'
+            groupware: 'The calendar, shipmates an'' tasks, on the web, over JMAP an'' over DAV.'
+            integrations: 'Lines to cargo holds such as Nextcloud or Google Drive.'
+            labels: 'Paintin'', renamin'' an'' scrapin'' labels. Usin'' them as they be stays.'
+            max_mailboxes: 'How many mailboxes one sailor may hold. Them they already have stay.'
+            oauth: 'Bringin'' aboard a Google or Microsoft mailbox by signin'' in there.'
+            own_mailboxes: 'Whether the crew may bring aboard mailboxes o'' their own.'
+            rules: 'Rules that stow, label an'' pass on new mail. Struck, they rest.'
+            signature: 'Changin'' the mark under each mailbox.'
+            templates: 'Templates a sailor writes fer themselves.'
+        key:
+            ai: 'The ship''s oracle'
+            encryption: 'Secret code (PGP)'
+            groupware: 'Calendar, shipmates an'' tasks'
+            integrations: 'Integrations'
+            labels: 'Paint an'' repaint labels'
+            mailbox_domains: 'Allowed ports'
+            max_mailboxes: 'Most mailboxes'
+            oauth: 'Bring aboard mailboxes with Google or Microsoft'
+            own_mailboxes: 'Bring aboard own mailboxes'
+            rules: 'Rules an'' filters'
+            signature: 'Change yer mark'
+            templates: 'Own templates'
+        lead: 'Decide what the crew may lay hands on. Set a rule for all hands, then give a crew or one sailor a rule o'' their own.'
+        note: 'What be forbidden, the ship refuses too: on the web, over JMAP an'' in the apps. Strikin'' the crew colours pauses every article without throwin'' it overboard.'
+        order: 'All hands → crews (the kindest wins) → the sailor'
+        override:
+            add: 'Add a rule o'' their own fer %policy%'
+            groups: 'Crews'
+            people: 'Sailors'
+            title: '%policy% fer a crew or sailor'
+            who: 'Fer'
+        section:
+            features: 'Ship''s gear'
+            mailboxes: 'Mailboxes'
+        source:
+            default: 'ship''s default'
+            everyone: 'fer all hands'
+            group: 'from crew %names%|from crews %names%'
+            user: 'set fer this sailor'
+        value:
+            count: '%count% mailbox|%count% mailboxes'
+            domains: 'Only these ports'
+            'no': 'Nay'
+            no_limit: 'No limit'
+            'off': 'Nay'
+            'on': 'Aye'
+            'yes': 'Aye'
     processes:
         empty: 'No heartbeats yet — hands report here after their first beat.'
         heading: 'Hands on deck'
@@ -1250,6 +1317,7 @@ admin:
         placeholder: 'Find a page…'
         keywords:
             groups: 'crews teams departments hands people sso claim'
+            policies: 'policies articles lock restrict features permissions allow deny oauth mailboxes limit'
             users: 'hands crew accounts sign aboard cap''n invite maroon'
             address: 'domain url hostname redirect public base port'
             integrations: 'oauth google microsoft provider client id secret'
@@ -1483,6 +1551,7 @@ admin:
             title: "plMail %version% be in port"
             body: "Ye be sailin' %running%. Open Admin → New sails to see what changed."
     users:
+        policies: 'Ship''s articles'
         sso_groups: 'Through single sign-on: %groups%'
         team_offer: 'Sailin'' together? Crew features add groups, shared mailboxes an'' policies.'
         team_offer_button: 'Turn on crew features'

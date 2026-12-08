@@ -8,6 +8,7 @@ use App\Controller\ChecksCsrf;
 use App\Domain\DTO\Calendar\CalendarSource;
 use App\Domain\Enum\Integration\Provider;
 use App\Domain\Enum\Integration\ServiceKind;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\CalendarSyncException;
 use App\Entity\Calendar\Calendar;
 use App\Entity\Integration\Integration;
@@ -18,12 +19,13 @@ use App\Infrastructure\Messaging\Message\SyncCalendarMessage;
 use App\Repository\Calendar\Calendar\CalendarRepository;
 use App\Repository\Integration\Integration\IntegrationRepository;
 use App\Repository\Mail\Account\AccountRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Calendar\Subscription\CalDavConnector;
-use App\Service\Layout\WorkspaceScope;
 use App\Service\Calendar\Subscription\CalendarDiscoverer;
 use App\Service\Calendar\Subscription\CalendarSourceLister;
 use App\Service\Calendar\Subscription\CalendarSubscriber;
+use App\Service\Layout\WorkspaceScope;
 use App\Service\Push\PushTeardown;
 use App\Service\User\UserTimezoneResolver;
 use Doctrine\ORM\EntityManagerInterface;
@@ -77,6 +79,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  */
 #[Route('/settings/calendars', name: 'app_settings_calendar_')]
 #[IsGranted('IS_AUTHENTICATED')]
+#[RequiresFeature(PolicyKey::Groupware)]
 final class CalendarSettingsController extends AbstractController
 {
     use ChecksCsrf;

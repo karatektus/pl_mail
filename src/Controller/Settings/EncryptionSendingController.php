@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Controller\Settings;
 
 use App\Controller\ChecksCsrf;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\User\User;
+use App\Security\Policy\RequiresFeature;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,6 +24,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * shortcuts card: the composer reads these when its window opens.
  */
 #[IsGranted('ROLE_USER')]
+#[RequiresFeature(PolicyKey::Encryption)]
 final class EncryptionSendingController extends AbstractController
 {
     use ChecksCsrf;

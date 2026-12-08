@@ -4,18 +4,21 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\ContactCard;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\ContactStateTokenException;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Contact\ContactCards;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Contacts\Change\ContactChangeReader;
 
 /**
  * "AddressBook/changes" (RFC 9610 §2.2), from contact_change_log. plMail's own
  * book never changes; a mirrored one is created, renamed or removed.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class AddressBookChangesMethod implements JmapMethod
 {
     public function __construct(

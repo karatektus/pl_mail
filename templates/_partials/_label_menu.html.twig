@@ -73,6 +73,7 @@ Variables:
         {% endif %}
 
         <div class="border-t border-line mt-1 pt-1">
+            {% if feature_allowed('labels') %}
             <button type="button"
                     data-controller="ui--modal"
                     data-action="click->ui--modal#open click->mail--label-menu#close"
@@ -84,6 +85,7 @@ Variables:
                 <i class="fa-solid fa-plus w-3.5" aria-hidden="true"></i>
                 {{ 'label.menu.create'|trans }}
             </button>
+            {% endif %}
         </div>
     </div>
 </div>

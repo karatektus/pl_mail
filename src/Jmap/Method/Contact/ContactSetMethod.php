@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Contact;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Helper\AddressHelper;
 use App\Domain\Helper\UploadStorage;
 use App\Entity\Contacts\Contact;
@@ -15,6 +16,7 @@ use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Contacts\Contact\ContactRepository;
 use App\Repository\Mail\UploadedBlob\UploadedBlobRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Contacts\ContactFields;
 use App\Service\Contacts\ContactManager;
 use App\Service\Contacts\ContactPhotoStore;
@@ -47,6 +49,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * staged file are deleted, so a replayed blobId answers notFound instead of
  * re-attaching.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class ContactSetMethod implements JmapMethod
 {
     /**

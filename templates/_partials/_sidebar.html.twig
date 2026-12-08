@@ -750,7 +750,7 @@ controller instead — the scroll position and which trees are open.
            nav row it read as a link that did not navigate. It lives in the
            topbar there instead. Below lg there is nowhere to dock it, so this
            is a plain link to the page like any other row here. #}
-        {% if _drawerMode is defined and _drawerMode %}
+        {% if _drawerMode is defined and _drawerMode and feature_allowed('groupware') %}
             {% set _href = path('app_calendar_index') %}
             <a href="{{ _href }}"
                class="nav-item flex items-center justify-between gap-2 px-3 rounded-lg transition-colors {{ sidebar_row_state(_href) }}"
@@ -814,7 +814,7 @@ controller instead — the scroll position and which trees are open.
            a wide screen the address book is a pane beside the mail, and the
            topbar button that moves it is the way in. A row that went to the
            page beside it read as a second, different contacts. #}
-        {% if _drawerMode is defined and _drawerMode %}
+        {% if _drawerMode is defined and _drawerMode and feature_allowed('groupware') %}
         {% set _contactsHref = path('app_contacts_list') %}
         <a href="{{ _contactsHref }}"
            class="nav-item mb-2 flex items-center justify-between gap-2 px-3 rounded-lg transition-colors {{ sidebar_row_state(_contactsHref) }}"
@@ -905,6 +905,7 @@ controller instead — the scroll position and which trees are open.
 
                 {% endblock %}
                 {% block actions %}
+                {% if feature_allowed('labels') %}
                 <button
                     data-controller="ui--modal"
                     data-action="click->ui--modal#open {{ _drawerClose }}"
@@ -915,6 +916,7 @@ controller instead — the scroll position and which trees are open.
                 >
                     <i class="fa-solid fa-plus text-[11px]" aria-hidden="true"></i>
                 </button>
+                {% endif %}
                 {% endblock %}
             {% endembed %}
 
@@ -975,6 +977,7 @@ controller instead — the scroll position and which trees are open.
                         title="{{ 'sidebar.accounts.expand_all'|trans }}">
                     <i data-settings--accounts-expand-all-target="icon" class="fa-solid fa-angles-down text-[11px]" aria-hidden="true"></i>
                 </button>
+                {% if mailbox_adding_allowed() %}
                 <button
                     data-controller="ui--modal"
                     data-action="click->ui--modal#open {{ _drawerClose }}"
@@ -985,6 +988,7 @@ controller instead — the scroll position and which trees are open.
                 >
                     <i class="fa-solid fa-plus text-[11px]" aria-hidden="true"></i>
                 </button>
+                {% endif %}
                 {% endblock %}
             {% endembed %}
 

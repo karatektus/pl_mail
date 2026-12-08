@@ -981,6 +981,44 @@ Sign-ins through the provider keep the memberships up to date in the meantime.
 Removing a person takes them out of all their groups. Deleting a group takes nothing from its
 members but the group: their accounts, their own access and their other groups stay.
 
+## Policies
+
+Under **Team**, while team features are on. A policy decides what people may do with plMail, as a
+value for everyone that a group or one person can be given a value of their own instead of:
+
+| Policy | Values |
+|---|---|
+| **Add own mailboxes** | Yes · Only these domains · No |
+| **Add mailboxes with Google or Microsoft** | On · Off |
+| **Maximum mailboxes** | No limit, or 1 to 25 |
+| **AI assistant**, **Rules and filters**, **Own templates**, **Create and edit labels**, **Encryption (PGP)**, **Integrations**, **Calendar, contacts and tasks**, **Edit signature** | On · Off |
+
+Everything is on, and without a limit, until you change it. With **Only these domains**, the
+**Allowed domains** field under it takes the domains people may add mailboxes at, separated by commas.
+
+The value for everyone comes first, then the person's groups, then a value set for the person
+alone, each replacing the one before. Among several groups the **most permissive** value wins:
+being put in Interns as well as Support takes nothing away that Support allows. To restrict one
+member of a permissive group, give that person a value of their own. The **+** under a policy adds a
+value for a group or a person; the × on its chip takes it away again, so they get the value above.
+
+**Explain for** picks a person, by name and address, and the end of each policy's line says what it
+comes to for them and where it comes from: "Off · from group Interns", "On · set for this person". The same list is on
+each person's edit form under **Users**, under **Policies**.
+
+A feature that is off is gone, not just hidden: its settings pages leave the tree and ⌘K, its
+buttons leave the mail view, and the server refuses it — a bookmarked page answers 403, and the
+apps get JMAP's `forbidden` for its methods. **Add account** disappears once somebody may not add
+another mailbox, and a mailbox outside their domains or over their limit is refused with the
+reason, in settings, in the setup wizard and after an OAuth sign-in alike. Mailboxes somebody
+already has stay when a limit lowers below their count; they cannot add more.
+
+### While team features are off
+
+Every policy is at its default: everything on, no limit. Nothing is deleted, and turning team
+features back on brings the values back as they were. The config backup carries them, overrides by
+group name and email address.
+
 ## Backup
 
 Everything this installation is *configured* with, in one password-encrypted file — and the way to
@@ -1117,6 +1155,12 @@ its present members until each of them signs in.
 **Turning team features off is felt by everybody at once.** Whoever had a shared mailbox open loses
 it on their next page, and a message they had queued from it is refused when it would have gone
 out. Nothing is deleted, but nothing works until the switch is back on.
+
+**A policy switched off leaves the data where it is.** Switching off encryption stops new keys,
+publishing and encrypted sending, but mail that arrived encrypted still opens. Switching off rules
+pauses them, and they run again when switched back on. Switching off calendar, contacts and tasks
+also takes their panes out of every workspace that had them docked; switching it on again brings
+the panes back, unless the person rearranged that workspace in the meantime.
 
 **You cannot remove the last administrator, or yourself.** Both are refused rather than warned
 about, which occasionally reads as a broken button. The same pair cannot be switched off either,

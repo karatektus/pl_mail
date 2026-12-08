@@ -143,6 +143,11 @@ instanceFeatures      the switches in the headings of Administration: team
 groups                per group name: the single sign-on value it follows, and
                       its members by email address. Restored after the users,
                       adding members and never removing any
+policies              the Policies page, one entry per stored value, keyed
+                      <policy>:everyone, <policy>:group:<name> or
+                      <policy>:user:<email>, each with its value. Restored
+                      after the groups and users; a value for a group or
+                      person this install does not have is skipped
 ```
 
 Each of these is *absent* from the file when nothing is configured, and an absent one is left

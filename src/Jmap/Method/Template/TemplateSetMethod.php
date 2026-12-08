@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Jmap\Method\Template;
 
 use App\Domain\DTO\Template\TemplateLocation;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Template\MailTemplate;
 use App\Jmap\Mapper\TemplateMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Template\MailTemplate\MailTemplateRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Mail\MailBodySanitizer;
 use App\Service\Template\TemplateLibrary;
 use Doctrine\ORM\EntityManagerInterface;
@@ -37,6 +39,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * sanitising changed it, per RFC 8620 §5.3 — a client must not go on believing
  * the server holds what it sent.
  */
+#[RequiresFeature(PolicyKey::Templates)]
 final class TemplateSetMethod implements JmapMethod
 {
     use TemplateMethodSupport;

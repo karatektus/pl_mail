@@ -75,6 +75,11 @@ account:
             legend: 'Use this account for'
             tasks_microsoft: '(Microsoft To Do)'
     primary_set: Primary account changed
+    refused:
+        domain: 'You can only add mailboxes at %domains%.'
+        limit: 'You have reached the limit of %count% mailbox for your account.|You have reached the limit of %count% mailboxes for your account.'
+        oauth_off: 'Adding mailboxes with Google or Microsoft sign-in is switched off for your account.'
+        own_off: 'Adding your own mailboxes is switched off for your account.'
     removal_started: 'Removing the account. Its mail goes in the background; the server keeps its copy.'
     removed: Account removed
     service:
@@ -1116,6 +1121,7 @@ admin:
         integrations: Integrations
         logs: Logs
         performance: Performance
+        policies: 'Policies'
         push: Push
         reset: Reset
         sender_pictures: 'Sender pictures'
@@ -1220,6 +1226,67 @@ admin:
             heading: 'What each worker has waiting'
             lead: 'Which process is behind, and by how much. worker-ingest runs several mail jobs at once, one per account; every other worker takes one job at a time.'
             refresh: 'Refresh'
+    policies:
+        clear: 'Remove the value for %name%'
+        col:
+            for: 'For %name%'
+        domains_help: 'With “Only these domains”, people may add mailboxes at these domains only.'
+        domains_label: 'Allowed domains'
+        domains_placeholder: 'example.com, example.org'
+        domains_save: 'Save domains'
+        everyone_label: '%policy% for everyone'
+        explain_for: 'Explain for'
+        heading: 'Policies'
+        hint:
+            ai: 'Summaries, writing help and search by meaning.'
+            encryption: 'Creating and publishing keys and sending encrypted. Encrypted mail still opens.'
+            groupware: 'The calendar, contacts and tasks, on the web, over JMAP and over DAV.'
+            integrations: 'Connections to file storage such as Nextcloud or Google Drive.'
+            labels: 'Creating, renaming and deleting labels. Applying existing ones stays.'
+            max_mailboxes: 'How many mailboxes one person may have. Mailboxes they already have stay.'
+            oauth: 'Connecting a Google or Microsoft mailbox by signing in there.'
+            own_mailboxes: 'Whether people may connect mailboxes of their own.'
+            rules: 'Rules that file, label and forward new mail. Switched off, they pause.'
+            signature: 'Changing the signature under each mailbox.'
+            templates: 'Templates a person writes for themselves.'
+        key:
+            ai: 'AI assistant'
+            encryption: 'Encryption (PGP)'
+            groupware: 'Calendar, contacts and tasks'
+            integrations: 'Integrations'
+            labels: 'Create and edit labels'
+            mailbox_domains: 'Allowed domains'
+            max_mailboxes: 'Maximum mailboxes'
+            oauth: 'Add mailboxes with Google or Microsoft'
+            own_mailboxes: 'Add own mailboxes'
+            rules: 'Rules and filters'
+            signature: 'Edit signature'
+            templates: 'Own templates'
+        lead: 'Decide which features people may use. Set a value for everyone, then give a group or one person a value of their own.'
+        note: 'A feature that is off is refused by the server too: in the web app, over JMAP and in the apps. Turning team features off pauses every policy without deleting it.'
+        order: 'Everyone → groups (the most permissive wins) → the person'
+        override:
+            add: 'Add a value of their own for %policy%'
+            groups: 'Groups'
+            people: 'People'
+            title: '%policy% for a group or person'
+            who: 'For'
+        section:
+            features: 'Features'
+            mailboxes: 'Mailboxes'
+        source:
+            default: 'default'
+            everyone: 'for everyone'
+            group: 'from group %names%|from groups %names%'
+            user: 'set for this person'
+        value:
+            count: '%count% mailbox|%count% mailboxes'
+            domains: 'Only these domains'
+            'no': 'No'
+            no_limit: 'No limit'
+            'off': 'Off'
+            'on': 'On'
+            'yes': 'Yes'
     processes:
         empty: 'No heartbeats yet — processes report here after their first beat.'
         heading: 'Processes'
@@ -1315,6 +1382,7 @@ admin:
         placeholder: 'Find a page…'
         keywords:
             groups: 'teams departments members people sso claim'
+            policies: 'policies lock restrict features permissions allow deny oauth mailboxes limit'
             users: 'people accounts sign in administrator invite deactivate'
             address: 'domain url hostname redirect public base'
             integrations: 'oauth google microsoft provider client id secret'
@@ -1562,6 +1630,7 @@ admin:
             title: 'plMail %version% is available'
             body: 'You are running %running%. Open Admin → Updates to see what changed.'
     users:
+        policies: 'Policies'
         sso_groups: 'Through single sign-on: %groups%'
         team_offer: 'Working together? Team features add groups, shared mailboxes and policies.'
         team_offer_button: 'Turn on team features'

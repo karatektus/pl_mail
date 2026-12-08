@@ -4,22 +4,23 @@ declare(strict_types=1);
 
 namespace App\Controller\Calendar;
 
-use App\Service\Layout\WorkspaceScope;
 use App\Controller\ChecksCsrf;
 use App\Domain\DTO\Calendar\EventCopy;
 use App\Domain\DTO\Layout\LayoutPane;
 use App\Domain\Enum\Calendar\AlertAction;
 use App\Domain\Enum\Calendar\CalendarView;
 use App\Domain\Enum\Calendar\EventStatus;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Helper\DefaultEventStart;
 use App\Domain\Helper\EventColor;
 use App\Entity\Calendar\Calendar;
 use App\Entity\Calendar\CalendarEvent;
 use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\SyncCalendarMessage;
-use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
 use App\Repository\Calendar\Calendar\CalendarRepository;
+use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
 use App\Repository\Calendar\EventSourceLink\EventSourceLinkRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Calendar\Alert\AlertReader;
 use App\Service\Calendar\CalendarEventWriter;
@@ -32,6 +33,7 @@ use App\Service\Calendar\EventDismisser;
 use App\Service\Calendar\EventInstanceEditor;
 use App\Service\Calendar\EventMover;
 use App\Service\Calendar\RecurrenceRuleConverter;
+use App\Service\Layout\WorkspaceScope;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
@@ -82,6 +84,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 #[Route('/calendar', name: 'app_calendar_')]
 #[IsGranted('IS_AUTHENTICATED')]
+#[RequiresFeature(PolicyKey::Groupware)]
 final class CalendarController extends AbstractController
 {
     use ChecksCsrf;
