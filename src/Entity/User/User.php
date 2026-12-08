@@ -858,9 +858,11 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
         }
     }
 
-    /** The collapse keys for the two whole-section disclosures. */
+    /** The collapse keys for the whole-section disclosures. */
     public const string SIDEBAR_SECTION_LABELS = 'section:labels';
     public const string SIDEBAR_SECTION_ACCOUNTS = 'section:accounts';
+    /** Shared mailboxes (#597), under the person's own accounts. */
+    public const string SIDEBAR_SECTION_SHARED = 'section:shared';
 
     /**
      * The sidebar rows the user keeps behind "More", as a list of

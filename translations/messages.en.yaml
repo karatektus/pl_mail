@@ -135,6 +135,30 @@ account:
     updated: Account updated
 
 admin:
+    mailboxes:
+        access:
+            close: 'Close'
+            add: 'Add'
+            groups: 'Groups'
+            people: 'People'
+            add_label: 'Give access to'
+            none: 'Nobody but the owner has access yet.'
+            always_visible: 'Always visible — can''t be hidden'
+            manage_help: 'settings, addresses and others'' access; includes everything'
+            manage: 'Manage'
+            send: 'Sending'
+            mail: 'Mail'
+            remove: 'Remove access for %name%'
+            owner_already: 'The owner already has every right.'
+            intro: '%owner% owns this mailbox and may do everything. Give other people or groups access here; a person''s rights add up across their own row and their groups.'
+            open: 'Access'
+            title: 'Access to %mailbox%'
+        note: 'Only mailboxes an administrator set up can be shared. Each one appears for its members under Shared mailboxes, as its own inbox.'
+        none: 'No mailbox has been set up by an administrator yet. Add one on a person''s page in Users.'
+        not_shared: 'not shared'
+        shared_with: 'shared with %count% person or group|shared with %count% people or groups'
+        owner: 'Belongs to %name%'
+        heading: 'Mailboxes set up by an administrator'
     accounts:
         account: 'Account'
         heading: 'Accounts'
@@ -1108,6 +1132,7 @@ admin:
         page: 'Page'
         refresh: 'Refresh'
     nav:
+        mailboxes: 'Mailboxes'
         group:
             admin: 'Admin'
             developer: 'Developer tools'
@@ -1385,6 +1410,7 @@ admin:
         label: 'Search administration'
         placeholder: 'Find a page…'
         keywords:
+            mailboxes: 'shared mailboxes team info support access members rights read organize send as on behalf manage'
             groups: 'teams departments members people sso claim'
             policies: 'policies lock restrict features permissions allow deny oauth mailboxes limit'
             users: 'people accounts sign in administrator invite deactivate'
@@ -3545,6 +3571,15 @@ login:
         prompt: Don't have an account?
     tagline: Sign in to your account
 
+mailbox:
+    right:
+        send:
+            as: 'Send as'
+            on_behalf: 'On behalf'
+            none: 'No sending'
+        mail:
+            organize: 'Organize'
+            read: 'Read'
 message:
     actions:
         archive: Archive
@@ -6189,6 +6224,8 @@ shortcuts:
     title: "Keyboard shortcuts"
 
 sidebar:
+    shared:
+        heading: 'Shared mailboxes'
     accounts:
         add: Add account
         collapse_all: 'Close all accounts'

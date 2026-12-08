@@ -7,6 +7,7 @@ namespace App\Twig;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Service\Layout\WorkspaceScope;
+use App\Service\Mail\MailboxAccess;
 use App\Service\Mail\UserAccounts;
 use ArrayIterator;
 use Countable;
@@ -44,10 +45,14 @@ class AccountsGlobal implements IteratorAggregate, Countable, ResetInterface
     /** @var list<Account>|null */
     private ?array $accounts = null;
 
+    /** @var list<Account>|null */
+    private ?array $shared = null;
+
     public function __construct(
         private readonly UserAccounts   $userAccounts,
         private readonly Security       $security,
         private readonly WorkspaceScope $workspaceScope,
+        private readonly MailboxAccess  $mailboxAccess,
     ) {}
 
     /**
@@ -66,6 +71,28 @@ class AccountsGlobal implements IteratorAggregate, Countable, ResetInterface
         }
 
         return array_values(array_filter($this->all(), fn (Account $account): bool => $this->workspaceScope->includes($user, $account)));
+    }
+
+    /**
+     * The mailboxes shared with the reader (#597), for the sidebar's Shared
+     * mailboxes section. Never in `accounts` itself: Compose, Settings and the
+     * unified lists are the person's own accounts.
+     *
+     * @return list<Account>
+     */
+    public function shared(): array
+    {
+        if (null !== $this->shared) {
+            return $this->shared;
+        }
+
+        $user = $this->security->getUser();
+
+        if (false === $user instanceof User) {
+            return $this->shared = [];
+        }
+
+        return $this->shared = array_map(static fn (array $entry): Account => $entry['account'], $this->mailboxAccess->sharedWith($user));
     }
 
     public function getIterator(): Traversable
@@ -109,5 +136,6 @@ class AccountsGlobal implements IteratorAggregate, Countable, ResetInterface
     public function reset(): void
     {
         $this->accounts = null;
+        $this->shared   = null;
     }
 }

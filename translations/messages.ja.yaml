@@ -135,6 +135,30 @@ account:
     updated: 'アカウントを更新しました'
 
 admin:
+    mailboxes:
+        access:
+            close: '閉じる'
+            add: '追加'
+            groups: 'グループ'
+            people: 'ユーザー'
+            add_label: 'アクセスを付与する相手'
+            none: 'まだ所有者以外はアクセスできません。'
+            always_visible: '常に表示 — 非表示にできません'
+            manage_help: '設定、アドレス、他のメンバーのアクセス。すべてを含みます'
+            manage: '管理'
+            send: '送信'
+            mail: 'メール'
+            remove: '%name% のアクセスを削除'
+            owner_already: '所有者はすでにすべての権限を持っています。'
+            intro: '%owner% はこのメールボックスの所有者で、すべての操作ができます。ここで他のユーザーやグループにアクセスを付与します。ユーザーの権限は、本人の行と所属グループの行を合算したものです。'
+            open: 'アクセス'
+            title: '%mailbox% へのアクセス'
+        note: '共有できるのは管理者が設定したメールボックスだけです。メンバーには「共有メールボックス」に独立した受信トレイとして表示されます。'
+        none: '管理者が設定したメールボックスはまだありません。「ユーザー」で各ユーザーのページから追加してください。'
+        not_shared: '共有なし'
+        shared_with: '%count% 件のユーザーまたはグループと共有|%count% 件のユーザーまたはグループと共有'
+        owner: '%name% のメールボックス'
+        heading: '管理者が設定したメールボックス'
     accounts:
         account: 'アカウント'
         heading: 'アカウント'
@@ -995,6 +1019,7 @@ admin:
         page: 'ページ'
         refresh: '更新'
     nav:
+        mailboxes: 'メールボックス'
         group:
             admin: '管理'
             developer: '開発者ツール'
@@ -1261,6 +1286,7 @@ admin:
         label: '管理を検索'
         placeholder: 'ページを探す…'
         keywords:
+            mailboxes: '共有メールボックス チーム アクセス メンバー 権限 閲覧 整理 送信 代理 管理'
             groups: 'チーム 部署 メンバー ユーザー SSO クレーム'
             policies: 'ポリシー 制限 ロック 機能 権限 許可 禁止 oauth メールボックス 上限 policies'
             users: 'ユーザー アカウント サインイン 管理者 招待 無効化'
@@ -3242,6 +3268,15 @@ login:
         prompt: 'アカウントをお持ちでない場合は'
     tagline: 'アカウントにログイン'
 
+mailbox:
+    right:
+        send:
+            as: '名義で送信'
+            on_behalf: '代理送信'
+            none: '送信不可'
+        mail:
+            organize: '整理'
+            read: '閲覧'
 message:
     actions:
         archive: 'アーカイブ'
@@ -5494,6 +5529,8 @@ shortcuts:
     title: 'キーボードショートカット'
 
 sidebar:
+    shared:
+        heading: '共有メールボックス'
     accounts:
         add: 'アカウントを追加'
         collapse_all: 'すべてのアカウントを閉じる'

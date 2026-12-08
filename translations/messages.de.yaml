@@ -135,6 +135,30 @@ account:
     updated: Konto aktualisiert
 
 admin:
+    mailboxes:
+        access:
+            close: 'Schließen'
+            add: 'Hinzufügen'
+            groups: 'Gruppen'
+            people: 'Personen'
+            add_label: 'Zugriff geben für'
+            none: 'Bisher hat nur die Person Zugriff, der es gehört.'
+            always_visible: 'Immer sichtbar — lässt sich nicht ausblenden'
+            manage_help: 'Einstellungen, Adressen und den Zugriff anderer; schließt alles ein'
+            manage: 'Verwalten'
+            send: 'Senden'
+            mail: 'E-Mail'
+            remove: 'Zugriff für %name% entfernen'
+            owner_already: 'Wem das Postfach gehört, hat schon alle Rechte.'
+            intro: 'Das Postfach gehört %owner%, mit allen Rechten. Gib hier weiteren Personen oder Gruppen Zugriff; die Rechte einer Person ergeben sich aus ihrer eigenen Zeile und denen ihrer Gruppen zusammen.'
+            open: 'Zugriff'
+            title: 'Zugriff auf %mailbox%'
+        note: 'Nur Postfächer, die die Administration eingerichtet hat, lassen sich teilen. Jedes erscheint bei seinen Mitgliedern unter Geteilte Postfächer als eigener Posteingang.'
+        none: 'Noch hat die Administration kein Postfach eingerichtet. Füge eines auf der Seite einer Person unter Benutzer hinzu.'
+        not_shared: 'nicht geteilt'
+        shared_with: 'mit %count% Person oder Gruppe geteilt|mit %count% Personen oder Gruppen geteilt'
+        owner: 'Gehört %name%'
+        heading: 'Von der Administration eingerichtete Postfächer'
     accounts:
         account: 'Konto'
         heading: 'Konten'
@@ -1120,6 +1144,7 @@ admin:
         page: 'Seite'
         refresh: 'Aktualisieren'
     nav:
+        mailboxes: 'Postfächer'
         group:
             admin: 'Verwaltung'
             developer: 'Entwicklerwerkzeuge'
@@ -1398,6 +1423,7 @@ admin:
         label: 'Administration durchsuchen'
         placeholder: 'Seite finden …'
         keywords:
+            mailboxes: 'geteilte postfächer team info support zugriff mitglieder rechte lesen organisieren senden als im auftrag verwalten'
             groups: 'Teams Abteilungen Mitglieder Personen SSO Claim'
             policies: 'richtlinien sperren einschränken funktionen rechte erlauben verbieten oauth postfächer limit policies'
             users: 'Personen Konten Anmeldung Administrator einladen deaktivieren'
@@ -3549,6 +3575,15 @@ login:
         prompt: Noch kein Konto?
     tagline: Melde dich bei deinem Konto an
 
+mailbox:
+    right:
+        send:
+            as: 'Senden als'
+            on_behalf: 'Im Auftrag'
+            none: 'Kein Senden'
+        mail:
+            organize: 'Organisieren'
+            read: 'Lesen'
 message:
     actions:
         archive: Archivieren
@@ -6221,6 +6256,8 @@ shortcuts:
     title: "Tastenkürzel"
 
 sidebar:
+    shared:
+        heading: 'Geteilte Postfächer'
     accounts:
         add: Konto hinzufügen
         collapse_all: 'Alle Konten zuklappen'

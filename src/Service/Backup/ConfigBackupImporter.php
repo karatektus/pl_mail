@@ -174,6 +174,7 @@ final readonly class ConfigBackupImporter
             $this->applyUsers($plan, $this->section($document, 'users'));
             $this->applyGroups($plan, $this->section($document, 'database'));
             $this->applyPolicies($plan, $this->section($document, 'database'));
+            $this->applyMailboxAccess($plan, $this->section($document, 'database'));
         });
 
         $items = $this->applyFiles($plan, $this->section($document, 'files'));
@@ -338,7 +339,7 @@ final readonly class ConfigBackupImporter
         // understands instead of failing whole. It is skipped SILENTLY only
         // because the review lists what will happen — an unlisted provider is
         // visibly not in the plan.
-        foreach ([ConfigBackupDatabase::MAIL_PROVIDERS, ConfigBackupDatabase::INTEGRATION_PROVIDERS, ConfigBackupDatabase::TRUSTED_HOSTS, ConfigBackupDatabase::GROUPS, ConfigBackupDatabase::POLICIES] as $table) {
+        foreach ([ConfigBackupDatabase::MAIL_PROVIDERS, ConfigBackupDatabase::INTEGRATION_PROVIDERS, ConfigBackupDatabase::TRUSTED_HOSTS, ConfigBackupDatabase::GROUPS, ConfigBackupDatabase::POLICIES, ConfigBackupDatabase::MAILBOX_ACCESS] as $table) {
             $live = $this->providerNames($current, $table);
 
             foreach ($this->providerNames($database, $table) as $key => $values) {
@@ -587,6 +588,34 @@ final readonly class ConfigBackupImporter
     }
 
     /**
+     * Who may reach shared mailboxes (#597), last: after the users and their
+     * mailboxes, and the groups, that the rows name. Flushed first for the
+     * groups' reason.
+     *
+     * @param array<string, mixed> $database
+     */
+    private function applyMailboxAccess(ConfigBackupPlan $plan, array $database): void
+    {
+        $this->entityManager->flush();
+
+        $rows = $this->providerNames($database, ConfigBackupDatabase::MAILBOX_ACCESS);
+
+        foreach ($plan->items as $item) {
+            if (ConfigBackupSection::Database !== $item->section
+                || false === $item->isWritten()
+                || false === $item->change->isMaterial()
+                || false === str_starts_with($item->key, ConfigBackupDatabase::MAILBOX_ACCESS . '.')
+            ) {
+                continue;
+            }
+
+            $entry = substr($item->key, strlen(ConfigBackupDatabase::MAILBOX_ACCESS) + 1);
+
+            $this->database->restoreMailboxAccess($entry, $rows[$entry] ?? []);
+        }
+    }
+
+    /**
      * Whether this build has a driver for the provider a document names.
      *
      * Two enums and one question, so the planner and the applier cannot come to
@@ -605,6 +634,7 @@ final readonly class ConfigBackupImporter
             // Any name the table can hold.
             ConfigBackupDatabase::GROUPS                => '' !== trim($key) && mb_strlen(trim($key)) <= Group::NAME_MAX_LENGTH,
             ConfigBackupDatabase::POLICIES              => null !== ConfigBackupDatabase::parsePolicyEntry($key),
+            ConfigBackupDatabase::MAILBOX_ACCESS        => null !== ConfigBackupDatabase::parseMailboxAccessEntry($key),
             default                                     => false,
         };
     }

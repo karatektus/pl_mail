@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:aa9c558bcf5a534e50600b1b409c16a54c05bdde -->
+<!-- translated-from: features/admin.md sha1:9e050fc492f6952007797ad77095a79f4b7c8683 -->
 
 # Administration
 
@@ -22,8 +22,8 @@ fasst ein Konto oder eine Nachricht an.
 
 - **Team-Funktionen** entscheidet, ob die Instanz als Team arbeitet. Aus – so beginnt jede
   Instanz – ist plMail, was es immer war: Leute, die jeweils ihre eigene Mail haben. An zeigt
-  unter dieser Überschrift [**Gruppen**](#gruppen); geteilte Postfächer und Richtlinien folgen mit
-  v0.6.0. **Benutzer** bietet denselben Schalter unten auf
+  unter dieser Überschrift [**Gruppen**](#gruppen), [**Richtlinien**](#richtlinien) und
+  [**Postfächer**](#postfächer). **Benutzer** bietet denselben Schalter unten auf
   der Seite an. Beim Ausschalten fragt plMail nach, weil das jede Freigabe, jede Gruppe und jede
   Richtlinie auf einmal pausiert. Pausiert heißt nicht gelöscht: Solange der Schalter aus ist,
   erreicht niemand ein Postfach, das nicht das eigene ist, und wieder eingeschaltet ist alles da,
@@ -1142,6 +1142,50 @@ die jemand schon hat, bleiben, wenn eine Grenze unter ihre Zahl sinkt; neue komm
 Jede Richtlinie steht auf ihrem Standard: alles an, keine Grenze. Gelöscht wird nichts, und
 schaltest du die Team-Funktionen wieder ein, sind die Werte wieder da wie vorher. Die
 Konfigurationssicherung nimmt sie mit, eigene Werte nach Gruppenname und E-Mail-Adresse.
+
+## Postfächer
+
+Unter **Team**, solange die Team-Funktionen an sind. Jedes Postfach, das die Administration für
+jemanden eingerichtet hat (siehe [Postfächer für eine Person](#postfächer-für-eine-person)), mit
+der Person, der es gehört, und wie vielen Personen und Gruppen es freigegeben ist. Nur diese lassen
+sich teilen: Ein Postfach, das jemand selbst hinzugefügt hat, gehört dieser Person und ist nicht
+deins zum Weitergeben.
+
+**Zugriff** an einem Postfach listet, wer außer der Person, der es gehört, es erreichen darf, und
+**Zugriff geben für** fügt eine Person oder eine Gruppe hinzu. Jede davon bekommt:
+
+| Einstellung | Werte |
+|---|---|
+| **E-Mail** | **Lesen** sieht die Mail · **Organisieren** markiert, verschiebt, archiviert, löscht und labelt sie außerdem |
+| **Senden** | **Kein Senden** · **Im Auftrag** (die Person als `Sender:`, das Postfach als `From:`) · **Senden als** |
+| **Verwalten** | die Einstellungen und Adressen des Postfachs und den Zugriff anderer; schließt alles ein |
+| **Immer sichtbar** | die Person kann es nicht ausblenden |
+
+Eine Änderung wird gespeichert, sobald du sie machst. Die Rechte einer Person ergeben sich aus ihrer
+eigenen Zeile und denen ihrer Gruppen zusammen, auf jeder Zeile gewinnt das höhere: Wer selbst
+**Lesen** hat und über Support **Organisieren**, darf organisieren. Die Person, der das Postfach
+gehört, hat alle Rechte und bekommt keine Zeile. Das × an einer Zeile nimmt den Zugriff wieder weg;
+das wirkt ab der nächsten Seite, die die Person öffnet.
+
+Ein geteiltes Postfach erscheint bei den Personen, denen es freigegeben ist, in der Seitenleiste
+unter **Geteilte Postfächer**, unter ihren eigenen Konten, als eigener Posteingang mit seinen
+Ordnern. In ihren gemeinsamen Posteingang wird es nicht gemischt. Siehe
+[Geteilte Postfächer](mail.md#geteilte-postfächer).
+
+v0.6.0 bringt das in Schritten. In diesem können Personen mit Zugriff ein geteiltes Postfach
+**lesen**: seine Liste, seine Ordner, Unterhaltungen, Anhänge und das Original einer Nachricht. Alles,
+was Mail verändert – als gelesen markieren, verschieben, archivieren, löschen, Labels, daraus senden
+– bleibt der Person vorbehalten, der das Postfach gehört, egal was die Zeile sagt, bis die nächsten
+Schritte diese Aktionen erreichen.
+
+### Solange die Team-Funktionen aus sind
+
+Die Zeilen bleiben erhalten und geben nichts: Niemand außer der Person, der es gehört, erreicht ein
+Postfach, der Abschnitt **Geteilte Postfächer** ist weg, und die Seite öffnet sich nicht.
+Schaltest du die Team-Funktionen wieder ein, ist jede Freigabe wieder da wie vorher. Wird eine
+Person entfernt, verschwinden ihre Zeilen; wird eine Gruppe gelöscht, die der Gruppe. Die
+Konfigurationssicherung nimmt die Zeilen mit, nach den Adressen der Person, der das Postfach gehört,
+und des Postfachs und nach der Adresse der Person oder dem Namen der Gruppe.
 
 ## Sicherung
 

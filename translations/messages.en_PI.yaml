@@ -135,6 +135,30 @@ account:
     updated: Ship's papers amended
 
 admin:
+    mailboxes:
+        access:
+            close: 'Close'
+            add: 'Add'
+            groups: 'Crews'
+            people: 'Hands'
+            add_label: 'Let in'
+            none: 'Nobody but the owner may open it yet.'
+            always_visible: 'Always on deck — can''t be stowed'
+            manage_help: 'settings, addresses and other hands'' access; includes everything'
+            manage: 'Command'
+            send: 'Sending'
+            mail: 'Bottles'
+            remove: 'Take %name% off the chest'
+            owner_already: 'The owner has every right already.'
+            intro: '%owner% owns this chest and may do anything. Let other hands or crews in here; a hand''s rights add up across their own row and their crews.'
+            open: 'Access'
+            title: 'Who may open %mailbox%'
+        note: 'Only chests the captain rigged can be shared. Each one shows for its hands under Shared chests, as a hold of its own.'
+        none: 'No bottle chest rigged by the captain yet. Add one on a hand''s page under Users.'
+        not_shared: 'not shared'
+        shared_with: 'shared with %count% hand or crew|shared with %count% hands or crews'
+        owner: 'Belongs to %name%'
+        heading: 'Bottle chests rigged by the captain'
     accounts:
         account: 'Crew member'
         heading: 'Th'' crew'
@@ -1046,6 +1070,7 @@ admin:
         page: 'Page'
         refresh: 'Refresh'
     nav:
+        mailboxes: 'Bottle chests'
         group:
             admin: 'The ship'
             developer: 'Shipwright''s tools'
@@ -1320,6 +1345,7 @@ admin:
         label: 'Search the cap''n''s quarters'
         placeholder: 'Find a page…'
         keywords:
+            mailboxes: 'shared bottle chests crew access hands rights read stow send as on behalf manage'
             groups: 'crews teams departments hands people sso claim'
             policies: 'policies articles lock restrict features permissions allow deny oauth mailboxes limit'
             users: 'hands crew accounts sign aboard cap''n invite maroon'
@@ -3427,6 +3453,15 @@ login:
         prompt: Not yet on the roster?
     tagline: Come aboard yer own ship
 
+mailbox:
+    right:
+        send:
+            as: 'Send as'
+            on_behalf: 'On behalf'
+            none: 'No sending'
+        mail:
+            organize: 'Stow'
+            read: 'Read'
 message:
     actions:
         archive: Stow in the hold
@@ -5988,6 +6023,8 @@ shortcuts:
     title: "Keyboard shortcuts"
 
 sidebar:
+    shared:
+        heading: 'Shared chests'
     accounts:
         add: Sign on a crew member
         collapse_all: 'Batten down all accounts'

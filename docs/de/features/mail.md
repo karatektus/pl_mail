@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:52f0dfff813ca44198fafccfb93d2e7abde63302 -->
+<!-- translated-from: features/mail.md sha1:e63a9cb0e9d0f391f03a3098bc40090f3c2bb340 -->
 
 # Mail
 
@@ -162,6 +162,20 @@ es sei denn, ein Arbeitsbereich beschränkt sie auf seine Gruppen, und der Brows
 Posteingang, den du offen hast. Jedes Konto behält unter **Konten** seinen eigenen Posteingang. Eine
 Konfigurationssicherung enthält die Gruppen und welche Konten in jeder sind. Apps auf dem Telefon
 können sie über JMAP lesen (`UnifiedInbox/get`); angeordnet werden sie nur hier.
+
+## Geteilte Postfächer
+
+Ein Postfach, das deine Administration für dich freigegeben hat, steht in der Seitenleiste unter
+**Geteilte Postfächer**, unter deinen eigenen Konten. Es ist ein eigener Posteingang: Ein Druck darauf
+öffnet den Posteingang dieses Postfachs, und sein Pfeil klappt seine Ordner auf, wie bei deinen
+eigenen Konten. Es gehört nicht zu deinem gemeinsamen **Posteingang**, dessen Zahlen oder deinen
+anderen Listen. Den Abschnitt gibt es nur, solange etwas für dich freigegeben ist.
+
+Was du darin tun darfst, hängt vom Zugriff ab, den du bekommen hast (siehe
+[Postfächer](admin.md#postfächer)). Vorerst lässt sich ein geteiltes Postfach lesen: seine Listen,
+Ordner, Unterhaltungen und Anhänge. Als gelesen markieren, verschieben, archivieren, löschen, Labels
+setzen und daraus senden kommen mit den nächsten Schritten von v0.6.0 und bleiben bis dahin der
+Person vorbehalten, der das Postfach gehört.
 
 ## Tabs
 

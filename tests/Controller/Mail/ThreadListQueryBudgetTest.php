@@ -119,7 +119,13 @@ final class ThreadListQueryBudgetTest extends WebTestCase
     // them all — the values that apply to the reader, with the team switch
     // and their groups folded into the same statement
     // (PolicySettingRepository::findApplyingTo()).
-    private const int BUDGET = 37;
+    //
+    // 38 since the sidebar lists the mailboxes shared with the reader (#597):
+    // one read of the access rows that reach them, with the team switch and
+    // their groups folded into the same statement, as the policies do
+    // (AccountAccessRepository::findAllReaching()), made once per request
+    // (MailboxAccess). Not in a frame, so FRAME_BUDGET is unchanged.
+    private const int BUDGET = 38;
 
     /**
      * The ceiling for the INBOX alone: one above BUDGET, and the one read that
@@ -138,9 +144,9 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      *
      * Raised with BUDGET, by the same two reads, for #265, by the same
      * three for #639, by the same two for #783, and by the same one for
-     * #596.
+     * #596 and for #597.
      */
-    private const int INBOX_BUDGET = 38;
+    private const int INBOX_BUDGET = 39;
 
     /**
      * The ceiling for the same list NAVIGATED rather than visited.
