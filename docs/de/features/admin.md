@@ -1,16 +1,44 @@
-<!-- translated-from: features/admin.md sha1:eb7f8b188df6d1b94898f7d928d197e108cd29e3 -->
+<!-- translated-from: features/admin.md sha1:152430316eb56fd9f27d1215d5a60cfe52f0e532 -->
 
 # Administration
 
 Als Administrator angemeldet, öffnet **Administration** im Benutzermenü ein Panel, das sagt,
-was die Instanz gerade tut. Es sind sechs Abschnitte: **System**, **Datenbank**, **Protokolle**,
-**Integrationen**, **Benutzer** und **Zurücksetzen**.
+was die Instanz gerade tut und wo sie eingestellt wird. Seine Abschnitte stehen in einem Baum aus
+drei Gruppen: **Verwaltung**, **Team** und **Entwicklerwerkzeuge**.
 
 ![Das Admin-Dashboard](../screenshots/admin.png)
 
 Nichts hier liest die Mail irgendeiner Person. Administrator zu sein gewährt das Panel, die
 Benutzerliste und die Anbieterkonfiguration und sonst nichts — keine Route in diesem Bereich
 fasst ein Konto oder eine Nachricht an.
+
+## Zurechtfinden
+
+**Verwaltung** ist das, womit eine Instanz betrieben wird: **Benutzer**, **Adresse**,
+**Integrationen**, **SSO**, **Push**, **KI**, **Absenderbilder**, **Sicherung**,
+**Aktualisierungen** und **System**. Die Gruppe ist immer da.
+
+**Team** und **Entwicklerwerkzeuge** haben jeweils einen Schalter in ihrer Überschrift.
+
+- **Team-Funktionen** entscheidet, ob die Instanz als Team arbeitet. Aus – so beginnt jede
+  Instanz – ist plMail, was es immer war: Leute, die jeweils ihre eigene Mail haben. An bringt
+  unter dieser Überschrift Gruppen, geteilte Postfächer und Richtlinien, sobald sie mit v0.6.0
+  kommen; bis dahin steht dort nur der Schalter. **Benutzer** bietet denselben Schalter unten auf
+  der Seite an. Beim Ausschalten fragt plMail nach, weil das jede Freigabe, jede Gruppe und jede
+  Richtlinie auf einmal pausiert. Pausiert heißt nicht gelöscht: Solange der Schalter aus ist,
+  erreicht niemand ein Postfach, das nicht das eigene ist, und wieder eingeschaltet ist alles da,
+  was vorher da war.
+- **Entwicklerwerkzeuge zeigen** listet **Leistung**, **Datenbank**, **Nachträge**,
+  **Protokolle**, **Gemeldete Mails** und **Zurücksetzen** – die Seiten, die du öffnest, wenn du
+  einem Fehler nachgehst, nicht um die Instanz zu betreiben. Aus nimmt sie nur aus dem Baum: Jede
+  öffnet weiter unter ihrer Adresse (`/admin?section=logs`), und der Baum zeigt die, die du
+  geöffnet hast. Eine neue Instanz beginnt mit ausgeblendeten Werkzeugen; eine auf v0.6.0
+  aktualisierte behält sie, weil sie sie vorher schon hatte.
+
+Das Feld über dem Baum filtert ihn, nach Namen und nach den Wörtern, unter denen eine Seite auch
+bekannt ist – `oidc` findet **SSO**, `Neustart` findet **System**. **⌘K** (Strg K) findet dieselben
+Seiten von überall in plMail, nach deinen eigenen Einstellungen, und findet auch beide Schalter:
+`team` führt zur Überschrift mit dem Schalter.
 
 ## Der Versions-Chip
 
@@ -1142,6 +1170,15 @@ erwarten.
 Berechtigung.** Es kopiert eine Client-ID und ein Secret und sonst nichts; der Scope oder die
 delegierte Berechtigung muss weiterhin beim Anbieter ergänzt werden, sonst scheitert das
 Verbinden bei der Zustimmung.
+
+**Ausgeblendete Entwicklerwerkzeuge sind nicht gesperrt.** Der Schalter entscheidet nur, was der
+Baum und ⌘K anbieten. Jede Seite dahinter öffnet weiter unter ihrer Adresse, für jede
+Administratorin, und die Seite zum Zurücksetzen ist eine davon.
+
+**Team-Funktionen auszuschalten merken alle auf einmal.** Wer ein geteiltes Postfach offen hatte,
+verliert es mit der nächsten Seite, und eine Nachricht, die daraus noch in der Warteschlange lag,
+wird abgelehnt, wenn sie hinausgehen würde. Gelöscht wird nichts, aber nichts davon funktioniert,
+bis der Schalter wieder an ist.
 
 **Die letzte Administratorin oder dich selbst kannst du nicht entfernen.** Beides wird abgelehnt
 statt mit einer Warnung versehen, was gelegentlich wie ein kaputter Knopf aussieht. Dasselbe Paar

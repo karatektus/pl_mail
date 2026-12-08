@@ -171,4 +171,26 @@ not a way into a mailbox.
         <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
         {{ 'admin.users.console_note'|trans }}
     </p>
+
+    {# The place somebody setting up a second and third person is most likely
+       to want them working together (#595). Only while team features are
+       off; once on, the Team heading in the tree is where they live. The same
+       switch the heading has, so there is one way to turn it on and two
+       places to find it. #}
+    {% if not team_features_on() %}
+        <form method="post"
+              action="{{ path('app_admin_switch_set', { switch: 'team-features' }) }}"
+              data-turbo-frame="_top"
+              class="mx-4 flex flex-wrap items-center gap-3 rounded-pane border border-line px-4 py-3">
+            <input type="hidden" name="_token" value="{{ csrf_token('admin_switch_team-features') }}">
+            <input type="hidden" name="on" value="1">
+            <input type="hidden" name="section" value="users">
+            <i class="fa-solid fa-people-group text-ink-faint" aria-hidden="true"></i>
+            <p class="flex-1 min-w-48 text-sm text-ink-soft">{{ 'admin.users.team_offer'|trans }}</p>
+            <button type="submit"
+                    class="h-8 px-3 inline-flex items-center rounded-lg text-sm font-medium text-accent hover:bg-hover transition-colors cursor-pointer">
+                {{ 'admin.users.team_offer_button'|trans }}
+            </button>
+        </form>
+    {% endif %}
 </turbo-frame>

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Service\Settings;
 
+use App\Service\Admin\AdminNavigation;
 use App\Service\Ai\AiPermissions;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -29,6 +31,12 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * feature off, for the reason the tree leaves it out — a result leading to
  * three rows of "ask your administrator" is not an answer. Account health is
  * kept: a page about what is broken is worth finding even when nothing is.
+ *
+ * An administrator also finds Administration (#595): every section the tree
+ * lists, and the two switches in its headings, so "team" finds the switch
+ * that turns team features on. What the tree leaves out is left out here by
+ * the same answer — AdminNavigation::listed() — so a Team page cannot be found
+ * while team features are off, nor a developer page while those are hidden.
  */
 final readonly class SettingsSearchIndex
 {
@@ -37,6 +45,8 @@ final readonly class SettingsSearchIndex
         private TranslatorInterface   $translator,
         private UrlGeneratorInterface $urls,
         private AiPermissions         $aiPermissions,
+        private AdminNavigation       $adminNavigation,
+        private Security              $security,
     ) {
     }
 
@@ -93,6 +103,56 @@ final readonly class SettingsSearchIndex
                 }
 
                 array_push($entries, $pageEntry, ...$cardEntries);
+            }
+        }
+
+        if ($this->security->isGranted('ROLE_ADMIN')) {
+            array_push($entries, ...$this->adminEntries());
+        }
+
+        return $entries;
+    }
+
+    /**
+     * Administration, after Settings: most people searching here are looking
+     * for their own settings, administrators included.
+     *
+     * @return list<array{title: string, crumb: string, url: string, terms: string, page: bool}>
+     */
+    private function adminEntries(): array
+    {
+        $adminName = $this->translator->trans('admin.title');
+        $entries   = [];
+
+        foreach ($this->adminNavigation->groups() as $group) {
+            // The group that is always there is Administration itself, and
+            // "Admin › Admin" says nothing twice.
+            $groupCrumb = null === $group->switch
+                ? $adminName
+                : sprintf('%s › %s', $adminName, $this->translator->trans($group->labelKey));
+
+            if (null !== $group->switch) {
+                $entries[] = [
+                    'title' => $this->translator->trans($group->switch->labelKey()),
+                    'crumb' => $groupCrumb,
+                    'url'   => sprintf('%s#%s', $this->urls->generate('app_admin_dashboard'), $group->switch->anchor()),
+                    'terms' => $this->translator->trans($group->switch->keywordsKey()),
+                    'page'  => false,
+                ];
+            }
+
+            foreach ($group->sections as $section) {
+                if (false === $this->adminNavigation->listed($section)) {
+                    continue;
+                }
+
+                $entries[] = [
+                    'title' => $this->translator->trans($section->labelKey),
+                    'crumb' => $groupCrumb,
+                    'url'   => $this->urls->generate('app_admin_dashboard', ['section' => $section->slug]),
+                    'terms' => null === $section->keywordsKey ? '' : $this->translator->trans($section->keywordsKey),
+                    'page'  => true,
+                ];
             }
         }
 
