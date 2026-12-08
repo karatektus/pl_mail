@@ -1,4 +1,4 @@
-<!-- translated-from: providers/oidc.md sha1:215b567147d6d394cdecb26af8b1a5e351d945f7 -->
+<!-- translated-from: providers/oidc.md sha1:b60b2cfeee8413c5c2d633e5571cacaa95299d93 -->
 
 # Single Sign-on (OpenID Connect)
 
@@ -63,6 +63,7 @@ Anbieter einträgst, mit einem Button zum Kopieren.
 | **Konto für Personen anlegen, die plMail noch nicht kennt** | Ob jemand, den der Anbieter durchlässt und den plMail noch nie gesehen hat, ein neues gewöhnliches Konto bekommt. | aus |
 | **Nur eine Adresse verknüpfen, die der Anbieter bestätigt hat** | Ein bestehendes Konto nur dann über die Adresse verknüpfen, wenn der Anbieter für die Adresse bürgt. | an |
 | **Nur Single Sign-on** | Blendet das Passwortformular aus und weist Passwort-Anmeldungen ab, sodass alle über den Anbieter hereinkommen. Siehe [Single Sign-on zum einzigen Weg machen](#single-sign-on-zum-einzigen-weg-machen). | aus |
+| **Gruppen-Claim** | Der Claim, in dem der Anbieter die Gruppen einer Person aufführt, für [Gruppen, die dem Single Sign-on folgen](#gruppen-vom-anbieter). Ein Pfad mit Punkten erreicht einen verschachtelten. | leer |
 
 Issuer, Client-ID und Secret werden zusammen gespeichert oder gar nicht: Das Formular lehnt zwei von
 dreien ab, weil ein halber Anbieter hier eingerichtet aussähe, während sich niemand anmelden könnte.
@@ -83,12 +84,32 @@ es gilt immer dann, wenn unter Administration → SSO kein vollständiger Anbiet
 | `OIDC_AUTO_CREATE` | Konto für Personen anlegen, die plMail noch nicht kennt | `false` |
 | `OIDC_REQUIRE_VERIFIED_EMAIL` | Nur eine Adresse verknüpfen, die der Anbieter bestätigt hat. Nur `false`, `0`, `no` oder `off` schalten es aus; leer oder alles andere lässt es an. | `true` |
 | `OIDC_DISABLE_PASSWORD_LOGIN` | Nur Single Sign-on. Nur `true`, `1`, `yes` oder `on` schalten es ein; leer oder alles andere lässt das Passwortformular. | `false` |
+| `OIDC_GROUPS_CLAIM` | Gruppen-Claim | leer |
 
 **Was unter Administration → SSO gespeichert ist, hat Vorrang**, und zwar im Ganzen: Ein
 gespeicherter Anbieter nutzt auch seine eigenen Optionen und liest nichts aus diesen Variablen. Der
 Chip auf der Seite sagt, was gilt — **An**, **An, aus der Umgebung** oder **Aus**. Um die
 Entscheidung an die Umgebung zurückzugeben, leere den Issuer und die Client-ID und setz den Haken
 bei **Gespeichertes Client-Secret vergessen**.
+
+## Gruppen vom Anbieter
+
+Bei eingeschalteten Team-Funktionen kann eine Gruppe unter **Administration → Team → Gruppen**
+einer Gruppe beim Anbieter folgen; ihre Mitglieder kommen dann von dort. Dafür braucht es zweierlei:
+
+1. **Gruppen-Claim** auf dieser Seite sagt, wo der Anbieter die Gruppen einer Person aufführt. Die
+   meisten Anbieter nehmen `groups`. Keycloak legt Realm-Rollen unter `realm_access.roles` ab; einem
+   Pfad mit Punkten wie diesem folgt plMail in den verschachtelten Claim. Ein Claim, dessen eigener
+   Name Punkte enthält, etwa Zitadels `urn:zitadel:iam:org:project:roles`, wird zuerst als Ganzes
+   gesucht.
+2. **Einer Gruppe aus dem Single Sign-on folgen** bei der Gruppe enthält den Namen so, wie der
+   Anbieter ihn in diesem Claim schickt – `support`, `/support` für einen Gruppenpfad in Keycloak
+   und so weiter. Groß- und Kleinschreibung spielt keine Rolle.
+
+Bei jeder Anmeldung über den Anbieter setzt plMail die Person in jede folgende Gruppe, die ihr Claim
+nennt, und nimmt sie aus jeder folgenden Gruppe heraus, die er nicht nennt. Der Claim muss plMail im
+ID-Token oder über den Userinfo-Endpunkt erreichen; in Authentik schickt der Standard-Scope
+`profile` `groups` mit, in Keycloak tut das ein **Group Membership**-Mapper am Client.
 
 ## Single Sign-on zum einzigen Weg machen
 
@@ -197,6 +218,12 @@ mit welchem Issuer sie entstanden ist, also passt ein neuer Issuer nie zu einem 
 nächste Anmeldung jeder Person verknüpft ihr Konto erneut über die (bestätigte) Adresse. Eine
 [Konfigurationssicherung](../install/config-backup.md) enthält die Verknüpfungen ebenfalls nicht,
 und sie kommen auf demselben Weg zurück.
+
+**Ein Anbieter, der den Gruppen-Claim nicht mehr schickt, ändert niemandes Gruppen.** Gar kein
+Claim heißt „nichts zu sagen“, nicht „in keiner Gruppe“, also leert ein fehlender Scope oder Mapper
+nicht bei den nächsten Anmeldungen jede Gruppe. Das Log vermerkt jede Anmeldung, die ohne ihn
+ankommt. Ein Claim, der leer ankommt, nimmt die Person dagegen aus jeder Gruppe heraus, die dem
+Anbieter folgt.
 
 **Discovery wird eine Stunde lang zwischengespeichert.** Geänderte Endpunkte eines Anbieters werden
 innerhalb der Stunde übernommen, oder sofort nach `bin/console cache:pool:clear cache.app`.

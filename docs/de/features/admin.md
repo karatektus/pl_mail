@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:152430316eb56fd9f27d1215d5a60cfe52f0e532 -->
+<!-- translated-from: features/admin.md sha1:5f3a5858b8ab69d49684de00c796e46e15d78b2d -->
 
 # Administration
 
@@ -21,9 +21,9 @@ fasst ein Konto oder eine Nachricht an.
 **Team** und **Entwicklerwerkzeuge** haben jeweils einen Schalter in ihrer Überschrift.
 
 - **Team-Funktionen** entscheidet, ob die Instanz als Team arbeitet. Aus – so beginnt jede
-  Instanz – ist plMail, was es immer war: Leute, die jeweils ihre eigene Mail haben. An bringt
-  unter dieser Überschrift Gruppen, geteilte Postfächer und Richtlinien, sobald sie mit v0.6.0
-  kommen; bis dahin steht dort nur der Schalter. **Benutzer** bietet denselben Schalter unten auf
+  Instanz – ist plMail, was es immer war: Leute, die jeweils ihre eigene Mail haben. An zeigt
+  unter dieser Überschrift [**Gruppen**](#gruppen); geteilte Postfächer und Richtlinien folgen mit
+  v0.6.0. **Benutzer** bietet denselben Schalter unten auf
   der Seite an. Beim Ausschalten fragt plMail nach, weil das jede Freigabe, jede Gruppe und jede
   Richtlinie auf einmal pausiert. Pausiert heißt nicht gelöscht: Solange der Schalter aus ist,
   erreicht niemand ein Postfach, das nicht das eigene ist, und wieder eingeschaltet ist alles da,
@@ -1033,6 +1033,46 @@ statt den Rest des Formulars zu speichern und das Häkchen kaputt aussehen zu la
 Dein **eigenes** Passwort änderst du gar nicht hier, sondern unter
 [Sicherheit](security.md#dein-passwort-ändern), in den eigenen Einstellungen.
 
+## Gruppen
+
+Unter **Team**, solange die Team-Funktionen an sind. Eine Gruppe ist ein Name und die Personen
+darin, damit du ein geteiltes Postfach oder eine Richtlinie zwanzig Leuten in einem Schritt geben
+kannst statt in zwanzig. Eine Person kann in mehreren Gruppen sein und bekommt alles, was jede
+davon bekommt, zusätzlich zu dem, was ihr allein gegeben wird. Unterscheidet sich eine Richtlinie
+zwischen ihren Gruppen, gilt der großzügigste Wert; eine Einstellung für die Person selbst geht
+allen ihren Gruppen vor.
+
+**Gruppe hinzufügen** fragt nach einem Namen und danach, wer drin ist: Tipp bei **Mitglieder** einen
+Namen oder eine Adresse ein und wähle die Person, dann wird sie zum Chip; das × am Chip nimmt sie
+wieder heraus. Namen sind eindeutig, egal in welcher Schreibweise: Es gibt ein „Support“, nicht ein
+„Support“ und ein „support“. Das Bearbeiten-Formular jeder Person unter **Benutzer** hat dasselbe
+Feld für ihre Gruppen, du kannst also von beiden Seiten aus jemanden in seine Gruppen setzen.
+
+### Gruppen aus dem Single Sign-on
+
+Eine Gruppe kann stattdessen einer Gruppe bei deinem Anmeldeanbieter folgen. Gib unter
+**Administration → SSO** an, in welchem Claim die Gruppen einer Person stehen – meist `groups`,
+oder ein Pfad mit Punkten wie `realm_access.roles` für einen verschachtelten –, und trag bei
+**Einer Gruppe aus dem Single Sign-on folgen** den Namen der Gruppe so ein, wie der Anbieter ihn
+schickt. Ab dann entscheidet der Anbieter, wer drin ist: Bei jeder Anmeldung über den Anbieter
+setzt plMail die Person in die Gruppen, die ihr Claim nennt, und nimmt sie aus denen heraus, die er
+nicht mehr nennt. Groß- und Kleinschreibung spielt beim Vergleich keine Rolle.
+
+Eine Gruppe, die dem Anbieter folgt, zeigt ihre Mitglieder als Chips, die sich nicht ändern lassen,
+und das Bearbeiten-Formular einer Person nennt solche Gruppen nur als Text: Eine Änderung hier würde
+bei der nächsten Anmeldung wieder verschwinden. Gruppen, deren Mitglieder du selbst auswählst, rührt eine Anmeldung nie an.
+
+### Solange die Team-Funktionen aus sind
+
+Gruppen bleiben mit ihren Mitgliedern erhalten und geben nichts. Sie stehen nicht im Baum, ihre
+Seiten öffnen sich nicht, und nichts, was einer Gruppe gegeben wurde, zählt. Schaltest du die
+Team-Funktionen wieder ein, sind sie wieder da wie vorher. Anmeldungen über den Anbieter halten die
+Mitgliedschaften in der Zwischenzeit aktuell.
+
+Wird eine Person entfernt, verlässt sie alle ihre Gruppen. Wird eine Gruppe gelöscht, verlieren
+ihre Mitglieder nur die Gruppe: Ihre Konten, ihre eigenen Zugriffe und ihre anderen Gruppen
+bleiben.
+
 ## Sicherung
 
 Alles, womit diese Installation *konfiguriert* ist, in einer passwortverschlüsselten Datei — und der
@@ -1174,6 +1214,13 @@ Verbinden bei der Zustimmung.
 **Ausgeblendete Entwicklerwerkzeuge sind nicht gesperrt.** Der Schalter entscheidet nur, was der
 Baum und ⌘K anbieten. Jede Seite dahinter öffnet weiter unter ihrer Adresse, für jede
 Administratorin, und die Seite zum Zurücksetzen ist eine davon.
+
+**Eine Gruppe aus dem Single Sign-on ändert sich nur, wenn sich ihre Mitglieder anmelden.** Der
+Anbieter kann plMail nicht mitteilen, dass jemand eine Gruppe verlassen hat, also bleibt die Person
+hier drin bis zu ihrer nächsten Anmeldung über den Anbieter. Um jemandem den Zugriff sofort zu
+nehmen, schalte das Konto unter **Benutzer** ab. Eine Gruppe, deren Claim-Wert du änderst, oder eine
+handverwaltete Gruppe, die du auf Single Sign-on umstellst, behält ihre jetzigen Mitglieder, bis
+sich jedes davon anmeldet.
 
 **Team-Funktionen auszuschalten merken alle auf einmal.** Wer ein geteiltes Postfach offen hatte,
 verliert es mit der nächsten Seite, und eine Nachricht, die daraus noch in der Warteschlange lag,

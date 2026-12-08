@@ -7,8 +7,12 @@ namespace App\Controller\Admin\User;
 use App\Controller\ChecksCsrf;
 use App\Entity\User\User;
 use App\Form\Admin\UserFormType;
+use App\Repository\User\Group\GroupRepository;
+use App\Repository\User\GroupMember\GroupMemberRepository;
 use App\Repository\User\User\UserRepository;
 use App\Service\Crypto\Keyring;
+use App\Service\System\InstanceSwitches;
+use App\Service\User\UserGroups;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Knp\Component\Pager\PaginatorInterface;
@@ -71,6 +75,10 @@ final class DefaultController extends AbstractController
         private readonly UserRepository              $userRepository,
         private readonly UserPasswordHasherInterface $passwordHasher,
         private readonly Keyring                     $keyring,
+        private readonly GroupRepository             $groups,
+        private readonly GroupMemberRepository       $groupMembers,
+        private readonly UserGroups                  $userGroups,
+        private readonly InstanceSwitches            $switches,
     ) {}
 
     /**
@@ -110,8 +118,17 @@ final class DefaultController extends AbstractController
             throw $this->createNotFoundException();
         }
 
+        // Groups only while team features are on (#979): off, they are kept
+        // but the form does not offer them, as nothing else shows them.
+        $teamOn       = $this->switches->teamFeatures();
+        $manualGroups = true === $teamOn ? $this->groups->findManual() : [];
+        $ssoGroups    = true === $teamOn && false === $isNew
+            ? array_values(array_filter($this->groups->findForUser($user), static fn ($group): bool => $group->followsSso()))
+            : [];
+
         $form = $this->createForm(UserFormType::class, $user, [
             'is_new' => $isNew,
+            'groups' => $manualGroups,
             'action' => true === $isNew
                 ? $this->generateUrl('app_admin_user_default_form_create')
                 : $this->generateUrl('app_admin_user_default_form_edit', ['id' => $user->id]),
@@ -133,6 +150,11 @@ final class DefaultController extends AbstractController
 
             $refusal = $this->applyAdminRole($user, true === $form->get('isAdmin')->getData());
 
+            if (true === $form->has('groups')) {
+                $chosen = $form->get('groups')->getData() ?? [];
+                $this->userGroups->setManual($user, $manualGroups, [...$chosen]);
+            }
+
             $this->entityManager->persist($user);
             $this->entityManager->flush();
 
@@ -144,9 +166,10 @@ final class DefaultController extends AbstractController
         }
 
         return $this->render('admin/user/_form.html.twig', [
-            'user'  => $user,
-            'isNew' => $isNew,
-            'form'  => $form,
+            'user'      => $user,
+            'isNew'     => $isNew,
+            'form'      => $form,
+            'ssoGroups' => $ssoGroups,
         ]);
     }
 
@@ -193,6 +216,10 @@ final class DefaultController extends AbstractController
         // open them again, and key material is the last thing a removal should
         // leave behind.
         $this->keyring->forget($user);
+
+        // And the groups: a soft delete cascades nothing, and a tombstone in a
+        // group's member list would be counted as one of its people (#979).
+        $this->groupMembers->deleteAllForUser($user);
 
         $this->entityManager->flush();
 

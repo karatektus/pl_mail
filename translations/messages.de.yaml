@@ -786,6 +786,28 @@ admin:
         retry: 'Wiederholen'
         retry_all: 'Alle wiederholen'
         retry_all_confirm: 'Alle fehlgeschlagenen Nachrichten erneut zustellen?'
+    groups:
+        add: 'Gruppe hinzufügen'
+        delete: 'Gruppe löschen'
+        delete_confirm: "Die Gruppe „%name%“ löschen?\nIhre Mitglieder behalten ihre Konten. Nur was der Gruppe selbst gegeben wurde, geht verloren."
+        edit: 'Gruppe bearbeiten'
+        error:
+            name_taken: 'Es gibt schon eine Gruppe mit diesem Namen.'
+        field:
+            members: 'Mitglieder'
+            members_placeholder: 'Personen suchen und hinzufügen …'
+            members_sso_help: 'Single Sign-on entscheidet, wer in dieser Gruppe ist: alle, deren Gruppen-Claim sie nennt, bei jeder Anmeldung aktualisiert.'
+            name: 'Name'
+            name_placeholder: 'Support'
+            sso_value: 'Einer Gruppe aus dem Single Sign-on folgen'
+            sso_value_help: 'Eine Gruppe, wie dein Anbieter sie im Claim „%claim%“ nennt. Die Mitglieder kommen dann bei jeder Anmeldung vom Anbieter. Leer lassen, um sie selbst auszuwählen.'
+            sso_value_help_no_claim: 'Um Mitglieder von deinem Anmeldeanbieter zu übernehmen, gib zuerst unter Administration → SSO an, in welchem Claim die Gruppen einer Person stehen. Leer lassen, um sie selbst auszuwählen.'
+        follows_sso_title: 'Folgt „%value%“ aus dem Single Sign-on'
+        heading: 'Gruppen'
+        member_count: '%count% Mitglied|%count% Mitglieder'
+        no_members: 'Noch keine Mitglieder'
+        none: 'Noch keine Gruppen. Eine Gruppe gibt mehreren Personen auf einmal geteilte Postfächer und Richtlinien.'
+        note: 'Mitglieder bekommen alles, was ihrer Gruppe gegeben wird. Einstellungen für eine Person gehen denen ihrer Gruppen vor.'
     insight_reports:
         clear_handled:
             button: 'Erledigte Meldungen löschen'
@@ -1101,6 +1123,7 @@ admin:
         backup: Sicherung
         database: Datenbank
         demo_stats: 'Demo-Besucher'
+        groups: 'Gruppen'
         insight_reports: Gemeldete Mails
         integrations: Integrationen
         logs: Protokolle
@@ -1304,6 +1327,7 @@ admin:
         label: 'Administration durchsuchen'
         placeholder: 'Seite finden …'
         keywords:
+            groups: 'Teams Abteilungen Mitglieder Personen SSO Claim'
             users: 'Personen Konten Anmeldung Administrator einladen deaktivieren'
             address: 'Domain URL Hostname Weiterleitung öffentlich Basis'
             integrations: 'OAuth Google Microsoft Anbieter Client-ID Secret'
@@ -1341,6 +1365,8 @@ admin:
             button_label_help: 'Auf dem Login-Button steht „Mit … anmelden“ und dieser Name. Leer heißt es „Single Sign-on“.'
             client_id: 'Client-ID'
             client_secret: 'Client-Secret'
+            groups_claim: 'Gruppen-Claim'
+            groups_claim_help: 'Der Claim, in dem dein Anbieter die Gruppen einer Person aufführt, meist „groups“. Ein Pfad mit Punkten wie „realm_access.roles“ erreicht einen verschachtelten. Gruppen unter Team → Gruppen, die dem Single Sign-on folgen, werden bei jeder Anmeldung daraus aktualisiert. Leer liest keine Gruppen.'
             issuer: 'Issuer'
             issuer_help: 'Die Issuer-URL des Anbieters, genau so, wie sein Discovery-Dokument sie angibt. In Authentik ist das der „OpenID Configuration Issuer“ auf der Seite des Providers.'
             password_login_disabled: 'Nur Single Sign-on'
@@ -1551,6 +1577,7 @@ admin:
             title: 'plMail %version% ist verfügbar'
             body: 'Du verwendest %running%. Öffne Admin → Aktualisierungen, um zu sehen, was sich geändert hat.'
     users:
+        sso_groups: 'Über Single Sign-on: %groups%'
         team_offer: 'Ihr arbeitet zusammen? Team-Funktionen bringen Gruppen, geteilte Postfächer und Richtlinien.'
         team_offer_button: 'Team-Funktionen einschalten'
         add: Benutzer hinzufügen
@@ -1564,6 +1591,8 @@ admin:
         edit: Benutzer bearbeiten
         field:
             email: E-Mail-Adresse
+            groups: 'Gruppen'
+            groups_placeholder: 'Gruppen suchen und hinzufügen …'
             is_admin: Administrator
             is_admin_help: 'Erreicht diesen Bereich, verwaltet Benutzer und konfiguriert Anbieter. Kann keine fremden Mails lesen.'
             name_first: Vorname

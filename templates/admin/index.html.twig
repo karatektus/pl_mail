@@ -309,6 +309,19 @@
                                             </div>
                                         </turbo-frame>
 
+                                    {% elseif section == 'groups' %}
+
+                                        {# No auto-refresh, for the user list's
+                                           reason: the modal open on top. #}
+                                        <turbo-frame id="admin-groups"
+                                                     class="block space-y-3"
+                                                     src="{{ path('app_admin_group_index') }}"
+                                                     loading="lazy">
+                                            <div class="py-10 text-center text-sm text-ink-faint">
+                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                            </div>
+                                        </turbo-frame>
+
                                     {% elseif section == 'backup' %}
 
                                         {# No auto-refresh, and more emphatically

@@ -1,0 +1,9 @@
+{#
+Response to creating, editing or deleting a group: the whole list again, and
+the modal closes — the same answer the user list gives, for its reasons.
+#}
+<turbo-stream action="replace" target="admin-groups">
+    <template>
+        {% include 'admin/group/_groups_frame.html.twig' %}
+    </template>
+</turbo-stream>

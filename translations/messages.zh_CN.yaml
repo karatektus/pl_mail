@@ -700,6 +700,28 @@ admin:
         retry: 重试
         retry_all: 全部重试
         retry_all_confirm: 重新分发所有失败消息？
+    groups:
+        add: '添加群组'
+        delete: '删除群组'
+        delete_confirm: "删除群组“%name%”？\n其成员会保留自己的账户。只有授予该群组本身的内容会被移除。"
+        edit: '编辑群组'
+        error:
+            name_taken: '已有同名群组。'
+        field:
+            members: '成员'
+            members_placeholder: '搜索要添加的人员…'
+            members_sso_help: '此群组的成员由单点登录决定：群组声明中包含它的所有人，每次登录时更新。'
+            name: '名称'
+            name_placeholder: '客服'
+            sso_value: '跟随单点登录中的群组'
+            sso_value_help: '你的提供商在“%claim%”声明中使用的群组名。成员将在每次登录时从提供商获取。留空则手动选择成员。'
+            sso_value_help_no_claim: '要从登录提供商获取成员，请先在 管理 → SSO 中指定列出用户群组的声明。留空则手动选择成员。'
+        follows_sso_title: '跟随单点登录中的“%value%”'
+        heading: '群组'
+        member_count: '%count% 名成员|%count% 名成员'
+        no_members: '暂无成员'
+        none: '暂无群组。群组可以一次性为多人提供共享邮箱和策略。'
+        note: '成员会获得授予其群组的一切。为个人所做的设置优先于其群组的设置。'
     insight_reports:
         clear_handled:
             button: 删除已处理的报告
@@ -988,6 +1010,7 @@ admin:
         backup: 备份
         database: 数据库
         demo_stats: 演示访客
+        groups: '群组'
         insight_reports: 已反馈的邮件
         integrations: 集成
         logs: 日志
@@ -1179,6 +1202,7 @@ admin:
         label: '搜索管理'
         placeholder: '查找页面…'
         keywords:
+            groups: '团队 部门 成员 人员 SSO 声明'
             users: '用户 账户 登录 管理员 邀请 停用'
             address: '域名 URL 主机名 重定向 公开 地址'
             integrations: 'OAuth Google Microsoft 提供商 客户端ID 密钥'
@@ -1216,6 +1240,8 @@ admin:
             button_label_help: 登录按钮会显示“使用…登录”及此名称。留空则显示“单点登录”。
             client_id: '客户端 ID'
             client_secret: 客户端密钥
+            groups_claim: '群组声明'
+            groups_claim_help: '提供商列出用户群组的声明，通常为“groups”。像“realm_access.roles”这样带点的路径可以指向嵌套声明。团队 → 群组中跟随单点登录的群组会在每次登录时据此更新。留空则不读取群组。'
             issuer: 签发方
             issuer_help: '服务商的签发方 URL，须与其发现文档中完全一致。在 Authentik 中，即服务商页面上的“OpenID Configuration Issuer”。'
             password_login_disabled: 仅允许单点登录
@@ -1401,6 +1427,7 @@ admin:
             title: 'plMail %version% 已可用'
             body: '当前运行版本为 %running%。打开“管理 → 更新”查看更改内容。'
     users:
+        sso_groups: '通过单点登录：%groups%'
         team_offer: '需要协作？团队功能可提供群组、共享邮箱和策略。'
         team_offer_button: '开启团队功能'
         add: 添加用户
@@ -1414,6 +1441,8 @@ admin:
         edit: 编辑用户
         field:
             email: 电子邮件地址
+            groups: '群组'
+            groups_placeholder: '搜索要添加的群组…'
             is_admin: 管理员
             is_admin_help: 可以访问此面板、管理用户及配置服务商，但不能读取其他人的邮件。
             name_first: 名

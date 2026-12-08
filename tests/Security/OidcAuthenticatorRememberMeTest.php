@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Security;
 
 use App\Repository\Oidc\OidcConfig\OidcConfigRepository;
+use App\Repository\User\Group\GroupRepository;
 use App\Repository\User\User\UserRepository;
 use App\Security\OidcAuthenticator;
 use App\Service\OAuth\OAuthStateStore;
@@ -14,6 +15,7 @@ use App\Service\Oidc\OidcDiscovery;
 use App\Service\Oidc\OidcIdentity;
 use App\Service\Oidc\OidcSettings;
 use App\Service\Oidc\OidcUserResolver;
+use App\Service\User\GroupSync;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -123,6 +125,7 @@ final class OidcAuthenticatorRememberMeTest extends TestCase
             self::createStub(EntityManagerInterface::class),
             self::createStub(UrlGeneratorInterface::class),
             new NullLogger(),
+            new GroupSync(self::createStub(GroupRepository::class), $settings, self::createStub(EntityManagerInterface::class), new NullLogger()),
         );
     }
 }

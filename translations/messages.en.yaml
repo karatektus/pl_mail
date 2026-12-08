@@ -775,6 +775,28 @@ admin:
         retry: 'Retry'
         retry_all: 'Retry all'
         retry_all_confirm: 'Re-dispatch every failed message?'
+    groups:
+        add: 'Add group'
+        delete: 'Delete group'
+        delete_confirm: "Delete the group “%name%”?\nIts members keep their accounts. Only what the group itself was given goes."
+        edit: 'Edit group'
+        error:
+            name_taken: 'There is already a group with this name.'
+        field:
+            members: 'Members'
+            members_placeholder: 'Search people to add…'
+            members_sso_help: 'Single sign-on decides who is in this group: everybody whose groups claim names it, brought up to date at each sign-in.'
+            name: 'Name'
+            name_placeholder: 'Support'
+            sso_value: 'Follow a group from single sign-on'
+            sso_value_help: 'A group as your provider names it in the “%claim%” claim. Its members then come from the provider at each sign-in. Leave it empty to choose them by hand.'
+            sso_value_help_no_claim: 'To take members from your sign-in provider, first say under Admin → SSO which claim lists a person’s groups. Leave it empty to choose them by hand.'
+        follows_sso_title: 'Follows “%value%” from single sign-on'
+        heading: 'Groups'
+        member_count: '%count% member|%count% members'
+        no_members: 'No members yet'
+        none: 'No groups yet. A group gives shared mailboxes and policies to several people at once.'
+        note: 'Members get everything their group is given. Settings made for a person win over their groups’.'
     insight_reports:
         clear_handled:
             button: 'Delete handled reports'
@@ -1089,6 +1111,7 @@ admin:
         backup: Backup
         database: Database
         demo_stats: 'Demo visitors'
+        groups: 'Groups'
         insight_reports: Reported mail
         integrations: Integrations
         logs: Logs
@@ -1291,6 +1314,7 @@ admin:
         label: 'Search administration'
         placeholder: 'Find a page…'
         keywords:
+            groups: 'teams departments members people sso claim'
             users: 'people accounts sign in administrator invite deactivate'
             address: 'domain url hostname redirect public base'
             integrations: 'oauth google microsoft provider client id secret'
@@ -1330,6 +1354,8 @@ admin:
             button_label_help: 'The login button reads "Sign in with …" and this name. Empty says "single sign-on".'
             client_id: 'Client ID'
             client_secret: 'Client secret'
+            groups_claim: 'Groups claim'
+            groups_claim_help: 'The claim your provider lists a person’s groups in, usually “groups”. A dotted path such as “realm_access.roles” reaches a nested one. Groups under Team → Groups that follow single sign-on are brought up to date from it at each sign-in. Empty reads no groups.'
             issuer: 'Issuer'
             issuer_help: 'The provider''s issuer URL, exactly as its discovery document states it. In Authentik it is the "OpenID Configuration Issuer" on the provider''s page.'
             password_login_disabled: 'Single sign-on only'
@@ -1536,6 +1562,7 @@ admin:
             title: 'plMail %version% is available'
             body: 'You are running %running%. Open Admin → Updates to see what changed.'
     users:
+        sso_groups: 'Through single sign-on: %groups%'
         team_offer: 'Working together? Team features add groups, shared mailboxes and policies.'
         team_offer_button: 'Turn on team features'
         add: Add user
@@ -1549,6 +1576,8 @@ admin:
         edit: Edit user
         field:
             email: Email address
+            groups: 'Groups'
+            groups_placeholder: 'Search groups to add…'
             is_admin: Administrator
             is_admin_help: 'Can reach this panel, manage users and configure providers. Cannot read anyone else''s mail.'
             name_first: First name

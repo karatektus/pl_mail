@@ -17,9 +17,9 @@ provider configuration, and nothing else — no route in this area touches an ac
 **Team** and **Developer tools** each have a switch in their heading.
 
 - **Team features** decides whether the install works as a team. Off, which is how every install
-  starts, plMail is what it has always been: people who each have their own mail. On adds groups,
-  shared mailboxes and policies under this heading as they arrive in v0.6.0; until then the heading
-  holds only its switch. **Users** offers the same switch at the bottom of its page. Turning it off
+  starts, plMail is what it has always been: people who each have their own mail. On lists
+  [**Groups**](#groups) under this heading, with shared mailboxes and policies to follow in v0.6.0.
+  **Users** offers the same switch at the bottom of its page. Turning it off
   asks first, because it pauses every share, group and policy at once. Paused is not deleted: nobody
   can reach a mailbox that is not their own while the switch is off, and turning it back on brings
   back what was there.
@@ -944,6 +944,43 @@ leaving the checkbox looking broken.
 Changing your **own** password is not here at all — it is in
 [Security](security.md#changing-your-password), under each person's own settings.
 
+## Groups
+
+Under **Team**, while team features are on. A group is a name and the people in it, so that a shared
+mailbox or a policy can be given to twenty people in one step instead of twenty. A person can be in
+several groups, and gets everything each of them is given on top of what is given to them alone.
+Where a policy differs between their groups, the most permissive value wins; a setting made for the
+person wins over all their groups.
+
+**Add group** asks for a name and who is in it: type a name or an address into **Members** and pick
+the person, and they become a chip; the × on a chip takes them out again. Names are unique whatever
+their case, so there is one "Support", not a "Support" and a "support". Each person's edit form
+under **Users** has the same kind of field for their groups, so you can put somebody in their groups
+from either end.
+
+### Groups from single sign-on
+
+A group can follow a group at your sign-in provider instead. Say under **Admin → SSO** which claim
+lists a person's groups — usually `groups`, or a dotted path such as `realm_access.roles` for a
+nested one — and fill in **Follow a group from single sign-on** with the group's name as the
+provider sends it. From then on the provider decides who is in it: each time somebody signs in
+through the provider, plMail adds them to the groups their claim names and takes them out of the
+ones it no longer names. Names are compared without regard to case.
+
+A group that follows the provider shows its members as chips that cannot be changed, and a
+person's edit form lists those groups as text: a change here would be undone at their next
+sign-in. Groups whose members you
+choose by hand are never touched by a sign-in.
+
+### While team features are off
+
+Groups are kept, with their members, and give nothing. They are not listed, their pages do not open,
+and nothing a group was given counts. Turning team features back on brings them back as they were.
+Sign-ins through the provider keep the memberships up to date in the meantime.
+
+Removing a person takes them out of all their groups. Deleting a group takes nothing from its
+members but the group: their accounts, their own access and their other groups stay.
+
 ## Backup
 
 Everything this installation is *configured* with, in one password-encrypted file — and the way to
@@ -1070,6 +1107,12 @@ provider, or connecting fails at consent time.
 **Hiding the developer tools does not lock them.** The switch only decides what the tree and ⌘K
 offer. Every page behind it still opens at its address, for every administrator, and the reset
 page is one of them.
+
+**A group that follows single sign-on changes only when its members sign in.** The provider has no
+way to tell plMail that somebody left a group, so they keep it here until their next sign-in through
+the provider. To take somebody's access away at once, switch their account off under **Users**.
+A group whose claim value you change, or a hand-picked group you switch over to single sign-on, keeps
+its present members until each of them signs in.
 
 **Turning team features off is felt by everybody at once.** Whoever had a shared mailbox open loses
 it on their next page, and a message they had queued from it is refused when it would have gone

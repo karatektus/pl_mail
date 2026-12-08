@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Form\Admin;
 
+use App\Entity\User\Group;
 use App\Entity\User\User;
 use App\Form\PasswordManagerIgnore;
+use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
@@ -92,6 +94,31 @@ final class UserFormType extends AbstractType
             'required' => false,
             'data'     => in_array(User::ROLE_ADMIN, $options['data']?->getRoles() ?? [], true),
         ]);
+
+        // The hand-picked groups, while team features are on and there are
+        // any (#979). The controller passes none otherwise, and the field is
+        // left out rather than shown empty. Groups that follow single sign-on
+        // are not among the choices: the template lists them as text, since
+        // the provider decides them. A search field with chips (ui--chips).
+        if ([] !== $options['groups']) {
+            $user = $options['data'];
+
+            $builder->add('groups', EntityType::class, [
+                'class'        => Group::class,
+                'choices'      => $options['groups'],
+                'choice_label' => static fn (Group $group): string => $group->name,
+                'label'        => 'admin.users.field.groups',
+                'mapped'       => false,
+                'multiple'     => true,
+                'expanded'     => false,
+                'required'     => false,
+                'data'         => $user instanceof User
+                    ? array_values(array_filter($options['groups'], static fn (Group $group): bool => $group->hasMember($user)))
+                    : [],
+                'choice_translation_domain' => false,
+                'attr'         => ['placeholder' => 'admin.users.field.groups_placeholder'],
+            ]);
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -99,8 +126,10 @@ final class UserFormType extends AbstractType
         $resolver->setDefaults([
             'data_class' => User::class,
             'is_new'     => false,
+            'groups'     => [],
         ]);
 
         $resolver->setAllowedTypes('is_new', 'bool');
+        $resolver->setAllowedTypes('groups', Group::class . '[]');
     }
 }

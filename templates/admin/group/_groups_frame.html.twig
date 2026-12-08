@@ -1,0 +1,89 @@
+{#
+admin/group/_groups_frame.html.twig — Admin → Team → Groups (#979).
+
+Each group with who is in it and, for one that follows single sign-on, which
+value of the provider's claim it follows. Laid out like the user list, so the
+two pages read as one.
+#}
+{# Layout classes belong on the placeholder in admin/index.html.twig — see
+   tests/Infrastructure/Templating/TurboFrameClassesTest.php. #}
+<turbo-frame id="admin-groups">
+
+    <div class="flex items-center gap-3 px-4">
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-faint">
+            {{ 'admin.groups.heading'|trans }}
+        </h3>
+
+        <button type="button"
+                data-controller="ui--modal"
+                data-ui--modal-src-value="{{ path('app_admin_group_form_create') }}"
+                data-ui--modal-title-value="{{ 'admin.groups.add'|trans }}"
+                data-action="click->ui--modal#open"
+                class="ml-auto inline-flex items-center gap-2 h-8 px-3.5 rounded-lg text-sm font-medium
+                       text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors">
+            <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
+            {{ 'admin.groups.add'|trans }}
+        </button>
+    </div>
+
+    <div class="space-y-2">
+        {% for group in groups %}
+            {% set members = group.users %}
+            <div class="flex items-center gap-3 px-4 min-h-14 py-2 rounded-pane border border-line bg-pane-soft"
+                 data-group="{{ group.name }}">
+                <i class="fa-solid fa-user-group text-ink-faint text-base w-5 text-center" aria-hidden="true"></i>
+
+                <div class="min-w-0 flex-1">
+                    <div class="text-sm font-semibold text-ink truncate">{{ group.name }}</div>
+                    <div class="text-xs text-ink-faint truncate" title="{{ members|map(u => u.name)|join(', ') }}">
+                        {% if members is empty %}
+                            {{ 'admin.groups.no_members'|trans }}
+                        {% else %}
+                            {{ 'admin.groups.member_count'|trans({'%count%': members|length}) }} · {{ members|slice(0, 4)|map(u => u.nameFirst)|join(', ') }}{% if members|length > 4 %}, …{% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if group.followsSso %}
+                    <span class="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-full bg-accent/15 text-accent"
+                          title="{{ 'admin.groups.follows_sso_title'|trans({'%value%': group.ssoValue}) }}">
+                        <i class="fa-solid fa-key mr-1" aria-hidden="true"></i>{{ group.ssoValue }}
+                    </span>
+                {% endif %}
+
+                <button type="button"
+                        data-controller="ui--modal"
+                        data-ui--modal-src-value="{{ path('app_admin_group_form_edit', { id: group.id }) }}"
+                        data-ui--modal-title-value="{{ group.name }}"
+                        data-action="click->ui--modal#open"
+                        class="shrink-0 h-8 w-8 flex items-center justify-center rounded-lg text-ink-soft
+                               bg-field border border-field-border hover:bg-hover transition-colors"
+                        aria-label="{{ 'admin.groups.edit'|trans }}">
+                    <i class="fa-solid fa-pen text-xs" aria-hidden="true"></i>
+                </button>
+
+                <form method="post"
+                      action="{{ path('app_admin_group_delete', { id: group.id }) }}"
+                      data-turbo-frame="_top"
+                      data-turbo-confirm="{{ 'admin.groups.delete_confirm'|trans({'%name%': group.name}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('admin-group-delete-' ~ group.id) }}">
+                    <button type="submit"
+                            class="shrink-0 h-8 w-8 flex items-center justify-center rounded-lg text-ink-faint
+                                   bg-field border border-field-border hover:bg-hover hover:text-danger transition-colors"
+                            aria-label="{{ 'admin.groups.delete'|trans }}">
+                        <i class="fa-solid fa-trash text-xs" aria-hidden="true"></i>
+                    </button>
+                </form>
+            </div>
+        {% else %}
+            <p class="px-4 py-8 text-center text-sm text-ink-faint">
+                {{ 'admin.groups.none'|trans }}
+            </p>
+        {% endfor %}
+    </div>
+
+    <p class="px-4 text-xs text-ink-faint">
+        <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+        {{ 'admin.groups.note'|trans }}
+    </p>
+</turbo-frame>
