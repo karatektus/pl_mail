@@ -5418,6 +5418,13 @@ settings:
         seconds: 'Seconds open'
         seconds_hint: 'Closing the message or opening another before then leaves it unread.'
         subheading: 'When opening a message counts as reading it.'
+    conversation_order:
+        heading: 'Conversation order'
+        hint: 'Newest first puts Reply, Reply all and Forward above the messages.'
+        label: 'Show'
+        newest: 'Newest first'
+        oldest: 'Oldest first'
+        subheading: 'Which message of an open conversation comes first.'
     search_meaning:
         heading: "Search by meaning"
         subheading: "Besides the words you typed, also find mail about what you meant. Your administrator decides whether it is available."
@@ -5572,6 +5579,7 @@ settings:
             list_layout: 'rows one line compact dense preview snippet stacked lines width'
             list_markers: 'star hover avatar disc account corner unread bold'
             mark_read: 'read unread mark opened seen delay automatically'
+            conversation_order: 'conversation thread order newest oldest latest first top bottom reverse'
             notification_rules: "notify push sender subject unread tab label lock screen"
             notifications: "push browser phone sound alert device"
             password: "login sign-in"

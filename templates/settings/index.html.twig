@@ -339,6 +339,20 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                                     } only %}
                                                 {% endblock %}
                                             {% endembed %}
+
+                                            {# And how what is opened is laid out: oldest
+                                               or newest message first (#976). #}
+                                            {% embed 'settings/_card.html.twig' with {
+                                                id:         'card-conversation-order',
+                                                heading:    'settings.conversation_order.heading'|trans,
+                                                subheading: 'settings.conversation_order.subheading'|trans,
+                                            } %}
+                                                {% block body %}
+                                                    {% include 'settings/_conversation_order.html.twig' with {
+                                                        newestFirst: app.user.conversationNewestFirst,
+                                                    } only %}
+                                                {% endblock %}
+                                            {% endembed %}
                                         </div>
                                     {% elseif section == 'compose' %}
                                         {# What happens when a mail is written. Compose behaviour came

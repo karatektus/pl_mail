@@ -1949,6 +1949,32 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     }
 
     /**
+     * Whether an open conversation is drawn newest message first (#976).
+     *
+     * Oldest first is the default, and stays the only stored absence: a
+     * conversation read top to bottom is how plMail has always drawn it, and
+     * the reply then sits under the message it answers. Newest first is for the
+     * long conversation opened for its latest message, which otherwise meant
+     * scrolling past everything before it.
+     *
+     * Only the drawing changes. The list the controller hands the template
+     * stays in conversation order, so which message is newest — the one opened
+     * expanded, the one the reply zone quotes, what the fold keeps out — is
+     * decided exactly as before; _thread_content reverses what it draws. Per
+     * USER, like SETTING_MARK_READ: Settings → Reading & writing → Reading. The
+     * apps decide for themselves; this is the web's.
+     */
+    public const string SETTING_CONVERSATION_NEWEST_FIRST = 'reading.newest_first';
+
+    /** Virtual, out of the settings bag — see SETTING_CONVERSATION_NEWEST_FIRST. */
+    public bool $conversationNewestFirst {
+        get => true === $this->getSetting(self::SETTING_CONVERSATION_NEWEST_FIRST, false);
+        set(bool $on) {
+            $this->setSetting(self::SETTING_CONVERSATION_NEWEST_FIRST, $on ? true : null);
+        }
+    }
+
+    /**
      * Which looked-up sender pictures this reader wants (#639), kind value =>
      * on/off, out of the settings bag. Only what differs from the kind's own
      * default is stored — see SenderPictureKind::onByDefault() for why

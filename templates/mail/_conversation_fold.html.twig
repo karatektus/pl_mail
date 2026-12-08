@@ -10,9 +10,13 @@ puts them in its place (mail--conversation-fold#open), so each is the same
 #thread_message_<id> element a Turbo Stream finds, folded or not.
 
 Variables:
-  messages  list<Message>  the folded run, in conversation order (2 or more)
-  account   Account|null   whose "me" the senders are named against
+  messages     list<Message>  the folded run, in conversation order (2 or more)
+  account      Account|null   whose "me" the senders are named against
+  newestFirst  bool           the reader draws conversations newest first
+                              (#976): the folded messages are put in that way
+                              round, so opening the fold keeps the order
 #}
+{% set newestFirst = newestFirst|default(false) %}
 {% set senders = fold_senders(messages, account) %}
 {% set first = messages|first %}
 {% set last = messages|last %}
@@ -55,7 +59,7 @@ Variables:
     </button>
 
     <div id="{{ foldId }}" hidden data-mail--conversation-fold-target="messages">
-        {% for message in messages %}
+        {% for message in newestFirst ? messages|reverse : messages %}
             {% include 'mail/_thread_message.html.twig' with { message: message, expanded: false } only %}
         {% endfor %}
     </div>

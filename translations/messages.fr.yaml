@@ -5480,6 +5480,13 @@ settings:
         seconds: 'Secondes d’ouverture'
         seconds_hint: 'Fermer le message ou en ouvrir un autre avant ce délai le laisse non lu.'
         subheading: 'Quand l’ouverture d’un message compte comme une lecture.'
+    conversation_order:
+        heading: 'Ordre des conversations'
+        hint: 'Avec « Plus récent d’abord », Répondre, Répondre à tous et Transférer passent au-dessus des messages.'
+        label: 'Afficher'
+        newest: 'Plus récent d’abord'
+        oldest: 'Plus ancien d’abord'
+        subheading: 'Quel message d’une conversation ouverte vient en premier.'
     search_meaning:
         heading: "Recherche par le sens"
         subheading: "En plus des mots tapés, trouve aussi les messages sur ce que vous vouliez dire. Votre administrateur décide si c’est disponible."
@@ -5635,6 +5642,7 @@ settings:
             list_layout: 'lignes une ligne compact dense aperçu empilé largeur'
             list_markers: 'étoile survol avatar pastille compte coin non lu gras'
             mark_read: 'lu non lu marquer ouvert délai automatiquement'
+            conversation_order: 'conversation fil ordre récent ancien premier haut bas inverser'
             notification_rules: "notifier push expéditeur objet non lus onglet libellé écran verrouillé"
             notifications: "push navigateur téléphone son alerte appareil"
             password: "connexion identifiant"

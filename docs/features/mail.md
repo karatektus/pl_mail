@@ -525,6 +525,13 @@ Replies collapse into one conversation, ordered oldest to newest with the latest
 expanded. Each message has its own menu: **Star**, **Archive**, **Mark as unread**,
 **Delete this message**, **Print**, and **Show original**.
 
+To read a conversation from its latest message down, pick **Newest first** under **Settings →
+Reading & writing → Reading → Conversation order**. The newest message is then at the top, still
+expanded, and **Reply**, **Reply all** and **Forward** sit above it rather than at the foot of the
+page, so a reply you send joins the conversation at the top. A long conversation folds the same
+messages either way, and the ones in the fold are listed newest first too. This is a setting of the
+web app; the phone apps keep their own order.
+
 Deleting one message of a conversation leaves the conversation where it is: it stays in the inbox
 and under its labels until every message of it is in the bin, and it is listed in Trash as well.
 Each list shows its own part of it. Opened from Trash, it shows only the deleted messages; opened

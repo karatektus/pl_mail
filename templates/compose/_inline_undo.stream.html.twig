@@ -11,9 +11,10 @@ Variables: form, message, ctx (the compose context), threadEntity (MessageThread
 </turbo-stream>
 
 {% if threadEntity is not null %}
-    {# Back to being a draft in the conversation. The editor below hides this
-       row while it is open, and restores it on close. #}
-    <turbo-stream action="append" target="thread_messages_{{ threadEntity.id }}">
+    {# Back to being a draft in the conversation, at its newest end (#976).
+       The editor below hides this row while it is open, and restores it on
+       close. #}
+    <turbo-stream action="{{ app.user and app.user.conversationNewestFirst ? 'prepend' : 'append' }}" target="thread_messages_{{ threadEntity.id }}">
         <template>
             {% include 'mail/_thread_message.html.twig' with { message: message, expanded: false } only %}
         </template>
