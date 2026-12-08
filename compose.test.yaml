@@ -22,7 +22,7 @@ x-test-app: &test-app
     MESSENGER_BULK_DSN: doctrine://default?auto_setup=0
     MAILER_DSN: null://null
     APP_DEV_USER_EMAIL: e2e@plmail.test
-    APP_DEV_USER_PASSWORD: e2e-password-change-me
+    APP_DEV_USER_PASSWORD: e2e@plmail.test
     MERCURE_PUBLIC_URL: http://127.0.0.1:${TEST_HTTP_PORT:-8001}/.well-known/mercure
     MERCURE_COOKIE_NAME: mercure_access_token
     MERCURE_URL: http://mercure/.well-known/mercure
@@ -66,7 +66,7 @@ services:
             || { sleep 20; php bin/console tailwind:build; }
         php bin/console asset-map:compile
         php bin/console app:test:seed-user
-        php bin/console app:test:seed-user --admin --email=e2e-admin@plmail.test --password=e2e-admin-password
+        php bin/console app:test:seed-user --admin --email=e2e-admin@plmail.test
 
   dovecot:
     image: dovecot/dovecot:2.4.1

@@ -88,7 +88,7 @@ export const APP_TIMEZONE = "Europe/Berlin";
 
 export const TEST_USER = {
     email: `e2e-w${SLOT}@plmail.test`,
-    password: process.env.APP_DEV_USER_PASSWORD ?? "e2e-password-change-me",
+    password: `e2e-w${SLOT}@plmail.test`,
 };
 
 /**
@@ -104,7 +104,7 @@ export const TEST_USER = {
  */
 export const TEST_ADMIN = {
     email: `e2e-admin-w${SLOT}@plmail.test`,
-    password: "e2e-admin-password",
+    password: `e2e-admin-w${SLOT}@plmail.test`,
 };
 
 /**
@@ -129,12 +129,12 @@ export const TEST_ADMIN = {
  */
 export const TEST_DEMO = {
     email: `e2e-demo-w${SLOT}@plmail.test`,
-    password: "e2e-demo-password",
+    password: `e2e-demo-w${SLOT}@plmail.test`,
 };
 
 export const TEST_DEMO_ADMIN = {
     email: `e2e-demo-admin-w${SLOT}@plmail.test`,
-    password: "e2e-demo-admin-password",
+    password: `e2e-demo-admin-w${SLOT}@plmail.test`,
 };
 
 /**
@@ -202,7 +202,7 @@ export function seedUser(
     } = {},
 ): void {
     const email = options.email ?? TEST_USER.email;
-    const password = options.password ?? TEST_USER.password;
+    const password = options.password ?? email;
 
     consoleCommand(
         [
