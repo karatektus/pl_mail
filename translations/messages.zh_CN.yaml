@@ -134,6 +134,30 @@ account:
         smtp: SMTP
     updated: 账户已更新
 admin:
+    mailboxes:
+        access:
+            close: '关闭'
+            add: '添加'
+            groups: '群组'
+            people: '用户'
+            add_label: '授予访问权限给'
+            none: '目前只有所有者可以访问。'
+            always_visible: '始终显示 — 无法隐藏'
+            manage_help: '设置、地址及他人的访问权限；包含全部权限'
+            manage: '管理'
+            send: '发送'
+            mail: '邮件'
+            remove: '移除 %name% 的访问权限'
+            owner_already: '所有者已拥有全部权限。'
+            intro: '%owner% 拥有此邮箱，可以执行所有操作。在此为其他用户或群组授予访问权限；一个人的权限是其本人行与所属群组行的总和。'
+            open: '访问权限'
+            title: '%mailbox% 的访问权限'
+        note: '只有管理员设置的邮箱才能共享。每个邮箱会作为独立的收件箱显示在其成员的“共享邮箱”下。'
+        none: '管理员尚未设置任何邮箱。请在“用户”中某人的页面上添加。'
+        not_shared: '未共享'
+        shared_with: '已与 %count% 个用户或群组共享|已与 %count% 个用户或群组共享'
+        owner: '属于 %name%'
+        heading: '由管理员设置的邮箱'
     accounts:
         account: 账户
         heading: 账户
@@ -1007,6 +1031,7 @@ admin:
         page: 页码
         refresh: 刷新
     nav:
+        mailboxes: '邮箱'
         group:
             admin: '管理'
             developer: '开发者工具'
@@ -1273,6 +1298,7 @@ admin:
         label: '搜索管理'
         placeholder: '查找页面…'
         keywords:
+            mailboxes: '共享邮箱 团队 访问 成员 权限 阅读 整理 发送 代表 管理'
             groups: '团队 部门 成员 人员 SSO 声明'
             policies: '策略 限制 锁定 功能 权限 允许 禁止 oauth 邮箱 上限 policies'
             users: '用户 账户 登录 管理员 邀请 停用'
@@ -3228,6 +3254,15 @@ login:
         link: '创建账户'
         prompt: '还没有账户？'
     tagline: '登录你的账户'
+mailbox:
+    right:
+        send:
+            as: '以其身份发送'
+            on_behalf: '代表发送'
+            none: '不可发送'
+        mail:
+            organize: '整理'
+            read: '阅读'
 message:
     actions:
         archive: '归档'
@@ -5464,6 +5499,8 @@ shortcuts:
     then: '然后'
     title: '键盘快捷键'
 sidebar:
+    shared:
+        heading: '共享邮箱'
     accounts:
         add: '添加账户'
         collapse_all: '收起所有账户'

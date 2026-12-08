@@ -1,0 +1,177 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repository\Mail\AccountAccess;
+
+use App\Entity\Mail\Account;
+use App\Entity\Mail\AccountAccess;
+use App\Entity\System\InstanceFeatures;
+use App\Entity\User\Group;
+use App\Entity\User\GroupMember;
+use App\Entity\User\User;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
+use Doctrine\Persistence\ManagerRegistry;
+
+/**
+ * @extends ServiceEntityRepository<AccountAccess>
+ */
+class AccountAccessRepository extends ServiceEntityRepository
+{
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, AccountAccess::class);
+    }
+
+    /**
+     * Every row of one mailbox, people first, then groups, each by name.
+     *
+     * @return list<AccountAccess>
+     */
+    public function findForAccount(Account $account): array
+    {
+        /** @var list<AccountAccess> $rows */
+        $rows = $this->createQueryBuilder('x')
+            ->leftJoin('x.usr', 'u')->addSelect('u')
+            ->leftJoin('x.grp', 'g')->addSelect('g')
+            ->where('x.account = :account')
+            ->setParameter('account', $account)
+            ->getQuery()
+            ->getResult();
+
+        usort($rows, static fn (AccountAccess $a, AccountAccess $b): int => [null === $a->usr, mb_strtolower($a->usr->email ?? $a->grp->name ?? '')]
+            <=> [null === $b->usr, mb_strtolower($b->usr->email ?? $b->grp->name ?? '')]);
+
+        return $rows;
+    }
+
+    /**
+     * The rows that reach one person on one mailbox: their own and their
+     * groups'. None while team features are off.
+     *
+     * @return list<AccountAccess>
+     */
+    public function findReaching(Account $account, User $user): array
+    {
+        $qb = $this->createQueryBuilder('x')
+            ->where('x.account = :account')
+            ->setParameter('account', $account);
+
+        $this->reaching($qb, $user);
+
+        /** @var list<AccountAccess> */
+        return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * The rows that reach one person on any mailbox other than their own, with
+     * the account, for the list of what is shared with them. None while team
+     * features are off.
+     *
+     * One statement whatever the person's groups: the sidebar asks on every
+     * page, so the team switch and the group membership are folded in rather
+     * than read first.
+     *
+     * @return list<AccountAccess>
+     */
+    public function findAllReaching(User $user): array
+    {
+        $qb = $this->createQueryBuilder('x')
+            ->join('x.account', 'a')->addSelect('a')
+            ->where('a.usr <> :owner')
+            ->setParameter('owner', $user)
+            ->orderBy('a.sortOrder', 'ASC')
+            ->addOrderBy('a.id', 'ASC');
+
+        $this->reaching($qb, $user);
+
+        /** @var list<AccountAccess> */
+        return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * Every row with its mailbox, owner, person and group, for the config
+     * backup.
+     *
+     * @return list<AccountAccess>
+     */
+    public function findAllWithOwners(): array
+    {
+        /** @var list<AccountAccess> */
+        return $this->createQueryBuilder('x')
+            ->join('x.account', 'a')->addSelect('a')
+            ->join('a.usr', 'o')->addSelect('o')
+            ->leftJoin('x.usr', 'u')->addSelect('u')
+            ->leftJoin('x.grp', 'g')->addSelect('g')
+            ->orderBy('x.id')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /** One person's own row on a mailbox, if there is one. */
+    public function findOneForUser(Account $account, User $user): ?AccountAccess
+    {
+        return $this->findOneBy(['account' => $account, 'usr' => $user]);
+    }
+
+    /** One group's row on a mailbox, if there is one. */
+    public function findOneForGroup(Account $account, Group $group): ?AccountAccess
+    {
+        return $this->findOneBy(['account' => $account, 'grp' => $group]);
+    }
+
+    /**
+     * How many rows each mailbox has, for the admin list.
+     *
+     * @param list<Account> $accounts
+     *
+     * @return array<int, int> account id => rows
+     */
+    public function countByAccount(array $accounts): array
+    {
+        if ([] === $accounts) {
+            return [];
+        }
+
+        $rows = $this->createQueryBuilder('x')
+            ->select('IDENTITY(x.account) AS account', 'COUNT(x.id) AS n')
+            ->where('x.account IN (:accounts)')
+            ->setParameter('accounts', $accounts)
+            ->groupBy('x.account')
+            ->getQuery()
+            ->getArrayResult();
+
+        $counts = [];
+
+        foreach ($rows as $row) {
+            $counts[(int) $row['account']] = (int) $row['n'];
+        }
+
+        return $counts;
+    }
+
+    /**
+     * Take a removed person's own rows away. Users are soft-deleted, so the
+     * database cascade never fires for them.
+     */
+    public function deleteAllForUser(User $user): int
+    {
+        return (int) $this->createQueryBuilder('x')
+            ->delete()
+            ->where('x.usr = :user')
+            ->setParameter('user', $user)
+            ->getQuery()
+            ->execute();
+    }
+
+    private function reaching(QueryBuilder $qb, User $user): void
+    {
+        $qb->andWhere(sprintf('EXISTS (SELECT f.id FROM %s f WHERE f.teamFeatures = true)', InstanceFeatures::class))
+            ->andWhere(sprintf(
+                'x.usr = :user OR EXISTS (SELECT m.id FROM %s m WHERE m.group = x.grp AND m.usr = :user)',
+                GroupMember::class,
+            ))
+            ->setParameter('user', $user);
+    }
+}

@@ -10,12 +10,15 @@ use App\Domain\Enum\Account\MailProvider;
 use App\Domain\Enum\Ai\AiProvider;
 use App\Domain\Enum\Ai\PromptSlot;
 use App\Domain\Enum\Integration\Provider;
+use App\Domain\Enum\Mail\MailRight;
+use App\Domain\Enum\Mail\SendRight;
 use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Enum\System\UpdateChannel;
 use App\Entity\Ai\AiSettings;
 use App\Entity\Integration\IntegrationProviderConfig;
 use App\Entity\Integration\MailProviderConfig;
 use App\Entity\Integration\TrustedHost;
+use App\Entity\Mail\AccountAccess;
 use App\Entity\Monitoring\LogSettings;
 use App\Entity\Oidc\OidcConfig;
 use App\Entity\Push\FcmConfig;
@@ -24,6 +27,8 @@ use App\Repository\Ai\AiSettings\AiSettingsRepository;
 use App\Repository\Integration\IntegrationProviderConfig\IntegrationProviderConfigRepository;
 use App\Repository\Integration\MailProviderConfig\MailProviderConfigRepository;
 use App\Repository\Integration\TrustedHost\TrustedHostRepository;
+use App\Repository\Mail\Account\AccountRepository;
+use App\Repository\Mail\AccountAccess\AccountAccessRepository;
 use App\Repository\Monitoring\LogSettings\LogSettingsRepository;
 use App\Repository\System\SenderPictureSettings\SenderPictureSettingsRepository;
 use App\Repository\System\WorkerSettings\WorkerSettingsRepository;
@@ -150,6 +155,15 @@ final readonly class ConfigBackupDatabase
     public const string POLICIES = 'policies';
 
     /**
+     * Who besides its owner may reach a mailbox — Admin → Team → Mailboxes
+     * (#597). One entry per access row, keyed
+     * `<owner address>|<mailbox address>|user:<address>` or
+     * `…|group:<name>`, since ids mean nothing on another install. Restored
+     * after the users, their mailboxes and the groups the rows name.
+     */
+    public const string MAILBOX_ACCESS = 'mailboxAccess';
+
+    /**
      * Every key the section carries.
      *
      * Exists so {@see \App\Tests\Service\Backup\ConfigBackupCompletenessTest}
@@ -172,6 +186,7 @@ final readonly class ConfigBackupDatabase
         self::INSTANCE_FEATURES,
         self::GROUPS,
         self::POLICIES,
+        self::MAILBOX_ACCESS,
     ];
 
     public function __construct(
@@ -191,6 +206,8 @@ final readonly class ConfigBackupDatabase
         private PolicyEditor                        $policyEditor,
         private UserRepository                      $users,
         private EntityManagerInterface              $entityManager,
+        private AccountRepository                   $accounts,
+        private AccountAccessRepository             $mailboxAccess,
     ) {
     }
 
@@ -213,6 +230,7 @@ final readonly class ConfigBackupDatabase
             self::INSTANCE_FEATURES     => $this->exportInstanceFeatures(),
             self::GROUPS                => $this->exportGroups(),
             self::POLICIES              => $this->exportPolicies(),
+            self::MAILBOX_ACCESS        => $this->exportMailboxAccess(),
         ];
     }
 
@@ -752,6 +770,93 @@ final readonly class ConfigBackupDatabase
     }
 
     /**
+     * One access row. A mailbox, person or group this install does not have is
+     * skipped, as a policy for one is; so is a right this build does not know.
+     *
+     * @param array<string, mixed> $values
+     */
+    public function restoreMailboxAccess(string $entry, array $values): void
+    {
+        $parsed = self::parseMailboxAccessEntry($entry);
+        $mail   = MailRight::tryFrom((string) ($values['mail'] ?? ''));
+        $send   = SendRight::tryFrom((string) ($values['send'] ?? ''));
+
+        if (null === $parsed || null === $mail || null === $send) {
+            return;
+        }
+
+        [$ownerEmail, $mailboxEmail, $kind, $name] = $parsed;
+
+        $owners = $this->users->findUndeletedByEmailIgnoringCase($ownerEmail);
+
+        if (1 !== count($owners)) {
+            return;
+        }
+
+        $account = $this->accounts->findOneBy(['usr' => $owners[0], 'email' => $mailboxEmail]);
+
+        if (null === $account) {
+            return;
+        }
+
+        if ('group' === $kind) {
+            $group = $this->groups->findOneByNameIgnoringCase($name);
+
+            if (null === $group) {
+                return;
+            }
+
+            $row = $this->mailboxAccess->findOneForGroup($account, $group) ?? AccountAccess::forGroup($account, $group);
+        } else {
+            $members = $this->users->findUndeletedByEmailIgnoringCase($name);
+
+            if (1 !== count($members) || $members[0] === $owners[0]) {
+                return;
+            }
+
+            $row = $this->mailboxAccess->findOneForUser($account, $members[0]) ?? AccountAccess::forUser($account, $members[0]);
+        }
+
+        $addresses = $values['allowedAddresses'] ?? [];
+
+        $row->mailRight        = $mail;
+        $row->sendRight        = $send;
+        $row->manage           = true === ($values['manage'] ?? false);
+        $row->alwaysVisible    = true === ($values['alwaysVisible'] ?? false);
+        $row->allowedAddresses = is_array($addresses) ? array_values(array_filter($addresses, 'is_string')) : [];
+
+        $this->entityManager->persist($row);
+    }
+
+    /**
+     * The owner's address, the mailbox's address, member kind and member name
+     * an access entry key carries, or null for one this build cannot read.
+     *
+     * @return array{string, string, 'user'|'group', string}|null
+     */
+    public static function parseMailboxAccessEntry(string $entry): ?array
+    {
+        $parts = explode('|', $entry, 3);
+
+        if (3 !== count($parts) || '' === trim($parts[0]) || '' === trim($parts[1])) {
+            return null;
+        }
+
+        $member = explode(':', $parts[2], 2);
+        $name   = trim($member[1] ?? '');
+
+        if ('' === $name) {
+            return null;
+        }
+
+        return match ($member[0]) {
+            'user'  => [trim($parts[0]), trim($parts[1]), 'user', $name],
+            'group' => [trim($parts[0]), trim($parts[1]), 'group', $name],
+            default => null,
+        };
+    }
+
+    /**
      * The policy, owner kind and owner name an entry key carries, or null for
      * one this build cannot read.
      *
@@ -834,6 +939,30 @@ final readonly class ConfigBackupDatabase
                 'members'  => $emails,
             ];
         }
+
+        return $rows;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function exportMailboxAccess(): array
+    {
+        $rows = [];
+
+        foreach ($this->mailboxAccess->findAllWithOwners() as $row) {
+            $member = null !== $row->grp ? 'group:' . $row->grp->name : 'user:' . $row->usr?->email;
+
+            $rows[$row->account->usr?->email . '|' . $row->account->email . '|' . $member] = [
+                'mail'             => $row->mailRight->value,
+                'send'             => $row->sendRight->value,
+                'manage'           => $row->manage,
+                'alwaysVisible'    => $row->alwaysVisible,
+                'allowedAddresses' => $row->allowedAddresses,
+            ];
+        }
+
+        ksort($rows);
 
         return $rows;
     }

@@ -18,7 +18,7 @@ provider configuration, and nothing else — no route in this area touches an ac
 
 - **Team features** decides whether the install works as a team. Off, which is how every install
   starts, plMail is what it has always been: people who each have their own mail. On lists
-  [**Groups**](#groups) under this heading, with shared mailboxes and policies to follow in v0.6.0.
+  [**Groups**](#groups), [**Policies**](#policies) and [**Mailboxes**](#mailboxes) under this heading.
   **Users** offers the same switch at the bottom of its page. Turning it off
   asks first, because it pauses every share, group and policy at once. Paused is not deleted: nobody
   can reach a mailbox that is not their own while the switch is off, and turning it back on brings
@@ -1045,6 +1045,45 @@ already has stay when a limit lowers below their count; they cannot add more.
 Every policy is at its default: everything on, no limit. Nothing is deleted, and turning team
 features back on brings the values back as they were. The config backup carries them, overrides by
 group name and email address.
+
+## Mailboxes
+
+Under **Team**, while team features are on. Every mailbox an administrator set up for somebody
+(see [Mailboxes for a person](#mailboxes-for-a-person)), with its owner and how many people and
+groups it is shared with. Only these can be shared: a mailbox somebody added themselves is theirs,
+and not yours to hand out.
+
+**Access** on a mailbox lists who besides its owner may reach it, and **Give access to** adds a
+person or a group. Each of them gets:
+
+| Setting | Values |
+|---|---|
+| **Mail** | **Read** sees the mail · **Organize** also flags, moves, archives, deletes and labels it |
+| **Sending** | **No sending** · **On behalf** (the person as `Sender:`, the mailbox as `From:`) · **Send as** |
+| **Manage** | the mailbox's settings and addresses, and others' access; includes everything |
+| **Always visible** | the person can't hide it |
+
+A change saves as you make it. Rights add up across a person's own row and their groups' rows, the
+higher one winning on each line, so somebody with **Read** of their own and **Organize** through
+Support may organize. The owner has every right and gets no row. The × on a row takes the access
+away again; it takes effect on the person's next page.
+
+A mailbox shared with somebody appears for them under **Shared mailboxes** in the sidebar, under
+their own accounts, as an inbox of its own with its folders. It is not mixed into their unified
+inbox. See [Shared mailboxes](mail.md#shared-mailboxes).
+
+v0.6.0 brings this in steps. In this one, people given access can **read** a shared mailbox: its
+list, its folders, conversations, attachments and a message's original. Everything that changes
+mail — marking it read, moving, archiving, deleting, labels, sending from it — is still the owner's
+alone, whatever the row says, until the next steps reach those actions.
+
+### While team features are off
+
+The rows are kept and give nothing: nobody but the owner can reach a mailbox, the **Shared
+mailboxes** section is gone, and the page does not open. Turning team features back on brings every
+share back as it was. Removing a person takes away their rows; deleting a group takes away the
+group's. The config backup carries the rows, keyed by the owner's and the mailbox's addresses and
+by the person's address or the group's name.
 
 ## Backup
 

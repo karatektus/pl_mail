@@ -135,6 +135,30 @@ account:
     updated: Compte mis à jour
 
 admin:
+    mailboxes:
+        access:
+            close: 'Fermer'
+            add: 'Ajouter'
+            groups: 'Groupes'
+            people: 'Personnes'
+            add_label: 'Donner accès à'
+            none: 'Personne d''autre que le propriétaire n''y a encore accès.'
+            always_visible: 'Toujours visible — ne peut pas être masquée'
+            manage_help: 'paramètres, adresses et accès des autres ; inclut tout'
+            manage: 'Gérer'
+            send: 'Envoi'
+            mail: 'Courrier'
+            remove: 'Retirer l''accès de %name%'
+            owner_already: 'Le propriétaire a déjà tous les droits.'
+            intro: '%owner% possède cette boîte et peut tout faire. Donnez ici accès à d''autres personnes ou groupes ; les droits d''une personne s''additionnent entre sa propre ligne et celles de ses groupes.'
+            open: 'Accès'
+            title: 'Accès à %mailbox%'
+        note: 'Seules les boîtes configurées par un administrateur peuvent être partagées. Chacune apparaît chez ses membres sous Boîtes partagées, comme une boîte de réception à part.'
+        none: 'Aucune boîte n''a encore été configurée par un administrateur. Ajoutez-en une sur la page d''une personne dans Utilisateurs.'
+        not_shared: 'non partagée'
+        shared_with: 'partagée avec %count% personne ou groupe|partagée avec %count% personnes ou groupes'
+        owner: 'Appartient à %name%'
+        heading: 'Boîtes configurées par un administrateur'
     accounts:
         account: 'Compte'
         heading: 'Comptes'
@@ -1116,6 +1140,7 @@ admin:
         page: 'Page'
         refresh: 'Actualiser'
     nav:
+        mailboxes: 'Boîtes aux lettres'
         group:
             admin: 'Administration'
             developer: 'Outils de développement'
@@ -1393,6 +1418,7 @@ admin:
         label: 'Rechercher dans l’administration'
         placeholder: 'Trouver une page…'
         keywords:
+            mailboxes: 'boîtes partagées équipe info support accès membres droits lire organiser envoyer en tant que de la part de gérer'
             groups: 'équipes services membres personnes sso claim'
             policies: 'règles politiques verrouiller restreindre fonctions droits autoriser interdire oauth boîtes limite policies'
             users: 'personnes comptes connexion administrateur inviter désactiver'
@@ -3562,6 +3588,15 @@ login:
         prompt: Pas encore de compte ?
     tagline: Connectez-vous à votre compte
 
+mailbox:
+    right:
+        send:
+            as: 'Envoyer en tant que'
+            on_behalf: 'De la part de'
+            none: 'Pas d''envoi'
+        mail:
+            organize: 'Organiser'
+            read: 'Lire'
 message:
     actions:
         archive: Archiver
@@ -6227,6 +6262,8 @@ shortcuts:
     title: "Raccourcis clavier"
 
 sidebar:
+    shared:
+        heading: 'Boîtes partagées'
     accounts:
         add: Ajouter un compte
         collapse_all: 'Replier tous les comptes'

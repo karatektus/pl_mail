@@ -8,6 +8,7 @@ use App\Controller\ChecksCsrf;
 use App\Entity\User\User;
 use App\Form\Admin\UserFormType;
 use App\Repository\Mail\Account\AccountRepository;
+use App\Repository\Mail\AccountAccess\AccountAccessRepository;
 use App\Repository\Policy\PolicySetting\PolicySettingRepository;
 use App\Repository\User\Group\GroupRepository;
 use App\Repository\User\GroupMember\GroupMemberRepository;
@@ -87,6 +88,7 @@ final class DefaultController extends AbstractController
         private readonly PolicySettingRepository $policySettings,
         private readonly InstanceSwitches            $switches,
         private readonly AccountRepository           $accounts,
+        private readonly AccountAccessRepository     $mailboxAccess,
     ) {}
 
     /**
@@ -235,6 +237,8 @@ final class DefaultController extends AbstractController
         // group's member list would be counted as one of its people (#979).
         $this->groupMembers->deleteAllForUser($user);
         $this->policySettings->deleteAllForUser($user);
+        // And their access to shared mailboxes (#597), for the same reason.
+        $this->mailboxAccess->deleteAllForUser($user);
 
         $this->entityManager->flush();
 

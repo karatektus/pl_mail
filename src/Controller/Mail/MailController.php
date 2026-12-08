@@ -24,6 +24,7 @@ use App\Repository\Mail\Message\MessageListRepository;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
 use App\Repository\Mail\MessageThread\MessageThreadBadgeRepository;
+use App\Security\Voter\MailboxVoter;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Ai\ThreadSummariser;
 use App\Service\Ai\ThreadSummaryStore;
@@ -496,7 +497,15 @@ final class MailController extends AbstractController
     #[Route('/label/{id}', name: 'label', requirements: ['id' => '\d+'])]
     public function labelView(Label $label, Request $request): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $label);
+        // A folder of a mailbox shared with the reader (#597) is the owner's
+        // label, and is opened only narrowed to that mailbox.
+        if (false === $this->isGranted(OwnershipVoter::OWN, $label)) {
+            $account = $this->requestedAccount($request);
+
+            if (null === $account || $label->usr !== $account->usr) {
+                throw $this->createAccessDeniedException();
+            }
+        }
 
         return $this->renderLabel($label, $request);
     }
@@ -573,7 +582,9 @@ final class MailController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+        // Readable rather than owned: a shared mailbox's folders are opened
+        // narrowed to it (#597).
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $account);
 
         return $account;
     }
@@ -596,7 +607,7 @@ final class MailController extends AbstractController
     #[Route('/account/{account}', name: 'account', requirements: ['account' => '\d+'])]
     public function accountView(Account $account, Request $request): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $account);
 
         // The same tabs as the unified inbox, and read the same way — the
         // reader's own included: see requestedTab(). A key for a category that
@@ -705,7 +716,7 @@ final class MailController extends AbstractController
     #[Route('/account/{account}/all', name: 'account_all', requirements: ['account' => '\d+'])]
     public function accountAllMail(Account $account, Request $request): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $account);
 
         $unreadOnly = $this->unreadOnly($request);
         $total      = $this->lists()->countForAccountAllMail($account, $unreadOnly);
@@ -881,7 +892,7 @@ final class MailController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $account);
 
         // Labels materialized on this account — the per-account folder frame
         // is the one place bindings surface, since it answers "what does this
@@ -916,7 +927,8 @@ final class MailController extends AbstractController
         $default   = 'account-folders-' . $account->id;
         $requested = (string) $request->query->get('frame', '');
 
-        return in_array($requested, [$default, $default . '-drawer'], true)
+        // `-shared` for the Shared mailboxes section's copy (#597).
+        return in_array($requested, [$default, $default . '-drawer', $default . '-shared', $default . '-drawer-shared'], true)
             ? $requested
             : $default;
     }
@@ -1266,7 +1278,7 @@ final class MailController extends AbstractController
         $thread = $message->thread;
         $account = $thread->account;
 
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $account);
 
         // From the email list (#615): the conversation's pane over this one
         // email, with the toolbar, the reply and the way to the rest of the
@@ -1312,7 +1324,7 @@ final class MailController extends AbstractController
         $this->denyAccessUnlessGranted('ROLE_USER');
 
         $account = $thread->account;
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $account);
 
         // In conversation order — received by arrival, sent by send time — not
         // the association's receivedAt-only order, which drops this account's

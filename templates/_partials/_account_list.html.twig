@@ -3,7 +3,10 @@
    partial into the same document, so every id below has to carry it. #}
 {% set _idSuffix = _idSuffix is defined ? _idSuffix : '' %}
 
-{% for account in (onlyInWorkspace ?? true) ? accounts.inWorkspace : accounts %}
+{# `list` is the Shared mailboxes section's (#597): mailboxes of other people,
+   opened and expanded like one's own, without the owner's folder menu. #}
+{% for account in list ?? ((onlyInWorkspace ?? true) ? accounts.inWorkspace : accounts) %}
+    {% set _own = account.usr is same as(app.user) %}
     {% set expanded = app.user.isAccountExpanded(account.id) %}
     {% set frameId  = 'account-folders-' ~ account.id ~ _idSuffix %}
 
@@ -102,7 +105,7 @@
                Both items open the dialog Settings → Accounts → Folders opens;
                New folder opens it on the form for exactly this account. Plain
                IMAP only. #}
-            {% if account.plainImap %}
+            {% if account.plainImap and _own %}
                 {# -mr-2 tucks it into the chevron's own left padding, which
                    is empty: the address keeps the room it had before there was
                    a menu (at the default width "tester@folders.test" fits).

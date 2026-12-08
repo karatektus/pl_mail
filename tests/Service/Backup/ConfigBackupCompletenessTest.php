@@ -215,6 +215,7 @@ final class ConfigBackupCompletenessTest extends TestCase
         yield 'the team and developer tools switches (Admin tree headings)' => [ConfigBackupDatabase::INSTANCE_FEATURES];
         yield 'the groups and their members (Admin → Team → Groups)' => [ConfigBackupDatabase::GROUPS];
         yield 'the policies and their overrides (Admin → Team → Policies)' => [ConfigBackupDatabase::POLICIES];
+        yield 'who may reach a shared mailbox (Admin → Team → Mailboxes)' => [ConfigBackupDatabase::MAILBOX_ACCESS];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('adminConfiguredTables')]

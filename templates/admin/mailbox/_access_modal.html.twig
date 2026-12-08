@@ -1,0 +1,129 @@
+{#
+Who besides its owner may reach one mailbox (#597), in a modal Admin →
+Mailboxes opens.
+
+Each row is a person or a group: Mail (Read or Organize), Sending (none, on
+behalf, as), Manage, which includes everything, and Always visible. A change
+saves on the spot and the modal answers with itself, so several rows can be
+set in a row. Rights add up across a person's own row and their groups'.
+
+Accepts: account, rows, people, groups, mailRights, sendRights, notice
+#}
+{% extends '_layout/app.html.twig' %}
+{% import '_partials/_select.html.twig' as select %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        <template data-ui--modal-frame-title>{{ 'admin.mailboxes.access.title'|trans({ '%mailbox%': account.displayAddress }) }}</template>
+
+        {% set token = csrf_token('admin-mailbox-access-' ~ account.id) %}
+
+        <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4" data-mailbox-access-editor>
+            <p class="text-sm text-ink-muted">
+                {{ 'admin.mailboxes.access.intro'|trans({ '%owner%': account.usr.name }) }}
+            </p>
+
+            {% if notice %}
+                <p role="status" class="text-sm text-warning">{{ notice|trans }}</p>
+            {% endif %}
+
+            <ul class="divide-y divide-line rounded-pane border border-line">
+                {% for row in rows %}
+                    {% set name = row.usr ? row.usr.name : row.grp.name %}
+                    <li class="px-4 py-3 space-y-2" data-mailbox-access-row="{{ row.usr ? 'user:' ~ row.usr.id : 'group:' ~ row.grp.id }}">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid {{ row.usr ? 'fa-user' : 'fa-user-group' }} w-4 text-center text-ink-faint" aria-hidden="true"></i>
+                            <span class="flex-1 min-w-0 truncate text-sm font-medium text-ink">{{ name }}{% if row.usr %} <span class="font-normal text-xs text-ink-faint">{{ row.usr.email }}</span>{% endif %}</span>
+                            <form method="post" action="{{ path('app_admin_mailbox_access_remove', { id: row.id }) }}"
+                                  data-turbo-frame="modal" data-ui--modal-keep-open>
+                                <input type="hidden" name="_token" value="{{ token }}">
+                                <button type="submit"
+                                        class="h-8 w-8 flex items-center justify-center rounded-lg text-ink-faint hover:bg-hover hover:text-danger transition-colors cursor-pointer"
+                                        aria-label="{{ 'admin.mailboxes.access.remove'|trans({ '%name%': name }) }}"
+                                        title="{{ 'admin.mailboxes.access.remove'|trans({ '%name%': name }) }}"
+                                        data-mailbox-access-remove>
+                                    <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                        </div>
+
+                        <form method="post" action="{{ path('app_admin_mailbox_access_update', { id: row.id }) }}"
+                              data-turbo-frame="modal" data-ui--modal-keep-open data-controller="ui--auto-submit"
+                              class="grid grid-cols-2 gap-2 pl-6">
+                            <input type="hidden" name="_token" value="{{ token }}">
+                            <label class="block text-xs text-ink-muted">
+                                {{ 'admin.mailboxes.access.mail'|trans }}
+                                <select name="mail" data-action="change->ui--auto-submit#submit" {{ select.enhance() }}
+                                        class="select-field w-full h-9 text-sm mt-1">
+                                    {% for right in mailRights %}
+                                        <option value="{{ right.value }}" {{ right == row.mailRight ? 'selected' : '' }}>{{ right.labelKey|trans }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            <label class="block text-xs text-ink-muted">
+                                {{ 'admin.mailboxes.access.send'|trans }}
+                                <select name="send" data-action="change->ui--auto-submit#submit" {{ select.enhance() }}
+                                        class="select-field w-full h-9 text-sm mt-1">
+                                    {% for right in sendRights %}
+                                        <option value="{{ right.value }}" {{ right == row.sendRight ? 'selected' : '' }}>{{ right.labelKey|trans }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            <label class="col-span-2 flex items-center gap-2 text-sm text-ink">
+                                <input type="checkbox" name="manage" value="1" {{ row.manage ? 'checked' : '' }}
+                                       data-action="change->ui--auto-submit#submit" class="size-4 rounded border-field-border bg-field accent-accent focus:ring-2 focus:ring-accent cursor-pointer">
+                                {{ 'admin.mailboxes.access.manage'|trans }}
+                                <span class="text-xs text-ink-faint">— {{ 'admin.mailboxes.access.manage_help'|trans }}</span>
+                            </label>
+                            <label class="col-span-2 flex items-center gap-2 text-sm text-ink">
+                                <input type="checkbox" name="always_visible" value="1" {{ row.alwaysVisible ? 'checked' : '' }}
+                                       data-action="change->ui--auto-submit#submit" class="size-4 rounded border-field-border bg-field accent-accent focus:ring-2 focus:ring-accent cursor-pointer">
+                                {{ 'admin.mailboxes.access.always_visible'|trans }}
+                            </label>
+                        </form>
+                    </li>
+                {% else %}
+                    <li class="px-4 py-6 text-center text-sm text-ink-faint">{{ 'admin.mailboxes.access.none'|trans }}</li>
+                {% endfor %}
+            </ul>
+
+            {% if people is not empty or groups is not empty %}
+                <form method="post" action="{{ path('app_admin_mailbox_access_add', { id: account.id }) }}"
+                      data-turbo-frame="modal" data-ui--modal-keep-open
+                      class="flex items-end gap-2" data-mailbox-access-add>
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <label class="flex-1 block text-xs text-ink-muted">
+                        {{ 'admin.mailboxes.access.add_label'|trans }}
+                        <select name="member" {{ select.enhance() }} class="select-field w-full h-9 text-sm mt-1" required>
+                            {% if people is not empty %}
+                                <optgroup label="{{ 'admin.mailboxes.access.people'|trans }}">
+                                    {% for person in people %}
+                                        <option value="user:{{ person.id }}">{{ person.name }} ({{ person.email }})</option>
+                                    {% endfor %}
+                                </optgroup>
+                            {% endif %}
+                            {% if groups is not empty %}
+                                <optgroup label="{{ 'admin.mailboxes.access.groups'|trans }}">
+                                    {% for group in groups %}
+                                        <option value="group:{{ group.id }}">{{ group.name }}</option>
+                                    {% endfor %}
+                                </optgroup>
+                            {% endif %}
+                        </select>
+                    </label>
+                    <button type="submit"
+                            class="h-9 px-3.5 rounded-lg text-sm font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer">
+                        {{ 'admin.mailboxes.access.add'|trans }}
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+
+        <div class="flex items-center justify-end gap-2 px-5 py-3.5">
+            <button type="button" data-action="click->ui--modal#close"
+                    class="px-3 h-9 rounded-lg text-sm font-medium text-ink-soft hover:bg-hover transition-colors cursor-pointer">
+                {{ 'admin.mailboxes.access.close'|trans }}
+            </button>
+        </div>
+    </turbo-frame>
+{% endblock %}

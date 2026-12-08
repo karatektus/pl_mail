@@ -1,0 +1,57 @@
+{#
+admin/mailbox/_mailboxes_frame.html.twig — Admin → Team → Mailboxes (#597).
+
+Every mailbox an administrator set up (#988), with its owner and how many
+people and groups it is shared with. Access opens the editor; mailboxes are
+added on the person's own page, where they belong to someone. Laid out like
+the group list, so the Team pages read as one.
+#}
+{# Layout classes belong on the placeholder in admin/index.html.twig — see
+   tests/Infrastructure/Templating/TurboFrameClassesTest.php. #}
+<turbo-frame id="admin-mailboxes">
+
+    <div class="flex items-center gap-3 px-4">
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-faint">
+            {{ 'admin.mailboxes.heading'|trans }}
+        </h3>
+    </div>
+
+    <div class="space-y-2">
+        {% for account in mailboxes %}
+            {% set shares = counts[account.id] ?? 0 %}
+            <div class="flex items-center gap-3 px-4 min-h-14 py-2 rounded-pane border border-line bg-pane-soft"
+                 data-admin-mailbox="{{ account.id }}">
+                <i class="fa-solid fa-inbox text-ink-faint text-base w-5 text-center" aria-hidden="true"></i>
+
+                <div class="min-w-0 flex-1">
+                    <div class="text-sm font-semibold text-ink truncate">{{ account.label }}</div>
+                    <div class="text-xs text-ink-faint truncate">
+                        {{ 'admin.mailboxes.owner'|trans({ '%name%': account.usr.name }) }}
+                        · {{ shares > 0 ? 'admin.mailboxes.shared_with'|trans({ '%count%': shares }) : 'admin.mailboxes.not_shared'|trans }}
+                    </div>
+                </div>
+
+                <button type="button"
+                        data-controller="ui--modal"
+                        data-ui--modal-src-value="{{ path('app_admin_mailbox_access', { id: account.id }) }}"
+                        data-ui--modal-title-value="{{ 'admin.mailboxes.access.title'|trans({ '%mailbox%': account.displayAddress }) }}"
+                        data-action="click->ui--modal#open"
+                        data-admin-mailbox-access
+                        class="shrink-0 inline-flex items-center gap-2 h-8 px-3 rounded-lg text-sm font-medium text-ink-soft
+                               bg-field border border-field-border hover:bg-hover transition-colors">
+                    <i class="fa-solid fa-user-plus text-xs" aria-hidden="true"></i>
+                    {{ 'admin.mailboxes.access.open'|trans }}
+                </button>
+            </div>
+        {% else %}
+            <p class="px-4 py-8 text-center text-sm text-ink-faint">
+                {{ 'admin.mailboxes.none'|trans }}
+            </p>
+        {% endfor %}
+    </div>
+
+    <p class="px-4 text-xs text-ink-faint">
+        <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+        {{ 'admin.mailboxes.note'|trans }}
+    </p>
+</turbo-frame>

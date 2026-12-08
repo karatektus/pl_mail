@@ -168,6 +168,25 @@ class AccountRepository extends ServiceEntityRepository
     }
 
     /**
+     * Every mailbox an administrator set up (#988), by owner and address: the
+     * ones Admin → Mailboxes can share (#597). Deleted people's are left out.
+     *
+     * @return list<Account>
+     */
+    public function findManagedOrdered(): array
+    {
+        /** @var list<Account> */
+        return $this->createQueryBuilder('a')
+            ->join('a.usr', 'u')->addSelect('u')
+            ->where('a.managed = true')
+            ->andWhere('u.deletedAt IS NULL')
+            ->orderBy('LOWER(a.email)', 'ASC')
+            ->addOrderBy('a.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Volume and last activity per account, for the admin sync overview.
      *
      * Raw SQL and correlated subqueries because a message attaches to an
