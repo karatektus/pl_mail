@@ -7,6 +7,7 @@ namespace App\Controller\Settings;
 use App\Controller\ChecksCsrf;
 use App\Domain\Enum\Calendar\ShareDetail;
 use App\Domain\Enum\Calendar\ShareWindow;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Helper\TimezoneHelper;
 use App\Entity\Calendar\BookingPage;
 use App\Entity\Calendar\Calendar;
@@ -14,6 +15,7 @@ use App\Entity\User\User;
 use App\Repository\Calendar\BookingPage\BookingPageRepository;
 use App\Repository\Calendar\Calendar\CalendarRepository;
 use App\Repository\Calendar\CalendarShareLink\CalendarShareLinkRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Calendar\Booking\BookingPageWriter;
 use App\Service\Calendar\Sharing\ShareLinkWriter;
 use App\Service\User\UserTimezoneResolver;
@@ -65,6 +67,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  */
 #[Route('/settings/sharing', name: 'app_settings_sharing_')]
 #[IsGranted('IS_AUTHENTICATED')]
+#[RequiresFeature(PolicyKey::Groupware)]
 final class CalendarSharingController extends AbstractController
 {
     use ChecksCsrf;

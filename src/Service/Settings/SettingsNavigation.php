@@ -7,6 +7,7 @@ namespace App\Service\Settings;
 use App\Domain\DTO\Settings\SettingsArea;
 use App\Domain\DTO\Settings\SettingsCard;
 use App\Domain\DTO\Settings\SettingsPage;
+use App\Domain\Enum\Policy\PolicyKey;
 
 /**
  * The shape of Settings: areas, the pages in each, and the cards on each page
@@ -231,6 +232,27 @@ final class SettingsNavigation
         ]],
     ];
 
+    /**
+     * The pages that belong to a feature an administrator can switch off
+     * (#596). A page of a switched-off feature leaves the tree and the search,
+     * and opening it answers 403 — its actions are refused anyway, so a page
+     * full of controls that all fail would only be a longer way to learn it.
+     *
+     * Labels is not here: the page also shows and hides the system labels,
+     * which stays the person's to do; only creating and editing is refused.
+     */
+    private const array PAGE_FEATURES = [
+        'encryption'   => PolicyKey::Encryption,
+        'filters'      => PolicyKey::Rules,
+        'signature'    => PolicyKey::Signature,
+        'templates'    => PolicyKey::Templates,
+        'calendars'    => PolicyKey::Groupware,
+        'sharing'      => PolicyKey::Groupware,
+        'contacts'     => PolicyKey::Groupware,
+        'ai'           => PolicyKey::Ai,
+        'integrations' => PolicyKey::Integrations,
+    ];
+
     /** @var list<SettingsArea>|null */
     private ?array $areas = null;
 
@@ -276,6 +298,12 @@ final class SettingsNavigation
     /**
      * The page behind a slug, or null for one that does not exist.
      */
+    /** The feature a page belongs to, or null for a page every person has. */
+    public function featureOf(string $slug): ?PolicyKey
+    {
+        return self::PAGE_FEATURES[$slug] ?? null;
+    }
+
     public function page(string $slug): ?SettingsPage
     {
         foreach ($this->areas() as $area) {

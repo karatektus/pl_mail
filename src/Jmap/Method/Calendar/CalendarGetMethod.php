@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Calendar;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Calendar\IetfCalendarShape;
 use App\Jmap\Mapper\CalendarMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
-use App\Service\Calendar\Change\CalendarChangeReader;
 use App\Repository\Calendar\Calendar\CalendarRepository;
+use App\Security\Policy\RequiresFeature;
+use App\Service\Calendar\Change\CalendarChangeReader;
 
 /**
  * "Calendar/get". ids = null returns every calendar the user owns, in sidebar
@@ -27,6 +29,7 @@ use App\Repository\Calendar\Calendar\CalendarRepository;
  * calendar 41 here" and "calendar 41 is somebody else's" have to be the same
  * sentence.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class CalendarGetMethod implements JmapMethod
 {
     public function __construct(

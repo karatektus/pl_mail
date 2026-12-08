@@ -7,12 +7,14 @@ namespace App\Controller\Settings;
 use App\Controller\ChecksCsrf;
 use App\Controller\RendersTurboStreams;
 use App\Domain\DTO\Template\TemplateToken;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Enum\Template\TemplateVariable;
 use App\Entity\Template\MailTemplate;
 use App\Entity\Template\TemplateFolder;
 use App\Entity\User\User;
 use App\Repository\Template\MailTemplate\MailTemplateRepository;
 use App\Repository\Template\TemplateFolder\TemplateFolderRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Mail\ComposeWindow;
 use App\Service\Mail\MailBodySanitizer;
@@ -55,6 +57,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 #[Route('/settings/templates', name: 'app_settings_templates_')]
 #[IsGranted('ROLE_USER')]
+#[RequiresFeature(PolicyKey::Templates)]
 final class TemplateController extends AbstractController
 {
     use ChecksCsrf;

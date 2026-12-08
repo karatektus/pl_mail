@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Service\Rule;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Mail\Account;
-use App\Entity\Rule\MailRule;
 use App\Entity\Mail\Message;
-use App\Repository\Rule\MailRule\MailRuleRepository;
+use App\Entity\Rule\MailRule;
 use App\Repository\Mail\Message\MessageFilterRepository;
+use App\Repository\Rule\MailRule\MailRuleRepository;
+use App\Service\Policy\PolicyResolver;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -53,7 +55,8 @@ final readonly class MailRuleEngine
         private MessageFilterRepository $messageFilterRepository,
         private RuleConditions $conditions,
         private RuleActionExecutor  $executor,
-        private LoggerInterface     $logger
+        private LoggerInterface     $logger,
+        private PolicyResolver      $policies,
     ) {}
 
     /**
@@ -64,6 +67,12 @@ final readonly class MailRuleEngine
         $user = $account->usr;
 
         if (null === $user || 0 === count($messages)) {
+            return;
+        }
+
+        // Switched off by policy (#596): the rules are kept, as the page
+        // that lists them is, and simply do not run until it is on again.
+        if (false === $this->policies->allows($user, PolicyKey::Rules)) {
             return;
         }
 

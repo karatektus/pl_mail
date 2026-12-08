@@ -4,22 +4,24 @@ declare(strict_types=1);
 
 namespace App\Controller\CalDav;
 
-use App\Entity\Calendar\Calendar;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\CalendarStateTokenException;
+use App\Domain\Exception\CalendarSyncException;
+use App\Entity\Calendar\Calendar;
 use App\Entity\Calendar\CalendarEvent;
 use App\Entity\User\User;
+use App\Repository\Calendar\Calendar\CalendarRepository;
 use App\Repository\Calendar\CalendarChangeLog\CalendarChangeLogRepository;
 use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
-use App\Repository\Calendar\Calendar\CalendarRepository;
+use App\Security\Policy\RequiresFeature;
+use App\Service\Calendar\CalendarEventWriter;
+use App\Service\Calendar\CalendarTimeResolver;
 use App\Service\Calendar\Change\CalendarChangeReader;
 use App\Service\Calendar\Dav\DavEtag;
 use App\Service\Calendar\Dav\DavPaths;
 use App\Service\Calendar\Dav\DavReportReader;
 use App\Service\Calendar\Dav\DavReportRequest;
 use App\Service\Calendar\Dav\MultiStatusBuilder;
-use App\Domain\Exception\CalendarSyncException;
-use App\Service\Calendar\CalendarEventWriter;
-use App\Service\Calendar\CalendarTimeResolver;
 use App\Service\Calendar\Ics\IcsExporter;
 use App\Service\Calendar\Ics\IcsImporter;
 use Doctrine\ORM\EntityManagerInterface;
@@ -66,6 +68,7 @@ use XMLWriter;
  */
 #[Route('/caldav', name: 'app_caldav_')]
 #[IsGranted('IS_AUTHENTICATED')]
+#[RequiresFeature(PolicyKey::Groupware)]
 final class CalDavController extends AbstractController
 {
     /** What this server can do, in the header every client reads first. */

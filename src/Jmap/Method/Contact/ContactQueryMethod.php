@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Contact;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Contacts\Contact\ContactRepository;
+use App\Security\Policy\RequiresFeature;
 
 /**
  * "Contact/query": the ids of the user's address-book contacts, optionally
@@ -19,6 +21,7 @@ use App\Repository\Contacts\Contact\ContactRepository;
  * same reason: refusing every account but one would fail a perfectly sensible
  * call from whichever account the client happens to be asking from.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class ContactQueryMethod implements JmapMethod
 {
     /**

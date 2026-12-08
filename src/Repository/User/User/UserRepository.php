@@ -241,6 +241,22 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
      * modify the builder — so the filter was a no-op and every caller,
      * findOneByEmailExcept included, still matched deleted rows.
      */
+    /**
+     * Every undeleted user by name: the people the Policies page can explain
+     * and give a value of their own (#596).
+     *
+     * @return list<User>
+     */
+    public function findActiveOrderedByName(): array
+    {
+        return $this->createUndeletedQueryBuilder()
+            ->orderBy('LOWER(user.nameFirst)')
+            ->addOrderBy('LOWER(user.nameLast)')
+            ->addOrderBy('user.id')
+            ->getQuery()
+            ->getResult();
+    }
+
     public function createUndeletedQueryBuilder(): QueryBuilder
     {
         return $this->createQueryBuilder('user')

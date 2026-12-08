@@ -18,6 +18,7 @@ use App\Service\Ai\OllamaClient;
 use App\Service\Ai\OpenAiClient;
 use App\Service\Ai\PromptLibrary;
 use App\Service\Ai\ThreadSummariser;
+use App\Service\Policy\PolicyResolver;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -471,7 +472,7 @@ final class ThreadSummaryStreamTest extends KernelTestCase
             new NullLogger(),
         );
 
-        return new ThreadSummariser($ai, new AiPermissions($ai), new PromptLibrary($this->settings));
+        return new ThreadSummariser($ai, new AiPermissions($ai, static::getContainer()->get(PolicyResolver::class)), new PromptLibrary($this->settings));
     }
 
     /**

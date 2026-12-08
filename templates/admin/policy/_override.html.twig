@@ -1,0 +1,12 @@
+{#
+admin/policy/_override.html.twig — a group's or one person's own value for a
+policy (#596).
+#}
+{% extends '_layout/app.html.twig' %}
+
+{% block body %}
+    {% include '_partials/_modal_form.html.twig' with {
+        form: form,
+        title: 'admin.policies.override.title'|trans({ '%policy%': key.labelKey|trans }),
+    } only %}
+{% endblock %}

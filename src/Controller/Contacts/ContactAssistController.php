@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Controller\Contacts;
 
 use App\Controller\ChecksCsrf;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Contacts\Contact;
 use App\Entity\User\User;
 use App\Repository\Contacts\Contact\ContactRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Ai\ContactAssistant;
 use App\Service\Contacts\ContactTextParser;
 use App\Service\Contacts\SignatureFinder;
@@ -34,6 +36,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  */
 #[Route('/contacts', name: 'app_contacts_')]
 #[IsGranted('ROLE_USER')]
+#[RequiresFeature(PolicyKey::Groupware)]
 final class ContactAssistController extends AbstractController
 {
     use ChecksCsrf;

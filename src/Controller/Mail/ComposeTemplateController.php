@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Controller\Mail;
 
 use App\Controller\ChecksCsrf;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Mail\Account;
 use App\Entity\Template\MailTemplate;
 use App\Entity\User\User;
+use App\Security\Policy\RequiresFeature;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Mail\ComposeWindow;
 use App\Service\Mail\MailBodySanitizer;
@@ -43,6 +45,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 #[Route('/compose/templates', name: 'app_compose_templates_')]
 #[IsGranted('ROLE_USER')]
+#[RequiresFeature(PolicyKey::Templates)]
 final class ComposeTemplateController extends AbstractController
 {
     use ChecksCsrf;

@@ -7,6 +7,7 @@ namespace App\Controller\Mail;
 use App\Controller\ChecksCsrf;
 use App\Controller\RendersTurboStreams;
 use App\Domain\Enum\Job\JobKind;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Job\BackgroundJob;
 use App\Entity\Label\Label;
 use App\Entity\Mail\Account;
@@ -17,6 +18,7 @@ use App\Infrastructure\Messaging\Message\DeleteLabelMessage;
 use App\Repository\Job\BackgroundJob\BackgroundJobRepository;
 use App\Repository\Label\Label\LabelRepository;
 use App\Repository\Mail\Account\AccountRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Label\LabelDeletion;
 use App\Service\Label\LabelNotifier;
@@ -78,6 +80,7 @@ final class LabelController extends AbstractController
      * at once, so it is listed under the account and the server is told about
      * it now, rather than the first time it is put on mail.
      */
+    #[RequiresFeature(PolicyKey::Labels)]
     #[Route('/new', name: 'new', methods: ['GET', 'POST'])]
     public function new(Request $request): Response
     {
@@ -127,6 +130,7 @@ final class LabelController extends AbstractController
      * name or place there is for that account alone (LabelSplitter); a colour
      * on its own is still the label's.
      */
+    #[RequiresFeature(PolicyKey::Labels)]
     #[Route('/{id}/edit', name: 'edit', methods: ['GET', 'POST'])]
     public function edit(Label $label, Request $request): Response
     {
@@ -299,6 +303,7 @@ final class LabelController extends AbstractController
      * Shown for every label, so the two buttons behave the same whether or not
      * there is a question to ask.
      */
+    #[RequiresFeature(PolicyKey::Labels)]
     #[Route('/{id}/delete', name: 'delete_confirm', methods: ['GET'])]
     public function deleteConfirm(Label $label): Response
     {
@@ -322,6 +327,7 @@ final class LabelController extends AbstractController
      * A tag — a Gmail label, an Exchange category, a label that exists only
      * here — holds no mail, and goes as it always did.
      */
+    #[RequiresFeature(PolicyKey::Labels)]
     #[Route('/{id}/delete', name: 'delete', methods: ['POST'])]
     public function delete(Request $request, Label $label): Response
     {

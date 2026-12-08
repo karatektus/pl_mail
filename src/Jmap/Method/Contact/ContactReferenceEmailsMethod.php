@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Contact;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Contacts\Contact\ContactRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Contacts\ReferenceEmailFinder;
 
 /**
@@ -16,6 +18,7 @@ use App\Service\Contacts\ReferenceEmailFinder;
  * contact's addresses, newest first — the same list the web contact page
  * renders as its REFERENCE EMAILS section.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class ContactReferenceEmailsMethod implements JmapMethod
 {
     /**

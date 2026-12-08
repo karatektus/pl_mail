@@ -14,6 +14,7 @@ the absence reads as a bug and the next step is a patch that adds it back.
         title: isNew ? 'admin.users.add'|trans : 'admin.users.edit'|trans,
         isNew: isNew,
         ssoGroups: ssoGroups|default([]),
+        policies: policies|default(null),
     } only %}
         {% block after_fields %}
             {# The groups the provider puts this person in, as text: a tick
@@ -29,6 +30,22 @@ the absence reads as a bug and the next step is a patch that adds it back.
                     <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
                     {{ 'admin.users.no_password_edit'|trans }}
                 </p>
+            {% endif %}
+            {# What this person may use, and why (#596). Read-only here: the
+               values are set on the Policies page, beside everyone else's. #}
+            {% if policies %}
+                <details class="rounded-lg border border-line" data-user-policies>
+                    <summary class="px-3 py-2 text-sm font-medium text-ink cursor-pointer">
+                        <i class="fa-solid fa-shield-halved mr-1 text-ink-faint" aria-hidden="true"></i>
+                        {{ 'admin.users.policies'|trans }}
+                    </summary>
+                    <dl class="px-3 pb-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-sm">
+                        {% for key in enum('App\\Domain\\Enum\\Policy\\PolicyKey').listed() %}
+                            <dt class="text-ink-soft">{{ key.labelKey|trans }}</dt>
+                            <dd class="text-right">{% include 'admin/policy/_effective.html.twig' with { key: key, result: policies.get(key) } only %}</dd>
+                        {% endfor %}
+                    </dl>
+                </details>
             {% endif %}
         {% endblock %}
     {% endembed %}

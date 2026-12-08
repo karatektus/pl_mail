@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Calendar;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
-use App\Service\Calendar\Change\CalendarChangeReader;
 use App\Jmap\Query\CalendarEventQueryRunner;
+use App\Security\Policy\RequiresFeature;
+use App\Service\Calendar\Change\CalendarChangeReader;
 
 /**
  * "CalendarEvent/query": the ids of the events with an occurrence inside a
@@ -36,6 +38,7 @@ use App\Jmap\Query\CalendarEventQueryRunner;
  * (OccurrenceId). Everything else about the method is unchanged, and with the
  * argument absent or false the response is byte-for-byte what it was.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class CalendarEventQueryMethod implements JmapMethod
 {
     private const int MAX_LIMIT = 500;

@@ -1,0 +1,9 @@
+{#
+Response to a value set from the modal: the whole page again, and the modal
+closes — as Groups answers.
+#}
+<turbo-stream action="replace" target="admin-policies">
+    <template>
+        {% include 'admin/policy/_policies_frame.html.twig' %}
+    </template>
+</turbo-stream>

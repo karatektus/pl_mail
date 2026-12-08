@@ -4,21 +4,24 @@ declare(strict_types=1);
 
 namespace App\Service\Onboarding\Step;
 
-use App\Domain\Enum\Onboarding\OnboardingStep;
-use App\Entity\User\User;
-use App\Entity\Mail\Account;
-use App\Form\AccountType;
 use App\Domain\Enum\Account\MailProvider;
+use App\Domain\Enum\Onboarding\OnboardingStep;
+use App\Domain\Exception\MailboxRefused;
+use App\Entity\Mail\Account;
+use App\Entity\User\User;
+use App\Form\AccountType;
 use App\Repository\Integration\MailProviderConfig\MailProviderConfigRepository;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Service\Mail\AccountCreator;
 use App\Service\Onboarding\OnboardingStepHandlerInterface;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Mailboxes.
@@ -47,6 +50,7 @@ final readonly class AccountStepHandler implements OnboardingStepHandlerInterfac
         private AccountCreator $accountCreator,
         private CsrfTokenManagerInterface $csrfTokenManager,
         private MailProviderConfigRepository $mailConfigs,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -150,7 +154,11 @@ final readonly class AccountStepHandler implements OnboardingStepHandlerInterfac
             return;
         }
 
-        $this->accountCreator->create($account, $user);
+        try {
+            $this->accountCreator->create($account, $user);
+        } catch (MailboxRefused $refused) {
+            $form->addError(new FormError($this->translator->trans($refused->messageKey, $refused->parameters)));
+        }
     }
 
     /**

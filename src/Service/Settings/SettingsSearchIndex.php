@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Service\Settings;
 
+use App\Entity\User\User;
 use App\Service\Admin\AdminNavigation;
 use App\Service\Ai\AiPermissions;
+use App\Service\Policy\PolicyResolver;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -47,6 +49,7 @@ final readonly class SettingsSearchIndex
         private AiPermissions         $aiPermissions,
         private AdminNavigation       $adminNavigation,
         private Security              $security,
+        private PolicyResolver        $policies,
     ) {
     }
 
@@ -56,6 +59,7 @@ final readonly class SettingsSearchIndex
     public function entries(): array
     {
         $aiOn    = $this->aiPermissions->anyAdminEnabled();
+        $viewer  = $this->security->getUser();
         $entries = [];
 
         foreach ($this->navigation->areas() as $area) {
@@ -63,6 +67,14 @@ final readonly class SettingsSearchIndex
 
             foreach ($area->pages as $page) {
                 if ('ai' === $page->slug && false === $aiOn) {
+                    continue;
+                }
+
+                // A page of a feature the person's policy has off (#596) is
+                // not in the tree either.
+                $feature = $this->navigation->featureOf($page->slug);
+
+                if (null !== $feature && $viewer instanceof User && false === $this->policies->allows($viewer, $feature)) {
                     continue;
                 }
 

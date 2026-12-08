@@ -322,6 +322,19 @@
                                             </div>
                                         </turbo-frame>
 
+                                    {% elseif section == 'policies' %}
+
+                                        {# No auto-refresh: a select changed and
+                                           saved answers with the frame anyway. #}
+                                        <turbo-frame id="admin-policies"
+                                                     class="block space-y-3"
+                                                     src="{{ path('app_admin_policy_index') }}"
+                                                     loading="lazy">
+                                            <div class="py-10 text-center text-sm text-ink-faint">
+                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                            </div>
+                                        </turbo-frame>
+
                                     {% elseif section == 'backup' %}
 
                                         {# No auto-refresh, and more emphatically

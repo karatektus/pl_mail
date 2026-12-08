@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controller\Settings;
 
-use App\Service\Mail\UnifiedInboxes;
 use App\Controller\ChecksCsrf;
 use App\Domain\DTO\ConnectionTestResult;
 use App\Domain\Enum\Account\AccountService;
 use App\Domain\Enum\Account\IncomingProtocol;
+use App\Domain\Exception\MailboxRefused;
 use App\Domain\Helper\MailServerHost;
 use App\Domain\Helper\StoredSecretTarget;
 use App\Entity\Job\BackgroundJob;
@@ -18,8 +18,8 @@ use App\Form\AccountType;
 use App\Infrastructure\Messaging\Message\PurgeLocalMailMessage;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Security\Voter\OwnershipVoter;
-use App\Service\Graph\GraphSubscriptionManager;
 use App\Service\Gmail\GmailCollection;
+use App\Service\Graph\GraphSubscriptionManager;
 use App\Service\Mail\AccountCreator;
 use App\Service\Mail\AccountRemoval;
 use App\Service\Mail\AccountRemovalState;
@@ -28,6 +28,7 @@ use App\Service\Mail\AliasSeeder;
 use App\Service\Mail\ConnectionTester;
 use App\Service\Mail\GmailApiClient;
 use App\Service\Mail\IncomingProtocolSwitch;
+use App\Service\Mail\UnifiedInboxes;
 use App\Twig\SenderAvatarExtension;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -77,7 +78,14 @@ final class AccountController extends AbstractController
         $form->handleRequest($request);
 
         if (true === $form->isSubmitted() && true === $form->isValid()) {
-            $this->accountCreator->create($account, $this->getUser());
+            try {
+                $this->accountCreator->create($account, $this->getUser());
+            } catch (MailboxRefused $refused) {
+                $form->addError(new FormError($this->translator->trans($refused->messageKey, $refused->parameters)));
+            }
+        }
+
+        if (true === $form->isSubmitted() && true === $form->isValid()) {
 
             // The groups ticked on the form (#783), when it showed them.
             $user = $this->getUser();

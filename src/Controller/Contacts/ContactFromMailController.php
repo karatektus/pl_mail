@@ -6,10 +6,12 @@ namespace App\Controller\Contacts;
 
 use App\Controller\ChecksCsrf;
 use App\Controller\RendersTurboStreams;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Helper\AddressHelper;
 use App\Entity\Contacts\Contact;
 use App\Entity\User\User;
 use App\Repository\Contacts\Contact\ContactRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Contacts\ContactManager;
 use App\Twig\AddressBookExtension;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -32,6 +34,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * dialog asks which it is — a new contact, named here or in the full editor,
  * or one already in the address book, found by search.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class ContactFromMailController extends AbstractController
 {
     use ChecksCsrf;

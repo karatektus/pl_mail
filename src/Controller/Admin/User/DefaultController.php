@@ -7,10 +7,12 @@ namespace App\Controller\Admin\User;
 use App\Controller\ChecksCsrf;
 use App\Entity\User\User;
 use App\Form\Admin\UserFormType;
+use App\Repository\Policy\PolicySetting\PolicySettingRepository;
 use App\Repository\User\Group\GroupRepository;
 use App\Repository\User\GroupMember\GroupMemberRepository;
 use App\Repository\User\User\UserRepository;
 use App\Service\Crypto\Keyring;
+use App\Service\Policy\PolicyResolver;
 use App\Service\System\InstanceSwitches;
 use App\Service\User\UserGroups;
 use DateTimeImmutable;
@@ -78,6 +80,8 @@ final class DefaultController extends AbstractController
         private readonly GroupRepository             $groups,
         private readonly GroupMemberRepository       $groupMembers,
         private readonly UserGroups                  $userGroups,
+        private readonly PolicyResolver $policies,
+        private readonly PolicySettingRepository $policySettings,
         private readonly InstanceSwitches            $switches,
     ) {}
 
@@ -170,6 +174,9 @@ final class DefaultController extends AbstractController
             'isNew'     => $isNew,
             'form'      => $form,
             'ssoGroups' => $ssoGroups,
+            // What this person may use and why (#596), read-only: the values
+            // are set on the Policies page, where the rest of the team is.
+            'policies'  => true === $teamOn && false === $isNew ? $this->policies->for($user) : null,
         ]);
     }
 
@@ -220,6 +227,7 @@ final class DefaultController extends AbstractController
         // And the groups: a soft delete cascades nothing, and a tombstone in a
         // group's member list would be counted as one of its people (#979).
         $this->groupMembers->deleteAllForUser($user);
+        $this->policySettings->deleteAllForUser($user);
 
         $this->entityManager->flush();
 

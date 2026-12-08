@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Calendar;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\CalendarStateTokenException;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Account\OwnedChanges;
 use App\Jmap\Account\Owner;
-use App\Repository\Calendar\Calendar\CalendarRepository;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
+use App\Repository\Calendar\Calendar\CalendarRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Calendar\Change\CalendarChangeReader;
 
 /**
@@ -34,6 +36,7 @@ use App\Service\Calendar\Change\CalendarChangeReader;
  * about. An event moving between calendars is not a change here: both
  * collections still exist and neither was renamed.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class CalendarChangesMethod implements JmapMethod
 {
     public function __construct(

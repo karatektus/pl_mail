@@ -6,44 +6,45 @@ namespace App\Controller\Settings;
 
 use App\Domain\Enum\Ai\TranslationLanguage;
 use App\Domain\Enum\AppLocale;
-use App\Domain\Enum\User\ClockFormat;
-use App\Domain\Enum\User\ClockPlacement;
-use App\Entity\Ai\AiFeature;
-use App\Domain\Helper\TimezoneHelper;
 use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\SwipeAction;
+use App\Domain\Enum\User\ClockFormat;
+use App\Domain\Enum\User\ClockPlacement;
+use App\Domain\Helper\TimezoneHelper;
+use App\Entity\Ai\AiFeature;
 use App\Entity\User\User;
 use App\Form\ApiTokenType;
-use App\Service\User\ClockFormatResolver;
-use App\Service\User\ProfileSectionViewData;
-use App\Service\User\UserTimezoneResolver;
-use App\Service\User\TwoFactor\SecuritySectionViewData;
 use App\Form\Factory\AliasAddFormFactory;
 use App\Form\Factory\ChangePasswordFormFactory;
 use App\Repository\Calendar\BookingPage\BookingPageRepository;
 use App\Repository\Calendar\Calendar\CalendarRepository;
 use App\Repository\Calendar\CalendarShareLink\CalendarShareLinkRepository;
+use App\Repository\Label\Label\LabelRepository;
 use App\Repository\Mail\Account\AccountRepository;
-use App\Service\Mail\InboxTabs;
-use App\Service\Mail\NotifyScopes;
 use App\Repository\Push\PushDelivery\PushDeliveryRepository;
+use App\Repository\Rule\MailRule\MailRuleRepository;
 use App\Repository\User\ApiToken\ApiTokenRepository;
 use App\Repository\User\PushSubscription\PushSubscriptionRepository;
-use App\Repository\Label\Label\LabelRepository;
-use App\Service\Label\LabelResolver;
-use App\Repository\Rule\MailRule\MailRuleRepository;
 use App\Service\AddressBook\AddressBookLister;
+use App\Service\Ai\AiAssistant;
 use App\Service\Calendar\Subscription\CalendarSourceLister;
 use App\Service\Health\AccountHealthInspector;
-use App\Service\Ai\AiAssistant;
 use App\Service\Insight\InsightExtractorInterface;
 use App\Service\Insight\InsightExtractorRegistry;
+use App\Service\Label\LabelResolver;
+use App\Service\Mail\InboxTabs;
+use App\Service\Mail\NotifyScopes;
+use App\Service\Policy\PolicyResolver;
 use App\Service\Push\PushSubscriptionRegistry;
 use App\Service\Settings\SettingsNavigation;
 use App\Service\Settings\SettingsSearchIndex;
 use App\Service\Template\TemplateLibrary;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use App\Service\User\ClockFormatResolver;
+use App\Service\User\ProfileSectionViewData;
+use App\Service\User\TwoFactor\SecuritySectionViewData;
+use App\Service\User\UserTimezoneResolver;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -118,6 +119,7 @@ final class SettingsController extends AbstractController
         private readonly TemplateLibrary $templateLibrary,
         private readonly NotifyScopes $notifyScopes,
         private readonly SettingsNavigation $navigation,
+        private readonly PolicyResolver $policies,
         private readonly \App\Service\Layout\WorkspaceStore $workspaces,
     ) {
     }
@@ -170,6 +172,14 @@ final class SettingsController extends AbstractController
 
         if (null === $current) {
             throw $this->createNotFoundException();
+        }
+
+        // A page of a feature the person's policy has off (#596).
+        $feature = $this->navigation->featureOf($current->slug);
+        $viewer  = $this->getUser();
+
+        if (null !== $feature && $viewer instanceof User && false === $this->policies->allows($viewer, $feature)) {
+            throw $this->createAccessDeniedException();
         }
 
         // The template still calls the open page `section`, which is what every

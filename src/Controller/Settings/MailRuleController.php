@@ -8,6 +8,7 @@ use App\Controller\ChecksCsrf;
 use App\Domain\Enum\Integration\Capability;
 use App\Domain\Enum\Mail\MessageCategory;
 use App\Domain\Enum\Mail\RuleRunState;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Filter\FilterAstValidator;
 use App\Domain\Filter\InvalidFilterException;
 use App\Entity\Rule\MailRule;
@@ -21,6 +22,7 @@ use App\Repository\Mail\InboxCategory\InboxCategoryRepository;
 use App\Repository\Mail\Message\MessageFilterRepository;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Rule\MailRule\MailRuleRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Rule\FilterDescriber;
 use App\Service\Rule\RuleActionExecutor;
@@ -49,6 +51,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  */
 #[Route('/settings/filters', name: 'app_settings_filters_')]
 #[IsGranted('IS_AUTHENTICATED')]
+#[RequiresFeature(PolicyKey::Rules)]
 final class MailRuleController extends AbstractController
 {
     use ChecksCsrf;

@@ -63,9 +63,9 @@ final class AdminNavigation
      * Reset last for the reason it was last before: everything above it reads
      * or repairs, and it deletes.
      *
-     * Team fills as its pages arrive: Groups first (#979); Mailboxes,
-     * Policies, and Templates & signatures with their own changes (#597,
-     * #596, #981).
+     * Team fills as its pages arrive: Groups (#979), then Policies (#596);
+     * Mailboxes and Templates & signatures with their own changes (#597,
+     * #981).
      */
     private const array TABLE = [
         self::GROUP_ADMIN => [null, [
@@ -82,6 +82,7 @@ final class AdminNavigation
         ]],
         self::GROUP_TEAM => [AdminSwitch::TeamFeatures, [
             'groups'          => ['fa-solid fa-user-group', 'admin.search.keywords.groups'],
+            'policies'        => ['fa-solid fa-shield-halved', 'admin.search.keywords.policies'],
         ]],
         self::GROUP_DEVELOPER => [AdminSwitch::DeveloperTools, [
             'performance'     => ['fa-solid fa-stopwatch', 'admin.search.keywords.performance'],

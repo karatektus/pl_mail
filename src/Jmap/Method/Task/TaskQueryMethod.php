@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jmap\Method\Task;
 
 use App\Domain\DTO\Task\TaskQueryFilter;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Enum\Task\TaskStatus;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Mapper\TaskMapper;
@@ -12,6 +13,7 @@ use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Task\TaskJmapRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Task\Change\TaskChangeReader;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -32,6 +34,7 @@ use DateTimeZone;
  * `expandRecurrences` is refused, as the Session says (maxExpandedQueryDuration
  * P0D): a plMail repeating task is one row that moves on when ticked.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final readonly class TaskQueryMethod implements JmapMethod
 {
     private const array CONDITIONS = ['inTaskList', 'after', 'before', 'progress', 'text', 'title', 'description', 'uid', 'plmail.org:parentId'];

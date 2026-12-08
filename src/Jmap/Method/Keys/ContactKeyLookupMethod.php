@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Keys;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Crypto\RecipientKeys;
 
 /**
@@ -27,6 +29,7 @@ use App\Service\Crypto\RecipientKeys;
  * Arguments: emails (list, at most RecipientKeys::MAX_RECIPIENTS), lookup
  * (bool, default false), accountId (optional), from (optional).
  */
+#[RequiresFeature(PolicyKey::Encryption)]
 final class ContactKeyLookupMethod implements JmapMethod
 {
     public function __construct(

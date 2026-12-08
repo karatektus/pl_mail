@@ -214,6 +214,7 @@ final class ConfigBackupCompletenessTest extends TestCase
         yield 'whether sender pictures are looked up (Admin → Sender pictures)' => [ConfigBackupDatabase::SENDER_PICTURE_SETTINGS];
         yield 'the team and developer tools switches (Admin tree headings)' => [ConfigBackupDatabase::INSTANCE_FEATURES];
         yield 'the groups and their members (Admin → Team → Groups)' => [ConfigBackupDatabase::GROUPS];
+        yield 'the policies and their overrides (Admin → Team → Policies)' => [ConfigBackupDatabase::POLICIES];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('adminConfiguredTables')]

@@ -11,12 +11,14 @@ use App\Domain\Enum\Crypto\ContactKeyOrigin;
 use App\Domain\Enum\Crypto\ContactKeyOutcome;
 use App\Domain\Enum\Crypto\PgpScheme;
 use App\Domain\Enum\Crypto\RecipientPolicy;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\ContactKeyRefused;
 use App\Entity\Crypto\ContactKey;
 use App\Entity\Mail\Message;
 use App\Entity\User\User;
 use App\Repository\Crypto\ContactCertificate\ContactCertificateRepository;
 use App\Repository\Crypto\ContactKey\ContactKeyRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Crypto\ContactCertificates;
 use App\Service\Crypto\ContactKeyCollector;
@@ -68,6 +70,7 @@ use Symfony\UX\Turbo\TurboBundle;
  */
 #[Route('/contact-keys', name: 'app_contact_keys_')]
 #[IsGranted('ROLE_USER')]
+#[RequiresFeature(PolicyKey::Encryption)]
 final class ContactKeyController extends AbstractController
 {
     use ChecksCsrf;

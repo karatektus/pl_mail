@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Task;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\TaskListReadOnlyException;
 use App\Entity\Task\Task;
 use App\Entity\Task\TaskList;
@@ -16,6 +17,7 @@ use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Jmap\Task\JmapTaskWriter;
 use App\Repository\Task\TaskJmapRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Calendar\CalendarTimeResolver;
 use App\Service\Task\Change\TaskChangeReader;
 use App\Service\Task\TaskWriter;
@@ -37,6 +39,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * remote still holds stays as a row until the remote has heard, and is gone to
  * every reader at once.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final readonly class TaskSetMethod implements JmapMethod
 {
     /** What a create answers with: what the server set, and what a client may not have said. */

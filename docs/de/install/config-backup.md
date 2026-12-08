@@ -1,4 +1,4 @@
-<!-- translated-from: install/config-backup.md sha1:0ba46835c5b103de5b50ab20eb413c877ffa30be -->
+<!-- translated-from: install/config-backup.md sha1:ca8e81f30c7138e0c540351fe78a6ae5ff9905ab -->
 # Konfigurationssicherung
 
 Die *Konfiguration* einer Installation ist nicht dasselbe wie ihre *Daten*, und beide gehen auf
@@ -152,6 +152,12 @@ instanceFeatures      die Schalter in den Überschriften der Administration:
 groups                je Gruppenname: der Single-Sign-on-Wert, dem sie folgt,
                       und ihre Mitglieder per E-Mail-Adresse. Nach den Personen
                       wiederhergestellt; Mitglieder kommen hinzu, keines geht
+policies              die Seite Richtlinien, ein Eintrag je gespeichertem Wert,
+                      mit dem Schlüssel <policy>:everyone,
+                      <policy>:group:<Name> oder <policy>:user:<E-Mail>, jeweils
+                      mit seinem Wert. Nach den Gruppen und Personen
+                      wiederhergestellt; ein Wert für eine Gruppe oder Person,
+                      die es hier nicht gibt, wird übersprungen
 ```
 
 Jeder davon fehlt in der Datei, wenn nichts konfiguriert ist, und ein fehlender bleibt beim

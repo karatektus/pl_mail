@@ -6,11 +6,13 @@ namespace App\Jmap\Method\Integration;
 
 use App\Domain\DTO\Integration\Entry;
 use App\Domain\DTO\Integration\TimelineBucket;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Integration\Integration;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Integration\Integration\IntegrationRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Integration\IntegrationFilePicker;
 
 /**
@@ -35,6 +37,7 @@ use App\Service\Integration\IntegrationFilePicker;
  * A service that cannot be reached is a `serverFail` with its own reason, and
  * the connection records the failure as it does on the web.
  */
+#[RequiresFeature(PolicyKey::Integrations)]
 final class IntegrationBrowseMethod implements JmapMethod
 {
     public function __construct(

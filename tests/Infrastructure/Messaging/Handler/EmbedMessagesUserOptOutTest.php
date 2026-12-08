@@ -23,6 +23,7 @@ use App\Service\Ai\EmbeddingStore;
 use App\Service\Ai\MessageEmbedder;
 use App\Service\Ai\OllamaClient;
 use App\Service\Ai\OpenAiClient;
+use App\Service\Policy\PolicyResolver;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -158,7 +159,7 @@ final class EmbedMessagesUserOptOutTest extends KernelTestCase
             new NullLogger(),
         );
 
-        $permissions = new AiPermissions($ai);
+        $permissions = new AiPermissions($ai, static::getContainer()->get(PolicyResolver::class));
 
         $embedder = new MessageEmbedder(
             $ai,
