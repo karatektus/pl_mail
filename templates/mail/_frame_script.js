@@ -29,20 +29,23 @@
 
     var lastHeight = -1;
     var lastWidth = window.innerWidth;
+    // What the content needs, never what the frame has. The root's scrollHeight
+    // is not that: it is at least the viewport, and in here the viewport is the
+    // frame, so a mail measured tall once (an image that failed, a narrow pane
+    // since widened, a quote folded away) kept the blank sheet below it (#37).
+    // The root's own box shrinks with its content, and the body's scrollHeight
+    // adds what overflows that box. Rounded up: rounded down, a fraction of a
+    // pixel is left over and the frame grows a scrollbar for it.
     var measure = function () {
-        return Math.max(
-            document.body.scrollHeight,
-            document.documentElement.scrollHeight
-        );
+        var root = document.documentElement.getBoundingClientRect();
+        var body = document.body.getBoundingClientRect();
+        return Math.ceil(Math.max(root.height, body.top - root.top + document.body.scrollHeight));
     };
     var reportHeight = function (force) {
         var height = measure();
         if (force === true || height !== lastHeight) { lastHeight = height; send({ plmail: "height", height: height }); }
     };
-    // Set while a collapse is waiting for the parent to shrink the frame — see
-    // the quote toggle below, which is the only thing that sets it.
-    var shrinking = false;
-    var changed = function () { if (shrinking) { return; } reportHeight(false); };
+    var changed = function () { reportHeight(false); };
 
     // The backstop for the same loop by any other route — a stylesheet rule
     // rather than an inline style, which dropViewportUnits() does not reach.
@@ -59,16 +62,23 @@
     // with it — the message was cut off at the height it had before the image.
     // An image adds its own height; only a viewport-sized element adds the
     // frame's.
+    //
+    // Nor is once enough. Two images of a height, or two 1px ones, arriving
+    // either side of a resize are a match by coincidence, and taking it as read
+    // left the frame short and the mail with a scrollbar of its own. A loop
+    // matches every time, so it is stopped at the third in a row.
     var lastFrameHeight = window.innerHeight;
+    var followed = 0;
     var resized = function () {
-        shrinking = false;
         var grewBy = window.innerHeight - lastFrameHeight;
         lastFrameHeight = window.innerHeight;
 
         if (window.innerWidth !== lastWidth) { lastWidth = window.innerWidth; changed(); return; }
 
         var height = measure();
-        if (grewBy !== 0 && Math.abs((height - lastHeight) - grewBy) <= 1) { lastHeight = height; return; }
+        var follows = grewBy !== 0 && height !== lastHeight && Math.abs((height - lastHeight) - grewBy) <= 1;
+        followed = follows ? followed + 1 : 0;
+        if (followed > 2) { lastHeight = height; return; }
 
         changed();
     };
@@ -222,34 +232,6 @@
             ? toggle.getAttribute("data-label-show")
             : toggle.getAttribute("data-label-hide");
         if (label) { toggle.setAttribute("aria-label", label); toggle.setAttribute("title", label); }
-
-        // Hiding is the one change measure() cannot see. scrollHeight is never
-        // less than the viewport, and in here the viewport is the frame — which
-        // is as tall as the quote it was just grown for. So the measurement
-        // after a collapse was the height before it, and the message kept a
-        // quote's worth of blank sheet under it (#37).
-        //
-        // The root element's own box is not held up by the viewport, so that is
-        // what is reported instead. It can come out too small — content that
-        // overflows its box is not in it — and that corrects itself: the parent
-        // shrinks the frame, the resize handler measures again, and scrollHeight
-        // now has a viewport small enough to say so.
-        //
-        // `shrinking` holds every other report until the parent has answered.
-        // Without it the ResizeObserver, which fires for the very box that just
-        // got smaller, measured the old way while the frame was still tall and
-        // sent the old height straight after this one. The timer is for a frame
-        // already at its floor, which the parent does not resize at all.
-        if (nowHidden) {
-            var collapsed = document.documentElement.offsetHeight;
-            if (collapsed > 0 && collapsed < lastHeight) {
-                lastHeight = collapsed;
-                shrinking = true;
-                send({ plmail: "height", height: collapsed });
-                setTimeout(function () { if (shrinking) { shrinking = false; changed(); } }, 500);
-                return;
-            }
-        }
 
         reportHeight(true);
     });
