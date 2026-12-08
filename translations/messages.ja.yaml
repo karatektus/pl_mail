@@ -966,6 +966,10 @@ admin:
         page: 'ページ'
         refresh: '更新'
     nav:
+        group:
+            admin: '管理'
+            developer: '開発者ツール'
+            team: 'チーム'
         address: 'アドレス'
         ai: 'AI'
         backfills: 'バックフィル'
@@ -1159,6 +1163,26 @@ admin:
         running_for: '%duration%経過'
         waiting_since: '待機開始'
     refresh_hint: 'ライブパネルは10秒ごとに更新されます'
+    search:
+        label: '管理を検索'
+        placeholder: 'ページを探す…'
+        keywords:
+            users: 'ユーザー アカウント サインイン 管理者 招待 無効化'
+            address: 'ドメイン URL ホスト名 リダイレクト 公開 ベース'
+            integrations: 'OAuth Google Microsoft プロバイダー クライアントID シークレット'
+            sso: 'シングルサインオン OIDC OpenID ログイン IDプロバイダー'
+            push: '通知 Firebase FCM スマートフォン アプリ'
+            ai: 'アシスタント モデル Ollama LLM 要約 翻訳'
+            sender_pictures: 'アバター Gravatar Libravatar 写真 ロゴ'
+            backup: 'エクスポート 復元 設定 バックアップ'
+            updates: 'バージョン リリース アップグレード'
+            system: 'プロセス キュー ワーカー 再起動 状態 メンテナンス'
+            performance: '遅延 レイテンシ 時間 遅い'
+            database: 'Postgres クエリ インデックス ステートメント'
+            backfills: '修復 保存データ'
+            logs: 'エラー 警告 ログレベル ブラウザエラー'
+            insight_reports: '報告されたメール 分類 フィードバック'
+            reset: '削除 消去 リセット やり直し'
     sender_pictures:
         always_local: '連絡先に設定された写真と、ユーザー自身のプロフィール画像は、どちらの設定でも表示されます。すでにこのサーバー上にあるためです。'
         heading: '差出人の画像'
@@ -1270,6 +1294,16 @@ admin:
         page_title: '再起動中'
         unavailable_heading: '何も再起動されませんでした'
         unavailable_lead: 'このプロセスは、コンテナーのメインプロセスではないため、終了できません。代わりに、次を実行してください。'
+    switch:
+        developer_tools:
+            keywords: 'パフォーマンス データベース ログ バックフィル デバッグ 開発者'
+            label: '開発者ツールを表示'
+            off_hint: '非表示です。パフォーマンス、データベース、ログなどはアドレスから引き続き開けます。'
+        team_features:
+            confirm_off: "チーム機能をオフにしますか？\n共有メールボックス、グループ、ポリシーは削除されず一時停止されます。再びオンにするまで、誰も自分以外のメールボックスにアクセスできません。"
+            keywords: 'グループ 共有メールボックス ポリシー チーム 組織 ビジネス'
+            label: 'チーム機能'
+            off_hint: 'オフ：各自が自分のメールで作業します。オンにするとグループ、共有メールボックス、ポリシーが使えます。'
     tables:
         heading: 'テーブルのサイズ'
     title: '管理'
@@ -1355,6 +1389,8 @@ admin:
             title: 'plMail %version%が利用可能です'
             body: '現在%running%を実行中です。変更内容は「管理 → アップデート」で確認できます。'
     users:
+        team_offer: 'チームで使いますか？チーム機能でグループ、共有メールボックス、ポリシーが使えます。'
+        team_offer_button: 'チーム機能をオンにする'
         add: 'ユーザーを追加'
         console_note: 'パスワードと2段階認証のリカバリーは、ここではなく、サーバーのコンソール（`app:user:password`と`app:user:2fa-disable`）で行います。ブラウザーからどちらかを変更できる管理者は、このインストールのすべてのメールボックスへの第二の侵入経路になってしまいます。'
         deactivate: '無効にする'

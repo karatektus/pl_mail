@@ -1,13 +1,38 @@
 # Administration
 
 Signed in as an administrator, **Admin** in the user menu opens a panel that says what the instance
-is doing. It is six sections: **System**, **Database**, **Logs**, **Integrations**, **Users** and
-**Reset**.
+is doing and where it is configured. Its sections sit in a tree of three groups: **Admin**, **Team**
+and **Developer tools**.
 
 ![The admin dashboard](../screenshots/admin.png)
 
 Nothing here reads anyone's mail. Being an administrator grants the panel, the user list and the
 provider configuration, and nothing else — no route in this area touches an account or a message.
+
+## Finding your way
+
+**Admin** is what an install is run by: **Users**, **Address**, **Integrations**, **SSO**,
+**Push**, **AI**, **Sender pictures**, **Backup**, **Updates** and **System**. It is always there.
+
+**Team** and **Developer tools** each have a switch in their heading.
+
+- **Team features** decides whether the install works as a team. Off, which is how every install
+  starts, plMail is what it has always been: people who each have their own mail. On adds groups,
+  shared mailboxes and policies under this heading as they arrive in v0.6.0; until then the heading
+  holds only its switch. **Users** offers the same switch at the bottom of its page. Turning it off
+  asks first, because it pauses every share, group and policy at once. Paused is not deleted: nobody
+  can reach a mailbox that is not their own while the switch is off, and turning it back on brings
+  back what was there.
+- **Show developer tools** lists **Performance**, **Database**, **Backfills**, **Logs**, **Reported
+  mail** and **Reset**, the pages you open when chasing a fault rather than running the install. Off
+  only takes them out of the tree: each still opens at its address (`/admin?section=logs`), and the
+  tree shows the one you opened. A new install starts with them hidden; an install upgraded to
+  v0.6.0 keeps them listed, because it had them before.
+
+The field above the tree filters it, by name and by the words each page is also known by — `oidc`
+finds **SSO**, `restart` finds **System**. **⌘K** (Ctrl K) finds the same pages from anywhere in
+plMail, after your own settings, and finds both switches too: `team` leads to the heading with the
+switch in it.
 
 ## The version chip
 
@@ -1041,6 +1066,14 @@ before it will never appear, so an empty panel immediately afterwards is expecte
 **Copying credentials with "Reuse …" does not grant the extra permission.** It copies a client id
 and secret and nothing else; the scope or delegated permission still has to be added at the
 provider, or connecting fails at consent time.
+
+**Hiding the developer tools does not lock them.** The switch only decides what the tree and ⌘K
+offer. Every page behind it still opens at its address, for every administrator, and the reset
+page is one of them.
+
+**Turning team features off is felt by everybody at once.** Whoever had a shared mailbox open loses
+it on their next page, and a message they had queued from it is refused when it would have gone
+out. Nothing is deleted, but nothing works until the switch is back on.
 
 **You cannot remove the last administrator, or yourself.** Both are refused rather than warned
 about, which occasionally reads as a broken button. The same pair cannot be switched off either,

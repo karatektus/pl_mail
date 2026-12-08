@@ -1017,6 +1017,10 @@ admin:
         page: 'Page'
         refresh: 'Refresh'
     nav:
+        group:
+            admin: 'The ship'
+            developer: 'Shipwright''s tools'
+            team: 'Crew'
         address: Home port
         ai: Oracle
         backfills: 'Backfills'
@@ -1218,6 +1222,26 @@ admin:
         running_for: 'for %duration%'
         waiting_since: 'Waitin'' since'
     refresh_hint: 'Live panels be redrawn every 10s'
+    search:
+        label: 'Search the cap''n''s quarters'
+        placeholder: 'Find a page…'
+        keywords:
+            users: 'hands crew accounts sign aboard cap''n invite maroon'
+            address: 'domain url hostname redirect public base port'
+            integrations: 'oauth google microsoft provider client id secret'
+            sso: 'single sign-on oidc openid login identity provider'
+            push: 'notifications firebase fcm spyglass phone app'
+            ai: 'assistant model ollama llm summary translation'
+            sender_pictures: 'avatars gravatar libravatar portraits flags'
+            backup: 'export restore configuration stash'
+            updates: 'version release upgrade refit'
+            system: 'processes queues workers restart health maintenance'
+            performance: 'delay latency timings slow'
+            database: 'postgres queries indexes statements hold'
+            backfills: 'repair stored data'
+            logs: 'errors warnings log level ship''s log browser errors'
+            insight_reports: 'reported mail categorisation feedback'
+            reset: 'delete wipe scuttle start over'
     sender_pictures:
         always_local: 'Likenesses on the crew''s cards an'' their own portraits be shown either way: they be aboard this ship already.'
         heading: 'Sender likenesses'
@@ -1329,6 +1353,16 @@ admin:
         page_title: "Restartin'"
         unavailable_heading: "Naught were restarted"
         unavailable_lead: "This hand ain't the container's main process, so it can't end it. Run this instead:"
+    switch:
+        developer_tools:
+            keywords: 'performance database logs backfills debug developer'
+            label: 'Show the shipwright''s tools'
+            off_hint: 'Stowed away. Performance, Database, Logs an'' the rest can still be reached by their address.'
+        team_features:
+            confirm_off: "Turn crew features off?\nShared mailboxes, groups an' policies be paused, not sunk. No hand can board a mailbox that ain't their own till ye turn crew features back on."
+            keywords: 'groups shared mailboxes policies crew team organisation'
+            label: 'Crew features'
+            off_hint: 'Off: every hand works their own mail. On adds groups, shared mailboxes an'' policies.'
     tables:
         heading: 'Table sizes'
     title: 'Cap''n''s quarters'
@@ -1423,6 +1457,8 @@ admin:
             title: "plMail %version% be in port"
             body: "Ye be sailin' %running%. Open Admin → New sails to see what changed."
     users:
+        team_offer: 'Sailin'' together? Crew features add groups, shared mailboxes an'' policies.'
+        team_offer_button: 'Turn on crew features'
         add: Sign on a hand
         console_note: 'Secret words and second-factor rescues are done from th'' ship''s console, not here — `app:user:password` an'' `app:user:2fa-disable`. A quartermaster who could change either from a browser would be a second way into every hold aboard.'
         deactivate: Clap in irons

@@ -1079,6 +1079,10 @@ admin:
         page: 'Page'
         refresh: 'Refresh'
     nav:
+        group:
+            admin: 'Admin'
+            developer: 'Developer tools'
+            team: 'Team'
         address: Address
         ai: AI
         backfills: 'Backfills'
@@ -1283,6 +1287,26 @@ admin:
         running_for: 'for %duration%'
         waiting_since: 'Waiting since'
     refresh_hint: 'Live panels refresh every 10s'
+    search:
+        label: 'Search administration'
+        placeholder: 'Find a page…'
+        keywords:
+            users: 'people accounts sign in administrator invite deactivate'
+            address: 'domain url hostname redirect public base'
+            integrations: 'oauth google microsoft provider client id secret'
+            sso: 'single sign-on oidc openid login identity provider'
+            push: 'notifications firebase fcm phone app'
+            ai: 'assistant model ollama llm summary translation'
+            sender_pictures: 'avatars gravatar libravatar photos logos'
+            backup: 'export restore configuration'
+            updates: 'version release upgrade'
+            system: 'processes queues workers restart health maintenance'
+            performance: 'delay latency timings slow'
+            database: 'postgres queries indexes statements'
+            backfills: 'repair stored data'
+            logs: 'errors warnings log level browser errors'
+            insight_reports: 'reported mail categorisation feedback'
+            reset: 'delete wipe erase start over'
     sender_pictures:
         always_local: 'Photos on users'' contacts and users'' own profile pictures are shown either way: they are already on this server.'
         heading: 'Sender pictures'
@@ -1408,6 +1432,16 @@ admin:
         page_title: 'Restarting'
         unavailable_heading: 'Nothing was restarted'
         unavailable_lead: 'This process is not the container''s main process, so it cannot end it. Run this instead:'
+    switch:
+        developer_tools:
+            keywords: 'performance database logs backfills debug developer'
+            label: 'Show developer tools'
+            off_hint: 'Hidden. Performance, Database, Logs and the rest stay reachable by their address.'
+        team_features:
+            confirm_off: "Turn team features off?\nShared mailboxes, groups and policies are paused, not deleted. Nobody can reach a mailbox that is not their own until you turn team features back on."
+            keywords: 'groups shared mailboxes policies team organisation business'
+            label: 'Team features'
+            off_hint: 'Off: everyone works on their own mail. On adds groups, shared mailboxes and policies.'
     tables:
         heading: 'Table sizes'
     title: 'Admin'
@@ -1502,6 +1536,8 @@ admin:
             title: 'plMail %version% is available'
             body: 'You are running %running%. Open Admin → Updates to see what changed.'
     users:
+        team_offer: 'Working together? Team features add groups, shared mailboxes and policies.'
+        team_offer_button: 'Turn on team features'
         add: Add user
         console_note: 'Passwords and two-factor recovery are handled from the server console, not here — `app:user:password` and `app:user:2fa-disable`. An administrator who could change either from a browser would be a second way into every mailbox on this install.'
         deactivate: Switch off

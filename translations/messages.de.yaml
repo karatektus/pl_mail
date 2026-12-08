@@ -1091,6 +1091,10 @@ admin:
         page: 'Seite'
         refresh: 'Aktualisieren'
     nav:
+        group:
+            admin: 'Verwaltung'
+            developer: 'Entwicklerwerkzeuge'
+            team: 'Team'
         address: Adresse
         ai: KI
         backfills: 'Nachträge'
@@ -1296,6 +1300,26 @@ admin:
         running_for: 'seit %duration%'
         waiting_since: 'Wartet seit'
     refresh_hint: 'Live-Bereiche aktualisieren sich alle 10 s'
+    search:
+        label: 'Administration durchsuchen'
+        placeholder: 'Seite finden …'
+        keywords:
+            users: 'Personen Konten Anmeldung Administrator einladen deaktivieren'
+            address: 'Domain URL Hostname Weiterleitung öffentlich Basis'
+            integrations: 'OAuth Google Microsoft Anbieter Client-ID Secret'
+            sso: 'Single Sign-on OIDC OpenID Login Identitätsanbieter'
+            push: 'Benachrichtigungen Firebase FCM Handy App'
+            ai: 'Assistent Modell Ollama LLM Zusammenfassung Übersetzung'
+            sender_pictures: 'Avatare Gravatar Libravatar Fotos Logos'
+            backup: 'Export Wiederherstellen Konfiguration Sicherung'
+            updates: 'Version Release Aktualisierung'
+            system: 'Prozesse Warteschlangen Worker Neustart Zustand Wartung'
+            performance: 'Verzögerung Latenz Zeiten langsam'
+            database: 'Postgres Abfragen Indizes Statements'
+            backfills: 'Reparatur gespeicherte Daten nachtragen'
+            logs: 'Fehler Warnungen Log-Level Browserfehler Protokoll'
+            insight_reports: 'gemeldete Mails Kategorisierung Rückmeldung'
+            reset: 'löschen leeren zurücksetzen neu anfangen'
     sender_pictures:
         always_local: 'Fotos an den Kontakten der Benutzer und ihre eigenen Profilbilder werden in jedem Fall gezeigt: Sie liegen schon auf diesem Server.'
         heading: 'Absenderbilder'
@@ -1421,6 +1445,16 @@ admin:
         page_title: 'Neustart'
         unavailable_heading: 'Es wurde nichts neu gestartet'
         unavailable_lead: 'Dieser Prozess ist nicht der Hauptprozess des Containers und kann ihn daher nicht beenden. Führe stattdessen das hier aus:'
+    switch:
+        developer_tools:
+            keywords: 'Performance Datenbank Logs Backfills Debug Entwickler'
+            label: 'Entwicklerwerkzeuge zeigen'
+            off_hint: 'Ausgeblendet. Performance, Datenbank, Logs und der Rest bleiben über ihre Adresse erreichbar.'
+        team_features:
+            confirm_off: "Team-Funktionen ausschalten?\nGeteilte Postfächer, Gruppen und Richtlinien werden pausiert, nicht gelöscht. Niemand erreicht ein Postfach, das nicht das eigene ist, bis du die Team-Funktionen wieder einschaltest."
+            keywords: 'Gruppen geteilte Postfächer Richtlinien Team Organisation Firma'
+            label: 'Team-Funktionen'
+            off_hint: 'Aus: Jede Person arbeitet mit ihrer eigenen Mail. An bringt Gruppen, geteilte Postfächer und Richtlinien.'
     tables:
         heading: 'Tabellengrößen'
     title: 'Administration'
@@ -1517,6 +1551,8 @@ admin:
             title: 'plMail %version% ist verfügbar'
             body: 'Du verwendest %running%. Öffne Admin → Aktualisierungen, um zu sehen, was sich geändert hat.'
     users:
+        team_offer: 'Ihr arbeitet zusammen? Team-Funktionen bringen Gruppen, geteilte Postfächer und Richtlinien.'
+        team_offer_button: 'Team-Funktionen einschalten'
         add: Benutzer hinzufügen
         console_note: 'Passwörter und die Wiederherstellung der Zwei-Faktor-Authentifizierung laufen über die Server-Konsole, nicht hier — `app:user:password` und `app:user:2fa-disable`. Wer beides im Browser ändern könnte, hätte einen zweiten Weg in jedes Postfach dieser Installation.'
         deactivate: Abschalten

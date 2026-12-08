@@ -3,9 +3,6 @@
 {% block title %}{{ 'admin.title'|trans }} — {{ 'app.name'|trans }}{% endblock %}
 
 {% block body %}
-    {% set navActive = 'flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium bg-raised text-ink' %}
-    {% set navInactive = 'flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-ink-muted hover:bg-hover transition-colors' %}
-
     <div class="h-full overflow-hidden app-bg"
          data-controller="ui--sidebar-drawer">
 
@@ -96,7 +93,8 @@
                                 </a>
                             {% endif %}
 
-                            {% if section not in ['performance', 'backfills', 'logs', 'insight-reports', 'address', 'integrations', 'push', 'sso', 'ai', 'sender-pictures', 'backup', 'updates', 'reset', 'demo'] %}
+                            {# The two sections whose frames refresh themselves. #}
+                            {% if section in ['system', 'database'] %}
                                 <span class="ml-auto text-xs text-ink-faint">{{ 'admin.refresh_hint'|trans }}</span>
                             {% endif %}
                         </div>
@@ -107,157 +105,14 @@
                            A container, so the bleed below is decided by how wide
                            this pane actually is. Viewport width is the wrong
                            question and not even monotonic in it: at 768px the
-                           mail sidebar appears and the section nav takes 180px,
+                           mail sidebar appears and the section tree takes 220px,
                            leaving less room here than a 390px phone has. #}
                         <div class="flex-1 overflow-y-auto @container">
-                            <div class="grid grid-cols-1 md:grid-cols-[180px_1fr] gap-6 px-6 py-6">
+                            <div class="grid grid-cols-1 md:grid-cols-[220px_1fr] gap-6 px-6 py-6">
 
-                                {# Section nav #}
-                                <nav class="flex md:flex-col gap-1 flex-wrap">
-                                    <a href="{{ path('app_admin_dashboard', { section: 'system' }) }}"
-                                       class="{{ section == 'system' ? navActive : navInactive }}">
-                                        <i class="fa-solid fa-heart-pulse w-4 {{ section == 'system' ? 'text-ink-faint' : '' }}" aria-hidden="true"></i>
-                                        {{ 'admin.nav.system'|trans }}
-                                    </a>
-                                    <a href="{{ path('app_admin_dashboard', { section: 'performance' }) }}"
-                                       class="{{ section == 'performance' ? navActive : navInactive }}">
-                                        <i class="fa-solid fa-stopwatch w-4 {{ section == 'performance' ? 'text-ink-faint' : '' }}" aria-hidden="true"></i>
-                                        {{ 'admin.nav.performance'|trans }}
-                                    </a>
-                                    <a href="{{ path('app_admin_dashboard', { section: 'database' }) }}"
-                                       class="{{ section == 'database' ? navActive : navInactive }}">
-                                        <i class="fa-solid fa-database w-4 {{ section == 'database' ? 'text-ink-faint' : '' }}" aria-hidden="true"></i>
-                                        {{ 'admin.nav.database'|trans }}
-                                    </a>
-                                    {# After the database, because it works on it:
-                                       the repairs an update leaves for stored data
-                                       to be run once. #}
-                                    <a href="{{ path('app_admin_dashboard', { section: 'backfills' }) }}"
-                                       class="{{ section == 'backfills' ? navActive : navInactive }}">
-                                        <i class="fa-solid fa-screwdriver-wrench w-4 {{ section == 'backfills' ? 'text-ink-faint' : '' }}" aria-hidden="true"></i>
-                                        {{ 'admin.nav.backfills'|trans }}
-                                    </a>
-                                    <a href="{{ path('app_admin_dashboard', { section: 'logs' }) }}"
-                                       class="{{ section == 'logs' ? navActive : navInactive }}">
-                                        <i class="fa-solid fa-scroll w-4 {{ section == 'logs' ? 'text-ink-faint' : '' }}" aria-hidden="true"></i>
-                                        {{ 'admin.nav.logs'|trans }}
-                                    </a>
-                                    {# After logs and before integrations. It is
-                                       the other queue that fills up on its own and
-                                       is emptied by reading it — the log is what the
-                                       machine reported, this is what the people using
-                                       it reported — and both belong above the entries
-                                       that configure something, because those are
-                                       opened to change a setting rather than to work
-                                       through a pile. #}
-                                    <a href="{{ path('app_admin_dashboard', { section: 'insight-reports' }) }}"
-                                       class="{{ section == 'insight-reports' ? navActive : navInactive }}">
-                                        <i class="fa-solid fa-flag w-4 {{ section == 'insight-reports' ? 'text-ink-faint' : '' }}" aria-hidden="true"></i>
-                                        {{ 'admin.nav.insight_reports'|trans }}
-                                        {# Only when there is something waiting. A badge
-                                           reading 0 beside every other entry would be
-                                           furniture, the way the version chip is absent
-                                           on an unbuilt checkout. #}
-                                        {% if pendingInsightReports > 0 %}
-                                            <span class="ml-auto text-xs font-semibold px-1.5 py-0.5 rounded-full bg-accent text-accent-ink"
-                                                  aria-label="{{ 'admin.insight_reports.pending'|trans({ '%count%': pendingInsightReports }) }}">{{ pendingInsightReports }}</span>
-                                        {% endif %}
-                                    </a>
-                                    {# Before integrations, because those are
-                                       configured against it: the redirect address
-                                       each provider is given is built from this. #}
-                                    <a href="{{ path('app_admin_dashboard', { section: 'address' }) }}"
-                                       class="{{ section == 'address' ? navActive : navInactive }}">
-                                        <i class="fa-solid fa-globe w-4 {{ section == 'address' ? 'text-ink-faint' : '' }}" aria-hidden="true"></i>
-                                        {{ 'admin.nav.address'|trans }}
-                                    </a>
-                                    <a href="{{ path('app_admin_dashboard', { section: 'integrations' }) }}"
-                                       class="{{ section == 'integrations' ? navActive : navInactive }}">
-                                        <i class="fa-solid fa-plug w-4 {{ section == 'integrations' ? 'text-ink-faint' : '' }}" aria-hidden="true"></i>
-                                        {{ 'admin.nav.integrations'|trans }}
-                                    </a>
-                                    {# After integrations, because it is the same
-                                       kind of thing — a credential pasted out of
-                                       somebody's console — and before users, which
-                                       is where an admin goes for a different reason. #}
-                                    <a href="{{ path('app_admin_dashboard', { section: 'push' }) }}"
-                                       class="{{ section == 'push' ? navActive : navInactive }}">
-                                        <i class="fa-solid fa-bell w-4 {{ section == 'push' ? 'text-ink-faint' : '' }}" aria-hidden="true"></i>
-                                        {{ 'admin.nav.push'|trans }}
-                                    </a>
-                                    {# Beside the other credentials pasted out of
-                                       somebody's console, and a section of its
-                                       own rather than a row under integrations:
-                                       those are services people use once they
-                                       are in, and this is how they get in. #}
-                                    <a href="{{ path('app_admin_dashboard', { section: 'sso' }) }}"
-                                       class="{{ section == 'sso' ? navActive : navInactive }}">
-                                        <i class="fa-solid fa-key w-4 {{ section == 'sso' ? 'text-ink-faint' : '' }}" aria-hidden="true"></i>
-                                        {{ 'admin.nav.sso'|trans }}
-                                    </a>
-                                    {# After push and before users: it configures
-                                       an outside service the way push does, and
-                                       everything below this point is about people
-                                       or about the install as a whole. #}
-                                    <a href="{{ path('app_admin_dashboard', { section: 'ai' }) }}"
-                                       class="{{ section == 'ai' ? navActive : navInactive }}">
-                                        <i class="fa-solid fa-wand-magic-sparkles w-4 {{ section == 'ai' ? 'text-ink-faint' : '' }}" aria-hidden="true"></i>
-                                        {{ 'admin.nav.ai'|trans }}
-                                    </a>
-                                    {# After the AI, and for the same reason it
-                                       sits where it does: it decides what this
-                                       server may ask of the outside world. #}
-                                    <a href="{{ path('app_admin_dashboard', { section: 'sender-pictures' }) }}"
-                                       class="{{ section == 'sender-pictures' ? navActive : navInactive }}">
-                                        <i class="fa-solid fa-circle-user w-4 {{ section == 'sender-pictures' ? 'text-ink-faint' : '' }}" aria-hidden="true"></i>
-                                        {{ 'admin.nav.sender_pictures'|trans }}
-                                    </a>
-                                    <a href="{{ path('app_admin_dashboard', { section: 'users' }) }}"
-                                       class="{{ section == 'users' ? navActive : navInactive }}">
-                                        <i class="fa-solid fa-users w-4 {{ section == 'users' ? 'text-ink-faint' : '' }}" aria-hidden="true"></i>
-                                        {{ 'admin.nav.users'|trans }}
-                                    </a>
-                                    {# After users and before reset. It is the
-                                       only entry that is about the install as a
-                                       whole rather than a part of it, and it
-                                       belongs beside the other irreversible
-                                       thing rather than among the panels an
-                                       admin opens to look at something. #}
-                                    <a href="{{ path('app_admin_dashboard', { section: 'backup' }) }}"
-                                       class="{{ section == 'backup' ? navActive : navInactive }}">
-                                        <i class="fa-solid fa-box-archive w-4 {{ section == 'backup' ? 'text-ink-faint' : '' }}" aria-hidden="true"></i>
-                                        {{ 'admin.nav.backup'|trans }}
-                                    </a>
-                                    {# After backup: both are about the install as a
-                                       whole, and backing up is what comes before
-                                       updating. #}
-                                    <a href="{{ path('app_admin_dashboard', { section: 'updates' }) }}"
-                                       class="{{ section == 'updates' ? navActive : navInactive }}">
-                                        <i class="fa-solid fa-arrows-rotate w-4 {{ section == 'updates' ? 'text-ink-faint' : '' }}" aria-hidden="true"></i>
-                                        {{ 'admin.nav.updates'|trans }}
-                                        {% if updateAvailable %}
-                                            <span class="ml-auto w-2 h-2 rounded-full bg-accent"
-                                                  aria-label="{{ 'admin.updates.state.available'|trans }}"></span>
-                                        {% endif %}
-                                    </a>
-                                    {# Only on a public demo: how many sessions it has
-                                       handed out. A normal install has no such
-                                       section, in the nav or behind it. #}
-                                    {% if demo.enabled %}
-                                        <a href="{{ path('app_admin_dashboard', { section: 'demo' }) }}"
-                                           class="{{ section == 'demo' ? navActive : navInactive }}">
-                                            <i class="fa-solid fa-user-clock w-4 {{ section == 'demo' ? 'text-ink-faint' : '' }}" aria-hidden="true"></i>
-                                            {{ 'admin.nav.demo_stats'|trans }}
-                                        </a>
-                                    {% endif %}
-                                    {# Last, and the only one tinted: everything above reads or
-                                       repairs, this one deletes. #}
-                                    <a href="{{ path('app_admin_dashboard', { section: 'reset' }) }}"
-                                       class="{{ section == 'reset' ? navActive : navInactive }} {{ section == 'reset' ? '' : 'hover:text-danger' }}">
-                                        <i class="fa-solid fa-eraser w-4 {{ section == 'reset' ? 'text-danger' : '' }}" aria-hidden="true"></i>
-                                        {{ 'admin.nav.reset'|trans }}
-                                    </a>
-                                </nav>
+                                {# Section tree: groups, switches, filter.
+                                   admin/_nav.html.twig. #}
+                                {% include 'admin/_nav.html.twig' %}
 
                                 {# Single content wrapper — second (and last) grid child.
                                    Only the active section's frame is rendered, so only

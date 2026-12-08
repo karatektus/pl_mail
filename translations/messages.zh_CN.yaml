@@ -978,6 +978,10 @@ admin:
         page: 页码
         refresh: 刷新
     nav:
+        group:
+            admin: '管理'
+            developer: '开发者工具'
+            team: '团队'
         address: 地址
         ai: AI
         backfills: '回填'
@@ -1171,6 +1175,26 @@ admin:
         running_for: '已运行 %duration%'
         waiting_since: 开始等待时间
     refresh_hint: '实时面板每 10 秒刷新'
+    search:
+        label: '搜索管理'
+        placeholder: '查找页面…'
+        keywords:
+            users: '用户 账户 登录 管理员 邀请 停用'
+            address: '域名 URL 主机名 重定向 公开 地址'
+            integrations: 'OAuth Google Microsoft 提供商 客户端ID 密钥'
+            sso: '单点登录 OIDC OpenID 登录 身份提供商'
+            push: '通知 Firebase FCM 手机 应用'
+            ai: '助手 模型 Ollama LLM 摘要 翻译'
+            sender_pictures: '头像 Gravatar Libravatar 照片 徽标'
+            backup: '导出 恢复 配置 备份'
+            updates: '版本 发布 升级'
+            system: '进程 队列 工作进程 重启 健康 维护'
+            performance: '延迟 耗时 慢'
+            database: 'Postgres 查询 索引 语句'
+            backfills: '修复 存储数据'
+            logs: '错误 警告 日志级别 浏览器错误'
+            insight_reports: '已报告邮件 分类 反馈'
+            reset: '删除 清除 重置 重新开始'
     sender_pictures:
         always_local: '用户联系人的照片和用户自己的头像无论如何都会显示：它们已在此服务器上。'
         heading: '发件人图片'
@@ -1282,6 +1306,16 @@ admin:
         page_title: 重启中
         unavailable_heading: 未重启任何内容
         unavailable_lead: 当前进程不是容器主进程，因此无法结束容器。请改为运行：
+    switch:
+        developer_tools:
+            keywords: '性能 数据库 日志 回填 调试 开发者'
+            label: '显示开发者工具'
+            off_hint: '已隐藏。性能、数据库、日志等页面仍可通过地址访问。'
+        team_features:
+            confirm_off: "关闭团队功能？\n共享邮箱、群组和策略会被暂停，而不是删除。在你重新开启之前，任何人都无法访问不属于自己的邮箱。"
+            keywords: '群组 共享邮箱 策略 团队 组织 企业'
+            label: '团队功能'
+            off_hint: '关闭：每个人只处理自己的邮件。开启后可使用群组、共享邮箱和策略。'
     tables:
         heading: 表大小
     title: 管理
@@ -1367,6 +1401,8 @@ admin:
             title: 'plMail %version% 已可用'
             body: '当前运行版本为 %running%。打开“管理 → 更新”查看更改内容。'
     users:
+        team_offer: '需要协作？团队功能可提供群组、共享邮箱和策略。'
+        team_offer_button: '开启团队功能'
         add: 添加用户
         console_note: '密码和双重验证恢复需从服务器控制台处理，而非此处：使用 `app:user:password` 和 `app:user:2fa-disable`。若管理员可从浏览器更改其中任何一项，就能通过管理会话进入此部署中的每个邮箱。'
         deactivate: 停用

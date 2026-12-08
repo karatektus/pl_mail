@@ -1087,6 +1087,10 @@ admin:
         page: 'Page'
         refresh: 'Actualiser'
     nav:
+        group:
+            admin: 'Administration'
+            developer: 'Outils de développement'
+            team: 'Équipe'
         address: Adresse
         ai: IA
         backfills: 'Rattrapages'
@@ -1291,6 +1295,26 @@ admin:
         running_for: 'depuis %duration%'
         waiting_since: 'En attente depuis'
     refresh_hint: 'Les panneaux en direct s’actualisent toutes les 10 s'
+    search:
+        label: 'Rechercher dans l’administration'
+        placeholder: 'Trouver une page…'
+        keywords:
+            users: 'personnes comptes connexion administrateur inviter désactiver'
+            address: 'domaine url nom d’hôte redirection publique base'
+            integrations: 'oauth google microsoft fournisseur identifiant client secret'
+            sso: 'authentification unique oidc openid connexion fournisseur d’identité'
+            push: 'notifications firebase fcm téléphone application'
+            ai: 'assistant modèle ollama llm résumé traduction'
+            sender_pictures: 'avatars gravatar libravatar photos logos'
+            backup: 'export restauration configuration sauvegarde'
+            updates: 'version publication mise à jour'
+            system: 'processus files workers redémarrage santé maintenance'
+            performance: 'délai latence temps lent'
+            database: 'postgres requêtes index instructions'
+            backfills: 'réparation données stockées'
+            logs: 'erreurs avertissements niveau de journal erreurs du navigateur'
+            insight_reports: 'mails signalés catégorisation retour'
+            reset: 'supprimer effacer réinitialiser recommencer'
     sender_pictures:
         always_local: 'Les photos des contacts des utilisateurs et leurs propres photos de profil sont affichées dans tous les cas : elles sont déjà sur ce serveur.'
         heading: 'Images des expéditeurs'
@@ -1417,6 +1441,16 @@ admin:
         page_title: 'Redémarrage'
         unavailable_heading: 'Rien n’a été redémarré'
         unavailable_lead: 'Ce processus n’est pas le processus principal du conteneur, il ne peut donc pas l’arrêter. Lancez plutôt ceci :'
+    switch:
+        developer_tools:
+            keywords: 'performance base de données journaux backfills débogage développeur'
+            label: 'Afficher les outils de développement'
+            off_hint: 'Masqués. Performance, Base de données, Journaux et les autres restent accessibles par leur adresse.'
+        team_features:
+            confirm_off: "Désactiver les fonctions d’équipe ?\nLes boîtes partagées, les groupes et les règles sont mis en pause, pas supprimés. Personne ne peut accéder à une boîte qui n’est pas la sienne avant que vous les réactiviez."
+            keywords: 'groupes boîtes partagées règles équipe organisation entreprise'
+            label: 'Fonctions d’équipe'
+            off_hint: 'Désactivées : chacun travaille sur son propre courrier. Activées, elles ajoutent groupes, boîtes partagées et règles.'
     tables:
         heading: 'Taille des tables'
     title: 'Administration'
@@ -1511,6 +1545,8 @@ admin:
             title: 'plMail %version% est disponible'
             body: 'Vous utilisez %running%. Ouvrez Administration → Mises à jour pour voir ce qui a changé.'
     users:
+        team_offer: 'Vous travaillez ensemble ? Les fonctions d’équipe ajoutent groupes, boîtes partagées et règles.'
+        team_offer_button: 'Activer les fonctions d’équipe'
         add: Ajouter un utilisateur
         console_note: 'Les mots de passe et la récupération de l’authentification à deux facteurs se gèrent depuis la console du serveur, pas ici — `app:user:password` et `app:user:2fa-disable`. Un administrateur capable de modifier l’un ou l’autre depuis un navigateur serait une seconde porte vers chaque boîte de cette installation.'
         deactivate: Désactiver

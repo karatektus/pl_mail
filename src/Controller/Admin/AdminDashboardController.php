@@ -11,7 +11,7 @@ use App\Repository\Monitoring\ClientError\ClientErrorRepository;
 use App\Repository\Monitoring\LogEntry\LogEntryRepository;
 use App\Repository\Monitoring\LogSettings\LogSettingsRepository;
 use App\Repository\Monitoring\PostgresStatus\PostgresStatusRepository;
-use App\Service\Demo\DemoMode;
+use App\Service\Admin\AdminNavigation;
 use App\Service\Monitoring\AdminMonitoringService;
 use App\Service\Monitoring\DbPerformanceService;
 use App\Service\Monitoring\LogLevelResolver;
@@ -33,8 +33,6 @@ final class AdminDashboardController extends AbstractController
 {
     use ChecksCsrf;
 
-    private const array SECTIONS = ['system', 'performance', 'database', 'backfills', 'logs', 'insight-reports', 'address', 'integrations', 'push', 'sso', 'ai', 'sender-pictures', 'users', 'backup', 'updates', 'reset', self::SECTION_DEMO];
-    private const string SECTION_DEMO = 'demo';
     private const int LOGS_PER_PAGE = 100;
 
     /**
@@ -67,26 +65,19 @@ final class AdminDashboardController extends AbstractController
         private readonly InsightReportRepository $insightReports,
         private readonly TranslatorInterface $translator,
         private readonly UpdateChecker $updates,
-        private readonly DemoMode $demoMode,
+        private readonly AdminNavigation $navigation,
     ) {}
 
     #[Route('', name: 'dashboard')]
     public function index(Request $request): Response
     {
-        $section = (string) $request->query->get('section', 'system');
-
-        if (false === in_array($section, self::SECTIONS, true)) {
-            $section = 'system';
-        }
-
-        // The demo's own section exists on a demo and nowhere else. Asked for
-        // on a normal install it is an unknown section like any other.
-        if (self::SECTION_DEMO === $section && false === $this->demoMode->isEnabled()) {
-            $section = 'system';
-        }
+        $current = $this->navigation->opened((string) $request->query->get('section', AdminNavigation::DEFAULT_SECTION));
 
         return $this->render('admin/index.html.twig', [
-            'section'               => $section,
+            'section'               => $current->slug,
+            'currentSection'        => $current,
+            'currentGroup'          => $this->navigation->groupOf($current),
+            'navigation'            => $this->navigation->groups(),
             // The nav badge, counted here rather than inside the reported-mail
             // frame: the badge has to be right on every section, and the frame
             // that knows the number is the one section that is not loaded.
