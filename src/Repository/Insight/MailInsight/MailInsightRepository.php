@@ -89,7 +89,7 @@ class MailInsightRepository extends ServiceEntityRepository
         }
 
         return $qb
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->andWhere('i.dismissedAt IS NULL')
             ->andWhere('i.happensAt IS NOT NULL')
             ->andWhere('i.happensAt >= :from')
@@ -151,7 +151,7 @@ class MailInsightRepository extends ServiceEntityRepository
             ->leftJoin('i.message', 'm')
             ->addSelect('COALESCE(m.receivedAt, i.createdAt) AS HIDDEN seenAt')
             ->andWhere('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->andWhere('i.dismissedAt IS NULL')
             ->andWhere('i.happensAt IS NULL')
             ->andWhere('COALESCE(m.receivedAt, i.createdAt) >= :from')

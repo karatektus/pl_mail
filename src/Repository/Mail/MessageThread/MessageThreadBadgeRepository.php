@@ -87,7 +87,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
             ->join('t.account', 'a')
             ->join('t.labels', 'l')
             ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->andWhere('l.role IS NOT NULL')
             ->andWhere('t.unreadCount > 0')
             ->setParameter('user', $user)
@@ -171,7 +171,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
             ->join('t.account', 'a')
             ->join('t.labels', 'l')
             ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->andWhere('l.role = :inbox')
             ->setParameter('user', $user)
             ->setParameter('inbox', LabelRole::Inbox)
@@ -209,7 +209,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
             ->join('t.account', 'a')
             ->join('t.labels', 'l')
             ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->andWhere('l.role IS NULL')
             ->andWhere('t.unreadCount > 0')
             ->setParameter('user', $user)
@@ -266,7 +266,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
             ->select('COUNT(DISTINCT t.id)')
             ->join('t.account', 'a')
             ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->andWhere('t.unreadCount > 0')
             ->andWhere(
                 't.id IN ('
@@ -303,7 +303,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
             ->select('COUNT(DISTINCT t.id)')
             ->join('t.account', 'a')
             ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->andWhere('t.unreadCount > 0')
             ->andWhere(
                 't.id IN ('
@@ -332,7 +332,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
             ->select('COUNT(DISTINCT t.id)')
             ->join('t.account', 'a')
             ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->andWhere('t.starredAt IS NOT NULL')
             ->andWhere('t.unreadCount > 0')
             ->setParameter('user', $user);
@@ -463,7 +463,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
             ->join('t.account', 'a')
             ->join('t.labels', 'l')
             ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->andWhere('l.role = :inbox')
             ->groupBy('t.category')
             ->addGroupBy('t.userCategory')
@@ -520,7 +520,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
             ->join('t.labels', 'l')
             ->join(Message::class, 'm', 'WITH', 'm.thread = t')
             ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->andWhere('l.role = :inbox')
             ->setParameter('user', $user)
             ->setParameter('inbox', LabelRole::Inbox);
@@ -605,7 +605,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
             ->join('t.account', 'a')
             ->join('t.labels', 'l')
             ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->andWhere('l.role IS NOT NULL')
             ->setParameter('user', $user)
             ->groupBy('l.role');
@@ -649,7 +649,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
             ->join('t.account', 'a')
             ->join('t.labels', 'l')
             ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->andWhere('l.role IS NULL')
             ->setParameter('user', $user)
             ->groupBy('l.id');
@@ -678,7 +678,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
             ->select('COUNT(DISTINCT t.id)')
             ->join('t.account', 'a')
             ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->andWhere('t.starredAt IS NOT NULL')
             ->setParameter('user', $user);
 

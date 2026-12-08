@@ -153,7 +153,7 @@ use — and from then on it changes only when you change it. Reordering the list
 and it is **not** a status light. Whether an account is actually working is answered on
 [Account health](health.md), which is the one place that claims to answer it.
 
-You change it with the coloured swatch on the account's row, which opens the palette of eight.
+You change it with the coloured dot in front of the account's name, which opens the palette of eight.
 That control is on **every** account, Gmail and Outlook ones included, which is why it is not a
 field in **Edit account**: that form is closed to them. Picking a colour previews it on the button
 and the sidebar dot; **Save** keeps it, and **Cancel**, Escape or a click elsewhere puts the old
@@ -173,19 +173,29 @@ controls → Sidebar takes the dots out of the sidebar, and **Account corner** u
 the triangle off message rows; the two are separate switches. The swatches here stay, since they are
 how a colour is chosen.
 
-Each row offers:
+Each row shows the account's colour, its name with its badges (**Primary**, **Managed**,
+**Hidden**), and one line saying how its mail is read and where. Three controls sit on the row:
 
 | Control | Effect |
 |---|---|
-| **Rename** (signature icon) | Gives the account a nickname, shown instead of its address; empty shows the address again — on any account; see [Nickname](#nickname) |
-| **Colour swatch** | Opens the palette and a custom colour; the colour you save is the account's from then on — on any account |
-| **Make primary** | Sends new messages from this account by default — on any row but the primary's |
-| **Mail, calendar and contacts** (switch icon) | Switches receiving, sending, calendar and contacts on or off for this account, and removes synced mail while receiving is off; see [Mail, calendar and contacts](#mail-calendar-and-contacts) |
-| **Edit account** | Server settings and password — password accounts only. The address is shown but can't be changed |
+| **Colour dot**, in front of the name | Opens the palette and a custom colour; the colour you save is the account's from then on — on any account |
+| **Mail, calendar and contacts** (switch icon) | Switches receiving, sending, calendar and contacts on or off for this account, and removes synced mail while receiving is off; green while any of them is on; see [Mail, calendar and contacts](#mail-calendar-and-contacts) |
+| **Hide** / **Show** (eye icon) | Puts a mailbox away without removing it — on managed mailboxes, and on any hidden one; see [Managed and hidden mailboxes](#managed-and-hidden-mailboxes) |
+
+Everything else is in the **⋯** menu at the end of the row, as far as it applies to the account:
+
+| Entry | Effect |
+|---|---|
+| **Make primary** | Sends new messages from this account by default — on any account but the primary, if it sends |
+| **Nickname…** | Opens a dialog for a name shown instead of the address; empty shows the address again; see [Nickname](#nickname) |
+| **Check for new mail…** | Shows the current interval; opens a dialog to choose every 1, 5, 15, 30 or 60 minutes — how often the scheduled sync looks |
+| **Edit account** | Server settings and password — password accounts only, and on a managed mailbox only where your administrator allows it. The address is shown but can't be changed |
 | **Folders** | The account's IMAP folders: switch each on or off, and make, rename or delete your own — IMAP accounts only; see [Folders](#folders) |
-| **Follow Outlook categories** (tags icon) | Off by default; on, a category put on or taken off in Outlook puts the label on or takes it off here — Microsoft accounts only; see [Labels as Outlook categories](#labels-as-outlook-categories) |
-| **Move to offers labels** (open folder icon) | Off by default; on, **Move to** lists this account's labels as well as the inbox, spam and trash, and moving there puts the label on and takes the mail out of the inbox, as Gmail does — Gmail accounts only; see [Move to](mail.md#move-to) |
-| **Remove account** | Deletes the account and every message synced from it |
+| **Reconnect** | Signs in at Google or Microsoft again, to grant a permission you declined — connected accounts only |
+| **Instant delivery** | Push on or off, ticked while on — Gmail and Microsoft accounts; see [Instant delivery](#instant-delivery) |
+| **Follow Outlook categories** | Off by default; on, a category put on or taken off in Outlook puts the label on or takes it off here — Microsoft accounts only; see [Labels as Outlook categories](#labels-as-outlook-categories) |
+| **Move to offers labels** | Off by default; on, **Move to** lists this account's labels as well as the inbox, spam and trash, and moving there puts the label on and takes the mail out of the inbox, as Gmail does — Gmail accounts only; see [Move to](mail.md#move-to) |
+| **Remove account** | Deletes the account and every message synced from it — not on managed mailboxes |
 
 The primary flag is never lost. Removing the account that held it hands it to another, and the very
 first account you add is primary because there is nothing for it to inherit from.
@@ -211,6 +221,24 @@ because Google is unreachable is a worse outcome than a channel that lapses on i
 week.
 
 On the edit form, leaving the password field blank keeps the stored one.
+
+### Managed and hidden mailboxes
+
+A mailbox your administrator set up for you is marked **Managed** on its row. It was there without
+any setup on your side, and it stays: there is no **Remove account** on it, and its server settings
+are your administrator's unless they have allowed you to change them, in which case **Edit account**
+is there as usual. Nobody sees its stored password. Its nickname, colour, sender name, signature and
+services are yours as on any mailbox, and it does not count against how many mailboxes you may add
+yourself. See [Mailboxes for a person](admin.md#mailboxes-for-a-person).
+
+What you can do instead of removing it is **hide** it with the eye icon. A hidden mailbox keeps
+syncing, but leaves everything you read: the sidebar, the message lists and their counts, search,
+the senders offered in Compose, and new-mail notifications, on the web and in the apps. It stays
+here, marked **Hidden**, and the same icon shows it again.
+
+The eye is also on any mailbox that is hidden, so one that was hidden while it was managed can
+always come back. When your administrator has team features off, a managed mailbox is an ordinary
+one and can be edited and removed.
 
 ### Nickname
 

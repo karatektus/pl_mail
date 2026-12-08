@@ -23,6 +23,7 @@ enum PolicyKey: string
     case OwnMailboxes   = 'own_mailboxes';
     case OAuth          = 'oauth';
     case MaxMailboxes   = 'max_mailboxes';
+    case ManagedServerSettings = 'managed_server_settings';
     case Ai             = 'ai';
     case Rules          = 'rules';
     case Templates      = 'templates';
@@ -55,6 +56,7 @@ enum PolicyKey: string
             self::OwnMailboxes,
             self::OAuth,
             self::MaxMailboxes,
+            self::ManagedServerSettings,
             self::Ai,
             self::Rules,
             self::Templates,
@@ -72,7 +74,8 @@ enum PolicyKey: string
         return match ($this) {
             self::Ai, self::Rules, self::Templates, self::Labels, self::Encryption,
             self::Integrations, self::Groupware, self::Signature => true,
-            self::OwnMailboxes, self::OAuth, self::MaxMailboxes, self::MailboxDomains => false,
+            self::OwnMailboxes, self::OAuth, self::MaxMailboxes, self::ManagedServerSettings,
+            self::MailboxDomains => false,
         };
     }
 
@@ -84,12 +87,15 @@ enum PolicyKey: string
 
     /**
      * What applies when nobody set anything: everything allowed, which is
-     * what plMail was before policies existed.
+     * what plMail was before policies existed — but for the server settings
+     * of a managed mailbox (#988), which an administrator set up so that its
+     * owner would not have to, and which are off until somebody allows them.
      */
     public function defaultValue(): string
     {
         return match ($this) {
             self::OwnMailboxes => self::OWN_YES,
+            self::ManagedServerSettings => self::OFF,
             self::MaxMailboxes, self::MailboxDomains => '',
             self::OAuth, self::Ai, self::Rules, self::Templates, self::Labels, self::Encryption,
             self::Integrations, self::Groupware, self::Signature => self::ON,
@@ -107,8 +113,8 @@ enum PolicyKey: string
             self::OwnMailboxes   => [self::OWN_YES, self::OWN_DOMAINS, self::OWN_NO],
             self::MaxMailboxes   => self::MAX_CHOICES,
             self::MailboxDomains => [],
-            self::OAuth, self::Ai, self::Rules, self::Templates, self::Labels, self::Encryption,
-            self::Integrations, self::Groupware, self::Signature => [self::ON, self::OFF],
+            self::OAuth, self::ManagedServerSettings, self::Ai, self::Rules, self::Templates, self::Labels,
+            self::Encryption, self::Integrations, self::Groupware, self::Signature => [self::ON, self::OFF],
         };
     }
 

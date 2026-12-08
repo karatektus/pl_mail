@@ -1,6 +1,7 @@
 import { test, expect } from "./support/test";
 import { TEST_DEMO, TEST_DEMO_ADMIN, ajaxPost, consoleCommand, login, mailRow, seedUser } from "./support/config";
 import { rowAction } from "./support/rows";
+import { accountMenuItem } from "./support/account-menu";
 import { col, pane, row, useWorkspace } from "./support/workspace";
 
 /**
@@ -428,8 +429,7 @@ test.describe("What's new screenshots, v0.4.1", () => {
         try {
             await page.setViewportSize({ width: 1200, height: 900 });
             await page.goto("/settings/accounts");
-            await page.locator("#settings-account-list li").first()
-                .getByRole("button", { name: "Folders", exact: true }).click();
+            await (await accountMenuItem(page.locator("#settings-account-list li"), "Folders")).click();
 
             const modal = page.locator("#modal-backdrop");
             await expect(modal.getByText("Receipts")).toBeVisible();

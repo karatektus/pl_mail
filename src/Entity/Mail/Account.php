@@ -317,6 +317,33 @@ class Account extends AccountModel
     public bool $mailEnabled = true;
 
     /**
+     * Set up by an administrator for its owner (#988), rather than added by
+     * the owner. The owner keeps everything that is theirs to keep — the name
+     * shown, the signature, the colour, labels and rules — but cannot remove
+     * it, only hide it, and changes its server settings only where the policy
+     * PolicyKey::ManagedServerSettings allows. Nobody reads its password back,
+     * the administrator included: the form leaves it empty and keeps the
+     * stored one unless a new one is typed.
+     *
+     * While team features are off it is an ordinary mailbox: removable and
+     * editable like any other.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    public bool $managed = false;
+
+    /**
+     * Hidden by its owner (#988): the way to put away a mailbox they cannot
+     * remove. Unlike switching mail off it keeps syncing, so the mailbox is
+     * current the moment it is shown again and stays current for anybody it
+     * is shared with (#597). What it leaves is what the owner sees: the
+     * sidebar, the lists and their counts, search, the senders in Compose and
+     * new-mail notifications. Settings → Accounts still lists it, with the
+     * switch to show it again.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    public bool $hidden = false;
+
+    /**
      * The Gmail account that collects this account's mail (Gmailify), said by
      * its owner. Null, the default, when none does.
      *

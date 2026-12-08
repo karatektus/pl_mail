@@ -56,7 +56,7 @@ final readonly class MailboxCreationGuard
 
         $max = $policies->maxMailboxes();
 
-        if (null !== $max && $this->accounts->countForUser($user) >= $max) {
+        if (null !== $max && $this->accounts->countOwnForUser($user) >= $max) {
             throw new MailboxRefused('account.refused.limit', ['%count%' => $max]);
         }
     }
@@ -68,6 +68,6 @@ final readonly class MailboxCreationGuard
         $max      = $policies->maxMailboxes();
 
         return PolicyKey::OWN_NO !== $policies->value(PolicyKey::OwnMailboxes)
-            && (null === $max || $this->accounts->countForUser($user) < $max);
+            && (null === $max || $this->accounts->countOwnForUser($user) < $max);
     }
 }

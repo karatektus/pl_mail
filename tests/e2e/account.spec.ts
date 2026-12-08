@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "./support/test";
 import { acceptConfirm } from "./support/confirm";
+import { accountMenuItem } from "./support/account-menu";
 
 /**
  * Runs authenticated as this worker's own user, signed in by the worker
@@ -44,7 +45,7 @@ async function removeAccount(page: Page, label: string): Promise<void> {
         return;
     }
 
-    await row.getByRole("button", { name: "Remove account" }).first().click();
+    await (await accountMenuItem(row, "Remove account")).click();
     await acceptConfirm(page);
 
     // Removing runs on the bulk worker now (#672): the row greys out at once

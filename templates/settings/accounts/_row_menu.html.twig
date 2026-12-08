@@ -1,0 +1,140 @@
+{# The ⋯ menu on an account's row in Settings → Accounts.
+
+   Everything the row used to show as a button of its own, except the services
+   switch and hide/show, which say something about the account at a glance.
+   The row had grown a button per setting until the name no longer fitted
+   beside them (#988).
+
+   Only rows, in the look of the app's other menus (the list's sort menu):
+   an icon, a label, a tick for what is on. Anything that needs a field opens
+   a dialog — the nickname and the sync interval do. The provider switches
+   keep their own frames and answer with themselves, so the menu stays open
+   on them.
+
+   Needs: account, isPassword, serverEditable, managed. #}
+{% set itemClass = 'w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left text-ink-muted hover:bg-hover hover:text-ink transition-colors cursor-pointer' %}
+{% set iconClass = 'w-4 text-center text-ink-faint' %}
+{% set moreLabel = 'settings.accounts.more'|trans({ '%account%': account.displayAddress }) %}
+<div class="relative" data-controller="ui--dropdown" data-ui--dropdown-place-value="below">
+    <button type="button"
+            data-action="click->ui--dropdown#toggle"
+            aria-haspopup="true"
+            class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer"
+            aria-label="{{ moreLabel }}" title="{{ moreLabel }}" data-account-menu>
+        <i class="fa-solid fa-ellipsis text-sm" aria-hidden="true"></i>
+    </button>
+
+    <div data-ui--dropdown-target="menu" hidden role="menu" aria-label="{{ moreLabel }}"
+         class="absolute right-0 top-full mt-1 z-30 popover min-w-56 py-1 text-left"
+         data-account-menu-panel>
+
+        {# The explicit way to choose the sending account. Only on an account
+           that could send: a default From nothing can go out of is no default. #}
+        {% if not account.isPrimary and account.sendEnabled %}
+            <form method="post" action="{{ path('app_account_primary', { id: account.id }) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('account-primary' ~ account.id) }}">
+                <button type="submit" role="menuitem" class="{{ itemClass }}"
+                        title="{{ 'settings.accounts.make_primary_explained'|trans({ '%account%': account.displayAddress }) }}">
+                    <i class="fa-regular fa-star {{ iconClass }}" aria-hidden="true"></i>
+                    {{ 'settings.accounts.make_primary'|trans }}
+                </button>
+            </form>
+        {% endif %}
+
+        {# The nickname (#673), in a dialog of its own. #}
+        <button type="button" role="menuitem"
+                data-controller="ui--modal"
+                data-action="click->ui--modal#open click->ui--dropdown#close"
+                data-ui--modal-title-value="{{ 'settings.accounts.nickname.change'|trans({ '%account%': account.displayAddress }) }}"
+                data-ui--modal-src-value="{{ path('app_account_nickname', { id: account.id }) }}"
+                data-ui--modal-size-value="narrow"
+                class="{{ itemClass }}" data-account-rename
+                aria-label="{{ 'settings.accounts.nickname.change'|trans({ '%account%': account.label }) }}">
+            <i class="fa-solid fa-signature {{ iconClass }}" aria-hidden="true"></i>
+            {{ 'settings.accounts.nickname.heading'|trans }}…
+        </button>
+
+        {# How often the scheduled poll syncs this account (#202), in a dialog
+           of its own; the menu shows the current choice. #}
+        <button type="button" role="menuitem"
+                data-controller="ui--modal"
+                data-action="click->ui--modal#open click->ui--dropdown#close"
+                data-ui--modal-title-value="{{ 'settings.accounts.sync_interval.heading'|trans }}"
+                data-ui--modal-src-value="{{ path('app_account_sync_interval', { id: account.id }) }}"
+                data-ui--modal-size-value="narrow"
+                class="{{ itemClass }}" data-account-sync-interval>
+            <i class="fa-regular fa-clock {{ iconClass }}" aria-hidden="true"></i>
+            <span class="flex-1">{{ 'settings.accounts.sync_interval.heading'|trans }}…</span>
+            <span class="text-xs text-ink-faint tabular-nums">{{ 'settings.accounts.sync_interval.every'|trans({ '%minutes%': account.syncIntervalMinutes }) }}</span>
+        </button>
+
+        {# Server settings and password: password accounts, and on a managed
+           mailbox only where the policy lets its owner (#988). #}
+        {% if serverEditable %}
+            <button type="button" role="menuitem"
+                    data-controller="ui--modal"
+                    data-action="click->ui--modal#open click->ui--dropdown#close"
+                    data-ui--modal-title-value="{{ 'settings.accounts.edit'|trans }}"
+                    data-ui--modal-src-value="{{ path('app_account_edit', { id: account.id }) }}"
+                    class="{{ itemClass }}" data-account-edit>
+                <i class="fa-solid fa-pen {{ iconClass }}" aria-hidden="true"></i>
+                {{ 'settings.accounts.edit'|trans }}
+            </button>
+        {% endif %}
+
+        {# Which folders to fetch: only an account that syncs over IMAP has
+           folder rows to choose between. #}
+        {% if account.plainImap %}
+            <button type="button" role="menuitem"
+                    data-controller="ui--modal"
+                    data-action="click->ui--modal#open click->ui--dropdown#close"
+                    data-ui--modal-title-value="{{ 'settings.accounts.folders.title'|trans({ '%account%': account.displayAddress }) }}"
+                    data-ui--modal-src-value="{{ path('settings_account_folders', { id: account.id }) }}"
+                    data-ui--modal-size-value="narrow"
+                    class="{{ itemClass }}">
+                <i class="fa-solid fa-folder-open {{ iconClass }}" aria-hidden="true"></i>
+                {{ 'settings.accounts.folders.button'|trans }}
+            </button>
+        {% endif %}
+
+        {# Reconnect, always on an OAuth account and not only once something
+           is known to be broken: the way to grant a permission declined
+           before. Google is sent prompt=consent. #}
+        {% if not isPassword and account.oauthProvider %}
+            <a href="{{ path('app_oauth_connect', { provider: account.oauthProvider, reconnect: account.id }) }}"
+               data-turbo="false" role="menuitem" class="{{ itemClass }}"
+               title="{{ 'settings.accounts.reconnect_explained'|trans({ '%account%': account.displayAddress }) }}">
+                <i class="fa-solid fa-rotate {{ iconClass }}" aria-hidden="true"></i>
+                {{ 'settings.accounts.reconnect'|trans }}
+            </a>
+        {% endif %}
+
+        {# The provider switches, each a ticked row in its own frame that
+           answers with itself. #}
+        {% if account.microsoft or account.gmail %}
+            {{ include('settings/accounts/_push_control.html.twig', {account: account, failed: false}) }}
+        {% endif %}
+        {% if account.microsoft %}
+            {{ include('settings/accounts/_categories_control.html.twig', {account: account}) }}
+        {% endif %}
+        {% if account.gmail %}
+            {{ include('settings/accounts/_gmail_move_control.html.twig', {account: account}) }}
+        {% endif %}
+
+
+        {# Not on a managed mailbox (#988): its owner hides it instead. #}
+        {% if not managed %}
+            <div class="my-1 border-t border-line" role="separator"></div>
+            <form method="post" action="{{ path('app_account_delete', { id: account.id }) }}"
+                  data-turbo-confirm="{{ 'settings.accounts.delete_confirm'|trans({ '%account%': account.displayAddress }) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ account.id) }}">
+                <button type="submit" role="menuitem"
+                        class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left text-danger hover:bg-danger-soft transition-colors cursor-pointer"
+                        data-account-delete>
+                    <i class="fa-solid fa-trash w-4 text-center" aria-hidden="true"></i>
+                    {{ 'settings.accounts.delete'|trans }}
+                </button>
+            </form>
+        {% endif %}
+    </div>
+</div>

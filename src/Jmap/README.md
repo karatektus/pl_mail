@@ -898,7 +898,12 @@ statement that creates the need for it.
   paints the account's palette entry in, or the user's own colour as both. Hexes
   rather than `colorIndex`, so an app does not carry a copy of the palette that
   goes stale (pl_mail_android#132). Not under the appearance URN, which is the
-  user's and is not repeated per account.
+  user's and is not repeated per account. Since #988 also `managed` and
+  `hidden`, both booleans: `managed` means an administrator set the mailbox up
+  and its owner cannot remove it (false whenever team features are off), and
+  `hidden` means its owner put it away — an app leaves it out of its lists,
+  counts and senders as the web does, and shows no notifications for it. A
+  hidden account is still in the Session and still syncs.
 - `urn:plmail:params:jmap:sync` has no methods, and is in `Capability::SUPPORTED`
   anyway (as is `urn:plmail:params:jmap:account`, for the same reason). A client that lists a capability it depends on in `using` — the
   obvious thing to do — would otherwise have its whole request refused with

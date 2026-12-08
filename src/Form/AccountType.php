@@ -347,7 +347,11 @@ class AccountType extends AbstractType
             $account->sendEnabled = true === $event->getForm()->get('sending')->getData();
         });
 
-        $this->addGmailCollection($builder);
+        // Not when an administrator sets a mailbox up for somebody (#988):
+        // the choices would be the administrator's own accounts.
+        if (false === $options['for_other_user']) {
+            $this->addGmailCollection($builder);
+        }
 
         // ── The POP3 delete mode: a form field, a jsonb setting ────────────
         // Not a column, so it cannot be mapped. The value lives in the
@@ -495,10 +499,13 @@ class AccountType extends AbstractType
             'require_password' => true,
             // The edit form: the address is shown, and not changed (#666).
             'address_locked'   => false,
+            // Filled in by an administrator for somebody else (#988).
+            'for_other_user'   => false,
         ]);
 
         $resolver->setAllowedTypes('require_password', 'bool');
         $resolver->setAllowedTypes('address_locked', 'bool');
+        $resolver->setAllowedTypes('for_other_user', 'bool');
     }
 
     /**

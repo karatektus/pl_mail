@@ -676,7 +676,7 @@ class MessageRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('m')
             ->join('m.account', 'a')
             ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->andWhere('m.seenAt IS NULL')
             ->andWhere('m.receivedAt >= :dated')
             ->andWhere('m.createdAt >= :since')

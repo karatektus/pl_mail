@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:7e3ec6680a092171e427840b14cf00cb0f05877a -->
+<!-- translated-from: features/admin.md sha1:aa9c558bcf5a534e50600b1b409c16a54c05bdde -->
 
 # Administration
 
@@ -979,11 +979,37 @@ Admin-Sitzung darf kein zweiter Weg in jedes Postfach dieser Installation werden
   Konsole zurück; auch das ergibt ein solches Einmal-Passwort.
 - **Jemandem den zweiten Faktor abnehmen.** Das ist `app:user:2fa-disable` auf der Konsole, und
   nur dort.
-- **Die Mail von irgendjemandem lesen.** Nichts in diesem Bereich fasst ein Konto oder eine
-  Nachricht an.
+- **Die Mail von irgendjemandem lesen.** Nichts in diesem Bereich fasst eine Nachricht an, und die
+  einzigen Konten, die er anfasst, sind die Postfächer, die eine Administratorin einrichtet (unten);
+  deren Passwörter zeigt er nie.
 
 Das Suchfeld filtert nach Adresse und Name, ab dem ersten Zeichen. Es ist ein einfacher
 Teilstring-Vergleich, `an` findet also sowohl Anna als auch Yohanna.
+
+### Postfächer für eine Person
+
+Solange die Team-Funktionen an sind, hat das Bearbeiten-Formular jeder Person eine Karte
+**Postfächer**. **Postfach hinzufügen** richtet ein Postfach für sie ein, mit demselben Formular wie
+**Einstellungen → Konten → Konto hinzufügen**, und auch **Verbindung testen** funktioniert dort. Die
+Person besitzt es wie jedes andere Postfach; es ist als **verwaltet** markiert, und das heißt:
+
+- es erscheint bei ihr, ohne dass sie etwas einrichten muss,
+- das gespeicherte Passwort sieht niemand, auch du nicht: Lässt du das Feld beim Bearbeiten leer,
+  bleibt es,
+- sie kann es nicht entfernen, nur ausblenden,
+- seine Servereinstellungen kann sie nur ändern, wo die Richtlinie **Servereinstellungen verwalteter
+  Postfächer ändern** an ist (sie ist aus, bis du sie änderst),
+- Spitzname, Farbe, Absendername und Signatur ändert sie weiter selbst.
+
+Ein verwaltetes Postfach zählt nicht zur **Höchstzahl an Postfächern**, und **Eigene Postfächer
+hinzufügen** auf **Nein** hält dich nicht davon ab, eines einzurichten. Die Karte listet die
+verwalteten Postfächer, mit dem Stift für die Servereinstellungen und dem Papierkorb zum Entfernen;
+die Postfächer, die die Person selbst hinzugefügt hat, werden nur gezählt, denn die zu ändern ist
+nicht deine Sache. Ein Postfach, das seine Besitzerin ausgeblendet hat, sagt das in seiner Zeile.
+
+Solange die Team-Funktionen aus sind, ist ein verwaltetes Postfach ein gewöhnliches: Die Besitzerin
+kann es bearbeiten und entfernen, und die Karte ist nicht da. Die Markierung bleibt erhalten und
+gilt wieder, sobald die Team-Funktionen wieder an sind. Die Konfigurationssicherung enthält sie.
 
 ### Ein Konto abschalten
 
@@ -1084,9 +1110,12 @@ bekommen kann:
 | **Eigene Postfächer hinzufügen** | Ja · Nur diese Domains · Nein |
 | **Postfächer mit Google oder Microsoft hinzufügen** | An · Aus |
 | **Höchstzahl an Postfächern** | Keine Grenze oder 1 bis 25 |
+| **Servereinstellungen verwalteter Postfächer ändern** | An · Aus |
 | **KI-Assistent**, **Regeln und Filter**, **Eigene Vorlagen**, **Labels anlegen und bearbeiten**, **Verschlüsselung (PGP)**, **Integrationen**, **Kalender, Kontakte und Aufgaben**, **Signatur bearbeiten** | An · Aus |
 
-Alles ist an und ohne Grenze, bis du es änderst. Bei **Nur diese Domains** nimmt das Feld
+Alles ist an und ohne Grenze, bis du es änderst — außer **Servereinstellungen verwalteter Postfächer
+ändern**, das aus ist: Ein Postfach, das du für jemanden einrichtest, behält die Server, die du ihm
+gegeben hast (siehe [Postfächer für eine Person](#postfächer-für-eine-person)). Bei **Nur diese Domains** nimmt das Feld
 **Erlaubte Domains** darunter die Domains, unter denen Postfächer hinzugefügt werden dürfen, durch Kommas getrennt.
 
 Zuerst kommt der Wert für alle, dann die Gruppen der Person, dann ein Wert für die Person allein;

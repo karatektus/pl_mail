@@ -1,22 +1,25 @@
-{# Follow Outlook categories, a switch on a Microsoft account's row (#221 step 4).
+{# Follow Outlook categories, a switch in a Microsoft account's ⋯ menu (#221
+   step 4, #988).
 
-   The push control's shape: an icon button in its own frame that answers with
+   The push control's shape: a menu row in its own frame that answers with
    itself (AccountCategoriesController). `contents` on the frame for the same
-   reason as there: a block frame breaks the row's flex layout. The tooltip says
-   what it does and what turning it on costs; aria-pressed says the state. #}
+   reason as there. The tooltip says what turning it on costs; aria-checked and
+   the tick say the state. #}
 {% set _on = account.followsOutlookCategories %}
 {% set _hint = (_on ? 'settings.accounts.categories.on_hint' : 'settings.accounts.categories.off_hint')|trans %}
 <turbo-frame id="account-categories-{{ account.id }}" class="contents">
     <form method="post" action="{{ path('settings_account_categories_toggle', { id: account.id }) }}" class="contents">
         <input type="hidden" name="_token" value="{{ csrf_token('account_categories_' ~ account.id) }}">
         <button type="submit"
+                role="menuitemcheckbox"
                 data-account-categories
+                aria-checked="{{ _on ? 'true' : 'false' }}"
                 aria-pressed="{{ _on ? 'true' : 'false' }}"
-                aria-label="{{ 'settings.accounts.categories.title'|trans }}"
-                title="{{ 'settings.accounts.categories.title'|trans }} — {{ _hint }}"
-                class="w-8 h-8 flex items-center justify-center rounded-lg transition-colors cursor-pointer hover:bg-hover
-                       {{ _on ? 'text-success' : 'text-ink-faint hover:text-ink' }}">
-            <i class="fa-solid fa-tags text-xs" aria-hidden="true"></i>
+                title="{{ _hint }}"
+                class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left text-ink-muted hover:bg-hover hover:text-ink transition-colors cursor-pointer">
+            <i class="fa-solid fa-tags w-4 text-center text-ink-faint" aria-hidden="true"></i>
+            <span class="flex-1">{{ 'settings.accounts.categories.title'|trans }}</span>
+            <i class="fa-solid fa-check text-[11px] text-accent {{ _on ? '' : 'invisible' }}" aria-hidden="true"></i>
         </button>
     </form>
 </turbo-frame>

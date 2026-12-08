@@ -1,4 +1,6 @@
 account:
+    hidden_off: 'Shown again.'
+    hidden_on: 'Hidden. It keeps syncing, and comes back with the same switch.'
     add_title: Add account
     added: Account added successfully
     colour_set: Account colour changed
@@ -1238,6 +1240,7 @@ admin:
         explain_for: 'Explain for'
         heading: 'Policies'
         hint:
+            managed_server_settings: 'Whether people may change the server, user name and password of a mailbox an administrator set up for them.'
             ai: 'Summaries, writing help and search by meaning.'
             encryption: 'Creating and publishing keys and sending encrypted. Encrypted mail still opens.'
             groupware: 'The calendar, contacts and tasks, on the web, over JMAP and over DAV.'
@@ -1250,6 +1253,7 @@ admin:
             signature: 'Changing the signature under each mailbox.'
             templates: 'Templates a person writes for themselves.'
         key:
+            managed_server_settings: 'Change server settings of managed mailboxes'
             ai: 'AI assistant'
             encryption: 'Encryption (PGP)'
             groupware: 'Calendar, contacts and tasks'
@@ -1630,6 +1634,20 @@ admin:
             title: 'plMail %version% is available'
             body: 'You are running %running%. Open Admin → Updates to see what changed.'
     users:
+        mailboxes:
+            back: 'Back'
+            form_note: 'Set up for %user%. It shows up for them without any setup, they cannot remove it, and nobody sees the stored password.'
+            hidden_by_user: 'hidden by them'
+            own: '{0}They have added none of their own.|{1}They added 1 of their own.|]1,Inf[They added %count% of their own.'
+            help: 'They can hide these, but not remove them.'
+            none: 'No mailboxes set up by an administrator yet.'
+            remove_confirm: 'Remove %mailbox%? Its mail is removed from plMail; the server keeps its copy.'
+            remove: 'Remove %mailbox%'
+            edit: 'Change %mailbox%'
+            edit_title: 'Mailbox of %user%'
+            add_title: 'New mailbox for %user%'
+            add: 'Add mailbox'
+            title: 'Mailboxes'
         policies: 'Policies'
         sso_groups: 'Through single sign-on: %groups%'
         team_offer: 'Working together? Team features add groups, shared mailboxes and policies.'
@@ -4121,6 +4139,13 @@ settings:
             follow_language: 'The language of plMail (%language%)'
             label: 'Translate into'
     accounts:
+        more: 'More for %account%'
+        show: 'Show %account% again'
+        hide: 'Hide %account%'
+        hidden_explained: 'Left out of the sidebar, the lists, search, Compose and notifications. It keeps syncing.'
+        hidden: 'Hidden'
+        managed_explained: 'Set up by your administrator. You can hide it, but not remove it.'
+        managed: 'Managed'
         categories:
             off_hint: 'Off: a category put on or taken off in Outlook does not change labels here. Turning it on lists every folder of this account once more.'
             on_hint: 'On: a category put on or taken off in Outlook puts the label on or takes it off here.'
@@ -4307,7 +4332,8 @@ settings:
         sync_interval:
             change: 'Checked for new mail every %minutes% min — change how often for %account%'
             every: 'Every %minutes% min'
-            heading: 'Check for new mail every … min'
+            heading: 'Check for new mail'
+            intro: 'How often plMail asks the server of %account% for new mail. Accounts with instant delivery get new mail at once anyway.'
         type:
             oauth: '%provider% (OAuth)'
     aliases:

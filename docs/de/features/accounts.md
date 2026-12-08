@@ -1,4 +1,4 @@
-<!-- translated-from: features/accounts.md sha1:5f7e98cd700080a3c8b388f49493fb915505ea05 -->
+<!-- translated-from: features/accounts.md sha1:84658a63f85b7cf5dafb338ac5a7fcb7cfdc2170 -->
 
 # Konten und Aliase
 
@@ -175,7 +175,7 @@ in Gebrauch ist — und ändert sich danach nur, wenn du sie änderst. Die Liste
 nichts um, und sie ist **keine** Statusanzeige. Ob ein Konto tatsächlich funktioniert, beantwortet
 [Zustand der Konten](health.md), die einzige Stelle, die den Anspruch erhebt, das zu beantworten.
 
-Ändern kannst du sie mit dem Farbfeld in der Zeile des Kontos, das die Palette mit den acht Farben
+Ändern kannst du sie mit dem Farbpunkt vor dem Namen des Kontos, der die Palette mit den acht Farben
 öffnet. Dieses Bedienelement gibt es bei **jedem** Konto, auch bei Gmail- und Outlook-Konten — deshalb
 ist es kein Feld in **Konto bearbeiten**: Dieses Formular ist für sie gesperrt. Eine gewählte Farbe
 siehst du sofort als Vorschau am Knopf und am Punkt in der Seitenleiste; **Speichern** behält sie,
@@ -197,19 +197,30 @@ Allgemein → Layout & Bedienung → Seitenleiste nimmt die Punkte aus der Seite
 unter Nachrichtenliste nimmt das Dreieck von den Nachrichtenzeilen; das sind zwei getrennte Schalter.
 Die Farbfelder hier bleiben, denn mit ihnen wählst du eine Farbe.
 
-Jede Zeile bietet:
+Jede Zeile zeigt die Farbe des Kontos, seinen Namen mit seinen Markierungen (**Primär**,
+**Verwaltet**, **Ausgeblendet**) und eine Zeile dazu, wie seine Mail gelesen wird und wo. Drei
+Bedienelemente sitzen in der Zeile:
 
 | Bedienelement | Wirkung |
 |---|---|
-| **Umbenennen** (Unterschrift-Symbol) | Gibt dem Konto einen Spitznamen, der statt seiner Adresse erscheint; leer zeigt wieder die Adresse — bei jedem Konto; siehe [Spitzname](#spitzname) |
-| **Farbfeld** | Öffnet die Palette und eine eigene Farbe; die gespeicherte Farbe gehört dem Konto von da an — bei jedem Konto |
-| **Als primär festlegen** | Verfasst neue Nachrichten künftig aus diesem Konto — in jeder Zeile außer der primären |
-| **E-Mail, Kalender und Kontakte** (Schalter-Symbol) | Schaltet Empfangen, Senden, Kalender und Kontakte für dieses Konto ein oder aus und entfernt synchronisierte E-Mails, solange Empfangen aus ist; siehe [E-Mail, Kalender und Kontakte](#e-mail-kalender-und-kontakte) |
-| **Konto bearbeiten** | Servereinstellungen und Passwort — nur bei Konten mit Passwort. Die Adresse wird angezeigt, lässt sich aber nicht ändern |
+| **Farbpunkt**, vor dem Namen | Öffnet die Palette und eine eigene Farbe; die gespeicherte Farbe gehört dem Konto von da an — bei jedem Konto |
+| **E-Mail, Kalender und Kontakte** (Schalter-Symbol) | Schaltet Empfangen, Senden, Kalender und Kontakte für dieses Konto ein oder aus und entfernt synchronisierte E-Mails, solange Empfangen aus ist; grün, solange eines davon an ist; siehe [E-Mail, Kalender und Kontakte](#e-mail-kalender-und-kontakte) |
+| **Ausblenden** / **Einblenden** (Augen-Symbol) | Räumt ein Postfach weg, ohne es zu entfernen — bei verwalteten Postfächern und bei jedem ausgeblendeten; siehe [Verwaltete und ausgeblendete Postfächer](#verwaltete-und-ausgeblendete-postfächer) |
+
+Alles andere steht im Menü **⋯** am Ende der Zeile, soweit es für das Konto gilt:
+
+| Eintrag | Wirkung |
+|---|---|
+| **Als primär festlegen** | Verfasst neue Nachrichten künftig aus diesem Konto — bei jedem Konto außer dem primären, sofern es sendet |
+| **Spitzname…** | Öffnet einen Dialog für einen Namen, der statt der Adresse erscheint; leer zeigt wieder die Adresse; siehe [Spitzname](#spitzname) |
+| **Auf neue Mail prüfen…** | Zeigt das aktuelle Intervall; öffnet einen Dialog für alle 1, 5, 15, 30 oder 60 Minuten — wie oft der geplante Abruf nachsieht |
+| **Konto bearbeiten** | Servereinstellungen und Passwort — nur bei Konten mit Passwort, und bei einem verwalteten Postfach nur, wo deine Administration es erlaubt. Die Adresse wird angezeigt, lässt sich aber nicht ändern |
 | **Ordner** | Die IMAP-Ordner des Kontos: jeden ein- oder ausschalten und deine eigenen anlegen, umbenennen oder löschen — nur bei IMAP-Konten; siehe [Ordner](#ordner) |
-| **Outlook-Kategorien folgen** (Schlagwort-Symbol) | Standardmäßig aus; an, setzt eine in Outlook gesetzte oder entfernte Kategorie das Label hier oder nimmt es ab — nur bei Microsoft-Konten; siehe [Labels als Outlook-Kategorien](#labels-als-outlook-kategorien) |
-| **„Verschieben nach“ bietet Labels an** (Symbol geöffneter Ordner) | Standardmäßig aus; an, listet **Verschieben nach** neben Posteingang, Spam und Papierkorb auch die Labels dieses Kontos, und dorthin verschieben setzt das Label und nimmt die Mail aus dem Posteingang, wie in Gmail — nur bei Gmail-Konten; siehe [Verschieben nach](mail.md#verschieben-nach) |
-| **Konto entfernen** | Löscht das Konto und jede daraus synchronisierte Nachricht |
+| **Neu verbinden** | Meldet sich erneut bei Google oder Microsoft an, um eine abgelehnte Berechtigung zu erteilen — nur bei verbundenen Konten |
+| **Sofortige Zustellung** | Push an oder aus, abgehakt, solange an — bei Gmail- und Microsoft-Konten |
+| **Outlook-Kategorien folgen** | Standardmäßig aus; an, setzt eine in Outlook gesetzte oder entfernte Kategorie das Label hier oder nimmt es ab — nur bei Microsoft-Konten; siehe [Labels als Outlook-Kategorien](#labels-als-outlook-kategorien) |
+| **„Verschieben nach“ bietet Labels an** | Standardmäßig aus; an, listet **Verschieben nach** neben Posteingang, Spam und Papierkorb auch die Labels dieses Kontos, und dorthin verschieben setzt das Label und nimmt die Mail aus dem Posteingang, wie in Gmail — nur bei Gmail-Konten; siehe [Verschieben nach](mail.md#verschieben-nach) |
+| **Konto entfernen** | Löscht das Konto und jede daraus synchronisierte Nachricht — nicht bei verwalteten Postfächern |
 
 Die Kennzeichnung als primär geht nie verloren. Wird das Konto entfernt, das sie trug, geht sie an
 ein anderes, und das allererste Konto ist primär, weil es nichts gibt, von dem es sie erben
@@ -237,6 +248,26 @@ statt das Entfernen aufzuhalten — denn ein Zurücksetzen, das nicht läuft, we
 erreichbar ist, ist schlimmer als ein Kanal, der binnen einer Woche von selbst abläuft.
 
 Lässt du im Bearbeitungsformular das Passwortfeld leer, bleibt das gespeicherte erhalten.
+
+### Verwaltete und ausgeblendete Postfächer
+
+Ein Postfach, das deine Administration für dich eingerichtet hat, ist in seiner Zeile als
+**Verwaltet** markiert. Es war da, ohne dass du etwas einrichten musstest, und es bleibt: Es hat kein
+**Konto entfernen**, und seine Servereinstellungen sind Sache deiner Administration, außer sie hat
+dir erlaubt, sie zu ändern — dann ist **Konto bearbeiten** wie gewohnt da. Sein gespeichertes
+Passwort sieht niemand. Spitzname, Farbe, Absendername, Signatur und Dienste sind deine wie bei
+jedem Postfach, und es zählt nicht dazu, wie viele Postfächer du selbst hinzufügen darfst. Siehe
+[Postfächer für eine Person](admin.md#postfächer-für-eine-person).
+
+Statt es zu entfernen, kannst du es mit dem Augen-Symbol **ausblenden**. Ein ausgeblendetes Postfach
+synchronisiert weiter, verschwindet aber aus allem, was du liest: aus der Seitenleiste, den
+Nachrichtenlisten und ihren Zählern, der Suche, den Absendern beim Verfassen und den
+Benachrichtigungen über neue Mail, im Web und in den Apps. Hier bleibt es, als **Ausgeblendet**
+markiert, und dasselbe Symbol blendet es wieder ein.
+
+Das Auge ist auch bei jedem ausgeblendeten Postfach da, so kann eines, das als verwaltetes
+ausgeblendet wurde, immer zurückkommen. Hat deine Administration die Team-Funktionen aus, ist ein
+verwaltetes Postfach ein gewöhnliches und lässt sich bearbeiten und entfernen.
 
 ### Spitzname
 

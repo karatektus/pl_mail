@@ -39,7 +39,7 @@ and never from the server.
                             <span class="block text-xs text-ink-faint">{{ ('settings.accounts.services.' ~ service.value ~ '_help')|trans }}</span>
                         </span>
 
-                        {% if not on and account.lacksServerFor(service) %}
+                        {% if not on and account.lacksServerFor(service) and mailbox_server_editable(account) %}
                             <a href="{{ path('app_account_edit', { id: account.id }) }}"
                                class="shrink-0 h-8 px-3 inline-flex items-center rounded-lg text-sm font-medium text-accent hover:bg-hover transition-colors"
                                title="{{ 'settings.accounts.services.setup_explained'|trans({ '%service%': serviceName }) }}">

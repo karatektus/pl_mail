@@ -325,7 +325,7 @@ final readonly class MailListQuery
     {
         $qb->join(self::root($level) . '.account', 'a')
             ->andWhere('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->setParameter('user', $user);
 
         $this->inScope($qb, 'a');

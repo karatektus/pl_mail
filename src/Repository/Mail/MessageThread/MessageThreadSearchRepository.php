@@ -711,7 +711,7 @@ class MessageThreadSearchRepository extends ServiceEntityRepository
     {
         /** @var list<int> $ids */
         $ids = $this->getEntityManager()->getConnection()->fetchFirstColumn(
-            'SELECT id FROM account WHERE usr_id = ? AND mail_enabled = true',
+            'SELECT id FROM account WHERE usr_id = ? AND mail_enabled = true AND hidden = false',
             [$userId],
         );
 
@@ -739,7 +739,7 @@ class MessageThreadSearchRepository extends ServiceEntityRepository
     ): array {
         $params = [];
         $types  = [];
-        $where  = ['a.usr_id = :userId', 'a.mail_enabled = true'];
+        $where  = ['a.usr_id = :userId', 'a.mail_enabled = true', 'a.hidden = false'];
 
         $params['userId'] = $user->id;
         $types['userId']  = ParameterType::INTEGER;

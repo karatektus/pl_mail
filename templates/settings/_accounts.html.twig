@@ -57,7 +57,15 @@
                 </div>
             </li>
             {% else %}
-            <li class="flex items-center gap-3 px-4 py-3.5" data-account-id="{{ account.id }}">
+            {% set managed = mailbox_managed(account) %}
+            {% set serverEditable = isPassword and mailbox_server_editable(account) %}
+            {% set anyOn = account.services is not empty %}
+            {# One row per account (#988 redesign): the colour as the leading dot, the
+               name with its badges, one line of detail, and three controls — the
+               services switch, hide/show where it applies, and ⋯ for the rest. The
+               row had grown a button per setting and no longer fit beside a name. #}
+            <li class="flex items-center gap-3 px-4 py-3.5" data-account-id="{{ account.id }}"
+                {{ account.hidden ? 'data-account-hidden' : '' }}>
 
                 {# Buttons as well as a handle: a drag is unreachable from a
                    keyboard and fiddly on a phone, and the rules list beside
@@ -83,140 +91,10 @@
                     </button>
                 </div>
 
-                {# On while any of the services is (#575): an account kept
-                   for its calendar alone, or to send through a relay, is
-                   working, not switched off. #}
-                {% set anyOn = account.services is not empty %}
-                <span class="w-2.5 h-2.5 rounded-full shrink-0 {{ anyOn ? 'bg-green-400' : 'bg-ink-faint' }}"
-                      title="{{ anyOn ? 'settings.accounts.status.active'|trans : 'settings.accounts.status.disabled'|trans }}"></span>
-
-                <div class="min-w-0 flex-1">
-                    <p class="flex items-center gap-2 min-w-0">
-                        <span class="truncate text-sm font-medium text-ink" data-account-label>{{ account.label }}</span>
-                        {# Read the flag, not the position. This badge used to
-                           be `loop.first`, which made it a statement about
-                           whatever order the list happened to arrive in — and
-                           `isPrimary` was then itself derived from position, so
-                           the badge moved when the list was dragged and took
-                           the user's From address with it.
-
-                           The flag is now chosen rather than derived, and the
-                           badge reports it. It is also a title, because "which
-                           account sends my mail" is not something a coloured
-                           pill on its own answers. #}
-                        {% if account.isPrimary %}
-                            <span class="shrink-0 inline-flex items-center rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent"
-                                  title="{{ 'settings.accounts.primary_explained'|trans }}">
-                                {{ 'settings.accounts.primary'|trans }}
-                            </span>
-                        {% endif %}
-                    </p>
-                    {# The server it sends through when it has no incoming one —
-                       an SMTP relay added to send only (#628). #}
-                    {# A nicknamed account still says which address it is (#673). #}
-                    {% if account.nickname is not null %}
-                        <p class="truncate text-xs text-ink-muted" data-account-address>{{ account.displayAddress }}</p>
-                    {% endif %}
-                    <p class="truncate text-xs text-ink-faint">{{ account.username }} · {{ account.imapHost ?: account.smtpHost }}</p>
-                    {# Said only when something is off, so the common case — an
-                       account used for everything — reads as it always did. #}
-                    {% if account.services|length < account_services()|filter(service => account.offers(service))|length %}
-                        <p class="truncate text-xs text-ink-faint" data-account-services>
-                            {% if account.services is empty %}
-                                {{ 'settings.accounts.services.none'|trans }}
-                            {% else %}
-                                {{ 'settings.accounts.services.used_for'|trans({ '%services%': account.services|map(s => s.labelKey|trans)|join(', ') }) }}
-                            {% endif %}
-                        </p>
-                    {% endif %}
-                </div>
-
-                {# A password account says how its mail is read, not how it
-                   signs in: this badge used to say IMAP for every one of
-                   them, POP3 and JMAP included (#528). Same words as the
-                   form's protocol choice, so the two never disagree. #}
-                <span class="hidden sm:inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium
-                             {{ isPassword ? 'bg-zinc-500/10 text-ink-muted' : 'bg-accent-soft text-accent' }}"
-                      data-account-type>
-                    {{ isPassword ? ('account.form.protocol.' ~ account.incomingProtocol.value)|trans : 'settings.accounts.type.oauth'|trans({ '%provider%': account.oauthProvider|capitalize }) }}
-                </span>
-
-                <div class="flex items-center gap-1 shrink-0">
-                    {# The explicit way to choose the sending account, which is
-                       the half that was missing: the only way to change it used
-                       to be to drag a row to the top, which is not something a
-                       person tidying a list is asking for and which the list
-                       never said it would do.
-
-                       Only offered on an account that could actually send —
-                       an account with its sending switched off as the default
-                       From would be a From nothing can go out of. #}
-                    {% if not account.isPrimary and account.sendEnabled %}
-                        <form method="post" action="{{ path('app_account_primary', { id: account.id }) }}">
-                            <input type="hidden" name="_token" value="{{ csrf_token('account-primary' ~ account.id) }}">
-                            <button
-                                type="submit"
-                                class="h-8 px-2 flex items-center gap-1.5 rounded-lg text-[11px] font-medium text-ink-faint hover:text-accent hover:bg-hover transition-colors cursor-pointer"
-                                title="{{ 'settings.accounts.make_primary_explained'|trans({ '%account%': account.displayAddress }) }}"
-                            >
-                                <i class="fa-regular fa-star text-[10px]" aria-hidden="true"></i>
-                                <span class="hidden sm:inline">{{ 'settings.accounts.make_primary'|trans }}</span>
-                                <span class="sr-only sm:hidden">{{ 'settings.accounts.make_primary_explained'|trans({ '%account%': account.displayAddress }) }}</span>
-                            </button>
-                        </form>
-                    {% endif %}
-
-                    {# The account's nickname (#673). A menu of its own, as the
-                       colour and the interval are, so OAuth accounts have it
-                       too: the edit modal is closed to them. Blank clears it. #}
-                    {% set renameLabel = 'settings.accounts.nickname.change'|trans({ '%account%': account.label }) %}
-                    <div class="relative" data-controller="ui--dropdown">
-                        <button
-                            type="button"
-                            data-action="click->ui--dropdown#toggle"
-                            aria-haspopup="true"
-                            class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer"
-                            aria-label="{{ renameLabel }}" title="{{ renameLabel }}"
-                            data-account-rename
-                        >
-                            <i class="fa-solid fa-signature text-xs" aria-hidden="true"></i>
-                        </button>
-
-                        <form method="post" action="{{ path('app_account_nickname', { id: account.id }) }}"
-                              data-ui--dropdown-target="menu" hidden data-enter="rise"
-                              role="group" aria-label="{{ renameLabel }}"
-                              class="absolute bottom-full mb-1 right-0 z-30 popover w-[280px] p-3 flex flex-col gap-2 text-left">
-                            <input type="hidden" name="_token" value="{{ csrf_token('account-nickname' ~ account.id) }}">
-                            <label for="account-nickname-{{ account.id }}" class="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
-                                {{ 'settings.accounts.nickname.heading'|trans }}
-                            </label>
-                            <input type="text" id="account-nickname-{{ account.id }}" name="nickname"
-                                   value="{{ account.nickname }}"
-                                   maxlength="{{ constant('App\\Entity\\Mail\\Account::NICKNAME_MAX_LENGTH') }}"
-                                   placeholder="{{ account.displayAddress }}"
-                                   autocomplete="off"
-                                   class="h-9 px-2.5 rounded-lg text-[13px] bg-field border border-field-border text-ink">
-                            <p class="text-xs text-ink-faint">{{ 'settings.accounts.nickname.help'|trans }}</p>
-                            <div class="flex justify-end gap-2 border-t border-line pt-2.5">
-                                <button type="button" data-action="ui--dropdown#close"
-                                        class="h-8 px-3 rounded-lg text-[13px] text-ink-soft hover:bg-hover transition-colors cursor-pointer">
-                                    {{ 'form.cancel'|trans }}
-                                </button>
-                                <button type="submit"
-                                        class="h-8 px-3.5 rounded-lg text-[13px] font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer">
-                                    {{ 'form.submit'|trans }}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-
-                    {# The colour this account wears on its sidebar dot and on
-                       every message row. Offered on every account, OAuth ones
-                       included, which is why it is not a field in the edit
-                       modal: edit() is closed to them.
-
-                       The current entry is marked by a ring and a tick, not by
-                       its hue alone. #}
+                {# The account's colour (#638), its own dot as the button: the
+                   colour this account's messages wear is the thing to press to
+                   change it. Whether it is working is the services switch's to
+                   say, and Account health's. #}
                     {% set dot = account_dot(account) %}
                     {% set custom = account.customColor %}
                     {% set customValue = custom ?? '#0072b2' %}
@@ -248,7 +126,7 @@
                             type="button"
                             data-action="click->ui--dropdown#toggle"
                             aria-haspopup="true"
-                            class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-hover transition-colors cursor-pointer"
+                            class="w-7 h-7 shrink-0 flex items-center justify-center rounded-full hover:bg-hover transition-colors cursor-pointer"
                             aria-label="{{ 'settings.accounts.colour.change'|trans({ '%account%': account.displayAddress }) }}"
                             title="{{ 'settings.accounts.colour.change'|trans({ '%account%': account.displayAddress }) }}"
                         >
@@ -372,120 +250,61 @@
                         </form>
                     </div>
 
-                    {# How often the scheduled poll syncs this account (#202).
-                       Built like the colour menu above and for its reason: every
-                       account has one, OAuth ones included, and edit() is
-                       closed to those. One submit button per choice; the
-                       current one carries aria-pressed and the tick. Opens
-                       upward, as the colour menu does. #}
-                    {% set intervalLabel = 'settings.accounts.sync_interval.change'|trans({ '%account%': account.displayAddress, '%minutes%': account.syncIntervalMinutes }) %}
-                    <div class="relative" data-controller="ui--dropdown">
-                        <button
-                            type="button"
-                            data-action="click->ui--dropdown#toggle"
-                            aria-haspopup="true"
-                            class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer"
-                            aria-label="{{ intervalLabel }}" title="{{ intervalLabel }}"
-                        >
-                            <i class="fa-regular fa-clock text-xs" aria-hidden="true"></i>
-                        </button>
+                <div class="min-w-0 flex-1">
+                    <p class="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                        <span class="truncate text-sm font-medium text-ink" data-account-label>{{ account.label }}</span>
+                        {# Read the flag, not the position: the primary is chosen,
+                           and the badge reports it. #}
+                        {% if account.isPrimary %}
+                            <span class="shrink-0 inline-flex items-center rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent"
+                                  title="{{ 'settings.accounts.primary_explained'|trans }}">
+                                {{ 'settings.accounts.primary'|trans }}
+                            </span>
+                        {% endif %}
+                        {# Set up by an administrator (#988): it cannot be
+                           removed here, only hidden. #}
+                        {% if managed %}
+                            <span class="shrink-0 inline-flex items-center gap-1 rounded-full bg-zinc-500/10 px-2 py-0.5 text-[11px] font-medium text-ink-muted"
+                                  title="{{ 'settings.accounts.managed_explained'|trans }}" data-account-managed>
+                                <i class="fa-solid fa-building text-[9px]" aria-hidden="true"></i>
+                                {{ 'settings.accounts.managed'|trans }}
+                            </span>
+                        {% endif %}
+                        {% if account.hidden %}
+                            <span class="shrink-0 inline-flex items-center gap-1 rounded-full bg-zinc-500/10 px-2 py-0.5 text-[11px] font-medium text-ink-muted"
+                                  title="{{ 'settings.accounts.hidden_explained'|trans }}" data-account-hidden-badge>
+                                <i class="fa-regular fa-eye-slash text-[9px]" aria-hidden="true"></i>
+                                {{ 'settings.accounts.hidden'|trans }}
+                            </span>
+                        {% endif %}
+                    </p>
+                    {# A nicknamed account still says which address it is (#673). #}
+                    {% if account.nickname is not null %}
+                        <p class="truncate text-xs text-ink-muted" data-account-address>{{ account.displayAddress }}</p>
+                    {% endif %}
+                    {# How its mail is read, then who it signs in as and where:
+                       one line of detail where a pill used to sit beside the
+                       buttons. Same words as the form's protocol choice (#528). #}
+                    <p class="truncate text-xs text-ink-faint">
+                        <span data-account-type>{{ isPassword ? ('account.form.protocol.' ~ account.incomingProtocol.value)|trans : 'settings.accounts.type.oauth'|trans({ '%provider%': account.oauthProvider|capitalize }) }}</span>
+                        {%- if isPassword %} · {{ account.username }} · {{ account.imapHost ?: account.smtpHost }}{% endif %}
+                    </p>
+                    {# Said only when something is off, so the common case — an
+                       account used for everything — reads as it always did. #}
+                    {% if account.services|length < account_services()|filter(service => account.offers(service))|length %}
+                        <p class="truncate text-xs text-ink-faint" data-account-services>
+                            {% if account.services is empty %}
+                                {{ 'settings.accounts.services.none'|trans }}
+                            {% else %}
+                                {{ 'settings.accounts.services.used_for'|trans({ '%services%': account.services|map(s => s.labelKey|trans)|join(', ') }) }}
+                            {% endif %}
+                        </p>
+                    {% endif %}
+                </div>
 
-                        {# A row of chips under one heading, not a list: the
-                           menu opens upward inside the card, and five rows were
-                           taller than a card holding a single account. #}
-                        <form method="post" action="{{ path('app_account_sync_interval', { id: account.id }) }}"
-                              data-ui--dropdown-target="menu" hidden data-enter="rise"
-                              role="group" aria-label="{{ intervalLabel }}"
-                              class="absolute bottom-full mb-1 right-0 z-30 popover p-2"
-                              data-sync-interval-menu>
-                            <input type="hidden" name="_token" value="{{ csrf_token('account-sync-interval' ~ account.id) }}">
-                            <p class="px-1 pb-1.5 text-xs text-ink-faint whitespace-nowrap">{{ 'settings.accounts.sync_interval.heading'|trans }}</p>
-                            <div class="flex gap-1">
-                                {% for minutes in constant('App\\Entity\\Mail\\Account::SYNC_INTERVALS') %}
-                                    {% set chosen = minutes == account.syncIntervalMinutes %}
-                                    {% set choiceLabel = 'settings.accounts.sync_interval.every'|trans({ '%minutes%': minutes }) %}
-                                    <button
-                                        type="submit" name="minutes" value="{{ minutes }}"
-                                        aria-pressed="{{ chosen ? 'true' : 'false' }}"
-                                        aria-label="{{ choiceLabel }}" title="{{ choiceLabel }}"
-                                        class="min-w-9 h-8 px-2 rounded-md text-sm tabular-nums cursor-pointer transition-colors {{ chosen ? 'bg-accent text-accent-ink' : 'text-ink hover:bg-hover' }}"
-                                    >{{ minutes }}</button>
-                                {% endfor %}
-                            </div>
-                        </form>
-                    </div>
-
-                    {% if isPassword %}
-                        <button
-                            type="button"
-                            data-controller="ui--modal"
-                            data-action="click->ui--modal#open"
-                            data-ui--modal-title-value="{{ 'settings.accounts.edit'|trans }}"
-                            data-ui--modal-src-value="{{ path('app_account_edit', { id: account.id }) }}"
-                            class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer"
-                            aria-label="{{ 'settings.accounts.edit'|trans }}" title="{{ 'settings.accounts.edit'|trans }}"
-                        >
-                            <i class="fa-solid fa-pen text-xs" aria-hidden="true"></i>
-                        </button>
-                    {% endif %}
-                    {# Which folders to fetch. Only an account that syncs over
-                       IMAP has folder rows to choose between; the others get
-                       no button, which is the condition
-                       AccountFoldersController refuses the rest on. #}
-                    {% if account.plainImap %}
-                        <button
-                            type="button"
-                            data-controller="ui--modal"
-                            data-action="click->ui--modal#open"
-                            data-ui--modal-title-value="{{ 'settings.accounts.folders.title'|trans({ '%account%': account.displayAddress }) }}"
-                            data-ui--modal-src-value="{{ path('settings_account_folders', { id: account.id }) }}"
-                            data-ui--modal-size-value="narrow"
-                            class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer"
-                            aria-label="{{ 'settings.accounts.folders.button'|trans }}" title="{{ 'settings.accounts.folders.button'|trans }}"
-                        >
-                            <i class="fa-solid fa-folder-open text-xs" aria-hidden="true"></i>
-                        </button>
-                    {% endif %}
-                    {# Reconnect, always offered on an OAuth account and not
-                       only when something is already known to be broken.
-
-                       This is the affordance that was missing. An IMAP account
-                       has Edit beside it; an OAuth one had nothing at all, so a
-                       user who wanted to grant a permission they had declined —
-                       or simply re-authorise — had no way to ask for it. The
-                       reconnect existed, and lived exclusively on a health card
-                       that only appears once plMail has already detected the
-                       fault, which is precisely too late.
-
-                       Same target as that card's button: the provider's consent
-                       screen, with the account remembered so the callback
-                       relinks rather than creating a second one. Google is sent
-                       prompt=consent, so the screen is shown in full and a
-                       previously declined tick box can be ticked. #}
-                    {% if not isPassword and account.oauthProvider %}
-                        <a href="{{ path('app_oauth_connect', { provider: account.oauthProvider, reconnect: account.id }) }}"
-                           data-turbo="false"
-                           class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors"
-                           aria-label="{{ 'settings.accounts.reconnect'|trans }}"
-                           title="{{ 'settings.accounts.reconnect_explained'|trans({ '%account%': account.displayAddress }) }}">
-                            <i class="fa-solid fa-rotate text-xs" aria-hidden="true"></i>
-                        </a>
-                    {% endif %}
-                    {% if account.microsoft or account.gmail %}
-                        {{ include('settings/accounts/_push_control.html.twig', {account: account, failed: false}) }}
-                    {% endif %}
-                    {% if account.microsoft %}
-                        {{ include('settings/accounts/_categories_control.html.twig', {account: account}) }}
-                    {% endif %}
-                    {% if account.gmail %}
-                        {{ include('settings/accounts/_gmail_move_control.html.twig', {account: account}) }}
-                    {% endif %}
+                <div class="flex items-center gap-1 shrink-0">
                     {# Mail, calendar and contacts, each switched on its own
-                       (#575), in a modal like Folders. This replaced a single
-                       on/off toggle that only ever stopped the mail, whatever
-                       it looked like it did. A menu on the row was the first
-                       version, and the card's overflow-hidden cut it off above
-                       a single account. #}
+                       (#575), in a modal like Folders. Green while any is on. #}
                     {% set servicesLabel = 'settings.accounts.services.change'|trans({ '%account%': account.displayAddress }) %}
                     <button
                         type="button"
@@ -495,22 +314,31 @@
                         data-ui--modal-src-value="{{ path('app_account_services', { id: account.id }) }}"
                         data-ui--modal-size-value="narrow"
                         class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer"
-                        aria-label="{{ servicesLabel }}" title="{{ servicesLabel }}"
+                        aria-label="{{ servicesLabel }}"
+                        title="{{ anyOn ? 'settings.accounts.status.active'|trans : 'settings.accounts.status.disabled'|trans }} — {{ servicesLabel }}"
                     >
                         <i class="fa-solid {{ anyOn ? 'fa-toggle-on text-success' : 'fa-toggle-off' }} text-base" aria-hidden="true"></i>
                     </button>
 
-                    <form method="post" action="{{ path('app_account_delete', { id: account.id }) }}"
-                          data-turbo-confirm="{{ 'settings.accounts.delete_confirm'|trans({ '%account%': account.displayAddress }) }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ account.id) }}">
-                        <button
-                            type="submit"
-                            class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-danger hover:bg-danger-soft transition-colors cursor-pointer"
-                            aria-label="{{ 'settings.accounts.delete'|trans }}" title="{{ 'settings.accounts.delete'|trans }}"
-                        >
-                            <i class="fa-solid fa-trash text-xs" aria-hidden="true"></i>
-                        </button>
-                    </form>
+                    {# Hide or show again (#988), offered where removing is
+                       not, and on any mailbox that is hidden so it can come
+                       back once team features are off. #}
+                    {% if managed or account.hidden %}
+                        {% set hideLabel = (account.hidden ? 'settings.accounts.show' : 'settings.accounts.hide')|trans({ '%account%': account.displayAddress }) %}
+                        <form method="post" action="{{ path('app_account_hidden', { id: account.id }) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('account-hidden' ~ account.id) }}">
+                            <input type="hidden" name="hidden" value="{{ account.hidden ? '0' : '1' }}">
+                            <button
+                                type="submit"
+                                class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer"
+                                aria-label="{{ hideLabel }}" title="{{ hideLabel }}" data-account-hide
+                            >
+                                <i class="fa-regular {{ account.hidden ? 'fa-eye' : 'fa-eye-slash' }} text-xs" aria-hidden="true"></i>
+                            </button>
+                        </form>
+                    {% endif %}
+
+                    {{ include('settings/accounts/_row_menu.html.twig') }}
                 </div>
             </li>
             {% endif %}

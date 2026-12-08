@@ -15,6 +15,8 @@ the absence reads as a bug and the next step is a patch that adds it back.
         isNew: isNew,
         ssoGroups: ssoGroups|default([]),
         policies: policies|default(null),
+        mailboxes: mailboxes ?? null,
+        user: user,
     } only %}
         {% block after_fields %}
             {# The groups the provider puts this person in, as text: a tick
@@ -30,6 +32,60 @@ the absence reads as a bug and the next step is a patch that adds it back.
                     <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
                     {{ 'admin.users.no_password_edit'|trans }}
                 </p>
+            {% endif %}
+            {# Mailboxes set up for this person (#988). Theirs to use, held
+               here: they cannot remove them. The ones they added themselves
+               are only counted — those are not an administrator's. #}
+            {% if mailboxes is not null %}
+                {% set managedBoxes = mailboxes|filter(a => a.managed) %}
+                {% set ownCount = mailboxes|length - managedBoxes|length %}
+                <section class="rounded-lg border border-line" data-user-mailboxes>
+                    <header class="flex items-center justify-between gap-2 px-3 py-2">
+                        <h3 class="text-sm font-medium text-ink">
+                            <i class="fa-solid fa-inbox mr-1 text-ink-faint" aria-hidden="true"></i>
+                            {{ 'admin.users.mailboxes.title'|trans }}
+                        </h3>
+                        <a href="{{ path('app_admin_user_mailbox_new', { id: user.id }) }}"
+                           data-turbo-frame="modal"
+                           class="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-lg text-xs font-medium text-accent hover:bg-hover transition-colors"
+                           data-user-mailbox-add>
+                            <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
+                            {{ 'admin.users.mailboxes.add'|trans }}
+                        </a>
+                    </header>
+                    {% if managedBoxes is not empty %}
+                        <ul class="divide-y divide-line border-t border-line">
+                            {% for box in managedBoxes %}
+                                <li class="flex items-center gap-2 px-3 py-2" data-user-mailbox="{{ box.id }}">
+                                    <div class="min-w-0 flex-1">
+                                        <p class="truncate text-sm text-ink">{{ box.displayAddress }}</p>
+                                        <p class="truncate text-xs text-ink-faint">{{ box.imapHost ?: box.smtpHost }}{{ box.hidden ? ' · ' ~ 'admin.users.mailboxes.hidden_by_user'|trans : '' }}</p>
+                                    </div>
+                                    {% if box.authType == 'password' %}
+                                        <a href="{{ path('app_admin_user_mailbox_edit', { id: user.id, account: box.id }) }}"
+                                           data-turbo-frame="modal"
+                                           class="w-7 h-7 flex items-center justify-center rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors"
+                                           aria-label="{{ 'admin.users.mailboxes.edit'|trans({ '%mailbox%': box.displayAddress }) }}"
+                                           title="{{ 'admin.users.mailboxes.edit'|trans({ '%mailbox%': box.displayAddress }) }}">
+                                            <i class="fa-solid fa-pen text-[11px]" aria-hidden="true"></i>
+                                        </a>
+                                    {% endif %}
+                                    {# Submits its own form, drawn after the user form (after_form). #}
+                                    <button type="submit" form="admin-mailbox-remove-{{ box.id }}"
+                                            class="w-7 h-7 flex items-center justify-center rounded-lg text-ink-faint hover:text-danger hover:bg-danger-soft transition-colors cursor-pointer"
+                                            aria-label="{{ 'admin.users.mailboxes.remove'|trans({ '%mailbox%': box.displayAddress }) }}"
+                                            title="{{ 'admin.users.mailboxes.remove'|trans({ '%mailbox%': box.displayAddress }) }}">
+                                        <i class="fa-solid fa-trash text-[11px]" aria-hidden="true"></i>
+                                    </button>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    <p class="border-t border-line px-3 py-2 text-xs text-ink-faint">
+                        {{ (managedBoxes is empty ? 'admin.users.mailboxes.none' : 'admin.users.mailboxes.help')|trans }}
+                        {{ 'admin.users.mailboxes.own'|trans({ '%count%': ownCount }) }}
+                    </p>
+                </section>
             {% endif %}
             {# What this person may use, and why (#596). Read-only here: the
                values are set on the Policies page, beside everyone else's. #}
@@ -47,6 +103,16 @@ the absence reads as a bug and the next step is a patch that adds it back.
                     </dl>
                 </details>
             {% endif %}
+        {% endblock %}
+        {% block after_form %}
+            {% for box in (mailboxes ?? [])|filter(a => a.managed) %}
+                <form id="admin-mailbox-remove-{{ box.id }}" method="post" hidden
+                      action="{{ path('app_admin_user_mailbox_remove', { id: user.id, account: box.id }) }}"
+                      data-turbo-frame="modal" data-ui--modal-keep-open
+                      data-turbo-confirm="{{ 'admin.users.mailboxes.remove_confirm'|trans({ '%mailbox%': box.displayAddress }) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('admin-mailbox-remove' ~ box.id) }}">
+                </form>
+            {% endfor %}
         {% endblock %}
     {% endembed %}
 {% endblock %}
