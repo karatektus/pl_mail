@@ -167,7 +167,11 @@ final readonly class OidcClient
             $this->clock->now()->getTimestamp(),
         );
 
-        return OidcIdentity::fromClaims($endpoints['issuer'], $this->withUserinfo($provider, $endpoints, $token, $claims));
+        return OidcIdentity::fromClaims(
+            $endpoints['issuer'],
+            $this->withUserinfo($provider, $endpoints, $token, $claims),
+            $configuration->groupsClaim,
+        );
     }
 
     /**

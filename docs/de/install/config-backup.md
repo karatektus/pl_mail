@@ -1,4 +1,4 @@
-<!-- translated-from: install/config-backup.md sha1:96d840e7cff6f146df044761223e9ab2f72559cf -->
+<!-- translated-from: install/config-backup.md sha1:0ba46835c5b103de5b50ab20eb413c877ffa30be -->
 # Konfigurationssicherung
 
 Die *Konfiguration* einer Installation ist nicht dasselbe wie ihre *Daten*, und beide gehen auf
@@ -147,9 +147,14 @@ logSettings           die im Panel gewählte Log-Stufe — null, wenn die
                       Installation stattdessen APP_DB_LOG_LEVEL folgt; dann wird
                       auch null exportiert und nicht die Stufe, die dabei
                       herauskäme
+instanceFeatures      die Schalter in den Überschriften der Administration:
+                      Team-Funktionen und Entwicklerwerkzeuge
+groups                je Gruppenname: der Single-Sign-on-Wert, dem sie folgt,
+                      und ihre Mitglieder per E-Mail-Adresse. Nach den Personen
+                      wiederhergestellt; Mitglieder kommen hinzu, keines geht
 ```
 
-Jeder der fünf fehlt in der Datei, wenn nichts konfiguriert ist, und ein fehlender bleibt beim
+Jeder davon fehlt in der Datei, wenn nichts konfiguriert ist, und ein fehlender bleibt beim
 Import unangetastet — deinen Firebase-Key wiederherzustellen kann also niemandem den Assistenten
 abschalten.
 

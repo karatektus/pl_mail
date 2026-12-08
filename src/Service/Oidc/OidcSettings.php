@@ -55,6 +55,8 @@ final readonly class OidcSettings
         private string               $scopes,
         #[Autowire('%env(OIDC_DISABLE_PASSWORD_LOGIN)%')]
         private string               $disablePasswordLogin = '',
+        #[Autowire('%env(OIDC_GROUPS_CLAIM)%')]
+        private string               $groupsClaim = '',
     ) {
     }
 
@@ -94,6 +96,7 @@ final readonly class OidcSettings
             $stored->requireVerifiedEmail,
             '' === trim((string) $stored->scopes) ? self::DEFAULT_SCOPES : (string) $stored->scopes,
             $stored->passwordLoginDisabled,
+            trim((string) $stored->groupsClaim),
         );
     }
 
@@ -117,6 +120,7 @@ final readonly class OidcSettings
             // this one locks people out of the password form, so only a value
             // that plainly says yes may switch it on. A typo leaves the form.
             true === in_array(strtolower(trim($this->disablePasswordLogin)), ['true', '1', 'yes', 'on'], true),
+            trim($this->groupsClaim),
         );
     }
 }

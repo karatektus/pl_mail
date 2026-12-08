@@ -138,9 +138,14 @@ aiSettings            the assistant: whether it is on, the model host and its
 logSettings           the log level chosen in the panel — null when the install
                       is following APP_DB_LOG_LEVEL instead, which is exported
                       as null rather than as the level that variable resolves to
+instanceFeatures      the switches in the headings of Administration: team
+                      features and developer tools
+groups                per group name: the single sign-on value it follows, and
+                      its members by email address. Restored after the users,
+                      adding members and never removing any
 ```
 
-Each of the five is *absent* from the file when nothing is configured, and an absent one is left
+Each of these is *absent* from the file when nothing is configured, and an absent one is left
 alone on import — restoring your Firebase key cannot switch somebody's assistant off.
 
 <a id="users"></a>

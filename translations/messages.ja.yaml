@@ -688,6 +688,28 @@ admin:
         retry: '再試行'
         retry_all: 'すべて再試行'
         retry_all_confirm: '失敗したすべてのメッセージを再ディスパッチしますか？'
+    groups:
+        add: 'グループを追加'
+        delete: 'グループを削除'
+        delete_confirm: "グループ「%name%」を削除しますか？\nメンバーのアカウントはそのまま残ります。グループ自体に与えられたものだけが失われます。"
+        edit: 'グループを編集'
+        error:
+            name_taken: 'この名前のグループはすでにあります。'
+        field:
+            members: 'メンバー'
+            members_placeholder: '追加するユーザーを検索…'
+            members_sso_help: 'このグループのメンバーはシングルサインオンで決まります。グループクレームにこのグループが含まれる全員が、サインインのたびに反映されます。'
+            name: '名前'
+            name_placeholder: 'サポート'
+            sso_value: 'シングルサインオンのグループに従う'
+            sso_value_help: 'プロバイダーが「%claim%」クレームで使うグループ名です。メンバーはサインインのたびにプロバイダーから取得されます。手動で選ぶ場合は空のままにします。'
+            sso_value_help_no_claim: 'サインインプロバイダーからメンバーを取得するには、まず 管理 → SSO でユーザーのグループが入っているクレームを指定してください。手動で選ぶ場合は空のままにします。'
+        follows_sso_title: 'シングルサインオンの「%value%」に従います'
+        heading: 'グループ'
+        member_count: 'メンバー %count% 人|メンバー %count% 人'
+        no_members: 'まだメンバーがいません'
+        none: 'まだグループがありません。グループを使うと、共有メールボックスやポリシーを複数の人にまとめて与えられます。'
+        note: 'メンバーはグループに与えられたものをすべて受け取ります。個人に対する設定はグループの設定より優先されます。'
     insight_reports:
         clear_handled:
             button: '対応済みのレポートを削除'
@@ -976,6 +998,7 @@ admin:
         backup: 'バックアップ'
         database: 'データベース'
         demo_stats: 'デモの訪問者'
+        groups: 'グループ'
         insight_reports: '報告されたメール'
         integrations: '連携'
         logs: 'ログ'
@@ -1167,6 +1190,7 @@ admin:
         label: '管理を検索'
         placeholder: 'ページを探す…'
         keywords:
+            groups: 'チーム 部署 メンバー ユーザー SSO クレーム'
             users: 'ユーザー アカウント サインイン 管理者 招待 無効化'
             address: 'ドメイン URL ホスト名 リダイレクト 公開 ベース'
             integrations: 'OAuth Google Microsoft プロバイダー クライアントID シークレット'
@@ -1204,6 +1228,8 @@ admin:
             button_label_help: 'ログインボタンには、この名前と「でログイン」が表示されます。空欄の場合は「シングルサインオン」と表示されます。'
             client_id: 'クライアントID'
             client_secret: 'クライアントシークレット'
+            groups_claim: 'グループクレーム'
+            groups_claim_help: 'プロバイダーがユーザーのグループを列挙するクレームです。通常は「groups」です。「realm_access.roles」のようなドット区切りのパスで入れ子のクレームも指定できます。チーム → グループでシングルサインオンに従うグループは、サインインのたびにここから更新されます。空の場合、グループは読み取りません。'
             issuer: '発行者'
             issuer_help: 'プロバイダーの発行者URLを、ディスカバリードキュメントに記載されているとおりに入力します。Authentikでは、プロバイダーのページにある「OpenID Configuration Issuer」です。'
             password_login_disabled: 'シングルサインオンのみ'
@@ -1389,6 +1415,7 @@ admin:
             title: 'plMail %version%が利用可能です'
             body: '現在%running%を実行中です。変更内容は「管理 → アップデート」で確認できます。'
     users:
+        sso_groups: 'シングルサインオンによる所属：%groups%'
         team_offer: 'チームで使いますか？チーム機能でグループ、共有メールボックス、ポリシーが使えます。'
         team_offer_button: 'チーム機能をオンにする'
         add: 'ユーザーを追加'
@@ -1402,6 +1429,8 @@ admin:
         edit: 'ユーザーを編集'
         field:
             email: 'メールアドレス'
+            groups: 'グループ'
+            groups_placeholder: '追加するグループを検索…'
             is_admin: '管理者'
             is_admin_help: 'このパネルにアクセスし、ユーザーを管理し、プロバイダーを設定できます。他の人のメールは読めません。'
             name_first: '名'

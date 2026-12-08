@@ -719,6 +719,28 @@ admin:
         retry: 'Try again'
         retry_all: 'Try the lot again'
         retry_all_confirm: 'Cast every lost bottle back out to sea?'
+    groups:
+        add: 'Muster a crew'
+        delete: 'Disband crew'
+        delete_confirm: "Disband the crew “%name%”?\nIts hands keep their bunks. Only what the crew itself was given goes overboard."
+        edit: 'Edit crew'
+        error:
+            name_taken: 'There be a crew by that name already.'
+        field:
+            members: 'Hands'
+            members_placeholder: 'Search for hands to sign on…'
+            members_sso_help: 'Single sign-on decides who sails in this crew: every hand whose groups claim names it, brought up to date at each boarding.'
+            name: 'Name'
+            name_placeholder: 'Lookouts'
+            sso_value: 'Follow a crew from single sign-on'
+            sso_value_help: 'A crew as yer provider names it in the “%claim%” claim. Its hands then come from the provider at each boarding. Leave it empty to pick ''em yerself.'
+            sso_value_help_no_claim: 'To take hands from yer sign-in provider, first say under The ship → SSO which claim lists a hand''s crews. Leave it empty to pick ''em yerself.'
+        follows_sso_title: 'Follows “%value%” from single sign-on'
+        heading: 'Crews'
+        member_count: '%count% hand|%count% hands'
+        no_members: 'No hands yet'
+        none: 'No crews yet. A crew hands shared mailboxes an'' policies to many sailors at once.'
+        note: 'Hands get all their crew be given. Orders for one sailor beat their crew''s.'
     insight_reports:
         clear_handled:
             button: 'Sink th'' settled reports'
@@ -1027,6 +1049,7 @@ admin:
         backup: "Ship's papers"
         database: Database
         demo_stats: 'Trial hands'
+        groups: 'Crews'
         insight_reports: 'Reported letters'
         integrations: 'Friendly ports'
         logs: Ship's log
@@ -1226,6 +1249,7 @@ admin:
         label: 'Search the cap''n''s quarters'
         placeholder: 'Find a page…'
         keywords:
+            groups: 'crews teams departments hands people sso claim'
             users: 'hands crew accounts sign aboard cap''n invite maroon'
             address: 'domain url hostname redirect public base port'
             integrations: 'oauth google microsoft provider client id secret'
@@ -1263,6 +1287,8 @@ admin:
             button_label_help: 'Th'' boardin'' button reads "Board with …" an'' this name. Empty says "yer fleet''s seal".'
             client_id: 'Client ID'
             client_secret: 'Client secret'
+            groups_claim: 'Crews claim'
+            groups_claim_help: 'The claim yer provider lists a hand''s crews in, usually “groups”. A dotted path such as “realm_access.roles” reaches a nested one. Crews under Crew → Crews that follow single sign-on be brought up to date from it at each boarding. Empty reads no crews.'
             issuer: 'Issuer'
             issuer_help: 'Th'' fleet''s issuer URL, exactly as its discovery document states it. In Authentik it be th'' "OpenID Configuration Issuer" on th'' provider''s page.'
             password_login_disabled: 'Th'' fleet''s seal only'
@@ -1457,6 +1483,7 @@ admin:
             title: "plMail %version% be in port"
             body: "Ye be sailin' %running%. Open Admin → New sails to see what changed."
     users:
+        sso_groups: 'Through single sign-on: %groups%'
         team_offer: 'Sailin'' together? Crew features add groups, shared mailboxes an'' policies.'
         team_offer_button: 'Turn on crew features'
         add: Sign on a hand
@@ -1470,6 +1497,8 @@ admin:
         edit: Edit hand
         field:
             email: Bottle address
+            groups: 'Crews'
+            groups_placeholder: 'Search for crews to join…'
             is_admin: Quartermaster
             is_admin_help: 'Reaches this cabin, signs on hands and sets up friendly ports. Reads nobody else''s post.'
             name_first: Given name

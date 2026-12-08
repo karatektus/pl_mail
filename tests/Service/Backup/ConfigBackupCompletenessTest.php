@@ -212,6 +212,8 @@ final class ConfigBackupCompletenessTest extends TestCase
         yield 'the servers on a private network (Admin → Integrations)' => [ConfigBackupDatabase::TRUSTED_HOSTS];
         yield 'how many mail jobs run at once (Admin → Performance)' => [ConfigBackupDatabase::WORKER_SETTINGS];
         yield 'whether sender pictures are looked up (Admin → Sender pictures)' => [ConfigBackupDatabase::SENDER_PICTURE_SETTINGS];
+        yield 'the team and developer tools switches (Admin tree headings)' => [ConfigBackupDatabase::INSTANCE_FEATURES];
+        yield 'the groups and their members (Admin → Team → Groups)' => [ConfigBackupDatabase::GROUPS];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('adminConfiguredTables')]

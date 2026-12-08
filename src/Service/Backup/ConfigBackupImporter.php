@@ -14,6 +14,7 @@ use App\Domain\Enum\Integration\Provider;
 use App\Domain\Exception\ConfigBackupException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use App\Infrastructure\Backup\ConfigBackupCipher;
+use App\Entity\User\Group;
 use App\Service\Integration\TrustedHostList;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -171,6 +172,7 @@ final readonly class ConfigBackupImporter
         $this->entityManager->wrapInTransaction(function () use ($plan, $document): void {
             $this->applyDatabase($plan, $this->section($document, 'database'));
             $this->applyUsers($plan, $this->section($document, 'users'));
+            $this->applyGroups($plan, $this->section($document, 'database'));
         });
 
         $items = $this->applyFiles($plan, $this->section($document, 'files'));
@@ -295,6 +297,7 @@ final readonly class ConfigBackupImporter
         ConfigBackupDatabase::OIDC_CONFIG,
         ConfigBackupDatabase::WORKER_SETTINGS,
         ConfigBackupDatabase::SENDER_PICTURE_SETTINGS,
+        ConfigBackupDatabase::INSTANCE_FEATURES,
     ];
 
     private function databaseItems(array $database): array
@@ -334,7 +337,7 @@ final readonly class ConfigBackupImporter
         // understands instead of failing whole. It is skipped SILENTLY only
         // because the review lists what will happen — an unlisted provider is
         // visibly not in the plan.
-        foreach ([ConfigBackupDatabase::MAIL_PROVIDERS, ConfigBackupDatabase::INTEGRATION_PROVIDERS, ConfigBackupDatabase::TRUSTED_HOSTS] as $table) {
+        foreach ([ConfigBackupDatabase::MAIL_PROVIDERS, ConfigBackupDatabase::INTEGRATION_PROVIDERS, ConfigBackupDatabase::TRUSTED_HOSTS, ConfigBackupDatabase::GROUPS] as $table) {
             $live = $this->providerNames($current, $table);
 
             foreach ($this->providerNames($database, $table) as $key => $values) {
@@ -451,6 +454,7 @@ final readonly class ConfigBackupImporter
                     ConfigBackupDatabase::OIDC_CONFIG     => $this->database->restoreOidcConfig($values),
                     ConfigBackupDatabase::WORKER_SETTINGS => $this->database->restoreWorkerSettings($values),
                     ConfigBackupDatabase::SENDER_PICTURE_SETTINGS => $this->database->restoreSenderPictureSettings($values),
+                    ConfigBackupDatabase::INSTANCE_FEATURES => $this->database->restoreInstanceFeatures($values),
                 };
 
                 continue;
@@ -527,6 +531,34 @@ final readonly class ConfigBackupImporter
     }
 
     /**
+     * The groups, after the users (#979): a member the same file brought back
+     * can only be found once they exist. Flushed first, because the members
+     * are looked up by a query and a query does not see unflushed rows.
+     *
+     * @param array<string, mixed> $database
+     */
+    private function applyGroups(ConfigBackupPlan $plan, array $database): void
+    {
+        $this->entityManager->flush();
+
+        $groups = $this->providerNames($database, ConfigBackupDatabase::GROUPS);
+
+        foreach ($plan->items as $item) {
+            if (ConfigBackupSection::Database !== $item->section
+                || false === $item->isWritten()
+                || false === $item->change->isMaterial()
+                || false === str_starts_with($item->key, ConfigBackupDatabase::GROUPS . '.')
+            ) {
+                continue;
+            }
+
+            $name = substr($item->key, strlen(ConfigBackupDatabase::GROUPS) + 1);
+
+            $this->database->restoreGroup($name, $groups[$name] ?? []);
+        }
+    }
+
+    /**
      * Whether this build has a driver for the provider a document names.
      *
      * Two enums and one question, so the planner and the applier cannot come to
@@ -542,6 +574,8 @@ final readonly class ConfigBackupImporter
             // can write. A host that does not read as one is skipped, not a
             // row the admin page could never match.
             ConfigBackupDatabase::TRUSTED_HOSTS         => null !== TrustedHostList::normalise($key),
+            // Any name the table can hold.
+            ConfigBackupDatabase::GROUPS                => '' !== trim($key) && mb_strlen(trim($key)) <= Group::NAME_MAX_LENGTH,
             default                                     => false,
         };
     }

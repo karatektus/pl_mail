@@ -157,6 +157,11 @@ Both run against `compose.test.yaml` — a separate compose project with its own
 touch the dev stack or the database holding your mail. Playwright runs on the host; the repo
 ships an `.nvmrc` and CI reads it, so that file is the one place the version is set.
 
+Every user a test or dev stack seeds signs in with its own address as password: `e2e@plmail.test`
+with `e2e@plmail.test`, the administrator `e2e-admin@plmail.test` with `e2e-admin@plmail.test`.
+`app:test:seed-user` falls back to the address when no `--password` is given; keep new fixture users
+to the same rule.
+
 ```bash
 npm ci
 ```

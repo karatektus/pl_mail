@@ -13,8 +13,17 @@ the absence reads as a bug and the next step is a patch that adds it back.
         form: form,
         title: isNew ? 'admin.users.add'|trans : 'admin.users.edit'|trans,
         isNew: isNew,
+        ssoGroups: ssoGroups|default([]),
     } only %}
         {% block after_fields %}
+            {# The groups the provider puts this person in, as text: a tick
+               box would be undone at their next sign-in (#979). #}
+            {% if ssoGroups is not empty %}
+                <p class="text-xs text-ink-soft leading-relaxed">
+                    <i class="fa-solid fa-key mr-1 text-ink-faint" aria-hidden="true"></i>
+                    {{ 'admin.users.sso_groups'|trans({'%groups%': ssoGroups|map(g => g.name)|join(', ')}) }}
+                </p>
+            {% endif %}
             {% if not isNew %}
                 <p class="text-xs text-ink-faint leading-relaxed">
                     <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>

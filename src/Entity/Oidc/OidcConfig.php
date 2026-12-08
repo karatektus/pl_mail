@@ -97,6 +97,14 @@ class OidcConfig
     public bool $passwordLoginDisabled = false;
 
     /**
+     * The claim the provider lists a person's groups in — `groups` for most,
+     * a dotted path such as `realm_access.roles` for a nested one. Null when
+     * no group follows single sign-on (#979).
+     */
+    #[ORM\Column(length: 100, nullable: true)]
+    public ?string $groupsClaim = null;
+
+    /**
      * Whether this row alone is enough to sign people in. A method rather than
      * a property for the reason MailProviderConfig gives: it weighs three
      * columns together.

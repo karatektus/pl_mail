@@ -21,7 +21,7 @@ import { currentStepId, skipToStep } from "./support/onboarding";
 // would fight over whether the wizard is finished.
 const PENDING = {
     email: `e2e-onboarding-w${WORKER_SLOT}@plmail.test`,
-    password: "e2e-onboarding-password",
+    password: `e2e-onboarding-w${WORKER_SLOT}@plmail.test`,
 };
 
 test.use({ storageState: { cookies: [], origins: [] } });

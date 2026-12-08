@@ -18,6 +18,7 @@ use App\Entity\Integration\TrustedHost;
 use App\Entity\Monitoring\LogSettings;
 use App\Entity\Oidc\OidcConfig;
 use App\Entity\Push\FcmConfig;
+use App\Entity\User\Group;
 use App\Repository\Ai\AiSettings\AiSettingsRepository;
 use App\Repository\Integration\IntegrationProviderConfig\IntegrationProviderConfigRepository;
 use App\Repository\Integration\MailProviderConfig\MailProviderConfigRepository;
@@ -27,7 +28,10 @@ use App\Repository\System\SenderPictureSettings\SenderPictureSettingsRepository;
 use App\Repository\System\WorkerSettings\WorkerSettingsRepository;
 use App\Repository\Oidc\OidcConfig\OidcConfigRepository;
 use App\Repository\Push\FcmConfig\FcmConfigRepository;
+use App\Repository\System\InstanceFeatures\InstanceFeaturesRepository;
 use App\Repository\System\UpdateCheck\UpdateCheckRepository;
+use App\Repository\User\Group\GroupRepository;
+use App\Repository\User\User\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -118,6 +122,22 @@ final readonly class ConfigBackupDatabase
     public const string SENDER_PICTURE_SETTINGS = 'senderPictureSettings';
 
     /**
+     * The switches in the headings of Administration — team features and
+     * developer tools (#595). Carried so that the groups below come back
+     * meaning what they meant: restored onto an install with team features
+     * off, they would be there and count for nothing.
+     */
+    public const string INSTANCE_FEATURES = 'instanceFeatures';
+
+    /**
+     * The groups — Admin → Team → Groups (#979). Keyed by name like the trusted
+     * hosts by host, members by address, since ids mean nothing on another
+     * install. Restored after the users, so somebody the same file brings back
+     * can be put in their groups.
+     */
+    public const string GROUPS = 'groups';
+
+    /**
      * Every key the section carries.
      *
      * Exists so {@see \App\Tests\Service\Backup\ConfigBackupCompletenessTest}
@@ -137,6 +157,8 @@ final readonly class ConfigBackupDatabase
         self::TRUSTED_HOSTS,
         self::WORKER_SETTINGS,
         self::SENDER_PICTURE_SETTINGS,
+        self::INSTANCE_FEATURES,
+        self::GROUPS,
     ];
 
     public function __construct(
@@ -150,6 +172,9 @@ final readonly class ConfigBackupDatabase
         private TrustedHostRepository               $trustedHosts,
         private WorkerSettingsRepository            $workerSettings,
         private SenderPictureSettingsRepository     $senderPictureSettings,
+        private InstanceFeaturesRepository          $instanceFeatures,
+        private GroupRepository                     $groups,
+        private UserRepository                      $users,
         private EntityManagerInterface              $entityManager,
     ) {
     }
@@ -170,6 +195,8 @@ final readonly class ConfigBackupDatabase
             self::TRUSTED_HOSTS         => $this->exportTrustedHosts(),
             self::WORKER_SETTINGS       => $this->exportWorkerSettings(),
             self::SENDER_PICTURE_SETTINGS => $this->exportSenderPictureSettings(),
+            self::INSTANCE_FEATURES     => $this->exportInstanceFeatures(),
+            self::GROUPS                => $this->exportGroups(),
         ];
     }
 
@@ -565,6 +592,7 @@ final readonly class ConfigBackupDatabase
             'scopes'               => $config->scopes,
             'autoCreate'           => $config->autoCreate,
             'requireVerifiedEmail' => $config->requireVerifiedEmail,
+            'groupsClaim'          => $config->groupsClaim,
         ];
     }
 
@@ -595,6 +623,7 @@ final readonly class ConfigBackupDatabase
         // Off only when the backup says so in as many words: a document that
         // lost the key must not come back with the check switched off.
         $config->requireVerifiedEmail = false !== ($values['requireVerifiedEmail'] ?? true);
+        $config->groupsClaim          = $this->string($values, 'groupsClaim');
         // "Single sign-on only" is deliberately not in the backup, and is switched
         // off here. The account links it depends on (who has signed in through
         // the provider) are not restored, so bringing it back would shut a
@@ -611,6 +640,57 @@ final readonly class ConfigBackupDatabase
     /**
      * @param array<string, mixed> $values
      */
+    public function restoreInstanceFeatures(array $values): void
+    {
+        $features = $this->instanceFeatures->currentOrNew();
+
+        $features->teamFeatures   = true === ($values['teamFeatures'] ?? false);
+        $features->developerTools = true === ($values['developerTools'] ?? false);
+
+        if (null === $features->id) {
+            $this->entityManager->persist($features);
+        }
+    }
+
+    /**
+     * One group, matched by name whatever its case.
+     *
+     * Members are added, never taken away — the rule the rest of a restore
+     * keeps: a restore brings back what the file holds and leaves alone what
+     * it does not mention. Somebody named in the file whom this install does
+     * not have (and the same file did not bring back) is skipped.
+     *
+     * @param array<string, mixed> $values
+     */
+    public function restoreGroup(string $name, array $values): void
+    {
+        $group = $this->groups->findOneByNameIgnoringCase($name);
+
+        if (null === $group) {
+            $group = new Group($name);
+            $this->entityManager->persist($group);
+        }
+
+        $group->ssoValue = $this->string($values, 'ssoValue');
+
+        $members = $values['members'] ?? [];
+
+        foreach (is_array($members) ? $members : [] as $email) {
+            if (false === is_string($email) || '' === $email) {
+                continue;
+            }
+
+            $matches = $this->users->findUndeletedByEmailIgnoringCase($email);
+
+            if (1 === count($matches)) {
+                $group->addMember($matches[0]);
+            }
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
     public function restoreTrustedHost(string $host, array $values): void
     {
         $trusted = $this->trustedHosts->findOneByHost($host);
@@ -621,6 +701,46 @@ final readonly class ConfigBackupDatabase
         }
 
         $trusted->allowHttp = true === ($values['allowHttp'] ?? false);
+    }
+
+    /**
+     * @return array<string, bool>|null
+     */
+    private function exportInstanceFeatures(): ?array
+    {
+        $features = $this->instanceFeatures->current();
+
+        if (null === $features) {
+            return null;
+        }
+
+        return [
+            'teamFeatures'   => $features->teamFeatures,
+            'developerTools' => $features->developerTools,
+        ];
+    }
+
+    /**
+     * Sorted members, so that the same group read twice compares equal on the
+     * review page.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function exportGroups(): array
+    {
+        $rows = [];
+
+        foreach ($this->groups->findAllOrdered() as $group) {
+            $emails = array_map(static fn ($user): string => (string) $user->email, $group->users());
+            sort($emails);
+
+            $rows[$group->name] = [
+                'ssoValue' => $group->ssoValue,
+                'members'  => $emails,
+            ];
+        }
+
+        return $rows;
     }
 
     /**

@@ -780,6 +780,28 @@ admin:
         retry: 'Relancer'
         retry_all: 'Tout relancer'
         retry_all_confirm: 'Relancer tous les messages en échec ?'
+    groups:
+        add: 'Ajouter un groupe'
+        delete: 'Supprimer le groupe'
+        delete_confirm: "Supprimer le groupe « %name% » ?\nSes membres gardent leur compte. Seul ce qui a été donné au groupe lui-même disparaît."
+        edit: 'Modifier le groupe'
+        error:
+            name_taken: 'Un groupe porte déjà ce nom.'
+        field:
+            members: 'Membres'
+            members_placeholder: 'Rechercher des personnes à ajouter…'
+            members_sso_help: 'L’authentification unique décide qui fait partie de ce groupe : toutes les personnes dont la claim de groupes le nomme, mis à jour à chaque connexion.'
+            name: 'Nom'
+            name_placeholder: 'Support'
+            sso_value: 'Suivre un groupe de l’authentification unique'
+            sso_value_help: 'Un groupe tel que votre fournisseur le nomme dans la claim « %claim% ». Les membres viennent alors du fournisseur à chaque connexion. Laissez vide pour les choisir vous-même.'
+            sso_value_help_no_claim: 'Pour reprendre les membres de votre fournisseur de connexion, indiquez d’abord dans Administration → SSO quelle claim liste les groupes d’une personne. Laissez vide pour les choisir vous-même.'
+        follows_sso_title: 'Suit « %value% » de l’authentification unique'
+        heading: 'Groupes'
+        member_count: '%count% membre|%count% membres'
+        no_members: 'Pas encore de membres'
+        none: 'Pas encore de groupes. Un groupe donne des boîtes partagées et des règles à plusieurs personnes à la fois.'
+        note: 'Les membres reçoivent tout ce qui est donné à leur groupe. Les réglages faits pour une personne l’emportent sur ceux de ses groupes.'
     insight_reports:
         clear_handled:
             button: 'Supprimer les signalements traités'
@@ -1097,6 +1119,7 @@ admin:
         backup: Sauvegarde
         database: Base de données
         demo_stats: 'Visiteurs de la démo'
+        groups: 'Groupes'
         insight_reports: Courrier signalé
         integrations: Intégrations
         logs: Journaux
@@ -1299,6 +1322,7 @@ admin:
         label: 'Rechercher dans l’administration'
         placeholder: 'Trouver une page…'
         keywords:
+            groups: 'équipes services membres personnes sso claim'
             users: 'personnes comptes connexion administrateur inviter désactiver'
             address: 'domaine url nom d’hôte redirection publique base'
             integrations: 'oauth google microsoft fournisseur identifiant client secret'
@@ -1338,6 +1362,8 @@ admin:
             button_label_help: 'Le bouton de connexion affiche « Se connecter avec … » suivi de ce nom. Vide, il affiche « authentification unique ».'
             client_id: 'ID client'
             client_secret: 'Secret client'
+            groups_claim: 'Claim des groupes'
+            groups_claim_help: 'La claim dans laquelle votre fournisseur liste les groupes d’une personne, en général « groups ». Un chemin à points comme « realm_access.roles » atteint une claim imbriquée. Les groupes sous Équipe → Groupes qui suivent l’authentification unique sont mis à jour à partir d’elle à chaque connexion. Vide : aucun groupe n’est lu.'
             issuer: 'Émetteur'
             issuer_help: 'L’URL de l’émetteur du fournisseur, exactement comme l’indique son document de découverte. Dans Authentik, c’est « OpenID Configuration Issuer » sur la page du fournisseur.'
             password_login_disabled: 'Authentification unique uniquement'
@@ -1545,6 +1571,7 @@ admin:
             title: 'plMail %version% est disponible'
             body: 'Vous utilisez %running%. Ouvrez Administration → Mises à jour pour voir ce qui a changé.'
     users:
+        sso_groups: 'Par l’authentification unique : %groups%'
         team_offer: 'Vous travaillez ensemble ? Les fonctions d’équipe ajoutent groupes, boîtes partagées et règles.'
         team_offer_button: 'Activer les fonctions d’équipe'
         add: Ajouter un utilisateur
@@ -1558,6 +1585,8 @@ admin:
         edit: Modifier l’utilisateur
         field:
             email: Adresse e-mail
+            groups: 'Groupes'
+            groups_placeholder: 'Rechercher des groupes à ajouter…'
             is_admin: Administrateur
             is_admin_help: 'Peut accéder à ce panneau, gérer les utilisateurs et configurer les fournisseurs. Ne peut pas lire le courrier des autres.'
             name_first: Prénom
