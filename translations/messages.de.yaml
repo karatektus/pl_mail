@@ -5442,6 +5442,13 @@ settings:
         seconds: 'Sekunden geöffnet'
         seconds_hint: 'Schließt du die Nachricht vorher oder öffnest eine andere, bleibt sie ungelesen.'
         subheading: 'Wann das Öffnen einer Nachricht als Lesen zählt.'
+    conversation_order:
+        heading: 'Reihenfolge in Konversationen'
+        hint: 'Bei „Neueste zuerst“ stehen Antworten, Allen antworten und Weiterleiten über den Nachrichten.'
+        label: 'Anzeigen'
+        newest: 'Neueste zuerst'
+        oldest: 'Älteste zuerst'
+        subheading: 'Welche Nachricht einer geöffneten Konversation zuerst kommt.'
     search_meaning:
         heading: "Suche nach Bedeutung"
         subheading: "Findet neben den getippten Wörtern auch Mail zu dem, was du gemeint hast. Ob es verfügbar ist, entscheidet deine Administration."
@@ -5598,6 +5605,7 @@ settings:
             list_layout: 'zeilen einzeilig kompakt dicht vorschau gestapelt breite'
             list_markers: 'stern überfahren avatar kreis konto ecke ungelesen fett'
             mark_read: 'gelesen ungelesen markieren geöffnet verzögerung automatisch'
+            conversation_order: 'konversation reihenfolge neueste älteste zuerst oben unten umgekehrt'
             notification_rules: "benachrichtigen push absender betreff ungelesen tab label sperrbildschirm"
             notifications: "push browser handy ton hinweis gerät"
             password: "kennwort anmeldung login"

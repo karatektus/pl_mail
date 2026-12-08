@@ -306,14 +306,34 @@ self-contained: no {% extends %}, no block dependencies.
            messages when it was opened from Trash, the others from anywhere
            else (MailController::side()). So the messages here are all deleted
            or none of them is, and none needs marking as such. #}
-        <div id="thread_messages_{{ thread.id }}" class="thread-messages" data-enter-stagger>
+        {# Newest first (#976) reverses what is DRAWN and nothing else:
+           `messages` stays in conversation order, so the newest is still
+           messages|last, the fold keeps out what it always did, and the reply
+           zone quotes what it always quoted. The reply buttons move above the
+           messages, next to the newest one they answer — at the foot of the
+           page they would sit under the oldest. The wrapper takes the zone's
+           top margin off and gives it one below, and outlives the stream that
+           replaces the zone after a send. #}
+        {% set newestFirst = app.user ? app.user.conversationNewestFirst : false %}
+        {% set segments = conversation_fold(messages) %}
+
+        {% if newestFirst %}
+            <div class="mb-6 [&>[data-reply-zone]]:mt-0">
+                {% include 'mail/_reply_zone.html.twig' with { thread: thread, latest: latest|default(null) } only %}
+            </div>
+        {% endif %}
+
+        {# `data-newest-first` tells compose--compose which end a new draft row
+           goes in; the streams that add a sent reply ask the user instead. #}
+        <div id="thread_messages_{{ thread.id }}" class="thread-messages" data-enter-stagger{% if newestFirst %} data-newest-first{% endif %}>
             {# A long conversation folds its middle into one card (#896):
                see ConversationFold for what stays out of the fold. #}
-            {% for segment in conversation_fold(messages) %}
+            {% for segment in newestFirst ? segments|reverse : segments %}
                 {% if segment.fold %}
                     {% include 'mail/_conversation_fold.html.twig' with {
-                        messages: segment.messages,
-                        account:  thread.account,
+                        messages:    segment.messages,
+                        account:     thread.account,
+                        newestFirst: newestFirst,
                     } only %}
                 {% else %}
                     {% include 'mail/_thread_message.html.twig' with {
@@ -324,7 +344,9 @@ self-contained: no {% extends %}, no block dependencies.
             {% endfor %}
         </div>
 
-        {% include 'mail/_reply_zone.html.twig' with { thread: thread, latest: latest|default(null) } only %}
+        {% if not newestFirst %}
+            {% include 'mail/_reply_zone.html.twig' with { thread: thread, latest: latest|default(null) } only %}
+        {% endif %}
 
     </div>
 </div>

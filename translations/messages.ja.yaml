@@ -4769,6 +4769,13 @@ settings:
         seconds: '表示秒数'
         seconds_hint: 'その前にメッセージを閉じるか別のメッセージを開くと、未読のままになります。'
         subheading: 'メッセージを開いたとき、いつ既読として扱うか。'
+    conversation_order:
+        heading: '会話の表示順'
+        hint: '「新しい順」では、返信・全員に返信・転送がメッセージの上に表示されます。'
+        label: '表示'
+        newest: '新しい順'
+        oldest: '古い順'
+        subheading: '開いた会話でどのメッセージを先に表示するか。'
     search_meaning:
         heading: '意味で検索'
         subheading: '入力した言葉だけでなく、意図した内容に合うメールも見つけます。利用できるかどうかは管理者が決めます。'
@@ -4920,6 +4927,7 @@ settings:
             list_layout: '行 1行 コンパクト 密度 プレビュー スニペット 縦 幅 rows one line compact dense preview snippet stacked lines width'
             list_markers: 'スター ポイント アバター アイコン アカウント 角 未読 太字 star hover avatar disc account corner unread bold'
             mark_read: '既読 未読 開封 遅延 自動 read unread mark seen delay'
+            conversation_order: '会話 順序 新しい順 古い順 上 下 conversation order newest oldest'
             notification_rules: '通知 ルール 条件 プッシュ 差出人 件名 未読 タブ ラベル ロック画面 notify push sender subject unread tab label lock screen'
             notifications: '通知 プッシュ ブラウザー スマートフォン 音 アラート デバイス push browser phone sound alert device'
             password: 'パスワード ログイン login sign-in'

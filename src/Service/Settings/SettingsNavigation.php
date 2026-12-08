@@ -190,6 +190,7 @@ final class SettingsNavigation
                 ['card-images', 'settings.images.heading', 'settings.search.keywords.images'],
                 ['card-sender-pictures', 'settings.sender_pictures.heading', 'settings.search.keywords.sender_pictures'],
                 ['card-mark-read', 'settings.mark_read.heading', 'settings.search.keywords.mark_read'],
+                ['card-conversation-order', 'settings.conversation_order.heading', 'settings.search.keywords.conversation_order'],
             ],
             'compose' => [
                 ['card-compose-behaviour', 'settings.compose_behavior.heading', 'settings.search.keywords.compose_behaviour'],

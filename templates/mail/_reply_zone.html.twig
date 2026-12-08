@@ -1,8 +1,10 @@
 {#
 mail/_reply_zone.html.twig
 ─────────────────────────────────────────────────────────────────────────────
-Bottom of the conversation: the Reply / Reply all / Forward buttons and the
-turbo-frame the inline compose card loads into.
+Bottom of the conversation — or its top, above the newest message, for a
+reader who draws conversations newest first (#976; _thread_content decides):
+the Reply / Reply all / Forward buttons and the turbo-frame the inline compose
+card loads into.
 
 Replaced wholesale by a Turbo Stream after an inline send, which is why the
 outer #reply_zone_{id} element is part of this template.

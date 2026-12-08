@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:f23194a46a4ea303b2e94e42c67c850e1f7ea397 -->
+<!-- translated-from: features/mail.md sha1:52f0dfff813ca44198fafccfb93d2e7abde63302 -->
 
 # Mail
 
@@ -580,6 +580,14 @@ deine Notiz steht dabei zum Ändern bereit. Was die Administration mit dem Stape
 Antworten klappen zu einer Konversation zusammen, von alt nach neu sortiert, die letzte
 Nachricht aufgeklappt. Jede Nachricht hat ihr eigenes Menü: **Markieren**, **Archivieren**,
 **Als ungelesen markieren**, **Diese Nachricht löschen**, **Drucken** und **Original anzeigen**.
+
+Um eine Konversation von ihrer neuesten Nachricht an zu lesen, wähle **Neueste zuerst** unter
+**Einstellungen → Lesen & Schreiben → Lesen → Reihenfolge in Konversationen**. Die neueste
+Nachricht steht dann oben, weiterhin aufgeklappt, und **Antworten**, **Allen antworten** und
+**Weiterleiten** stehen darüber statt am Ende der Seite — eine Antwort, die du schickst, kommt also
+oben in die Konversation. Eine lange Konversation faltet in beiden Fällen dieselben Nachrichten
+ein, und auch die eingefalteten stehen dann neueste zuerst. Das ist eine Einstellung der Web-App;
+die Apps auf dem Handy behalten ihre eigene Reihenfolge.
 
 Wenn du eine Nachricht einer Konversation löschst, bleibt die Konversation, wo sie ist: Sie steht im
 Posteingang und unter ihren Labels, bis jede Nachricht darin im Papierkorb liegt, und zusätzlich im

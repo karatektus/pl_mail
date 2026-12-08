@@ -4741,6 +4741,13 @@ settings:
         seconds: '打开秒数'
         seconds_hint: '在此之前关闭邮件或打开另一封，邮件将保持未读。'
         subheading: '打开邮件后何时算作已读。'
+    conversation_order:
+        heading: '会话顺序'
+        hint: '选择“最新在前”时，回复、回复全部和转发会移到邮件上方。'
+        label: '显示'
+        newest: '最新在前'
+        oldest: '最早在前'
+        subheading: '打开的会话中哪封邮件排在最前。'
     search_meaning:
         heading: "按含义搜索"
         subheading: "除了输入的词语，还会找到与你的意思相关的邮件。是否可用由管理员决定。"
@@ -4892,6 +4899,7 @@ settings:
             list_layout: '行 单行 紧凑 预览 摘要 分行 宽度'
             list_markers: '星标 悬停 头像 圆圈 账户 角标 未读 粗体'
             mark_read: '已读 未读 标记 打开 延迟 自动 read unread'
+            conversation_order: '会话 顺序 最新 最早 在前 上 下 conversation order newest oldest'
             notification_rules: "通知 推送 发件人 主题 未读 标签页 标签 锁屏"
             notifications: "推送 浏览器 手机 声音 提醒 设备"
             password: "密码 登录"

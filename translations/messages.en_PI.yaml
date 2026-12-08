@@ -5227,6 +5227,13 @@ settings:
         seconds: 'Seconds open'
         seconds_hint: 'Shut the bottle or open another afore then, an'' it stays unread.'
         subheading: 'When openin'' a bottle counts as readin'' it.'
+    conversation_order:
+        heading: 'Order o'' the conversation'
+        hint: 'Freshest first hoists Answer, Answer the whole crew an'' Pass it along above the messages.'
+        label: 'Show'
+        newest: 'Freshest first'
+        oldest: 'Oldest first'
+        subheading: 'Which message o'' an open conversation be first on deck.'
     search_meaning:
         heading: "Search by meanin’"
         subheading: "Besides the words ye typed, also finds letters about what ye meant. Yer captain decides whether it be aboard."
@@ -5382,6 +5389,7 @@ settings:
             list_layout: 'rows one line compact dense peek preview stacked width'
             list_markers: 'mark star hover medallion avatar crew corner unread bold'
             mark_read: 'read unread mark opened seen delay automatically spyglass'
+            conversation_order: 'conversation thread order newest oldest latest first top bottom reverse freshest'
             notification_rules: "notify push sender heading unread tab label"
             notifications: "push browser phone sound alert device"
             password: "login sign-in"

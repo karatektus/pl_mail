@@ -163,6 +163,8 @@ final readonly class ConfigBackupUsers
         // unread view of somebody who had chosen to go through it first;
         // whatever arrives, User::$markReadAfter clamps it on the way out.
         User::SETTING_MARK_READ,
+        // Which way round a conversation is drawn (#976): a choice, no id.
+        User::SETTING_CONVERSATION_NEWEST_FIRST,
         // How mail goes out once it can be encrypted. Choices about one's own
         // mail like the rest, and a restore that quietly turned Autocrypt
         // back on — or blocking off — would be sending mail differently.
