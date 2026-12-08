@@ -7,6 +7,6 @@ inbox. In this step members can read it — lists, folders, conversations, attac
 original — while everything that changes mail stays with the owner until the next steps. Team
 features off pauses every share. The config backup carries them. See
 [Mailboxes](docs/features/admin.md#mailboxes) and [Shared mailboxes](docs/features/mail.md#shared-mailboxes).
-[#597](https://github.com/karatektus/pl_mail/issues/597).
+[#991](https://github.com/karatektus/pl_mail/issues/991), part of [#597](https://github.com/karatektus/pl_mail/issues/597).
 
 **Migration:** adds the table `account_access`, empty.
