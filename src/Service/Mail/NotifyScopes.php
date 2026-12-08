@@ -74,7 +74,8 @@ final readonly class NotifyScopes
      */
     public function forMessage(Message $message, bool $inInbox): array
     {
-        if (true === $message->isCategoryHeld()) {
+        // A mailbox its owner hid (#988) keeps syncing but stays quiet.
+        if (true === $message->isCategoryHeld() || true === $message->account->hidden) {
             return [];
         }
 

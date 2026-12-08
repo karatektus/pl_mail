@@ -66,6 +66,23 @@ final readonly class AccountCreator
     {
         $this->guard->assertMayAdd($user, (string) $account->email, false);
 
+        $this->store($account, $user);
+    }
+
+    /**
+     * A mailbox an administrator sets up for somebody (#988): marked managed,
+     * and past the guard, because the policies limit what a person adds
+     * themselves, not what is given to them.
+     */
+    public function createManaged(Account $account, User $user): void
+    {
+        $account->managed = true;
+
+        $this->store($account, $user);
+    }
+
+    private function store(Account $account, User $user): void
+    {
         $account->authType = 'password';
         $account->usr      = $user;
 

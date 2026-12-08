@@ -308,6 +308,34 @@ final class ConfigBackupUsersTest extends KernelTestCase
         );
     }
 
+    /** Set up by an administrator and put away by its owner (#988), and still so. */
+    public function testAManagedHiddenMailboxComesBackManagedAndHidden(): void
+    {
+        $this->seedTheOperator();
+
+        $user = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => self::EMAIL]);
+        self::assertInstanceOf(User::class, $user);
+        $account          = static::getContainer()->get(AccountRepository::class)->findForUserOrdered($user)[0];
+        $account->managed = true;
+        $account->hidden  = true;
+        $this->entityManager->flush();
+
+        $document = $this->exporter->document();
+
+        $this->becomeADifferentInstallation();
+        $this->importer->apply($document);
+
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        $restored = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => self::EMAIL]);
+        self::assertInstanceOf(User::class, $restored);
+        $accounts = static::getContainer()->get(AccountRepository::class)->findForUserOrdered($restored);
+
+        self::assertTrue($accounts[0]->managed, 'the owner could remove it after a restore');
+        self::assertTrue($accounts[0]->hidden, 'a mailbox put away came back into the sidebar');
+    }
+
     /**
      * Everybody else comes back able to sign in, which is the other half of the
      * claim above — a restorer that simply stamped every account would be one

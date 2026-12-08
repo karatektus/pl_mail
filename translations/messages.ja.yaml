@@ -1,4 +1,6 @@
 account:
+    hidden_off: '再び表示しました。'
+    hidden_on: '非表示にしました。同期は続き、同じスイッチで元に戻せます。'
     add_title: 'アカウントを追加'
     added: 'アカウントを追加しました'
     colour_set: 'アカウントの色を変更しました'
@@ -1125,6 +1127,7 @@ admin:
         explain_for: '説明の対象'
         heading: 'ポリシー'
         hint:
+            managed_server_settings: '管理者が設定したメールボックスのサーバー、ユーザー名、パスワードを本人が変更できるかどうか。'
             ai: '要約、文章作成の支援、意味による検索。'
             encryption: '鍵の作成と公開、暗号化しての送信。暗号化されたメールは引き続き開けます。'
             groupware: 'カレンダー、連絡先、タスク(Web、JMAP、DAV)。'
@@ -1137,6 +1140,7 @@ admin:
             signature: '各メールボックスの署名の変更。'
             templates: '自分用に作るテンプレート。'
         key:
+            managed_server_settings: '管理対象メールボックスのサーバー設定の変更'
             ai: 'AI アシスタント'
             encryption: '暗号化(PGP)'
             groupware: 'カレンダー、連絡先、タスク'
@@ -1483,6 +1487,20 @@ admin:
             title: 'plMail %version%が利用可能です'
             body: '現在%running%を実行中です。変更内容は「管理 → アップデート」で確認できます。'
     users:
+        mailboxes:
+            back: '戻る'
+            form_note: '%user% のために設定します。本人の設定なしで表示され、本人は削除できず、保存されたパスワードは誰にも見えません。'
+            hidden_by_user: '本人が非表示'
+            own: '{0}本人が追加したメールボックスはありません。|{1}本人が追加したメールボックス: 1 個|]1,Inf[本人が追加したメールボックス: %count% 個'
+            help: '本人はこれらを非表示にできますが、削除はできません。'
+            none: '管理者が設定したメールボックスはまだありません。'
+            remove_confirm: '%mailbox% を削除しますか？メールは plMail から削除され、サーバーのコピーは残ります。'
+            remove: '%mailbox% を削除'
+            edit: '%mailbox% を変更'
+            edit_title: '%user% のメールボックス'
+            add_title: '%user% の新しいメールボックス'
+            add: 'メールボックスを追加'
+            title: 'メールボックス'
         policies: 'ポリシー'
         sso_groups: 'シングルサインオンによる所属：%groups%'
         team_offer: 'チームで使いますか？チーム機能でグループ、共有メールボックス、ポリシーが使えます。'
@@ -3755,6 +3773,13 @@ settings:
             follow_language: 'plMailの言語（%language%）'
             label: '翻訳先'
     accounts:
+        more: '%account% のその他の操作'
+        show: '%account% を再び表示する'
+        hide: '%account% を非表示にする'
+        hidden_explained: 'サイドバー、一覧、検索、作成画面、通知には表示されません。同期は続きます。'
+        hidden: '非表示'
+        managed_explained: '管理者が設定したメールボックスです。非表示にはできますが、削除はできません。'
+        managed: '管理対象'
         categories:
             off_hint: 'オフ: Outlookでカテゴリーを付けたり外したりしても、ここのラベルは変わりません。オンにすると、このアカウントのすべてのフォルダーが改めて一覧表示されます。'
             on_hint: 'オン: Outlookでカテゴリーを付けたり外したりすると、ここでもラベルが付いたり外れたりします。'
@@ -3913,7 +3938,8 @@ settings:
         sync_interval:
             change: '新着メールを%minutes%分ごとに確認中 — %account%の間隔を変更'
             every: '%minutes%分ごと'
-            heading: '新着メールの確認間隔（分）'
+            heading: '新着メールの確認'
+            intro: 'plMail が %account% のサーバーに新着メールを確認する間隔です。即時配信の有効なアカウントは、いずれにしてもすぐに受信します。'
         type:
             oauth: '%provider%（OAuth）'
     aliases:

@@ -546,6 +546,9 @@ final readonly class ConfigBackupUserRestorer
             $account->sendEnabled       = true === ($row['sendEnabled']
                 ?? (true === $account->mailEnabled && false === $account->lacksServerFor(AccountService::Send)));
             $account->pushEnabled       = true === ($row['pushEnabled'] ?? false);
+            // Neither before #988.
+            $account->managed           = true === ($row['managed'] ?? false);
+            $account->hidden            = true === ($row['hidden'] ?? false);
 
             foreach ($this->map($row, 'settings') as $key => $value) {
                 // calendar.target_id is a calendar id from the other database

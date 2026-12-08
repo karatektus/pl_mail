@@ -1,4 +1,6 @@
 account:
+    hidden_off: 'Wieder eingeblendet.'
+    hidden_on: 'Ausgeblendet. Es wird weiter synchronisiert und kommt mit demselben Schalter zurück.'
     add_title: Konto hinzufügen
     added: Konto wurde hinzugefügt
     colour_set: Kontofarbe geändert
@@ -1250,6 +1252,7 @@ admin:
         explain_for: 'Erklären für'
         heading: 'Richtlinien'
         hint:
+            managed_server_settings: 'Ob Personen Server, Benutzername und Passwort eines Postfachs ändern dürfen, das die Administration für sie eingerichtet hat.'
             ai: 'Zusammenfassungen, Schreibhilfe und Suche nach Bedeutung.'
             encryption: 'Schlüssel anlegen und veröffentlichen und verschlüsselt senden. Verschlüsselte Mail öffnet sich weiter.'
             groupware: 'Kalender, Kontakte und Aufgaben, im Web, über JMAP und über DAV.'
@@ -1262,6 +1265,7 @@ admin:
             signature: 'Die Signatur unter jedem Postfach ändern.'
             templates: 'Vorlagen, die eine Person für sich selbst schreibt.'
         key:
+            managed_server_settings: 'Servereinstellungen verwalteter Postfächer ändern'
             ai: 'KI-Assistent'
             encryption: 'Verschlüsselung (PGP)'
             groupware: 'Kalender, Kontakte und Aufgaben'
@@ -1645,6 +1649,20 @@ admin:
             title: 'plMail %version% ist verfügbar'
             body: 'Du verwendest %running%. Öffne Admin → Aktualisierungen, um zu sehen, was sich geändert hat.'
     users:
+        mailboxes:
+            back: 'Zurück'
+            form_note: 'Für %user% eingerichtet. Es erscheint dort ohne Einrichtung, kann dort nicht entfernt werden, und das gespeicherte Passwort sieht niemand.'
+            hidden_by_user: 'von der Person ausgeblendet'
+            own: '{0}Eigene Postfächer hat die Person keine hinzugefügt.|{1}Die Person hat 1 eigenes hinzugefügt.|]1,Inf[Die Person hat %count% eigene hinzugefügt.'
+            help: 'Diese Postfächer kann die Person ausblenden, aber nicht entfernen.'
+            none: 'Noch keine Postfächer von der Administration eingerichtet.'
+            remove_confirm: '%mailbox% entfernen? Die Mails werden aus plMail entfernt; der Server behält seine Kopie.'
+            remove: '%mailbox% entfernen'
+            edit: '%mailbox% ändern'
+            edit_title: 'Postfach von %user%'
+            add_title: 'Neues Postfach für %user%'
+            add: 'Postfach hinzufügen'
+            title: 'Postfächer'
         policies: 'Richtlinien'
         sso_groups: 'Über Single Sign-on: %groups%'
         team_offer: 'Ihr arbeitet zusammen? Team-Funktionen bringen Gruppen, geteilte Postfächer und Richtlinien.'
@@ -4106,6 +4124,13 @@ settings:
             follow_language: 'Die Sprache von plMail (%language%)'
             label: 'Übersetzen in'
     accounts:
+        more: 'Mehr zu %account%'
+        show: '%account% wieder einblenden'
+        hide: '%account% ausblenden'
+        hidden_explained: 'Nicht in der Seitenleiste, den Listen, der Suche, beim Verfassen und in Benachrichtigungen. Es wird weiter synchronisiert.'
+        hidden: 'Ausgeblendet'
+        managed_explained: 'Von deiner Administration eingerichtet. Du kannst es ausblenden, aber nicht entfernen.'
+        managed: 'Verwaltet'
         categories:
             off_hint: 'Aus: Eine Kategorie, die in Outlook gesetzt oder entfernt wird, ändert hier keine Labels. Beim Einschalten werden alle Ordner dieses Kontos noch einmal aufgelistet.'
             on_hint: 'An: Eine Kategorie, die in Outlook gesetzt oder entfernt wird, setzt hier das Label oder nimmt es ab.'
@@ -4299,7 +4324,8 @@ settings:
         sync_interval:
             change: 'Alle %minutes% Min. auf neue Mail geprüft — ändern, wie oft %account% abgerufen wird'
             every: 'Alle %minutes% Min.'
-            heading: 'Auf neue Mail prüfen alle … Min.'
+            heading: 'Auf neue Mail prüfen'
+            intro: 'Wie oft plMail beim Server von %account% nach neuer Mail fragt. Konten mit sofortiger Zustellung bekommen neue Mail ohnehin sofort.'
         type:
             oauth: '%provider% (OAuth)'
     aliases:

@@ -188,7 +188,7 @@ class MessageListBadgeRepository extends ServiceEntityRepository
             ->join('m.account', 'a')
             ->leftJoin('m.thread', 't')
             ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->andWhere('m.seenAt IS NULL')
             ->setParameter('user', $user);
 

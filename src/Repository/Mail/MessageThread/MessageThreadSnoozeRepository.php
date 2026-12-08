@@ -40,7 +40,7 @@ class MessageThreadSnoozeRepository extends ServiceEntityRepository
             ->select('COUNT(t.id)')
             ->join('t.account', 'a')
             ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->andWhere('t.snoozedUntil IS NOT NULL')
             ->andWhere('t.snoozedUntil > :now')
             ->setParameter('user', $user)

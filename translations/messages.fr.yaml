@@ -1,4 +1,6 @@
 account:
+    hidden_off: 'De nouveau affichée.'
+    hidden_on: 'Masquée. Elle continue de se synchroniser et revient avec le même bouton.'
     add_title: Ajouter un compte
     added: Compte ajouté
     colour_set: Couleur du compte modifiée
@@ -1246,6 +1248,7 @@ admin:
         explain_for: 'Expliquer pour'
         heading: 'Règles d’usage'
         hint:
+            managed_server_settings: 'Si les personnes peuvent modifier le serveur, l’identifiant et le mot de passe d’une boîte qu’un administrateur a configurée pour elles.'
             ai: 'Résumés, aide à la rédaction et recherche par le sens.'
             encryption: 'Créer et publier des clés et envoyer chiffré. Le courrier chiffré s’ouvre toujours.'
             groupware: 'L’agenda, les contacts et les tâches, sur le web, via JMAP et via DAV.'
@@ -1258,6 +1261,7 @@ admin:
             signature: 'Modifier la signature de chaque boîte mail.'
             templates: 'Les modèles qu’une personne écrit pour elle-même.'
         key:
+            managed_server_settings: 'Modifier les paramètres serveur des boîtes gérées'
             ai: 'Assistant IA'
             encryption: 'Chiffrement (PGP)'
             groupware: 'Agenda, contacts et tâches'
@@ -1639,6 +1643,20 @@ admin:
             title: 'plMail %version% est disponible'
             body: 'Vous utilisez %running%. Ouvrez Administration → Mises à jour pour voir ce qui a changé.'
     users:
+        mailboxes:
+            back: 'Retour'
+            form_note: 'Configurée pour %user%. Elle apparaît sans configuration, ne peut pas être supprimée par la personne, et personne ne voit le mot de passe enregistré.'
+            hidden_by_user: 'masquée par la personne'
+            own: '{0}Elle n’en a ajouté aucune elle-même.|{1}Elle en a ajouté 1 elle-même.|]1,Inf[Elle en a ajouté %count% elle-même.'
+            help: 'La personne peut les masquer, mais pas les supprimer.'
+            none: 'Aucune boîte configurée par un administrateur pour l’instant.'
+            remove_confirm: 'Supprimer %mailbox% ? Ses messages sont retirés de plMail ; le serveur garde sa copie.'
+            remove: 'Supprimer %mailbox%'
+            edit: 'Modifier %mailbox%'
+            edit_title: 'Boîte de %user%'
+            add_title: 'Nouvelle boîte pour %user%'
+            add: 'Ajouter une boîte'
+            title: 'Boîtes aux lettres'
         policies: 'Règles d’usage'
         sso_groups: 'Par l’authentification unique : %groups%'
         team_offer: 'Vous travaillez ensemble ? Les fonctions d’équipe ajoutent groupes, boîtes partagées et règles.'
@@ -4142,6 +4160,13 @@ settings:
             follow_language: 'La langue de plMail (%language%)'
             label: 'Traduire en'
     accounts:
+        more: 'Plus pour %account%'
+        show: 'Afficher de nouveau %account%'
+        hide: 'Masquer %account%'
+        hidden_explained: 'Absente de la barre latérale, des listes, de la recherche, de la rédaction et des notifications. Elle continue de se synchroniser.'
+        hidden: 'Masquée'
+        managed_explained: 'Configurée par votre administrateur. Vous pouvez la masquer, mais pas la supprimer.'
+        managed: 'Gérée'
         categories:
             off_hint: 'Désactivé : une catégorie posée ou retirée dans Outlook ne change pas les libellés ici. L’activer relit une fois chaque dossier de ce compte.'
             on_hint: 'Activé : une catégorie posée ou retirée dans Outlook pose ou retire le libellé ici.'
@@ -4329,7 +4354,8 @@ settings:
         sync_interval:
             change: 'Relevé toutes les %minutes% min — changer la fréquence pour %account%'
             every: 'Toutes les %minutes% min'
-            heading: 'Relever le courrier toutes les … min'
+            heading: 'Relever le courrier'
+            intro: 'À quelle fréquence plMail interroge le serveur de %account% pour du nouveau courrier. Les comptes avec la distribution instantanée reçoivent le courrier aussitôt de toute façon.'
         type:
             oauth: '%provider% (OAuth)'
     aliases:

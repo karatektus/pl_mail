@@ -1,11 +1,11 @@
-{# Compact push control for a single account row in the accounts settings list.
+{# The push switch, a row in an account's ⋯ menu in Settings → Accounts (#988).
 
    Include with just the account; it resolves its own state:
 
        {{ include('settings/accounts/_push_control.html.twig', {account: account}) }}
 
    Renders nothing for providers without push (IMAP), so no conditional is
-   needed at the call site — the row simply has one fewer control.
+   needed at the call site — the menu simply has one fewer row.
 
    It is the only push control. Its hints are the button's tooltip, and its
    repair is the same button aimed at the repair route.
@@ -53,20 +53,20 @@
             <input type="hidden" name="_token" value="{{ csrf_token('account_push_' ~ account.id) }}">
 
             <button type="submit"
+                    role="menuitemcheckbox"
+                    aria-checked="{{ status.enabled ? 'true' : 'false' }}"
                     title="{{ tooltip }}"
                     aria-label="{{ 'settings.accounts.push.title'|trans }}: {{ status.health.translationKey|trans }}"
                 {{ not status.isToggleable and not degraded ? 'disabled' : '' }}
-                    class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm transition-colors
-                           focus:outline-none focus-visible:ring-2 focus-visible:ring-accent
-                           disabled:cursor-not-allowed disabled:opacity-40
-                           {% if status.failed or degraded %}
-                               text-warning hover:bg-warning/10
-                           {% elseif status.enabled %}
-                               text-success hover:bg-success/10
-                           {% else %}
-                               text-ink-faint hover:text-ink hover:bg-hover
-                           {% endif %}">
-                <i class="fa-solid {{ status.failed ? 'fa-triangle-exclamation' : status.health.icon }}"></i>
+                    class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left text-ink-muted hover:bg-hover hover:text-ink transition-colors cursor-pointer
+                           disabled:cursor-not-allowed disabled:opacity-40">
+                <i class="fa-solid {{ status.health.icon }} w-4 text-center text-ink-faint" aria-hidden="true"></i>
+                <span class="flex-1">{{ 'settings.accounts.push.title'|trans }}</span>
+                {% if status.failed or degraded %}
+                    <i class="fa-solid fa-triangle-exclamation text-[11px] text-warning" aria-hidden="true"></i>
+                {% else %}
+                    <i class="fa-solid fa-check text-[11px] text-accent {{ status.enabled ? '' : 'invisible' }}" aria-hidden="true"></i>
+                {% endif %}
             </button>
         </form>
     {% endif %}

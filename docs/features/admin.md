@@ -894,10 +894,34 @@ become a second way into every mailbox on the install:
   the first time they sign in, so the one you typed stops being a way in. A forgotten password is
   reset with `app:user:password` on the console, which makes the same one-time password.
 - **Remove anyone's second factor.** That is `app:user:2fa-disable` on the console, and only there.
-- **Read anyone's mail.** Nothing in this area touches an account or a message.
+- **Read anyone's mail.** Nothing in this area touches a message, and the only accounts it touches
+  are the mailboxes an administrator sets up (below), whose passwords it never shows.
 
 The search box filters on address and name, from the first character you type. It is a plain
 substring match, so `an` finds both Anna and Yohanna.
+
+### Mailboxes for a person
+
+While team features are on, each person's edit form has a **Mailboxes** card. **Add mailbox** sets
+up a mailbox for them with the same form as **Settings → Accounts → Add account**, and the
+**Test connection** button works there too. The person owns it like any other mailbox; it is marked
+**managed**, which means:
+
+- it shows up for them without any setup on their side,
+- nobody sees the stored password, you included: leave the field blank when editing to keep it,
+- they cannot remove it, only hide it,
+- they can change its server settings only where the policy **Change server settings of managed
+  mailboxes** is on (it is off until you change it),
+- its nickname, colour, sender name and signature stay theirs to change.
+
+A managed mailbox does not count against **Maximum mailboxes**, and **Add own mailboxes** set to
+**No** does not stop you giving one. The card lists the managed mailboxes, with the pencil to change
+the server settings and the bin to remove one; the mailboxes the person added themselves are only
+counted, since those are not yours to change. A mailbox its owner hid says so on its line.
+
+While team features are off a managed mailbox is an ordinary one: its owner can edit and remove it,
+and the card is not there. The flag is kept, and comes back into force when team features do. The
+config backup carries it.
 
 ### Switching an account off
 
@@ -991,9 +1015,12 @@ value for everyone that a group or one person can be given a value of their own 
 | **Add own mailboxes** | Yes · Only these domains · No |
 | **Add mailboxes with Google or Microsoft** | On · Off |
 | **Maximum mailboxes** | No limit, or 1 to 25 |
+| **Change server settings of managed mailboxes** | On · Off |
 | **AI assistant**, **Rules and filters**, **Own templates**, **Create and edit labels**, **Encryption (PGP)**, **Integrations**, **Calendar, contacts and tasks**, **Edit signature** | On · Off |
 
-Everything is on, and without a limit, until you change it. With **Only these domains**, the
+Everything is on, and without a limit, until you change it — except **Change server settings of
+managed mailboxes**, which is off: a mailbox you set up for somebody keeps the servers you gave it
+(see [Mailboxes for a person](#mailboxes-for-a-person)). With **Only these domains**, the
 **Allowed domains** field under it takes the domains people may add mailboxes at, separated by commas.
 
 The value for everyone comes first, then the person's groups, then a value set for the person

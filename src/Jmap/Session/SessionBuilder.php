@@ -455,7 +455,15 @@ final class SessionBuilder
     {
         $shades = SenderAvatarExtension::accountShades($account);
 
-        return ['color' => $shades['light'], 'darkColor' => $shades['dark']];
+        // `managed` and `hidden` since #988: an administrator set the mailbox
+        // up, so an app offers no way to remove it, and its owner put it away,
+        // so an app leaves it out of what it shows as the web does.
+        return [
+            'color'     => $shades['light'],
+            'darkColor' => $shades['dark'],
+            'managed'   => $account->managed,
+            'hidden'    => $account->hidden,
+        ];
     }
 
     private function syncAccountCapabilities(Account $account): array

@@ -1,4 +1,6 @@
 account:
+    hidden_off: '已重新显示。'
+    hidden_on: '已隐藏。它会继续同步，用同一个开关即可恢复。'
     add_title: 添加账户
     added: 账户添加成功
     colour_set: 账户颜色已更改
@@ -1137,6 +1139,7 @@ admin:
         explain_for: '说明对象'
         heading: '策略'
         hint:
+            managed_server_settings: '用户是否可以更改管理员为其设置的邮箱的服务器、用户名和密码。'
             ai: '摘要、写作帮助和按含义搜索。'
             encryption: '创建和发布密钥以及加密发送。加密邮件仍可打开。'
             groupware: '日历、联系人和任务(网页、JMAP 和 DAV)。'
@@ -1149,6 +1152,7 @@ admin:
             signature: '修改每个邮箱的签名。'
             templates: '个人为自己编写的模板。'
         key:
+            managed_server_settings: '更改受管理邮箱的服务器设置'
             ai: 'AI 助手'
             encryption: '加密(PGP)'
             groupware: '日历、联系人和任务'
@@ -1495,6 +1499,20 @@ admin:
             title: 'plMail %version% 已可用'
             body: '当前运行版本为 %running%。打开“管理 → 更新”查看更改内容。'
     users:
+        mailboxes:
+            back: '返回'
+            form_note: '为 %user% 设置。无需设置即会显示，用户不能删除，任何人都看不到保存的密码。'
+            hidden_by_user: '已被用户隐藏'
+            own: '{0}用户没有自己添加邮箱。|{1}用户自己添加的邮箱：1 个|]1,Inf[用户自己添加的邮箱：%count% 个'
+            help: '用户可以隐藏这些邮箱，但不能删除。'
+            none: '尚无管理员设置的邮箱。'
+            remove_confirm: '删除 %mailbox%？邮件将从 plMail 中删除；服务器保留其副本。'
+            remove: '删除 %mailbox%'
+            edit: '更改 %mailbox%'
+            edit_title: '%user% 的邮箱'
+            add_title: '为 %user% 新建邮箱'
+            add: '添加邮箱'
+            title: '邮箱'
         policies: '策略'
         sso_groups: '通过单点登录：%groups%'
         team_offer: '需要协作？团队功能可提供群组、共享邮箱和策略。'
@@ -3727,6 +3745,13 @@ settings:
             follow_language: 'plMail 的界面语言（%language%）'
             label: '翻译为'
     accounts:
+        more: '%account% 的更多操作'
+        show: '重新显示 %account%'
+        hide: '隐藏 %account%'
+        hidden_explained: '不在侧边栏、列表、搜索、撰写和通知中显示。它会继续同步。'
+        hidden: '已隐藏'
+        managed_explained: '由管理员设置。你可以隐藏它，但不能删除。'
+        managed: '受管理'
         categories:
             off_hint: '关闭：在 Outlook 中添加或移除的类别不会更改这里的标签。开启时会重新列出此账户的每个文件夹一次。'
             on_hint: '开启：在 Outlook 中添加或移除类别，会在这里添加或移除对应标签。'
@@ -3885,7 +3910,8 @@ settings:
         sync_interval:
             change: '每 %minutes% 分钟检查一次新邮件 — 更改 %account% 的检查频率'
             every: '每 %minutes% 分钟'
-            heading: '每隔 … 分钟检查新邮件'
+            heading: '检查新邮件'
+            intro: 'plMail 多久向 %account% 的服务器查询一次新邮件。启用即时投递的账户无论如何都会立即收到新邮件。'
         type:
             oauth: '%provider% (OAuth)'
     aliases:

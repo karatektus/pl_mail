@@ -79,4 +79,8 @@ the app ended up with four slightly different modal footers.
     </div>
 
     {{ form_end(form) }}
+
+    {# Forms of their own that a button in the body submits through its form
+       attribute — a <form> cannot sit inside the one above. #}
+    {% block after_form %}{% endblock %}
 </turbo-frame>

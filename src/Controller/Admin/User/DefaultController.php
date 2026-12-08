@@ -7,6 +7,7 @@ namespace App\Controller\Admin\User;
 use App\Controller\ChecksCsrf;
 use App\Entity\User\User;
 use App\Form\Admin\UserFormType;
+use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\Policy\PolicySetting\PolicySettingRepository;
 use App\Repository\User\Group\GroupRepository;
 use App\Repository\User\GroupMember\GroupMemberRepository;
@@ -42,7 +43,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  *   - change an existing user's password (console only, `app:user:password`;
  *     see UserFormType for the argument),
  *   - remove anyone's second factor (console only, `app:user:2fa-disable`),
- *   - read anyone's mail; nothing here touches Account or Message at all.
+ *   - read anyone's mail; nothing here touches Message at all, and the one
+ *     place that touches Account, MailboxController, reaches only the
+ *     mailboxes an administrator set up (#988) and never shows a password.
  *
  * Removal is a soft delete. The rows that hang off a user — accounts, messages,
  * labels, app passwords — are the user's mail, and a cascade from a misclick in
@@ -83,6 +86,7 @@ final class DefaultController extends AbstractController
         private readonly PolicyResolver $policies,
         private readonly PolicySettingRepository $policySettings,
         private readonly InstanceSwitches            $switches,
+        private readonly AccountRepository           $accounts,
     ) {}
 
     /**
@@ -177,6 +181,9 @@ final class DefaultController extends AbstractController
             // What this person may use and why (#596), read-only: the values
             // are set on the Policies page, where the rest of the team is.
             'policies'  => true === $teamOn && false === $isNew ? $this->policies->for($user) : null,
+            // The mailboxes set up for this person (#988); the ones they added
+            // themselves are counted, not listed.
+            'mailboxes' => true === $teamOn && false === $isNew ? $this->accounts->findForUserOrdered($user) : null,
         ]);
     }
 

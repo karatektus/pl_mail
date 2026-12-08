@@ -145,7 +145,7 @@ class AccountRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('account')
             ->addSelect('LOWER(COALESCE(account.email, account.username)) AS HIDDEN sortName')
             ->andWhere('account.usr = :usr')
-            ->andWhere('account.mailEnabled = true')
+            ->andWhere('account.mailEnabled = true AND account.hidden = false')
             ->setParameter('usr', $user)
             ->orderBy('account.sortOrder', 'ASC')
             ->addOrderBy('sortName', 'ASC')
@@ -156,6 +156,15 @@ class AccountRepository extends ServiceEntityRepository
     public function countForUser(UserInterface $user): int
     {
         return $this->count(['usr' => $user]);
+    }
+
+    /**
+     * The mailboxes a person added themselves: what Maximum mailboxes counts.
+     * One an administrator set up for them (#988) is not theirs to spend.
+     */
+    public function countOwnForUser(UserInterface $user): int
+    {
+        return $this->count(['usr' => $user, 'managed' => false]);
     }
 
     /**
@@ -255,7 +264,7 @@ class AccountRepository extends ServiceEntityRepository
     {
         /** @var list<int|string> $ids */
         $ids = $this->getEntityManager()->getConnection()->fetchFirstColumn(
-            'SELECT id FROM account WHERE usr_id = ? AND mail_enabled = true',
+            'SELECT id FROM account WHERE usr_id = ? AND mail_enabled = true AND hidden = false',
             [$user->id],
         );
 

@@ -1,4 +1,6 @@
 account:
+    hidden_off: 'Back on deck.'
+    hidden_on: 'Stowed below. She keeps syncin'', an'' the same lever brings her back.'
     add_title: Sign on a new crew member
     added: Crew member signed on, arr!
     colour_set: Th' colours be changed
@@ -1176,6 +1178,7 @@ admin:
         explain_for: 'Explain fer'
         heading: 'Ship''s articles'
         hint:
+            managed_server_settings: 'Whether hands may change the server, name an'' password o'' a mailbox the captain rigged fer them.'
             ai: 'Summaries, writin'' help an'' searchin'' by meanin''.'
             encryption: 'Forgin'' an'' postin'' keys an'' sendin'' in secret code. Coded mail still opens.'
             groupware: 'The calendar, shipmates an'' tasks, on the web, over JMAP an'' over DAV.'
@@ -1188,6 +1191,7 @@ admin:
             signature: 'Changin'' the mark under each mailbox.'
             templates: 'Templates a sailor writes fer themselves.'
         key:
+            managed_server_settings: 'Change the rigging o'' captain''s mailboxes'
             ai: 'The ship''s oracle'
             encryption: 'Secret code (PGP)'
             groupware: 'Calendar, shipmates an'' tasks'
@@ -1551,6 +1555,20 @@ admin:
             title: "plMail %version% be in port"
             body: "Ye be sailin' %running%. Open Admin → New sails to see what changed."
     users:
+        mailboxes:
+            back: 'Back'
+            form_note: 'Rigged fer %user%. It shows up fer them with no riggin'', they can''t scuttle it, an'' no soul sees the stored password.'
+            hidden_by_user: 'stowed by them'
+            own: '{0}They''ve rigged none o'' their own.|{1}They rigged 1 o'' their own.|]1,Inf[They rigged %count% o'' their own.'
+            help: 'They can stow these, but never scuttle ''em.'
+            none: 'No mailboxes rigged by the captain yet.'
+            remove_confirm: 'Scuttle %mailbox%? Its mail leaves plMail; the server keeps its copy.'
+            remove: 'Scuttle %mailbox%'
+            edit: 'Change %mailbox%'
+            edit_title: 'Mailbox o'' %user%'
+            add_title: 'New mailbox fer %user%'
+            add: 'Rig a mailbox'
+            title: 'Mailboxes'
         policies: 'Ship''s articles'
         sso_groups: 'Through single sign-on: %groups%'
         team_offer: 'Sailin'' together? Crew features add groups, shared mailboxes an'' policies.'
@@ -3970,6 +3988,13 @@ settings:
             follow_language: "Th' tongue o' plMail (%language%)"
             label: 'Translate into'
     accounts:
+        more: 'More riggin'' fer %account%'
+        show: 'Bring %account% back on deck'
+        hide: 'Stow %account%'
+        hidden_explained: 'Kept out o'' the sidebar, the lists, search, Compose an'' the bells. She keeps syncin''.'
+        hidden: 'Stowed'
+        managed_explained: 'Rigged by yer captain. Ye can stow it, but not scuttle it.'
+        managed: 'Captain''s'
         categories:
             off_hint: 'Off: a category hoisted or struck in Outlook changes no flags here. Turning it on charts every folder of this account once more.'
             on_hint: 'On: a category hoisted or struck in Outlook hoists or strikes the flag here.'
@@ -4155,7 +4180,8 @@ settings:
         sync_interval:
             change: 'Checked for bottles every %minutes% min — change the watch for %account%'
             every: 'Every %minutes% min'
-            heading: 'Check for bottles every … min'
+            heading: 'Check for bottles'
+            intro: 'How often plMail hails the server o'' %account% fer new bottles. Accounts with instant delivery get their bottles at once anyway.'
         type:
             oauth: '%provider% (OAuth)'
     aliases:

@@ -45,6 +45,16 @@ final class PolicyKeyTest extends TestCase
         );
     }
 
+    /** Off until somebody switches it on: a managed mailbox's server is the administrator's (#988). */
+    public function testManagedServerSettingsAreTheAdministratorsByDefault(): void
+    {
+        $key = PolicyKey::ManagedServerSettings;
+
+        self::assertSame(PolicyKey::OFF, $key->defaultValue());
+        self::assertFalse($key->isFeature(), 'listed with the mailbox rules, not the feature switches');
+        self::assertContains($key, PolicyKey::listed());
+    }
+
     public function testTheDomainListIsSetForEveryoneOnlyAndNotListedAsARow(): void
     {
         self::assertFalse(PolicyKey::MailboxDomains->isOverridable());

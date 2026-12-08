@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Twig;
 
 use App\Domain\Enum\Policy\PolicyKey;
+use App\Entity\Mail\Account;
 use App\Entity\User\User;
+use App\Service\Mail\ManagedMailboxes;
 use App\Service\Policy\MailboxCreationGuard;
 use App\Service\Policy\PolicyResolver;
 use App\Service\Settings\SettingsNavigation;
@@ -18,6 +20,9 @@ use Twig\TwigFunction;
  * feature on (#596), for the templates that offer it.
  * `settings_page_allowed('filters')` — the same, asked of a settings page.
  * `mailbox_adding_allowed()` — whether to offer "Add account" at all.
+ * `mailbox_managed(account)`, `mailbox_server_editable(account)` — whether a
+ * mailbox is held by an administrator, and whether its owner may still change
+ * its server settings (#988).
  *
  * Functions rather than controller variables for the reason AiAvailability
  * gives: the controls they hide — the calendar in the app menu, the template
@@ -33,6 +38,7 @@ final class PolicyExtension extends AbstractExtension
         private readonly SettingsNavigation $navigation,
         private readonly Security           $security,
         private readonly MailboxCreationGuard $guard,
+        private readonly ManagedMailboxes $managed,
     ) {
     }
 
@@ -42,6 +48,8 @@ final class PolicyExtension extends AbstractExtension
             new TwigFunction('feature_allowed', $this->featureAllowed(...)),
             new TwigFunction('settings_page_allowed', $this->settingsPageAllowed(...)),
             new TwigFunction('mailbox_adding_allowed', $this->mailboxAddingAllowed(...)),
+            new TwigFunction('mailbox_managed', $this->managed->isLocked(...)),
+            new TwigFunction('mailbox_server_editable', $this->mailboxServerEditable(...)),
         ];
     }
 
@@ -59,6 +67,13 @@ final class PolicyExtension extends AbstractExtension
         $user = $this->security->getUser();
 
         return false === $user instanceof User || true === $this->guard->mayAddAny($user);
+    }
+
+    public function mailboxServerEditable(Account $account): bool
+    {
+        $user = $this->security->getUser();
+
+        return $user instanceof User && true === $this->managed->mayEditServer($user, $account);
     }
 
     public function settingsPageAllowed(string $slug): bool

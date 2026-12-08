@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./support/test";
 import { acceptConfirm } from "./support/confirm";
+import { accountMenuItem } from "./support/account-menu";
 
 /**
  * The account list and the sidebar, in a real browser.
@@ -88,7 +89,7 @@ async function removeAccount(page: Page, label: string): Promise<void> {
     // A loop, not a single removal: an aborted earlier run can have left more
     // than one behind, and this is also the cleanup path.
     for (let remaining = await row.count(); remaining > 0; remaining -= 1) {
-        await row.getByRole("button", { name: "Remove account" }).first().click();
+        await (await accountMenuItem(row, "Remove account")).click();
         await acceptConfirm(page);
         // Removing runs on the bulk worker now (#672): the row greys out at once
         // and goes when the job is done, which is a worker round-trip away.
@@ -267,7 +268,7 @@ test.describe("accounts + sidebar", () => {
             // two accounts that can be one of the worker's own, and it would
             // stay primary after the finally. Deleting ours hands the primary
             // to the top row, which the move above left as it was.
-            await own.getByRole("button", { name: /primary/i }).click();
+            await (await accountMenuItem(own, /primary/i)).click();
             await expect(page.getByText(/Primary account changed/i)).toBeVisible();
 
             await page.goto("/settings/accounts");
