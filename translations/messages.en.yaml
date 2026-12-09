@@ -2670,6 +2670,20 @@ demo:
             rotated.
         source_title: Source
         source: 'plMail is free software, licensed AGPL-3.0:'
+device_connect:
+    page_title: "Connect a device"
+    question: "Connect this device to plMail?"
+    question_named: "Connect %device% to plMail?"
+    signed_in_as: "Signed in as %email%"
+    explanation: "The app gets an app password of its own, which you can revoke under Settings → App passwords."
+    confirm: "Connect"
+    not_you: "If you didn't start this from the plMail app, close this page."
+    done_title: "Connected"
+    done_body: "Back to the app to finish setting up."
+    open_app: "Open the plMail app"
+    keys_lost: "This page was reloaded, so the keys for your encrypted mail are gone. Start again from the app."
+    invalid_title: "This link didn't come from the app"
+    invalid_body: "Start signing in from the plMail app: it opens this page with what it needs."
 dnd:
     # The pill the pointer carries when several conversations are dragged at
     # once. %count% is substituted in the browser, so the placeholder is left

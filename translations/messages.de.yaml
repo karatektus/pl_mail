@@ -2680,6 +2680,20 @@ demo:
             rotiert.
         source_title: Quellcode
         source: 'plMail ist freie Software unter der AGPL-3.0:'
+device_connect:
+    page_title: "Gerät verbinden"
+    question: "Dieses Gerät mit plMail verbinden?"
+    question_named: "%device% mit plMail verbinden?"
+    signed_in_as: "Angemeldet als %email%"
+    explanation: "Die App bekommt ein eigenes App-Passwort, das du unter Einstellungen → App-Passwörter widerrufen kannst."
+    confirm: "Verbinden"
+    not_you: "Wenn du das nicht in der plMail-App gestartet hast, schließe diese Seite."
+    done_title: "Verbunden"
+    done_body: "Zurück zur App, um die Einrichtung abzuschließen."
+    open_app: "plMail-App öffnen"
+    keys_lost: "Diese Seite wurde neu geladen, deshalb sind die Schlüssel für deine verschlüsselten Mails weg. Starte noch einmal in der App."
+    invalid_title: "Dieser Link kam nicht aus der App"
+    invalid_body: "Starte die Anmeldung in der plMail-App: Sie öffnet diese Seite mit allem, was sie braucht."
 dnd:
     dragging: '%count% Unterhaltungen'
     dragging_emails: '%count% E-Mails'

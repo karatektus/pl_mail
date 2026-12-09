@@ -2373,6 +2373,20 @@ demo:
         privacy: '访问演示会创建一个不含个人数据的临时账户。你输入的所有内容都会随账户删除。服务器日志会出于常规运维需要记录 IP 地址，并轮替保存。'
         source_title: 源代码
         source: 'plMail 是自由软件，采用 AGPL-3.0 许可协议：'
+device_connect:
+    page_title: "连接设备"
+    question: "将此设备连接到 plMail？"
+    question_named: "将 %device% 连接到 plMail？"
+    signed_in_as: "已登录为 %email%"
+    explanation: "应用会获得一个专属的应用密码，你可以在 设置 → 应用密码 中随时撤销。"
+    confirm: "连接"
+    not_you: "如果这不是你从 plMail 应用发起的，请关闭此页面。"
+    done_title: "已连接"
+    done_body: "返回应用完成设置。"
+    open_app: "打开 plMail 应用"
+    keys_lost: "页面已重新加载，加密邮件的密钥已丢失。请从应用重新开始。"
+    invalid_title: "此链接并非来自应用"
+    invalid_body: "请从 plMail 应用开始登录：应用会带上所需信息打开此页面。"
 dnd:
     dragging: '%count% 个会话'
     dragging_emails: '%count% 封邮件'
