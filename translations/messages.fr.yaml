@@ -2687,6 +2687,20 @@ demo:
             habituelles et font l’objet d’une rotation.
         source_title: Code source
         source: 'plMail est un logiciel libre, sous licence AGPL-3.0 :'
+device_connect:
+    page_title: "Connecter un appareil"
+    question: "Connecter cet appareil à plMail ?"
+    question_named: "Connecter %device% à plMail ?"
+    signed_in_as: "Connecté en tant que %email%"
+    explanation: "L’application reçoit son propre mot de passe d’application, que vous pouvez révoquer dans Paramètres → Mots de passe d’application."
+    confirm: "Connecter"
+    not_you: "Si vous n’avez pas lancé ceci depuis l’application plMail, fermez cette page."
+    done_title: "Connecté"
+    done_body: "Retournez dans l’application pour terminer la configuration."
+    open_app: "Ouvrir l’application plMail"
+    keys_lost: "Cette page a été rechargée, les clés de vos e-mails chiffrés sont donc perdues. Recommencez depuis l’application."
+    invalid_title: "Ce lien ne vient pas de l’application"
+    invalid_body: "Lancez la connexion depuis l’application plMail : elle ouvre cette page avec tout ce qu’il faut."
 dnd:
     # The pill the pointer carries when several conversations are dragged at
     # once. %count% is substituted in the browser, so the placeholder is left
