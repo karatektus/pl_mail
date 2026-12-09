@@ -24,8 +24,10 @@ use Symfony\Component\Security\Core\User\UserInterface;
  * window opened, resolves to nothing and the caller falls back — it is never
  * trusted far enough to send from.
  *
- * A shared mailbox resolves for a member who may send from it, and only with
- * an address their access allows (#1004, SendPermission).
+ * A shared mailbox resolves for a member who may write from it, and only with
+ * an address their access allows (#1004, SendPermission). Writing is not
+ * sending: a draft-only member's token resolves, so their draft is saved in
+ * the mailbox, and ComposeController refuses to send it (#1008).
  */
 final readonly class SenderResolver
 {
@@ -126,7 +128,7 @@ final readonly class SenderResolver
             return null;
         }
 
-        if ($account->usr !== $user && false === $this->permission->mayUse($user, $account, $address)) {
+        if ($account->usr !== $user && false === $this->permission->mayDraftWith($user, $account, $address)) {
             return null;
         }
 

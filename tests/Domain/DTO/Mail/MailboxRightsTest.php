@@ -99,4 +99,23 @@ final class MailboxRightsTest extends TestCase
         self::assertSame(SendRight::As, MailboxRights::owner()->sendMode());
         self::assertTrue(MailboxRights::owner()->maySendFrom('whatever@example.test'));
     }
+
+    /** Draft only (#1008): writes the mailbox's drafts, never sends, never flags. */
+    public function testDraftOnlyWritesButNeitherSendsNorFlags(): void
+    {
+        $rights = new MailboxRights(MailRight::Read, SendRight::Draft, addresses: ['support@example.test']);
+
+        self::assertTrue($rights->mayDraft());
+        self::assertTrue($rights->mayDraftFrom('Support@example.test'));
+        self::assertFalse($rights->mayDraftFrom('sales@example.test'));
+        self::assertFalse($rights->maySend());
+        self::assertFalse($rights->maySendFrom('support@example.test'));
+        self::assertFalse($rights->mayFlag());
+        self::assertSame(SendRight::Draft, $rights->sendMode());
+
+        $withSending = $rights->with(new MailboxRights(MailRight::Read, SendRight::OnBehalf, addresses: ['sales@example.test']));
+        self::assertTrue($withSending->maySendFrom('support@example.test'));
+        self::assertSame(SendRight::OnBehalf, $withSending->sendMode());
+        self::assertFalse(new MailboxRights(MailRight::Read)->mayDraft());
+    }
 }

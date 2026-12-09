@@ -57,16 +57,23 @@ final readonly class MailboxRights
     /** Whether this person may send from this one address of the mailbox. */
     public function maySendFrom(string $address): bool
     {
-        if (false === $this->maySend()) {
-            return false;
-        }
+        return $this->maySend() && $this->allows($address);
+    }
 
+    /** Whether this person may write drafts from this one address of the mailbox. */
+    public function mayDraftFrom(string $address): bool
+    {
+        return $this->mayDraft() && $this->allows($address);
+    }
+
+    private function allows(string $address): bool
+    {
         return null === $this->addresses || in_array(strtolower(trim($address)), $this->addresses, true);
     }
 
     /**
-     * How a send goes out: as the mailbox, or on behalf of it with the person
-     * in `Sender:`. None when they may not send.
+     * How this person writes from the mailbox: as it, on behalf of it with
+     * the person in `Sender:`, drafts only, or None.
      */
     public function sendMode(): SendRight
     {
@@ -76,8 +83,8 @@ final readonly class MailboxRights
     /** @return list<string>|null */
     private static function addressesAdded(self $a, self $b): ?array
     {
-        $first  = $a->maySend() ? $a->addresses : [];
-        $second = $b->maySend() ? $b->addresses : [];
+        $first  = $a->mayDraft() ? $a->addresses : [];
+        $second = $b->mayDraft() ? $b->addresses : [];
 
         if (null === $first || null === $second) {
             return null;
@@ -102,6 +109,16 @@ final readonly class MailboxRights
     }
 
     public function maySend(): bool
+    {
+        return $this->manage || $this->send->sends();
+    }
+
+    /**
+     * Whether this person may write the mailbox's drafts: new ones, replies
+     * to its mail, and drafts somebody else started (#1008). Every send right
+     * includes it; Draft is it alone.
+     */
+    public function mayDraft(): bool
     {
         return $this->manage || SendRight::None !== $this->send;
     }

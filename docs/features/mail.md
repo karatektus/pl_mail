@@ -160,7 +160,8 @@ What you may do in it depends on the access you were given (see [Mailboxes](admi
 |---|---|
 | Mail: **Read** | Read its lists, folders, conversations and attachments. Nothing you do changes it: opening a conversation does not mark it read. |
 | Mail: **Organize** | Also archive, delete, restore, snooze, pin and star its mail, mark it read or unread, and undo any of that. |
-| Sending: **On behalf** or **Send as** | Also write and send from it (see [Sending from a shared mailbox](#sending-from-a-shared-mailbox)), and mark its mail read or unread, even with Mail set to Read. |
+| Sending: **Draft only** | Also reply to its mail and write from it, as drafts in its **Drafts**; somebody who may send sends them. |
+| Sending: **On behalf** or **Send as** | Also send from it (see [Sending from a shared mailbox](#sending-from-a-shared-mailbox)), and mark its mail read or unread, even with Mail set to Read. |
 
 A conversation in a shared mailbox says so above it — **Shared · read only** or **Shared** — and
 shows only the actions you may take. Read state, stars, pins and snoozes belong to the mailbox, so
@@ -179,12 +180,17 @@ after your own addresses. Each entry says how it sends:
 - **Sends on behalf of the mailbox**: the mailbox is in From and you are in Sender, so most mail
   programs show "*your name* on behalf of *the mailbox*".
 
-Only the mailbox's addresses your access allows are listed. Replying to its mail starts from the
-mailbox when you may send from it, and from your own address when you may only read it.
+- **Drafts only**: you write from the mailbox, but somebody who may send from it sends what you
+  wrote. Pressing **Send** keeps your draft in the mailbox's **Drafts** and says so.
+
+Only the mailbox's addresses your access allows are listed. Replying to its mail needs at least
+**Draft only** and starts from the mailbox. With only reading, you can still forward its mail, from
+your own address.
 
 Drafts belong to the mailbox: they are in its **Drafts** for everybody who shares it, and stay there
-when somebody loses access. Writing to one, sending, scheduling and undoing a send need the sending
-right.
+when somebody loses access. Anybody with **Draft only** or a sending right can open and change them;
+sending, scheduling and undoing a send need a sending right. Somebody who sends a draft another
+member wrote sends it under their own name.
 
 The right is checked again when the mail actually goes out. A send still in its undo window, or
 scheduled for later, by somebody who has lost the right to send from the mailbox — or from the

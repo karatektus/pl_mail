@@ -104,7 +104,11 @@ final class SharedMailboxController extends AbstractController
         // may send from the mailbox: the fields are not drawn for anybody
         // else, and what they would set would never be used.
         if (SendRight::None !== $sendMode) {
-            $senderName = trim((string) $request->request->get('senderName', ''));
+            // Only senders have a sender name (#1008); a draft-only member's
+            // form has no such field, and it stays as it was.
+            $senderName = true === $sendMode->sends()
+                ? trim((string) $request->request->get('senderName', ''))
+                : (string) $preference->senderName;
 
             if (mb_strlen($senderName) > self::SENDER_NAME_MAX_LENGTH) {
                 throw new BadRequestHttpException(sprintf('A sender name is at most %d characters.', self::SENDER_NAME_MAX_LENGTH));

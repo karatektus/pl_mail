@@ -7,6 +7,7 @@ namespace App\Tests\Controller\Mail;
 use App\Domain\Enum\Account\EmailAliasSource;
 use App\Domain\Enum\Account\EmailAliasStatus;
 use App\Domain\Enum\Mail\MailRight;
+use App\Domain\Enum\Mail\MessageFlag;
 use App\Domain\Enum\Mail\SendFailure;
 use App\Domain\Enum\Mail\SendRight;
 use App\Domain\Interface\MailSenderInterface;
@@ -231,28 +232,120 @@ final class SharedMailboxSendingTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
-    /** A member who may only read answers from their own address. */
-    public function testAReadersReplyStartsOnTheirOwnAccount(): void
+    /** Replying is the mailbox's business (#1008): a reader may not; forwarding they may, from their own address. */
+    public function testAReaderMayForwardFromTheirOwnAccountButNotReply(): void
     {
-        $reader = $this->member(SendRight::None);
-        $own    = $this->ownAccount($reader);
-
-
-        $original              = new Message();
-        $original->account     = $this->mailbox;
-        $original->fromAddress = 'customer@example.test';
-        $original->subject     = 'A question';
-        $original->toAddresses = [['name' => '', 'address' => 'support@example.test']];
-        $original->flags          = [];
-        $original->hasAttachments = false;
-        $this->em->persist($original);
-        $this->em->flush();
+        $reader   = $this->member(SendRight::None);
+        $own      = $this->ownAccount($reader);
+        $original = $this->incoming();
 
         $this->client->loginUser($reader);
-        $window = $this->client->request('GET', '/compose/reply/' . $original->id, server: self::DOCK_FRAME);
 
+        $this->client->request('GET', '/compose/reply/' . $original->id, server: self::DOCK_FRAME);
+        self::assertResponseStatusCodeSame(403);
+
+        $this->client->request('GET', '/compose/reply-all/' . $original->id, server: self::DOCK_FRAME);
+        self::assertResponseStatusCodeSame(403);
+
+        $window = $this->client->request('GET', '/compose/forward/' . $original->id, server: self::DOCK_FRAME);
         self::assertResponseIsSuccessful();
         self::assertStringStartsWith($own->id . '|', (string) $window->filter('select[name="compose[account]"] option[selected]')->attr('value'));
+
+    }
+
+    /** Draft only (#1008): replies start on the mailbox, drafts others started open, sending is refused and the draft kept. */
+    public function testADraftOnlyMemberWritesButDoesNotSend(): void
+    {
+        $drafter  = $this->member(SendRight::Draft);
+        $this->ownAccount($drafter);
+        $original = $this->incoming();
+
+        $this->client->loginUser($drafter);
+
+        $window = $this->client->request('GET', '/compose/reply/' . $original->id, server: self::DOCK_FRAME);
+        self::assertResponseIsSuccessful();
+        self::assertStringStartsWith($this->mailbox->id . '|', (string) $window->filter('select[name="compose[account]"] option[selected]')->attr('value'));
+        self::assertSame('draft', $window->filter('[data-send-mode="draft"]')->attr('data-send-mode'));
+
+        $token = $window->filter('input[name="compose[_token]"]')->attr('value');
+        $this->client->request('POST', '/compose/send', [
+            'compose' => [
+                '_token'      => $token,
+                'account'     => $this->mailbox->id . '|support@example.test',
+                'toAddresses' => ['customer@example.test'],
+                'subject'     => 'Re: A question',
+                'bodyHtml'    => '<p>Drafted for the lead</p>',
+            ],
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('only draft', (string) $this->client->getResponse()->getContent());
+
+        $this->em->clear();
+        $draft = $this->em->createQuery('SELECT m FROM ' . Message::class . ' m WHERE m.sentBy = :member')
+            ->setParameter('member', $drafter->id)
+            ->getOneOrNullResult();
+
+        self::assertInstanceOf(Message::class, $draft);
+        self::assertSame($this->mailbox->id, $draft->account->id);
+        self::assertSame([], $this->sent);
+
+        $this->client->request('POST', '/compose/schedule/' . $draft->id, ['compose' => ['subject' => 'Later']]);
+        self::assertResponseStatusCodeSame(422);
+
+        // A draft somebody else started is theirs to work on too.
+        $other = new Message();
+        $other->account        = $this->em->find(Account::class, $this->mailbox->id);
+        $other->fromAddress    = 'support@example.test';
+        $other->subject        = 'Started by the owner';
+        $other->flags          = [MessageFlag::DRAFT->value];
+        $other->hasAttachments = false;
+        $this->em->persist($other);
+        $this->em->flush();
+
+        $this->client->request('GET', '/compose/edit/' . $other->id, server: self::DOCK_FRAME);
+        self::assertResponseIsSuccessful();
+    }
+
+    /** Somebody who may send sends what a draft-only member wrote. */
+    public function testASenderSendsADraftAnotherMemberWrote(): void
+    {
+        $drafter = $this->member(SendRight::Draft);
+        $sender  = $this->member(SendRight::As);
+        $this->ownAccount($sender);
+
+        $draft                 = new Message();
+        $draft->account        = $this->mailbox;
+        $draft->fromAddress    = 'support@example.test';
+        $draft->subject        = 'Drafted by a colleague';
+        $draft->toAddresses    = [['name' => '', 'address' => 'customer@example.test']];
+        $draft->bodyHtml       = '<p>Please check</p>';
+        $draft->sentBy         = $drafter;
+        $draft->flags          = [MessageFlag::DRAFT->value];
+        $draft->hasAttachments = false;
+        $this->em->persist($draft);
+        $this->em->flush();
+
+        $this->client->loginUser($sender);
+        $window = $this->client->request('GET', '/compose/edit/' . $draft->id, server: self::DOCK_FRAME);
+        self::assertResponseIsSuccessful();
+        $token = $window->filter('input[name="compose[_token]"]')->attr('value');
+
+        $this->client->request('POST', '/compose/send/' . $draft->id, [
+            'compose' => [
+                '_token'      => $token,
+                'account'     => $this->mailbox->id . '|support@example.test',
+                'toAddresses' => ['customer@example.test'],
+                'subject'     => 'Drafted by a colleague',
+                'bodyHtml'    => '<p>Please check</p>',
+            ],
+        ]);
+        self::assertResponseIsSuccessful();
+
+        $this->runHandler((int) $draft->id);
+
+        self::assertCount(1, $this->sent);
+        self::assertSame($sender->id, $this->reload((int) $draft->id)->sentBy?->id);
     }
 
     /** The composer signs from the mailbox with the member's own signature. */
@@ -330,6 +423,21 @@ final class SharedMailboxSendingTest extends WebTestCase
         self::assertNotNull($id, 'the send saved a draft');
 
         return (int) $id;
+    }
+
+    private function incoming(): Message
+    {
+        $original                 = new Message();
+        $original->account        = $this->mailbox;
+        $original->fromAddress    = 'customer@example.test';
+        $original->subject        = 'A question';
+        $original->toAddresses    = [['name' => '', 'address' => 'support@example.test']];
+        $original->flags          = [];
+        $original->hasAttachments = false;
+        $this->em->persist($original);
+        $this->em->flush();
+
+        return $original;
     }
 
     private function runHandler(int $id): void

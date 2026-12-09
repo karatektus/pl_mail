@@ -164,7 +164,7 @@ class ComposeController extends AbstractController
             // sender left it with.
             $this->defaultBcc->applyTo($message, $account, $account->displayAddress);
         } else {
-            $this->denyAccessUnlessGranted(MailboxVoter::SEND, $message);
+            $this->denyAccessUnlessGranted(MailboxVoter::DRAFT, $message);
             $this->assertEditableDraft($message);
             $account = $message->account;
         }
@@ -248,7 +248,7 @@ class ComposeController extends AbstractController
     #[Route('/reply-signed/{id}', name: 'reply_signed', methods: ['POST'])]
     public function replySigned(Request $request, ComposeContext $ctx, MessagePart $part): Response
     {
-        $this->denyAccessUnlessGranted(MailboxVoter::READ, $part);
+        $this->denyAccessUnlessGranted(MailboxVoter::DRAFT, $part);
         $this->assertCsrf($request, 'reply_signed' . $part->id);
 
         $file = $request->files->get('document');
@@ -313,7 +313,7 @@ class ComposeController extends AbstractController
      */
     private function replyWindow(ComposeContext $ctx, Message $original, bool $replyAll = false): Response
     {
-        $this->denyAccessUnlessGranted(MailboxVoter::READ, $original);
+        $this->denyAccessUnlessGranted(MailboxVoter::DRAFT, $original);
 
         $ctx     = $ctx->withReplyTo($original->id);
         $account = $this->replyAccount($original);
@@ -324,13 +324,13 @@ class ComposeController extends AbstractController
 
     /**
      * The account a reply or forward starts on: the original's mailbox when
-     * this person may send from it, else their own default (#1004) — a
-     * member who may only read a shared mailbox answers from their own
-     * address rather than being handed a window that cannot send.
+     * this person may write from it, else their own default. Replying needs
+     * that right (#1008), so a reply always starts on the mailbox; a member
+     * who may only read forwards from their own address.
      */
     private function replyAccount(Message $original): ?Account
     {
-        if ($this->isGranted(MailboxVoter::SEND, $original)) {
+        if ($this->isGranted(MailboxVoter::DRAFT, $original)) {
             return $original->account;
         }
 
@@ -394,7 +394,7 @@ class ComposeController extends AbstractController
             $message = new Message();
             $message->account = $this->window->defaultAccountFor($this->currentUser());
         } else {
-            $this->denyAccessUnlessGranted(MailboxVoter::SEND, $message);
+            $this->denyAccessUnlessGranted(MailboxVoter::DRAFT, $message);
             $this->assertEditableDraft($message);
         }
 
@@ -447,7 +447,7 @@ class ComposeController extends AbstractController
         if (null === $message) {
             $message = new Message();
         } else {
-            $this->denyAccessUnlessGranted(MailboxVoter::SEND, $message);
+            $this->denyAccessUnlessGranted(MailboxVoter::DRAFT, $message);
         }
 
         $this->applyReplyContext($message, $ctx);
@@ -505,6 +505,16 @@ class ComposeController extends AbstractController
                 $this->senders->addressFor($token, $account, $this->getUser()),
             );
 
+            // Drafts only (#1008): the draft is kept in the mailbox, for somebody
+            // who may send from it to send.
+            if (false === $this->isGranted(MailboxVoter::SEND, $account)) {
+                $form->addError(new FormError($this->translator->trans('compose.draft_only_refused', [
+                    '%mailbox%' => $account->name ?? $account->email ?? '',
+                ])));
+
+                return $this->renderWindow($form, $message, $ctx);
+            }
+
             $refusal = $this->acceptSealed($request, $message, sending: true);
 
             if (null !== $refusal) {
@@ -550,7 +560,7 @@ class ComposeController extends AbstractController
         if (null === $message) {
             $message = new Message();
         } else {
-            $this->denyAccessUnlessGranted(MailboxVoter::SEND, $message);
+            $this->denyAccessUnlessGranted(MailboxVoter::DRAFT, $message);
         }
 
         $this->applyReplyContext($message, $ctx);
@@ -618,6 +628,16 @@ class ComposeController extends AbstractController
             $account,
             $this->senders->addressFor($token, $account, $this->getUser()),
         );
+
+        // Drafts only (#1008): the draft is kept in the mailbox, for somebody
+        // who may send from it to send.
+        if (false === $this->isGranted(MailboxVoter::SEND, $account)) {
+            $form->addError(new FormError($this->translator->trans('compose.draft_only_refused', [
+                '%mailbox%' => $account->name ?? $account->email ?? '',
+            ])));
+
+            return $this->renderWindow($form, $message, $ctx);
+        }
 
         $refusal = $this->acceptSealed($request, $message, sending: true);
 
@@ -1001,7 +1021,7 @@ class ComposeController extends AbstractController
     #[Route('/sealed/{id}', name: 'sealed_draft', methods: ['GET'])]
     public function sealedDraft(Message $message): Response
     {
-        $this->denyAccessUnlessGranted(MailboxVoter::SEND, $message);
+        $this->denyAccessUnlessGranted(MailboxVoter::DRAFT, $message);
 
         $draft = $this->sealedDrafts->draftOf($message);
 
@@ -1048,7 +1068,7 @@ class ComposeController extends AbstractController
     #[Route('/discard/{id}', name: 'discard', methods: ['POST'])]
     public function discard(Request $request, ComposeContext $ctx, Message $message): Response
     {
-        $this->denyAccessUnlessGranted(MailboxVoter::SEND, $message);
+        $this->denyAccessUnlessGranted(MailboxVoter::DRAFT, $message);
         $this->assertCsrf($request, 'ajax');
 
         if (false === $message->isDraft() || null !== $message->sentAt) {

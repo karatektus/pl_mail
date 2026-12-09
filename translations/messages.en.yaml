@@ -2548,8 +2548,10 @@ compose:
     formatting: Formatting options
     forward: Forward
     from: From
+    draft_only_refused: 'You may only draft from %mailbox%. Your draft is saved in its Drafts, for somebody who may send from it to send.'
     from_mode:
         as: 'Sends as the mailbox'
+        draft: 'Drafts only: somebody who may send from it sends them'
         on_behalf: 'Sends on behalf of the mailbox: recipients see your name too'
     from_pick: Choose an address to send from
     from_shared: 'Shared mailboxes'
@@ -3579,6 +3581,7 @@ mailbox:
     right:
         send:
             as: 'Send as'
+            draft: 'Draft only'
             on_behalf: 'On behalf'
             none: 'No sending'
         mail:

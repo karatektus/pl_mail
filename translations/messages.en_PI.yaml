@@ -2444,8 +2444,10 @@ compose:
     formatting: Fancy lettering
     forward: Pass it along
     from: From
+    draft_only_refused: 'Ye may only draft from %mailbox%. Yer draft be stowed in its Drafts, fer a hand who may send from it to send.'
     from_mode:
         as: 'Sails under the mailbox''s flag'
+        draft: 'Drafts only: a hand who may send from it sends ''em'
         on_behalf: 'Sails on behalf o'' the mailbox: the crew see yer name too'
     from_pick: Pick the colours ye sail under
     from_shared: 'Shared chests'
@@ -3461,6 +3463,7 @@ mailbox:
     right:
         send:
             as: 'Send as'
+            draft: 'Draft only'
             on_behalf: 'On behalf'
             none: 'No sending'
         mail:

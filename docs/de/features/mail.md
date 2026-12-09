@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:45c9b5863c122dac210b634a032c56700e055156 -->
+<!-- translated-from: features/mail.md sha1:1100e8575bbb383c1f64993e185374d6bde11bd7 -->
 
 # Mail
 
@@ -180,7 +180,8 @@ Was du darin tun darfst, hängt vom Zugriff ab, den du bekommen hast (siehe
 |---|---|
 | Mail: **Lesen** | Seine Listen, Ordner, Unterhaltungen und Anhänge lesen. Nichts, was du tust, ändert es: Eine Unterhaltung zu öffnen markiert sie nicht als gelesen. |
 | Mail: **Organisieren** | Außerdem seine Mails archivieren, löschen, wiederherstellen, zurückstellen, anheften und markieren, als gelesen oder ungelesen markieren und all das rückgängig machen. |
-| Senden: **Im Auftrag** oder **Senden als** | Außerdem daraus schreiben und senden (siehe [Aus einem geteilten Postfach senden](#aus-einem-geteilten-postfach-senden)) und seine Mails als gelesen oder ungelesen markieren, auch wenn Mail auf Lesen steht. |
+| Senden: **Nur Entwürfe** | Außerdem auf seine Mails antworten und daraus schreiben, als Entwürfe in seinen **Entwürfen**; jemand mit Senderecht sendet sie. |
+| Senden: **Im Auftrag** oder **Senden als** | Außerdem daraus senden (siehe [Aus einem geteilten Postfach senden](#aus-einem-geteilten-postfach-senden)) und seine Mails als gelesen oder ungelesen markieren, auch wenn Mail auf Lesen steht. |
 
 Über einer Unterhaltung in einem geteilten Postfach steht das — **Geteilt · nur lesen** oder
 **Geteilt** —, und sie zeigt nur die Aktionen, die du ausführen darfst. Gelesen, Markierungen,
@@ -200,13 +201,17 @@ Postfächer** nach deinen eigenen Adressen. Jeder Eintrag sagt, wie er sendet:
 - **Sendet im Auftrag des Postfachs**: Das Postfach steht in Von und du in Sender, die meisten
   Mailprogramme zeigen also „*dein Name* im Auftrag von *das Postfach*“.
 
-Es stehen nur die Adressen des Postfachs da, die dein Zugriff erlaubt. Eine Antwort auf seine Mails
-beginnt mit dem Postfach, wenn du daraus senden darfst, und mit deiner eigenen Adresse, wenn du es nur
-lesen darfst.
+- **Nur Entwürfe**: Du schreibst aus dem Postfach, gesendet wird es aber von jemandem, der daraus
+  senden darf. **Senden** lässt deinen Entwurf in den **Entwürfen** des Postfachs und sagt das.
+
+Es stehen nur die Adressen des Postfachs da, die dein Zugriff erlaubt. Auf seine Mails antworten
+braucht mindestens **Nur Entwürfe** und beginnt mit dem Postfach. Darfst du es nur lesen, kannst du
+seine Mails trotzdem weiterleiten, von deiner eigenen Adresse.
 
 Entwürfe gehören dem Postfach: Sie liegen in seinen **Entwürfen** für alle, die es teilen, und bleiben
-dort, wenn jemand den Zugriff verliert. Einen zu bearbeiten, zu senden, zu planen und ein Senden
-rückgängig zu machen braucht das Senderecht.
+dort, wenn jemand den Zugriff verliert. Alle mit **Nur Entwürfe** oder einem Senderecht können sie
+öffnen und ändern; senden, planen und ein Senden rückgängig machen braucht ein Senderecht. Wer einen
+Entwurf sendet, den jemand anderes geschrieben hat, sendet ihn unter dem eigenen Namen.
 
 Das Recht wird noch einmal geprüft, wenn die Mail wirklich hinausgeht. Ein Senden, das noch im
 Rückgängig-Fenster wartet oder für später geplant ist, von jemandem, der nicht mehr aus dem Postfach —

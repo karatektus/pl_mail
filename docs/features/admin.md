@@ -1059,7 +1059,7 @@ person or a group. Each of them gets:
 | Setting | Values |
 |---|---|
 | **Mail** | **Read** sees the mail · **Organize** also flags, moves, archives, deletes and labels it |
-| **Sending** | **No sending** · **On behalf** (the person as `Sender:`, the mailbox as `From:`) · **Send as** |
+| **Sending** | **No sending** · **Draft only** (write and reply to its mail as drafts, which somebody who may send sends) · **On behalf** (the person as `Sender:`, the mailbox as `From:`) · **Send as** |
 | **Manage** | the mailbox's settings and addresses, and others' access; includes everything |
 | **Always visible** | the person can't hide it |
 

@@ -41,7 +41,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *         --member=e2e-w3@plmail.test:read --member=e2e-w2@plmail.test:organize+as
  *
  * A member's rights are the mail right (read, organize), optionally followed
- * by `+on-behalf` or `+as`, or `manage` for everything. Team features are
+ * by `+draft`, `+on-behalf` or `+as`, or `manage` for everything. Team features are
  * switched on, since a share is paused without them.
  *
  * Idempotent: the mailbox's threads and access rows are replaced on every run.
@@ -234,7 +234,7 @@ final class SeedSharedMailboxCommand extends Command
     }
 
     /**
-     * `read`, `organize`, either with `+on-behalf` or `+as`, or `manage`.
+     * `read`, `organize`, either with `+draft`, `+on-behalf` or `+as`, or `manage`.
      *
      * @return array{MailRight, SendRight, bool}|null
      */
@@ -249,6 +249,7 @@ final class SeedSharedMailboxCommand extends Command
         $mailRight = MailRight::tryFrom($mail);
         $sendRight = match ($send) {
             null        => SendRight::None,
+            'draft'     => SendRight::Draft,
             'on-behalf' => SendRight::OnBehalf,
             'as'        => SendRight::As,
             default     => null,

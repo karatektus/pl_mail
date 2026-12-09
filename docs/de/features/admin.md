@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:9e050fc492f6952007797ad77095a79f4b7c8683 -->
+<!-- translated-from: features/admin.md sha1:1aa65f8e1a75359e96ad2cd08fe72da990e7c7c8 -->
 
 # Administration
 
@@ -1157,7 +1157,7 @@ deins zum Weitergeben.
 | Einstellung | Werte |
 |---|---|
 | **E-Mail** | **Lesen** sieht die Mail · **Organisieren** markiert, verschiebt, archiviert, löscht und labelt sie außerdem |
-| **Senden** | **Kein Senden** · **Im Auftrag** (die Person als `Sender:`, das Postfach als `From:`) · **Senden als** |
+| **Senden** | **Kein Senden** · **Nur Entwürfe** (Entwürfe und Antworten auf seine Mails schreiben, die jemand mit Senderecht sendet) · **Im Auftrag** (die Person als `Sender:`, das Postfach als `From:`) · **Senden als** |
 | **Verwalten** | die Einstellungen und Adressen des Postfachs und den Zugriff anderer; schließt alles ein |
 | **Immer sichtbar** | die Person kann es nicht ausblenden |
 

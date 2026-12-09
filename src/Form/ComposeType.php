@@ -304,7 +304,7 @@ class ComposeType extends AbstractType
             || false === $user instanceof User
             || false === $account->sendEnabled
             || false === $account->catchesAddress($address)
-            || ($account->usr !== $user && false === $this->permission->mayUse($user, $account, $address))
+            || ($account->usr !== $user && false === $this->permission->mayDraftWith($user, $account, $address))
         ) {
             return [];
         }

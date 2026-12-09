@@ -31,8 +31,10 @@ The action buttons hide themselves while a compose card is open; see the
 
 <div id="reply_zone_{{ thread.id }}" class="mt-6" data-reply-zone>
 
-    {# Replying from a shared mailbox comes with sending (#597, step 3). #}
-    {% if last is not null and mailbox_rights(thread.account).owner %}
+    {# Replying to a shared mailbox's mail needs at least the Draft right
+       (#1008); a reader still forwards, from their own address. #}
+    {% if last is not null %}
+        {% set mayReply = mailbox_rights(thread.account).mayDraft %}
         {% set hasMultipleParticipants = ((last.toAddresses ?? [])|length + (last.ccAddresses ?? [])|length) > 1 %}
 
         {# Prefetch off on all three, and this is the row the report was about.
@@ -47,6 +49,7 @@ The action buttons hide themselves while a compose card is open; see the
            — see _thread_row.html.twig, where a prefetched response ALSO had to
            be declined for a second reason. #}
         <div data-reply-actions class="flex items-center gap-2 {{ sending ? 'hidden' : '' }}">
+            {% if mayReply %}
             <a
                 href="{{ path('app_compose_reply', params|merge({ id: last.id })) }}"
                 data-shortcut="reply"
@@ -73,6 +76,7 @@ The action buttons hide themselves while a compose card is open; see the
                     <i class="fa-solid fa-reply-all text-xs" aria-hidden="true"></i>
                     {{ 'compose.reply_all'|trans }}
                 </a>
+            {% endif %}
             {% endif %}
 
             <a

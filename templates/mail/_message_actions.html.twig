@@ -49,7 +49,10 @@ Variables:
                rounded-pane bg-pane-soft backdrop-blur-sm
                border border-line shadow-pop py-1 text-sm"
     >
-        {% if rights.owner %}
+        {# Reply needs at least the Draft right on a shared mailbox (#1008);
+           Forward only reading it, and starts from the reader's own address
+           when they may not write from the mailbox. #}
+        {% if rights.mayDraft %}
         <a href="{{ path('app_compose_reply', composeParams|merge({ id: message.id })) }}"
            data-turbo-frame="{{ composeFrame }}"
            data-controller="compose--frame-target"
@@ -71,6 +74,7 @@ Variables:
                 {{ 'compose.reply_all'|trans }}
             </a>
         {% endif %}
+        {% endif %}
 
         <a href="{{ path('app_compose_forward', composeParams|merge({ id: message.id })) }}"
            data-turbo-frame="{{ composeFrame }}"
@@ -83,7 +87,6 @@ Variables:
         </a>
 
         <div class="border-t border-line my-1"></div>
-        {% endif %}
 
         {% if rights.mayOrganize %}
         <button type="button"

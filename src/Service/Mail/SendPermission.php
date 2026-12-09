@@ -64,8 +64,9 @@ final readonly class SendPermission
     }
 
     /**
-     * How this person would send from this mailbox: As for the owner and for
-     * send-as members, OnBehalf, or None when they may not send from it at all.
+     * How this person writes from this mailbox: As for the owner and for
+     * send-as members, OnBehalf, Draft for those who may only write its
+     * drafts (#1008), or None.
      */
     public function modeFor(User $user, Account $account): SendRight
     {
@@ -98,8 +99,28 @@ final readonly class SendPermission
     }
 
     /**
+     * Whether this person may write drafts from this mailbox with this address
+     * in From (#1008): what saving a draft needs. Sending needs mayUse().
+     */
+    public function mayDraftWith(User $user, Account $account, string $address): bool
+    {
+        if (false === $account->sendEnabled) {
+            return false;
+        }
+
+        $rights = $this->access->rightsFor($user, $account);
+
+        if (true === $rights->owner) {
+            return true;
+        }
+
+        return $rights->mayDraftFrom($address) && $account->maySendAs($address);
+    }
+
+    /**
      * The addresses of a shared mailbox this member may pick in From, primary
-     * first. Empty when they may not send from it.
+     * first: the ones they may write from, which for a draft-only member
+     * (#1008) are not ones they may send from. Empty when they may do neither.
      *
      * @return list<string>
      */
@@ -111,7 +132,7 @@ final readonly class SendPermission
 
         $rights = $this->access->rightsFor($user, $account);
 
-        if (false === $rights->maySend()) {
+        if (false === $rights->mayDraft()) {
             return [];
         }
 
@@ -122,6 +143,6 @@ final readonly class SendPermission
             $addresses = null !== $address && '' !== $address ? [$address] : [];
         }
 
-        return array_values(array_filter($addresses, $rights->maySendFrom(...)));
+        return array_values(array_filter($addresses, $rights->mayDraftFrom(...)));
     }
 }
