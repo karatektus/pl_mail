@@ -3577,6 +3577,27 @@ login:
         prompt: Don't have an account?
     tagline: Sign in to your account
 
+mailbox_activity:
+    action:
+        sent: 'sent %what% as %from%'
+        send_refused: 'could not send %what%: no longer allowed to send from %from%'
+        archived: 'archived %what%'
+        trashed: 'moved %what% to the bin'
+        restored: 'moved %what% back to the inbox'
+        moved: 'moved %what% to %detail%'
+        deleted: 'deleted %what% for good'
+        labelled: 'labelled %what% %detail%'
+        unlabelled: 'took the label %detail% off %what%'
+        access_given: 'gave %who% access: %rights%'
+        access_changed: 'changed the access of %who%: %rights%'
+        access_removed: 'took away the access of %who%'
+    title: 'Activity in %mailbox%'
+    open: 'Activity'
+    intro: 'Who did what in this mailbox. Mail rules and changes made on the server are not listed.'
+    none: 'Nothing has been recorded yet.'
+    older: 'Older'
+    retention: 'Entries are kept for %days% days.'
+    messages: '%count% message|%count% messages'
 mailbox:
     right:
         send:

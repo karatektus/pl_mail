@@ -3594,6 +3594,27 @@ login:
         prompt: Pas encore de compte ?
     tagline: Connectez-vous à votre compte
 
+mailbox_activity:
+    action:
+        sent: 'a envoyé %what% en tant que %from%'
+        send_refused: 'n''a pas pu envoyer %what% : n''a plus le droit d''envoyer depuis %from%'
+        archived: 'a archivé %what%'
+        trashed: 'a mis %what% à la corbeille'
+        restored: 'a remis %what% dans la boîte de réception'
+        moved: 'a déplacé %what% vers %detail%'
+        deleted: 'a supprimé %what% définitivement'
+        labelled: 'a ajouté le libellé %detail% à %what%'
+        unlabelled: 'a retiré le libellé %detail% de %what%'
+        access_given: 'a donné accès à %who% : %rights%'
+        access_changed: 'a modifié l''accès de %who% : %rights%'
+        access_removed: 'a retiré l''accès de %who%'
+    title: 'Activité dans %mailbox%'
+    open: 'Activité'
+    intro: 'Qui a fait quoi dans cette boîte. Les règles de messagerie et les changements faits sur le serveur ne sont pas listés.'
+    none: 'Rien n''a encore été enregistré.'
+    older: 'Plus anciens'
+    retention: 'Les entrées sont conservées %days% jours.'
+    messages: '%count% message|%count% messages'
 mailbox:
     right:
         send:

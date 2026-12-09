@@ -212,6 +212,10 @@ final class MaintenanceSchedule implements ScheduleProviderInterface
                 // either side of it on the same worker.
                 RecurringMessage::cron('20 5 * * *', new RunCommandMessage('app:jmap:prune-changes')),
 
+                // Shared mailboxes' activity logs (#1010), kept a year.
+                // Half past five, after the JMAP prune on the same worker.
+                RecurringMessage::cron('30 5 * * *', new RunCommandMessage('app:mailbox:prune-activity')),
+
                 // One-time repairs this installation has not run yet — see
                 // UpgradeTaskInterface, which carries the reasoning for why
                 // they are neither migrations nor entrypoint work.

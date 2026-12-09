@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin\Mailbox;
 
-use App\Service\Mail\SharedMailboxReach;
 use App\Controller\ChecksCsrf;
+use App\Domain\Enum\Mail\MailboxActivityAction;
 use App\Domain\Enum\Mail\MailRight;
 use App\Domain\Enum\Mail\SendRight;
 use App\Entity\Mail\Account;
@@ -16,6 +16,8 @@ use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\Mail\AccountAccess\AccountAccessRepository;
 use App\Repository\User\Group\GroupRepository;
 use App\Repository\User\User\UserRepository;
+use App\Service\Mail\MailboxActivityLog;
+use App\Service\Mail\SharedMailboxReach;
 use App\Service\System\InstanceSwitches;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -48,6 +50,7 @@ final class MailboxAccessController extends AbstractController
         private readonly InstanceSwitches        $switches,
         private readonly EntityManagerInterface  $entityManager,
         private readonly SharedMailboxReach      $reach,
+        private readonly MailboxActivityLog      $activity,
     ) {
     }
 
@@ -107,8 +110,11 @@ final class MailboxAccessController extends AbstractController
             throw new BadRequestHttpException('Pick a person or a group.');
         }
 
+        $existed = null !== $row->id;
+
         $this->apply($request, $row);
         $this->entityManager->persist($row);
+        $this->record($existed ? MailboxActivityAction::AccessChanged : MailboxActivityAction::AccessGiven, $row);
         $this->entityManager->flush();
 
         return $this->editor($account);
@@ -121,6 +127,7 @@ final class MailboxAccessController extends AbstractController
         $this->assertCsrf($request, 'admin-mailbox-access-' . $row->account->id);
 
         $this->apply($request, $row);
+        $this->record(MailboxActivityAction::AccessChanged, $row);
         $this->entityManager->flush();
 
         return $this->editor($row->account);
@@ -136,6 +143,7 @@ final class MailboxAccessController extends AbstractController
 
         $before = $this->reach->snapshot();
 
+        $this->record(MailboxActivityAction::AccessRemoved, $row);
         $this->entityManager->remove($row);
         $this->entityManager->flush();
 
@@ -171,6 +179,22 @@ final class MailboxAccessController extends AbstractController
             'sendRights' => SendRight::cases(),
             'notice'     => $notice,
         ]);
+    }
+
+    /**
+     * The change in the mailbox's activity log (#1010). The rights go in as
+     * `mail|send|manage`, which the log translates when it is shown.
+     */
+    private function record(MailboxActivityAction $action, AccountAccess $row): void
+    {
+        $this->activity->access(
+            $action,
+            $row->account,
+            null !== $row->usr ? $row->usr->getName() : (string) $row->grp?->name,
+            MailboxActivityAction::AccessRemoved === $action
+                ? null
+                : sprintf('%s|%s|%d', $row->mailRight->value, $row->sendRight->value, $row->manage ? 1 : 0),
+        );
     }
 
     /** The rights a form posted, refused rather than guessed when they are not ones offered. */

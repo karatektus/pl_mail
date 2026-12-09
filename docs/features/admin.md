@@ -1072,10 +1072,22 @@ A mailbox shared with somebody appears for them under **Shared mailboxes** in th
 their own accounts, as an inbox of its own with its folders. It is not mixed into their unified
 inbox. See [Shared mailboxes](mail.md#shared-mailboxes).
 
-v0.6.0 brings this in steps. In this one, people given access can **read** a shared mailbox: its
-list, its folders, conversations, attachments and a message's original. Everything that changes
-mail — marking it read, moving, archiving, deleting, labels, sending from it — is still the owner's
-alone, whatever the row says, until the next steps reach those actions.
+### Activity
+
+Every shared mailbox keeps a log of who did what in it. **Activity**, beside **Access**, opens it:
+newest first, by day, fifty entries at a time with **Older** for more. People who manage a mailbox
+find the same log in **Settings → Accounts → Shared with you**.
+
+It records:
+
+- **Mail:** sending (with the From address it went out under), sends refused because the person
+  had lost the right, archiving, moving to the bin and back, moving to a folder, deleting for good,
+  and adding or removing a label.
+- **Access:** given, changed (with the rights it has now) or taken away here.
+
+Each entry names the person who did it, by the name they had then, even after their account is
+deleted. A mailbox records only while it is shared and team features are on, and only what people
+do: mail rules and changes made on the server are not listed. Entries are kept for 365 days.
 
 ### While team features are off
 

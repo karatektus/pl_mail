@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:1100e8575bbb383c1f64993e185374d6bde11bd7 -->
+<!-- translated-from: features/mail.md sha1:05bc3091dd5d5258df54673eec25086e7c544531 -->
 
 # Mail
 
@@ -240,6 +240,9 @@ behalten ihre Einstellungen.
   Postfach, ist dein Absendername der Name in Von; im Auftrag ist er der Name in Sender, und leer nimmt
   deinen eigenen Namen. Deine Signatur fügt der Editor ein, wenn du aus dem Postfach schreibst; leer
   nimmt die des Postfachs. Ein ausgeblendetes Postfach steht nicht in deiner Von-Liste.
+- **Aktivität** (die Uhr, wenn du es verwaltest): wer im Postfach was getan hat – Senden, Löschen,
+  Verschieben, Archivieren, Labels und Zugriff –, ein Jahr lang aufbewahrt. Siehe
+  [Aktivität](admin.md#aktivität).
 
 ## Tabs
 

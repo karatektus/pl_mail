@@ -6,6 +6,7 @@ namespace App\Tests\Controller\Mail;
 
 use App\Domain\Enum\Account\EmailAliasSource;
 use App\Domain\Enum\Account\EmailAliasStatus;
+use App\Domain\Enum\Mail\MailboxActivityAction;
 use App\Domain\Enum\Mail\MailRight;
 use App\Domain\Enum\Mail\MessageFlag;
 use App\Domain\Enum\Mail\SendFailure;
@@ -14,6 +15,7 @@ use App\Domain\Interface\MailSenderInterface;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\AccountAccess;
 use App\Entity\Mail\EmailAlias;
+use App\Entity\Mail\MailboxActivity;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\SharedMailboxPreference;
 use App\Entity\User\User;
@@ -383,7 +385,103 @@ final class SharedMailboxSendingTest extends WebTestCase
         self::assertSame(['type' => 'mailbox.removed', 'account' => $this->mailbox->id], json_decode($hub->updates[0]->getData(), true));
     }
 
+    /** The activity log (#1010): a send goes in under the person who wrote it, with the From address. */
+    public function testASendIsLoggedUnderItsWriter(): void
+    {
+        $member = $this->member(SendRight::As);
+        $id     = $this->composeAndSend($member, 'sales@example.test');
+
+        $this->runHandler($id);
+
+        $entries = $this->activity();
+        self::assertCount(1, $entries);
+        self::assertSame(MailboxActivityAction::Sent, $entries[0]->action);
+        self::assertSame($member->id, $entries[0]->actor?->id);
+        self::assertSame('Member Shared', $entries[0]->actorName);
+        self::assertSame('sales@example.test', $entries[0]->fromAddress);
+        self::assertSame('From the desk', $entries[0]->subject);
+    }
+
+    /** A send refused when it ran is logged too, while the mailbox is still shared with somebody. */
+    public function testARefusedSendIsLogged(): void
+    {
+        $member = $this->member(SendRight::As);
+        $this->member(SendRight::None);
+        $id = $this->composeAndSend($member, 'support@example.test');
+
+        $this->em->createQuery('DELETE FROM ' . AccountAccess::class . ' x WHERE x.usr = :member')
+            ->setParameter('member', $member->id)
+            ->execute();
+
+        $this->runHandler($id);
+
+        $entries = $this->activity();
+        self::assertCount(1, $entries);
+        self::assertSame(MailboxActivityAction::SendRefused, $entries[0]->action);
+        self::assertSame($member->id, $entries[0]->actor?->id);
+    }
+
+    /** Admins and those who manage the mailbox see the log; other members do not. Access changes are in it. */
+    public function testTheLogIsForAdminsAndManagersAndRecordsAccess(): void
+    {
+        $admin        = $this->person('admin');
+        $admin->roles = ['ROLE_USER', 'ROLE_ADMIN'];
+        $this->em->flush();
+
+        $member = $this->member(SendRight::None);
+        $reader = $this->member(SendRight::None);
+
+        $this->client->loginUser($admin);
+        $editor = $this->client->request('GET', '/admin/mailboxes/' . $this->mailbox->id . '/access');
+        self::assertResponseIsSuccessful();
+        $token = (string) $editor->filter('input[name="_token"]')->attr('value');
+        $row   = (int) $this->em->createQuery('SELECT x.id FROM ' . AccountAccess::class . ' x WHERE x.usr = :member')
+            ->setParameter('member', $member->id)
+            ->getSingleScalarResult();
+
+        $this->client->request('POST', '/admin/mailboxes/access/' . $row, ['_token' => $token, 'mail' => 'organize', 'send' => 'as', 'manage' => '1']);
+        self::assertResponseIsSuccessful();
+
+        $entries = $this->activity();
+        self::assertCount(1, $entries);
+        self::assertSame(MailboxActivityAction::AccessChanged, $entries[0]->action);
+        self::assertSame('Member Shared', $entries[0]->subject);
+        self::assertSame('organize|as|1', $entries[0]->detail);
+        self::assertSame($admin->id, $entries[0]->actor?->id);
+
+        $log = $this->client->request('GET', '/mailbox/' . $this->mailbox->id . '/activity');
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $log->filter('[data-mailbox-activity-entry="access_changed"]'));
+        self::assertStringContainsString('Organize · Send as · Manage', $log->filter('[data-mailbox-activity-entry]')->text());
+
+        // Now managing it, the member sees the log too; somebody who only reads does not.
+
+        $this->client->loginUser($member);
+        $this->client->request('GET', '/mailbox/' . $this->mailbox->id . '/activity');
+        self::assertResponseIsSuccessful();
+
+        $this->client->loginUser($reader);
+        $this->client->request('GET', '/mailbox/' . $this->mailbox->id . '/activity');
+        self::assertResponseStatusCodeSame(403);
+    }
+
     // ── helpers ───────────────────────────────────────────────────────────
+
+    /** @return list<MailboxActivity> newest first */
+    private function activity(): array
+    {
+        $this->em->clear();
+
+        $mailbox = $this->em->find(Account::class, $this->mailbox->id);
+        self::assertInstanceOf(Account::class, $mailbox);
+        $this->mailbox = $mailbox;
+
+        /** @var list<MailboxActivity> */
+        return $this->em->createQuery('SELECT a FROM ' . MailboxActivity::class . ' a WHERE a.account = :account ORDER BY a.id DESC')
+            ->setParameter('account', $this->mailbox->id)
+            ->getResult();
+    }
+
 
     private function composeAndSend(User $member, string $from, bool $expectRefusal = false): int
     {

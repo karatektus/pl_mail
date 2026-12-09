@@ -3581,6 +3581,27 @@ login:
         prompt: Noch kein Konto?
     tagline: Melde dich bei deinem Konto an
 
+mailbox_activity:
+    action:
+        sent: 'hat %what% als %from% gesendet'
+        send_refused: 'konnte %what% nicht senden: darf nicht mehr aus %from% senden'
+        archived: 'hat %what% archiviert'
+        trashed: 'hat %what% in den Papierkorb verschoben'
+        restored: 'hat %what% zurück in den Posteingang verschoben'
+        moved: 'hat %what% nach %detail% verschoben'
+        deleted: 'hat %what% endgültig gelöscht'
+        labelled: 'hat %what% mit %detail% gelabelt'
+        unlabelled: 'hat das Label %detail% von %what% entfernt'
+        access_given: 'hat %who% Zugriff gegeben: %rights%'
+        access_changed: 'hat den Zugriff von %who% geändert: %rights%'
+        access_removed: 'hat %who% den Zugriff entzogen'
+    title: 'Aktivität in %mailbox%'
+    open: 'Aktivität'
+    intro: 'Wer in diesem Postfach was getan hat. Mailregeln und Änderungen auf dem Server stehen nicht hier.'
+    none: 'Bisher ist nichts aufgezeichnet.'
+    older: 'Ältere'
+    retention: 'Einträge werden %days% Tage aufbewahrt.'
+    messages: '%count% Nachricht|%count% Nachrichten'
 mailbox:
     right:
         send:

@@ -33,6 +33,20 @@ the group list, so the Team pages read as one.
 
                 <button type="button"
                         data-controller="ui--modal"
+                        data-ui--modal-src-value="{{ path('app_mailbox_activity', { id: account.id }) }}"
+                        data-ui--modal-title-value="{{ 'mailbox_activity.title'|trans({ '%mailbox%': account.displayAddress }) }}"
+                        data-action="click->ui--modal#open"
+                        data-admin-mailbox-activity
+                        aria-label="{{ 'mailbox_activity.title'|trans({ '%mailbox%': account.displayAddress }) }}"
+                        title="{{ 'mailbox_activity.title'|trans({ '%mailbox%': account.displayAddress }) }}"
+                        class="shrink-0 inline-flex items-center gap-2 h-8 px-3 rounded-lg text-sm font-medium text-ink-soft
+                               bg-field border border-field-border hover:bg-hover transition-colors">
+                    <i class="fa-solid fa-clock-rotate-left text-xs" aria-hidden="true"></i>
+                    {{ 'mailbox_activity.open'|trans }}
+                </button>
+
+                <button type="button"
+                        data-controller="ui--modal"
                         data-ui--modal-src-value="{{ path('app_admin_mailbox_access', { id: account.id }) }}"
                         data-ui--modal-title-value="{{ 'admin.mailboxes.access.title'|trans({ '%mailbox%': account.displayAddress }) }}"
                         data-action="click->ui--modal#open"

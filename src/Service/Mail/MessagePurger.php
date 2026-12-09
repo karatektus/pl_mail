@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Mail;
 
+use App\Domain\Enum\Mail\MailboxActivityAction;
 use App\Entity\Mail\Message;
 use App\Infrastructure\Messaging\Message\PurgeRemoteMessagesMessage;
 use App\Service\Imap\PurgedCopies;
@@ -64,6 +65,7 @@ final readonly class MessagePurger
         private MessageBusInterface    $bus,
         private MessageEraser          $eraser,
         private PurgedCopies           $purgedCopies,
+        private ?MailboxActivityLog    $activity = null,
     ) {
     }
 
@@ -94,6 +96,9 @@ final readonly class MessagePurger
         // labels re-derived there and not here, and only one of them removed
         // an emptied thread. What is left here is the one thing a purge does
         // that a server-side deletion does not: telling the provider.
+        // While the subjects are still there to name (#1010).
+        $this->activity?->messages(MailboxActivityAction::Deleted, $messages);
+
         $purged = $this->eraser->eraseAll($messages);
 
         $this->entityManager->flush();

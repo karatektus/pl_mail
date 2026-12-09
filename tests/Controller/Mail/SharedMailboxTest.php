@@ -404,6 +404,47 @@ final class SharedMailboxTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    /** The activity log (#1010): archiving, binning and deleting for good, under the member who did each. */
+    public function testMailActionsInASharedMailboxAreLogged(): void
+    {
+        $thread = $this->thread('Shared order question');
+        $this->seedLabel('Archive', LabelRole::Archive);
+        $this->seedLabel('Trash', LabelRole::Trash);
+        $member = $this->person('member');
+        $member->deleteNowButtons = true;
+        $this->share($member, MailRight::Organize);
+
+        $this->client->loginUser($member);
+
+        foreach (['archive', 'trash', 'purge'] as $action) {
+            $this->act($thread->id, $action);
+            self::assertResponseIsSuccessful($action);
+        }
+
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT action, actor_id, actor_name, subject FROM mailbox_activity WHERE account_id = ? ORDER BY id',
+            [$this->account->id],
+        );
+
+        self::assertSame(['archived', 'trashed', 'deleted'], array_column($rows, 'action'));
+        self::assertSame([$member->id, $member->id, $member->id], array_map(intval(...), array_column($rows, 'actor_id')));
+        self::assertSame('Member Shared', $rows[0]['actor_name']);
+        self::assertSame('Shared order question', $rows[0]['subject']);
+    }
+
+    /** A mailbox nobody shares keeps no log. */
+    public function testAMailboxNobodySharesLogsNothing(): void
+    {
+        $thread = $this->thread('Shared order question');
+        $this->seedLabel('Archive', LabelRole::Archive);
+
+        $this->client->loginUser($this->user);
+        $this->act($thread->id, 'archive');
+        self::assertResponseIsSuccessful();
+
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM mailbox_activity WHERE account_id = ?', [$this->account->id]));
+    }
+
     /** @param array<string, mixed> $body */
     private function act(int $threadId, string $action, array $body = []): void
     {

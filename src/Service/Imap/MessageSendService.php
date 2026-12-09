@@ -6,6 +6,7 @@ namespace App\Service\Imap;
 
 use App\Domain\Enum\Crypto\PlaintextSource;
 use App\Domain\Enum\Mail\LabelRole;
+use App\Domain\Enum\Mail\MailboxActivityAction;
 use App\Domain\Enum\Mail\MessageFlag;
 use App\Domain\Enum\Mail\SendFailure;
 use App\Domain\Enum\Mail\SendRight;
@@ -29,6 +30,7 @@ use App\Service\Label\LabelResolver;
 use App\Service\Label\ThreadLabelSynchronizer;
 use App\Service\Mail\AttachmentResolver;
 use App\Service\Mail\DraftAttachmentService;
+use App\Service\Mail\MailboxActivityLog;
 use App\Service\Mail\MailChangeRecorder;
 use App\Service\Mail\MailSenderRegistry;
 use App\Service\Mail\Mime\DataImageEmbedder;
@@ -72,6 +74,7 @@ class MessageSendService
         private readonly LoggerInterface         $logger = new NullLogger(),
         private readonly DataImageEmbedder       $dataImages = new DataImageEmbedder(),
         private readonly ?SendPermission         $permission = null,
+        private readonly ?MailboxActivityLog     $activity = null,
     ) {
     }
 
@@ -119,6 +122,13 @@ class MessageSendService
             && $writer !== $account->usr
             && false === $this->permission->mayUse($writer, $account, $this->fromAddressOf($message, $account))
         ) {
+            // In the mailbox's activity log (#1010), flushed here: the handler
+            // marks the refusal with an update of its own, outside this unit.
+            if (null !== $this->activity) {
+                $this->activity->send(MailboxActivityAction::SendRefused, $message, $writer);
+                $this->em->flush();
+            }
+
             throw new SendRefusedException('The writer may no longer send from this mailbox.', SendFailure::NoAccess);
         }
 
@@ -239,6 +249,12 @@ class MessageSendService
         $message->sendFailure       = null;
         $message->sendRetryingSince = null;
         $message->sendUnconfirmedAt = null;
+
+        // Who sent it, apart from the From address, in the mailbox's activity
+        // log (#1010); committed with sentAt.
+        if (null !== $message->sentBy) {
+            $this->activity?->send(MailboxActivityAction::Sent, $message, $message->sentBy);
+        }
 
         try {
             $this->em->flush();
