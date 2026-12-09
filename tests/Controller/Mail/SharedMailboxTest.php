@@ -243,8 +243,8 @@ final class SharedMailboxTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
-    /** A member's own label has no place on somebody else's mail until labels are the mailbox's. */
-    public function testLabelsStayTheOwners(): void
+    /** A member's own label has no place on somebody else's mail (#1014). */
+    public function testAPersonalLabelHasNoPlaceOnSharedMail(): void
     {
         $thread = $this->thread('Shared order question');
         $member = $this->person('member');

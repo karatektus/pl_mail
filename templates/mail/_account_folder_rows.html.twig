@@ -55,8 +55,9 @@
     {# "+ New label", listed by account (#690): a label made here is on this
        account only (LabelController::new(), `account`). Beside New folder on
        plain IMAP, where the two are different things — a folder is a place on
-       the server, a label there is a keyword. #}
-    {% if account.usr.labelsByAccount %}
+       the server, a label there is a keyword. On a shared mailbox that owns
+       its labels (#1014), for anybody who may organize it. #}
+    {% if account.ownsLabels ? mailbox_rights(account).mayOrganize : (mailbox_rights(account).owner and account.usr.labelsByAccount) %}
         <div class="nav-item flex items-center text-xs" data-nav-tier="tree" style="--label-depth: 12px">
             {% if feature_allowed('labels') %}
             <button type="button"
@@ -256,7 +257,7 @@
                phone's drawer is clutter, and Folders… in the account's menu
                renames there. #}
             {% set _folder = account.plainImap ? sidebarCounts.folderOf(label, account) : null %}
-            {% if _folder is not null and _folder.specialUse is null and _folder.fullPath|upper != 'INBOX' %}
+            {% if _folder is not null and _folder.specialUse is null and _folder.fullPath|upper != 'INBOX' and mailbox_rights(account).owner %}
                 <button type="button"
                         data-controller="ui--modal"
                         data-action="click->ui--modal#open"
@@ -271,11 +272,12 @@
                         title="{{ 'settings.accounts.folders.rename.button'|trans({ '%folder%': _folder.name }) }}">
                     <i class="fa-solid fa-pen text-[9px]" aria-hidden="true"></i>
                 </button>
-            {% elseif not label.isSystem and account.usr.labelsByAccount %}
+            {% elseif not label.isSystem and (account.ownsLabels ? mailbox_rights(account).mayOrganize : (mailbox_rights(account).owner and account.usr.labelsByAccount)) %}
                 {# Listed by account (#690), every other label of the account
                    gets the label dialog, opened for this account: a label on
                    other accounts too is renamed here for this one alone
-                   (LabelSplitter). #}
+                   (LabelSplitter). A shared mailbox's own labels (#1014) for
+                   anybody who may organize it. #}
                 <button type="button"
                         data-controller="ui--modal"
                         data-action="click->ui--modal#open"

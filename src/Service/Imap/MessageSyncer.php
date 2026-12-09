@@ -1026,7 +1026,8 @@ class MessageSyncer
         // (#221 step 2): the mail arrives wearing them. Off, and they stay in
         // the flag mirror and nowhere else, as before. IMAP's only: a JMAP
         // Email (no folder here) carries its keywords as JMAP does.
-        $owner = $account->usr;
+        // A shared mailbox's own labels once it owns them (#1014).
+        $owner = $account->labelOwner;
 
         if (null !== $mailbox && true === $account->labelsAsKeywords && null !== $owner) {
             foreach (KeywordLabels::namesIn($parsed->flags) as $name) {

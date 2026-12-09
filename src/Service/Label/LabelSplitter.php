@@ -79,7 +79,7 @@ final readonly class LabelSplitter
      */
     public function joins(Label $label, ?Label $parent, string $name): ?Label
     {
-        return null === $label->usr ? null : $this->labels->findNameConflict($label->usr, $parent, $name, $label);
+        return null === $label->owner ? null : $this->labels->findNameConflict($label->owner, $parent, $name, $label);
     }
 
     /**
@@ -210,7 +210,7 @@ final readonly class LabelSplitter
     private function newLabel(Label $from, ?Label $parent, string $name, ?string $color): Label
     {
         $label            = new Label();
-        $label->usr       = $from->usr;
+        $label->owner     = $from->owner;
         $label->parent    = $parent;
         $label->name      = $name;
         $label->color     = $color;

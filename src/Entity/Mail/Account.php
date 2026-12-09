@@ -344,6 +344,27 @@ class Account extends AccountModel
     public bool $hidden = false;
 
     /**
+     * Its custom labels are its own rather than its owner's (#1014): set when
+     * the mailbox is first shared (MailboxLabels::adopt()), and from then on
+     * the sync files its folders under labels of the mailbox, which every
+     * member sees and which stay when somebody's access goes.
+     *
+     * Never cleared. Pausing team features or taking the last access row away
+     * leaves the labels where they are — the owner still reaches them as a
+     * member with every right — rather than moving them back and forth.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    public bool $ownsLabels = false;
+
+    /**
+     * Whose custom labels this mailbox's folders and tags are: the mailbox's
+     * own once it owns labels, else its owner's.
+     */
+    public User|Account|null $labelOwner {
+        get => true === $this->ownsLabels ? $this : $this->usr;
+    }
+
+    /**
      * The Gmail account that collects this account's mail (Gmailify), said by
      * its owner. Null, the default, when none does.
      *

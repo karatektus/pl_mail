@@ -298,8 +298,9 @@ final readonly class MoveToService
      */
     private function moveWithinAccount(array $messages, LabelMove $move): void
     {
-        $target  = $move->target;
-        $leaving = $move->leaving;
+        $account = $this->status->accountOf($messages[0]);
+        $target  = $this->ownersRole($move->target, $account);
+        $leaving = null === $move->leaving ? null : $this->ownersRole($move->leaving, $account);
 
         // Only the messages that carry it. A thread is its messages, and they
         // are not all in the same place: the reply you sent is in Sent and was
@@ -394,8 +395,6 @@ final readonly class MoveToService
         // target attached and the view's label detached, with the detach
         // inferring the move — the inference that made a label able to move
         // mail.
-        $account = $this->status->accountOf($messages[0]);
-
         if (true === $this->isFolderOn($target, $account)) {
             if ([] !== $carriers) {
                 $this->status->move($carriers, $target, $leaving?->bindingFor($account)?->mailbox);
@@ -449,6 +448,22 @@ final readonly class MoveToService
     }
 
     /**
+     * The mailbox owner's label for a system role (#1014). A member moving a
+     * shared mailbox's mail to the Inbox, or out of it, names their own Inbox;
+     * the mail wears its owner's, so that is the one that goes on or comes off.
+     */
+    private function ownersRole(Label $label, ?Account $account): Label
+    {
+        $owner = $account?->usr;
+
+        if (null === $label->role || null === $owner || $label->usr === $owner) {
+            return $label;
+        }
+
+        return $this->labelResolver->userSystemLabel($label->role, $owner);
+    }
+
+    /**
      * Whether this label is a place on this account rather than a tag.
      *
      * Per account, because that is where the answer lives: the binding records
@@ -478,7 +493,9 @@ final readonly class MoveToService
     {
         $label = $this->labels->find($id);
 
-        if (null === $label || $label->usr?->id !== $user->id) {
+        // A shared mailbox's label is one the view can leave too (#1014); the
+        // move only ever touches mail the person was allowed to select.
+        if (null === $label || (null === $label->account && $label->usr?->id !== $user->id)) {
             return null;
         }
 

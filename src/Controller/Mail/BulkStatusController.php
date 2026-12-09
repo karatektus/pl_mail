@@ -18,8 +18,10 @@ use App\Repository\Label\Label\LabelRepository;
 use App\Repository\Mail\InboxCategory\InboxCategoryRepository;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
+use App\Security\Voter\LabelVoter;
 use App\Security\Voter\MailboxVoter;
 use App\Security\Voter\OwnershipVoter;
+use App\Service\Label\LabelFit;
 use App\Service\Mail\AllMailView;
 use App\Service\Mail\DiscardedView;
 use App\Service\Mail\DraftsView;
@@ -211,7 +213,7 @@ final class BulkStatusController extends AbstractController
                 throw $this->createAccessDeniedException('Unknown destination label.');
             }
 
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $target);
+            $this->denyAccessUnlessGranted(LabelVoter::USE, $target);
 
             // The picker offers the Inbox, the user's labels, Spam and Trash.
             // MoveToService::accepts() is that list for a caller that is not
@@ -233,7 +235,7 @@ final class BulkStatusController extends AbstractController
                 throw $this->createAccessDeniedException('Unknown label.');
             }
 
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $target);
+            $this->denyAccessUnlessGranted(LabelVoter::USE, $target);
 
             if (true === $target->isSystem) {
                 throw $this->createAccessDeniedException('System state is moved into, not labelled with.');
@@ -292,7 +294,7 @@ final class BulkStatusController extends AbstractController
                 throw $this->createAccessDeniedException('Unknown destination folder.');
             }
 
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $destination);
+            $this->denyAccessUnlessGranted(LabelVoter::USE, $destination);
 
             // Sent, Drafts and Snoozed are not places mail can be filed —
             // LabelRole::acceptsMoves() holds the whole argument. The sidebar
@@ -353,14 +355,14 @@ final class BulkStatusController extends AbstractController
             && $this->discardedView->names((string) ($body['scope'] ?? ''), (string) ($body['value'] ?? ''));
 
         // What the action needs of each row's mailbox (#597): organizing, or
-        // for read and unread either organizing or sending. Moving, labelling
-        // and filing under a tab stay the owner's: their targets are the
-        // reader's own labels and tabs, which have no place on somebody else's
-        // mail until labels belong to the mailbox.
+        // for read and unread either organizing or sending. Filing under a tab
+        // stays the owner's: tabs are the reader's own. Moving and labelling
+        // are organizing, with a label that fits each row's mailbox (#1014),
+        // checked below once the rows are grouped.
         $right = match ($action) {
-            'read'                                => MailboxVoter::FLAG,
-            'move', 'move-to', 'label', 'category' => OwnershipVoter::OWN,
-            default                               => MailboxVoter::ORGANIZE,
+            'read'     => MailboxVoter::FLAG,
+            'category' => OwnershipVoter::OWN,
+            default    => MailboxVoter::ORGANIZE,
         };
 
         foreach ($rows as $row) {
@@ -378,6 +380,22 @@ final class BulkStatusController extends AbstractController
             foreach ($messages as $message) {
                 $byAccount[(int) $message->account?->id][] = $message;
                 $selected[]                                 = $message;
+            }
+        }
+
+        // A custom label goes only on mail of a mailbox it fits (#1014): a
+        // person's own on their own mailboxes, a shared mailbox's on that one.
+        $filedUnder = match ($action) {
+            'move-to', 'label' => $target ?? $this->labelRepository->find((int) ($body['labelId'] ?? 0)),
+            'move'             => $destination,
+            default            => null,
+        };
+
+        if (null !== $filedUnder && null === $filedUnder->role) {
+            foreach ($byAccount as $messages) {
+                if (false === LabelFit::fits($filedUnder, $messages[0]->account)) {
+                    throw $this->createAccessDeniedException('The label is not one of this mailbox\'s.');
+                }
             }
         }
 
@@ -618,7 +636,7 @@ final class BulkStatusController extends AbstractController
                 throw $this->createAccessDeniedException('Unknown label.');
             }
 
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $label);
+            $this->denyAccessUnlessGranted(LabelVoter::USE, $label);
 
             if (true === $label->isSystem) {
                 throw $this->createAccessDeniedException('System state is moved into, not labelled with.');

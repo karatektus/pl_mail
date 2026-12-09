@@ -370,8 +370,9 @@ final readonly class RuleActionExecutor
         $label = $this->labelRepository->find($labelId);
 
         // Scoped to the rule's owner: a rule must never reach a label the user
-        // does not own, whatever ends up in the stored json.
-        if (null === $label || $label->usr !== $rule->usr) {
+        // does not own, whatever ends up in the stored json. A shared
+        // mailbox's own label (#1014) only for a rule limited to that mailbox.
+        if (null === $label || (null === $label->account ? $label->usr !== $rule->usr : $label->account !== $rule->account)) {
             $this->logger->warning('RuleActionExecutor: label not found for rule owner', [
                 'ruleId'  => $rule->id,
                 'labelId' => $labelId,

@@ -977,18 +977,30 @@ final readonly class ConfigBackupUsers
      * skipped them would work; it would also lose the colour and the sort order
      * somebody chose for their Inbox.
      *
+     * A shared mailbox's own labels (#1014) travel with its owner, as the
+     * mailbox does, each carrying the mailbox's id under accountId; a person's
+     * labels carry none.
+     *
      * @return list<array<string, mixed>>
      */
     private function exportLabels(User $user): array
     {
+        $labels = $this->labels->findForUser($user);
+
+        foreach ($user->accounts as $account) {
+            if (true === $account->ownsLabels) {
+                array_push($labels, ...$this->labels->findForAccountTreeOrdered($account));
+            }
+        }
+
         $exported = [];
 
-        foreach ($this->labels->findForUser($user) as $label) {
+        foreach ($labels as $label) {
             if (false === $label instanceof Label) {
                 continue;
             }
 
-            $exported[] = [
+            $row = [
                 'id'        => $label->id,
                 'parentId'  => $label->parent?->id,
                 'name'      => $label->name,
@@ -997,6 +1009,12 @@ final readonly class ConfigBackupUsers
                 'isVisible' => $label->isVisible,
                 'sortOrder' => $label->sortOrder,
             ];
+
+            if (null !== $label->account) {
+                $row['accountId'] = $label->account->id;
+            }
+
+            $exported[] = $row;
         }
 
         return $exported;

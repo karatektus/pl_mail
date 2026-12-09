@@ -8,6 +8,7 @@ use App\Domain\Enum\Job\JobKind;
 use App\Domain\Enum\Job\JobState;
 use App\Domain\Enum\Mail\ListLevel;
 use App\Entity\Job\BackgroundJob;
+use App\Entity\Label\Label;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
 use App\Infrastructure\Messaging\Message\RunBulkStatusMessage;
@@ -15,6 +16,7 @@ use App\Repository\Job\BackgroundJob\BackgroundJobRepository;
 use App\Repository\Label\Label\LabelRepository;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
+use App\Service\Label\LabelFit;
 use App\Service\Job\JobNotifier;
 use App\Service\Mail\DiscardedView;
 use App\Service\Mail\DraftsView;
@@ -456,9 +458,15 @@ final readonly class RunBulkStatusHandler
         if ('move-to' === $action) {
             $target = $this->labels->find($view['labelId']);
 
-            if (null === $target || (int) $target->usr?->id !== $userId || false === $this->moveTo->accepts($target)) {
+            if (null === $target || false === self::usableBy($target, $userId) || false === $this->moveTo->accepts($target)) {
                 throw new \LogicException('The label this move was started for is no longer one mail can be moved to.');
             }
+
+            // A custom label only where it fits the mailbox (#1014).
+            $owned = null !== $target->role ? $owned : array_values(array_filter(
+                $owned,
+                static fn (MessageThread $thread): bool => null !== $thread->account && LabelFit::fits($target, $thread->account),
+            ));
 
             if ([] !== $owned) {
                 $this->moveTo->move(
@@ -560,11 +568,15 @@ final readonly class RunBulkStatusHandler
         if ('move-to' === $action) {
             $target = $this->labels->find($view['labelId']);
 
-            if (null === $target || (int) $target->usr?->id !== $userId || false === $this->moveTo->accepts($target)) {
+            if (null === $target || false === self::usableBy($target, $userId) || false === $this->moveTo->accepts($target)) {
                 throw new \LogicException('The label this move was started for is no longer one mail can be moved to.');
             }
 
             foreach ($byAccount as $emails) {
+                if (null === $target->role && false === LabelFit::fits($target, $emails[0]->account)) {
+                    continue;
+                }
+
                 $this->moveTo->moveEmails(
                     $emails,
                     $this->moveTo->plan($emails[0]->account->usr, $target, $view['scope'], $view['value']),
@@ -613,14 +625,30 @@ final readonly class RunBulkStatusHandler
     {
         $label = $this->labels->find($view['labelId']);
 
-        if (null === $label || (int) $label->usr?->id !== $userId || true === $label->isSystem) {
+        if (null === $label || false === self::usableBy($label, $userId) || true === $label->isSystem) {
             throw new \LogicException('The label this job was started for is no longer one mail can be labelled with.');
         }
 
         foreach ($byAccount as $messages) {
+            if (false === LabelFit::fits($label, $messages[0]->account)) {
+                continue;
+            }
+
             $this->status->applyLabel($messages, $label, $view['attach'], asCopy: true);
         }
 
         $this->em->clear();
+    }
+
+    /**
+     * Whether the person whose job this is may file under the label: their
+     * own, or one of a mailbox of theirs that owns its labels (#1014). A
+     * whole-view job only ever touches the person's own mailboxes.
+     */
+    private static function usableBy(Label $label, int $userId): bool
+    {
+        $owner = null !== $label->account ? $label->account->usr : $label->usr;
+
+        return (int) $owner?->id === $userId;
     }
 }

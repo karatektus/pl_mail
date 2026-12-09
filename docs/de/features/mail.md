@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:05bc3091dd5d5258df54673eec25086e7c544531 -->
+<!-- translated-from: features/mail.md sha1:668e5c6cce39e5292616d0ae0db364ac88080158 -->
 
 # Mail
 
@@ -179,7 +179,7 @@ Was du darin tun darfst, hängt vom Zugriff ab, den du bekommen hast (siehe
 | Zugriff | Was du tun kannst |
 |---|---|
 | Mail: **Lesen** | Seine Listen, Ordner, Unterhaltungen und Anhänge lesen. Nichts, was du tust, ändert es: Eine Unterhaltung zu öffnen markiert sie nicht als gelesen. |
-| Mail: **Organisieren** | Außerdem seine Mails archivieren, löschen, wiederherstellen, zurückstellen, anheften und markieren, als gelesen oder ungelesen markieren und all das rückgängig machen. |
+| Mail: **Organisieren** | Außerdem seine Mails archivieren, löschen, wiederherstellen, zurückstellen, anheften und markieren, als gelesen oder ungelesen markieren, mit Labels versehen und in seine Ordner verschieben und all das rückgängig machen; außerdem seine Labels anlegen, umbenennen, umfärben oder löschen. |
 | Senden: **Nur Entwürfe** | Außerdem auf seine Mails antworten und daraus schreiben, als Entwürfe in seinen **Entwürfen**; jemand mit Senderecht sendet sie. |
 | Senden: **Im Auftrag** oder **Senden als** | Außerdem daraus senden (siehe [Aus einem geteilten Postfach senden](#aus-einem-geteilten-postfach-senden)) und seine Mails als gelesen oder ungelesen markieren, auch wenn Mail auf Lesen steht. |
 
@@ -187,9 +187,26 @@ Was du darin tun darfst, hängt vom Zugriff ab, den du bekommen hast (siehe
 **Geteilt** —, und sie zeigt nur die Aktionen, die du ausführen darfst. Gelesen, Markierungen,
 Anheften und Zurückstellen gehören dem Postfach, alle, die es teilen, sehen also dasselbe.
 
-Labels, **Verschieben nach**, **Spam melden** und Posteingangs-Tabs gibt es in einem geteilten
-Postfach noch nicht: Sie kommen mit den nächsten Schritten von v0.6.0 und bleiben bis dahin der
-Person vorbehalten, der das Postfach gehört.
+**Spam melden** und Posteingangs-Tabs bleiben der Person vorbehalten, der das Postfach gehört.
+
+### Labels in einem geteilten Postfach
+
+Die Labels und Ordner eines geteilten Postfachs gehören ihm selbst, nicht einer einzelnen Person.
+Alle, mit denen es geteilt ist, sehen sie unter dem Postfach in der Seitenleiste, und sie bleiben,
+wenn jemandem der Zugriff entzogen wird.
+
+Wird ein Postfach zum ersten Mal geteilt, werden die Labels, die seine Besitzerin oder sein Besitzer
+darin hatte, zu Labels des Postfachs. Ein Label, das auch auf anderen Konten verwendet wird, wird
+geteilt: Das Postfach bekommt ein eigenes mit diesem Namen, samt seinen Mails, und auf den anderen
+Konten bleibt das eigene Label. Eine eigene Regel nur für dieses Postfach zeigt danach auf das Label
+des Postfachs.
+
+Mit **Organisieren** versiehst du seine Mails mit seinen Labels und nimmst sie wieder ab, nutzt
+**Verschieben nach** und legst seine Labels an, benennst sie um, färbst sie um oder löschst sie. Mit
+**Lesen** siehst du sie und öffnest ihre Listen. Ein eigenes Label kann nicht auf die Mails eines
+geteilten Postfachs, und das gilt auch für die Person, der es gehört: Auch sie nutzt dort die Labels
+des Postfachs. Deine eigenen Regeln und Benachrichtigungsschalter dürfen trotzdem eines seiner
+Labels nennen.
 
 ### Aus einem geteilten Postfach senden
 

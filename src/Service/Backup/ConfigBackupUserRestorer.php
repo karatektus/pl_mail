@@ -189,7 +189,7 @@ final readonly class ConfigBackupUserRestorer
 
         $accounts     = $this->createAccounts($user, $this->rows($document, 'accounts'));
         $integrations = $this->createIntegrations($user, $this->rows($document, 'integrations'));
-        $labels       = $this->createLabels($user, $this->rows($document, 'labels'));
+        $labels       = $this->createLabels($user, $this->rows($document, 'labels'), $accounts);
         $categories   = $this->createInboxCategories($user, $this->rows($document, 'inboxCategories'));
 
         $groups       = $this->createUnifiedInboxes($user, $this->rows($document, 'unifiedInboxes'), $accounts);
@@ -666,18 +666,36 @@ final readonly class ConfigBackupUserRestorer
      * the order irrelevant, which is cheaper than sorting a tree that might
      * contain a cycle a corrupt file invented.
      *
+     * A row with an accountId is a shared mailbox's own label (#1014) and goes
+     * back to that mailbox, which owns its labels again; one whose mailbox did
+     * not come back is left out, as it would be nobody's.
+     *
      * @param list<array<string, mixed>> $rows
+     * @param array<int, Account>        $accounts restored accounts by their id in the document
      *
      * @return array<int, Label>
      */
-    private function createLabels(User $user, array $rows): array
+    private function createLabels(User $user, array $rows, array $accounts): array
     {
         $created = [];
 
         foreach ($rows as $row) {
+            $accountId = $this->number($row, 'accountId');
+            $mailbox   = null === $accountId ? null : ($accounts[$accountId] ?? null);
+
+            if (null !== $accountId && null === $mailbox) {
+                continue;
+            }
+
             $label = new Label();
 
-            $label->usr       = $user;
+            if (null !== $mailbox) {
+                $label->owner        = $mailbox;
+                $mailbox->ownsLabels = true;
+            } else {
+                $label->usr = $user;
+            }
+
             $label->name      = $this->text($row, 'name');
             $label->role      = LabelRole::tryFrom((string) $this->text($row, 'role'));
             $label->color     = $this->text($row, 'color');

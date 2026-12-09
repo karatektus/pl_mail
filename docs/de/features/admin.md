@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:528eafcf12298e56c9b550b3b7ceba2cdd89d15e -->
+<!-- translated-from: features/admin.md sha1:9ac4519e94267ed98c92b598230ac90d06e8d228 -->
 
 # Administration
 
@@ -1171,6 +1171,10 @@ Ein geteiltes Postfach erscheint bei den Personen, denen es freigegeben ist, in 
 unter **Geteilte Postfächer**, unter ihren eigenen Konten, als eigener Posteingang mit seinen
 Ordnern. In ihren gemeinsamen Posteingang wird es nicht gemischt. Siehe
 [Geteilte Postfächer](mail.md#geteilte-postfächer).
+
+Der erste Zugriff, den du vergibst, macht die Labels des Postfachs zu seinen eigenen statt zu denen
+der Person, der es gehört, und sie bleiben seine, auch wenn der Zugriff wieder entzogen wird. Siehe
+[Labels in einem geteilten Postfach](mail.md#labels-in-einem-geteilten-postfach).
 
 ### Aktivität
 

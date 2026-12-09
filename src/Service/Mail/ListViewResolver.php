@@ -291,7 +291,9 @@ final readonly class ListViewResolver
             // error: this is reached from a bulk write, and the honest answer
             // to "act on a label you do not own" is that there is nothing to
             // act on.
-            if (null === $label || $label->usr?->id !== $user->id) {
+            // Or a label of a mailbox of theirs that owns its labels (#1014):
+            // a whole-view job only ever acts on their own mailboxes.
+            if (null === $label || ($user->id !== $label->usr?->id && $user->id !== $label->account?->usr?->id)) {
                 return [];
             }
 

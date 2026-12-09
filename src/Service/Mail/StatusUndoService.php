@@ -436,7 +436,8 @@ final readonly class StatusUndoService
         $byId = [];
 
         foreach ($this->labels->findBy(['id' => $ids]) as $label) {
-            if (isset($owners[(int) $label->usr?->id])) {
+            // A shared mailbox's own label (#1014) counts as its owner's.
+            if (isset($owners[(int) ($label->usr ?? $label->account?->usr)?->id])) {
                 $byId[(int) $label->id] = $label;
             }
         }
