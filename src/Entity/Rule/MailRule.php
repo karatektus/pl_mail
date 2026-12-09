@@ -47,8 +47,12 @@ class MailRule
     #[ORM\Column]
     public private(set) ?int $id = null;
 
+    /**
+     * The person whose rule this is; null on a shared mailbox's own rule
+     * (#1016), which belongs to its $account instead.
+     */
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
     public ?User $usr = null;
 
     #[ORM\Column(length: 255)]
@@ -56,7 +60,7 @@ class MailRule
 
     /**
      * Null means "every account". Set, and the engine skips messages belonging
-     * to any other account.
+     * to any other account. On a mailbox's own rule, the mailbox.
      */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
@@ -109,6 +113,19 @@ class MailRule
 
     #[ORM\Column(nullable: true)]
     public ?DateTimeImmutable $runFinishedAt = null;
+
+    /** A shared mailbox's own rule (#1016), run on its mail and edited by Manage. */
+    public bool $ofMailbox {
+        get => null === $this->usr;
+    }
+
+    /**
+     * Whose things the rule acts with: categories, integrations, system
+     * labels. Its author, or the owner of the mailbox whose rule it is.
+     */
+    public ?User $actingUser {
+        get => $this->usr ?? $this->account?->usr;
+    }
 
     /** True when this rule should be considered for a message of $account. */
     public function appliesTo(Account $account): bool

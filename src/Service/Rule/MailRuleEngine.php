@@ -76,7 +76,9 @@ final readonly class MailRuleEngine
             return;
         }
 
-        $rules = $this->ruleRepository->findEnabledForUserOrdered($user);
+        // A shared mailbox's own rules on its mail, never its owner's or a
+        // member's personal ones (#1016).
+        $rules = $this->ruleRepository->findEnabledRunningOn($account);
 
         if (0 === count($rules)) {
             return;

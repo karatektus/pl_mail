@@ -4452,6 +4452,8 @@ settings:
         new_title: '新建过滤器'
         no: '否'
         no_actions: '尚无操作'
+        mailbox_heading: '%mailbox% 的过滤器'
+        mailbox_hint: '{0}对此共享邮箱的所有人生效。尚无过滤器。|{1}1 个过滤器。对此共享邮箱的所有人生效，代替各自的过滤器。|]1,Inf[ %count% 个过滤器。对此共享邮箱的所有人生效，代替各自的过滤器。'
         no_categories: '尚无分类，请先创建。'
         no_integrations: '尚未连接服务，请先在“集成”中设置。'
         of_the_following: '以下条件'

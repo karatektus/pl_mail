@@ -6,6 +6,7 @@ namespace App\Service\Rule;
 
 use App\Domain\Helper\ThrowableSeverity;
 use App\Entity\Rule\MailRule;
+use App\Repository\Mail\AccountAccess\AccountAccessRepository;
 use App\Infrastructure\Mercure\UserUpdate;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
@@ -27,17 +28,28 @@ final readonly class RuleRunNotifier
     public function __construct(
         private HubInterface    $hub,
         private LoggerInterface $logger,
+        private AccountAccessRepository $access,
     ) {}
 
     public function publish(MailRule $rule): void
     {
-        if (null === $rule->usr) {
+        $owner = $rule->actingUser;
+
+        if (null === $owner) {
             return;
+        }
+
+        // A mailbox's own rule (#1016) is on the filters page of everyone who
+        // reaches the mailbox, not only its owner's.
+        $userIds = [(int) $owner->id];
+
+        if (true === $rule->ofMailbox && null !== $rule->account?->id) {
+            $userIds = array_values(array_unique([...$userIds, ...($this->access->findMemberIds([(int) $rule->account->id])[(int) $rule->account->id] ?? [])]));
         }
 
         try {
             $this->hub->publish(UserUpdate::create(
-                topics: [sprintf('mail/user/%d', $rule->usr->id)],
+                topics: array_map(static fn (int $id): string => sprintf('mail/user/%d', $id), $userIds),
                 data: json_encode([
                     'type' => 'rule.run',
                     'ruleId' => $rule->id,

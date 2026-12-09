@@ -1098,7 +1098,17 @@ final readonly class ConfigBackupUsers
     {
         $exported = [];
 
-        foreach ($this->rules->findForUserOrdered($user) as $rule) {
+        // And the own rules of their mailboxes that own them (#1016), which go
+        // where the mailbox goes.
+        $mailboxRules = [];
+
+        foreach ($this->accounts->findForUserOrdered($user) as $account) {
+            if (true === $account->ownsLabels) {
+                $mailboxRules = [...$mailboxRules, ...$this->rules->findForMailboxOrdered($account)];
+            }
+        }
+
+        foreach ([...$this->rules->findForUserOrdered($user), ...$mailboxRules] as $rule) {
             if (false === $rule instanceof MailRule) {
                 continue;
             }
@@ -1106,6 +1116,7 @@ final readonly class ConfigBackupUsers
             $exported[] = [
                 'name'           => $rule->name,
                 'accountId'      => $rule->account?->id,
+                'mailbox'        => $rule->ofMailbox,
                 'conditions'     => $rule->conditions,
                 'actions'        => $rule->actions,
                 'isEnabled'      => $rule->isEnabled,

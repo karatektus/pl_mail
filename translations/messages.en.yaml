@@ -4888,6 +4888,8 @@ settings:
         new_title: New filter
         no: No
         no_actions: No actions yet
+        mailbox_heading: '%mailbox%’s filters'
+        mailbox_hint: '{0}They run for everyone in this shared mailbox. None yet.|{1}1 filter. It runs for everyone in this shared mailbox, instead of their own.|]1,Inf[ %count% filters. They run for everyone in this shared mailbox, instead of their own.'
         no_categories: 'No categories yet — create one first.'
         no_integrations: 'No services connected — set one up in Integrations first.'
         of_the_following: of the following

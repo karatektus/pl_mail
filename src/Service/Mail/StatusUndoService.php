@@ -246,7 +246,8 @@ final readonly class StatusUndoService
 
         $rule = $this->rules->find($id);
 
-        if (null === $rule || $rule->usr?->id !== $user->id) {
+        // The owner's own, or the shared mailbox's their spam report made (#1016).
+        if (null === $rule || $rule->actingUser?->id !== $user->id) {
             return;
         }
 

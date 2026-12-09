@@ -383,12 +383,6 @@ parameters:
 			path: src/Entity/Rule/MailRule.php
 
 		-
-			message: '#^Property App\\Entity\\Rule\\MailRule\:\:\$usr type mapping mismatch\: property can contain App\\Entity\\User\\User\|null but database expects App\\Entity\\User\\User\.$#'
-			identifier: doctrine.associationType
-			count: 1
-			path: src/Entity/Rule/MailRule.php
-
-		-
 			message: '#^Property App\\Entity\\User\\User\:\:\$email type mapping mismatch\: property can contain string\|null but database expects string\.$#'
 			identifier: doctrine.columnType
 			count: 1

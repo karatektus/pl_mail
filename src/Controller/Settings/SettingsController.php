@@ -25,6 +25,7 @@ use App\Repository\Push\PushDelivery\PushDeliveryRepository;
 use App\Repository\Rule\MailRule\MailRuleRepository;
 use App\Repository\User\ApiToken\ApiTokenRepository;
 use App\Repository\User\PushSubscription\PushSubscriptionRepository;
+use App\Service\Rule\MailboxRuleScopes;
 use App\Service\AddressBook\AddressBookLister;
 use App\Service\Ai\AiAssistant;
 use App\Service\Calendar\Subscription\CalendarSourceLister;
@@ -113,6 +114,7 @@ final class SettingsController extends AbstractController
         private readonly UserTimezoneResolver $timezones,
         private readonly ClockFormatResolver $clocks,
         private readonly AccountHealthInspector $healthInspector,
+        private readonly MailboxRuleScopes $mailboxRuleScopes,
         private readonly InsightExtractorRegistry $insightExtractors,
         private readonly AiAssistant $ai,
         private readonly LabelResolver $labelResolver,
@@ -217,6 +219,11 @@ final class SettingsController extends AbstractController
             'labels'             => $this->labelRepository->findForUserTreeOrdered($this->getUser()),
             'calendars'          => $this->calendarRepository->findForUser($this->getUser()),
             'rules'              => $this->mailRuleRepository->findForUserOrdered($this->getUser()),
+            // The shared mailboxes whose own rules the reader edits (#1016),
+            // only where the Filters section draws them.
+            'mailboxRuleSections' => 'filters' === $section && $user instanceof User
+                ? $this->mailboxRuleScopes->sections($user)
+                : [],
             // "Create a filter from this message" lands here with the message
             // it came from, and the editor frame opens on that draft. Only an
             // id: MailRuleController::new() checks it belongs to the reader.

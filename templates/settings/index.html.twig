@@ -540,7 +540,7 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                                              src="{{ path('app_settings_filters_list') }}"
                                                              class="block">
                                                     <div id="settings-filter-list">
-                                                        {% include 'settings/_filters.html.twig' with { rules: rules, labels: labels } %}
+                                                        {% include 'settings/filters/_all.html.twig' %}
                                                     </div>
                                                 </turbo-frame>
                                             {% endblock %}

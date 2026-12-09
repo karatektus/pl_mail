@@ -9,8 +9,8 @@ use App\Entity\Label\Label;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Repository\Label\Label\LabelRepository;
-use App\Repository\Rule\MailRule\MailRuleRepository;
 use App\Service\Mail\MailChangeRecorder;
+use App\Service\Rule\MailboxRules;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -29,10 +29,9 @@ use Doctrine\ORM\EntityManagerInterface;
  *     that name, this mailbox's binding and mail move to it, and the owner's
  *     other accounts keep theirs.
  *
- * A rule of the owner's limited to this mailbox that applied the old label
- * applies the mailbox's after a split, and a notification switch for it is
- * turned on for the new one too, as LabelSplitter does. A rule for every
- * account keeps the owner's label, which is still theirs everywhere else.
+ * A notification switch for a split label is turned on for the new one too,
+ * as LabelSplitter does. The owner's rules that reached the mailbox become
+ * its own, pointed at its labels: see MailboxRules (#1016).
  *
  * System labels are not touched. They are views across a person's accounts,
  * and members reach them narrowed to the mailbox already.
@@ -44,7 +43,7 @@ final readonly class MailboxLabels
 {
     public function __construct(
         private LabelRepository        $labels,
-        private MailRuleRepository     $rules,
+        private MailboxRules           $rules,
         private LabelResolver          $resolver,
         private MailChangeRecorder     $changes,
         private EntityManagerInterface $em,
@@ -58,6 +57,9 @@ final readonly class MailboxLabels
         }
 
         $owner = $account->usr;
+
+        /** @var array<int, int> $map the owner's label id => the mailbox's */
+        $map = [];
 
         foreach ($this->labels->findPersonalBoundToAccount($account) as $label) {
             // Moved already, with a label above it.
@@ -74,12 +76,16 @@ final readonly class MailboxLabels
                 continue;
             }
 
-            $this->split($label, $account, $parent, $owner);
+            $map[(int) $label->id] = $this->split($label, $account, $parent, $owner);
         }
 
         $account->ownsLabels = true;
 
         $this->em->flush();
+
+        // The rules go with the labels (#1016): only the mailbox's run on its
+        // mail from here on.
+        $this->rules->adopt($account, $map);
 
         $this->resolver->forgetPaths($account);
 
@@ -135,8 +141,10 @@ final readonly class MailboxLabels
     /**
      * The mailbox gets its own label by this name; this mailbox's binding and
      * mail go to it, and the owner keeps theirs for their other accounts.
+     *
+     * @return int the mailbox's label id, for the rules that named the owner's
      */
-    private function split(Label $label, Account $account, ?Label $parent, ?User $owner): void
+    private function split(Label $label, Account $account, ?Label $parent, ?User $owner): int
     {
         $target = $this->labels->findOneChildByName($account, $parent, (string) $label->name);
 
@@ -170,27 +178,14 @@ final readonly class MailboxLabels
         }
 
         $this->changes->labelChanged($target);
-        $this->carryPersonalSettings($label, $target, $account, $owner);
+        $this->carryNotifications($label, $target, $owner);
+
+        return (int) $target->id;
     }
 
-    private function carryPersonalSettings(Label $from, Label $to, Account $account, ?User $owner): void
+    /** A notification switch for the owner's label is turned on for the mailbox's too. */
+    private function carryNotifications(Label $from, Label $to, ?User $owner): void
     {
-        foreach ($this->rules->findBy(['account' => $account]) as $rule) {
-            $actions = $rule->actions;
-            $changed = false;
-
-            foreach ($actions as $index => $action) {
-                if (true === is_array($action) && ($action['labelId'] ?? null) === $from->id) {
-                    $actions[$index]['labelId'] = $to->id;
-                    $changed                    = true;
-                }
-            }
-
-            if (true === $changed) {
-                $rule->actions = $actions;
-            }
-        }
-
         if (null !== $owner && true === $owner->notifiesFor(NotifyScope::label((int) $from->id))) {
             $owner->notifyScopes = [...$owner->notifyScopes, NotifyScope::label((int) $to->id)];
         }
