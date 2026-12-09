@@ -65,7 +65,7 @@ final class PruneMailboxActivityCommandTest extends KernelTestCase
 
         foreach (['old' => "now() - interval '40 years'", 'recent' => 'now()'] as $subject => $at) {
             $this->connection->executeStatement(
-                "INSERT INTO mailbox_activity (account_id, created_at, action, actor_name, subject, count) VALUES (?, {$at}, 'archived', 'Someone', ?, 1)",
+                "INSERT INTO mailbox_activity (account_id, created_at, updated_at, action, actor_name, subject, count) VALUES (?, {$at}, {$at}, 'archived', 'Someone', ?, 1)",
                 [$account, 'prune-test-' . $subject],
             );
         }
