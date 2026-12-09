@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use App\Service\Mail\SharedMailboxReach;
 use App\Controller\ChecksCsrf;
 use App\Domain\DTO\Admin\AdminSwitch;
 use App\Service\System\InstanceSwitches;
@@ -32,6 +33,7 @@ final class AdminSwitchController extends AbstractController
 
     public function __construct(
         private readonly InstanceSwitches $switches,
+        private readonly SharedMailboxReach $reach,
     ) {
     }
 
@@ -42,10 +44,15 @@ final class AdminSwitchController extends AbstractController
 
         $on = '1' === $request->request->get('on');
 
+        // Switching team features off pauses every share at once (#1004).
+        $before = AdminSwitch::TeamFeatures === $switch && false === $on ? $this->reach->snapshot() : [];
+
         match ($switch) {
             AdminSwitch::TeamFeatures   => $this->switches->setTeamFeatures($on),
             AdminSwitch::DeveloperTools => $this->switches->setDeveloperTools($on),
         };
+
+        $this->reach->announceLost($before);
 
         $section = (string) $request->request->get('section', '');
 

@@ -96,6 +96,10 @@ class AccountAccess
 
     public function rights(): MailboxRights
     {
-        return new MailboxRights($this->mailRight, $this->sendRight, $this->manage, $this->alwaysVisible);
+        $addresses = true === $this->manage || [] === $this->allowedAddresses
+            ? null
+            : array_values(array_unique(array_map(static fn (string $address): string => strtolower(trim($address)), $this->allowedAddresses)));
+
+        return new MailboxRights($this->mailRight, $this->sendRight, $this->manage, $this->alwaysVisible, addresses: $addresses);
     }
 }

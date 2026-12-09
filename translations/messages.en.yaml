@@ -2548,7 +2548,11 @@ compose:
     formatting: Formatting options
     forward: Forward
     from: From
+    from_mode:
+        as: 'Sends as the mailbox'
+        on_behalf: 'Sends on behalf of the mailbox: recipients see your name too'
     from_pick: Choose an address to send from
+    from_shared: 'Shared mailboxes'
     from_via: '%label% · via %account%'
     image: Insert image
     image_edit:
@@ -5651,7 +5655,7 @@ settings:
         colour: 'Colour'
         colour_custom_help: 'A colour of your own'
         colour_owner: 'The owner''s colour'
-        edit: 'Name and colour for %account%'
+        edit: 'Your settings for %account%'
         heading: 'Shared with you'
         hidden_off: 'Mailbox shown again'
         hidden_on: 'Mailbox hidden'
@@ -5666,6 +5670,13 @@ settings:
         nickname_help: 'Blank uses the owner''s name. Only you see it.'
         owner: 'Owner: %owner%'
         saved: 'Saved'
+        sender_name: 'Your sender name'
+        sender_name_help:
+            as: 'Recipients see this name on what you send from the mailbox. Blank uses the mailbox''s name.'
+            on_behalf: 'Shown as "%name% on behalf of the mailbox". Blank uses your own name.'
+        signature: 'Your signature'
+        signature_help: 'Used when you write from this mailbox. Empty uses the mailbox''s signature.'
+        signature_placeholder: 'The mailbox''s signature'
         subheading: 'Mailboxes other people share with you. What you choose here is only for you.'
     swipe_actions:
         heading: Swipe actions
@@ -5810,7 +5821,7 @@ settings:
             search_meaning: "semantic meaning ai search similar"
             search_scope: "search scope workspace space filter"
             sender_pictures: 'avatar picture photo gravatar libravatar bimi logo icon sender'
-            shared_mailboxes: 'shared mailbox team inbox nickname colour hide order'
+            shared_mailboxes: 'shared mailbox team inbox nickname colour hide order sender name signature send as on behalf'
             sharing: "link public booking"
             shortcuts: "keyboard hotkeys keys"
             sidebar: 'width wide narrow resize drag long names truncated cut off hover peek more folders account dots colours colors'
@@ -6385,6 +6396,7 @@ thread_row:
         failed: Not sent
         mail_off: 'Not sent: sending is switched off for this account'
         may_have_sent: 'May have been sent: check Sent before sending it again'
+        no_access: 'Not sent: you can no longer send from this mailbox'
         rate_limited: 'Not sent: your mail provider was limiting sends'
         refused: 'Not sent: the mail server refused it'
         unavailable: 'Not sent: your mail provider could not be reached'
@@ -6429,6 +6441,7 @@ toast:
     send_failed: 'That message could not be sent: %subject%'
     send_failed_mail_off: 'That message could not be sent: %subject%. Sending is switched off for its account.'
     send_failed_may_have_sent: '%subject% may have been sent, but the answer was lost. Check Sent before sending it again.'
+    send_failed_no_access: 'That message could not be sent: %subject%. You can no longer send from this mailbox.'
     send_failed_rate_limited: 'That message could not be sent: %subject%. Your mail provider is limiting sends right now; try again in a few minutes.'
     send_failed_refused: 'That message could not be sent: %subject%. The mail server refused it.'
     send_failed_unavailable: 'That message could not be sent: %subject%. Your mail provider could not be reached.'

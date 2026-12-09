@@ -9,7 +9,10 @@ use App\Entity\Mail\Account;
 use App\Entity\Mail\SharedMailboxPreference;
 use App\Entity\User\User;
 use App\Service\Mail\SharedMailboxPreferences;
+use App\Service\Mail\SendPermission;
+use App\Service\Mail\SignatureProvider;
 use App\Service\Mail\UnifiedInboxes;
+use App\Domain\Enum\Mail\SendRight;
 use App\Twig\SenderAvatarExtension;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -33,9 +36,14 @@ final class SharedMailboxController extends AbstractController
 {
     use ChecksCsrf;
 
+    /** Matches the column (SharedMailboxPreference::$senderName). */
+    public const int SENDER_NAME_MAX_LENGTH = 100;
+
     public function __construct(
         private readonly SharedMailboxPreferences $preferences,
         private readonly UnifiedInboxes           $inboxes,
+        private readonly SendPermission           $sending,
+        private readonly SignatureProvider        $signatures,
     ) {
     }
 
@@ -43,12 +51,14 @@ final class SharedMailboxController extends AbstractController
     #[Route('/{id}/edit', name: 'edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, Account $account): Response
     {
-        [, $preference] = $this->preferenceOf($account);
+        [$user, $preference] = $this->preferenceOf($account);
+        $sendMode            = $this->sending->modeFor($user, $account);
 
         if ($request->isMethod('GET')) {
             return $this->render('settings/accounts/_shared_edit_modal.html.twig', [
                 'account'    => $account,
                 'preference' => $preference,
+                'sendMode'   => $sendMode,
             ]);
         }
 
@@ -88,6 +98,22 @@ final class SharedMailboxController extends AbstractController
 
             $preference->colorIndex  = $index;
             $preference->customColor = null;
+        }
+
+        // The name and signature to send with (#1004), only for a member who
+        // may send from the mailbox: the fields are not drawn for anybody
+        // else, and what they would set would never be used.
+        if (SendRight::None !== $sendMode) {
+            $senderName = trim((string) $request->request->get('senderName', ''));
+
+            if (mb_strlen($senderName) > self::SENDER_NAME_MAX_LENGTH) {
+                throw new BadRequestHttpException(sprintf('A sender name is at most %d characters.', self::SENDER_NAME_MAX_LENGTH));
+            }
+
+            $preference->senderName = '' === $senderName ? null : $senderName;
+
+            $signature             = $this->signatures->sanitize((string) $request->request->get('signature', ''));
+            $preference->signature = '' === trim(strip_tags($signature, '<img>')) ? null : $signature;
         }
 
         $this->preferences->save($preference);

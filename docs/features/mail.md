@@ -160,14 +160,38 @@ What you may do in it depends on the access you were given (see [Mailboxes](admi
 |---|---|
 | Mail: **Read** | Read its lists, folders, conversations and attachments. Nothing you do changes it: opening a conversation does not mark it read. |
 | Mail: **Organize** | Also archive, delete, restore, snooze, pin and star its mail, mark it read or unread, and undo any of that. |
-| Sending: **On behalf** or **Send as** | Also mark its mail read or unread, even with Mail set to Read. |
+| Sending: **On behalf** or **Send as** | Also write and send from it (see [Sending from a shared mailbox](#sending-from-a-shared-mailbox)), and mark its mail read or unread, even with Mail set to Read. |
 
 A conversation in a shared mailbox says so above it — **Shared · read only** or **Shared** — and
 shows only the actions you may take. Read state, stars, pins and snoozes belong to the mailbox, so
 everyone who shares it sees the same.
 
-Labels, **Move to**, **Report spam**, inbox tabs and replying are not available in a shared mailbox
-yet: they come with the next steps of v0.6.0 and until then stay with the mailbox's owner.
+Labels, **Move to**, **Report spam** and inbox tabs are not available in a shared mailbox yet: they
+come with the next steps of v0.6.0 and until then stay with the mailbox's owner.
+
+### Sending from a shared mailbox
+
+With a sending right, the mailbox is in the composer's **From** list, under **Shared mailboxes**
+after your own addresses. Each entry says how it sends:
+
+- **Sends as the mailbox**: recipients see only the mailbox, under its name or the sender name you
+  set for it (below).
+- **Sends on behalf of the mailbox**: the mailbox is in From and you are in Sender, so most mail
+  programs show "*your name* on behalf of *the mailbox*".
+
+Only the mailbox's addresses your access allows are listed. Replying to its mail starts from the
+mailbox when you may send from it, and from your own address when you may only read it.
+
+Drafts belong to the mailbox: they are in its **Drafts** for everybody who shares it, and stay there
+when somebody loses access. Writing to one, sending, scheduling and undoing a send need the sending
+right.
+
+The right is checked again when the mail actually goes out. A send still in its undo window, or
+scheduled for later, by somebody who has lost the right to send from the mailbox — or from the
+address they picked — is not sent, and the draft says **Not sent: you can no longer send from this
+mailbox**. The same happens when your administrator switches team features off. When your access to
+a mailbox is taken away, your open tabs drop it without a reload; a message you are writing stays
+open, and sending it says why it cannot go.
 
 ### Your own settings for a shared mailbox
 
@@ -183,6 +207,10 @@ is yours alone: the owner and the other people it is shared with keep what they 
 - **Hide** (the eye): takes it out of your sidebar, your inboxes and your search. It is still there
   in Settings to show it again. A mailbox with a lock cannot be hidden: your administrator keeps it
   visible to you.
+- **Sender name and signature** (the pen, when you may send from it): sending as the mailbox, your
+  sender name is the name in From; sending on behalf, it is the name in Sender, and blank uses your
+  own name. Your signature is the one the composer adds when you write from the mailbox; empty uses
+  the mailbox's. A hidden mailbox is not in your From list.
 
 ## Tabs
 

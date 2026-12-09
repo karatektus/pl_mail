@@ -1,4 +1,5 @@
 import {Controller} from "@hotwired/stimulus";
+import * as Turbo from "@hotwired/turbo";
 
 /**
  * One EventSource per topic URL, shared across controller instances. Turbo
@@ -389,6 +390,26 @@ export default class extends Controller {
     // to remember when adding a publisher: the hub delivers it, this method
     // ignores it, and the feature waiting for it simply never hears anything.
     // Nothing fails and nothing is logged.
+    /**
+     * Draw the page again without the mailbox: the same address when it is
+     * still there to be read, the inbox when it was the mailbox's own. Not
+     * while a message is being written — the window keeps its text, and
+     * sending it says why it cannot go.
+     */
+    async #dropMailbox() {
+        if (document.querySelector(".compose-window")) return
+
+        let target = window.location.href
+        try {
+            const response = await fetch(target, {headers: {Accept: "text/html"}, redirect: "manual"})
+            if (!response.ok) target = "/mail/inbox"
+        } catch {
+            target = "/mail/inbox"
+        }
+
+        Turbo.visit(target, {action: "replace"})
+    }
+
     _handleUpdate(data) {
         if (data.type === "mailbox.synced") {
             this.dispatch("mailbox-synced", {detail: data});
@@ -401,6 +422,13 @@ export default class extends Controller {
             // not a feature's job to remember it. Carries the change sequence;
             // the sidebar ignores one it has already counted.
             this.dispatch("mail-changed", {detail: data});
+        } else if (data.type === "mailbox.removed") {
+            // A shared mailbox this person could read no longer reaches them
+            // (#1004): an administrator took the access away, or switched team
+            // features off. Published by SharedMailboxReach. The server
+            // already refuses it; this takes it off the screen.
+            this.dispatch("mailbox-removed", {detail: data});
+            this.#dropMailbox();
         } else if (data.type === "tasks.changed") {
             // The user's tasks or lists changed, by any route: a phone over
             // JMAP, a Microsoft To Do or CalDAV sync, another tab. Published

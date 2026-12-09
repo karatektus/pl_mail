@@ -136,6 +136,8 @@ final class ConfigBackupMailboxAccessTest extends KernelTestCase
         $mine->colorIndex  = 2;
         $mine->sortOrder   = 3;
         $mine->inbox       = $inboxes[1];
+        $mine->senderName  = 'Alex from Support';
+        $mine->signature   = '<p>Alex, Support desk</p>';
         $this->em->persist($mine);
         $this->em->flush();
 
@@ -143,7 +145,7 @@ final class ConfigBackupMailboxAccessTest extends KernelTestCase
         $key      = $owner->email . '|' . $mailbox->email . '|user:' . $alex->email;
         $exported = $database->export()[ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES];
 
-        self::assertSame([$key => ['hidden' => false, 'nickname' => 'Our desk', 'colorIndex' => 2, 'customColor' => null, 'sortOrder' => 3, 'inbox' => 1]], $exported);
+        self::assertSame([$key => ['hidden' => false, 'nickname' => 'Our desk', 'colorIndex' => 2, 'customColor' => null, 'sortOrder' => 3, 'inbox' => 1, 'senderName' => 'Alex from Support', 'signature' => '<p>Alex, Support desk</p>']], $exported);
 
         $this->em->remove($mine);
         $this->em->flush();
@@ -154,7 +156,7 @@ final class ConfigBackupMailboxAccessTest extends KernelTestCase
                     $key => ['mail' => 'read', 'send' => 'none'],
                 ],
                 ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES => [
-                    $key => ['hidden' => true, 'nickname' => 'Our desk', 'colorIndex' => 99, 'customColor' => '#ABCDEF', 'sortOrder' => 3, 'inbox' => 1],
+                    $key => ['hidden' => true, 'nickname' => 'Our desk', 'colorIndex' => 99, 'customColor' => '#ABCDEF', 'sortOrder' => 3, 'inbox' => 1, 'senderName' => ' Alex from Support ', 'signature' => '<p>Alex, Support desk</p>'],
                     $owner->email . '|' . $mailbox->email . '|user:' . $owner->email => ['nickname' => 'Mine'],
                     $owner->email . '|' . $mailbox->email . '|group:Support' => ['nickname' => 'Group'],
                 ],
@@ -170,6 +172,8 @@ final class ConfigBackupMailboxAccessTest extends KernelTestCase
         self::assertNull($rows[0]->colorIndex, 'a colour outside the palette is dropped');
         self::assertSame('#abcdef', $rows[0]->customColor);
         self::assertSame($inboxes[1]->id, $rows[0]->inbox?->id);
+        self::assertSame('Alex from Support', $rows[0]->senderName);
+        self::assertSame('<p>Alex, Support desk</p>', $rows[0]->signature);
     }
 
     private function mailbox(User $owner): Account

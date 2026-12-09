@@ -13,6 +13,10 @@ use App\Domain\Enum\Mail\SendRight;
  *
  * Manage includes everything. Anyone who may send may also flag (mark read or
  * answered), because answering a message is what marks it answered.
+ *
+ * `$addresses` are the mailbox's addresses this person may send from (#1004),
+ * lowercased; null is all of them. Rows add up like the rights do: one row
+ * that allows every address allows every address.
  */
 final readonly class MailboxRights
 {
@@ -22,6 +26,8 @@ final readonly class MailboxRights
         public bool       $manage = false,
         public bool       $alwaysVisible = false,
         public bool       $owner = false,
+        /** @var list<string>|null */
+        public ?array     $addresses = null,
     ) {
     }
 
@@ -44,7 +50,40 @@ final readonly class MailboxRights
             $this->manage || $other->manage,
             $this->alwaysVisible || $other->alwaysVisible,
             $this->owner || $other->owner,
+            self::addressesAdded($this, $other),
         );
+    }
+
+    /** Whether this person may send from this one address of the mailbox. */
+    public function maySendFrom(string $address): bool
+    {
+        if (false === $this->maySend()) {
+            return false;
+        }
+
+        return null === $this->addresses || in_array(strtolower(trim($address)), $this->addresses, true);
+    }
+
+    /**
+     * How a send goes out: as the mailbox, or on behalf of it with the person
+     * in `Sender:`. None when they may not send.
+     */
+    public function sendMode(): SendRight
+    {
+        return $this->manage ? SendRight::As : $this->send;
+    }
+
+    /** @return list<string>|null */
+    private static function addressesAdded(self $a, self $b): ?array
+    {
+        $first  = $a->maySend() ? $a->addresses : [];
+        $second = $b->maySend() ? $b->addresses : [];
+
+        if (null === $first || null === $second) {
+            return null;
+        }
+
+        return array_values(array_unique([...$first, ...$second]));
     }
 
     public function mayRead(): bool

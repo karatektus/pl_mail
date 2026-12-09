@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:ba81f3dfc933104a3fe33f74015581087a36d507 -->
+<!-- translated-from: features/mail.md sha1:45c9b5863c122dac210b634a032c56700e055156 -->
 
 # Mail
 
@@ -180,15 +180,41 @@ Was du darin tun darfst, hängt vom Zugriff ab, den du bekommen hast (siehe
 |---|---|
 | Mail: **Lesen** | Seine Listen, Ordner, Unterhaltungen und Anhänge lesen. Nichts, was du tust, ändert es: Eine Unterhaltung zu öffnen markiert sie nicht als gelesen. |
 | Mail: **Organisieren** | Außerdem seine Mails archivieren, löschen, wiederherstellen, zurückstellen, anheften und markieren, als gelesen oder ungelesen markieren und all das rückgängig machen. |
-| Senden: **Im Auftrag** oder **Senden als** | Außerdem seine Mails als gelesen oder ungelesen markieren, auch wenn Mail auf Lesen steht. |
+| Senden: **Im Auftrag** oder **Senden als** | Außerdem daraus schreiben und senden (siehe [Aus einem geteilten Postfach senden](#aus-einem-geteilten-postfach-senden)) und seine Mails als gelesen oder ungelesen markieren, auch wenn Mail auf Lesen steht. |
 
 Über einer Unterhaltung in einem geteilten Postfach steht das — **Geteilt · nur lesen** oder
 **Geteilt** —, und sie zeigt nur die Aktionen, die du ausführen darfst. Gelesen, Markierungen,
 Anheften und Zurückstellen gehören dem Postfach, alle, die es teilen, sehen also dasselbe.
 
-Labels, **Verschieben nach**, **Spam melden**, Posteingangs-Tabs und Antworten gibt es in einem
-geteilten Postfach noch nicht: Sie kommen mit den nächsten Schritten von v0.6.0 und bleiben bis dahin
-der Person vorbehalten, der das Postfach gehört.
+Labels, **Verschieben nach**, **Spam melden** und Posteingangs-Tabs gibt es in einem geteilten
+Postfach noch nicht: Sie kommen mit den nächsten Schritten von v0.6.0 und bleiben bis dahin der
+Person vorbehalten, der das Postfach gehört.
+
+### Aus einem geteilten Postfach senden
+
+Mit einem Senderecht steht das Postfach in der **Von**-Liste des Editors, unter **Geteilte
+Postfächer** nach deinen eigenen Adressen. Jeder Eintrag sagt, wie er sendet:
+
+- **Sendet als das Postfach**: Empfänger sehen nur das Postfach, unter seinem Namen oder dem
+  Absendernamen, den du dafür eingestellt hast (unten).
+- **Sendet im Auftrag des Postfachs**: Das Postfach steht in Von und du in Sender, die meisten
+  Mailprogramme zeigen also „*dein Name* im Auftrag von *das Postfach*“.
+
+Es stehen nur die Adressen des Postfachs da, die dein Zugriff erlaubt. Eine Antwort auf seine Mails
+beginnt mit dem Postfach, wenn du daraus senden darfst, und mit deiner eigenen Adresse, wenn du es nur
+lesen darfst.
+
+Entwürfe gehören dem Postfach: Sie liegen in seinen **Entwürfen** für alle, die es teilen, und bleiben
+dort, wenn jemand den Zugriff verliert. Einen zu bearbeiten, zu senden, zu planen und ein Senden
+rückgängig zu machen braucht das Senderecht.
+
+Das Recht wird noch einmal geprüft, wenn die Mail wirklich hinausgeht. Ein Senden, das noch im
+Rückgängig-Fenster wartet oder für später geplant ist, von jemandem, der nicht mehr aus dem Postfach —
+oder von der gewählten Adresse — senden darf, wird nicht gesendet, und der Entwurf sagt **Nicht
+gesendet: Du darfst aus diesem Postfach nicht mehr senden**. Dasselbe passiert, wenn deine
+Administration die Team-Funktionen ausschaltet. Wird dir der Zugriff auf ein Postfach genommen,
+lassen deine offenen Tabs es ohne Neuladen weg; eine Nachricht, die du gerade schreibst, bleibt offen,
+und beim Senden steht da, warum sie nicht hinausgehen kann.
 
 ### Deine eigenen Einstellungen für ein geteiltes Postfach
 
@@ -205,6 +231,10 @@ behalten ihre Einstellungen.
 - **Ausblenden** (das Auge): nimmt es aus deiner Seitenleiste, deinen Posteingängen und deiner Suche.
   In den Einstellungen bleibt es, damit du es wieder einblenden kannst. Ein Postfach mit Schloss
   lässt sich nicht ausblenden: Deine Administration hält es für dich sichtbar.
+- **Absendername und Signatur** (der Stift, wenn du daraus senden darfst): Sendest du als das
+  Postfach, ist dein Absendername der Name in Von; im Auftrag ist er der Name in Sender, und leer nimmt
+  deinen eigenen Namen. Deine Signatur fügt der Editor ein, wenn du aus dem Postfach schreibst; leer
+  nimmt die des Postfachs. Ein ausgeblendetes Postfach steht nicht in deiner Von-Liste.
 
 ## Tabs
 

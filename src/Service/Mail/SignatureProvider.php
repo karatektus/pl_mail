@@ -6,6 +6,8 @@ namespace App\Service\Mail;
 
 use App\Domain\Helper\AddressHelper;
 use App\Entity\Mail\Account;
+use App\Entity\User\User;
+use Symfony\Bundle\SecurityBundle\Security;
 use App\Entity\Mail\EmailAlias;
 use Dom\HTMLDocument;
 
@@ -48,7 +50,9 @@ use Dom\HTMLDocument;
 final readonly class SignatureProvider
 {
     public function __construct(
-        private MailBodySanitizer $sanitizer,
+        private MailBodySanitizer         $sanitizer,
+        private ?Security                 $security = null,
+        private ?SharedMailboxPreferences $shared = null,
     ) {
     }
 
@@ -63,6 +67,14 @@ final readonly class SignatureProvider
      */
     public function htmlFor(Account $account, ?string $address): ?string
     {
+        // A member of a shared mailbox signs with their own signature for it
+        // when they set one (#1004); without one, with the mailbox's.
+        $member = $this->memberSignature($account);
+
+        if (null !== $member) {
+            return $member;
+        }
+
         $alias = $this->aliasFor($account, $address);
 
         if (null !== $alias && null !== $alias->id) {
@@ -249,6 +261,17 @@ final readonly class SignatureProvider
         }
 
         return $map;
+    }
+
+    private function memberSignature(Account $account): ?string
+    {
+        $user = $this->security?->getUser();
+
+        if (null === $this->shared || false === $user instanceof User || $account->usr === $user) {
+            return null;
+        }
+
+        return $this->orNull($this->shared->of($user, $account)->signature);
     }
 
     private function aliasFor(Account $account, ?string $address): ?EmailAlias

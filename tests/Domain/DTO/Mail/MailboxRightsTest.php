@@ -70,4 +70,33 @@ final class MailboxRightsTest extends TestCase
         self::assertTrue($rights->mayOrganize());
         self::assertTrue($rights->maySend());
     }
+
+    /** #1004: the addresses a member may send from, added up across rows. */
+    public function testAllowedAddressesAddUpAndOneOpenRowOpensThemAll(): void
+    {
+        $sales   = new MailboxRights(MailRight::Read, SendRight::OnBehalf, addresses: ['sales@example.test']);
+        $support = new MailboxRights(MailRight::Read, SendRight::As, addresses: ['support@example.test']);
+        $open    = new MailboxRights(MailRight::Read, SendRight::OnBehalf);
+
+        self::assertTrue($sales->maySendFrom(' Sales@Example.test '));
+        self::assertFalse($sales->maySendFrom('support@example.test'));
+
+        $both = $sales->with($support);
+        self::assertTrue($both->maySendFrom('support@example.test'));
+        self::assertSame(SendRight::As, $both->sendMode());
+        self::assertTrue($sales->with($open)->maySendFrom('anything@example.test'));
+
+        // A row that may not send adds no address, and does not open them all.
+        self::assertFalse($sales->with(new MailboxRights(MailRight::Organize))->maySendFrom('support@example.test'));
+        self::assertFalse(new MailboxRights(MailRight::Read)->maySendFrom('support@example.test'));
+    }
+
+    public function testManageSendsAsTheMailboxFromEveryAddress(): void
+    {
+        $rights = new MailboxRights(manage: true, addresses: ['sales@example.test']);
+
+        self::assertSame(SendRight::As, $rights->sendMode());
+        self::assertSame(SendRight::As, MailboxRights::owner()->sendMode());
+        self::assertTrue(MailboxRights::owner()->maySendFrom('whatever@example.test'));
+    }
 }

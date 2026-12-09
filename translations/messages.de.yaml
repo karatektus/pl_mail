@@ -2559,7 +2559,11 @@ compose:
     formatting: Formatierung
     forward: Weiterleiten
     from: Von
+    from_mode:
+        as: 'Sendet als das Postfach'
+        on_behalf: 'Sendet im Auftrag des Postfachs: Empfänger sehen auch deinen Namen'
     from_pick: Wähle eine Absenderadresse
+    from_shared: 'Geteilte Postfächer'
     from_via: '%label% · über %account%'
     image: Bild einfügen
     image_edit:
@@ -5675,7 +5679,7 @@ settings:
         colour: 'Farbe'
         colour_custom_help: 'Eine eigene Farbe'
         colour_owner: 'Farbe des Eigentümers'
-        edit: 'Name und Farbe für %account%'
+        edit: 'Deine Einstellungen für %account%'
         heading: 'Mit dir geteilt'
         hidden_off: 'Postfach wieder eingeblendet'
         hidden_on: 'Postfach ausgeblendet'
@@ -5690,6 +5694,13 @@ settings:
         nickname_help: 'Leer nimmt den Namen des Eigentümers. Nur du siehst ihn.'
         owner: 'Eigentümer: %owner%'
         saved: 'Gespeichert'
+        sender_name: 'Dein Absendername'
+        sender_name_help:
+            as: 'Diesen Namen sehen Empfänger bei allem, was du aus dem Postfach sendest. Leer nimmt den Namen des Postfachs.'
+            on_behalf: 'Erscheint als „%name% im Auftrag des Postfachs“. Leer nimmt deinen eigenen Namen.'
+        signature: 'Deine Signatur'
+        signature_help: 'Gilt, wenn du aus diesem Postfach schreibst. Leer nimmt die Signatur des Postfachs.'
+        signature_placeholder: 'Die Signatur des Postfachs'
         subheading: 'Postfächer, die andere mit dir teilen. Was du hier wählst, gilt nur für dich.'
     swipe_actions:
         heading: Wischgesten
@@ -5836,7 +5847,7 @@ settings:
             search_meaning: "semantisch bedeutung ki suche ähnlich"
             search_scope: "suche bereich arbeitsbereich space filter"
             sender_pictures: 'avatar bild foto gravatar libravatar bimi logo symbol absender'
-            shared_mailboxes: 'geteiltes Postfach Team Posteingang Spitzname Farbe ausblenden Reihenfolge'
+            shared_mailboxes: 'geteiltes Postfach Team Posteingang Spitzname Farbe ausblenden Reihenfolge Absendername Signatur senden als im Auftrag'
             sharing: "link öffentlich buchung"
             shortcuts: "tastatur tasten kürzel hotkeys"
             sidebar: 'breite breit schmal größe ziehen lange namen abgeschnitten darüberfahren mehr ordner konto punkte farben'
@@ -6414,6 +6425,7 @@ thread_row:
         failed: Nicht gesendet
         mail_off: 'Nicht gesendet: Für dieses Konto ist Senden ausgeschaltet'
         may_have_sent: 'Vielleicht gesendet: schau unter Gesendet nach, bevor du sie noch einmal sendest'
+        no_access: 'Nicht gesendet: Du darfst aus diesem Postfach nicht mehr senden'
         rate_limited: 'Nicht gesendet: dein Mailanbieter hat das Senden begrenzt'
         refused: 'Nicht gesendet: der Mailserver hat sie abgelehnt'
         unavailable: 'Nicht gesendet: dein Mailanbieter war nicht erreichbar'
@@ -6441,6 +6453,7 @@ toast:
     send_failed: 'Diese Nachricht konnte nicht gesendet werden: %subject%'
     send_failed_mail_off: 'Diese Nachricht konnte nicht gesendet werden: %subject%. Für ihr Konto ist Senden ausgeschaltet.'
     send_failed_may_have_sent: '%subject% wurde vielleicht gesendet, aber die Antwort ging verloren. Schau unter Gesendet nach, bevor du sie noch einmal sendest.'
+    send_failed_no_access: 'Die Nachricht konnte nicht gesendet werden: %subject%. Du darfst aus diesem Postfach nicht mehr senden.'
     send_failed_rate_limited: 'Diese Nachricht konnte nicht gesendet werden: %subject%. Dein Mailanbieter begrenzt gerade das Senden; versuch es in ein paar Minuten noch einmal.'
     send_failed_refused: 'Diese Nachricht konnte nicht gesendet werden: %subject%. Der Mailserver hat sie abgelehnt.'
     send_failed_unavailable: 'Diese Nachricht konnte nicht gesendet werden: %subject%. Dein Mailanbieter war nicht erreichbar.'

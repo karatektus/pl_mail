@@ -66,6 +66,20 @@ class SharedMailboxPreference
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     public ?UnifiedInbox $inbox = null;
 
+    /**
+     * The name this member sends under from the mailbox (#1004); null is the
+     * mailbox's own sender name.
+     */
+    #[ORM\Column(length: 100, nullable: true)]
+    public ?string $senderName = null;
+
+    /**
+     * The signature this member signs with from the mailbox, as sanitised
+     * HTML (#1004); null is the mailbox's own signature.
+     */
+    #[ORM\Column(type: 'text', nullable: true)]
+    public ?string $signature = null;
+
     public function __construct(Account $account, User $usr)
     {
         $this->account = $account;
@@ -76,6 +90,7 @@ class SharedMailboxPreference
     public function isDefault(): bool
     {
         return false === $this->hidden && null === $this->nickname && null === $this->colorIndex
-            && null === $this->customColor && null === $this->inbox;
+            && null === $this->customColor && null === $this->inbox
+            && null === $this->senderName && null === $this->signature;
     }
 }

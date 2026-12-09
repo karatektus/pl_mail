@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Twig;
 
+use App\Entity\User\User;
 use App\Repository\Mail\Account\AccountRepository;
+use App\Service\Mail\SharedMailboxPreferences;
 use App\Service\Mail\SignatureProvider;
 use Symfony\Bundle\SecurityBundle\Security;
 use Twig\Extension\AbstractExtension;
@@ -28,6 +30,7 @@ final class SignatureExtension extends AbstractExtension
         private readonly SignatureProvider $signatures,
         private readonly AccountRepository $accountRepository,
         private readonly Security          $security,
+        private readonly ?SharedMailboxPreferences $shared = null,
     ) {
     }
 
@@ -49,6 +52,11 @@ final class SignatureExtension extends AbstractExtension
             return [];
         }
 
-        return $this->signatures->tokenMap($this->accountRepository->findForUserOrdered($user));
+        // Shared mailboxes too (#1004): SignatureProvider answers for them with
+        // the member's own signature where they set one. Ones they may not
+        // send from are never a From option, so an entry for them is unused.
+        $shared = $user instanceof User && null !== $this->shared ? $this->shared->shown($user) : [];
+
+        return $this->signatures->tokenMap([...$this->accountRepository->findForUserOrdered($user), ...$shared]);
     }
 }
