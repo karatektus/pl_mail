@@ -61,6 +61,7 @@ use Doctrine\ORM\Mapping as ORM;
 // provider key is looked up account-scoped, so account trails it the same way
 // the provider-id constraints above are ordered.
 #[ORM\Index(name: 'idx_message_message_id', columns: ['message_id'])]
+#[ORM\Index(name: 'idx_message_sent_by', columns: ['sent_by_id'], options: ['where' => '(sent_by_id IS NOT NULL)'])]
 // The copy matcher's first question when the server names its emails (#415):
 // partial, because only Gmail and RFC 8474 servers do, and nearly every row
 // is null here.
@@ -261,6 +262,17 @@ class Message extends MessageModel
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $fromAddress = null;
+
+    /**
+     * The person who wrote and sent this from plMail (#1004), apart from the
+     * address in From: on a shared mailbox the two differ. Checked again when
+     * the send runs (MessageSendService), so a writer who lost the right since
+     * is refused. Null for mail that came in, and for drafts written before
+     * this was recorded, which are their account owner's.
+     */
+    #[ORM\ManyToOne(targetEntity: \App\Entity\User\User::class)]
+    #[ORM\JoinColumn(name: 'sent_by_id', nullable: true, onDelete: 'SET NULL')]
+    public ?\App\Entity\User\User $sentBy = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $fromName = null;

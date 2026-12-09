@@ -6,6 +6,9 @@ keep what they had. Blank and "Owner's colour" go back to the owner's.
 Accepts:
   account     Account                   the shared mailbox
   preference  SharedMailboxPreference   the member's row, maybe not saved yet
+  sendMode    SendRight                 how they may send from it; the sender
+                                        name and signature are only for those
+                                        who may (#1004)
 #}
 {% extends '_layout/app.html.twig' %}
 
@@ -76,6 +79,58 @@ Accepts:
                         <span class="text-xs text-ink-faint">{{ 'settings.shared_mailboxes.colour_custom_help'|trans }}</span>
                     </div>
                 </fieldset>
+
+                {% if sendMode.value != 'none' %}
+                    <div class="space-y-2">
+                        <label for="shared-sender-name-{{ account.id }}" class="block text-sm font-medium text-ink">
+                            {{ 'settings.shared_mailboxes.sender_name'|trans }}
+                        </label>
+                        <input type="text" id="shared-sender-name-{{ account.id }}" name="senderName"
+                               value="{{ preference.senderName }}"
+                               maxlength="{{ constant('App\\Controller\\Settings\\SharedMailboxController::SENDER_NAME_MAX_LENGTH') }}"
+                               placeholder="{{ account.name ?? account.label }}"
+                               autocomplete="off"
+                               class="w-full h-9 px-3 rounded-lg text-sm bg-field border border-field-border text-ink">
+                        <p class="text-xs text-ink-faint">{{ ('settings.shared_mailboxes.sender_name_help.' ~ sendMode.value)|trans({ '%name%': ((app.user.nameFirst ?? '') ~ ' ' ~ (app.user.nameLast ?? ''))|trim ?: app.user.email }) }}</p>
+                    </div>
+
+                    {# The same editor as Settings → Signatures, without its
+                       HTML view: the controller needs only these two targets. #}
+                    <div class="space-y-2" data-controller="compose--compose-toolbar">
+                        <span id="shared-signature-label-{{ account.id }}" class="block text-sm font-medium text-ink">
+                            {{ 'settings.shared_mailboxes.signature'|trans }}
+                        </span>
+                        <input type="hidden" name="signature" value="{{ preference.signature|e('html_attr') }}"
+                               data-compose--compose-toolbar-target="hiddenInput">
+                        {% set sb = "shrink-0 px-1.5 py-0.5 rounded text-sm text-ink-muted hover:bg-hover transition-colors" %}
+                        <div class="rounded-lg border border-line bg-surface overflow-hidden">
+                            <div class="flex items-center gap-0.5 px-2 py-1 border-b border-line">
+                                <button type="button" data-compose--compose-toolbar-action
+                                        data-action="click->compose--compose-toolbar#bold"
+                                        title="{{ 'compose.bold'|trans }}" aria-label="{{ 'compose.bold'|trans }}"
+                                        class="{{ sb }} font-bold">B</button>
+                                <button type="button" data-compose--compose-toolbar-action
+                                        data-action="click->compose--compose-toolbar#italic"
+                                        title="{{ 'compose.italic'|trans }}" aria-label="{{ 'compose.italic'|trans }}"
+                                        class="{{ sb }} italic">I</button>
+                                <button type="button" data-compose--compose-toolbar-action
+                                        data-action="click->compose--compose-toolbar#underline"
+                                        title="{{ 'compose.underline'|trans }}" aria-label="{{ 'compose.underline'|trans }}"
+                                        class="{{ sb }} underline">U</button>
+                            </div>
+                            <div data-compose--compose-toolbar-target="editor"
+                                 data-shared-signature
+                                 contenteditable="true" role="textbox" aria-multiline="true"
+                                 aria-labelledby="shared-signature-label-{{ account.id }}"
+                                 data-placeholder="{{ 'settings.shared_mailboxes.signature_placeholder'|trans }}"
+                                 class="min-h-[64px] px-3 py-2 text-sm text-ink outline-none
+                                        empty:before:content-[attr(data-placeholder)]
+                                        empty:before:text-ink-faint
+                                        empty:before:pointer-events-none">{{ preference.signature|raw }}</div>
+                        </div>
+                        <p class="text-xs text-ink-faint">{{ 'settings.shared_mailboxes.signature_help'|trans }}</p>
+                    </div>
+                {% endif %}
             </div>
 
             <div class="flex items-center justify-end gap-2 px-5 py-3.5">

@@ -571,11 +571,24 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                             backdrop-blur-sm
                             border border-line
                             shadow-pop">
+                    {# Shared mailboxes (#1004) come after the person's own
+                       addresses, under a heading of their own, each saying
+                       how it sends: as the mailbox, or on behalf of it. #}
+                    {% set _sharedHeading = false %}
                     {% for choice in form.account.vars.choices %}
+                        {% set _mode = choice.attr['data-send-mode'] ?? null %}
+                        {% if _mode and not _sharedHeading %}
+                            {% set _sharedHeading = true %}
+                            <div class="px-4 pt-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-faint border-t border-line"
+                                 data-from-shared-heading>
+                                {{- 'compose.from_shared'|trans -}}
+                            </div>
+                        {% endif %}
                         <button type="button"
                                 data-action="click->compose--compose#selectAccount"
                                 data-value="{{ choice.value }}"
                                 data-label="{{ choice.label }}"
+                                {% if _mode %}data-send-mode="{{ _mode }}"{% endif %}
                                 class="w-full text-left px-4 py-2.5 text-sm
                                        text-ink-soft
                                        hover:bg-accent-soft
@@ -586,6 +599,11 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                                            bg-accent-soft text-accent
                                        {% endif %}">
                             {{ choice.label }}
+                            {% if _mode %}
+                                <span class="block text-xs text-ink-muted mt-0.5">
+                                    {{- ('compose.from_mode.' ~ _mode)|trans -}}
+                                </span>
+                            {% endif %}
                         </button>
                     {% endfor %}
                 </div>

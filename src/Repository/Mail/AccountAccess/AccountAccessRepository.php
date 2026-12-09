@@ -184,6 +184,47 @@ class AccountAccessRepository extends ServiceEntityRepository
             ->execute();
     }
 
+    /**
+     * Who a share reaches, by mailbox (#1004): the people with a row of their
+     * own and the members of groups with one — while team features are on,
+     * as every other read here. For live updates to every member, and for
+     * telling the ones an admin change left out that the mailbox is gone.
+     *
+     * @param list<int>|null $accountIds only these mailboxes; null is every one
+     *
+     * @return array<int, list<int>> account id => user ids
+     */
+    public function findMemberIds(?array $accountIds = null): array
+    {
+        if ([] === $accountIds) {
+            return [];
+        }
+
+        $direct = $this->createQueryBuilder('x')
+            ->select('IDENTITY(x.account) AS account', 'IDENTITY(x.usr) AS member')
+            ->where('x.usr IS NOT NULL');
+
+        $grouped = $this->createQueryBuilder('x')
+            ->select('IDENTITY(x.account) AS account', 'IDENTITY(m.usr) AS member')
+            ->join(GroupMember::class, 'm', 'WITH', 'm.group = x.grp');
+
+        $members = [];
+
+        foreach ([$direct, $grouped] as $qb) {
+            $qb->andWhere(sprintf('EXISTS (SELECT f.id FROM %s f WHERE f.teamFeatures = true)', InstanceFeatures::class));
+
+            if (null !== $accountIds) {
+                $qb->andWhere('x.account IN (:accounts)')->setParameter('accounts', $accountIds);
+            }
+
+            foreach ($qb->getQuery()->getArrayResult() as $row) {
+                $members[(int) $row['account']][(int) $row['member']] = (int) $row['member'];
+            }
+        }
+
+        return array_map(array_values(...), $members);
+    }
+
     private function reaching(QueryBuilder $qb, User $user): void
     {
         $qb->andWhere(sprintf('EXISTS (SELECT f.id FROM %s f WHERE f.teamFeatures = true)', InstanceFeatures::class))

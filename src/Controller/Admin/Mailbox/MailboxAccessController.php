@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin\Mailbox;
 
+use App\Service\Mail\SharedMailboxReach;
 use App\Controller\ChecksCsrf;
 use App\Domain\Enum\Mail\MailRight;
 use App\Domain\Enum\Mail\SendRight;
@@ -46,6 +47,7 @@ final class MailboxAccessController extends AbstractController
         private readonly GroupRepository         $groups,
         private readonly InstanceSwitches        $switches,
         private readonly EntityManagerInterface  $entityManager,
+        private readonly SharedMailboxReach      $reach,
     ) {
     }
 
@@ -132,8 +134,12 @@ final class MailboxAccessController extends AbstractController
         $this->assertShareable($account);
         $this->assertCsrf($request, 'admin-mailbox-access-' . $account->id);
 
+        $before = $this->reach->snapshot();
+
         $this->entityManager->remove($row);
         $this->entityManager->flush();
+
+        $this->reach->announceLost($before);
 
         return $this->editor($account);
     }

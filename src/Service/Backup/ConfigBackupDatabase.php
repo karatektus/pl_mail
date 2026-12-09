@@ -890,6 +890,13 @@ final readonly class ConfigBackupDatabase
         $row->sortOrder   = is_int($values['sortOrder'] ?? null) ? $values['sortOrder'] : 0;
         $row->inbox       = is_int($place) && isset($inboxes[$place]) ? $inboxes[$place] : null;
 
+        // Sending (#1004). The signature comes back as the account signatures
+        // in the same backup do; both were sanitised when they were saved.
+        $senderName      = $values['senderName'] ?? null;
+        $signature       = $values['signature'] ?? null;
+        $row->senderName = is_string($senderName) && '' !== trim($senderName) ? mb_substr(trim($senderName), 0, 100) : null;
+        $row->signature  = is_string($signature) && '' !== trim($signature) ? $signature : null;
+
         $this->entityManager->persist($row);
     }
 
@@ -1054,6 +1061,8 @@ final readonly class ConfigBackupDatabase
                 'customColor' => $row->customColor,
                 'sortOrder'   => $row->sortOrder,
                 'inbox'       => false === $place ? null : $place,
+                'senderName'  => $row->senderName,
+                'signature'   => $row->signature,
             ];
         }
 

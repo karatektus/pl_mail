@@ -2561,7 +2561,11 @@ compose:
     formatting: Options de mise en forme
     forward: Transférer
     from: De
+    from_mode:
+        as: 'Envoie en tant que la boîte'
+        on_behalf: 'Envoie au nom de la boîte : les destinataires voient aussi votre nom'
     from_pick: Choisissez une adresse d’expédition
+    from_shared: 'Boîtes partagées'
     from_via: '%label% · via %account%'
     image: Insérer une image
     image_edit:
@@ -5713,7 +5717,7 @@ settings:
         colour: 'Couleur'
         colour_custom_help: 'Une couleur à vous'
         colour_owner: 'La couleur du propriétaire'
-        edit: 'Nom et couleur de %account%'
+        edit: 'Vos réglages pour %account%'
         heading: 'Partagées avec vous'
         hidden_off: 'Boîte de nouveau affichée'
         hidden_on: 'Boîte masquée'
@@ -5728,6 +5732,13 @@ settings:
         nickname_help: 'Vide reprend le nom du propriétaire. Vous seul le voyez.'
         owner: 'Propriétaire : %owner%'
         saved: 'Enregistré'
+        sender_name: 'Votre nom d''expéditeur'
+        sender_name_help:
+            as: 'Les destinataires voient ce nom sur ce que vous envoyez depuis la boîte. Vide utilise le nom de la boîte.'
+            on_behalf: 'Affiché comme « %name% au nom de la boîte ». Vide utilise votre propre nom.'
+        signature: 'Votre signature'
+        signature_help: 'Utilisée quand vous écrivez depuis cette boîte. Vide utilise la signature de la boîte.'
+        signature_placeholder: 'La signature de la boîte'
         subheading: 'Les boîtes que d''autres partagent avec vous. Vos choix ici ne valent que pour vous.'
     swipe_actions:
         heading: Balayage des lignes
@@ -5873,7 +5884,7 @@ settings:
             search_meaning: "sémantique sens ia recherche similaire"
             search_scope: "recherche portée espace space filtre"
             sender_pictures: 'avatar image photo gravatar libravatar bimi logo icône expéditeur'
-            shared_mailboxes: 'boîte partagée équipe réception surnom couleur masquer ordre'
+            shared_mailboxes: 'boîte partagée équipe réception surnom couleur masquer ordre nom d''expéditeur signature envoyer en tant que au nom de'
             sharing: "lien public réservation"
             shortcuts: "clavier touches raccourcis"
             sidebar: 'largeur large étroit redimensionner glisser noms longs coupés survol plus dossiers compte pastilles couleurs'
@@ -6423,6 +6434,7 @@ thread_row:
         failed: Non envoyé
         mail_off: 'Non envoyé : l’envoi est désactivé pour ce compte'
         may_have_sent: 'Peut-être envoyé : vérifiez Envoyés avant de le renvoyer'
+        no_access: 'Non envoyé : vous ne pouvez plus envoyer depuis cette boîte'
         rate_limited: 'Non envoyé : votre fournisseur limitait les envois'
         refused: 'Non envoyé : le serveur de messagerie l’a refusé'
         unavailable: 'Non envoyé : votre fournisseur était injoignable'
@@ -6466,6 +6478,7 @@ toast:
     send_failed: 'Ce message n’a pas pu être envoyé : %subject%'
     send_failed_mail_off: 'Ce message n’a pas pu être envoyé : %subject%. L’envoi est désactivé pour son compte.'
     send_failed_may_have_sent: '%subject% a peut-être été envoyé, mais la réponse s’est perdue. Vérifiez Envoyés avant de le renvoyer.'
+    send_failed_no_access: 'Ce message n''a pas pu être envoyé : %subject%. Vous ne pouvez plus envoyer depuis cette boîte.'
     send_failed_rate_limited: 'Ce message n’a pas pu être envoyé : %subject%. Votre fournisseur limite les envois en ce moment ; réessayez dans quelques minutes.'
     send_failed_refused: 'Ce message n’a pas pu être envoyé : %subject%. Le serveur de messagerie l’a refusé.'
     send_failed_unavailable: 'Ce message n’a pas pu être envoyé : %subject%. Votre fournisseur était injoignable.'

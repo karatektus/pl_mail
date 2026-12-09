@@ -6,6 +6,7 @@ namespace App\Service\Mail;
 
 use App\Entity\Mail\Account;
 use App\Entity\Mail\Message;
+use App\Entity\User\User;
 use App\Repository\Mail\Account\AccountRepository;
 use Symfony\Component\Security\Core\User\UserInterface;
 
@@ -22,11 +23,15 @@ use Symfony\Component\Security\Core\User\UserInterface;
  * an account the user does not own, or one that has been deactivated since the
  * window opened, resolves to nothing and the caller falls back — it is never
  * trusted far enough to send from.
+ *
+ * A shared mailbox resolves for a member who may send from it, and only with
+ * an address their access allows (#1004, SendPermission).
  */
 final readonly class SenderResolver
 {
     public function __construct(
         private AccountRepository $accountRepository,
+        private SendPermission    $permission,
     ) {
     }
 
@@ -117,11 +122,11 @@ final readonly class SenderResolver
         [$id, $address] = explode('|', $token, 2);
         $account = $this->accountRepository->find((int) $id);
 
-        if (
-            null === $account
-            || $account->usr !== $user
-            || false === $account->sendEnabled
-        ) {
+        if (null === $account || false === $user instanceof User || false === $account->sendEnabled) {
+            return null;
+        }
+
+        if ($account->usr !== $user && false === $this->permission->mayUse($user, $account, $address)) {
             return null;
         }
 

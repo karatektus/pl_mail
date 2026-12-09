@@ -6,6 +6,7 @@ namespace App\Tests\Controller\Settings;
 
 use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\MailRight;
+use App\Domain\Enum\Mail\SendRight;
 use App\Entity\Mail\AccountAccess;
 use App\Entity\Mail\SharedMailboxPreference;
 use App\Entity\Mail\UnifiedInbox;
@@ -98,6 +99,41 @@ final class SharedMailboxSettingsTest extends WebTestCase
         $page = $this->client->request('GET', '/mail/inbox');
         self::assertStringContainsString('Helpdesk', $page->filter(sprintf('#account-list a[href="/mail/account/%d"]', $this->account->id))->text());
         self::assertStringNotContainsString('Our helpdesk', $page->filter('#sidebar')->text());
+    }
+
+    /** Sender name and signature (#1004): for those who may send, and only for them. */
+    public function testASenderKeepsTheirOwnSenderNameAndSignature(): void
+    {
+        $sender = $this->member(send: SendRight::OnBehalf);
+        $this->client->loginUser($sender);
+
+        $modal = $this->client->request('GET', sprintf('/account/shared/%d/edit', $this->account->id));
+        self::assertCount(1, $modal->filter('input[name="senderName"]'));
+        self::assertCount(1, $modal->filter('[data-shared-signature]'));
+
+        $this->post('edit', ['nickname' => '', 'colour' => '', 'senderName' => ' Alex at Support ', 'signature' => '<p>Alex<script>x</script></p>']);
+        self::assertResponseIsSuccessful();
+
+        $row = $this->preference($sender);
+        self::assertNotNull($row);
+        self::assertSame('Alex at Support', $row->senderName);
+        self::assertStringContainsString('Alex', (string) $row->signature);
+        self::assertStringNotContainsString('script', (string) $row->signature);
+
+        $this->post('edit', ['nickname' => '', 'colour' => '', 'senderName' => str_repeat('x', 101)]);
+        self::assertResponseStatusCodeSame(400);
+    }
+
+    public function testAReaderIsNotOfferedASenderNameOrSignature(): void
+    {
+        $reader = $this->member();
+        $this->client->loginUser($reader);
+
+        $modal = $this->client->request('GET', sprintf('/account/shared/%d/edit', $this->account->id));
+        self::assertCount(0, $modal->filter('input[name="senderName"]'));
+
+        $this->post('edit', ['nickname' => 'Desk', 'colour' => '', 'senderName' => 'Not used']);
+        self::assertNull($this->preference($reader)?->senderName);
     }
 
     public function testAColourOfTheirOwnIsCheckedAndBlankGoesBackToTheOwners(): void
@@ -231,11 +267,12 @@ final class SharedMailboxSettingsTest extends WebTestCase
         $this->client->request('POST', sprintf('/account/shared/%d/%s', $this->account->id, $route), ['_token' => $token, ...$fields]);
     }
 
-    private function member(bool $alwaysVisible = false): User
+    private function member(bool $alwaysVisible = false, SendRight $send = SendRight::None): User
     {
         $member              = $this->person('member');
         $row                 = AccountAccess::forUser($this->account, $member);
         $row->mailRight      = MailRight::Organize;
+        $row->sendRight      = $send;
         $row->alwaysVisible  = $alwaysVisible;
 
         $this->em->persist($row);

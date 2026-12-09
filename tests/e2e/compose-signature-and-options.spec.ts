@@ -155,8 +155,13 @@ test.describe("compose signature", () => {
             await editor.click({ position: { x: 8, y: 8 } });
             await page.keyboard.type("A paragraph I do not want to lose.");
 
+            // Addresses of the account the window opened on, which share its
+            // signature. Another account — one a different spec added to this
+            // worker, or a shared mailbox (#1004) — signs with its own, or none,
+            // and switching to one of those rightly takes this one away.
+            const opened = await page.locator(`${DOCK} select[name="compose[account]"]`).inputValue();
             const options = page.locator(
-                `${DOCK} [data-compose--compose-target="fromDropdown"] button`,
+                `${DOCK} [data-compose--compose-target="fromDropdown"] button[data-value^="${opened.split("|")[0]}|"]`,
             );
 
             // Only meaningful with something to switch to; the seeded user may

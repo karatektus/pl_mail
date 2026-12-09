@@ -8,7 +8,11 @@ use App\Domain\Enum\Mail\MessagePriority;
 use App\Domain\Helper\AddressHelper;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\Message;
+use App\Domain\Enum\Mail\SendRight;
+use App\Entity\User\User;
 use App\Repository\Mail\Account\AccountRepository;
+use App\Service\Mail\SendPermission;
+use App\Service\Mail\SharedMailboxPreferences;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -35,6 +39,8 @@ class ComposeType extends AbstractType
         private readonly RouterInterface   $router,
         private readonly AccountRepository $accountRepository,
         private readonly TranslatorInterface $translator,
+        private readonly SendPermission    $permission,
+        private readonly SharedMailboxPreferences $sharedMailboxes,
     ) {
     }
 
@@ -205,7 +211,7 @@ class ComposeType extends AbstractType
      * that is not among the options (see the template); a draft saved that way
      * stays on its account, but a send is refused rather than guessed at.
      *
-     * @param array<string,array{account: Account, label: string}> $options
+     * @param array<string,array{account: Account, label: string, mode?: SendRight|null}> $options
      *
      * @return array<string,mixed>
      */
@@ -220,6 +226,11 @@ class ComposeType extends AbstractType
             'choice_value'              => static fn (?string $token): string => $token ?? '',
             'choice_label'              => static fn (string $token): string => $labels[$token] ?? $token,
             'choice_translation_domain' => false,
+            // A shared mailbox's options say how they send (#1004); the
+            // window draws them in a group of their own with that word.
+            'choice_attr'               => static fn (string $token): array => null !== ($options[$token]['mode'] ?? null)
+                ? ['data-send-mode' => $options[$token]['mode']->value]
+                : [],
             'attr'                      => ['class' => 'compose-from-select'],
             // ChoiceType keeps its errors to itself, and the window has no
             // place under a From line that is a custom menu; the message's
@@ -239,7 +250,7 @@ class ComposeType extends AbstractType
      * see which account each one sends through. Only the clashing ones get the
      * account added; everyone else's From reads as it always did.
      *
-     * @param array<string,array{account: Account, label: string}> $options
+     * @param array<string,array{account: Account, label: string, mode?: SendRight|null}> $options
      *
      * @return array<string,string>  token => label
      */
@@ -270,9 +281,9 @@ class ComposeType extends AbstractType
      * from the browser on a submit, so this is the authorisation for sending
      * as an address no alias row names.
      *
-     * @param array<string,array{account: Account, label: string}> $options
+     * @param array<string,array{account: Account, label: string, mode?: SendRight|null}> $options
      *
-     * @return array<string,array{account: Account, label: string}>  at most one entry
+     * @return array<string,array{account: Account, label: string, mode?: SendRight|null}>  at most one entry
      */
     private function catchAllOption(UserInterface $user, string $token, array $options): array
     {
@@ -290,21 +301,28 @@ class ComposeType extends AbstractType
 
         if (
             null === $account
-            || $account->usr !== $user
+            || false === $user instanceof User
             || false === $account->sendEnabled
             || false === $account->catchesAddress($address)
+            || ($account->usr !== $user && false === $this->permission->mayUse($user, $account, $address))
         ) {
             return [];
         }
 
-        return [$token => ['account' => $account, 'label' => $this->fromLabel($address, $account->senderNameFor($address))]];
+        $mode = $account->usr === $user ? null : $this->permission->modeFor($user, $account);
+
+        return [$token => [
+            'account' => $account,
+            'label'   => $this->fromLabel($address, $this->permission->senderNameFor($user, $account, $address)),
+            'mode'    => $mode,
+        ]];
     }
 
     /**
      * One option per address each sending account may use, keyed by its
      * "accountId|address" token.
      *
-     * @return array<string,array{account: Account, label: string}>
+     * @return array<string,array{account: Account, label: string, mode?: SendRight|null}>
      */
     private function fromChoices(UserInterface $user): array
     {
@@ -333,6 +351,46 @@ class ComposeType extends AbstractType
                 $choices[$account->id . '|' . $alias->address] = [
                     'account' => $account,
                     'label'   => $this->fromLabel($alias->address, $account->senderNameFor($alias->address)),
+                ];
+            }
+        }
+
+        return $choices + $this->sharedChoices($user);
+    }
+
+    /**
+     * The shared mailboxes this person may send from (#1004), after their
+     * own addresses: only the addresses their access allows, each marked with
+     * how it sends — as the mailbox, or on behalf of it. Hidden ones stay out,
+     * as they do of the sidebar.
+     *
+     * @return array<string,array{account: Account, label: string, mode: SendRight}>
+     */
+    private function sharedChoices(UserInterface $user): array
+    {
+        if (false === $user instanceof User) {
+            return [];
+        }
+
+        $choices = [];
+
+        foreach ($this->sharedMailboxes->listed($user) as $entry) {
+            if (true === $entry['hidden']) {
+                continue;
+            }
+
+            $account = $entry['account'];
+            $mode    = $this->permission->modeFor($user, $account);
+
+            if (SendRight::None === $mode) {
+                continue;
+            }
+
+            foreach ($this->permission->addressesFor($user, $account) as $address) {
+                $choices[$account->id . '|' . $address] = [
+                    'account' => $account,
+                    'label'   => $this->fromLabel($address, $this->permission->senderNameFor($user, $account, $address)),
+                    'mode'    => $mode,
                 ];
             }
         }

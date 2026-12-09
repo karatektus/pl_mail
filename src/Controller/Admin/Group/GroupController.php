@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin\Group;
 
+use App\Service\Mail\SharedMailboxReach;
 use App\Controller\ChecksCsrf;
 use App\Entity\User\Group;
 use App\Entity\User\User;
@@ -38,6 +39,7 @@ final class GroupController extends AbstractController
         private readonly GroupRepository        $groups,
         private readonly InstanceSwitches       $switches,
         private readonly EntityManagerInterface $entityManager,
+        private readonly SharedMailboxReach     $reach,
     ) {
     }
 
@@ -73,6 +75,10 @@ final class GroupController extends AbstractController
         $form->handleRequest($request);
 
         if (true === $form->isSubmitted() && true === $form->isValid()) {
+            // Read before the members change: somebody taken out may lose a
+            // shared mailbox the group reached (#1004).
+            $before = $this->reach->snapshot();
+
             // A group that follows single sign-on gets its members from the
             // provider, so ticks sent for one — a new group given a claim
             // value, whose list was still enabled — are not applied.
@@ -84,6 +90,8 @@ final class GroupController extends AbstractController
 
             $this->entityManager->persist($group);
             $this->entityManager->flush();
+
+            $this->reach->announceLost($before);
 
             return $this->listResponse();
         }
@@ -106,8 +114,12 @@ final class GroupController extends AbstractController
         $this->assertTeamFeatures();
         $this->assertCsrf($request, 'admin-group-delete-' . $group->id);
 
+        $before = $this->reach->snapshot();
+
         $this->entityManager->remove($group);
         $this->entityManager->flush();
+
+        $this->reach->announceLost($before);
 
         return $this->listResponse();
     }

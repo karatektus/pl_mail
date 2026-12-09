@@ -17,7 +17,7 @@ use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\SendMessageMessage;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\Message\MessageSendRepository;
-use App\Security\Voter\OwnershipVoter;
+use App\Security\Voter\MailboxVoter;
 use App\Service\Crypto\SealedDrafts;
 use App\Service\Label\LabelChangePropagator;
 use App\Service\Mail\ComposeFormFactory;
@@ -164,7 +164,7 @@ class ComposeController extends AbstractController
             // sender left it with.
             $this->defaultBcc->applyTo($message, $account, $account->displayAddress);
         } else {
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+            $this->denyAccessUnlessGranted(MailboxVoter::SEND, $message);
             $this->assertEditableDraft($message);
             $account = $message->account;
         }
@@ -248,7 +248,7 @@ class ComposeController extends AbstractController
     #[Route('/reply-signed/{id}', name: 'reply_signed', methods: ['POST'])]
     public function replySigned(Request $request, ComposeContext $ctx, MessagePart $part): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $part);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $part);
         $this->assertCsrf($request, 'reply_signed' . $part->id);
 
         $file = $request->files->get('document');
@@ -272,13 +272,14 @@ class ComposeController extends AbstractController
         $original = $part->message;
 
         $ctx     = $ctx->withReplyTo($original->id);
-        $account = $original->account ?? $this->window->defaultAccountFor($this->currentUser());
+        $account = $this->replyAccount($original);
         $draft   = $this->replyDrafts->reply($original, $account);
 
         // Saved before the file is attached, because the bytes are bucketed by
         // message id and a draft the reply window has merely built does not
         // have one yet — the browser's first autosave is what usually creates
         // the row, and there is no autosave before this.
+        $draft->sentBy = $this->currentUser();
         $this->drafts->save($draft, $account);
 
         $this->draftAttachments->attachBytes(
@@ -312,13 +313,28 @@ class ComposeController extends AbstractController
      */
     private function replyWindow(ComposeContext $ctx, Message $original, bool $replyAll = false): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $original);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $original);
 
         $ctx     = $ctx->withReplyTo($original->id);
-        $account = $original->account ?? $this->window->defaultAccountFor($this->currentUser());
+        $account = $this->replyAccount($original);
         $draft   = $this->replyDrafts->reply($original, $account, replyAll: $replyAll);
 
         return $this->composeWindow($ctx, $draft, $account);
+    }
+
+    /**
+     * The account a reply or forward starts on: the original's mailbox when
+     * this person may send from it, else their own default (#1004) — a
+     * member who may only read a shared mailbox answers from their own
+     * address rather than being handed a window that cannot send.
+     */
+    private function replyAccount(Message $original): ?Account
+    {
+        if ($this->isGranted(MailboxVoter::SEND, $original)) {
+            return $original->account;
+        }
+
+        return $this->window->defaultAccountFor($this->currentUser());
     }
 
     /** A built draft, dressed as the window that edits it. */
@@ -334,9 +350,9 @@ class ComposeController extends AbstractController
     #[Route('/forward/{id}', name: 'forward', methods: ['GET'])]
     public function forwardMessage(ComposeContext $ctx, Message $original): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $original);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $original);
 
-        $account = $original->account ?? $this->window->defaultAccountFor($this->currentUser());
+        $account = $this->replyAccount($original);
         $draft   = $this->replyDrafts->forward($original);
 
         // The window behaves differently for a forward — the caret belongs in
@@ -358,6 +374,7 @@ class ComposeController extends AbstractController
         // instead of creating one on its first autosave. A mail with nothing
         // to attach stays unsaved, as before.
         if (true === $this->forwardedAttachments->has($original)) {
+            $draft->sentBy = $this->currentUser();
             $this->drafts->save($draft, $account);
             $this->forwardedAttachments->copy($original, $draft);
         }
@@ -377,7 +394,7 @@ class ComposeController extends AbstractController
             $message = new Message();
             $message->account = $this->window->defaultAccountFor($this->currentUser());
         } else {
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+            $this->denyAccessUnlessGranted(MailboxVoter::SEND, $message);
             $this->assertEditableDraft($message);
         }
 
@@ -398,6 +415,10 @@ class ComposeController extends AbstractController
             if (null === $account) {
                 throw $this->createNotFoundException('No active account to compose from.');
             }
+
+            // Who wrote it, apart from the From address (#1004): checked
+            // again when the send runs.
+            $message->sentBy = $this->currentUser();
 
             $this->drafts->save(
                 $message,
@@ -426,7 +447,7 @@ class ComposeController extends AbstractController
         if (null === $message) {
             $message = new Message();
         } else {
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+            $this->denyAccessUnlessGranted(MailboxVoter::SEND, $message);
         }
 
         $this->applyReplyContext($message, $ctx);
@@ -473,6 +494,10 @@ class ComposeController extends AbstractController
             if (null === $account) {
                 throw $this->createNotFoundException('No active account to send from.');
             }
+
+            // Who wrote it, apart from the From address (#1004): checked
+            // again when the send runs.
+            $message->sentBy = $this->currentUser();
 
             $this->drafts->save(
                 $message,
@@ -525,7 +550,7 @@ class ComposeController extends AbstractController
         if (null === $message) {
             $message = new Message();
         } else {
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+            $this->denyAccessUnlessGranted(MailboxVoter::SEND, $message);
         }
 
         $this->applyReplyContext($message, $ctx);
@@ -586,6 +611,8 @@ class ComposeController extends AbstractController
             throw $this->createNotFoundException('No active account to send from.');
         }
 
+        $message->sentBy = $this->currentUser();
+
         $this->drafts->save(
             $message,
             $account,
@@ -633,7 +660,7 @@ class ComposeController extends AbstractController
     #[Route('/undo/{id}', name: 'mail_undo', methods: ['POST'])]
     public function undo(Request $request, ComposeContext $ctx, Message $message): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+        $this->denyAccessUnlessGranted(MailboxVoter::SEND, $message);
         // The shared `ajax` token, sent by every fetch() caller in the X-CSRF-Token
         // header (assets/csrf.js). A logged-in session alone is not enough: this
         // route changes state, and any page the user visits can POST to it.
@@ -715,7 +742,7 @@ class ComposeController extends AbstractController
     #[Route('/unschedule/{id}', name: 'mail_unschedule', methods: ['POST'])]
     public function unschedule(Request $request, Message $message): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+        $this->denyAccessUnlessGranted(MailboxVoter::SEND, $message);
         $this->assertCsrf($request, 'ajax');
 
         // Already gone: nothing is written — not even `cancelled`, which on a
@@ -888,7 +915,7 @@ class ComposeController extends AbstractController
     #[Route('/sent/{id}', name: 'mail_sent', methods: ['POST'])]
     public function sent(ComposeContext $ctx, Message $message): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $message);
 
         return $this->renderTurboStream('compose/_sent.stream.html.twig', [
             'message' => $message,
@@ -930,7 +957,7 @@ class ComposeController extends AbstractController
     #[Route('/draft-row/{id}', name: 'draft_row', methods: ['GET'])]
     public function draftRow(Message $message): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $message);
 
         return $this->render('mail/_thread_message.html.twig', [
             'message'  => $message,
@@ -956,7 +983,7 @@ class ComposeController extends AbstractController
     #[Route('/settled-row/{id}', name: 'settled_row', methods: ['GET'])]
     public function settledRow(Message $message): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $message);
 
         return $this->render('compose/_settled_row.html.twig', [
             'message' => $message,
@@ -974,7 +1001,7 @@ class ComposeController extends AbstractController
     #[Route('/sealed/{id}', name: 'sealed_draft', methods: ['GET'])]
     public function sealedDraft(Message $message): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+        $this->denyAccessUnlessGranted(MailboxVoter::SEND, $message);
 
         $draft = $this->sealedDrafts->draftOf($message);
 
@@ -1021,7 +1048,7 @@ class ComposeController extends AbstractController
     #[Route('/discard/{id}', name: 'discard', methods: ['POST'])]
     public function discard(Request $request, ComposeContext $ctx, Message $message): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+        $this->denyAccessUnlessGranted(MailboxVoter::SEND, $message);
         $this->assertCsrf($request, 'ajax');
 
         if (false === $message->isDraft() || null !== $message->sentAt) {
@@ -1089,7 +1116,7 @@ class ComposeController extends AbstractController
 
         $original = $this->messageRepository->find($ctx->replyTo);
 
-        if (null === $original || false === $this->isGranted(OwnershipVoter::OWN, $original)) {
+        if (null === $original || false === $this->isGranted(MailboxVoter::READ, $original)) {
             return;
         }
 

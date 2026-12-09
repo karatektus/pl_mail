@@ -2444,7 +2444,11 @@ compose:
     formatting: Fancy lettering
     forward: Pass it along
     from: From
+    from_mode:
+        as: 'Sails under the mailbox''s flag'
+        on_behalf: 'Sails on behalf o'' the mailbox: the crew see yer name too'
     from_pick: Pick the colours ye sail under
+    from_shared: 'Shared chests'
     from_via: '%label% · by way o'' %account%'
     image: Paste in a likeness
     image_edit:
@@ -5460,7 +5464,7 @@ settings:
         colour: 'Colour'
         colour_custom_help: 'A colour o'' yer own'
         colour_owner: 'The cap''n''s colour'
-        edit: 'Name an'' colour fer %account%'
+        edit: 'Yer settings fer %account%'
         heading: 'Chests shared with ye'
         hidden_off: 'Chest back on deck'
         hidden_on: 'Chest stowed'
@@ -5475,6 +5479,13 @@ settings:
         nickname_help: 'Leave it blank fer the cap''n''s name. Only ye see it.'
         owner: 'Cap''n: %owner%'
         saved: 'Stowed away'
+        sender_name: 'Yer sender name'
+        sender_name_help:
+            as: 'The crew see this name on what ye send from the mailbox. Blank uses the mailbox''s name.'
+            on_behalf: 'Shown as "%name% on behalf o'' the mailbox". Blank uses yer own name.'
+        signature: 'Yer signature'
+        signature_help: 'Used when ye write from this mailbox. Empty uses the mailbox''s signature.'
+        signature_placeholder: 'The mailbox''s signature'
         subheading: 'Chests other hands share with ye. What ye choose here be yers alone.'
     swipe_actions:
         heading: "Swipe deeds"
@@ -5620,7 +5631,7 @@ settings:
             search_meaning: "semantic meaning ai search similar"
             search_scope: "search scope berth space filter"
             sender_pictures: 'avatar picture photo gravatar libravatar bimi logo icon sender likeness flag'
-            shared_mailboxes: 'shared chest crew hold nickname colour stow order'
+            shared_mailboxes: 'shared chest crew hold nickname colour stow order sender name signature send as on behalf'
             sharing: "link public booking"
             shortcuts: "keyboard hotkeys keys"
             sidebar: 'width wide narrow resize haul long names cut short hover more folders berth dots colours'
@@ -6181,6 +6192,7 @@ thread_row:
         failed: Never sailed
         mail_off: 'Not sent: sendin’ be becalmed for this account'
         may_have_sent: 'May have sailed: search th'' Sent hold afore firin'' again'
+        no_access: 'Not sent: ye can no longer send from this mailbox'
         rate_limited: 'Never sailed: yer mail port were rationin'' sailings'
         refused: 'Never sailed: th'' harbour master turned it away'
         unavailable: 'Never sailed: yer mail port could not be reached'
@@ -6208,6 +6220,7 @@ toast:
     send_failed: 'That message could not be hoisted: %subject%'
     send_failed_mail_off: 'That letter could not be sent: %subject%. Sendin’ be becalmed for its account.'
     send_failed_may_have_sent: '%subject% may have sailed, but no word came back. Search th'' Sent hold before ye fire it again.'
+    send_failed_no_access: 'That message couldn''t be sent: %subject%. Ye can no longer send from this mailbox.'
     send_failed_rate_limited: 'That message could not be hoisted: %subject%. Yer mail port be rationin'' sailings; try again in a few minutes.'
     send_failed_refused: 'That message could not be hoisted: %subject%. Th'' harbour master turned it away.'
     send_failed_unavailable: 'That message could not be hoisted: %subject%. Yer mail port could not be reached.'
