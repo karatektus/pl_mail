@@ -5670,6 +5670,27 @@ settings:
         subheading: 'Welche Bilder neben einem Absender im Internet nachgeschlagen werden dürfen.'
         website: 'Website-Symbole'
         website_hint: 'Das Symbol, das die Website eines Absenders für sich angibt. Nie für Adressen bei Mailanbietern wie Gmail, deren Symbol nichts über die Person sagt.'
+    shared_mailboxes:
+        always_visible: 'Ein Administrator hält dieses Postfach in deiner Seitenleiste'
+        colour: 'Farbe'
+        colour_custom_help: 'Eine eigene Farbe'
+        colour_owner: 'Farbe des Eigentümers'
+        edit: 'Name und Farbe für %account%'
+        heading: 'Mit dir geteilt'
+        hidden_off: 'Postfach wieder eingeblendet'
+        hidden_on: 'Postfach ausgeblendet'
+        hint: 'Name, Farbe, Reihenfolge und Posteingang gelten nur für dich: der Eigentümer und die anderen Mitglieder behalten ihre.'
+        inbox_in: 'Auch in %inbox%'
+        inbox_label: 'Posteingang für %account%'
+        inbox_none: 'Nur unter Geteilte Postfächer'
+        inbox_off: 'Seine Mails stehen nicht mehr in deinem Posteingang'
+        inbox_on: 'Seine Mails stehen jetzt in deinem Posteingang'
+        moved: 'Reihenfolge gespeichert'
+        nickname: 'Dein Name dafür'
+        nickname_help: 'Leer nimmt den Namen des Eigentümers. Nur du siehst ihn.'
+        owner: 'Eigentümer: %owner%'
+        saved: 'Gespeichert'
+        subheading: 'Postfächer, die andere mit dir teilen. Was du hier wählst, gilt nur für dich.'
     swipe_actions:
         heading: Wischgesten
         hint: >-
@@ -5815,6 +5836,7 @@ settings:
             search_meaning: "semantisch bedeutung ki suche ähnlich"
             search_scope: "suche bereich arbeitsbereich space filter"
             sender_pictures: 'avatar bild foto gravatar libravatar bimi logo symbol absender'
+            shared_mailboxes: 'geteiltes Postfach Team Posteingang Spitzname Farbe ausblenden Reihenfolge'
             sharing: "link öffentlich buchung"
             shortcuts: "tastatur tasten kürzel hotkeys"
             sidebar: 'breite breit schmal größe ziehen lange namen abgeschnitten darüberfahren mehr ordner konto punkte farben'

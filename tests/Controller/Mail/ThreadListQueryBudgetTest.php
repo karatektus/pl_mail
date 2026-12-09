@@ -215,8 +215,14 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      *
      * Twenty since policies (#596): the rows' actions ask whether rules and
      * labels are on for the reader, the one read BUDGET names.
+     *
+     * Twenty-one since a shared mailbox can be put in one of the reader's
+     * inboxes (#1000): which accounts the frame holds includes the shared
+     * mailboxes placed in it, so the frame reads the access rows that reach the
+     * reader (MailboxAccess::sharedWith()) — the read the sidebar makes on a
+     * full page, which is why BUDGET and INBOX_BUDGET did not move.
      */
-    private const int INBOX_FRAME_BUDGET = 20;
+    private const int INBOX_FRAME_BUDGET = 21;
 
     private KernelBrowser $client;
     private Connection $connection;

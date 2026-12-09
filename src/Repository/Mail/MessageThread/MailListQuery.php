@@ -77,7 +77,12 @@ final readonly class MailListQuery
     {
         $qb = $this->base($level);
 
-        $this->ownedBy($qb, $level, $user);
+        // The reader's accounts and the shared mailboxes they put in an inbox
+        // (#1000); every other list stays the reader's own (ownedBy()).
+        $qb->join(self::root($level) . '.account', 'a')
+            ->andWhere(MessageThreadListCriteria::inboxReaders())
+            ->setParameter('user', $user);
+        $this->inScope($qb, 'a');
         $this->withRole($qb, $level, LabelRole::Inbox);
         self::narrowToCategory($qb, $category, MessageThreadListCriteria::switchedOffBy($user));
         MessageThreadListCriteria::narrowToAccounts($qb, $accountIds);

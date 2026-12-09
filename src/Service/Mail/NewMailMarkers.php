@@ -178,7 +178,7 @@ class NewMailMarkers implements ResetInterface
 
         $count = 0;
 
-        foreach ($this->inboxes->accountIdsOf($user, $inbox) as $accountId) {
+        foreach ($this->inboxes->listedIdsOf($user, $inbox) as $accountId) {
             $count += $this->byAccount[$accountId] ?? 0;
         }
 

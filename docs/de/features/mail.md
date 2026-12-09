@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:61db8e952150687a830c7f2b8157189fd89efa23 -->
+<!-- translated-from: features/mail.md sha1:ba81f3dfc933104a3fe33f74015581087a36d507 -->
 
 # Mail
 
@@ -169,9 +169,9 @@ Ein Postfach, das deine Administration für dich freigegeben hat, steht in der S
 **Geteilte Postfächer**, unter deinen eigenen Konten. Es ist ein eigener Posteingang: Ein Druck darauf
 öffnet den Posteingang dieses Postfachs, und sein Pfeil klappt seine Ordner auf, wie bei deinen
 eigenen Konten. Seine Zeile zeigt, wie viele Unterhaltungen in seinem Posteingang Ungelesenes
-enthalten. Es gehört nicht zu deinem gemeinsamen **Posteingang**, dessen Zahlen oder deinen anderen
-Listen, aber die Suche findet seine Mails zusammen mit deinen. Den Abschnitt gibt es nur, solange
-etwas für dich freigegeben ist.
+enthalten. Die Suche findet seine Mails zusammen mit deinen. Zu deinem gemeinsamen **Posteingang**
+gehört es nur, wenn du es dorthin legst (siehe unten), zu **Markiert**, **Ungelesen** oder deinen
+Ordnern nie. Den Abschnitt gibt es nur, solange etwas für dich freigegeben ist.
 
 Was du darin tun darfst, hängt vom Zugriff ab, den du bekommen hast (siehe
 [Postfächer](admin.md#postfächer)):
@@ -189,6 +189,22 @@ Anheften und Zurückstellen gehören dem Postfach, alle, die es teilen, sehen al
 Labels, **Verschieben nach**, **Spam melden**, Posteingangs-Tabs und Antworten gibt es in einem
 geteilten Postfach noch nicht: Sie kommen mit den nächsten Schritten von v0.6.0 und bleiben bis dahin
 der Person vorbehalten, der das Postfach gehört.
+
+### Deine eigenen Einstellungen für ein geteiltes Postfach
+
+**Einstellungen → Konten → Mit dir geteilt** listet jedes Postfach, das mit dir geteilt ist. Was du dort
+wählst, gilt nur für dich: Die Person, der es gehört, und alle anderen, mit denen es geteilt ist,
+behalten ihre Einstellungen.
+
+- **Name und Farbe** (der Stift): wie deine Seitenleiste, deine Listen und seine Punkte es nennen und
+  färben. Ein leerer Name oder **Farbe des Eigentümers** nimmt wieder die der Person, der es gehört.
+- **Reihenfolge**: Die Pfeile schieben es im Abschnitt **Geteilte Postfächer** nach oben oder unten.
+- **Posteingang**: **Auch in Posteingang** (oder einem deiner anderen Posteingänge) listet seine Mails
+  auch dort, zusammen mit deinen eigenen Konten, und zählt sie in dessen Zahl und Tabs mit. Seine
+  Zeilen tragen dann seine Farbe, damit du sie von deinen eigenen Mails unterscheiden kannst.
+- **Ausblenden** (das Auge): nimmt es aus deiner Seitenleiste, deinen Posteingängen und deiner Suche.
+  In den Einstellungen bleibt es, damit du es wieder einblenden kannst. Ein Postfach mit Schloss
+  lässt sich nicht ausblenden: Deine Administration hält es für dich sichtbar.
 
 ## Tabs
 

@@ -8,11 +8,14 @@ use App\Domain\Enum\Mail\MailRight;
 use App\Domain\Enum\Mail\SendRight;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\AccountAccess;
+use App\Entity\Mail\SharedMailboxPreference;
 use App\Entity\User\Group;
 use App\Entity\User\User;
 use App\Repository\Mail\AccountAccess\AccountAccessRepository;
+use App\Repository\Mail\SharedMailboxPreference\SharedMailboxPreferenceRepository;
 use App\Service\Backup\ConfigBackupDatabase;
 use App\Service\Backup\ConfigBackupImporter;
+use App\Service\Mail\UnifiedInboxes;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -32,6 +35,7 @@ final class ConfigBackupMailboxAccessTest extends KernelTestCase
         $this->em = self::getContainer()->get(EntityManagerInterface::class);
         $this->em->getConnection()->beginTransaction();
         $this->em->getConnection()->executeStatement('DELETE FROM account_access');
+        $this->em->getConnection()->executeStatement('DELETE FROM shared_mailbox_preference');
         $this->em->getConnection()->executeStatement('DELETE FROM user_group');
     }
 
@@ -111,6 +115,61 @@ final class ConfigBackupMailboxAccessTest extends KernelTestCase
             'Support'                => [MailRight::Read, SendRight::None, false],
             (string) $alex->email    => [MailRight::Organize, SendRight::As, true],
         ], $restored, 'unknown mailboxes, people, groups and rights, the owner and unreadable keys are skipped');
+    }
+
+    /**
+     * A member's own name, colour, order, hidden and inbox for a shared
+     * mailbox (#1000) go out with it and come back, the inbox by its place
+     * among the member's inboxes.
+     */
+    public function testAMembersOwnSettingsTravelWithTheBackup(): void
+    {
+        $owner   = $this->user('owner');
+        $mailbox = $this->mailbox($owner);
+        $alex    = $this->user('alex');
+        $inboxes = self::getContainer()->get(UnifiedInboxes::class)->all($alex);
+
+        $this->em->persist(AccountAccess::forUser($mailbox, $alex));
+
+        $mine              = new SharedMailboxPreference($mailbox, $alex);
+        $mine->nickname    = 'Our desk';
+        $mine->colorIndex  = 2;
+        $mine->sortOrder   = 3;
+        $mine->inbox       = $inboxes[1];
+        $this->em->persist($mine);
+        $this->em->flush();
+
+        $database = self::getContainer()->get(ConfigBackupDatabase::class);
+        $key      = $owner->email . '|' . $mailbox->email . '|user:' . $alex->email;
+        $exported = $database->export()[ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES];
+
+        self::assertSame([$key => ['hidden' => false, 'nickname' => 'Our desk', 'colorIndex' => 2, 'customColor' => null, 'sortOrder' => 3, 'inbox' => 1]], $exported);
+
+        $this->em->remove($mine);
+        $this->em->flush();
+
+        self::getContainer()->get(ConfigBackupImporter::class)->apply([
+            'database' => [
+                ConfigBackupDatabase::MAILBOX_ACCESS => [
+                    $key => ['mail' => 'read', 'send' => 'none'],
+                ],
+                ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES => [
+                    $key => ['hidden' => true, 'nickname' => 'Our desk', 'colorIndex' => 99, 'customColor' => '#ABCDEF', 'sortOrder' => 3, 'inbox' => 1],
+                    $owner->email . '|' . $mailbox->email . '|user:' . $owner->email => ['nickname' => 'Mine'],
+                    $owner->email . '|' . $mailbox->email . '|group:Support' => ['nickname' => 'Group'],
+                ],
+            ],
+        ]);
+        $this->em->clear();
+
+        $rows = self::getContainer()->get(SharedMailboxPreferenceRepository::class)->findAllWithOwners();
+
+        self::assertCount(1, $rows, 'the owner and a group keep no settings of their own');
+        self::assertSame('Our desk', $rows[0]->nickname);
+        self::assertTrue($rows[0]->hidden);
+        self::assertNull($rows[0]->colorIndex, 'a colour outside the palette is dropped');
+        self::assertSame('#abcdef', $rows[0]->customColor);
+        self::assertSame($inboxes[1]->id, $rows[0]->inbox?->id);
     }
 
     private function mailbox(User $owner): Account

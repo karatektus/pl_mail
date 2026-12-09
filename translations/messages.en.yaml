@@ -5646,6 +5646,27 @@ settings:
         subheading: 'Which pictures beside a sender may be looked up on the internet.'
         website: 'Website icons'
         website_hint: 'The icon a sender''s website declares for itself. Never for addresses at mail providers such as Gmail, whose icon would say nothing about the person.'
+    shared_mailboxes:
+        always_visible: 'An administrator keeps this mailbox in your sidebar'
+        colour: 'Colour'
+        colour_custom_help: 'A colour of your own'
+        colour_owner: 'The owner''s colour'
+        edit: 'Name and colour for %account%'
+        heading: 'Shared with you'
+        hidden_off: 'Mailbox shown again'
+        hidden_on: 'Mailbox hidden'
+        hint: 'Name, colour, order and inbox are yours alone: the owner and the other members keep theirs.'
+        inbox_in: 'Also in %inbox%'
+        inbox_label: 'Inbox for %account%'
+        inbox_none: 'Only under Shared mailboxes'
+        inbox_off: 'Its mail no longer shows in your inbox'
+        inbox_on: 'Its mail now shows in your inbox'
+        moved: 'Order saved'
+        nickname: 'Your name for it'
+        nickname_help: 'Blank uses the owner''s name. Only you see it.'
+        owner: 'Owner: %owner%'
+        saved: 'Saved'
+        subheading: 'Mailboxes other people share with you. What you choose here is only for you.'
     swipe_actions:
         heading: Swipe actions
         hint: >-
@@ -5789,6 +5810,7 @@ settings:
             search_meaning: "semantic meaning ai search similar"
             search_scope: "search scope workspace space filter"
             sender_pictures: 'avatar picture photo gravatar libravatar bimi logo icon sender'
+            shared_mailboxes: 'shared mailbox team inbox nickname colour hide order'
             sharing: "link public booking"
             shortcuts: "keyboard hotkeys keys"
             sidebar: 'width wide narrow resize drag long names truncated cut off hover peek more folders account dots colours colors'

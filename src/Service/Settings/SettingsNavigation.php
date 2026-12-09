@@ -140,6 +140,7 @@ final class SettingsNavigation
         'mail_accounts' => ['fa-solid fa-at', [
             'accounts' => [
                 ['card-accounts', 'settings.accounts.heading', 'settings.search.keywords.accounts'],
+                ['card-shared-mailboxes', 'settings.shared_mailboxes.heading', 'settings.search.keywords.shared_mailboxes'],
             ],
             'aliases' => [
                 ['card-aliases', 'settings.aliases.heading', 'settings.search.keywords.aliases'],

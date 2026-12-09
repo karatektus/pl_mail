@@ -1,0 +1,115 @@
+{#
+Settings → Accounts → Shared with you (#1000): the mailboxes shared with the
+reader, each with the reader's own name, colour, place, inbox and whether it
+is hidden. None of it changes the mailbox for its owner or anybody else.
+
+The wrapper's id is the stream's target, re-emitted by every replacement.
+#}
+{% set _entries = shared_mailbox_entries() %}
+{% set _inboxes = shared_mailbox_inboxes() %}
+<div id="settings-shared-mailboxes">
+    <p class="px-4 pt-3 pb-1 text-xs text-ink-faint">{{ 'settings.shared_mailboxes.hint'|trans }}</p>
+    <ul class="divide-y divide-line">
+        {% for entry in _entries %}
+            {% set account = entry.account %}
+            {% set preference = entry.preference %}
+            {% set rights = entry.rights %}
+            {% set name = account_label(account) %}
+            {% set dot = account_dot(account) %}
+            {% set token = csrf_token('shared-mailbox' ~ account.id) %}
+            <li class="flex items-center gap-3 px-4 py-3.5" data-shared-mailbox="{{ account.id }}"
+                {{ entry.hidden ? 'data-shared-hidden' : '' }}>
+
+                <div class="flex flex-col items-center shrink-0">
+                    {% for direction in ['up', 'down'] %}
+                        <form method="post" action="{{ path('app_shared_mailbox_move', { id: account.id }) }}">
+                            <input type="hidden" name="_token" value="{{ token }}">
+                            <input type="hidden" name="direction" value="{{ direction }}">
+                            <button type="submit"
+                                    class="w-5 h-4 flex items-center justify-center rounded text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                                    {{ (direction == 'up' and loop.parent.loop.first) or (direction == 'down' and loop.parent.loop.last) ? 'disabled' : '' }}
+                                    aria-label="{{ ('settings.accounts.move_' ~ direction)|trans({ '%account%': name }) }}">
+                                <i class="fa-solid fa-chevron-{{ direction }} text-[9px]" aria-hidden="true"></i>
+                            </button>
+                        </form>
+                    {% endfor %}
+                </div>
+
+                <span class="w-7 h-7 shrink-0 flex items-center justify-center">
+                    <span class="w-3 h-3 rounded-full {{ dot.class }}{{ entry.hidden ? ' opacity-40' : '' }}" style="{{ dot.style }}" aria-hidden="true"></span>
+                </span>
+
+                <div class="min-w-0 flex-1">
+                    <p class="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                        <span class="truncate text-sm font-medium text-ink" data-shared-label>{{ name }}</span>
+                        <span class="shrink-0 inline-flex items-center gap-1 rounded-full bg-zinc-500/10 px-2 py-0.5 text-[11px] font-medium text-ink-muted" data-shared-access>
+                            <i class="fa-solid fa-user-group text-[9px]" aria-hidden="true"></i>
+                            {{ (rights.mayOrganize ? 'message.shared.organize' : 'message.shared.read')|trans }}
+                        </span>
+                        {% if entry.hidden %}
+                            <span class="shrink-0 inline-flex items-center gap-1 rounded-full bg-zinc-500/10 px-2 py-0.5 text-[11px] font-medium text-ink-muted" data-shared-hidden-badge>
+                                <i class="fa-regular fa-eye-slash text-[9px]" aria-hidden="true"></i>
+                                {{ 'settings.accounts.hidden'|trans }}
+                            </span>
+                        {% endif %}
+                    </p>
+                    <p class="truncate text-xs text-ink-faint">
+                        {{ account.displayAddress }} · {{ 'settings.shared_mailboxes.owner'|trans({ '%owner%': account.usr.email }) }}
+                    </p>
+                    {# Which of the reader's own inboxes lists its mail as
+                       well. A hidden mailbox is in none, so it offers none. #}
+                    {% if not entry.hidden %}
+                        <form method="post" action="{{ path('app_shared_mailbox_inbox', { id: account.id }) }}" data-controller="ui--auto-submit" class="mt-2">
+                            <input type="hidden" name="_token" value="{{ token }}">
+                            <label class="sr-only" for="shared-inbox-{{ account.id }}">{{ 'settings.shared_mailboxes.inbox_label'|trans({ '%account%': name }) }}</label>
+                            <select id="shared-inbox-{{ account.id }}" name="inbox" data-action="change->ui--auto-submit#submit"
+                                    class="h-8 max-w-full pl-2.5 pr-7 rounded-lg text-[13px] bg-field border border-field-border text-ink cursor-pointer">
+                                <option value="0" {{ preference.inbox is null ? 'selected' : '' }}>{{ 'settings.shared_mailboxes.inbox_none'|trans }}</option>
+                                {% for inbox in _inboxes %}
+                                    <option value="{{ inbox.id }}" {{ preference.inbox is not null and preference.inbox.id == inbox.id ? 'selected' : '' }}>
+                                        {{ 'settings.shared_mailboxes.inbox_in'|trans({ '%inbox%': unified_inbox_name(inbox) }) }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </form>
+                    {% endif %}
+                </div>
+
+                <div class="flex items-center gap-1 shrink-0">
+
+                    {% set editLabel = 'settings.shared_mailboxes.edit'|trans({ '%account%': name }) %}
+                    <button type="button"
+                            data-controller="ui--modal"
+                            data-action="click->ui--modal#open"
+                            data-ui--modal-title-value="{{ editLabel }}"
+                            data-ui--modal-src-value="{{ path('app_shared_mailbox_edit', { id: account.id }) }}"
+                            data-ui--modal-size-value="narrow"
+                            class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer"
+                            aria-label="{{ editLabel }}" title="{{ editLabel }}">
+                        <i class="fa-solid fa-pen text-sm" aria-hidden="true"></i>
+                    </button>
+
+                    {# An administrator can keep it in everybody's sidebar:
+                       then a lock says why it cannot be hidden. #}
+                    {% if rights.alwaysVisible %}
+                        <span class="w-8 h-8 flex items-center justify-center text-ink-faint" data-shared-always-visible
+                              title="{{ 'settings.shared_mailboxes.always_visible'|trans }}" aria-label="{{ 'settings.shared_mailboxes.always_visible'|trans }}" role="img">
+                            <i class="fa-solid fa-lock text-sm" aria-hidden="true"></i>
+                        </span>
+                    {% else %}
+                        {% set hideLabel = (entry.hidden ? 'settings.accounts.show' : 'settings.accounts.hide')|trans({ '%account%': name }) %}
+                        <form method="post" action="{{ path('app_shared_mailbox_hidden', { id: account.id }) }}">
+                            <input type="hidden" name="_token" value="{{ token }}">
+                            <input type="hidden" name="hidden" value="{{ entry.hidden ? '0' : '1' }}">
+                            <button type="submit"
+                                    class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer"
+                                    aria-label="{{ hideLabel }}" title="{{ hideLabel }}">
+                                <i class="fa-regular {{ entry.hidden ? 'fa-eye' : 'fa-eye-slash' }} text-sm" aria-hidden="true"></i>
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+</div>

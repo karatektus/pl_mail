@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace App\Twig;
 
 use App\Entity\Mail\Account;
+use App\Entity\Mail\SharedMailboxPreference;
+use App\Entity\User\User;
+use App\Service\Mail\SharedMailboxPreferences;
+use Symfony\Bundle\SecurityBundle\Security;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
@@ -81,11 +85,47 @@ final class SenderAvatarExtension extends AbstractExtension
         ];
     }
 
+    /**
+     * Both optional, so the palette helpers still work without a container;
+     * without them every account wears its owner's colour and name.
+     */
+    public function __construct(
+        private readonly ?Security                 $security = null,
+        private readonly ?SharedMailboxPreferences $shared = null,
+    ) {
+    }
+
     public function getFunctions(): array
     {
         return [
             new TwigFunction('account_dot', $this->accountDot(...)),
+            new TwigFunction('account_label', $this->accountLabel(...)),
         ];
+    }
+
+    /**
+     * What the reader calls an account: for a mailbox shared with them, the
+     * name they gave it (#1000), else its owner's; Account::$label otherwise.
+     */
+    public function accountLabel(Account $account): ?string
+    {
+        return $this->preferenceFor($account)->nickname ?? $account->label;
+    }
+
+    /**
+     * The reader's own row for a mailbox shared with them, or null for one of
+     * their own and for nobody signed in. Never asked for an own account, so
+     * somebody without shares never reads the table.
+     */
+    private function preferenceFor(Account $account): ?SharedMailboxPreference
+    {
+        $user = $this->security?->getUser();
+
+        if (null === $this->shared || false === $user instanceof User || null === $account->usr || $account->usr->id === $user->id) {
+            return null;
+        }
+
+        return $this->shared->of($user, $account);
     }
 
     /** How many distinct account colours there are to hand out. */
@@ -135,6 +175,18 @@ final class SenderAvatarExtension extends AbstractExtension
      */
     public function accountDot(Account $account): array
     {
+        // A member's own colour for a shared mailbox (#1000), the same two
+        // shapes as the owner's.
+        $own = $this->preferenceFor($account);
+
+        if (null !== $own?->customColor && 1 === preg_match(Account::CUSTOM_COLOR_PATTERN, $own->customColor)) {
+            return ['class' => '', 'style' => 'background-color: ' . $own->customColor];
+        }
+
+        if (null !== $own?->colorIndex) {
+            return ['class' => $this->accountColor($own->colorIndex), 'style' => ''];
+        }
+
         if (null !== $account->customColor && 1 === preg_match(Account::CUSTOM_COLOR_PATTERN, $account->customColor)) {
             return ['class' => '', 'style' => 'background-color: ' . $account->customColor];
         }

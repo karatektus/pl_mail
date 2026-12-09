@@ -930,6 +930,21 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                             {% endblock %}
                                         {% endembed %}
 
+                                        {# Mailboxes other people share with the reader (#1000),
+                                           with the reader's own name, colour, order and inbox
+                                           for each. Only there while something is shared. #}
+                                        {% if shared_mailbox_entries() is not empty %}
+                                            {% embed 'settings/_card.html.twig' with {
+                                                id:         'card-shared-mailboxes',
+                                                heading:    'settings.shared_mailboxes.heading'|trans,
+                                                subheading: 'settings.shared_mailboxes.subheading'|trans,
+                                            } %}
+                                                {% block body %}
+                                                    {% include 'settings/accounts/_shared.html.twig' %}
+                                                {% endblock %}
+                                            {% endembed %}
+                                        {% endif %}
+
                                     {% endif %}
                                 </div>
 

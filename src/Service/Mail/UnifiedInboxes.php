@@ -67,6 +67,7 @@ final class UnifiedInboxes implements ResetInterface
         private readonly AccountRepository             $accountRepository,
         private readonly EntityManagerInterface        $em,
         private readonly UnifiedInboxChanges           $changes,
+        private readonly SharedMailboxPreferences      $shared,
     ) {
     }
 
@@ -253,16 +254,37 @@ final class UnifiedInboxes implements ResetInterface
     }
 
     /**
+     * The ids of every mailbox whose mail a group lists: the reader's own
+     * accounts in it, then the mailboxes shared with them that they put in it
+     * (#1000). What the list, its counts and its badges read; accountIdsOf()
+     * stays the reader's own, which is what the inbox settings and JMAP mean.
+     *
+     * @return list<int>
+     */
+    public function listedIdsOf(User $user, UnifiedInbox $inbox): array
+    {
+        return [...$this->accountIdsOf($user, $inbox), ...$this->shared->placed($user, $inbox)];
+    }
+
+    /**
      * The account ids to narrow an inbox's queries to, or null when the inbox
      * holds every account of the reader's — the common case, one inbox over
      * everything, where narrowing would only add an IN list naming all of
      * them to every query of the page.
      *
+     * Never null while a shared mailbox is in one of the reader's inboxes
+     * (#1000): "every account" is answered in places by a read over the
+     * reader's own accounts alone, and that one would leave it out.
+     *
      * @return list<int>|null
      */
     public function scopeOf(User $user, UnifiedInbox $inbox): ?array
     {
-        $ids = $this->accountIdsOf($user, $inbox);
+        $ids = $this->listedIdsOf($user, $inbox);
+
+        if ([] !== $this->shared->placed($user)) {
+            return $ids;
+        }
 
         return \count($ids) === \count($this->membership($user)) ? null : $ids;
     }

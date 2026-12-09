@@ -43,6 +43,11 @@ export default class extends Controller {
         this.nameEdited = false
         this.partsEdited = false
         this.#refresh()
+
+        // Lazily loaded, and the box is autofocused: what was typed or pasted
+        // before this controller arrived fired its input events at nothing.
+        // Read it now, or it would sit there unread until the next keystroke.
+        if (this.textTarget.value.trim() !== "") this.typed()
     }
 
     disconnect() {

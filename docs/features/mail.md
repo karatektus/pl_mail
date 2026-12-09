@@ -150,9 +150,9 @@ only here.
 A mailbox your administrator shared with you is listed under **Shared mailboxes** in the sidebar,
 under your own accounts. It is an inbox of its own: pressing it opens that mailbox's inbox, and its
 chevron opens its folders, as on your own accounts. Its row shows how many conversations in its inbox
-hold unread mail. It is not part of your unified **Inbox**, its counts, or your other lists, but
-search finds its mail along with yours. The section is only there while something is shared with
-you.
+hold unread mail. Search finds its mail along with yours. It is not part of your unified **Inbox**
+unless you put it there (see below), and never part of **Starred**, **Unread** or your folders. The
+section is only there while something is shared with you.
 
 What you may do in it depends on the access you were given (see [Mailboxes](admin.md#mailboxes)):
 
@@ -168,6 +168,21 @@ everyone who shares it sees the same.
 
 Labels, **Move to**, **Report spam**, inbox tabs and replying are not available in a shared mailbox
 yet: they come with the next steps of v0.6.0 and until then stay with the mailbox's owner.
+
+### Your own settings for a shared mailbox
+
+**Settings → Accounts → Shared with you** lists every mailbox shared with you. What you choose there
+is yours alone: the owner and the other people it is shared with keep what they had.
+
+- **Name and colour** (the pen): what your sidebar, your lists and its dots call it and paint it.
+  Leave the name blank, or pick **The owner's colour**, to go back to the owner's.
+- **Order**: the arrows move it up or down the **Shared mailboxes** section.
+- **Inbox**: **Also in Inbox** (or another of your inboxes) lists its mail in that inbox too, with
+  your own accounts, and counts it in that inbox's badge and tabs. Its rows then carry its colour, so
+  you can tell them from your own mail.
+- **Hide** (the eye): takes it out of your sidebar, your inboxes and your search. It is still there
+  in Settings to show it again. A mailbox with a lock cannot be hidden: your administrator keeps it
+  visible to you.
 
 ## Tabs
 

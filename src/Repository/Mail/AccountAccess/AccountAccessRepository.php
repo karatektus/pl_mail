@@ -25,12 +25,18 @@ class AccountAccessRepository extends ServiceEntityRepository
      * reads: their own or their groups', never their own mailbox, nothing
      * while team features are off. A subquery rather than ids read first, so
      * searching costs no query more for having shares.
+     *
+     * Without the ones the person hid (#1000), unless an administrator made
+     * the mailbox always visible to them: SharedMailboxPreferences' reading.
      */
     public const string SHARED_ACCOUNT_IDS_SQL = 'SELECT x.account_id FROM account_access x'
         . ' JOIN account o ON o.id = x.account_id'
         . ' WHERE o.usr_id <> :userId'
         . ' AND EXISTS (SELECT 1 FROM instance_features f WHERE f.team_features = true)'
-        . ' AND (x.usr_id = :userId OR EXISTS (SELECT 1 FROM user_group_member gm WHERE gm.grp_id = x.grp_id AND gm.usr_id = :userId))';
+        . ' AND (x.usr_id = :userId OR EXISTS (SELECT 1 FROM user_group_member gm WHERE gm.grp_id = x.grp_id AND gm.usr_id = :userId))'
+        . ' AND (NOT EXISTS (SELECT 1 FROM shared_mailbox_preference hp WHERE hp.account_id = x.account_id AND hp.usr_id = :userId AND hp.hidden = true)'
+        . ' OR EXISTS (SELECT 1 FROM account_access v WHERE v.account_id = x.account_id AND v.always_visible = true'
+        . ' AND (v.usr_id = :userId OR EXISTS (SELECT 1 FROM user_group_member vm WHERE vm.grp_id = v.grp_id AND vm.usr_id = :userId))))';
 
     public function __construct(ManagerRegistry $registry)
     {

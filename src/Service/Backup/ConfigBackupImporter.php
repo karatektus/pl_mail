@@ -339,7 +339,7 @@ final readonly class ConfigBackupImporter
         // understands instead of failing whole. It is skipped SILENTLY only
         // because the review lists what will happen — an unlisted provider is
         // visibly not in the plan.
-        foreach ([ConfigBackupDatabase::MAIL_PROVIDERS, ConfigBackupDatabase::INTEGRATION_PROVIDERS, ConfigBackupDatabase::TRUSTED_HOSTS, ConfigBackupDatabase::GROUPS, ConfigBackupDatabase::POLICIES, ConfigBackupDatabase::MAILBOX_ACCESS] as $table) {
+        foreach ([ConfigBackupDatabase::MAIL_PROVIDERS, ConfigBackupDatabase::INTEGRATION_PROVIDERS, ConfigBackupDatabase::TRUSTED_HOSTS, ConfigBackupDatabase::GROUPS, ConfigBackupDatabase::POLICIES, ConfigBackupDatabase::MAILBOX_ACCESS, ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES] as $table) {
             $live = $this->providerNames($current, $table);
 
             foreach ($this->providerNames($database, $table) as $key => $values) {
@@ -613,6 +613,27 @@ final readonly class ConfigBackupImporter
 
             $this->database->restoreMailboxAccess($entry, $rows[$entry] ?? []);
         }
+
+        // Then each member's own settings for them (#1000), which name the
+        // mailboxes and the members' inboxes made above.
+        $this->entityManager->flush();
+
+        $preferences = $this->providerNames($database, ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES);
+        $prefix      = ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES . '.';
+
+        foreach ($plan->items as $item) {
+            if (ConfigBackupSection::Database !== $item->section
+                || false === $item->isWritten()
+                || false === $item->change->isMaterial()
+                || false === str_starts_with($item->key, $prefix)
+            ) {
+                continue;
+            }
+
+            $entry = substr($item->key, strlen($prefix));
+
+            $this->database->restoreSharedMailboxPreference($entry, $preferences[$entry] ?? []);
+        }
     }
 
     /**
@@ -635,6 +656,7 @@ final readonly class ConfigBackupImporter
             ConfigBackupDatabase::GROUPS                => '' !== trim($key) && mb_strlen(trim($key)) <= Group::NAME_MAX_LENGTH,
             ConfigBackupDatabase::POLICIES              => null !== ConfigBackupDatabase::parsePolicyEntry($key),
             ConfigBackupDatabase::MAILBOX_ACCESS        => null !== ConfigBackupDatabase::parseMailboxAccessEntry($key),
+            ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES => 'user' === (ConfigBackupDatabase::parseMailboxAccessEntry($key)[2] ?? null),
             default                                     => false,
         };
     }

@@ -18,7 +18,9 @@ use App\Entity\Ai\AiSettings;
 use App\Entity\Integration\IntegrationProviderConfig;
 use App\Entity\Integration\MailProviderConfig;
 use App\Entity\Integration\TrustedHost;
+use App\Entity\Mail\Account;
 use App\Entity\Mail\AccountAccess;
+use App\Entity\Mail\SharedMailboxPreference;
 use App\Entity\Monitoring\LogSettings;
 use App\Entity\Oidc\OidcConfig;
 use App\Entity\Push\FcmConfig;
@@ -29,6 +31,8 @@ use App\Repository\Integration\MailProviderConfig\MailProviderConfigRepository;
 use App\Repository\Integration\TrustedHost\TrustedHostRepository;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\Mail\AccountAccess\AccountAccessRepository;
+use App\Repository\Mail\SharedMailboxPreference\SharedMailboxPreferenceRepository;
+use App\Repository\Mail\UnifiedInbox\UnifiedInboxRepository;
 use App\Repository\Monitoring\LogSettings\LogSettingsRepository;
 use App\Repository\System\SenderPictureSettings\SenderPictureSettingsRepository;
 use App\Repository\System\WorkerSettings\WorkerSettingsRepository;
@@ -40,6 +44,7 @@ use App\Repository\System\UpdateCheck\UpdateCheckRepository;
 use App\Repository\User\Group\GroupRepository;
 use App\Repository\User\User\UserRepository;
 use App\Service\Policy\PolicyEditor;
+use App\Twig\SenderAvatarExtension;
 use Doctrine\ORM\EntityManagerInterface;
 use InvalidArgumentException;
 
@@ -164,6 +169,14 @@ final readonly class ConfigBackupDatabase
     public const string MAILBOX_ACCESS = 'mailboxAccess';
 
     /**
+     * Each member's own settings for a mailbox shared with them (#1000): name,
+     * colour, order, hidden, and which of their inboxes lists it — by its
+     * place among their inboxes. Keyed as MAILBOX_ACCESS with `user:` always,
+     * since only a person keeps settings; restored after the access rows.
+     */
+    public const string SHARED_MAILBOX_PREFERENCES = 'sharedMailboxPreferences';
+
+    /**
      * Every key the section carries.
      *
      * Exists so {@see \App\Tests\Service\Backup\ConfigBackupCompletenessTest}
@@ -187,6 +200,7 @@ final readonly class ConfigBackupDatabase
         self::GROUPS,
         self::POLICIES,
         self::MAILBOX_ACCESS,
+        self::SHARED_MAILBOX_PREFERENCES,
     ];
 
     public function __construct(
@@ -208,6 +222,8 @@ final readonly class ConfigBackupDatabase
         private EntityManagerInterface              $entityManager,
         private AccountRepository                   $accounts,
         private AccountAccessRepository             $mailboxAccess,
+        private SharedMailboxPreferenceRepository   $sharedPreferences,
+        private UnifiedInboxRepository              $unifiedInboxes,
     ) {
     }
 
@@ -231,6 +247,7 @@ final readonly class ConfigBackupDatabase
             self::GROUPS                => $this->exportGroups(),
             self::POLICIES              => $this->exportPolicies(),
             self::MAILBOX_ACCESS        => $this->exportMailboxAccess(),
+            self::SHARED_MAILBOX_PREFERENCES => $this->exportSharedMailboxPreferences(),
         ];
     }
 
@@ -829,6 +846,54 @@ final readonly class ConfigBackupDatabase
     }
 
     /**
+     * One member's settings for a mailbox shared with them (#1000). Skipped,
+     * as an access row is, for a mailbox or person this install does not have;
+     * an inbox place they no longer have puts it in none.
+     *
+     * @param array<string, mixed> $values
+     */
+    public function restoreSharedMailboxPreference(string $entry, array $values): void
+    {
+        $parsed = self::parseMailboxAccessEntry($entry);
+
+        if (null === $parsed || 'user' !== $parsed[2]) {
+            return;
+        }
+
+        [$ownerEmail, $mailboxEmail, , $memberEmail] = $parsed;
+
+        $owners  = $this->users->findUndeletedByEmailIgnoringCase($ownerEmail);
+        $members = $this->users->findUndeletedByEmailIgnoringCase($memberEmail);
+
+        if (1 !== count($owners) || 1 !== count($members) || $members[0] === $owners[0]) {
+            return;
+        }
+
+        $account = $this->accounts->findOneBy(['usr' => $owners[0], 'email' => $mailboxEmail]);
+
+        if (null === $account) {
+            return;
+        }
+
+        $row = $this->sharedPreferences->findOneBy(['account' => $account, 'usr' => $members[0]]) ?? new SharedMailboxPreference($account, $members[0]);
+
+        $nickname    = $values['nickname'] ?? null;
+        $colorIndex  = $values['colorIndex'] ?? null;
+        $customColor = $values['customColor'] ?? null;
+        $place       = $values['inbox'] ?? null;
+        $inboxes     = $this->unifiedInboxes->findForUserOrdered($members[0]);
+
+        $row->hidden      = true === ($values['hidden'] ?? false);
+        $row->nickname    = is_string($nickname) && '' !== trim($nickname) ? mb_substr(trim($nickname), 0, Account::NICKNAME_MAX_LENGTH) : null;
+        $row->colorIndex  = is_int($colorIndex) && 0 <= $colorIndex && $colorIndex < SenderAvatarExtension::ACCOUNT_COLOURS ? $colorIndex : null;
+        $row->customColor = is_string($customColor) && 1 === preg_match(Account::CUSTOM_COLOR_PATTERN, $customColor) ? strtolower($customColor) : null;
+        $row->sortOrder   = is_int($values['sortOrder'] ?? null) ? $values['sortOrder'] : 0;
+        $row->inbox       = is_int($place) && isset($inboxes[$place]) ? $inboxes[$place] : null;
+
+        $this->entityManager->persist($row);
+    }
+
+    /**
      * The owner's address, the mailbox's address, member kind and member name
      * an access entry key carries, or null for one this build cannot read.
      *
@@ -959,6 +1024,36 @@ final readonly class ConfigBackupDatabase
                 'manage'           => $row->manage,
                 'alwaysVisible'    => $row->alwaysVisible,
                 'allowedAddresses' => $row->allowedAddresses,
+            ];
+        }
+
+        ksort($rows);
+
+        return $rows;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function exportSharedMailboxPreferences(): array
+    {
+        $rows   = [];
+        $places = [];
+
+        foreach ($this->sharedPreferences->findAllWithOwners() as $row) {
+            $member = $row->usr;
+            $key    = (int) $member->id;
+
+            $places[$key] ??= array_map(static fn ($inbox): int => (int) $inbox->id, $this->unifiedInboxes->findForUserOrdered($member));
+            $place          = null === $row->inbox ? false : array_search((int) $row->inbox->id, $places[$key], true);
+
+            $rows[$row->account->usr?->email . '|' . $row->account->email . '|user:' . $member->email] = [
+                'hidden'      => $row->hidden,
+                'nickname'    => $row->nickname,
+                'colorIndex'  => $row->colorIndex,
+                'customColor' => $row->customColor,
+                'sortOrder'   => $row->sortOrder,
+                'inbox'       => false === $place ? null : $place,
             ];
         }
 

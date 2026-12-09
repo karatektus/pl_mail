@@ -75,7 +75,7 @@ final readonly class TabIconCount
     private function accountIds(User $user): ?array
     {
         $group = null === $user->tabIconCountInbox ? null : $this->inboxes->find($user, $user->tabIconCountInbox);
-        $ids   = null === $group ? null : $this->inboxes->accountIdsOf($user, $group);
+        $ids   = null === $group ? null : $this->inboxes->listedIdsOf($user, $group);
 
         return true === $user->tabIconCountThisWorkspace ? $this->workspaceScope->narrow($user, $ids) : $ids;
     }

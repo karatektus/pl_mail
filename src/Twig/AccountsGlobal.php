@@ -7,7 +7,7 @@ namespace App\Twig;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Service\Layout\WorkspaceScope;
-use App\Service\Mail\MailboxAccess;
+use App\Service\Mail\SharedMailboxPreferences;
 use App\Service\Mail\UserAccounts;
 use ArrayIterator;
 use Countable;
@@ -52,7 +52,7 @@ class AccountsGlobal implements IteratorAggregate, Countable, ResetInterface
         private readonly UserAccounts   $userAccounts,
         private readonly Security       $security,
         private readonly WorkspaceScope $workspaceScope,
-        private readonly MailboxAccess  $mailboxAccess,
+        private readonly SharedMailboxPreferences $sharedPreferences,
     ) {}
 
     /**
@@ -92,7 +92,8 @@ class AccountsGlobal implements IteratorAggregate, Countable, ResetInterface
             return $this->shared = [];
         }
 
-        return $this->shared = array_map(static fn (array $entry): Account => $entry['account'], $this->mailboxAccess->sharedWith($user));
+        // In the reader's own order, without the ones they hid (#1000).
+        return $this->shared = $this->sharedPreferences->shown($user);
     }
 
     public function getIterator(): Traversable
