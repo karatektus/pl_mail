@@ -34,12 +34,16 @@ final class DraftAddressFieldsTest extends TestCase
     /** @var list<list<array{email: string, name: string|null}>> */
     private array $upserted = [];
 
+    /** What the window posted in the hidden names field; null = no such field. */
+    private ?string $postedNames = null;
+
     protected function setUp(): void
     {
         $this->user     = new User();
         $this->applied  = [];
         $this->known    = [];
-        $this->upserted = [];
+        $this->upserted    = [];
+        $this->postedNames = null;
     }
 
     // ── stored addresses → the autocomplete field ─────────────────────────
@@ -159,6 +163,96 @@ final class DraftAddressFieldsTest extends TestCase
         self::assertSame([['name' => 'Katharina', 'address' => 'k@example.test']], $message->toAddresses);
     }
 
+    // ── the name a recipient goes by ──────────────────────────────────────
+
+    /**
+     * A shared address (a help desk) is written from by many people, and its
+     * one contact row carries whichever name the harvest saw last. A reply
+     * goes to the name the header gave, not to that one.
+     */
+    public function testASelectedRecipientKeepsTheNameTheDraftHasForIt(): void
+    {
+        $message              = new Message();
+        $message->toAddresses = [['name' => 'Example Support', 'address' => 'desk@example.test']];
+
+        $this->fields()->apply(
+            $this->form(['toAddresses' => [$this->contact('desk@example.test', 'Agent Smith (Example)')]]),
+            $message,
+        );
+
+        self::assertSame([['name' => 'Example Support', 'address' => 'desk@example.test']], $message->toAddresses);
+    }
+
+    /**
+     * A reply's first autosave binds to a brand new message, which has no
+     * names of its own: they arrive in the hidden field the window was opened
+     * with.
+     */
+    public function testANewMessageTakesTheNamesTheWindowPosted(): void
+    {
+        $this->postedNames = '{"desk@example.test":"Example Support"}';
+        $message           = new Message();
+
+        $this->fields()->apply(
+            $this->form(['toAddresses' => [$this->contact('Desk@Example.test', 'Agent Smith (Example)')]]),
+            $message,
+        );
+
+        self::assertSame([['name' => 'Example Support', 'address' => 'desk@example.test']], $message->toAddresses);
+    }
+
+    /** A recipient the draft has no name for is named as the contact is. */
+    public function testARecipientTheDraftHasNoNameForIsNamedByTheContact(): void
+    {
+        $this->postedNames = '{"desk@example.test":"Example Support"}';
+        $message           = new Message();
+
+        $this->fields()->apply(
+            $this->form(['toAddresses' => [$this->contact('k@example.test', 'Katharina')]]),
+            $message,
+        );
+
+        self::assertSame([['name' => 'Katharina', 'address' => 'k@example.test']], $message->toAddresses);
+    }
+
+    /** It ends up in a header: one line, and junk in the field is ignored. */
+    public function testPostedNamesAreOneLineAndJunkIsIgnored(): void
+    {
+        $this->postedNames = '{"desk@example.test":"Example\r\nBcc: x@example.test"}';
+        $message           = new Message();
+
+        $this->fields()->apply(
+            $this->form(['toAddresses' => [$this->contact('desk@example.test', null)]]),
+            $message,
+        );
+
+        self::assertSame([['name' => 'Example Bcc: x@example.test', 'address' => 'desk@example.test']], $message->toAddresses);
+
+        $this->postedNames = 'not json';
+        $message           = new Message();
+
+        $this->fields()->apply(
+            $this->form(['toAddresses' => [$this->contact('desk@example.test', 'Desk')]]),
+            $message,
+        );
+
+        self::assertSame([['name' => 'Desk', 'address' => 'desk@example.test']], $message->toAddresses);
+    }
+
+    public function testOpeningTheWindowPutsTheDraftsNamesInTheHiddenField(): void
+    {
+        $this->postedNames = '';
+        $this->known['desk@example.test'] = $this->contact('desk@example.test', 'Agent Smith (Example)');
+
+        $message              = new Message();
+        $message->toAddresses = [['name' => 'Example Support', 'address' => 'Desk@example.test']];
+        $message->ccAddresses = [['name' => '', 'address' => 'k@example.test']];
+
+        $this->fields()->hydrate($this->form(), $message, $this->user);
+
+        self::assertSame('{"desk@example.test":"Example Support"}', $this->applied[DraftAddressFields::NAMES_FIELD]);
+    }
+
     // ── fixture ───────────────────────────────────────────────────────────
 
     private function fields(): DraftAddressFields
@@ -192,17 +286,23 @@ final class DraftAddressFieldsTest extends TestCase
     {
         $form = $this->createStub(FormInterface::class);
 
+        $form->method('has')->willReturnCallback(
+            fn (string $name): bool => DraftAddressFields::NAMES_FIELD !== $name || null !== $this->postedNames,
+        );
+
         $form->method('get')->willReturnCallback(
-            fn (string $name): FormInterface => $this->field($name, $selected[$name] ?? []),
+            fn (string $name): FormInterface => DraftAddressFields::NAMES_FIELD === $name
+                ? $this->field($name, $this->postedNames)
+                : $this->field($name, $selected[$name] ?? []),
         );
 
         return $form;
     }
 
     /**
-     * @param list<Contact> $data
+     * @param list<Contact>|string|null $data
      */
-    private function field(string $name, array $data): FormInterface
+    private function field(string $name, array|string|null $data): FormInterface
     {
         $field = $this->createStub(FormInterface::class);
 
