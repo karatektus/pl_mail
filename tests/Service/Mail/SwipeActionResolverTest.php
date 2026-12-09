@@ -11,15 +11,17 @@ use App\Domain\Enum\Mail\SwipeAction;
 use App\Domain\Enum\Mail\SwipeDirection;
 use App\Domain\Enum\Mail\ThreadingMethod;
 use App\Entity\Mail\Account;
+use App\Entity\Mail\AccountAccess;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
 use App\Service\Label\LabelResolver;
 use App\Service\Mail\SwipeActionResolver;
+use App\Service\System\InstanceSwitches;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
-use LogicException;
 use Doctrine\ORM\EntityManagerInterface;
+use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -280,8 +282,54 @@ final class SwipeActionResolverTest extends KernelTestCase
         self::assertSame(SwipeAction::Star, $right->action);
     }
 
+    /**
+     * A member who may only read a shared mailbox (#597) is offered no swipe
+     * and nothing on the sheet that changes the mail — what the strip does not
+     * draw for them either, and the routes refuse.
+     */
+    public function testAReadOnlyMemberIsOfferedNothingThatChangesTheMail(): void
+    {
+        self::getContainer()->get(InstanceSwitches::class)->setTeamFeatures(true);
+
+        $member            = new User();
+        $member->email     = 'swipe-member-' . uniqid('', true) . '@example.test';
+        $member->password  = 'x';
+        $member->roles     = ['ROLE_USER'];
+        $member->nameFirst = 'Swipe';
+        $member->nameLast  = 'Member';
+        $this->em->persist($member);
+        $this->em->persist(AccountAccess::forUser($this->account, $member));
+        $this->em->flush();
+
+        self::getContainer()->get('security.token_storage')->setToken(
+            new UsernamePasswordToken($member, 'main', $member->getRoles()),
+        );
+
+        $thread = $this->seedThread(unreadCount: 1);
+
+        self::assertNull($this->resolver->forDirection(SwipeDirection::Left, $thread, draft: false));
+        self::assertNull($this->resolver->forDirection(SwipeDirection::Right, $thread, draft: false));
+        self::assertSame([], $this->resolver->sheet($thread, draft: false));
+    }
+
     private function signIn(User $user): void
     {
+        // The person whose settings are read is the mailbox's owner, as in
+        // every list of their own: a swipe is offered only to somebody who may
+        // do what it does (#597), and a stranger to the account may do nothing.
+        if (null === $user->id) {
+            $user->email     = 'swipe-reader-' . uniqid('', true) . '@example.test';
+            $user->password  = 'x';
+            $user->roles     = ['ROLE_USER'];
+            $user->nameFirst = 'Swipe';
+            $user->nameLast  = 'Reader';
+
+            $this->em->persist($user);
+        }
+
+        $this->account->usr = $user;
+        $this->em->flush();
+
         self::getContainer()->get('security.token_storage')->setToken(
             new UsernamePasswordToken($user, 'main', $user->getRoles()),
         );

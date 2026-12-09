@@ -151,7 +151,10 @@ closes the menu: ui--dropdown closes on a click OUTSIDE it, and a row is inside.
     <div data-toolbar-row class="flex items-center min-h-[var(--pane-header-h)]">
 
     {# ── Checkbox + chevron ───────────────────────────────────────────────── #}
-    <div class="flex items-center shrink-0 mr-2">
+    {# Out of sight, not removed, on a shared mailbox the reader may only read
+       (#597): there is nothing a selection could do there, and the toolbar's
+       controller keeps the targets it expects. #}
+    <div class="flex items-center shrink-0 mr-2{{ (selectable ?? true) ? '' : ' invisible' }}">
 
         {# The visible checkbox box — styled and toggled entirely by JS.
            We do NOT use a real <input type="checkbox"> with peer-* because

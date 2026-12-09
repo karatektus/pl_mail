@@ -3649,6 +3649,11 @@ message:
         spam:
             body: "This bottle was fished from the bilge. Its links and pictures be treacherous — treat aught it asks of ye as a stranger's demand."
             title: This bottle sits in the bilge
+    shared:
+        organize: 'Shared'
+        organize_hint: 'Ye may read and stow %mailbox%. Replyin'' from it comes later.'
+        read: 'Shared · just lookin'''
+        read_hint: 'Ye may read %mailbox%. Its captain or the harbourmaster can grant ye more.'
     translation:
         again: "Translate 'er again"
         already_in: 'This message already be in %language%. There be naught to translate.'
@@ -6164,6 +6169,7 @@ thread_row:
         label: Things ye can do wi' this bottle
         select: Pick it
     star: Mark this bottle with an X
+    starred: 'Marked with an X'
     to: 'Bound for: %recipients%'
     unpin: 'Pry it off the mast'
     unread: Unread by any soul

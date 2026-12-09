@@ -18,6 +18,7 @@ use App\Repository\Label\Label\LabelRepository;
 use App\Repository\Mail\InboxCategory\InboxCategoryRepository;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
+use App\Security\Voter\MailboxVoter;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Mail\AllMailView;
 use App\Service\Mail\DiscardedView;
@@ -351,10 +352,21 @@ final class BulkStatusController extends AbstractController
         $discardedOnly = 'restore' === $action
             && $this->discardedView->names((string) ($body['scope'] ?? ''), (string) ($body['value'] ?? ''));
 
+        // What the action needs of each row's mailbox (#597): organizing, or
+        // for read and unread either organizing or sending. Moving, labelling
+        // and filing under a tab stay the owner's: their targets are the
+        // reader's own labels and tabs, which have no place on somebody else's
+        // mail until labels belong to the mailbox.
+        $right = match ($action) {
+            'read'                                => MailboxVoter::FLAG,
+            'move', 'move-to', 'label', 'category' => OwnershipVoter::OWN,
+            default                               => MailboxVoter::ORGANIZE,
+        };
+
         foreach ($rows as $row) {
             // Every row, not just the first: the ids arrive from a browser
             // and a selection can be edited before it is posted.
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $row);
+            $this->denyAccessUnlessGranted($right, $row);
 
             $among    = $row instanceof MessageThread ? $row->messages : [$row];
             $messages = match (true) {

@@ -33,6 +33,7 @@ use App\Service\Mail\BinView;
 use App\Service\Mail\InboxTabs;
 use App\Service\Layout\WorkspaceScope;
 use App\Service\Mail\MailLists;
+use App\Service\Mail\MailboxAccess;
 use App\Service\Mail\MailPlacement;
 use App\Service\Mail\NewMailMarkers;
 use App\Service\Label\LabelKinds;
@@ -84,6 +85,7 @@ final class MailController extends AbstractController
         private readonly SenderPictures $senderPictures,
         private readonly MailLists $mailLists,
         private readonly WorkspaceScope $workspaceScope,
+        private readonly MailboxAccess $mailboxAccess,
     )
     {
     }
@@ -1191,6 +1193,12 @@ final class MailController extends AbstractController
         // One badge and one dot per unified inbox in the sidebar, keyed by
         // its id. `role:inbox` stays below as well: the browser title counts
         // the reader's whole Inbox, whichever list it is filed in.
+        // One per mailbox shared with the reader (#597): its row under Shared
+        // mailboxes. Nothing is read for somebody with none.
+        foreach ($countsUser instanceof User ? $this->mailboxAccess->sharedWith($countsUser) : [] as $shared) {
+            $payload['shared:' . $shared['account']->id] = $counts->forSharedInbox($shared['account']);
+        }
+
         foreach ($countsUser instanceof User ? $this->unifiedInboxes->shown($countsUser) : [] as $unified) {
             $payload['inbox:' . $unified->id]               = $counts->forInbox($unified);
             $payload[NewMailMarkers::inboxKey($unified)]    = $newMail->forInbox($unified);

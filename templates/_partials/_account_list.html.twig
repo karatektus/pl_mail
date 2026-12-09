@@ -83,6 +83,12 @@
                 {% endif %}
                 <span class="truncate text-sm">{{ account.label }}</span>
             </a>
+            {# A shared mailbox's unread, since it counts in none of the
+               reader's inboxes (#597). Patched by key like every badge. #}
+            {% if not _own %}
+                {% import '_partials/_sidebar.html.twig' as sidebarMacros %}
+                {{ sidebarMacros.unread_badge(sidebarCounts.forSharedInbox(account), 'shared:' ~ account.id, path('app_mail_account', { account: account.id, unread: 1 })) }}
+            {% endif %}
             {# aria-expanded, because this is a disclosure button and which way
                it will go is not visible to a screen reader — nor, since the
                open account moved into the user's settings, to anything else

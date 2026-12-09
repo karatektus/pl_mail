@@ -8,6 +8,8 @@ Variables:
 #}
 {% set toCount = (message.toAddresses ?? [])|length + (message.ccAddresses ?? [])|length %}
 {% set starred = message.starredAt is not null %}
+{# The reader's rights on this mailbox (#597); see mail/_thread_content. #}
+{% set rights = mailbox_rights(message.account) %}
 
 {# Replies open inline at the bottom of the conversation; the dock is only
    used when this message somehow isn't threaded. #}
@@ -47,6 +49,7 @@ Variables:
                rounded-pane bg-pane-soft backdrop-blur-sm
                border border-line shadow-pop py-1 text-sm"
     >
+        {% if rights.owner %}
         <a href="{{ path('app_compose_reply', composeParams|merge({ id: message.id })) }}"
            data-turbo-frame="{{ composeFrame }}"
            data-controller="compose--frame-target"
@@ -80,7 +83,9 @@ Variables:
         </a>
 
         <div class="border-t border-line my-1"></div>
+        {% endif %}
 
+        {% if rights.mayOrganize %}
         <button type="button"
                 data-action="click->mail--message-actions#star"
                 class="w-full flex items-center gap-2 px-4 py-2 text-left text-ink-soft hover:bg-hover transition-colors cursor-pointer">
@@ -91,18 +96,21 @@ Variables:
                   data-star="{{ 'message.actions.star'|trans }}"
                   data-unstar="{{ 'message.actions.unstar'|trans }}">{{ starred ? ('message.actions.unstar'|trans) : ('message.actions.star'|trans) }}</span>
         </button>
+        {% endif %}
 
+        {% if rights.mayFlag %}
         <button type="button"
                 data-action="click->mail--message-actions#markUnread"
                 class="w-full flex items-center gap-2 px-4 py-2 text-left text-ink-soft hover:bg-hover transition-colors cursor-pointer">
             <i class="fa-regular fa-envelope w-4 text-ink-faint" aria-hidden="true"></i>
             {{ 'message.actions.mark_unread'|trans }}
         </button>
+        {% endif %}
 
         {# Not in spam or the trash: archiving out of the bin means nothing, and
            deleting something already deleted is a no-op the list used to
            report as a change. See App\Twig\MailPlacementExtension. #}
-        {% if mail_placement(message) == 'normal' %}
+        {% if mail_placement(message) == 'normal' and rights.mayOrganize %}
             <button type="button"
                     data-action="click->mail--message-actions#archive"
                     class="w-full flex items-center gap-2 px-4 py-2 text-left text-ink-soft hover:bg-hover transition-colors cursor-pointer">
@@ -124,7 +132,7 @@ Variables:
            with Archive or Delete for the reason given for the report below: it
            does nothing to the mail. The body answers it; the menu only says
            which message (#713). #}
-        {% if message_translation_offered(message) %}
+        {% if rights.owner and message_translation_offered(message) %}
             <button type="button"
                     data-action="click->mail--message-actions#translate"
                     data-testid="translate-message"
@@ -136,7 +144,7 @@ Variables:
 
         {# Opens Settings → Filters with the editor already holding this
            message's sender; the reader chooses what the filter does. #}
-        {% if feature_allowed('rules') %}
+        {% if rights.owner and feature_allowed('rules') %}
         <a href="{{ path('app_settings_page', { page: 'filters', from_message: message.id }) }}"
            data-turbo-frame="_top"
            data-action="click->mail--message-actions#dismiss"
@@ -171,6 +179,7 @@ Variables:
            Both actions on the click, in this order: the dialog is a body-level
            frame and the menu is not part of it, so a menu left open would sit
            over the backdrop for as long as the dialog does. #}
+        {% if rights.owner %}
         <button type="button"
                 data-controller="ui--modal"
                 data-action="click->ui--modal#open click->mail--message-actions#dismiss"
@@ -180,5 +189,6 @@ Variables:
             <i class="fa-regular fa-lightbulb w-4 text-ink-faint" aria-hidden="true"></i>
             {{ 'message.actions.report_insight'|trans }}
         </button>
+        {% endif %}
     </div>
 </div>

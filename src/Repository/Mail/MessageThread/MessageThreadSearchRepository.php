@@ -11,6 +11,7 @@ use App\Domain\Enum\Ai\SemanticSkipReason;
 use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\SearchSortOrder;
 use App\Entity\Mail\MessageThread;
+use App\Repository\Mail\AccountAccess\AccountAccessRepository;
 use App\Service\Search\FreeTextCompiler;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
@@ -711,8 +712,9 @@ class MessageThreadSearchRepository extends ServiceEntityRepository
     {
         /** @var list<int> $ids */
         $ids = $this->getEntityManager()->getConnection()->fetchFirstColumn(
-            'SELECT id FROM account WHERE usr_id = ? AND mail_enabled = true AND hidden = false',
-            [$userId],
+            'SELECT id FROM account WHERE mail_enabled = true'
+            . ' AND ((usr_id = :userId AND hidden = false) OR id IN (' . AccountAccessRepository::SHARED_ACCOUNT_IDS_SQL . '))',
+            ['userId' => $userId],
         );
 
         return array_map(intval(...), $ids);
@@ -739,7 +741,12 @@ class MessageThreadSearchRepository extends ServiceEntityRepository
     ): array {
         $params = [];
         $types  = [];
-        $where  = ['a.usr_id = :userId', 'a.mail_enabled = true', 'a.hidden = false'];
+        // Theirs, and the mailboxes shared with them (#597), whose owner's
+        // `hidden` is not theirs to go by.
+        $where  = [
+            '((a.usr_id = :userId AND a.hidden = false) OR a.id IN (' . AccountAccessRepository::SHARED_ACCOUNT_IDS_SQL . '))',
+            'a.mail_enabled = true',
+        ];
 
         $params['userId'] = $user->id;
         $types['userId']  = ParameterType::INTEGER;

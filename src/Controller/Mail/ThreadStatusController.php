@@ -13,6 +13,7 @@ use App\Entity\User\User;
 use App\Repository\Label\Label\LabelRepository;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
+use App\Security\Voter\MailboxVoter;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Mail\AllMailView;
 use App\Service\Mail\DiscardedView;
@@ -290,7 +291,9 @@ class ThreadStatusController extends AbstractController
     #[Route('/label', name: 'label', methods: ['POST'])]
     public function label(Request $request, string $type, int $id): Response
     {
-        $messages = $this->resolveMessages($request, $type, $id);
+        // The owner's alone until labels belong to the mailbox (#597, step 5):
+        // a member's own label has no place on somebody else's mail.
+        $messages = $this->resolveMessages($request, $type, $id, OwnershipVoter::OWN);
 
         $body    = json_decode($request->getContent(), true);
         $labelId = (int) ($body['labelId'] ?? 0);
@@ -386,7 +389,7 @@ class ThreadStatusController extends AbstractController
     #[Route('/read', name: 'mark_read', methods: ['POST'])]
     public function markRead(Request $request, string $type, int $id): Response
     {
-        $messages = $this->resolveMessages($request, $type, $id);
+        $messages = $this->resolveMessages($request, $type, $id, MailboxVoter::FLAG);
         $thread   = $messages[0]->thread;
 
         $body       = json_decode($request->getContent(), true);
@@ -436,7 +439,7 @@ class ThreadStatusController extends AbstractController
      *
      * @return non-empty-list<Message>
      */
-    private function resolveMessages(Request $request, string $type, int $id): array
+    private function resolveMessages(Request $request, string $type, int $id, string $attribute = MailboxVoter::ORGANIZE): array
     {
         $this->assertCsrf($request, 'ajax');
 
@@ -452,13 +455,15 @@ class ThreadStatusController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $this->assertOwnership($messages);
+        $this->assertAllowed($messages, $attribute);
 
         return array_values($messages);
     }
 
     /**
-     * Every message in the set, not just the first.
+     * Every message in the set, not just the first, for the action's right:
+     * ORGANIZE by default, FLAG for read and unread (which sending allows as
+     * well), OWN for what stays the owner's (#597).
      *
      * A thread's messages all belong to one account today, so checking one
      * would pass the same test — but "today" is a data invariant rather than a
@@ -473,10 +478,10 @@ class ThreadStatusController extends AbstractController
      *
      * @param iterable<Message> $messages
      */
-    private function assertOwnership(iterable $messages): void
+    private function assertAllowed(iterable $messages, string $attribute): void
     {
         foreach ($messages as $message) {
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+            $this->denyAccessUnlessGranted($attribute, $message);
         }
     }
 

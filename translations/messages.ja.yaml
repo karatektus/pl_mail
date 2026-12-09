@@ -3463,6 +3463,11 @@ message:
         spam:
             body: 'このメールは迷惑メールに振り分けられました。リンクや画像は危険です。このメールの依頼は、見知らぬ人からの依頼として扱ってください。'
             title: 'このメールは迷惑メールにあります'
+    shared:
+        organize: '共有'
+        organize_hint: '%mailbox% を閲覧・整理できます。ここからの返信はまだできません。'
+        read: '共有・閲覧のみ'
+        read_hint: '%mailbox% を閲覧できます。所有者または管理者が権限を追加できます。'
     translation:
         again: 'もう一度翻訳'
         already_in: 'このメールはすでに%language%です。翻訳する必要はありません。'
@@ -5671,6 +5676,7 @@ thread_row:
         label: 'このスレッドの操作'
         select: '選択'
     star: 'このメールにスターを付ける'
+    starred: 'スター付き'
     to: '宛先：%recipients%'
     unpin: 'ピン留めを解除'
     unread: '未読'

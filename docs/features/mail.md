@@ -149,13 +149,25 @@ only here.
 
 A mailbox your administrator shared with you is listed under **Shared mailboxes** in the sidebar,
 under your own accounts. It is an inbox of its own: pressing it opens that mailbox's inbox, and its
-chevron opens its folders, as on your own accounts. It is not part of your unified **Inbox**, its
-counts, or your other lists. The section is only there while something is shared with you.
+chevron opens its folders, as on your own accounts. Its row shows how many conversations in its inbox
+hold unread mail. It is not part of your unified **Inbox**, its counts, or your other lists, but
+search finds its mail along with yours. The section is only there while something is shared with
+you.
 
-What you may do in it depends on the access you were given (see [Mailboxes](admin.md#mailboxes)).
-For now, a shared mailbox can be read: its lists, folders, conversations and attachments. Marking
-mail read, moving, archiving, deleting, labelling and sending from it come in the next steps of
-v0.6.0, and until then stay with the mailbox's owner.
+What you may do in it depends on the access you were given (see [Mailboxes](admin.md#mailboxes)):
+
+| Access | What you can do |
+|---|---|
+| Mail: **Read** | Read its lists, folders, conversations and attachments. Nothing you do changes it: opening a conversation does not mark it read. |
+| Mail: **Organize** | Also archive, delete, restore, snooze, pin and star its mail, mark it read or unread, and undo any of that. |
+| Sending: **On behalf** or **Send as** | Also mark its mail read or unread, even with Mail set to Read. |
+
+A conversation in a shared mailbox says so above it — **Shared · read only** or **Shared** — and
+shows only the actions you may take. Read state, stars, pins and snoozes belong to the mailbox, so
+everyone who shares it sees the same.
+
+Labels, **Move to**, **Report spam**, inbox tabs and replying are not available in a shared mailbox
+yet: they come with the next steps of v0.6.0 and until then stay with the mailbox's owner.
 
 ## Tabs
 

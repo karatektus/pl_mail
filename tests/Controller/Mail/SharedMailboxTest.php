@@ -7,6 +7,7 @@ namespace App\Tests\Controller\Mail;
 use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\MailRight;
 use App\Domain\Enum\Mail\SendRight;
+use App\Entity\Label\Label;
 use App\Entity\Mail\AccountAccess;
 use App\Entity\User\Group;
 use App\Entity\User\User;
@@ -23,8 +24,9 @@ use Symfony\Component\HttpFoundation\Request;
 /**
  * Shared mailboxes, step 1 (#597): a person given access sees the mailbox in
  * its own sidebar section and can read it; nobody else can; it stays out of
- * their unified inbox; turning team features off takes it away; writing stays
- * the owner's until the rights reach the write routes.
+ * their unified inbox; turning team features off takes it away. Step 2a
+ * (#993): writing follows the rights, the pane draws only what they allow,
+ * the sidebar row counts its unread, and search reaches it.
  *
  * The owner is the fixture's user, with a managed account and one thread.
  */
@@ -120,7 +122,7 @@ final class SharedMailboxTest extends WebTestCase
         $thread = $this->thread('Shared order question');
         $member = $this->person('grouped');
 
-        $group = new Group('Support');
+        $group = new Group(uniqid('Support ', true));
         $group->addMember($member);
         $this->em->persist($group);
         $this->em->persist(AccountAccess::forGroup($this->account, $group));
@@ -149,19 +151,180 @@ final class SharedMailboxTest extends WebTestCase
         self::assertCount(0, $page->filter('[data-shared-mailboxes]'));
     }
 
-    /** Writing is the owner's until the next step brings rights to the write routes. */
-    public function testAMemberCannotMarkItRead(): void
+    /** Read alone changes nothing: not the read state, not where the mail is (#993). */
+    public function testAReadOnlyMemberChangesNothing(): void
     {
         $thread = $this->thread('Shared order question', unread: 1);
         $member = $this->person('member');
-        $this->share($member, MailRight::Organize, SendRight::As);
+        $this->share($member);
 
         $this->client->loginUser($member);
-        $this->client->request('POST', sprintf('/status/thread/%d/read', $thread->id), [], [], [
-            'HTTP_X-CSRF-Token' => $this->csrf('ajax'),
-        ]);
 
+        foreach (['read' => ['read' => true], 'archive' => [], 'star' => [], 'trash' => []] as $action => $body) {
+            $this->act($thread->id, $action, $body);
+            self::assertResponseStatusCodeSame(403, $action);
+        }
+
+        $this->bulk('archive', [$thread->id]);
         self::assertResponseStatusCodeSame(403);
+    }
+
+    /** Organize: archive, star, read — the owner's own folders, not the member's. */
+    public function testAnOrganizingMemberOrganizes(): void
+    {
+        $thread  = $this->thread('Shared order question', unread: 1);
+        $archive = $this->seedLabel('Archive', LabelRole::Archive);
+        $member  = $this->person('member');
+        $this->share($member, MailRight::Organize);
+
+        $this->client->loginUser($member);
+
+        $this->act($thread->id, 'read', ['read' => true]);
+        self::assertResponseIsSuccessful();
+
+        $this->act($thread->id, 'star');
+        self::assertResponseIsSuccessful();
+
+        $this->bulk('archive', [$thread->id]);
+        self::assertResponseIsSuccessful();
+
+        $this->em->clear();
+        $labels = $this->connection->fetchFirstColumn(
+            'SELECT label_id FROM thread_label WHERE message_thread_id = ?',
+            [$thread->id],
+        );
+
+        self::assertContains($archive->id, array_map(intval(...), $labels));
+        self::assertNotNull($this->connection->fetchOne('SELECT starred_at FROM message_thread WHERE id = ?', [$thread->id]));
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT unread_count FROM message_thread WHERE id = ?', [$thread->id]));
+    }
+
+    /** The Undo on that archive puts it back, the owner's labels and all. */
+    public function testAnOrganizingMemberUndoes(): void
+    {
+        $thread = $this->thread('Shared order question');
+        // On the message as well, as ingest puts it: a thread's labels are its
+        // messages', and Undo restores the messages'.
+        $thread->messages->first()->addLabel($this->inbox);
+        $this->seedLabel('Archive', LabelRole::Archive);
+        $member = $this->person('member');
+        $this->share($member, MailRight::Organize);
+
+        $this->client->loginUser($member);
+        $this->act($thread->id, 'archive');
+        self::assertResponseIsSuccessful();
+
+        self::assertSame(1, preg_match('~/status/undo/([a-f0-9]{32})~', (string) $this->client->getResponse()->getContent(), $match));
+
+        $token = $this->csrf('ajax');
+        $this->client->request('POST', '/status/undo/' . $match[1], [], [], ['HTTP_X-CSRF-Token' => $token]);
+        self::assertResponseIsSuccessful();
+
+        $labels = array_map(intval(...), $this->connection->fetchFirstColumn(
+            'SELECT label_id FROM thread_label WHERE message_thread_id = ?',
+            [$thread->id],
+        ));
+        self::assertContains($this->inbox->id, $labels);
+    }
+
+    /** Sending allows read and unread — a reply marks it answered anyway — and nothing more. */
+    public function testASendingMemberMarksReadButDoesNotOrganize(): void
+    {
+        $thread = $this->thread('Shared order question', unread: 1);
+        $member = $this->person('member');
+        $this->share($member, MailRight::Read, SendRight::OnBehalf);
+
+        $this->client->loginUser($member);
+
+        $this->act($thread->id, 'read', ['read' => true]);
+        self::assertResponseIsSuccessful();
+
+        $this->act($thread->id, 'archive');
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    /** A member's own label has no place on somebody else's mail until labels are the mailbox's. */
+    public function testLabelsStayTheOwners(): void
+    {
+        $thread = $this->thread('Shared order question');
+        $member = $this->person('member');
+        $this->share($member, MailRight::Organize);
+
+        $label            = new Label();
+        $label->usr       = $member;
+        $label->name      = 'Mine';
+        $label->isVisible = true;
+        $this->em->persist($label);
+        $this->em->flush();
+
+        $this->client->loginUser($member);
+
+        $this->act($thread->id, 'label', ['labelId' => $label->id, 'attach' => true]);
+        self::assertResponseStatusCodeSame(403);
+
+        $this->bulk('label', [$thread->id], ['labelId' => $label->id]);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    /** The pane draws what the rights allow, says why, and does not mark read for a reader. */
+    public function testTheReadingPaneFollowsTheRights(): void
+    {
+        $thread = $this->thread('Shared order question', unread: 1);
+        $reader = $this->person('reader');
+        $this->share($reader);
+
+        $this->client->loginUser($reader);
+        $page = $this->client->request('GET', '/mail/thread/' . $thread->id);
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $page->filter('[data-action*="mail--message-actions#archive"]'));
+        self::assertCount(0, $page->filter('[data-action*="mail--message-actions#markUnread"]'));
+        self::assertCount(0, $page->filter('[data-reply-zone] a'));
+        self::assertCount(1, $page->filter('[data-shared-rights]'));
+        self::assertSame('-1', $page->filter('[data-mail--thread-read-delay-value]')->attr('data-mail--thread-read-delay-value'));
+
+        $organizer = $this->person('organizer');
+        $this->share($organizer, MailRight::Organize);
+
+        $this->client->loginUser($organizer);
+        $page = $this->client->request('GET', '/mail/thread/' . $thread->id);
+
+        self::assertGreaterThan(0, $page->filter('[data-action*="mail--message-actions#archive"]')->count());
+        self::assertGreaterThan(0, $page->filter('[data-action*="mail--message-actions#markUnread"]')->count());
+    }
+
+    /** The shared row carries its own unread, on the page and in the live counts. */
+    public function testTheSharedRowCountsItsUnread(): void
+    {
+        $this->thread('Shared order question', unread: 1);
+        $this->thread('Shared and read');
+        $member = $this->person('member');
+        $this->share($member);
+
+        $this->client->loginUser($member);
+        $page = $this->client->request('GET', '/mail/inbox');
+
+        $key = 'shared:' . $this->account->id;
+        self::assertSame('1', trim($page->filter(sprintf('#shared-account-list [data-count-key="%s"]', $key))->text()));
+
+        $this->client->request('GET', '/mail/sidebar/counts');
+        $counts = json_decode((string) $this->client->getResponse()->getContent(), true);
+        self::assertSame(1, $counts[$key] ?? null);
+    }
+
+    public function testSearchFindsSharedMail(): void
+    {
+        $this->thread('Quarterly Zebrafish report');
+        $member = $this->person('member');
+        $this->share($member);
+
+        $this->client->loginUser($member);
+        $this->client->request('GET', '/mail/search?q=Zebrafish');
+        self::assertStringContainsString('Quarterly Zebrafish report', (string) $this->client->getResponse()->getContent());
+
+        $this->client->loginUser($this->person('stranger'));
+        $this->client->request('GET', '/mail/search?q=Zebrafish');
+        self::assertStringNotContainsString('Quarterly Zebrafish report', (string) $this->client->getResponse()->getContent());
     }
 
     public function testTheAdministratorSharesChangesAndRemovesAccess(): void
@@ -237,6 +400,31 @@ final class SharedMailboxTest extends WebTestCase
         $this->client->request('GET', sprintf('/admin/mailboxes/%d/access', $this->account->id));
 
         self::assertResponseStatusCodeSame(404);
+    }
+
+    /** @param array<string, mixed> $body */
+    private function act(int $threadId, string $action, array $body = []): void
+    {
+        $token = $this->csrf('ajax');
+
+        $this->client->request('POST', sprintf('/status/thread/%d/%s', $threadId, $action), [], [], [
+            'CONTENT_TYPE'      => 'application/json',
+            'HTTP_X-CSRF-Token' => $token,
+        ], (string) json_encode($body));
+    }
+
+    /**
+     * @param list<int>            $ids
+     * @param array<string, mixed> $extra
+     */
+    private function bulk(string $action, array $ids, array $extra = []): void
+    {
+        $token = $this->csrf('ajax');
+
+        $this->client->request('POST', '/status/bulk/' . $action, [], [], [
+            'CONTENT_TYPE'      => 'application/json',
+            'HTTP_X-CSRF-Token' => $token,
+        ], (string) json_encode(['ids' => $ids, 'type' => 'thread', ...$extra]));
     }
 
     private function share(User $member, MailRight $mail = MailRight::Read, SendRight $send = SendRight::None): void
