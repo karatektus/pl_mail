@@ -246,7 +246,7 @@ class SidebarCounts implements ResetInterface
 
         $scope = $this->scope($user);
 
-        foreach ($this->inboxes->accountIdsOf($user, $inbox) as $accountId) {
+        foreach ($this->inboxes->listedIdsOf($user, $inbox) as $accountId) {
             if (null !== $scope && false === in_array($accountId, $scope, true)) {
                 continue;
             }

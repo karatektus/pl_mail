@@ -30,6 +30,21 @@ async function quickAdd(page: Page, text: string): Promise<void> {
 }
 
 test.describe("quick add", () => {
+    // The controller is loaded lazily and the box is autofocused, so on a slow
+    // line the text can be in before the controller is: it has to read it when
+    // it arrives, not wait for another keystroke.
+    test("reads what was typed before its script arrived", async ({ page }) => {
+        await page.route(/quick_add_controller-[^/]*\.js$/, async (route) => {
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+            await route.continue();
+        });
+
+        await page.goto("/contacts/new");
+        await page.getByLabel("Type or paste anything about them").fill("Lena Vogt <lena.vogt@nordlicht.example>");
+
+        await expect(page.locator("[name='displayName']")).toHaveValue("Lena Vogt", { timeout: 10_000 });
+    });
+
     test("reads a signature, asks about the line it cannot place, and saves what is ticked", async ({ page }) => {
         await quickAdd(page, SIGNATURE);
 

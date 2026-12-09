@@ -160,6 +160,12 @@ final class SwipeActionResolver
 
     private function rights(MessageThread|Message $item): MailboxRights
     {
+        // A row with no account is a sample (the list previews in Settings):
+        // nothing to refuse on it.
+        if (null === $item->account) {
+            return MailboxRights::owner();
+        }
+
         return $this->access->rightsForReader($this->security->getUser(), $item->account);
     }
 

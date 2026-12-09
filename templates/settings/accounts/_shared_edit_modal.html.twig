@@ -1,0 +1,93 @@
+{#
+A member's own name and colour for a mailbox shared with them (#1000), in a
+dialog like the owner's nickname. Only theirs: the owner and other members
+keep what they had. Blank and "Owner's colour" go back to the owner's.
+
+Accepts:
+  account     Account                   the shared mailbox
+  preference  SharedMailboxPreference   the member's row, maybe not saved yet
+#}
+{% extends '_layout/app.html.twig' %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        <template data-ui--modal-frame-title>{{ 'settings.shared_mailboxes.edit'|trans({ '%account%': account.label }) }}</template>
+
+        <form method="post" action="{{ path('app_shared_mailbox_edit', { id: account.id }) }}"
+              class="flex-1 min-h-0 flex flex-col" data-shared-mailbox-form>
+            <input type="hidden" name="_token" value="{{ csrf_token('shared-mailbox' ~ account.id) }}">
+
+            <div class="px-5 py-4 space-y-5">
+                <div class="space-y-2">
+                    <label for="shared-nickname-{{ account.id }}" class="block text-sm font-medium text-ink">
+                        {{ 'settings.shared_mailboxes.nickname'|trans }}
+                    </label>
+                    <input type="text" id="shared-nickname-{{ account.id }}" name="nickname"
+                           value="{{ preference.nickname }}"
+                           maxlength="{{ constant('App\\Entity\\Mail\\Account::NICKNAME_MAX_LENGTH') }}"
+                           placeholder="{{ account.label }}"
+                           autocomplete="off" autofocus
+                           class="w-full h-9 px-3 rounded-lg text-sm bg-field border border-field-border text-ink">
+                    <p class="text-xs text-ink-faint">{{ 'settings.shared_mailboxes.nickname_help'|trans }}</p>
+                </div>
+
+                {% set swatch = 'w-7 h-7 rounded-full flex items-center justify-center transition-[transform,box-shadow] hover:scale-110
+                                 peer-checked:ring-2 peer-checked:ring-ink peer-checked:ring-offset-2 peer-checked:ring-offset-surface
+                                 peer-focus-visible:ring-2 peer-focus-visible:ring-accent peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-surface
+                                 [&>i]:invisible peer-checked:[&>i]:visible' %}
+                <fieldset class="space-y-2.5">
+                    <legend class="block text-sm font-medium text-ink mb-2.5">{{ 'settings.shared_mailboxes.colour'|trans }}</legend>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        {# The owner's colour, drawn as the owner has it. #}
+                        <label class="relative cursor-pointer" title="{{ 'settings.shared_mailboxes.colour_owner'|trans }}">
+                            <input type="radio" name="colour" value="" class="peer sr-only"
+                                   aria-label="{{ 'settings.shared_mailboxes.colour_owner'|trans }}"
+                                   {{ preference.colorIndex is null and preference.customColor is null ? 'checked' : '' }}>
+                            <span class="{{ swatch }} {{ account.customColor ? '' : account.colorIndex|account_color }}"
+                                  style="{{ account.customColor ? 'background-color: ' ~ account.customColor : '' }}">
+                                <i class="fa-solid fa-user text-[10px] text-white dark:text-black" aria-hidden="true"></i>
+                            </span>
+                        </label>
+                        <span class="w-px h-6 bg-line" aria-hidden="true"></span>
+                        {% for index in 0..(constant('App\\Twig\\SenderAvatarExtension::ACCOUNT_COLOURS') - 1) %}
+                            {% set swatchName = ('settings.accounts.colour.swatch.' ~ index)|trans %}
+                            <label class="relative cursor-pointer" title="{{ swatchName }}">
+                                <input type="radio" name="colour" value="{{ index }}" class="peer sr-only"
+                                       aria-label="{{ swatchName }}"
+                                       {{ preference.customColor is null and preference.colorIndex is same as(index) ? 'checked' : '' }}>
+                                <span class="{{ swatch }} {{ index|account_color }}">
+                                    <i class="fa-solid fa-check text-[11px] text-white dark:text-black" aria-hidden="true"></i>
+                                </span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                        <label class="relative cursor-pointer" title="{{ 'settings.accounts.colour.custom'|trans }}">
+                            <input type="radio" name="colour" value="custom" class="peer sr-only"
+                                   aria-label="{{ 'settings.accounts.colour.custom'|trans }}"
+                                   {{ preference.customColor is null ? '' : 'checked' }}>
+                            <span class="{{ swatch }} bg-[conic-gradient(#ef4444,#eab308,#22c55e,#3b82f6,#a855f7,#ef4444)]">
+                                <i class="fa-solid fa-check text-[11px] text-white" aria-hidden="true"></i>
+                            </span>
+                        </label>
+                        <input type="color" name="custom" value="{{ preference.customColor ?? '#0072b2' }}"
+                               aria-label="{{ 'settings.accounts.colour.custom_pick'|trans }}"
+                               class="w-10 h-9 rounded-lg bg-field border border-field-border cursor-pointer">
+                        <span class="text-xs text-ink-faint">{{ 'settings.shared_mailboxes.colour_custom_help'|trans }}</span>
+                    </div>
+                </fieldset>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 px-5 py-3.5">
+                <button type="button" data-action="click->ui--modal#close"
+                        class="px-3 h-9 rounded-lg text-sm font-medium text-ink-soft hover:bg-hover transition-colors cursor-pointer">
+                    {{ 'form.cancel'|trans }}
+                </button>
+                <button type="submit"
+                        class="px-3.5 h-9 rounded-lg text-sm font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer">
+                    {{ 'form.submit'|trans }}
+                </button>
+            </div>
+        </form>
+    </turbo-frame>
+{% endblock %}

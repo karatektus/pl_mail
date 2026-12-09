@@ -45,7 +45,13 @@ class MessageListBadgeRepository extends ServiceEntityRepository
      */
     public function countUnreadInboxPerAccount(UserInterface $user): array
     {
-        $qb = $this->unread($user)
+        $qb = $this->createQueryBuilder('m')
+            ->join('m.account', 'a')
+            ->leftJoin('m.thread', 't')
+            // The inbox's mailboxes, shared ones it lists included (#1000).
+            ->where(MessageThreadListCriteria::inboxReaders())
+            ->andWhere('m.seenAt IS NULL')
+            ->setParameter('user', $user)
             ->select('a.id AS accountId', 'COUNT(m.id) AS unreadCount')
             ->andWhere('EXISTS (SELECT inboxLabel.id FROM ' . Label::class . ' inboxLabel WHERE inboxLabel MEMBER OF m.labels AND inboxLabel.role = :inbox)')
             // Held for the assistant: in no tab and in no inbox yet.

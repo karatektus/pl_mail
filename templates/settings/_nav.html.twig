@@ -147,7 +147,7 @@ summary, for the badge on the Account health row.
                drawing right now is left out here too, so search never offers
                an anchor that is not there. The Libravatar card exists only
                while the administrator serves Libravatar (#642). #}
-            {% for card in page.cards|filter(card => card.anchor != 'card-libravatar' or libravatar_serving()) %}
+            {% for card in page.cards|filter(card => (card.anchor != 'card-libravatar' or libravatar_serving()) and (card.anchor != 'card-shared-mailboxes' or shared_mailbox_entries() is not empty)) %}
                 <li hidden data-settings--nav-target="hit"
                     data-terms="{{ card.headingKey|trans }}"
                     data-keywords="{{ card.keywordsKey ? card.keywordsKey|trans : '' }}">

@@ -64,7 +64,9 @@ the account view passes false.
 {% set mayOrganize = rowRights is null or rowRights.mayOrganize %}
 {% set mayFlag = rowRights is null or rowRights.mayFlag %}
 {% set ownRow = rowRights is null or rowRights.owner %}
-{% set showAccountDot = unified and rowAccount is not null and accounts|length > 1 %}
+{# A shared mailbox's row in a unified list always says whose it is (#1000),
+   even beside a single account of the reader's own. #}
+{% set showAccountDot = unified and rowAccount is not null and (accounts|length > 1 or not ownRow) %}
 
 {#
 Is this conversation NEW — never yet put in front of the user?
@@ -464,7 +466,7 @@ be a worse regression than the one this feature fixes.
        the account's own derived colour, clipped to the lower-left corner; the
        same everywhere it appears, only in a unified multi-account list. #}
     {% if showAccountDot %}
-        {% set accountName = rowAccount.label ?: rowAccount.username %}
+        {% set accountName = account_label(rowAccount) ?: rowAccount.username %}
         {# `data-account-corner` is the whole of this row's part in making the
            corner optional: app.css sets its `display` from --list-corner-display,
            which AppearanceRenderer writes on <html> from the user's setting.

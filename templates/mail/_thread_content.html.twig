@@ -206,7 +206,7 @@ self-contained: no {% extends %}, no block dependencies.
     {% if not rights.owner %}
         <span data-shared-rights
               class="inline-flex items-center gap-1.5 h-6 px-2 rounded-full bg-hover text-xs text-ink-muted"
-              title="{{ (rights.mayOrganize ? 'message.shared.organize_hint' : 'message.shared.read_hint')|trans({'%mailbox%': thread.account.nickname ?: thread.account.email}) }}">
+              title="{{ (rights.mayOrganize ? 'message.shared.organize_hint' : 'message.shared.read_hint')|trans({'%mailbox%': account_label(thread.account)}) }}">
             <i class="fa-solid fa-user-group text-[10px]" aria-hidden="true"></i>
             {{ (rights.mayOrganize ? 'message.shared.organize' : 'message.shared.read')|trans }}
         </span>

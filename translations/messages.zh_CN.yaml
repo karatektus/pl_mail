@@ -4969,6 +4969,27 @@ settings:
         subheading: '哪些发件人旁的图片可以在互联网上查找。'
         website: '网站图标'
         website_hint: '发件人网站为自己声明的图标。不会用于 Gmail 等邮件服务商的地址，因为它们的图标与个人无关。'
+    shared_mailboxes:
+        always_visible: '管理员让此邮箱始终显示在你的侧边栏中'
+        colour: '颜色'
+        colour_custom_help: '自选颜色'
+        colour_owner: '所有者的颜色'
+        edit: '%account% 的名称和颜色'
+        heading: '与你共享'
+        hidden_off: '邮箱已重新显示'
+        hidden_on: '邮箱已隐藏'
+        hint: '名称、颜色、顺序和收件箱只属于你：所有者和其他成员保留各自的设置。'
+        inbox_in: '也在 %inbox% 中'
+        inbox_label: '%account% 的收件箱'
+        inbox_none: '只在共享邮箱下'
+        inbox_off: '它的邮件不再出现在你的收件箱中'
+        inbox_on: '它的邮件现在会出现在你的收件箱中'
+        moved: '顺序已保存'
+        nickname: '你给它起的名字'
+        nickname_help: '留空则使用所有者起的名字。只有你能看到。'
+        owner: '所有者：%owner%'
+        saved: '已保存'
+        subheading: '其他人与你共享的邮箱。这里的设置只对你生效。'
     swipe_actions:
         heading: "滑动操作"
         hint: "拖动足够远或快速轻扫时触发操作。再次滑动可撤销已读状态和星标操作，归档和删除后也可选择撤销。删除会将会话移至废纸篓，不会永久删除。"
@@ -5109,6 +5130,7 @@ settings:
             search_meaning: "语义 含义 AI 搜索 相似"
             search_scope: "搜索 范围 工作区 space 筛选"
             sender_pictures: '头像 图片 照片 gravatar libravatar bimi 标志 图标 发件人'
+            shared_mailboxes: '共享 邮箱 团队 收件箱 昵称 颜色 隐藏 顺序'
             sharing: "链接 公开 预约"
             shortcuts: "键盘 按键 快捷键"
             sidebar: '宽度 宽 窄 调整 拖动 长名称 截断 悬停 更多 文件夹 账户 圆点 颜色'

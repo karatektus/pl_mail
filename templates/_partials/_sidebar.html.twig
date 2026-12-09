@@ -1006,34 +1006,12 @@ controller instead — the scroll position and which trees are open.
             </div>
         </details>
 
-        {# ── Shared mailboxes (#597) ───────────────────────────────────────
-
-           Mailboxes of other people that an administrator shared with the
-           reader, each its own inbox and never part of the unified one. Only
-           there while something is shared, so nobody without a share sees an
-           empty heading. The same rows as ACCOUNTS, for the same reasons;
-           `-shared` on the ids, as a mailbox could one day be in both. #}
-        {% if accounts.shared is not empty %}
-        {% set _sharedCollapsed = sidebarCounts.isCollapsed(constant('App\\Entity\\User\\User::SIDEBAR_SECTION_SHARED')) %}
-        <details class="rail-hide group/section nav-section-y" data-shared-mailboxes
-                 data-action="toggle->ui--sidebar#rememberCollapse"
-                 data-collapse-key="{{ constant('App\\Entity\\User\\User::SIDEBAR_SECTION_SHARED') }}"
-                 data-collapse-saved="{{ _sharedCollapsed ? 'closed' : 'open' }}"
-                 {{ _sharedCollapsed ? '' : 'open' }}>
-            {% include '_partials/_sidebar_section_head.html.twig' with {
-                heading:   'sidebar.shared.heading'|trans,
-                collapsed: _sharedCollapsed,
-            } %}
-
-            <div id="{{ _drawerMode is defined and _drawerMode ? 'shared-account-list-drawer' : 'shared-account-list' }}" class="nav-rows">
-                {% include '_partials/_account_list.html.twig' with {
-                    _drawerClose: _drawerClose,
-                    _idSuffix: (_drawerMode is defined and _drawerMode ? '-drawer' : '') ~ '-shared',
-                    list: accounts.shared,
-                } %}
-            </div>
-        </details>
-        {% endif %}
+        {# ── Shared mailboxes (#597) ── in a partial of its own, so a change
+           in Settings (#1000) can replace the whole section, heading and all. #}
+        {% include '_partials/_shared_mailboxes_section.html.twig' with {
+            _drawer: _drawerMode is defined and _drawerMode,
+            _drawerClose: _drawerClose,
+        } %}
 
     </nav>
 

@@ -8,6 +8,7 @@ use App\Domain\DTO\Mail\InboxTab;
 use App\Domain\Enum\Mail\MessageCategory;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\MessageThread;
+use App\Repository\Mail\SharedMailboxPreference\SharedMailboxPreferenceRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -89,6 +90,25 @@ final class MessageThreadListCriteria
     }
 
     /** No-op when no account was asked for, so callers need no branch. */
+    /**
+     * The mailboxes a unified inbox reads, as a condition on the account
+     * joined as $alias, with `:user` the reader: their own accounts that are
+     * switched on and not hidden, and the mailboxes shared with them that they
+     * put in one of their inboxes (#1000). Narrowed to one inbox's by
+     * narrowToAccounts() afterwards, as before.
+     *
+     * One condition in the statement the inbox runs anyway, so somebody who
+     * placed nothing pays a subquery over an empty table and no query.
+     */
+    public static function inboxReaders(string $alias = 'a'): string
+    {
+        return sprintf(
+            '%1$s.mailEnabled = true AND ((%1$s.usr = :user AND %1$s.hidden = false) OR %1$s.id IN (%2$s))',
+            $alias,
+            SharedMailboxPreferenceRepository::placedDql(),
+        );
+    }
+
     /**
      * Narrow an inbox query to the accounts of one unified inbox (#265).
      *

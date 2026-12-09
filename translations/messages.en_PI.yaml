@@ -5455,6 +5455,27 @@ settings:
         subheading: 'Which likenesses beside a sender may be looked fer across the seas.'
         website: 'Port icons'
         website_hint: 'The icon a sender''s port hoists fer itself. Never fer addresses at great harbours like Gmail, whose icon says naught o'' the sailor.'
+    shared_mailboxes:
+        always_visible: 'A quartermaster keeps this chest on yer chart'
+        colour: 'Colour'
+        colour_custom_help: 'A colour o'' yer own'
+        colour_owner: 'The cap''n''s colour'
+        edit: 'Name an'' colour fer %account%'
+        heading: 'Chests shared with ye'
+        hidden_off: 'Chest back on deck'
+        hidden_on: 'Chest stowed'
+        hint: 'Name, colour, order an'' hold be yers alone: the cap''n an'' the rest o'' the crew keep theirs.'
+        inbox_in: 'Also in %inbox%'
+        inbox_label: 'Hold fer %account%'
+        inbox_none: 'Only under Shared chests'
+        inbox_off: 'Its letters no longer wash up in yer hold'
+        inbox_on: 'Its letters now wash up in yer hold'
+        moved: 'Order set'
+        nickname: 'Yer name fer it'
+        nickname_help: 'Leave it blank fer the cap''n''s name. Only ye see it.'
+        owner: 'Cap''n: %owner%'
+        saved: 'Stowed away'
+        subheading: 'Chests other hands share with ye. What ye choose here be yers alone.'
     swipe_actions:
         heading: "Swipe deeds"
         hint: >-
@@ -5599,6 +5620,7 @@ settings:
             search_meaning: "semantic meaning ai search similar"
             search_scope: "search scope berth space filter"
             sender_pictures: 'avatar picture photo gravatar libravatar bimi logo icon sender likeness flag'
+            shared_mailboxes: 'shared chest crew hold nickname colour stow order'
             sharing: "link public booking"
             shortcuts: "keyboard hotkeys keys"
             sidebar: 'width wide narrow resize haul long names cut short hover more folders berth dots colours'

@@ -5708,6 +5708,27 @@ settings:
         subheading: 'Quelles images à côté d''un expéditeur peuvent être recherchées sur Internet.'
         website: 'Icônes de site web'
         website_hint: 'L''icône que le site web d''un expéditeur déclare. Jamais pour les adresses chez des fournisseurs comme Gmail, dont l''icône ne dirait rien de la personne.'
+    shared_mailboxes:
+        always_visible: 'Un administrateur garde cette boîte dans votre barre latérale'
+        colour: 'Couleur'
+        colour_custom_help: 'Une couleur à vous'
+        colour_owner: 'La couleur du propriétaire'
+        edit: 'Nom et couleur de %account%'
+        heading: 'Partagées avec vous'
+        hidden_off: 'Boîte de nouveau affichée'
+        hidden_on: 'Boîte masquée'
+        hint: 'Nom, couleur, ordre et boîte de réception sont à vous seul : le propriétaire et les autres membres gardent les leurs.'
+        inbox_in: 'Aussi dans %inbox%'
+        inbox_label: 'Boîte de réception pour %account%'
+        inbox_none: 'Seulement sous Boîtes partagées'
+        inbox_off: 'Ses messages n''apparaissent plus dans votre boîte de réception'
+        inbox_on: 'Ses messages apparaissent maintenant dans votre boîte de réception'
+        moved: 'Ordre enregistré'
+        nickname: 'Votre nom pour elle'
+        nickname_help: 'Vide reprend le nom du propriétaire. Vous seul le voyez.'
+        owner: 'Propriétaire : %owner%'
+        saved: 'Enregistré'
+        subheading: 'Les boîtes que d''autres partagent avec vous. Vos choix ici ne valent que pour vous.'
     swipe_actions:
         heading: Balayage des lignes
         hint: >-
@@ -5852,6 +5873,7 @@ settings:
             search_meaning: "sémantique sens ia recherche similaire"
             search_scope: "recherche portée espace space filtre"
             sender_pictures: 'avatar image photo gravatar libravatar bimi logo icône expéditeur'
+            shared_mailboxes: 'boîte partagée équipe réception surnom couleur masquer ordre'
             sharing: "lien public réservation"
             shortcuts: "clavier touches raccourcis"
             sidebar: 'largeur large étroit redimensionner glisser noms longs coupés survol plus dossiers compte pastilles couleurs'
