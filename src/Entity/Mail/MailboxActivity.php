@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Entity\Mail;
 
 use App\Domain\Enum\Mail\MailboxActivityAction;
+use App\Domain\Trait\TimestampableTrait;
 use App\Entity\User\User;
 use App\Repository\Mail\MailboxActivity\MailboxActivityRepository;
-use DateTimeImmutable;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -21,19 +20,19 @@ use Doctrine\ORM\Mapping as ORM;
  * Written once and never changed; MailboxActivityRepository::deleteOlderThan()
  * takes lines out after the retention period.
  */
+#[ORM\HasLifecycleCallbacks]
 #[ORM\Entity(repositoryClass: MailboxActivityRepository::class)]
 #[ORM\Table(name: 'mailbox_activity')]
 #[ORM\Index(name: 'idx_mailbox_activity_account', columns: ['account_id', 'id'])]
 #[ORM\Index(name: 'idx_mailbox_activity_created', columns: ['created_at'])]
 class MailboxActivity
 {
+    use TimestampableTrait;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
     public private(set) ?int $id = null;
-
-    #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
-    public private(set) DateTimeImmutable $createdAt;
 
     public function __construct(
         #[ORM\ManyToOne]
@@ -55,6 +54,5 @@ class MailboxActivity
         #[ORM\Column(options: ['default' => 1])]
         public private(set) int $count = 1,
     ) {
-        $this->createdAt = new DateTimeImmutable();
     }
 }
