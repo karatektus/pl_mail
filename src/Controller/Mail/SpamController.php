@@ -124,7 +124,7 @@ final class SpamController extends AbstractController
         $message = null;
 
         if (null !== $sender) {
-            [$rule, $created] = $this->filters->create($user, $sender, $filter);
+            [$rule, $created] = $this->filters->create($user, $sender, $filter, $thread->account);
 
             // Only a rule this press made goes back with the Undo.
             if (true === $created) {

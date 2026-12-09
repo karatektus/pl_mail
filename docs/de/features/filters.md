@@ -1,4 +1,4 @@
-<!-- translated-from: features/filters.md sha1:405d4b507243f1ee3dea32101085511c43c9f12a -->
+<!-- translated-from: features/filters.md sha1:f5be64e3c28c9790554e6f208dc9767d018655e7 -->
 
 # Filter
 
@@ -169,6 +169,15 @@ Aufhören entscheidet sie, welche Regel gewinnt.
 Jede Zeile hat außerdem **Filter aktivieren** / **Filter deaktivieren**, damit eine Regel
 geparkt werden kann, ohne gelöscht zu werden, und **Filter löschen**. Einen Filter zu löschen
 lässt die Mail, die er bereits sortiert hat, genau dort, wo sie ist.
+
+## Die Filter eines geteilten Postfachs
+
+Ein geteiltes Postfach hat eigene Filter (siehe
+[Geteilte Postfächer](mail.md#regeln-in-einem-geteilten-postfach)). Nur sie laufen auf seinen Mails;
+deine persönlichen nicht, auch nicht für die Person, der es gehört, und ein persönlicher Filter
+lässt sich nicht darauf beschränken. Darfst du das Postfach **Verwalten**, stehen seine Filter unter
+deinen, mit eigener Reihenfolge und eigenem **Neuer Filter**. Ihre Labels sind die des Postfachs,
+und die Zahl neben dem Editor zählt seine Mails.
 
 ## Wann Filter laufen
 

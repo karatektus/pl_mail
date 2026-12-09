@@ -221,7 +221,7 @@ final readonly class RuleActionExecutor
         // connection may have been deleted, paused or handed to another user
         // since the rule was written.
         if (null === $integration
-            || $integration->usr !== $rule->usr
+            || $integration->usr !== $rule->actingUser
             || false === $integration->supports(Capability::Upload)
         ) {
             $this->logger->warning('RuleActionExecutor: saveToIntegration skipped', [
@@ -370,9 +370,8 @@ final readonly class RuleActionExecutor
         $label = $this->labelRepository->find($labelId);
 
         // Scoped to the rule's owner: a rule must never reach a label the user
-        // does not own, whatever ends up in the stored json. A shared
-        // mailbox's own label (#1014) only for a rule limited to that mailbox.
-        if (null === $label || (null === $label->account ? $label->usr !== $rule->usr : $label->account !== $rule->account)) {
+        // does not own, whatever ends up in the stored json.
+        if (null === $label || false === $this->reaches($rule, $label)) {
             $this->logger->warning('RuleActionExecutor: label not found for rule owner', [
                 'ruleId'  => $rule->id,
                 'labelId' => $labelId,
@@ -382,5 +381,24 @@ final readonly class RuleActionExecutor
         }
 
         return $label;
+    }
+
+    /**
+     * A shared mailbox's own label (#1014) only for a rule limited to that
+     * mailbox. A mailbox's own rule (#1016) reaches its labels and, for
+     * Inbox, Trash and Spam, its owner's system labels, which its mail wears;
+     * a person's rule reaches that person's labels.
+     */
+    private function reaches(MailRule $rule, \App\Entity\Label\Label $label): bool
+    {
+        if (null !== $label->account) {
+            return $label->account === $rule->account;
+        }
+
+        if (true === $rule->ofMailbox) {
+            return null !== $label->role && $label->usr === $rule->actingUser;
+        }
+
+        return $label->usr === $rule->usr;
     }
 }

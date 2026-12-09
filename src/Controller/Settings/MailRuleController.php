@@ -11,6 +11,7 @@ use App\Domain\Enum\Mail\RuleRunState;
 use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Filter\FilterAstValidator;
 use App\Domain\Filter\InvalidFilterException;
+use App\Entity\Mail\Account;
 use App\Entity\Rule\MailRule;
 use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\ApplyMailRuleMessage;
@@ -26,6 +27,7 @@ use App\Security\Policy\RequiresFeature;
 use App\Security\Voter\LabelVoter;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Rule\FilterDescriber;
+use App\Service\Rule\MailboxRuleScopes;
 use App\Service\Rule\RuleActionExecutor;
 use App\Service\Rule\RuleBuiltinTabReleaser;
 use App\Service\Rule\RuleDraftFromMessage;
@@ -73,6 +75,7 @@ final class MailRuleController extends AbstractController
         private readonly FilterDescriber        $describer,
         private readonly RuleDraftFromMessage   $draftFromMessage,
         private readonly RuleBuiltinTabReleaser $builtinTabs,
+        private readonly MailboxRuleScopes      $mailboxes,
     ) {}
 
     /**
@@ -84,6 +87,20 @@ final class MailRuleController extends AbstractController
     public function new(Request $request): Response
     {
         $messageId = $request->query->getInt('message');
+
+        // A new rule of a shared mailbox's own (#1016), from its section.
+        if ($request->query->has('mailbox')) {
+            $mailbox = $this->mailboxFrom($request->query->get('mailbox'));
+
+            if (null === $mailbox) {
+                throw $this->createAccessDeniedException();
+            }
+
+            $rule          = new MailRule();
+            $rule->account = $mailbox;
+
+            return $this->editor($rule, mailbox: $mailbox);
+        }
 
         if (0 === $messageId) {
             return $this->editor(new MailRule());
@@ -104,9 +121,9 @@ final class MailRuleController extends AbstractController
     #[Route('/{id}/edit', name: 'edit', methods: ['GET'])]
     public function edit(MailRule $rule): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $rule);
+        $this->assertMayEdit($rule);
 
-        return $this->editor($rule);
+        return $this->editor($rule, mailbox: $rule->ofMailbox ? $rule->account : null);
     }
 
     /**
@@ -119,6 +136,7 @@ final class MailRuleController extends AbstractController
         return $this->render('settings/filters/_list_frame.html.twig', [
             'rules' => $this->ruleRepository->findForUserOrdered($this->getUser()),
             'labels' => $this->labelRepository->findForUserTreeOrdered($this->getUser()),
+            'mailboxRuleSections' => $this->mailboxes->sections($this->user()),
         ]);
     }
 
@@ -134,14 +152,28 @@ final class MailRuleController extends AbstractController
     {
         $this->assertCsrf($request, 'mail_rule_reorder');
 
-        $ids = $request->toArray()['ids'] ?? null;
+        $payload = $request->toArray();
+        $ids     = $payload['ids'] ?? null;
 
         if (false === is_array($ids)) {
             return $this->json(['ok' => false], Response::HTTP_BAD_REQUEST);
         }
 
+        // A shared mailbox's own rules have an order of their own (#1016).
+        $owner = $this->getUser();
+
+        $mailboxId = $payload['mailbox'] ?? $request->query->get('mailbox');
+
+        if (null !== $mailboxId) {
+            $owner = $this->mailboxFrom((string) $mailboxId);
+
+            if (null === $owner) {
+                throw $this->createAccessDeniedException();
+            }
+        }
+
         $this->ruleRepository->applyOrder(
-            $this->getUser(),
+            $owner,
             array_values(array_filter(array_map('intval', $ids))),
         );
         $this->em->flush();
@@ -169,8 +201,15 @@ final class MailRuleController extends AbstractController
         }
 
         if (null !== $rule->id) {
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $rule);
+            $this->assertMayEdit($rule);
         }
+
+        // A saved rule keeps whose it is; a new one is a shared mailbox's own
+        // (#1016) when the account picked is a mailbox whose rules this person
+        // edits, and a personal rule otherwise.
+        $mailbox = null !== $rule->id
+            ? ($rule->ofMailbox ? $rule->account : null)
+            : $this->mailboxFrom($request->request->get('account'));
 
         $name = trim((string) $request->request->get('name', ''));
         $conditions = $this->decode($request->request->get('conditions'));
@@ -188,7 +227,7 @@ final class MailRuleController extends AbstractController
             $errors[] = $e->getMessage();
         }
 
-        $actions = $this->sanitizeActions($actions);
+        $actions = $this->sanitizeActions($actions, $mailbox, $rule);
 
         if (0 === count($actions)) {
             $errors[] = 'settings.filters.error.action_required';
@@ -197,19 +236,19 @@ final class MailRuleController extends AbstractController
         if (count($errors) > 0) {
             // 422 so Turbo renders the response instead of treating it as a
             // successful navigation — the same reason LabelController does it.
-            return $this->editor($rule, $errors, $request, Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->editor($rule, $errors, $request, Response::HTTP_UNPROCESSABLE_ENTITY, $mailbox);
         }
 
-        $rule->usr = $this->getUser();
+        $rule->usr = null === $mailbox ? $this->user() : null;
         $rule->name = $name;
-        $rule->account = $this->resolveAccount($request->request->get('account'));
+        $rule->account = $mailbox ?? $this->resolveAccount($request->request->get('account'));
         $rule->conditions = $conditions;
         $rule->actions = $actions;
         $rule->isEnabled = '1' === (string) $request->request->get('isEnabled', '1');
         $rule->stopProcessing = '1' === (string) $request->request->get('stopProcessing', '0');
 
         if (null === $rule->id) {
-            $rule->sortOrder = $this->ruleRepository->nextSortOrder($this->getUser());
+            $rule->sortOrder = $this->ruleRepository->nextSortOrder($mailbox ?? $this->getUser());
             $this->em->persist($rule);
         }
 
@@ -225,7 +264,7 @@ final class MailRuleController extends AbstractController
     #[Route('/{id}/delete', name: 'delete', methods: ['POST'])]
     public function delete(Request $request, MailRule $rule): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $rule);
+        $this->assertMayEdit($rule);
         $this->assertCsrf($request, 'mail_rule_delete' . $rule->id);
 
         // Before the delete, while the mail still names the filter (#762).
@@ -240,7 +279,7 @@ final class MailRuleController extends AbstractController
     #[Route('/{id}/toggle', name: 'toggle', methods: ['POST'])]
     public function toggle(Request $request, MailRule $rule): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $rule);
+        $this->assertMayEdit($rule);
         $this->assertCsrf($request, 'mail_rule_toggle' . $rule->id);
 
         $rule->isEnabled = false === $rule->isEnabled;
@@ -266,7 +305,10 @@ final class MailRuleController extends AbstractController
 
         // Read once and used twice: the count and the sentence under it have
         // to be describing the same rule.
-        $account = $this->resolveAccount($payload['account'] ?? null);
+        $mailbox = $this->mailboxFrom($payload['account'] ?? null);
+        $account = $mailbox ?? $this->resolveAccount($payload['account'] ?? null);
+        // A mailbox's rule counts and reads in its owner's terms (#1016).
+        $subject = null !== $mailbox ? $mailbox->usr : $this->getUser();
 
         try {
             $this->validator->validate($conditions);
@@ -274,7 +316,7 @@ final class MailRuleController extends AbstractController
             // ever acts there, and counting every account would be most wrong
             // exactly where it matters most — a rule with no conditions.
             $result = $this->messageFilterRepository->countMatchingForUser(
-                $this->getUser(),
+                $subject,
                 $this->compiler->compile($conditions),
                 account: $account,
             );
@@ -293,7 +335,7 @@ final class MailRuleController extends AbstractController
             'description' => $this->describer->describe(
                 $conditions,
                 is_array($payload['actions'] ?? null) ? $payload['actions'] : [],
-                $this->getUser(),
+                $subject,
                 // The same account the count is scoped to, so the sentence and
                 // the number under it cannot describe different rules.
                 $account,
@@ -312,7 +354,7 @@ final class MailRuleController extends AbstractController
     #[Route('/{id}/run', name: 'run', methods: ['POST'])]
     public function run(Request $request, MailRule $rule): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $rule);
+        $this->assertMayEdit($rule);
         $this->assertCsrf($request, 'mail_rule_run' . $rule->id);
 
         // Re-running while a run is in flight would double-count progress and
@@ -337,16 +379,16 @@ final class MailRuleController extends AbstractController
     /**
      * @param list<string> $errors
      */
-    private function editor(MailRule $rule, array $errors = [], ?Request $request = null, int $status = Response::HTTP_OK): Response
+    private function editor(MailRule $rule, array $errors = [], ?Request $request = null, int $status = Response::HTTP_OK, ?Account $mailbox = null): Response
     {
-        $user = $this->getUser();
+        $user = $this->user();
 
-        if (false === $user instanceof User) {
-            throw $this->createAccessDeniedException();
-        }
-
-        $categories = $this->categoryRepository->findForUserOrdered($user);
-        $sorting    = $user->categorySorting;
+        // A shared mailbox's own rule (#1016) names the mailbox's labels, and
+        // its owner's categories and connections, which only the owner may
+        // add (the inbox tabs stay theirs).
+        $personal   = null === $mailbox || $mailbox->usr === $user;
+        $categories = true === $personal ? $this->categoryRepository->findForUserOrdered($user) : [];
+        $sorting    = (null !== $mailbox && null !== $mailbox->usr ? $mailbox->usr : $user)->categorySorting;
 
         return $this->render('settings/filters/_editor.html.twig', [
             'rule' => $rule,
@@ -357,11 +399,16 @@ final class MailRuleController extends AbstractController
             'submittedName' => $request?->request->get('name'),
             'submittedConditions' => $request?->request->get('conditions'),
             'submittedActions' => $request?->request->get('actions'),
-            'labels' => $this->labelRepository->findForUserTreeOrdered($this->getUser()),
+            'labels' => null === $mailbox ? $this->labelRepository->findForUserTreeOrdered($user) : $this->mailboxes->labelsFor($mailbox),
+            'mailbox' => $mailbox,
             // The user's own arrangement, as everywhere else mail accounts are
-            // offered to pick from — see findActiveForUserOrdered().
-            'accounts' => $this->accountRepository->findForUserOrdered($this->getUser()),
-            'actionTypes' => $this->offeredActionTypes($rule, $categories, $sorting->tabs),
+            // offered to pick from — see findActiveForUserOrdered(). Not a
+            // mailbox that owns its rules: a personal rule does not run there.
+            'accounts' => null !== $mailbox ? [$mailbox] : array_values(array_filter(
+                $this->accountRepository->findForUserOrdered($user),
+                static fn (Account $account): bool => false === $account->ownsLabels,
+            )),
+            'actionTypes' => $this->offeredActionTypes($rule, $categories, $sorting->tabs, $personal),
             // The built-in tabs "File in category" can file into, keyed the way
             // InboxTab keys them and named by the template through `tabs.*`.
             // All five, each saying whether the reader switched it off: the
@@ -382,10 +429,10 @@ final class MailRuleController extends AbstractController
             ),
             // Upload-capable only: a rule cannot save an attachment to a
             // service that can only be read from.
-            'integrations' => $this->integrationRepository->findSupportingForUser(
-                $this->getUser(),
+            'integrations' => true === $personal ? $this->integrationRepository->findSupportingForUser(
+                $user,
                 Capability::Upload,
-            ),
+            ) : [],
         ], new Response(status: $status));
     }
 
@@ -403,13 +450,26 @@ final class MailRuleController extends AbstractController
      *
      * @return list<string>
      */
-    private function offeredActionTypes(MailRule $rule, array $categories, bool $tabs): array
+    private function offeredActionTypes(MailRule $rule, array $categories, bool $tabs, bool $personal = true): array
     {
         $carriesOne = [] !== array_filter(
             $rule->actions,
             static fn (mixed $action): bool => true === is_array($action)
                 && RuleActionExecutor::FILE_IN_CATEGORY === ($action['type'] ?? null),
         );
+
+        // A member editing a mailbox's rule (#1016): the owner's categories
+        // and connections are not theirs to add, but one the rule carries
+        // stays listed, for the reason below.
+        if (false === $personal) {
+            $carried = array_map(static fn (mixed $action): mixed => is_array($action) ? ($action['type'] ?? null) : null, $rule->actions);
+
+            return array_values(array_filter(
+                RuleActionExecutor::TYPES,
+                static fn (string $type): bool => false === in_array($type, [RuleActionExecutor::FILE_IN_CATEGORY, RuleActionExecutor::SAVE_TO_INTEGRATION], true)
+                    || true === in_array($type, $carried, true),
+            ));
+        }
 
         if (true === $tabs || [] !== $categories || true === $carriesOne) {
             return RuleActionExecutor::TYPES;
@@ -424,6 +484,7 @@ final class MailRuleController extends AbstractController
             'toastMessage' => $toastMessage,
             'rules' => $this->ruleRepository->findForUserOrdered($this->getUser()),
             'labels' => $this->labelRepository->findForUserTreeOrdered($this->getUser()),
+            'mailboxRuleSections' => $this->mailboxes->sections($this->user()),
         ], new Response(headers: ['Content-Type' => 'text/vnd.turbo-stream.html']));
     }
 
@@ -451,11 +512,11 @@ final class MailRuleController extends AbstractController
      * a malformed action can only ever be a client bug, and dropping it is the
      * conservative outcome.
      *
-     * @param array<string,mixed> $actions
+     * @param array<mixed> $actions
      *
      * @return list<array<string,mixed>>
      */
-    private function sanitizeActions(array $actions): array
+    private function sanitizeActions(array $actions, ?Account $mailbox = null, ?MailRule $rule = null): array
     {
         $clean = [];
 
@@ -467,6 +528,17 @@ final class MailRuleController extends AbstractController
             $type = (string) ($action['type'] ?? '');
 
             if (false === in_array($type, RuleActionExecutor::TYPES, true)) {
+                continue;
+            }
+
+            // A mailbox's own rule (#1016) is checked against the mailbox.
+            if (null !== $mailbox) {
+                $entry = $this->mailboxAction($action, $type, $mailbox, $rule);
+
+                if (null !== $entry) {
+                    $clean[] = $entry;
+                }
+
                 continue;
             }
 
@@ -548,7 +620,7 @@ final class MailRuleController extends AbstractController
         return $clean;
     }
 
-    private function resolveAccount(mixed $id): ?\App\Entity\Mail\Account
+    private function resolveAccount(mixed $id): ?Account
     {
         if (false === is_string($id) || '' === $id) {
             return null;
@@ -556,11 +628,90 @@ final class MailRuleController extends AbstractController
 
         $account = $this->accountRepository->find((int) $id);
 
-        if (null === $account || false === $this->isGranted(OwnershipVoter::OWN, $account)) {
+        // Nor a mailbox that owns its rules (#1016): a personal rule does not
+        // run there.
+        if (null === $account || true === $account->ownsLabels || false === $this->isGranted(OwnershipVoter::OWN, $account)) {
             return null;
         }
 
         return $account;
+    }
+
+    /** A shared mailbox whose own rules (#1016) this person edits, by id. */
+    private function mailboxFrom(mixed $id): ?Account
+    {
+        if (false === is_string($id) && false === is_int($id)) {
+            return null;
+        }
+
+        $account = '' === (string) $id ? null : $this->accountRepository->find((int) $id);
+
+        return null !== $account && true === $this->mailboxes->mayEdit($this->user(), $account) ? $account : null;
+    }
+
+    private function assertMayEdit(MailRule $rule): void
+    {
+        if (true === $rule->ofMailbox) {
+            if (null === $rule->account || false === $this->mailboxes->mayEdit($this->user(), $rule->account)) {
+                throw $this->createAccessDeniedException();
+            }
+
+            return;
+        }
+
+        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $rule);
+    }
+
+    /**
+     * One action of a mailbox's own rule: a label of the mailbox's, or one of
+     * its owner's system labels; a category or connection only the owner may
+     * add, and one the rule already carries is kept as it is.
+     *
+     * @param array<mixed> $action
+     *
+     * @return array<string, mixed>|null
+     */
+    private function mailboxAction(array $action, string $type, Account $mailbox, ?MailRule $rule): ?array
+    {
+        if (true === in_array($type, [RuleActionExecutor::APPLY_LABEL, RuleActionExecutor::REMOVE_LABEL, RuleActionExecutor::MOVE_TO_FOLDER], true)) {
+            $label = is_int($action['labelId'] ?? null) ? $this->labelRepository->find($action['labelId']) : null;
+
+            if (null === $label || ($label->account !== $mailbox && (null === $label->role || $label->usr !== $mailbox->usr))) {
+                return null;
+            }
+
+            return ['type' => $type, 'labelId' => $label->id];
+        }
+
+        if (false === in_array($type, [RuleActionExecutor::FILE_IN_CATEGORY, RuleActionExecutor::SAVE_TO_INTEGRATION], true)) {
+            return ['type' => $type];
+        }
+
+        if ($mailbox->usr === $this->getUser()) {
+            return $this->sanitizeActions([$action])[0] ?? null;
+        }
+
+        foreach (null === $rule ? [] : $rule->actions as $carried) {
+            if (is_array($carried) && ($carried['type'] ?? null) === $type
+                && ($carried['categoryId'] ?? null) === ($action['categoryId'] ?? null)
+                && ($carried['builtIn'] ?? null) === ($action['builtIn'] ?? null)
+                && ($carried['integrationId'] ?? null) === ($action['integrationId'] ?? null)) {
+                return $carried;
+            }
+        }
+
+        return null;
+    }
+
+    private function user(): User
+    {
+        $user = $this->getUser();
+
+        if (false === $user instanceof User) {
+            throw $this->createAccessDeniedException();
+        }
+
+        return $user;
     }
 
 }

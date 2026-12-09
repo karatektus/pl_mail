@@ -1182,11 +1182,22 @@ final readonly class ConfigBackupUserRestorer
     private function createRules(User $user, array $rows, array $accounts, array $labels, array $integrations, array $categories): void
     {
         foreach ($rows as $row) {
-            $rule = new MailRule();
+            $rule    = new MailRule();
+            $account = $accounts[$this->number($row, 'accountId') ?? 0] ?? null;
 
-            $rule->usr            = $user;
+            // A shared mailbox's own rule (#1016) comes back as the mailbox's,
+            // or not at all: without it, it would turn into one for every account.
+            if (true === ($row['mailbox'] ?? false)) {
+                if (null === $account) {
+                    continue;
+                }
+
+                $account->ownsLabels = true;
+            }
+
+            $rule->usr            = true === ($row['mailbox'] ?? false) ? null : $user;
             $rule->name           = $this->text($row, 'name');
-            $rule->account        = $accounts[$this->number($row, 'accountId') ?? 0] ?? null;
+            $rule->account        = $account;
             $rule->conditions     = $this->remapConditions($this->map($row, 'conditions'), $labels);
             $rule->actions        = $this->remapActions($this->rows($row, 'actions'), $labels, $integrations, $categories);
             $rule->isEnabled      = true === ($row['isEnabled'] ?? true);

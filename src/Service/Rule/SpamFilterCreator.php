@@ -6,6 +6,7 @@ namespace App\Service\Rule;
 
 use App\Domain\DTO\Mail\SpamSender;
 use App\Domain\Filter\FilterAstValidator;
+use App\Entity\Mail\Account;
 use App\Entity\Rule\MailRule;
 use App\Entity\User\User;
 use App\Repository\Rule\MailRule\MailRuleRepository;
@@ -70,17 +71,24 @@ final readonly class SpamFilterCreator
      * is what an Undo reads — it takes back a rule this press made, and leaves
      * alone one that was already there.
      *
+     * On a shared mailbox that owns its rules (#1016), the filter is the
+     * mailbox's: a personal one would never run on its mail.
+     *
      * @return array{0: MailRule, 1: bool}
      */
-    public function create(User $user, SpamSender $sender, string $scope): array
+    public function create(User $user, SpamSender $sender, string $scope, ?Account $mailbox = null): array
     {
+        $mailbox = true === $mailbox?->ownsLabels ? $mailbox : null;
+
         $pattern    = $this->pattern($sender, $scope);
         $conditions = ['operator' => 'AND', 'conditions' => [$this->condition($sender, $scope)]];
         $actions    = [['type' => RuleActionExecutor::MARK_SPAM]];
 
-        foreach ($this->rules->findForUserOrdered($user) as $existing) {
+        $existingRules = null === $mailbox ? $this->rules->findForUserOrdered($user) : $this->rules->findForMailboxOrdered($mailbox);
+
+        foreach ($existingRules as $existing) {
             // Loose on purpose: two rules are the same when their arrays hold the same pairs, in any key order.
-            if ($existing->conditions == $conditions && $existing->actions == $actions && null === $existing->account) {
+            if ($existing->conditions == $conditions && $existing->actions == $actions && $mailbox === $existing->account) {
                 return [$existing, false];
             }
         }
@@ -91,11 +99,12 @@ final readonly class SpamFilterCreator
         $this->validator->validate($conditions);
 
         $rule             = new MailRule();
-        $rule->usr        = $user;
+        $rule->usr        = null === $mailbox ? $user : null;
+        $rule->account    = $mailbox;
         $rule->name       = $this->translator->trans('settings.filters.spam_rule_name', ['%sender%' => $pattern]);
         $rule->conditions = $conditions;
         $rule->actions    = $actions;
-        $rule->sortOrder  = $this->rules->nextSortOrder($user);
+        $rule->sortOrder  = $this->rules->nextSortOrder($mailbox ?? $user);
 
         $this->em->persist($rule);
         $this->em->flush();

@@ -155,6 +155,14 @@ Each row also has **Enable filter** / **Disable filter**, so a rule can be parke
 deleted, and **Delete filter**. Deleting a filter leaves the mail it already sorted exactly where
 it is.
 
+## A shared mailbox's filters
+
+A shared mailbox has filters of its own (see [Shared mailboxes](mail.md#rules-in-a-shared-mailbox)).
+Only they run on its mail; your personal filters don't, even for its owner, and a personal filter
+can't be limited to it. If you may **Manage** the mailbox, its filters are listed below yours, with
+their own order and their own **New filter**. Their labels are the mailbox's, and the count beside
+the editor is over its mail.
+
 ## When filters run
 
 On mail as it arrives, once per batch of newly synced messages, after threading. Everything a

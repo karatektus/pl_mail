@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:668e5c6cce39e5292616d0ae0db364ac88080158 -->
+<!-- translated-from: features/mail.md sha1:c7cd4347685011d54502890dec797ab072d3bca0 -->
 
 # Mail
 
@@ -198,8 +198,8 @@ wenn jemandem der Zugriff entzogen wird.
 Wird ein Postfach zum ersten Mal geteilt, werden die Labels, die seine Besitzerin oder sein Besitzer
 darin hatte, zu Labels des Postfachs. Ein Label, das auch auf anderen Konten verwendet wird, wird
 geteilt: Das Postfach bekommt ein eigenes mit diesem Namen, samt seinen Mails, und auf den anderen
-Konten bleibt das eigene Label. Eine eigene Regel nur für dieses Postfach zeigt danach auf das Label
-des Postfachs.
+Konten bleibt das eigene Label. Auch die Regeln der Besitzerin oder des Besitzers gehen an das
+Postfach (siehe unten).
 
 Mit **Organisieren** versiehst du seine Mails mit seinen Labels und nimmst sie wieder ab, nutzt
 **Verschieben nach** und legst seine Labels an, benennst sie um, färbst sie um oder löschst sie. Mit
@@ -207,6 +207,22 @@ Mit **Organisieren** versiehst du seine Mails mit seinen Labels und nimmst sie w
 geteilten Postfachs, und das gilt auch für die Person, der es gehört: Auch sie nutzt dort die Labels
 des Postfachs. Deine eigenen Regeln und Benachrichtigungsschalter dürfen trotzdem eines seiner
 Labels nennen.
+
+### Regeln in einem geteilten Postfach
+
+Auch die Filter eines geteilten Postfachs gehören ihm selbst. Sie laufen für alle auf seinen Mails,
+die persönlichen Filter von niemandem, auch nicht die der Person, der es gehört. Wird das Postfach
+zum ersten Mal geteilt, gehen ihre Filter nur für dieses Postfach an es über. Ihre Filter für alle
+Konten werden darauf kopiert und zeigen auf seine Labels, und die Originale bleiben ihr für ihre
+anderen Konten.
+
+Wer **Verwalten** darf, findet die Filter des Postfachs unter **Einstellungen → Filter** unter den
+eigenen und legt sie dort an, bearbeitet, sortiert, pausiert, wendet an oder löscht sie. Ein Filter
+des Postfachs nutzt dessen Labels; das Einsortieren in einen Posteingangs-Tab und das Speichern in
+eine Verbindung bleiben der Person vorbehalten, der es gehört. Ein Filter, der beim Melden von Spam
+entsteht, mit **Diesen Absender immer in den Spam** oder der ganzen Domain, gehört ebenfalls dem
+Postfach. Siehe
+[Filter](filters.md#die-filter-eines-geteilten-postfachs).
 
 ### Aus einem geteilten Postfach senden
 

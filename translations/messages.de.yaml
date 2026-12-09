@@ -4883,6 +4883,8 @@ settings:
         new_title: Neuer Filter
         no: Nein
         no_actions: Noch keine Aktionen
+        mailbox_heading: 'Filter von %mailbox%'
+        mailbox_hint: '{0}Sie gelten für alle in diesem geteilten Postfach. Noch keiner.|{1}1 Filter. Er gilt für alle in diesem geteilten Postfach, statt ihrer eigenen.|]1,Inf[ %count% Filter. Sie gelten für alle in diesem geteilten Postfach, statt ihrer eigenen.'
         no_categories: 'Noch keine Kategorien — leg zuerst eine an.'
         no_integrations: 'Keine Dienste verbunden — zuerst unter Integrationen einrichten.'
         of_the_following: der folgenden

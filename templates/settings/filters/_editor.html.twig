@@ -11,7 +11,10 @@ nothing here a narrow screen has to give up.
 Variables:
   rule, errors, submitted*, labels, accounts, actionTypes, categories,
   builtInCategories
+  mailbox  ?Account  the shared mailbox whose own rule this is (#1016): the
+                     account is fixed to it and the labels are its own
 #}
+{% set mailbox = mailbox ?? null %}
 {% import '_partials/_select.html.twig' as select %}
 <turbo-frame id="filter-editor">
     <div class="rounded-pane border border-line overflow-hidden bg-pane-soft">
@@ -32,7 +35,7 @@ Variables:
                  editor arguing with them. #}
               data-rules--rule-builder-seed-condition-value="{{ (submittedConditions is empty and rule.id is null) ? '1' : '0' }}"
               data-rules--rule-builder-actions-value="{{ (submittedActions ?: (rule.actions ? rule.actions|json_encode : '[]'))|e('html_attr') }}"
-              data-rules--rule-builder-labels-value="{{ labels|map(l => { id: l.id, name: l.fullName, system: l.isSystem, folder: move_labels([l]) is not empty })|json_encode|e('html_attr') }}"
+              data-rules--rule-builder-labels-value="{{ labels|map(l => { id: l.id, name: l.fullName, system: l.isSystem, folder: move_labels([l], mailbox) is not empty })|json_encode|e('html_attr') }}"
               {# The reader's own categories, for the "File in category" row. #}
               data-rules--rule-builder-categories-value="{{ categories|json_encode|e('html_attr') }}"
               {# And the built-in tabs beside them, named as the tab strip names them. #}
@@ -186,7 +189,9 @@ Variables:
                                 data-action="change->rules--rule-builder#schedulePreview"
                                 {{ select.enhance() }}
                                 class="select-field block w-full h-9 text-sm">
-                            <option value="">{{ 'settings.filters.all_accounts'|trans }}</option>
+                            {% if not mailbox %}
+                                <option value="">{{ 'settings.filters.all_accounts'|trans }}</option>
+                            {% endif %}
                             {% for account in accounts %}
                                 <option value="{{ account.id }}" {{ rule.account and rule.account.id == account.id ? 'selected' : '' }}>
                                     {{ account.label }}

@@ -4939,6 +4939,8 @@ settings:
         new_title: Nouveau filtre
         no: Non
         no_actions: Aucune action pour l’instant
+        mailbox_heading: 'Filtres de %mailbox%'
+        mailbox_hint: '{0}Ils s’appliquent pour tous dans cette boîte partagée. Aucun pour l’instant.|{1}1 filtre. Il s’applique pour tous dans cette boîte partagée, à la place des leurs.|]1,Inf[ %count% filtres. Ils s’appliquent pour tous dans cette boîte partagée, à la place des leurs.'
         no_categories: "Aucune catégorie pour l’instant — créez-en une d’abord."
         no_integrations: 'Aucun service connecté — configurez-en un d’abord dans Intégrations.'
         of_the_following: des conditions suivantes

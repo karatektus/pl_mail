@@ -176,14 +176,25 @@ sees them under the mailbox in the sidebar, and they stay when somebody's access
 
 When a mailbox is first shared, the labels its owner had on it become the mailbox's. A label the
 owner also uses on other accounts is split: the mailbox gets its own by that name, with its mail, and
-the owner keeps theirs on the other accounts. A rule of the owner's for that mailbox alone follows to
-the mailbox's label.
+the owner keeps theirs on the other accounts. The owner's rules go to the mailbox too (see below).
 
 With **Organize** you put its labels on its mail and take them off, use **Move to**, and make,
 rename, recolour or delete its labels. With **Read** you see them and open their lists. A label of
 your own can't go on a shared mailbox's mail, and the same holds for its owner: they use the
 mailbox's labels there too. Your own rules and notification switches may still name one of its
 labels.
+
+### Rules in a shared mailbox
+
+A shared mailbox's filters are its own as well. They run on its mail for everybody, and nobody's
+personal filters do, its owner's included. When the mailbox is first shared, the owner's filters for
+that mailbox alone move to it. Their filters for every account are copied onto it, pointed at its
+labels, and the owner keeps the originals for their other accounts.
+
+Anybody with **Manage** finds the mailbox's filters under **Settings → Filters**, below their own, and
+adds, edits, reorders, pauses, applies or deletes them there. A mailbox's filter uses its labels;
+filing into an inbox tab and saving to a connection are left to the owner. A filter made while
+reporting spam, with **Always move this sender to Spam** or the whole domain, is the mailbox's too. See [Filters](filters.md#a-shared-mailboxs-filters).
 
 ### Sending from a shared mailbox
 

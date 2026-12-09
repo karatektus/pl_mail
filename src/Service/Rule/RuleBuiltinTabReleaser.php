@@ -77,7 +77,7 @@ final readonly class RuleBuiltinTabReleaser
 
     private function release(MailRule $rule, ?MessageCategory $keep): void
     {
-        $userId = $rule->usr?->id;
+        $userId = $rule->actingUser?->id;
 
         if (null === $rule->id || null === $userId) {
             return;

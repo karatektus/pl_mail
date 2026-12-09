@@ -337,8 +337,9 @@ final class ConfigBackupUsersTest extends KernelTestCase
     }
 
     /**
-     * A shared mailbox's own labels (#1014) travel with its owner and come back
-     * as the mailbox's, so the restored mailbox still owns its labels.
+     * A shared mailbox's own labels (#1014) and rules (#1016) travel with its
+     * owner and come back as the mailbox's, the rule pointed at the restored
+     * label.
      */
     public function testAMailboxsOwnLabelsComeBackAsTheMailboxs(): void
     {
@@ -353,6 +354,14 @@ final class ConfigBackupUsersTest extends KernelTestCase
         $label->owner = $account;
         $label->name  = 'Escalations';
         $this->entityManager->persist($label);
+        $this->entityManager->flush();
+
+        $rule             = new MailRule();
+        $rule->account    = $account;
+        $rule->name       = 'Escalate';
+        $rule->conditions = ['operator' => 'AND', 'conditions' => [['fromAddress' => 'boss@example.test']]];
+        $rule->actions    = [['type' => 'applyLabel', 'labelId' => $label->id]];
+        $this->entityManager->persist($rule);
         $this->entityManager->flush();
 
         $document = $this->exporter->document();
@@ -372,6 +381,11 @@ final class ConfigBackupUsersTest extends KernelTestCase
         $back = $this->entityManager->getRepository(Label::class)->findOneBy(['account' => $mailbox, 'name' => 'Escalations']);
         self::assertInstanceOf(Label::class, $back, 'the mailbox\'s label did not come back as the mailbox\'s');
         self::assertNull($back->usr);
+
+        $ruleBack = $this->entityManager->getRepository(MailRule::class)->findOneBy(['account' => $mailbox, 'name' => 'Escalate']);
+        self::assertInstanceOf(MailRule::class, $ruleBack, 'the mailbox\'s rule did not come back');
+        self::assertTrue($ruleBack->ofMailbox);
+        self::assertSame($back->id, $ruleBack->actions[0]['labelId']);
     }
 
     /**

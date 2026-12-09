@@ -52,11 +52,10 @@ final readonly class RuleMessageCheck
      */
     public function check(Message $message): array
     {
-        $user    = $message->account->usr;
         $results = [];
         $stopped = null;
 
-        foreach (null === $user ? [] : $this->rules->findEnabledForUserOrdered($user) as $rule) {
+        foreach ($this->rules->findEnabledRunningOn($message->account) as $rule) {
             if (false === $rule->appliesTo($message->account)) {
                 continue;
             }
