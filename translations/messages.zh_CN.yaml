@@ -3260,6 +3260,27 @@ login:
         link: '创建账户'
         prompt: '还没有账户？'
     tagline: '登录你的账户'
+mailbox_activity:
+    action:
+        sent: '以 %from% 身份发送了 %what%'
+        send_refused: '无法发送 %what%：已不再允许从 %from% 发送'
+        archived: '归档了 %what%'
+        trashed: '将 %what% 移到了回收站'
+        restored: '将 %what% 移回了收件箱'
+        moved: '将 %what% 移到了 %detail%'
+        deleted: '永久删除了 %what%'
+        labelled: '给 %what% 加上了标签 %detail%'
+        unlabelled: '从 %what% 移除了标签 %detail%'
+        access_given: '授予 %who% 访问权限：%rights%'
+        access_changed: '更改了 %who% 的访问权限：%rights%'
+        access_removed: '撤销了 %who% 的访问权限'
+    title: '%mailbox% 的活动'
+    open: '活动'
+    intro: '谁在这个邮箱中做了什么。邮件规则和服务器上的更改不会列出。'
+    none: '尚无记录。'
+    older: '更早'
+    retention: '记录保留 %days% 天。'
+    messages: '%count% 封邮件|%count% 封邮件'
 mailbox:
     right:
         send:

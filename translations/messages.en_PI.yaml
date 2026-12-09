@@ -3459,6 +3459,27 @@ login:
         prompt: Not yet on the roster?
     tagline: Come aboard yer own ship
 
+mailbox_activity:
+    action:
+        sent: 'sent %what% as %from%'
+        send_refused: 'could not send %what%: nay longer allowed to send from %from%'
+        archived: 'stowed %what% in the hold'
+        trashed: 'tossed %what% overboard'
+        restored: 'hauled %what% back to the inbox'
+        moved: 'moved %what% to %detail%'
+        deleted: 'sank %what% fer good'
+        labelled: 'marked %what% %detail%'
+        unlabelled: 'took the mark %detail% off %what%'
+        access_given: 'gave %who% passage: %rights%'
+        access_changed: 'changed the passage o'' %who%: %rights%'
+        access_removed: 'took away the passage o'' %who%'
+    title: 'Goings-on in %mailbox%'
+    open: 'Goings-on'
+    intro: 'Who did what in this chest. Rules o'' the ship and changes made ashore be not listed.'
+    none: 'Naught be logged yet.'
+    older: 'Older'
+    retention: 'Entries be kept fer %days% days.'
+    messages: '%count% message|%count% messages'
 mailbox:
     right:
         send:

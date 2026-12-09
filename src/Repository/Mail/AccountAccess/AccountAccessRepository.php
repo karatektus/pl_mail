@@ -225,6 +225,31 @@ class AccountAccessRepository extends ServiceEntityRepository
         return array_map(array_values(...), $members);
     }
 
+    /**
+     * Which of these accounts are shared right now: at least one access row,
+     * with team features on (#1010). The activity log records only those.
+     *
+     * @param list<int> $accountIds
+     *
+     * @return list<int>
+     */
+    public function findSharedAmong(array $accountIds): array
+    {
+        if ([] === $accountIds) {
+            return [];
+        }
+
+        $rows = $this->createQueryBuilder('x')
+            ->select('DISTINCT IDENTITY(x.account) AS account')
+            ->where('x.account IN (:accounts)')
+            ->andWhere(sprintf('EXISTS (SELECT f.id FROM %s f WHERE f.teamFeatures = true)', InstanceFeatures::class))
+            ->setParameter('accounts', $accountIds)
+            ->getQuery()
+            ->getSingleColumnResult();
+
+        return array_map(intval(...), $rows);
+    }
+
     private function reaching(QueryBuilder $qb, User $user): void
     {
         $qb->andWhere(sprintf('EXISTS (SELECT f.id FROM %s f WHERE f.teamFeatures = true)', InstanceFeatures::class))

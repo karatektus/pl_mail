@@ -89,6 +89,21 @@ The wrapper's id is the stream's target, re-emitted by every replacement.
                         <i class="fa-solid fa-pen text-sm" aria-hidden="true"></i>
                     </button>
 
+                    {# Who did what in it (#1010), for those who manage it. #}
+                    {% if rights.manage %}
+                        {% set activityLabel = 'mailbox_activity.title'|trans({ '%mailbox%': name }) %}
+                        <button type="button"
+                                data-controller="ui--modal"
+                                data-action="click->ui--modal#open"
+                                data-ui--modal-title-value="{{ activityLabel }}"
+                                data-ui--modal-src-value="{{ path('app_mailbox_activity', { id: account.id }) }}"
+                                data-shared-activity
+                                class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer"
+                                aria-label="{{ activityLabel }}" title="{{ activityLabel }}">
+                            <i class="fa-solid fa-clock-rotate-left text-sm" aria-hidden="true"></i>
+                        </button>
+                    {% endif %}
+
                     {# An administrator can keep it in everybody's sidebar:
                        then a lock says why it cannot be hidden. #}
                     {% if rights.alwaysVisible %}

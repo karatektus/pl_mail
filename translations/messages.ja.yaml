@@ -3274,6 +3274,27 @@ login:
         prompt: 'アカウントをお持ちでない場合は'
     tagline: 'アカウントにログイン'
 
+mailbox_activity:
+    action:
+        sent: '%what% を %from% として送信しました'
+        send_refused: '%what% を送信できませんでした：%from% から送信する権限がなくなりました'
+        archived: '%what% をアーカイブしました'
+        trashed: '%what% をゴミ箱に移動しました'
+        restored: '%what% を受信トレイに戻しました'
+        moved: '%what% を %detail% に移動しました'
+        deleted: '%what% を完全に削除しました'
+        labelled: '%what% にラベル %detail% を付けました'
+        unlabelled: '%what% からラベル %detail% を外しました'
+        access_given: '%who% にアクセス権を付与しました：%rights%'
+        access_changed: '%who% のアクセス権を変更しました：%rights%'
+        access_removed: '%who% のアクセス権を取り消しました'
+    title: '%mailbox% のアクティビティ'
+    open: 'アクティビティ'
+    intro: 'このメールボックスで誰が何をしたか。メールルールやサーバー上の変更は表示されません。'
+    none: 'まだ記録はありません。'
+    older: 'さらに古い項目'
+    retention: '記録は %days% 日間保存されます。'
+    messages: '%count% 件のメッセージ|%count% 件のメッセージ'
 mailbox:
     right:
         send:

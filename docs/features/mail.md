@@ -217,6 +217,9 @@ is yours alone: the owner and the other people it is shared with keep what they 
   sender name is the name in From; sending on behalf, it is the name in Sender, and blank uses your
   own name. Your signature is the one the composer adds when you write from the mailbox; empty uses
   the mailbox's. A hidden mailbox is not in your From list.
+- **Activity** (the clock, when you manage it): who did what in the mailbox — sending, deleting,
+  moving, archiving, labels and access — kept for a year. See
+  [Activity](admin.md#activity).
 
 ## Tabs
 

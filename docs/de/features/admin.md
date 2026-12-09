@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:1aa65f8e1a75359e96ad2cd08fe72da990e7c7c8 -->
+<!-- translated-from: features/admin.md sha1:528eafcf12298e56c9b550b3b7ceba2cdd89d15e -->
 
 # Administration
 
@@ -1172,11 +1172,24 @@ unter **Geteilte Postfächer**, unter ihren eigenen Konten, als eigener Posteing
 Ordnern. In ihren gemeinsamen Posteingang wird es nicht gemischt. Siehe
 [Geteilte Postfächer](mail.md#geteilte-postfächer).
 
-v0.6.0 bringt das in Schritten. In diesem können Personen mit Zugriff ein geteiltes Postfach
-**lesen**: seine Liste, seine Ordner, Unterhaltungen, Anhänge und das Original einer Nachricht. Alles,
-was Mail verändert – als gelesen markieren, verschieben, archivieren, löschen, Labels, daraus senden
-– bleibt der Person vorbehalten, der das Postfach gehört, egal was die Zeile sagt, bis die nächsten
-Schritte diese Aktionen erreichen.
+### Aktivität
+
+Jedes geteilte Postfach führt ein Protokoll, wer darin was getan hat. **Aktivität**, neben
+**Zugriff**, öffnet es: das Neueste zuerst, nach Tagen, fünfzig Einträge auf einmal und **Ältere**
+für mehr. Wer ein Postfach verwaltet, findet dasselbe Protokoll unter **Einstellungen → Konten →
+Mit dir geteilt**.
+
+Es hält fest:
+
+- **Mail:** Senden (mit der Absenderadresse, unter der es hinausging), Sendungen, die abgelehnt
+  wurden, weil die Person das Recht verloren hatte, Archivieren, in den Papierkorb und zurück,
+  Verschieben in einen Ordner, endgültiges Löschen und Labels hinzufügen oder entfernen.
+- **Zugriff:** hier gegeben, geändert (mit den Rechten, die er jetzt hat) oder entzogen.
+
+Jeder Eintrag nennt die Person, die es getan hat, mit dem Namen, den sie damals hatte, auch nachdem
+ihr Konto gelöscht ist. Ein Postfach zeichnet nur auf, solange es geteilt ist und die
+Team-Funktionen an sind, und nur, was Personen tun: Mailregeln und Änderungen auf dem Server stehen
+nicht darin. Einträge werden 365 Tage aufbewahrt.
 
 ### Solange die Team-Funktionen aus sind
 
