@@ -40,10 +40,21 @@ Every item is a real submit button pointed at the schedule route with
 the same guards in compose--compose#_handleSubmit, the same CSRF token, the
 same form body. See compose--schedule.
 
-Variables: message, params (from the including context); placement.
+**Send & archive** (SendAndArchive) is the pill's other half when the window
+answers a conversation. Whichever of Send and Send & archive the person chose
+in Settings → Compose is the pill; the other is the first entry behind the
+chevron, so both are always one press away. Each is a plain submit button
+carrying `archive_after_send` as its name and value, which the browser posts
+for the button pressed and for no other — and with no `formaction`, so
+compose--compose treats it as the send it is, Undo and all. A window that
+answers nothing gets neither the field nor the entry.
+
+Variables: message, params, ctx (from the including context); placement.
 #}
 {% set placement = placement|default('bar') %}
 {% set header    = 'header' == placement %}
+{# null: nothing to archive; true/false: what the pill itself does. #}
+{% set archiveDefault = send_and_archive_default(message, ctx) %}
 
 {% set scheduleUrl = null == message.id
     ? path('app_compose_mail_schedule', params)
@@ -104,6 +115,10 @@ Variables: message, params (from the including context); placement.
        anyway — `min-h-11` was already taller than both. #}
     <div class="flex items-center rounded-full overflow-hidden bg-accent">
         <button type="submit"
+                {% if archiveDefault is not null %}
+                    name="{{ constant('App\\Controller\\Mail\\ComposeController::ARCHIVE_AFTER_SEND') }}"
+                    value="{{ archiveDefault ? '1' : '0' }}"
+                {% endif %}
                 data-compose--compose-target="sendBtn"
                 data-action="click->compose--compose#sendOrCancel"
                 {# Inset, and white rather than accent: the two halves of this
@@ -122,7 +137,7 @@ Variables: message, params (from the including context); placement.
                        focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white">
             <span data-compose--compose-target="sendLabel"
                   class="col-start-1 row-start-1 leading-5 whitespace-nowrap">
-                {{- 'compose.send'|trans -}}
+                {{- (archiveDefault ? 'compose.send_and_archive' : 'compose.send')|trans -}}
             </span>
 
             {# `invisible`, not `hidden` — see above. Kept out of the
@@ -201,6 +216,20 @@ Variables: message, params (from the including context); placement.
                     {{ 'compose.schedule.cancel'|trans }}
                 </button>
             </div>
+        {% endif %}
+
+        {% if archiveDefault is not null %}
+            <button type="submit"
+                    name="{{ constant('App\\Controller\\Mail\\ComposeController::ARCHIVE_AFTER_SEND') }}"
+                    value="{{ archiveDefault ? '0' : '1' }}"
+                    data-action="click->ui--dropdown#close"
+                    class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-ink-muted
+                           hover:bg-hover hover:text-ink transition-colors text-left">
+                <i class="fa-solid {{ archiveDefault ? 'fa-paper-plane' : 'fa-box-archive' }} w-4 text-center" aria-hidden="true"></i>
+                <span>{{ (archiveDefault ? 'compose.send_without_archive' : 'compose.send_and_archive')|trans }}</span>
+            </button>
+
+            <div class="my-1 border-t border-line"></div>
         {% endif %}
 
         <p class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-ink-faint">

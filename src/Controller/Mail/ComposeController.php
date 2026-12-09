@@ -31,6 +31,7 @@ use App\Service\Mail\InvalidScheduleException;
 use App\Service\Mail\MessageEraser;
 use App\Service\Mail\ReplyDraftBuilder;
 use App\Service\Mail\ScheduledSendResolver;
+use App\Service\Mail\SendAndArchive;
 use App\Service\Mail\SenderResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -87,6 +88,13 @@ class ComposeController extends AbstractController
      */
     private const int CANCEL_WINDOW_MS = 8_000;
 
+    /**
+     * The field the Send pill and its Send & archive entry post: "1" to file
+     * the conversation once the mail has gone, "0" not to. Absent means the
+     * person's default. See SendAndArchive.
+     */
+    public const string ARCHIVE_AFTER_SEND = 'archive_after_send';
+
     public function __construct(
         private readonly EntityManagerInterface  $em,
         private readonly MessageRepository       $messageRepository,
@@ -107,6 +115,7 @@ class ComposeController extends AbstractController
         private readonly RequestStack            $requestStack,
         private readonly SealedDrafts            $sealedDrafts,
         private readonly DefaultBccProvider      $defaultBcc,
+        private readonly SendAndArchive          $sendAndArchive,
     )
     {
     }
@@ -492,7 +501,11 @@ class ComposeController extends AbstractController
             // only honoured while the row still says the same. See
             // SendMessageMessage.
             $this->bus->dispatch(
-                new SendMessageMessage($message->id, $message->submissionSendAt),
+                new SendMessageMessage(
+                    $message->id,
+                    $message->submissionSendAt,
+                    $this->conversationToArchive($request, $message, $ctx),
+                ),
                 [new DelayStamp(self::SEND_DELAY_MS)],
             );
 
@@ -1081,6 +1094,22 @@ class ComposeController extends AbstractController
      * if the user owns it.
      *
      */
+    private function conversationToArchive(Request $request, Message $message, ComposeContext $ctx): ?int
+    {
+        // Which of the two the button pressed asked for: the pill and its
+        // chevron entry each submit their own value. A send with no submitter
+        // behind it — the keyboard shortcut — does what the pill would have.
+        $asked = $request->request->has(self::ARCHIVE_AFTER_SEND)
+            ? '1' === $request->request->getString(self::ARCHIVE_AFTER_SEND)
+            : $this->currentUser()->sendAndArchiveByDefault;
+
+        if (false === $asked) {
+            return null;
+        }
+
+        return $this->sendAndArchive->conversationFor($message, $ctx, $this->currentUser())?->id;
+    }
+
     private function applyReplyContext(Message $message, ComposeContext $ctx): void
     {
         if (null !== $message->thread || null === $ctx->replyTo) {

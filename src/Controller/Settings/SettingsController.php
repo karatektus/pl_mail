@@ -475,7 +475,7 @@ final class SettingsController extends AbstractController
     }
 
     /**
-     * The compose behaviour card's two answers, for the Compose page only. They
+     * The compose behaviour card's answers, for the Compose page only. They
      * sat in the General section's data while that card lived there.
      *
      * @return array<string, mixed>
@@ -496,6 +496,7 @@ final class SettingsController extends AbstractController
                 User::SETTING_COMPOSE_SEND_FEEDBACK,
                 User::SEND_FEEDBACK_OPTIMISTIC,
             ),
+            'sendAndArchive'        => $user->sendAndArchiveByDefault,
         ];
     }
 

@@ -2496,6 +2496,8 @@ compose:
     save_and_close: Save draft and close
     send: Send
     send_options: Send options
+    send_and_archive: "Send & archive"
+    send_without_archive: "Send without archiving"
     sending: "Sending…"
     signature: Insert signature
     signature_none: No signature set for this address
@@ -5095,6 +5097,8 @@ settings:
         send_feedback_hint: 'Close the window straight away and count the undo down in a toast, or keep the window open and let its own Send button be the cancel.'
         send_optimistic: Close it
         send_hold: Keep it open
+        send_and_archive: "Send button on replies"
+        send_and_archive_hint: "What Send does on a reply, or on a forward opened from a conversation. The other choice is always in the menu beside it. The conversation is archived once the mail has gone, so Undo leaves it in the Inbox."
         heading: 'Composing'
         mailto: 'Email links'
         mailto_app_linux: 'plMail is running as an installed app. Links from other programs come here once it is your desktop''s default mail program: pick plMail under Default Applications in your desktop''s settings, or run xdg-settings set default-url-scheme-handler mailto with plMail''s .desktop file from ~/.local/share/applications.'

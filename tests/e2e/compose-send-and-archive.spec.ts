@@ -1,0 +1,63 @@
+import { test, expect } from "./support/test";
+import { INBOX_SUBJECTS, mailRow, seed } from "./support/config";
+
+/**
+ * Send & archive reaches the server as the button that was pressed.
+ *
+ * The pill and its chevron entry are plain submit buttons carrying
+ * `archive_after_send`, and the browser posts the value of the one pressed —
+ * but only if the composer hands that button on. compose--compose stops the
+ * first submit and sends a second one for an encrypted mail or after the
+ * missing-subject question, and a resubmit without its submitter would post
+ * neither value and quietly fall back to the default. What happens to the
+ * conversation after that is the server's, and ComposeSendAndArchiveTest and
+ * SendAndArchiveTest hold it.
+ */
+const INLINE = "#compose_inline";
+
+test.beforeEach(() => {
+    seed("seed-mail", "clear-drafts");
+});
+
+async function openReply(page: import("@playwright/test").Page) {
+    await page.goto("/mail/inbox");
+    await expect(mailRow(page, INBOX_SUBJECTS.read)).toBeVisible();
+    await mailRow(page, INBOX_SUBJECTS.read).click();
+    await page.getByRole("link", { name: "Reply", exact: true }).first().click();
+
+    const window_ = page.locator(`${INLINE} .compose-window`);
+    await expect(window_).toBeVisible();
+    await window_.locator('[data-compose--compose-toolbar-target="editor"]').first().fill("Answer");
+
+    return window_;
+}
+
+function postedChoice(page: import("@playwright/test").Page): Promise<string | null> {
+    return page.waitForRequest((request) => /\/compose\/send/.test(request.url()) && "POST" === request.method())
+        .then((request) => {
+            // Turbo posts the form as multipart; either encoding is read.
+            const body      = request.postData() ?? "";
+            const multipart = body.match(/name="archive_after_send"\r\n\r\n([^\r]*)/);
+
+            return null !== multipart ? multipart[1] : new URLSearchParams(body).get("archive_after_send");
+        });
+}
+
+test("the chevron's Send & archive posts its choice", async ({ page }) => {
+    const window_ = await openReply(page);
+    const posted  = postedChoice(page);
+
+    await window_.getByRole("button", { name: "Send options" }).filter({ visible: true }).first().click();
+    await window_.getByRole("button", { name: "Send & archive" }).filter({ visible: true }).first().click();
+
+    expect(await posted).toBe("1");
+});
+
+test("the plain Send pill posts that it does not archive", async ({ page }) => {
+    const window_ = await openReply(page);
+    const posted  = postedChoice(page);
+
+    await window_.locator('[data-compose--compose-target="sendBtn"]:visible').first().click();
+
+    expect(await posted).toBe("0");
+});

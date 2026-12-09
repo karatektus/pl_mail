@@ -2237,6 +2237,8 @@ compose:
     save_and_close: '下書きを保存して閉じる'
     send: '送信'
     send_options: '送信オプション'
+    send_and_archive: "送信してアーカイブ"
+    send_without_archive: "アーカイブせずに送信"
     sending: '送信中…'
     signature: '署名を挿入'
     signature_none: 'このアドレスには署名が設定されていません'
@@ -4510,6 +4512,8 @@ settings:
         send_feedback_hint: 'ウィンドウをすぐに閉じ、トーストで元に戻すまでのカウントダウンを表示するか、ウィンドウを開いたままにして送信ボタン自体を取り消しボタンにします。'
         send_optimistic: '閉じる'
         send_hold: '開いたままにする'
+        send_and_archive: "返信の送信ボタン"
+        send_and_archive_hint: "返信、または会話から開いた転送で送信ボタンが行う動作です。もう一方は常に横のメニューにあります。会話はメールが送信された後にアーカイブされるため、元に戻すと受信トレイに残ります。"
         heading: '作成'
         mailto: 'メールリンク'
         mailto_app_linux: 'plMailはインストール済みアプリとして動作しています。ほかのプログラムからのリンクは、plMailがデスクトップのデフォルトのメールプログラムになると、ここに届きます。デスクトップの設定の「デフォルトのアプリケーション」でplMailを選ぶか、~/.local/share/applicationsにあるplMailの .desktopファイルを指定してxdg-settings set default-url-scheme-handler mailtoを実行してください。'

@@ -1610,6 +1610,22 @@ Bcc yourself stays. A draft you open again keeps the Bcc row it was saved with.
 
 The JMAP identities carry the same list as their `bcc`, so the apps can copy mail to the same places.
 
+### Send & archive
+
+When you answer a conversation, the chevron beside **Send** also offers **Send & archive**: the reply
+goes, and the conversation leaves the Inbox for **Archive**. A forward offers it too when you opened
+it from a conversation, and archives the conversation it forwards. A new message has nothing to
+archive and does not offer it.
+
+The conversation is archived **once the mail has actually gone**, not when you press the button. For
+the ten seconds of **Undo send** it is still in the Inbox, so an undo leaves it where it was, and a
+send that fails archives nothing.
+
+If you archive after most replies, make it the button itself under **Settings → Reading & writing →
+Compose → Send button on replies**. The pill then reads **Send & archive**, and **Send without
+archiving** moves into the chevron's menu, so both are always one press away. The keyboard shortcut
+for sending does what the pill does. A **scheduled** send never archives.
+
 ### Scheduled send
 
 The chevron beside **Send** opens **Send later**: *Tomorrow morning* (08:00), *Tomorrow afternoon*

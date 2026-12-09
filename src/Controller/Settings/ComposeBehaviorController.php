@@ -14,7 +14,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * User-level compose behaviour: whether a forward opens with its quoted
- * original folded behind the pill, and what pressing Send does to the screen.
+ * original folded behind the pill, what pressing Send does to the screen, and
+ * whether the Send pill of a reply also archives the conversation.
  *
  * A sibling of ClockController rather than a route on ComposeDefaults,
  * because that controller is per-ACCOUNT (read receipts, keyed into the
@@ -65,6 +66,10 @@ final class ComposeBehaviorController extends AbstractController
                 User::SETTING_COMPOSE_SEND_FEEDBACK,
                 $hold ? User::SEND_FEEDBACK_HOLD : null,
             );
+        }
+
+        if (true === $request->request->has('sendAndArchive')) {
+            $user->sendAndArchiveByDefault = '1' === (string) $request->request->get('sendAndArchive');
         }
 
         $em->flush();
