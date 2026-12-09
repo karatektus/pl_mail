@@ -3802,6 +3802,11 @@ message:
         spam:
             body: "Ce message a été classé comme spam. Ses liens et images sont risqués — traitez tout ce qu’il vous demande comme la requête d’un inconnu."
             title: Ce message est dans Spam
+    shared:
+        organize: 'Partagée'
+        organize_hint: 'Vous pouvez lire et organiser %mailbox%. Y répondre n''est pas encore possible.'
+        read: 'Partagée · lecture seule'
+        read_hint: 'Vous pouvez lire %mailbox%. Son propriétaire ou un administrateur peut vous accorder davantage.'
     translation:
         again: 'Traduire à nouveau'
         already_in: 'Ce message est déjà dans la langue cible (%language%). Il n’y a rien à traduire.'
@@ -6406,6 +6411,7 @@ thread_row:
         label: Actions pour cette conversation
         select: Sélectionner
     star: Suivre ce message
+    starred: 'Suivi'
     to: 'À : %recipients%'
     unpin: 'Désépingler'
     unread: Non lu

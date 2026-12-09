@@ -56,6 +56,14 @@ the account view passes false.
    rows carried the account disambiguation only the merged lists need. #}
 {% set unified = unified ?? true %}
 {% set rowAccount = item.account ?? null %}
+{# What the reader may do here (#597): everything on their own mail; on a
+   shared mailbox, what their rights say. An action they may not take is not
+   drawn, and the route refuses it anyway. Spam stays the owner's, as Move to
+   does: it files into the reader's own Spam and filters. #}
+{% set rowRights = rowAccount is not null ? mailbox_rights(rowAccount) : null %}
+{% set mayOrganize = rowRights is null or rowRights.mayOrganize %}
+{% set mayFlag = rowRights is null or rowRights.mayFlag %}
+{% set ownRow = rowRights is null or rowRights.owner %}
 {% set showAccountDot = unified and rowAccount is not null and accounts|length > 1 %}
 
 {#
@@ -504,6 +512,7 @@ be a worse regression than the one this feature fixes.
                 type="checkbox"
                 data-action="click->mail--message-row#pickSelect change->mail--message-row#toggleSelect"
                 data-thread-select value="{{ rowId }}"
+                {% if not mayFlag %}disabled{% endif %}
                 class="peer sr-only"
                 aria-label="{{ 'thread_row.select'|trans({'%subject%': subject}) }}"
             >
@@ -1002,7 +1011,7 @@ be a worse regression than the one this feature fixes.
                    colour made solid, with a short fade on its leading edge, so
                    the strip reads as part of the row rather than a box on it. #}
                 <div class="hidden [@media(hover:hover)]:flex row-line:flex absolute inset-y-0 right-0 items-center justify-end invisible group-hover:visible has-[[aria-expanded=true]]:visible pointer-events-auto gap-1 rounded-lg row-actions-bg">
-                {% if false == draft and placement == 'normal' %}
+                {% if false == draft and placement == 'normal' and mayOrganize %}
                     <button type="button" data-action="click->mail--message-row#archive"
                             data-mail--message-row-archive-url-param="{{ path('app_status_archive', {'type': type, 'id': rowId}) }}"
                             aria-label="{{ 'thread_row.actions.archive'|trans }}"
@@ -1016,7 +1025,7 @@ be a worse regression than the one this feature fixes.
                    there adds a label it already carries — nothing happens on
                    the server — while the row left the list anyway, so the mail
                    looked deleted and was not. #}
-                {% if placement == 'normal' %}
+                {% if placement == 'normal' and mayOrganize %}
                 <button type="button" data-action="click->mail--message-row#trash"
                         data-mail--message-row-trash-url-param="{{ path('app_status_trash', {'type': type, 'id': rowId}) }}"
                         aria-label="{{ 'thread_row.actions.delete'|trans }}"
@@ -1029,7 +1038,7 @@ be a worse regression than the one this feature fixes.
                 {# The spam button, with its menu. Threads only: the menu's
                    routes take a conversation, and a row that is a single
                    message (a search hit, a draft) has Move to for this. #}
-                {% if false == draft and type == 'thread' and placement not in ['trash', 'spam'] %}
+                {% if false == draft and type == 'thread' and placement not in ['trash', 'spam'] and ownRow %}
                     {# The button only. The menu is the list's one shared spam
                        menu (_partials/_row_menus.html.twig, #496), opened for
                        this conversation from the two URLs it is handed here. #}
@@ -1055,7 +1064,7 @@ be a worse regression than the one this feature fixes.
                    interface, because the only thing on offer was Archive and it
                    was already applied. Deleting for good stays below, limited to
                    what has already been thrown away once. #}
-                {% if placement != 'normal' %}
+                {% if placement != 'normal' and mayOrganize %}
                     <button type="button" data-action="click->mail--message-row#restore"
                             data-mail--message-row-restore-url-param="{{ path('app_status_restore', {'type': type, 'id': rowId}) }}"
                             aria-label="{{ 'discarded.actions.restore'|trans }}"
@@ -1094,7 +1103,7 @@ be a worse regression than the one this feature fixes.
                     {% endif %}
                 {% endif %}
 
-                {% if false == draft and placement == 'normal' %}
+                {% if false == draft and placement == 'normal' and mayFlag %}
                     {# The button opens a menu rather than snoozing directly:
                        there is no defensible default wake time, and the one
                        this had (none at all) cleared the snooze instead of
@@ -1107,6 +1116,7 @@ be a worse regression than the one this feature fixes.
                        It carries what the menu needs to know about this row:
                        where a snooze posts, and whether it is snoozed now,
                        which is the only thing that puts Unsnooze on the menu. #}
+                    {% if mayOrganize %}
                     <button type="button"
                             data-action="click->mail--message-row#openMenu"
                             data-mail--message-row-menu-param="snooze"
@@ -1120,6 +1130,7 @@ be a worse regression than the one this feature fixes.
                             class="z-10 p-1.5 cursor-pointer rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors">
                         <i class="fa-solid fa-clock w-4 h-4" aria-hidden="true"></i>
                     </button>
+                    {% endif %}
 
                     <button type="button" data-action="click->mail--message-row#markRead"
                             data-mail--message-row-read-url-param="{{ path('app_status_mark_read', {'type': type, 'id': rowId}) }}"
@@ -1161,7 +1172,7 @@ be a worse regression than the one this feature fixes.
                    sight until the row is hovered, there for good once pinned.
                    Conversations only, and not drafts — a draft is not a
                    conversation anybody reads from the top of a list. #}
-                {% if false == draft and placement in ['normal', 'archive'] %}
+                {% if false == draft and placement in ['normal', 'archive'] and mayOrganize %}
                 <button
                     type="button"
                     data-row-pin
@@ -1180,6 +1191,8 @@ be a worse regression than the one this feature fixes.
                 </button>
                 {% endif %}
 
+                {# Shown, not offered, to somebody who may not organize (#597). #}
+                {% if mayOrganize %}
                 <button
                     type="button"
                     data-row-star
@@ -1194,6 +1207,11 @@ be a worse regression than the one this feature fixes.
                 >
                     <i class="fa-{{ starred ? 'solid' : 'regular' }} fa-star text-sm w-3.5 text-center"></i>
                 </button>
+                {% elseif starred %}
+                <span data-row-star class="text-amber-400" aria-label="{{ 'thread_row.starred'|trans }}" role="img">
+                    <i class="fa-solid fa-star text-sm w-3.5 text-center" aria-hidden="true"></i>
+                </span>
+                {% endif %}
             </div>
 
             {# Three lines only — a wide row already says "unread" twice over,

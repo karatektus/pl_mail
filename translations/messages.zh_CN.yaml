@@ -3450,6 +3450,11 @@ message:
         spam:
             body: '此邮件已被归为垃圾邮件。其中的链接和图片存在风险，请像对待陌生人的请求一样谨慎对待其中的要求。'
             title: '此邮件位于垃圾邮件中'
+    shared:
+        organize: '共享'
+        organize_hint: '你可以阅读和整理 %mailbox%。暂时还不能从这里回复。'
+        read: '共享 · 只读'
+        read_hint: '你可以阅读 %mailbox%。其所有者或管理员可以授予你更多权限。'
     translation:
         again: '重新翻译'
         already_in: '这封邮件已经是%language%，无需翻译。'
@@ -5635,6 +5640,7 @@ thread_row:
         label: "此会话的操作"
         select: "选择"
     star: '为此邮件加星标'
+    starred: '已加星标'
     to: '收件人：%recipients%'
     unpin: '取消置顶'
     unread: '未读'

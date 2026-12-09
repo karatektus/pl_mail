@@ -147,6 +147,41 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
     }
 
     /**
+     * Conversations holding unread mail in the Inbox of mailboxes shared with
+     * the reader (#597), per mailbox: the badge on each row of the sidebar's
+     * Shared mailboxes. countUnreadInboxPerAccount()'s question, asked by the
+     * accounts rather than their owner, since the reader owns none of them —
+     * and without the owner's own `hidden`, which is not the reader's choice.
+     *
+     * @param list<int> $accountIds
+     *
+     * @return array<int, int> account id => conversations holding unread mail
+     */
+    public function countUnreadInboxOfAccounts(array $accountIds): array
+    {
+        if ([] === $accountIds) {
+            return [];
+        }
+
+        $qb = $this->createQueryBuilder('t')
+            ->select('a.id AS accountId', 'COUNT(DISTINCT t.id) AS unreadCount')
+            ->join('t.account', 'a')
+            ->join('t.labels', 'l')
+            ->where('a.id IN (:accounts)')
+            ->andWhere('a.mailEnabled = true')
+            ->andWhere('l.role = :inbox')
+            ->andWhere('t.unreadCount > 0')
+            ->andWhere('t.binned = false')
+            ->setParameter('accounts', $accountIds)
+            ->setParameter('inbox', LabelRole::Inbox)
+            ->groupBy('a.id');
+
+        $this->excludeHeldFromInbox($qb);
+
+        return $this->foldPerAccount($qb, 'unreadCount');
+    }
+
+    /**
      * New conversations in the Inbox, per account: the dot beside each
      * unified inbox. countNewPerRole()'s Inbox group, split the same way as
      * countUnreadInboxPerAccount() above and for the same reason.

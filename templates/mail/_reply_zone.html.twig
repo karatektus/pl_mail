@@ -31,7 +31,8 @@ The action buttons hide themselves while a compose card is open; see the
 
 <div id="reply_zone_{{ thread.id }}" class="mt-6" data-reply-zone>
 
-    {% if last is not null %}
+    {# Replying from a shared mailbox comes with sending (#597, step 3). #}
+    {% if last is not null and mailbox_rights(thread.account).owner %}
         {% set hasMultipleParticipants = ((last.toAddresses ?? [])|length + (last.ccAddresses ?? [])|length) > 1 %}
 
         {# Prefetch off on all three, and this is the row the report was about.

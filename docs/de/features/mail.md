@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:e63a9cb0e9d0f391f03a3098bc40090f3c2bb340 -->
+<!-- translated-from: features/mail.md sha1:61db8e952150687a830c7f2b8157189fd89efa23 -->
 
 # Mail
 
@@ -168,14 +168,27 @@ können sie über JMAP lesen (`UnifiedInbox/get`); angeordnet werden sie nur hie
 Ein Postfach, das deine Administration für dich freigegeben hat, steht in der Seitenleiste unter
 **Geteilte Postfächer**, unter deinen eigenen Konten. Es ist ein eigener Posteingang: Ein Druck darauf
 öffnet den Posteingang dieses Postfachs, und sein Pfeil klappt seine Ordner auf, wie bei deinen
-eigenen Konten. Es gehört nicht zu deinem gemeinsamen **Posteingang**, dessen Zahlen oder deinen
-anderen Listen. Den Abschnitt gibt es nur, solange etwas für dich freigegeben ist.
+eigenen Konten. Seine Zeile zeigt, wie viele Unterhaltungen in seinem Posteingang Ungelesenes
+enthalten. Es gehört nicht zu deinem gemeinsamen **Posteingang**, dessen Zahlen oder deinen anderen
+Listen, aber die Suche findet seine Mails zusammen mit deinen. Den Abschnitt gibt es nur, solange
+etwas für dich freigegeben ist.
 
 Was du darin tun darfst, hängt vom Zugriff ab, den du bekommen hast (siehe
-[Postfächer](admin.md#postfächer)). Vorerst lässt sich ein geteiltes Postfach lesen: seine Listen,
-Ordner, Unterhaltungen und Anhänge. Als gelesen markieren, verschieben, archivieren, löschen, Labels
-setzen und daraus senden kommen mit den nächsten Schritten von v0.6.0 und bleiben bis dahin der
-Person vorbehalten, der das Postfach gehört.
+[Postfächer](admin.md#postfächer)):
+
+| Zugriff | Was du tun kannst |
+|---|---|
+| Mail: **Lesen** | Seine Listen, Ordner, Unterhaltungen und Anhänge lesen. Nichts, was du tust, ändert es: Eine Unterhaltung zu öffnen markiert sie nicht als gelesen. |
+| Mail: **Organisieren** | Außerdem seine Mails archivieren, löschen, wiederherstellen, zurückstellen, anheften und markieren, als gelesen oder ungelesen markieren und all das rückgängig machen. |
+| Senden: **Im Auftrag** oder **Senden als** | Außerdem seine Mails als gelesen oder ungelesen markieren, auch wenn Mail auf Lesen steht. |
+
+Über einer Unterhaltung in einem geteilten Postfach steht das — **Geteilt · nur lesen** oder
+**Geteilt** —, und sie zeigt nur die Aktionen, die du ausführen darfst. Gelesen, Markierungen,
+Anheften und Zurückstellen gehören dem Postfach, alle, die es teilen, sehen also dasselbe.
+
+Labels, **Verschieben nach**, **Spam melden**, Posteingangs-Tabs und Antworten gibt es in einem
+geteilten Postfach noch nicht: Sie kommen mit den nächsten Schritten von v0.6.0 und bleiben bis dahin
+der Person vorbehalten, der das Postfach gehört.
 
 ## Tabs
 

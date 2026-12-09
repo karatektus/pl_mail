@@ -3785,6 +3785,11 @@ message:
         spam:
             body: "This message was filed as spam. Its links and images are risky — treat anything it asks of you as a stranger's request."
             title: This message is in Spam
+    shared:
+        organize: 'Shared'
+        organize_hint: 'You can read and organize %mailbox%. Replying from it is not available yet.'
+        read: 'Shared · read only'
+        read_hint: 'You can read %mailbox%. Its owner or an administrator can let you do more.'
     translation:
         again: 'Translate again'
         already_in: 'This message is already in %language%. There is nothing to translate.'
@@ -6369,6 +6374,7 @@ thread_row:
         label: Actions for this conversation
         select: Select
     star: Star this message
+    starred: 'Starred'
     to: 'To: %recipients%'
     unpin: 'Unpin'
     unread: Unread

@@ -642,6 +642,9 @@ which of the two is happening.
                unread_filter says whether this list can be narrowed to unread
                mail at all (#901): the controllers that read `?unread` are
                the ones that hand `unread_only` down, on or off. #}
+            {# `selectable`: a shared mailbox the reader may only read has
+               nothing to select for (#597). Every list of one names its
+               account. #}
             {% include '_partials/_list_toolbar.html.twig' with {
                 page:             page     ?? 1,
                 total:            total    ?? 0,
@@ -650,6 +653,7 @@ which of the two is happening.
                 list_scope_value: block('list_view_value'),
                 unread_only:      unread_only ?? false,
                 unread_filter:    unread_only is defined,
+                selectable:       account is not defined or account is null or mailbox_rights(account).mayFlag,
             } %}
         {% endblock %}
 

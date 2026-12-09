@@ -127,6 +127,7 @@ class SidebarCounts implements ResetInterface
         $this->tagInUseOn         = [];
         $this->boundOn            = [];
         $this->inboxUnread        = null;
+        $this->sharedUnread       = null;
     }
 
     public function __construct(
@@ -141,6 +142,7 @@ class SidebarCounts implements ResetInterface
         private readonly MailLists               $lists,
         private readonly MessageListBadgeRepository $emailBadges,
         private readonly WorkspaceScope          $workspaceScope,
+        private readonly MailboxAccess           $mailboxAccess,
     ) {}
 
     /**
@@ -166,6 +168,9 @@ class SidebarCounts implements ResetInterface
 
     /** @var array<int, int>|null account id => conversations holding unread mail in its Inbox */
     private ?array $inboxUnread = null;
+
+    /** @var array<int, int>|null the same for the mailboxes shared with the reader (#597) */
+    private ?array $sharedUnread = null;
 
     /**
      * The unified inboxes the sidebar draws, in the reader's order (#265) —
@@ -250,6 +255,27 @@ class SidebarCounts implements ResetInterface
         }
 
         return $count;
+    }
+
+    /**
+     * Conversations holding unread mail in the Inbox of a mailbox shared with
+     * the reader (#597), for its row under Shared mailboxes. One grouped read
+     * for all of them, made only by somebody who has a shared mailbox to draw;
+     * 0 for one that is not shared with them.
+     */
+    public function forSharedInbox(Account $account): int
+    {
+        $user = $this->security->getUser();
+
+        if (false === $user instanceof User) {
+            return 0;
+        }
+
+        $this->sharedUnread ??= $this->messageThreadBadgeRepository->countUnreadInboxOfAccounts(
+            $this->mailboxAccess->sharedIdsFor($user),
+        );
+
+        return $this->sharedUnread[(int) $account->id] ?? 0;
     }
 
     /**

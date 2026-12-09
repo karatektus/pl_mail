@@ -67,6 +67,17 @@ final class MailboxAccess implements ResetInterface
     }
 
     /**
+     * What to draw for whoever is reading (#597): their rights, or the
+     * owner's when nobody is signed in — a row rendered outside a request (a
+     * test, a worker) has no reader to narrow it for, and every route checks
+     * the real person again. Drawing only; never a guard.
+     */
+    public function rightsForReader(mixed $reader, Account $account): MailboxRights
+    {
+        return $reader instanceof User ? $this->rightsFor($reader, $account) : MailboxRights::owner();
+    }
+
+    /**
      * The mailboxes shared with a person that they may read, with their
      * rights, in the owners' order. Never their own.
      *

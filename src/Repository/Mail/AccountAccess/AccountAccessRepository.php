@@ -19,6 +19,19 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class AccountAccessRepository extends ServiceEntityRepository
 {
+    /**
+     * The ids of the mailboxes shared with `:userId` (#597), as SQL for a
+     * statement written in SQL — the search's. The same rows findAllReaching()
+     * reads: their own or their groups', never their own mailbox, nothing
+     * while team features are off. A subquery rather than ids read first, so
+     * searching costs no query more for having shares.
+     */
+    public const string SHARED_ACCOUNT_IDS_SQL = 'SELECT x.account_id FROM account_access x'
+        . ' JOIN account o ON o.id = x.account_id'
+        . ' WHERE o.usr_id <> :userId'
+        . ' AND EXISTS (SELECT 1 FROM instance_features f WHERE f.team_features = true)'
+        . ' AND (x.usr_id = :userId OR EXISTS (SELECT 1 FROM user_group_member gm WHERE gm.grp_id = x.grp_id AND gm.usr_id = :userId))';
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, AccountAccess::class);

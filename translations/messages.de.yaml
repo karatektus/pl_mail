@@ -3771,6 +3771,11 @@ message:
         spam:
             body: "Diese Nachricht wurde als Spam eingestuft. Ihre Links und Bilder sind riskant — behandle jede Aufforderung darin wie die eines Fremden."
             title: Diese Nachricht ist im Spam
+    shared:
+        organize: 'Geteilt'
+        organize_hint: 'Du kannst %mailbox% lesen und ordnen. Antworten daraus ist noch nicht möglich.'
+        read: 'Geteilt · nur lesen'
+        read_hint: 'Du kannst %mailbox% lesen. Wer es besitzt oder verwaltet, kann dir mehr erlauben.'
     translation:
         again: 'Noch einmal übersetzen'
         already_in: 'Diese Nachricht ist schon in der Zielsprache (%language%). Es gibt nichts zu übersetzen.'
@@ -6397,6 +6402,7 @@ thread_row:
         label: Aktionen für diese Unterhaltung
         select: Auswählen
     star: Diese Nachricht markieren
+    starred: 'Markiert'
     to: 'An: %recipients%'
     unpin: 'Lösen'
     unread: Ungelesen

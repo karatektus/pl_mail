@@ -162,6 +162,15 @@ with `e2e@plmail.test`, the administrator `e2e-admin@plmail.test` with `e2e-admi
 `app:test:seed-user` falls back to the address when no `--password` is given; keep new fixture users
 to the same rule.
 
+To look at a shared mailbox, seed one rather than sharing somebody's "E2E Mailbox": every seeded
+user's mailbox carries that name, so a member would see it twice in the sidebar. This gives
+`e2e@plmail.test` a team mailbox "Support" (support@plmail.test) with five conversations, shares it
+read-only with one user and with Organize and Send as with another, and turns team features on:
+
+```bash
+php bin/console app:test:seed-shared-mailbox --email=e2e@plmail.test --member=e2e-w3@plmail.test:read --member=e2e-w2@plmail.test:organize+as
+```
+
 ```bash
 npm ci
 ```
