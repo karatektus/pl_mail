@@ -106,6 +106,8 @@ final readonly class SidebarRows
             case 'label':
                 $label = $this->labels->find((int) $entry['label']);
 
+                // Their own label; a shared mailbox's (#1014) is listed under
+                // that mailbox, not pinned into a sidebar of one's own.
                 return null === $label || $label->usr?->id !== $user->id ? [] : [['t' => 'label', 'label' => $label]];
 
             case 'cal':

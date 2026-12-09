@@ -19,6 +19,8 @@ use App\Repository\Job\BackgroundJob\BackgroundJobRepository;
 use App\Repository\Label\Label\LabelRepository;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Security\Policy\RequiresFeature;
+use App\Security\Voter\LabelVoter;
+use App\Security\Voter\MailboxVoter;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Label\LabelDeletion;
 use App\Service\Label\LabelNotifier;
@@ -86,15 +88,19 @@ final class LabelController extends AbstractController
     {
         $account = $this->requestedAccount($request);
         $label   = new Label();
+
+        // Under a shared mailbox that owns its labels, the label is the
+        // mailbox's (#1014); anywhere else, the person's.
+        $label->owner = true === $account?->ownsLabels ? $account : $this->currentUser();
+
         $form    = $this->createForm(LabelType::class, $label, [
             'action' => $this->generateUrl('app_label_new', null === $account ? [] : ['account' => $account->id]),
-            'user'   => $this->getUser(),
+            'user'   => $label->owner,
         ]);
 
         $form->handleRequest($request);
 
         if (true === $form->isSubmitted() && true === $form->isValid()) {
-            $label->usr = $this->getUser();
 
             // Refused, and the error is on the field: fall through to the
             // re-render below, which answers 422.
@@ -116,6 +122,7 @@ final class LabelController extends AbstractController
 
                 $this->structurePropagator->created($label);
                 $this->em->flush();
+                $this->tellMailbox($label->account);
 
                 return $this->labelListsStream('label.created', null !== $account);
             }
@@ -134,7 +141,7 @@ final class LabelController extends AbstractController
     #[Route('/{id}/edit', name: 'edit', methods: ['GET', 'POST'])]
     public function edit(Label $label, Request $request): Response
     {
-        $this->assertOwnedUserLabel($label);
+        $this->assertUsableLabel($label);
 
         $account = $this->requestedAccount($request);
 
@@ -153,7 +160,7 @@ final class LabelController extends AbstractController
 
         $form = $this->createForm(LabelType::class, $label, [
             'action'        => $this->generateUrl('app_label_edit', null === $account ? ['id' => $label->id] : ['id' => $label->id, 'account' => $account->id]),
-            'user'          => $this->getUser(),
+            'user'          => $label->owner,
             'edited_label'  => $label,
         ]);
 
@@ -188,6 +195,7 @@ final class LabelController extends AbstractController
             $this->structurePropagator->renamed($label, $previousFullName);
             $this->changes->labelChanged($label);
             $this->em->flush();
+            $this->tellMailbox($label->account);
 
             return $this->labelListsStream('label.updated');
         }
@@ -229,7 +237,7 @@ final class LabelController extends AbstractController
 
         $this->em->refresh($label);
 
-        $refused = null === $into && null !== $this->labelRepository->findNameConflict($this->currentUser(), $parent, $name);
+        $refused = null === $into && null !== $this->labelRepository->findNameConflict($label->owner ?? $this->currentUser(), $parent, $name);
 
         foreach ($accounts as $account) {
             $refused = $refused || false === $this->splitter->canMove($label, $account, $parent, $name);
@@ -244,6 +252,8 @@ final class LabelController extends AbstractController
         foreach ($accounts as $account) {
             $this->splitter->renameOnAccount($label, $account, $name, $parent, $color);
         }
+
+        $this->tellMailbox($label->account);
 
         return $this->labelListsStream('label.updated', true);
     }
@@ -289,7 +299,12 @@ final class LabelController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+        // Their own; or a shared mailbox that owns its labels, where they may
+        // organize (#1014).
+        if (false === $this->isGranted(OwnershipVoter::OWN, $account)
+            && (false === $account->ownsLabels || false === $this->isGranted(MailboxVoter::ORGANIZE, $account))) {
+            throw $this->createAccessDeniedException();
+        }
 
         return $account;
     }
@@ -307,7 +322,7 @@ final class LabelController extends AbstractController
     #[Route('/{id}/delete', name: 'delete_confirm', methods: ['GET'])]
     public function deleteConfirm(Label $label): Response
     {
-        $this->assertOwnedUserLabel($label);
+        $this->assertUsableLabel($label);
 
         return $this->renderDeleteDialog($label, $this->deleteForm($label));
     }
@@ -331,7 +346,7 @@ final class LabelController extends AbstractController
     #[Route('/{id}/delete', name: 'delete', methods: ['POST'])]
     public function delete(Request $request, Label $label): Response
     {
-        $this->assertOwnedUserLabel($label);
+        $this->assertUsableLabel($label);
 
         // This is the destructive action of the three and was the only one
         // without a CSRF check.
@@ -359,8 +374,11 @@ final class LabelController extends AbstractController
         // Deleting here removes the label from EVERY account, which is what
         // the unified sidebar shows. JMAP's Mailbox/set destroy is the
         // per-account operation and only drops one binding.
+        $mailbox = $label->account;
+
         $this->em->remove($label);
         $this->em->flush();
+        $this->tellMailbox($mailbox);
 
         return $this->labelListsStream('label.deleted');
     }
@@ -391,7 +409,7 @@ final class LabelController extends AbstractController
     #[Route('/{id}/toggle-visibility', name: 'toggle_visibility', methods: ['POST'])]
     public function toggleVisibility(Request $request, Label $label): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $label);
+        $this->denyAccessUnlessGranted(LabelVoter::USE, $label);
 
         $this->assertCsrf($request, 'label-visibility' . $label->id);
 
@@ -406,6 +424,7 @@ final class LabelController extends AbstractController
 
         $this->changes->labelChanged($label);
         $this->em->flush();
+        $this->tellMailbox($label->account);
 
         // A system row lives in the hand-written block above the label list,
         // which none of the three regions covers — so the eye flipped in the
@@ -526,7 +545,7 @@ final class LabelController extends AbstractController
     private function refuseTakenName(FormInterface $form, Label $label, ?Label $itself = null): bool
     {
         $taken = $this->labelRepository->findNameConflict(
-            $this->getUser(),
+            $label->owner ?? $this->currentUser(),
             $label->parent,
             (string) $label->name,
             $itself,
@@ -719,12 +738,25 @@ final class LabelController extends AbstractController
      * and still must not be renamed or deleted through the custom-label routes.
      * The eye toggle is the deliberate exception and has its own route.
      */
-    private function assertOwnedUserLabel(Label $label): void
+    private function assertUsableLabel(Label $label): void
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $label);
+        // Their own, or a shared mailbox's where they may organize (#1014).
+        $this->denyAccessUnlessGranted(LabelVoter::USE, $label);
 
         if (true === $label->isSystem) {
             throw $this->createAccessDeniedException();
+        }
+    }
+
+    /**
+     * A shared mailbox's label changed (#1014): its other members' tabs, and
+     * the owner's, fetch their label lists again. This person's own tabs have
+     * them already, from labelListsStream().
+     */
+    private function tellMailbox(?Account $mailbox): void
+    {
+        if (null !== $mailbox) {
+            $this->labelNotifier->publishMailboxLabelsStale($mailbox, $this->currentUser(), $this->generateUrl('app_label_lists'));
         }
     }
 }

@@ -171,7 +171,7 @@ final class MailboxSetMethod implements JmapMethod
             }
 
             $label            = new Label();
-            $label->usr       = $account->usr;
+            $label->owner     = $account->labelOwner;
             $label->name      = $name;
 
             // Through addChild rather than by assigning parent, so the parent's
@@ -408,7 +408,7 @@ final class MailboxSetMethod implements JmapMethod
             $this->assertNoCycle($label, $parent);
         }
 
-        if (null === $into && null !== $this->labelRepository->findNameConflict($account->usr, $parent, $name, $label)) {
+        if (null === $into && null !== $this->labelRepository->findNameConflict($account->labelOwner, $parent, $name, $label)) {
             $this->assertNameFree($account, $parent, $name, $label);
         }
 
@@ -701,7 +701,7 @@ final class MailboxSetMethod implements JmapMethod
      */
     private function assertNameFree(Account $account, ?Label $parent, string $name, ?Label $ignore = null): void
     {
-        $existing = $this->labelRepository->findNameConflict($account->usr, $parent, $name, $ignore);
+        $existing = $this->labelRepository->findNameConflict($account->labelOwner, $parent, $name, $ignore);
 
         if (null === $existing) {
             return;

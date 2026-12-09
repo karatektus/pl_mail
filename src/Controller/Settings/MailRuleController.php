@@ -23,6 +23,7 @@ use App\Repository\Mail\Message\MessageFilterRepository;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Rule\MailRule\MailRuleRepository;
 use App\Security\Policy\RequiresFeature;
+use App\Security\Voter\LabelVoter;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Rule\FilterDescriber;
 use App\Service\Rule\RuleActionExecutor;
@@ -480,7 +481,7 @@ final class MailRuleController extends AbstractController
 
                 $label = $this->labelRepository->find($labelId);
 
-                if (null === $label || false === $this->isGranted(OwnershipVoter::OWN, $label)) {
+                if (null === $label || false === $this->isGranted(LabelVoter::SEE, $label)) {
                     continue;
                 }
 

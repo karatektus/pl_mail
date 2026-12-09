@@ -16,6 +16,7 @@ use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\Mail\AccountAccess\AccountAccessRepository;
 use App\Repository\User\Group\GroupRepository;
 use App\Repository\User\User\UserRepository;
+use App\Service\Label\MailboxLabels;
 use App\Service\Mail\MailboxActivityLog;
 use App\Service\Mail\SharedMailboxReach;
 use App\Service\System\InstanceSwitches;
@@ -51,6 +52,7 @@ final class MailboxAccessController extends AbstractController
         private readonly EntityManagerInterface  $entityManager,
         private readonly SharedMailboxReach      $reach,
         private readonly MailboxActivityLog      $activity,
+        private readonly MailboxLabels           $mailboxLabels,
     ) {
     }
 
@@ -116,6 +118,9 @@ final class MailboxAccessController extends AbstractController
         $this->entityManager->persist($row);
         $this->record($existed ? MailboxActivityAction::AccessChanged : MailboxActivityAction::AccessGiven, $row);
         $this->entityManager->flush();
+
+        // Shared now, so its labels become its own (#1014). Once.
+        $this->mailboxLabels->adopt($account);
 
         return $this->editor($account);
     }

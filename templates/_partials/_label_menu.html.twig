@@ -24,6 +24,9 @@ Variables:
                           the panel hangs from. Left where the trigger sits near
                           the start of a toolbar, so the panel opens into the
                           pane and not off its edge.
+  newLabelAccount Account|null  a shared mailbox that owns its labels (#1014):
+                          "Create label" makes one of the mailbox's. Default
+                          null, a label of the reader's own.
 #}
 {% set trigger = trigger is defined ? trigger : true %}
 <div data-controller="mail--label-menu"
@@ -78,7 +81,7 @@ Variables:
                     data-controller="ui--modal"
                     data-action="click->ui--modal#open click->mail--label-menu#close"
                     data-ui--modal-title-value="{{ 'sidebar.labels.add'|trans }}"
-                    data-ui--modal-src-value="{{ path('app_label_new') }}"
+                    data-ui--modal-src-value="{{ path('app_label_new', (newLabelAccount ?? null) ? { account: newLabelAccount.id } : {}) }}"
                     class="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-left
                            text-ink-soft
                            hover:bg-hover transition-colors cursor-pointer">

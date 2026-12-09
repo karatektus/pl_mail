@@ -13,8 +13,9 @@ use App\Entity\User\User;
 use App\Repository\Label\Label\LabelRepository;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
+use App\Security\Voter\LabelVoter;
 use App\Security\Voter\MailboxVoter;
-use App\Security\Voter\OwnershipVoter;
+use App\Service\Label\LabelFit;
 use App\Service\Mail\AllMailView;
 use App\Service\Mail\DiscardedView;
 use App\Service\Mail\DraftsView;
@@ -291,9 +292,9 @@ class ThreadStatusController extends AbstractController
     #[Route('/label', name: 'label', methods: ['POST'])]
     public function label(Request $request, string $type, int $id): Response
     {
-        // The owner's alone until labels belong to the mailbox (#597, step 5):
-        // a member's own label has no place on somebody else's mail.
-        $messages = $this->resolveMessages($request, $type, $id, OwnershipVoter::OWN);
+        // Anybody who may organize the mailbox (#1014), with a label that fits
+        // it: the mailbox's own once it owns its labels, else the owner's.
+        $messages = $this->resolveMessages($request, $type, $id);
 
         $body    = json_decode($request->getContent(), true);
         $labelId = (int) ($body['labelId'] ?? 0);
@@ -305,11 +306,17 @@ class ThreadStatusController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $label);
+        $this->denyAccessUnlessGranted(LabelVoter::USE, $label);
 
         if (true === $label->isSystem) {
             // System state is mutated via the dedicated actions only.
             throw $this->createAccessDeniedException();
+        }
+
+        foreach ($messages as $message) {
+            if (false === LabelFit::fits($label, $message->account)) {
+                throw $this->createAccessDeniedException('The label is not one of this mailbox\'s.');
+            }
         }
 
         $undoToken = $this->undo->remember($messages);
@@ -463,7 +470,7 @@ class ThreadStatusController extends AbstractController
     /**
      * Every message in the set, not just the first, for the action's right:
      * ORGANIZE by default, FLAG for read and unread (which sending allows as
-     * well), OWN for what stays the owner's (#597).
+     * well).
      *
      * A thread's messages all belong to one account today, so checking one
      * would pass the same test — but "today" is a data invariant rather than a

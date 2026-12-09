@@ -18,6 +18,7 @@ use App\Repository\Mail\AccountAccess\AccountAccessRepository;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
 use App\Repository\User\User\UserRepository;
 use App\Service\Label\LabelResolver;
+use App\Service\Label\MailboxLabels;
 use App\Service\System\InstanceSwitches;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -75,6 +76,7 @@ final class SeedSharedMailboxCommand extends Command
         private readonly UserRepository          $users,
         private readonly AccountRepository       $accounts,
         private readonly AccountAccessRepository $access,
+        private readonly MailboxLabels           $mailboxLabels,
         private readonly MessageThreadRepository $threads,
         private readonly LabelResolver           $labelResolver,
         private readonly InstanceSwitches        $switches,
@@ -220,6 +222,7 @@ final class SeedSharedMailboxCommand extends Command
         }
 
         $this->entityManager->flush();
+        $this->mailboxLabels->adopt($account);
         $this->switches->setTeamFeatures(true);
 
         $io->success(sprintf(

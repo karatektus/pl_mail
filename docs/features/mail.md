@@ -159,7 +159,7 @@ What you may do in it depends on the access you were given (see [Mailboxes](admi
 | Access | What you can do |
 |---|---|
 | Mail: **Read** | Read its lists, folders, conversations and attachments. Nothing you do changes it: opening a conversation does not mark it read. |
-| Mail: **Organize** | Also archive, delete, restore, snooze, pin and star its mail, mark it read or unread, and undo any of that. |
+| Mail: **Organize** | Also archive, delete, restore, snooze, pin and star its mail, mark it read or unread, label it and move it to its folders, and undo any of that; and make, rename, recolour or delete its labels. |
 | Sending: **Draft only** | Also reply to its mail and write from it, as drafts in its **Drafts**; somebody who may send sends them. |
 | Sending: **On behalf** or **Send as** | Also send from it (see [Sending from a shared mailbox](#sending-from-a-shared-mailbox)), and mark its mail read or unread, even with Mail set to Read. |
 
@@ -167,8 +167,23 @@ A conversation in a shared mailbox says so above it — **Shared · read only** 
 shows only the actions you may take. Read state, stars, pins and snoozes belong to the mailbox, so
 everyone who shares it sees the same.
 
-Labels, **Move to**, **Report spam** and inbox tabs are not available in a shared mailbox yet: they
-come with the next steps of v0.6.0 and until then stay with the mailbox's owner.
+**Report spam** and inbox tabs stay with the mailbox's owner.
+
+### Labels in a shared mailbox
+
+A shared mailbox's labels and folders are its own, not any one person's. Everybody it is shared with
+sees them under the mailbox in the sidebar, and they stay when somebody's access is taken away.
+
+When a mailbox is first shared, the labels its owner had on it become the mailbox's. A label the
+owner also uses on other accounts is split: the mailbox gets its own by that name, with its mail, and
+the owner keeps theirs on the other accounts. A rule of the owner's for that mailbox alone follows to
+the mailbox's label.
+
+With **Organize** you put its labels on its mail and take them off, use **Move to**, and make,
+rename, recolour or delete its labels. With **Read** you see them and open their lists. A label of
+your own can't go on a shared mailbox's mail, and the same holds for its owner: they use the
+mailbox's labels there too. Your own rules and notification switches may still name one of its
+labels.
 
 ### Sending from a shared mailbox
 

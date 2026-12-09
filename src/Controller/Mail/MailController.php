@@ -24,6 +24,7 @@ use App\Repository\Mail\Message\MessageListRepository;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
 use App\Repository\Mail\MessageThread\MessageThreadBadgeRepository;
+use App\Security\Voter\LabelVoter;
 use App\Security\Voter\MailboxVoter;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Ai\ThreadSummariser;
@@ -499,9 +500,17 @@ final class MailController extends AbstractController
     #[Route('/label/{id}', name: 'label', requirements: ['id' => '\d+'])]
     public function labelView(Label $label, Request $request): Response
     {
-        // A folder of a mailbox shared with the reader (#597) is the owner's
-        // label, and is opened only narrowed to that mailbox.
-        if (false === $this->isGranted(OwnershipVoter::OWN, $label)) {
+        // A shared mailbox's own label (#1014) is open to anybody who may read
+        // the mailbox, and always narrowed to it. A folder of a mailbox shared
+        // with the reader that does not own its labels yet (#597) is the
+        // owner's label, and is opened only narrowed to that mailbox.
+        if (null !== $label->account) {
+            $this->denyAccessUnlessGranted(LabelVoter::SEE, $label);
+
+            if ($this->requestedAccount($request) !== $label->account) {
+                return $this->redirectToRoute('app_mail_label', ['id' => $label->id, 'account' => $label->account->id]);
+            }
+        } elseif (false === $this->isGranted(OwnershipVoter::OWN, $label)) {
             $account = $this->requestedAccount($request);
 
             if (null === $account || $label->usr !== $account->usr) {

@@ -125,7 +125,9 @@ final readonly class DeleteLabelHandler
 
         // Gone already — deleted by a second press, or with its user. What the
         // job was for has happened.
-        if (null === $label || $label->usr?->id !== $job->usr->id) {
+        // A shared mailbox's label (#1014) is deleted by whichever member who
+        // may organize it started the job.
+        if (null === $label || (null === $label->account && $label->usr?->id !== $job->usr->id)) {
             $this->finish($message->jobId, JobState::Done);
 
             return;

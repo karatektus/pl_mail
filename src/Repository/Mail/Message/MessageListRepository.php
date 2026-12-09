@@ -115,7 +115,7 @@ class MessageListRepository extends ServiceEntityRepository
     /** @return list<Message> */
     public function findForLabel(Label $label, ?Account $account = null, int $page = 1, int $perPage = 50, ListSortOrder $sort = ListSortOrder::Newest, bool $unreadOnly = false): array
     {
-        return $this->page($this->lists()->label(ListLevel::Email, $label, $account, $unreadOnly), $sort, $page, $perPage, $label->role, $label->usr);
+        return $this->page($this->lists()->label(ListLevel::Email, $label, $account, $unreadOnly), $sort, $page, $perPage, $label->role, $label->usr ?? $label->account?->usr);
     }
 
     public function countForLabel(Label $label, ?Account $account = null, bool $unreadOnly = false): int

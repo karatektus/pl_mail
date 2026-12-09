@@ -27,12 +27,6 @@ parameters:
 
 
 		-
-			message: '#^Property App\\Entity\\Label\\Label\:\:\$usr \(App\\Entity\\User\\User\|null\) does not accept Symfony\\Component\\Security\\Core\\User\\UserInterface\|null\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: src/Controller/Mail/LabelController.php
-
-		-
 			message: '#^Property App\\Controller\\Mail\\MailController\:\:\$mailboxRepository is never read, only written\.$#'
 			identifier: property.onlyWritten
 			count: 1
@@ -229,12 +223,6 @@ parameters:
 		-
 			message: '#^Property App\\Entity\\Label\\Label\:\:\$name type mapping mismatch\: property can contain string\|null but database expects string\.$#'
 			identifier: doctrine.columnType
-			count: 1
-			path: src/Entity/Label/Label.php
-
-		-
-			message: '#^Property App\\Entity\\Label\\Label\:\:\$usr type mapping mismatch\: property can contain App\\Entity\\User\\User\|null but database expects App\\Entity\\User\\User\.$#'
-			identifier: doctrine.associationType
 			count: 1
 			path: src/Entity/Label/Label.php
 

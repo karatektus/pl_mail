@@ -842,6 +842,11 @@ final readonly class ConfigBackupDatabase
         $row->alwaysVisible    = true === ($values['alwaysVisible'] ?? false);
         $row->allowedAddresses = is_array($addresses) ? array_values(array_filter($addresses, 'is_string')) : [];
 
+        // Shared, so its labels are its own (#1014). Its labels came back with
+        // their owner already, and its folders' bindings come with the next
+        // sync, which then files them under the mailbox's labels.
+        $account->ownsLabels = true;
+
         $this->entityManager->persist($row);
     }
 

@@ -16,9 +16,9 @@ self-contained: no {% extends %}, no block dependencies.
 {% set subjectId = email ? email.id : thread.id %}
 {% set subject = email ?? thread %}
 {# What the reader may do with this conversation's mailbox (#597): everything
-   on their own; on a shared one, what their rights say. Labels, Move to and
-   Spam stay the owner's — they file into the reader's own labels and filters —
-   as does replying until members can send (#597, step 3). #}
+   on their own; on a shared one, what their rights say. Labels and Move to use
+   the mailbox's own labels (#1014); Spam stays the owner's, as it trains their
+   filters. #}
 {% set rights = mailbox_rights(thread.account) %}
 
 {% set threadLabelIds = [] %}
@@ -178,13 +178,16 @@ self-contained: no {% extends %}, no block dependencies.
 
     {# Each picker offers what is that kind on this conversation's account: a
        folder there is a place and a move goes to it; anything else is a tag
-       (LabelKinds). #}
-    {% if rights.owner %}
+       (LabelKinds). On a mailbox that owns its labels (#1014) they are the
+       mailbox's, for anybody who may organize it; on one that does not, the
+       owner's, for the owner alone. #}
+    {% if rights.mayOrganize and (rights.owner or thread.account.ownsLabels) %}
     {% include '_partials/_label_menu.html.twig' with {
-        labels:       tag_labels(sidebarCounts.flattenedUserLabels(), thread.account),
+        labels:       tag_labels(picker_labels(thread.account), thread.account),
         targetType:   subjectType,
         targetId:     subjectId,
         activeLabels: threadLabelIds,
+        newLabelAccount: thread.account.ownsLabels ? thread.account : null,
     } only %}
 
     {# `carried` is the user's own labels only, which is also all a list row publishes
@@ -194,7 +197,7 @@ self-contained: no {% extends %}, no block dependencies.
        this label off — and hiding it would remove the only way to say so
        from here. #}
     {% include '_partials/_move_menu.html.twig' with {
-        labels:   move_labels(sidebarCounts.flattenedUserLabels(), thread.account),
+        labels:   move_labels(picker_labels(thread.account), thread.account),
         targetId: subjectId,
         targetType: subjectType,
         carried:  threadOwnLabelIds,

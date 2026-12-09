@@ -337,6 +337,44 @@ final class ConfigBackupUsersTest extends KernelTestCase
     }
 
     /**
+     * A shared mailbox's own labels (#1014) travel with its owner and come back
+     * as the mailbox's, so the restored mailbox still owns its labels.
+     */
+    public function testAMailboxsOwnLabelsComeBackAsTheMailboxs(): void
+    {
+        $this->seedTheOperator();
+
+        $user = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => self::EMAIL]);
+        self::assertInstanceOf(User::class, $user);
+        $account             = static::getContainer()->get(AccountRepository::class)->findForUserOrdered($user)[0];
+        $account->ownsLabels = true;
+
+        $label        = new Label();
+        $label->owner = $account;
+        $label->name  = 'Escalations';
+        $this->entityManager->persist($label);
+        $this->entityManager->flush();
+
+        $document = $this->exporter->document();
+
+        $this->becomeADifferentInstallation();
+        $this->importer->apply($document);
+
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        $restored = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => self::EMAIL]);
+        self::assertInstanceOf(User::class, $restored);
+        $mailbox = static::getContainer()->get(AccountRepository::class)->findForUserOrdered($restored)[0];
+
+        self::assertTrue($mailbox->ownsLabels);
+
+        $back = $this->entityManager->getRepository(Label::class)->findOneBy(['account' => $mailbox, 'name' => 'Escalations']);
+        self::assertInstanceOf(Label::class, $back, 'the mailbox\'s label did not come back as the mailbox\'s');
+        self::assertNull($back->usr);
+    }
+
+    /**
      * Everybody else comes back able to sign in, which is the other half of the
      * claim above — a restorer that simply stamped every account would be one
      * that made the assertion above pass and the feature useless.

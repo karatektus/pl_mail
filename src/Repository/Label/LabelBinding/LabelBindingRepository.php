@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Repository\Label\LabelBinding;
 
 use App\Entity\Mail\Account;
+use App\Entity\Mail\AccountAccess;
+use App\Entity\System\InstanceFeatures;
+use App\Entity\User\GroupMember;
 use App\Entity\Label\Label;
 use App\Entity\Label\LabelBinding;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -32,6 +35,12 @@ class LabelBindingRepository extends ServiceEntityRepository
      * where another account has it as a tag (#221). One row per label and
      * account, so the read stays the size of the user's label list.
      *
+     * And the bindings of the mailboxes shared with them (#1014), whose folders
+     * and tags the pickers offer on their mail. Folded in as a subquery, the
+     * reading AccountAccessRepository::findAllReaching() does, rather than ids
+     * read first: the list frames are held to a query budget, and somebody
+     * with no shares should not pay a read for them.
+     *
      * @return list<LabelBinding>
      */
     public function findForUser(UserInterface $user): array
@@ -41,6 +50,13 @@ class LabelBindingRepository extends ServiceEntityRepository
             ->join('b.account', 'a')
             ->leftJoin('b.mailbox', 'm')
             ->where('a.usr = :user')
+            ->orWhere(sprintf(
+                'a.id IN (SELECT IDENTITY(x.account) FROM %s x WHERE EXISTS (SELECT f.id FROM %s f WHERE f.teamFeatures = true)'
+                . ' AND (x.usr = :user OR x.grp IN (SELECT IDENTITY(gm.group) FROM %s gm WHERE gm.usr = :user)))',
+                AccountAccess::class,
+                InstanceFeatures::class,
+                GroupMember::class,
+            ))
             ->setParameter('user', $user)
             ->getQuery()
             ->getResult();

@@ -132,12 +132,16 @@ final class SwipeActionResolver
         }
 
         // And what the reader may do on this mailbox (#597), as the strip
-        // asks it: filing into one's own labels, Move to and Spam are the
-        // owner's; selecting is for somebody who may change anything at all.
+        // asks it: Spam is the owner's; Move to and labels are the owner's
+        // too until the mailbox owns its labels, and then anybody's who may
+        // organize it (#1014); selecting is for somebody who may change
+        // anything at all.
         $rights = $this->rights($item);
+        $filing = true === $item->account?->ownsLabels ? $rights->mayOrganize() : $rights->owner;
 
         $allowed = match ($entry) {
-            SheetEntry::Move, SheetEntry::Labels, SheetEntry::Spam => $rights->owner,
+            SheetEntry::Move, SheetEntry::Labels                  => $filing,
+            SheetEntry::Spam                                      => $rights->owner,
             SheetEntry::Select                                    => $rights->mayFlag(),
             default                                               => $rights->mayOrganize(),
         };

@@ -185,7 +185,7 @@ final readonly class ApplyJmapChangesHandler
 
         $label = $this->labels->find((int) $entry);
 
-        if (null === $label || $label->usr !== $account->usr) {
+        if (null === $label || $label->owner !== (null === $label->role ? $account->labelOwner : $account->usr)) {
             return null;
         }
 

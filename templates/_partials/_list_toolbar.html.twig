@@ -17,6 +17,11 @@ not `only`):
   sort     SearchSortOrder|null  set by the search page alone; its presence is
                                  what puts the order switch on the toolbar
 #}
+{# The labels the pickers offer: a shared mailbox's own on that mailbox's
+   list, once it owns its labels (#1014); the reader's own everywhere else. #}
+{% set _pickerAccount = (account ?? null) is not null and account.ownsLabels ? account : null %}
+{# Nothing to offer there to somebody who may not organize it. #}
+{% set _pickerLabels = _pickerAccount ? (mailbox_rights(_pickerAccount).mayOrganize ? picker_labels(_pickerAccount) : []) : sidebarCounts.flattenedUserLabels %}
 
 {% set total    = total    ?? 0 %}
 {% set per_page = per_page ?? 50 %}
@@ -320,7 +325,7 @@ closes the menu: ui--dropdown closes on a click OUTSIDE it, and a row is inside.
            LEAVES this list, and those three are what a selection is nearly
            always made for. #}
         {% include '_partials/_move_menu.html.twig' with {
-            labels: move_labels(sidebarCounts.flattenedUserLabels),
+            labels: move_labels(_pickerLabels, _pickerAccount),
         } only %}
 
         {# ── More ──────────────────────────────────────────────────────────
@@ -396,7 +401,7 @@ closes the menu: ui--dropdown closes on a click OUTSIDE it, and a row is inside.
                     } only %}
                 </div>
                 {% include '_partials/_label_menu.html.twig' with {
-                    labels: tag_labels(sidebarCounts.flattenedUserLabels),
+                    labels: tag_labels(_pickerLabels, _pickerAccount),
                     targetType: 'thread',
                     trigger: false,
                     align: 'left',

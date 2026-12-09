@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Label;
 
 use App\Entity\Label\Label;
+use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Repository\Label\Label\LabelRepository;
 use App\Service\Imap\ImapKeyword;
@@ -85,7 +86,7 @@ final readonly class KeywordLabels
      * capitals (see the class note); where two siblings differ only in them,
      * the one spelt exactly like the keyword wins.
      */
-    public function label(string $fullName, User $user, bool $create): ?Label
+    public function label(string $fullName, User|Account $user, bool $create): ?Label
     {
         $parent = null;
         $label  = null;
@@ -103,7 +104,7 @@ final readonly class KeywordLabels
                 }
 
                 $label         = new Label();
-                $label->usr    = $user;
+                $label->owner  = $user;
                 $label->parent = $parent;
                 $label->name   = $segment;
                 $this->em->persist($label);
