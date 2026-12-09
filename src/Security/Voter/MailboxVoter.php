@@ -30,10 +30,11 @@ final class MailboxVoter extends Voter
     public const string READ     = 'MAIL_READ';
     public const string ORGANIZE = 'MAIL_ORGANIZE';
     public const string FLAG     = 'MAIL_FLAG';
+    public const string DRAFT    = 'MAIL_DRAFT';
     public const string SEND     = 'MAIL_SEND';
     public const string MANAGE   = 'MAILBOX_MANAGE';
 
-    private const array ATTRIBUTES = [self::READ, self::ORGANIZE, self::FLAG, self::SEND, self::MANAGE];
+    private const array ATTRIBUTES = [self::READ, self::ORGANIZE, self::FLAG, self::DRAFT, self::SEND, self::MANAGE];
 
     public function __construct(private readonly MailboxAccess $access)
     {
@@ -72,6 +73,7 @@ final class MailboxVoter extends Voter
             self::READ     => $rights->mayRead(),
             self::ORGANIZE => $rights->mayOrganize(),
             self::FLAG     => $rights->mayFlag(),
+            self::DRAFT    => $rights->mayDraft(),
             self::SEND     => $rights->maySend(),
             self::MANAGE   => $rights->mayManage(),
             default        => false,

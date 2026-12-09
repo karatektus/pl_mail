@@ -2561,8 +2561,10 @@ compose:
     formatting: Options de mise en forme
     forward: Transférer
     from: De
+    draft_only_refused: 'Vous ne pouvez que rédiger des brouillons depuis %mailbox%. Votre brouillon est enregistré dans ses Brouillons, pour que quelqu''un qui peut envoyer depuis la boîte l''envoie.'
     from_mode:
         as: 'Envoie en tant que la boîte'
+        draft: 'Brouillons seulement : quelqu''un qui peut envoyer depuis la boîte les envoie'
         on_behalf: 'Envoie au nom de la boîte : les destinataires voient aussi votre nom'
     from_pick: Choisissez une adresse d’expédition
     from_shared: 'Boîtes partagées'
@@ -3596,6 +3598,7 @@ mailbox:
     right:
         send:
             as: 'Envoyer en tant que'
+            draft: 'Brouillons seulement'
             on_behalf: 'De la part de'
             none: 'Pas d''envoi'
         mail:

@@ -279,7 +279,9 @@ final class SharedMailboxTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(0, $page->filter('[data-action*="mail--message-actions#archive"]'));
         self::assertCount(0, $page->filter('[data-action*="mail--message-actions#markUnread"]'));
-        self::assertCount(0, $page->filter('[data-reply-zone] a'));
+        // Replying needs the Draft right; forwarding only reading (#1008).
+        self::assertCount(0, $page->filter('[data-reply-zone] [data-shortcut="reply"], [data-reply-zone] [data-shortcut="reply-all"]'));
+        self::assertCount(1, $page->filter('[data-reply-zone] [data-shortcut="forward"]'));
         self::assertCount(1, $page->filter('[data-shared-rights]'));
         self::assertSame('-1', $page->filter('[data-mail--thread-read-delay-value]')->attr('data-mail--thread-read-delay-value'));
 

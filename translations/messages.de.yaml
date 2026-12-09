@@ -2559,8 +2559,10 @@ compose:
     formatting: Formatierung
     forward: Weiterleiten
     from: Von
+    draft_only_refused: 'Aus %mailbox% darfst du nur Entwürfe schreiben. Dein Entwurf liegt in seinen Entwürfen, damit jemand, der aus dem Postfach senden darf, ihn sendet.'
     from_mode:
         as: 'Sendet als das Postfach'
+        draft: 'Nur Entwürfe: Gesendet werden sie von jemandem, der aus dem Postfach senden darf'
         on_behalf: 'Sendet im Auftrag des Postfachs: Empfänger sehen auch deinen Namen'
     from_pick: Wähle eine Absenderadresse
     from_shared: 'Geteilte Postfächer'
@@ -3583,6 +3585,7 @@ mailbox:
     right:
         send:
             as: 'Senden als'
+            draft: 'Nur Entwürfe'
             on_behalf: 'Im Auftrag'
             none: 'Kein Senden'
         mail:

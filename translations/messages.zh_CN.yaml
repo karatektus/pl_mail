@@ -2299,8 +2299,10 @@ compose:
     formatting: 格式选项
     forward: 转发
     from: 发件人
+    draft_only_refused: '你在 %mailbox% 只能写草稿。你的草稿已保存在它的草稿箱中，由可以从该邮箱发送的人发送。'
     from_mode:
         as: '以该邮箱身份发送'
+        draft: '仅草稿：由可以从该邮箱发送的人发送'
         on_behalf: '代表该邮箱发送：收件人也会看到你的名字'
     from_pick: 请选择发件地址
     from_shared: '共享邮箱'
@@ -3262,6 +3264,7 @@ mailbox:
     right:
         send:
             as: '以其身份发送'
+            draft: '仅草稿'
             on_behalf: '代表发送'
             none: '不可发送'
         mail:

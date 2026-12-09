@@ -2294,8 +2294,10 @@ compose:
     formatting: '書式設定'
     forward: '転送'
     from: '差出人'
+    draft_only_refused: '%mailbox% では下書きのみ作成できます。下書きはその下書きフォルダーに保存され、送信できる人が送信します。'
     from_mode:
         as: 'メールボックスとして送信'
+        draft: '下書きのみ：送信は、このメールボックスから送信できる人が行います'
         on_behalf: 'メールボックスの代理で送信：受信者にはあなたの名前も表示されます'
     from_pick: '送信元のアドレスを選択'
     from_shared: '共有メールボックス'
@@ -3276,6 +3278,7 @@ mailbox:
     right:
         send:
             as: '名義で送信'
+            draft: '下書きのみ'
             on_behalf: '代理送信'
             none: '送信不可'
         mail:

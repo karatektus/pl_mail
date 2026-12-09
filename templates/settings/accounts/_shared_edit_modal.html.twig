@@ -81,6 +81,9 @@ Accepts:
                 </fieldset>
 
                 {% if sendMode.value != 'none' %}
+                    {# A sender name is for those who send; a draft-only member
+                       (#1008) still signs what they draft. #}
+                    {% if sendMode.value in ['as', 'on_behalf'] %}
                     <div class="space-y-2">
                         <label for="shared-sender-name-{{ account.id }}" class="block text-sm font-medium text-ink">
                             {{ 'settings.shared_mailboxes.sender_name'|trans }}
@@ -93,6 +96,7 @@ Accepts:
                                class="w-full h-9 px-3 rounded-lg text-sm bg-field border border-field-border text-ink">
                         <p class="text-xs text-ink-faint">{{ ('settings.shared_mailboxes.sender_name_help.' ~ sendMode.value)|trans({ '%name%': ((app.user.nameFirst ?? '') ~ ' ' ~ (app.user.nameLast ?? ''))|trim ?: app.user.email }) }}</p>
                     </div>
+                    {% endif %}
 
                     {# The same editor as Settings → Signatures, without its
                        HTML view: the controller needs only these two targets. #}
