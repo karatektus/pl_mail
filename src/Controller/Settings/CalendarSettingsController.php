@@ -235,6 +235,31 @@ final class CalendarSettingsController extends AbstractController
         );
     }
 
+    /**
+     * Let a shared mailbox's calendar into this member's Happening soon, or
+     * take it out (#1029). Theirs alone, like the show/hide above.
+     */
+    #[Route('/{id}/toggle-shared-soon', name: 'toggle_shared_soon', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function toggleSharedSoon(Request $request, int $id): Response
+    {
+        $user   = $this->currentUser();
+        $shared = $this->shared->find($user, $id);
+
+        if (null === $shared) {
+            throw $this->createNotFoundException();
+        }
+
+        $this->assertCsrf($request, 'calendar-shared-soon' . $id);
+
+        $user->setSharedCalendarSoon($id, false === $shared->inSoon);
+        $this->em->flush();
+        $this->shared->reset();
+
+        return $this->calendarListStream(
+            true === $shared->inSoon ? 'calendar.toast.soon_off' : 'calendar.toast.soon_on',
+        );
+    }
+
     /** Where a new event lands when nothing else picked. */
     #[Route('/{id}/default', name: 'make_default', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function makeDefault(Request $request, Calendar $calendar): Response

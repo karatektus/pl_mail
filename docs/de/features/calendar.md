@@ -1,4 +1,4 @@
-<!-- translated-from: features/calendar.md sha1:f0f14f35ffb286559eb8a10c1c7073745986bfaa -->
+<!-- translated-from: features/calendar.md sha1:3d8cddd007f91fe989684730bf38dea54e28ab68 -->
 
 # Kalender
 
@@ -362,6 +362,12 @@ Sie stehen getrennt von deinen eigenen unter **Aus geteilten Postfächern** in
 schauen darfst. Einen davon dort ein- oder auszublenden gilt nur für dich: Für den Eigentümer und
 alle anderen ändert sich nichts. Umbenennen, Umfärben und Löschen, Freigabelinks und Buchungsseiten
 bleiben beim Eigentümer.
+
+**Demnächst** lässt sie weg, bis du es anders willst, damit ein voller Team-Kalender deine eigenen
+Termine nicht verdeckt. Um einen hereinzulassen, drück in **Einstellungen → Kalender** den Knopf mit
+dem Kalender-Häkchen daneben; noch einmal gedrückt nimmt ihn wieder heraus. Wie das Ein- und
+Ausblenden gilt das nur für dich, und ein ausgeblendeter Kalender bleibt auch aus Demnächst draußen.
+Seine Einträge dort tragen den Namen des Postfachs und ein Schloss, wo du nur schauen darfst.
 
 Ein Termin, den du auf den Kalender eines geteilten Postfachs legst, gehört wie jeder andere darauf
 dem Postfach. Er wird also dort synchronisiert, wo das Postfach synchronisiert wird, und bleibt,

@@ -327,6 +327,12 @@ each with the mailbox's name and a lock where you may only look. Showing or hidi
 yours alone: it changes nothing for the owner or anyone else. Renaming, recolouring and deleting
 them, share links and booking pages stay with the owner.
 
+**Happening soon** leaves them out until you choose otherwise, so a busy team calendar does not
+bury your own appointments. To let one in, press the calendar-check button beside it in
+**Settings → Calendars**; press it again to take it out. Like showing and hiding, that is your
+choice alone, and a hidden calendar stays out of Happening soon either way. Its entries there carry
+the mailbox's name, and a lock where you may only look.
+
 An event you put on a shared mailbox's calendar belongs to the mailbox like every other event on it,
 so it syncs where the mailbox syncs and stays when your access ends. It goes on that calendar alone:
 the editor refuses to put it on one of your own calendars as well, because the two copies could not

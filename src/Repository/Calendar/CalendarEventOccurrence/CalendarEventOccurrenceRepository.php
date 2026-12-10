@@ -128,6 +128,7 @@ class CalendarEventOccurrenceRepository extends ServiceEntityRepository
      * queries per row.
      *
      * @param list<int> $calendarIds
+     * @param list<int> $sharedCalendarIds
      *
      * @return list<CalendarEventOccurrence>
      */
@@ -137,22 +138,37 @@ class CalendarEventOccurrenceRepository extends ServiceEntityRepository
         DateTimeImmutable $from,
         DateTimeImmutable $to,
         int               $limit = 12,
+        array             $sharedCalendarIds = [],
     ): array {
-        if (0 === count($calendarIds)) {
+        if (0 === count($calendarIds) && 0 === count($sharedCalendarIds)) {
             return [];
         }
 
-        return $this->createQueryBuilder('occurrence')
+        // Own calendars by owner; a shared mailbox's (#1029) by id alone,
+        // since their rows are the mailbox owner's. The caller has already
+        // decided this person may read them (SharedCalendars), as findInRange().
+        $qb = $this->createQueryBuilder('occurrence')
             ->addSelect('event', 'calendar')
             ->join('occurrence.event', 'event')
-            ->join('occurrence.calendar', 'calendar')
-            ->where('occurrence.usr = :usr')
-            ->andWhere('occurrence.calendar IN (:calendarIds)')
+            ->join('occurrence.calendar', 'calendar');
+
+        $where = [];
+
+        if (0 !== count($calendarIds)) {
+            $where[] = '(occurrence.usr = :usr AND occurrence.calendar IN (:calendarIds))';
+            $qb->setParameter('usr', $user)->setParameter('calendarIds', $calendarIds);
+        }
+
+        if (0 !== count($sharedCalendarIds)) {
+            $where[] = 'occurrence.calendar IN (:sharedCalendarIds)';
+            $qb->setParameter('sharedCalendarIds', $sharedCalendarIds);
+        }
+
+        return $qb
+            ->where(implode(' OR ', $where))
             ->andWhere('occurrence.cancelled = false')
             ->andWhere('occurrence.startsAt >= :from')
             ->andWhere('occurrence.startsAt < :to')
-            ->setParameter('usr', $user)
-            ->setParameter('calendarIds', $calendarIds)
             ->setParameter('from', $from)
             ->setParameter('to', $to)
             ->orderBy('occurrence.startsAt', 'ASC')

@@ -2343,6 +2343,8 @@ calendar:
             Event saved on %calendars%, which is hidden — show that calendar to
             see it.
         shown: Calendar shown
+        soon_off: 'Left out of Happening soon'
+        soon_on: 'Shown in Happening soon'
         subscriptions_saved: Subscriptions saved
         subscriptions_saved_kept: >-
             Subscriptions saved — %count% event(s) that came from mail rather
@@ -5554,6 +5556,8 @@ settings:
         from: From %name%
         heading: Calendars
         hide: Hide calendar
+        soon_add: 'Show in Happening soon'
+        soon_remove: 'Leave out of Happening soon'
         last_synced: 'Last synced %when%'
         make_default: Make "%name%" the calendar new events land on
         make_default_title: Make default
@@ -5863,7 +5867,7 @@ settings:
             ai: "ai artificial intelligence summary writing help model translation translate"
             aliases: "alias identity sender from address gmail gmailify collect duplicate twice merge"
             app_passwords: "imap smtp client thunderbird token api jmap"
-            calendars: "caldav ics subscribe feed"
+            calendars: "caldav ics subscribe feed happening soon shared mailbox"
             clock: "12 24 hour am pm time format"
             compose_behaviour: "mailto email links default mail program forward quote send"
             contacts: "carddav address book"

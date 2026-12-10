@@ -2259,6 +2259,8 @@ calendar:
             Reckonin' logged in %calendars%, which be stowed below — bring that
             almanac on deck to lay eyes on it.
         shown: Almanac brought on deck
+        soon_off: 'Kept out o'' Comin'' soon'
+        soon_on: 'Shown in Comin'' soon'
         subscriptions_saved: Yer choosin' be stowed
         subscriptions_saved_kept: >-
             Yer choosin' be stowed — %count% reckonin(s) that came off a parrot
@@ -5370,6 +5372,8 @@ settings:
         from: Off %name%
         heading: Almanacs
         hide: Stow this almanac below
+        soon_add: 'Show in Comin'' soon'
+        soon_remove: 'Keep out o'' Comin'' soon'
         last_synced: 'Last hauled %when%'
         make_default: Make "%name%" the almanac new reckonin's land on
         make_default_title: Set as the one in use
@@ -5673,7 +5677,7 @@ settings:
             ai: "ai artificial intelligence summary writing help model translation translate"
             aliases: "alias identity sender from address gmail gmailify haul twice merge"
             app_passwords: "imap smtp client thunderbird token api jmap"
-            calendars: "caldav ics subscribe feed"
+            calendars: "caldav ics subscribe feed comin soon shared chest"
             clock: "12 24 hour am pm time format"
             compose_behaviour: "mailto email links default mail program forward quote send"
             contacts: "carddav address book"

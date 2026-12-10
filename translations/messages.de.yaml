@@ -2372,6 +2372,8 @@ calendar:
             Termin in %calendars% gespeichert — dieser Kalender ist
             ausgeblendet. Blende ihn ein, um den Termin zu sehen.
         shown: Kalender eingeblendet
+        soon_off: 'Aus „Demnächst“ herausgenommen'
+        soon_on: 'Wird in „Demnächst“ gezeigt'
         subscriptions_saved: Auswahl gespeichert
         subscriptions_saved_kept: >-
             Auswahl gespeichert — %count% Termin(e), die aus E-Mails stammen und
@@ -5577,6 +5579,8 @@ settings:
         from: Von %name%
         heading: Kalender
         hide: Kalender ausblenden
+        soon_add: 'In „Demnächst“ zeigen'
+        soon_remove: 'Aus „Demnächst“ herausnehmen'
         last_synced: 'Zuletzt abgeglichen %when%'
         make_default: '"%name%" zum Kalender für neue Termine machen'
         make_default_title: Als Standard setzen
@@ -5889,7 +5893,7 @@ settings:
             ai: "ki künstliche intelligenz zusammenfassung schreibhilfe modell ai übersetzung übersetzen translation"
             aliases: "alias identität absender von adresse gmail gmailify abholen doppelt zusammenführen"
             app_passwords: "imap smtp programm thunderbird token api jmap"
-            calendars: "caldav ics abonnieren feed"
+            calendars: "caldav ics abonnieren feed demnächst geteiltes postfach"
             clock: "12 24 stunden uhrzeit format am pm"
             compose_behaviour: "mailto e-mail-links standard-mailprogramm weiterleiten zitat senden"
             contacts: "carddav adressbuch"

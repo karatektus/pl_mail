@@ -2118,6 +2118,8 @@ calendar:
         hidden: 日历已隐藏
         saved_on_hidden: '日程已保存到 %calendars%，但该日历已隐藏，请显示日历以查看日程。'
         shown: 日历已显示
+        soon_off: '已从“近期安排”中移除'
+        soon_on: '已在“近期安排”中显示'
         subscriptions_saved: 订阅已保存
         subscriptions_saved_kept: '订阅已保存，%count% 个来自邮件而非该日历的日程已移至你的默认日历。'
         subscriptions_unchanged: 未作更改
@@ -4901,6 +4903,8 @@ settings:
         from: '来自 %name%'
         heading: '日历'
         hide: '隐藏日历'
+        soon_add: '在“近期安排”中显示'
+        soon_remove: '从“近期安排”中移除'
         last_synced: '上次同步：%when%'
         make_default: '将“%name%”设为新日程的存放日历'
         make_default_title: '设为默认'
@@ -5183,7 +5187,7 @@ settings:
             ai: "ai 人工智能 摘要 写作 帮助 模型 翻译 translation"
             aliases: "别名 身份 发件人 地址 gmail gmailify 收取 重复 合并"
             app_passwords: "imap smtp 客户端 thunderbird 令牌 api jmap"
-            calendars: "caldav ics 订阅"
+            calendars: "caldav ics 订阅 近期安排 共享邮箱"
             clock: "12 24 小时 时间 格式"
             compose_behaviour: "mailto 邮件链接 默认邮件程序 转发 引用 发送"
             contacts: "carddav 通讯录"
