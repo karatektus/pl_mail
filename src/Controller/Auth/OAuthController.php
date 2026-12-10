@@ -263,6 +263,7 @@ class OAuthController extends AbstractController
             }
 
             $this->warnIfCalendarWasDeclined($mailProvider, $token, $services);
+            $this->warnAboutGraphSending($linked);
 
             return $this->redirectToRoute($this->landingRoute());
         }
@@ -441,6 +442,30 @@ class OAuthController extends AbstractController
         ]);
 
         $this->addFlash('warning', $this->translator->trans('account.oauth.calendar_declined'));
+    }
+
+    /**
+     * Tell somebody who has just added a Microsoft account that its mail may
+     * not arrive (#1045). Microsoft has been accepting mail sent through Graph,
+     * filing it in Sent Items and never delivering it, with no bounce — so
+     * nothing in plMail can notice, and the person finds out when somebody
+     * says they never got it. The warning says to check with a test mail, or
+     * to switch to SMTP (#1067).
+     *
+     * Only when an account is added, not on a reconnect: the person repairing
+     * a grant has had the account for a while and already knows whether its
+     * mail arrives. A warning flash stays up until it is closed (the layout's
+     * toast region), because this one has to be read.
+     */
+    private function warnAboutGraphSending(Account $account): void
+    {
+        if (false === $account->sendsThroughGraph()) {
+            return;
+        }
+
+        $this->addFlash('warning', $this->translator->trans('account.oauth.microsoft_graph_send', [
+            '%account%' => $account->displayAddress,
+        ]));
     }
 
     private function resolveProvider(string $provider): MailProvider

@@ -533,7 +533,11 @@
     </template>
 
     <div id="toast-region" class="fixed bottom-4 left-4 z-[60] flex flex-col gap-2 items-end">
-        {% for type, messages in app.flashes(['success', 'error', 'info']) %}
+        {# `warning` is the one that stays until it is closed (hide_after 0): it
+           asks the reader to do something, and four seconds is not long enough
+           to read a paragraph. It was set by the OAuth callback before this
+           region rendered it, and was dropped without a word. #}
+        {% for type, messages in app.flashes(['success', 'error', 'info', 'warning']) %}
             {% for message in messages %}
                 {# data-turbo-temporary so Turbo strips it from the snapshot it
                    caches. Without it the back button restores a page with the
@@ -545,7 +549,7 @@
                        interpolate names and counts into them. `extra` is passed
                        empty rather than omitted — the partial reads into it for
                        the undo affordance, which a flash never has. #}
-                    {% include '_partials/_toast.html.twig' with { message: message, type: type, extra: {} } only %}
+                    {% include '_partials/_toast.html.twig' with { message: message, type: type, extra: 'warning' == type ? { hide_after: 0 } : {} } only %}
                 </div>
             {% endfor %}
         {% endfor %}
