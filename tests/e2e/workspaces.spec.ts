@@ -841,6 +841,8 @@ test.describe("a pane a conversation opens over", () => {
         await menu(page).getByRole("menuitemcheckbox", { name: "Open conversations here" }).click();
         await saved;
         await expect(pane(page, "message")).toBeHidden();
+        // The pane is named twice in the toast, and both are filled in.
+        await expect(page.locator("#toast-region")).toContainText("Closing one brings Calendar back.");
 
         await mailRow(page, INBOX_SUBJECTS.read).locator("a").first().click();
 

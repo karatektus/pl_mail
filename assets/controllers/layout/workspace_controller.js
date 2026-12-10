@@ -1818,7 +1818,7 @@ export default class extends Controller {
         }
 
         workspace.messageIn = key;
-        this.#toast(this.stringsValue.messageIn.replace("%pane%", this.#name(key)));
+        this.#toast(this.stringsValue.messageIn.replaceAll("%pane%", this.#name(key)));
     }
 
     /**
