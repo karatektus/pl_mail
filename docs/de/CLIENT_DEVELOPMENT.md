@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:34c2e1850757db4be1c53215c4a79b16dc0826a8 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:1afaa4b4db9ff7969626ee04c2ccb90cc6d3d69d -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -1957,6 +1957,31 @@ Entität, `Subject: ...` auf der Nachricht, die du importierst.
 lade die **innere MIME-Nachricht als Ganzes** hoch und übergib sie mit `DecryptedMail/store`
 (`{accountId, emails: {emailId: blobId}}` → `stored`, `notStored`). Der Server zerlegt und bereinigt
 sie selbst; Suche, Pakete, Termine und Regeln funktionieren dann mit ihr.
+
+**Geteilte Postfächer.** Ein geteiltes Postfach kann einen eigenen Schlüssel haben (Team-Funktionen).
+Die Capability `urn:plmail:params:jmap:keys` des geteilten Kontos trägt `mailboxKey: {fingerprint,
+held}`, oder `null`, wenn das Postfach keinen eigenen Schlüssel hat und Mail daran an den
+Adressschlüssel der Eigentümerin verschlüsselt ist. `held: false` heißt, die Person wartet noch auf
+den Schlüssel: Der Browser einer Administratorin übergibt eine Kopie. Zeig „Warte auf den Schlüssel“,
+statt am Entschlüsseln zu scheitern. Eine Kopie öffnest du in drei Schritten:
+
+1. **Empfangsschlüssel.** `Keyring/get` liefert `receivingKeys: [{id, userKeyId, fingerprint,
+   publicKey, privateKey, token}]`. Öffne `token` mit dem Benutzerschlüssel `userKeyId`
+   (`purposes.receivingKeyToken`). Es ist die Passphrase des gepanzerten `privateKey`.
+2. **Kopie.** `mailboxKeys: [{id, accountId, fingerprint, publicKey, privateKey, status, expiresAt,
+   receivingKeyId, wrapped, keepDecrypted}]` enthält einen Eintrag pro Postfach, für das die Person
+   einen Schlüssel hält. `wrapped` ist eine OpenPGP-Nachricht, verschlüsselt an den Empfangsschlüssel
+   `receivingKeyId`. Entschlüsselt ergibt sie das Token.
+3. **Postfachschlüssel.** Das Token ist die Passphrase des `privateKey` der Kopie. Entschlüssle damit
+   die Mail des geteilten Kontos.
+
+Beim Schreiben aus dem geteilten Postfach gib dessen `accountId` an `ContactKey/lookup`. `sender`
+nennt dann den Postfachschlüssel (`fingerprint`, und `mailbox` gesetzt auf die Konto-ID). Signiere mit
+diesem Schlüssel und verschlüssle die gesendete Kopie an ihn, wie das Web. `DecryptedMail/pending`
+und `DecryptedMail/store` funktionieren auf dem geteilten Konto für alle, die es lesen dürfen, wenn
+`keepDecrypted` true ist. Der Schlüsselbund bleibt hier nur lesbar: Der Empfangsschlüssel entsteht,
+und Kopien werden übergeben, in einem Browser. `mailboxKeyRequests` sind für den Browser der
+Eigentümerin; eine App ignoriert sie.
 
 **Nicht** entschlüsselten Text anderswohin schicken, unverschlüsselt auf der Platte zwischenspeichern
 oder den Text einer verschlüsselten Nachricht in einer Benachrichtigung zeigen („Verschlüsselte
