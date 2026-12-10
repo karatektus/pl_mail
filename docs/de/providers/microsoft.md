@@ -1,4 +1,4 @@
-<!-- translated-from: providers/microsoft.md sha1:1dd9f736af28d23b9ad2944fdb0e767d2f3b60cc -->
+<!-- translated-from: providers/microsoft.md sha1:761ca4e30b413a7b5704fb53109f364c028bc6ba -->
 
 # Microsoft
 
@@ -68,6 +68,7 @@ stimmt dem Satz als Ganzem zu; anders als bei Google gibt es keine Teilerteilung
 | `Calendars.ReadWrite` | Kalender auf demselben Konto, lesend und schreibend. |
 | `Contacts.ReadWrite` | Outlook-Kontakte auf demselben Konto, lesend und schreibend: Jeder Kontaktordner ist ein Adressbuch. |
 | `Tasks.ReadWrite` | Microsoft-To-Do-Listen auf demselben Konto, lesend und schreibend. Wird verlangt, wenn der Schalter **Aufgaben** des Kontos an ist. |
+| `SMTP.Send` (Office 365 Exchange Online) | Optional. Senden über den SMTP-Server von Outlook statt über Graph, für ein Konto, bei dem **Über SMTP senden** eingeschaltet wird. Siehe [unten](#über-smtp-senden-statt-über-graph). |
 
 Zwei davon lohnen ein genaueres Verständnis, bevor du dich entscheidest, eine wegzulassen.
 
@@ -208,6 +209,35 @@ Registrierung sofort anzustoßen:
 ```bash
 docker compose exec php php bin/console app:calendar:push
 ```
+
+## Über SMTP senden statt über Graph
+
+plMail sendet Microsoft-Mail standardmäßig über `sendMail` von Graph. Jedes Microsoft-Konto kann
+stattdessen über den SMTP-Server von Outlook senden: mit dem Schalter **Über SMTP senden** in der
+Zeile des Kontos unter **Einstellungen → Konten** (das Server-Symbol). Den gibt es, weil Graph nicht
+für jedes Postfach verlässlich ist. Seit Ende 2026 nimmt Microsoft jeden Versand über Graph von einem
+privaten outlook.com-Konto an, legt ihn unter „Gesendete Elemente“ ab und stellt ihn nie zu, ohne
+Unzustellbarkeitsnachricht, während Webmail und SMTP weiter zustellen
+([#1045](https://github.com/karatektus/pl_mail/issues/1045)). Wenn Mail von einem Outlook-Konto unter
+„Gesendet“ auftaucht, aber nie ankommt, schalte ihn ein.
+
+- **Die Berechtigung.** Senden über SMTP braucht die delegierte Berechtigung `SMTP.Send`, und die ist
+  keine Microsoft-Graph-Berechtigung: In der App-Registrierung steht sie unter **API-Berechtigungen →
+  Berechtigung hinzufügen → Von meiner Organisation verwendete APIs → Office 365 Exchange Online**
+  (oder such nach `SMTP.Send`). Füg sie hinzu, bevor jemand SMTP einschaltet.
+- **Die Zustimmung.** plMail fragt beim Verbinden eines Kontos nicht danach. Wer den Schalter
+  einschaltet, geht durch den Zustimmungsbildschirm von Microsoft nur für `SMTP.Send`, und der
+  Schalter ist an, sobald Microsoft zugestimmt hat. Ein Konto, das schon zugestimmt hat, kommt sofort
+  zurück. In einer Organisation, in der eine Administratorin oder ein Administrator Apps freigibt,
+  muss diese Person die Berechtigung zuerst erteilen.
+- **Was verwendet wird.** `smtp-mail.outlook.com`, Port 587 mit STARTTLS, angemeldet mit OAuth
+  (XOAUTH2). Das Token kommt aus der bestehenden Anmeldung des Kontos; sonst ist nichts einzurichten.
+  Outlook legt die Kopie unter „Gesendet“ selbst ab, wie bei Graph.
+- **Geschäfts- und Schulkonten.** Organisationen schalten die SMTP-Anmeldung (SMTP AUTH) oft ab, pro
+  Postfach oder für den ganzen Tenant. Lass solche Konten bei Graph, außer SMTP AUTH ist für das
+  Postfach an.
+
+Ausschalten sendet sofort wieder über Graph, ohne erneute Anmeldung.
 
 ## OneDrive ist eine eigene Registrierung
 

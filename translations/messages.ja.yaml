@@ -3816,6 +3816,11 @@ settings:
             turn_off: '%account%の%service%をオフにする'
             turn_on: '%account%の%service%をオンにする'
             used_for: '用途: %services%'
+        smtp_send:
+            allowed: '%account% は SMTP で送信するようになりました。'
+            off_hint: 'オフ：このアカウントは Microsoft Graph で送信します。オンにすると、SMTP で送信する許可を Microsoft に求めます。'
+            on_hint: 'オン：このアカウントは Microsoft Graph ではなく Outlook の SMTP サーバーで送信します。'
+            title: 'SMTPで送信'
         status:
             active: '有効'
             disabled: '無効'

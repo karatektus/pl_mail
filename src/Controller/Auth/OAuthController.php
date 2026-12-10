@@ -16,7 +16,9 @@ use App\Service\OAuth\MicrosoftOAuthErrorTranslator;
 use App\Service\OAuth\OAuthAccountLinker;
 use App\Service\OAuth\OAuthProviderFactory;
 use App\Service\OAuth\OAuthStateStore;
+use App\Service\OAuth\OutlookSmtpToken;
 use App\Service\Onboarding\OnboardingFlow;
+use League\OAuth2\Client\Provider\AbstractProvider;
 use League\OAuth2\Client\Provider\Exception\IdentityProviderException;
 use League\OAuth2\Client\Token\AccessTokenInterface;
 use Psr\Log\LoggerInterface;
@@ -68,12 +70,24 @@ class OAuthController extends AbstractController
     /** The account groups ticked on the add-account panel (#783), for the account this handshake makes. */
     private const string SESSION_GROUPS = 'oauth2_account_groups';
 
+    /**
+     * The Microsoft account whose "Send over SMTP" switch this handshake turns
+     * on (#1067), ownership proven, as SESSION_RECONNECT is. A handshake of its
+     * own kind: it asks for SMTP.Send and nothing else, and its token is not
+     * the account's — see OAuthAccountLinker::allowSmtpSend().
+     */
+    private const string SESSION_SMTP = 'oauth2_smtp_account';
+
     #[Route('/{provider}/connect', name: 'connect', methods: ['GET'])]
     public function connect(string $provider, Request $request): RedirectResponse
     {
         $mailProvider = $this->resolveProvider($provider);
         $client       = $this->providerFactory->create($mailProvider);
         $reconnecting = $this->reconnectTarget($request);
+
+        if (true === $request->query->getBoolean('smtp')) {
+            return $this->connectForSmtp($request, $client, $mailProvider, $reconnecting);
+        }
 
         // What the account is for: the ticks on the add-account panel, or the
         // switch being turned on that needs a wider grant. A reconnect that
@@ -120,6 +134,7 @@ class OAuthController extends AbstractController
         // not worth reasoning about at a distance.
         $session = $request->getSession();
         $session->remove(self::SESSION_RECONNECT);
+        $session->remove(self::SESSION_SMTP);
 
         if (null !== $reconnecting) {
             $session->set(self::SESSION_RECONNECT, (int) $reconnecting->id);
@@ -214,6 +229,13 @@ class OAuthController extends AbstractController
         $user = $this->getUser();
 
         $session   = $request->getSession();
+        $smtpFor   = $session->get(self::SESSION_SMTP);
+        $session->remove(self::SESSION_SMTP);
+
+        if (true === is_int($smtpFor)) {
+            return $this->finishSmtpConsent($smtpFor, $email, $token);
+        }
+
         $reconnect = $session->get(self::SESSION_RECONNECT);
         $services  = AccountService::fromList((array) $session->get(self::SESSION_SERVICES, []));
 
@@ -274,6 +296,65 @@ class OAuthController extends AbstractController
     }
 
     // ── Private ───────────────────────────────────────────────────────────────
+
+    /**
+     * Ask Microsoft for SMTP.Send alone, for one account (#1067).
+     *
+     * Only the sign-in scopes beside it, and no Graph scope: Microsoft issues
+     * a token for one resource, and a request naming two is refused at the
+     * token endpoint (AADSTS28000). Graph was consented to when the account
+     * was connected, and asking again here would gain nothing. Microsoft shows
+     * the consent screen only for what is new; an account that already agreed
+     * comes straight back.
+     */
+    private function connectForSmtp(Request $request, AbstractProvider $client, MailProvider $mailProvider, ?Account $account): RedirectResponse
+    {
+        if (MailProvider::Microsoft !== $mailProvider || null === $account || false === $account->isMicrosoft()) {
+            throw $this->createNotFoundException('Sending over SMTP is a choice for a Microsoft account only.');
+        }
+
+        $authUrl = $client->getAuthorizationUrl([
+            'scope'      => ['offline_access', 'openid', 'email', 'profile', OutlookSmtpToken::SCOPE],
+            'login_hint' => (string) $account->email,
+        ]);
+
+        $this->stateStore->remember($request->getSession(), self::SESSION_NAMESPACE, $client->getState());
+
+        $session = $request->getSession();
+        $session->remove(self::SESSION_RECONNECT);
+        $session->remove(self::SESSION_SERVICES);
+        $session->remove(self::SESSION_GROUPS);
+        $session->set(self::SESSION_SMTP, (int) $account->id);
+
+        return new RedirectResponse($authUrl);
+    }
+
+    /** The callback half of connectForSmtp(). */
+    private function finishSmtpConsent(int $accountId, string $email, AccessTokenInterface $token): Response
+    {
+        $account = $this->accounts->find($accountId);
+
+        if (null === $account || $account->usr !== $this->getUser()) {
+            throw $this->createAccessDeniedException();
+        }
+
+        try {
+            $this->accountLinker->allowSmtpSend($account, $email, $token);
+        } catch (AccountIdentityMismatch $e) {
+            $this->addFlash('error', $this->translator->trans('settings.health.reconnect.wrong_account', [
+                '%expected%' => $e->expected,
+                '%actual%'   => $e->actual,
+            ]));
+
+            return $this->redirectToRoute('app_settings_page', ['page' => 'accounts']);
+        }
+
+        $this->addFlash('success', $this->translator->trans('settings.accounts.smtp_send.allowed', [
+            '%account%' => $account->displayAddress,
+        ]));
+
+        return $this->redirectToRoute('app_settings_page', ['page' => 'accounts']);
+    }
 
     /**
      * The account a reconnect names, ownership proven, or null for an

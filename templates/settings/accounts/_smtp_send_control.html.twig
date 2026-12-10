@@ -1,0 +1,37 @@
+{# Send over SMTP, a switch on a Microsoft account's row (#1067).
+
+   The categories switch's shape, with one difference: switching on is a link
+   and not a form. It goes through Microsoft's consent screen for SMTP.Send
+   (OAuthController, `smtp` flag), and the callback turns it on; switching
+   off is a post that answers with this frame (AccountSmtpSendController).
+   data-turbo="false" on the link because the consent screen is a whole page
+   on Microsoft's side, not something a frame can load. #}
+{% set _on = account.sendsOverOutlookSmtp %}
+{% set _hint = (_on ? 'settings.accounts.smtp_send.on_hint' : 'settings.accounts.smtp_send.off_hint')|trans %}
+{% set _class = 'w-8 h-8 flex items-center justify-center rounded-lg transition-colors cursor-pointer hover:bg-hover ' ~ (_on ? 'text-success' : 'text-ink-faint hover:text-ink') %}
+<turbo-frame id="account-smtp-send-{{ account.id }}" class="contents">
+    {% if _on %}
+        <form method="post" action="{{ path('settings_account_smtp_send_off', { id: account.id }) }}" class="contents">
+            <input type="hidden" name="_token" value="{{ csrf_token('account_smtp_send_' ~ account.id) }}">
+            <button type="submit"
+                    data-account-smtp-send
+                    aria-pressed="true"
+                    aria-label="{{ 'settings.accounts.smtp_send.title'|trans }}"
+                    title="{{ 'settings.accounts.smtp_send.title'|trans }} — {{ _hint }}"
+                    class="{{ _class }}">
+                <i class="fa-solid fa-server text-xs" aria-hidden="true"></i>
+            </button>
+        </form>
+    {% else %}
+        <a href="{{ path('app_oauth_connect', { provider: 'microsoft', reconnect: account.id, smtp: 1 }) }}"
+           data-turbo="false"
+           data-account-smtp-send
+           role="button"
+           aria-pressed="false"
+           aria-label="{{ 'settings.accounts.smtp_send.title'|trans }}"
+           title="{{ 'settings.accounts.smtp_send.title'|trans }} — {{ _hint }}"
+           class="{{ _class }}">
+            <i class="fa-solid fa-server text-xs" aria-hidden="true"></i>
+        </a>
+    {% endif %}
+</turbo-frame>

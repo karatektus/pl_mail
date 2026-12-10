@@ -4210,6 +4210,11 @@ settings:
             turn_off: 'Switch off %service% for %account%'
             turn_on: 'Switch on %service% for %account%'
             used_for: 'Used for %services%'
+        smtp_send:
+            allowed: '%account% now sends over SMTP.'
+            off_hint: 'Off: this account sends through Microsoft Graph. Turning it on asks Microsoft for permission to send over SMTP.'
+            on_hint: 'On: this account sends through Outlook''s SMTP server instead of Microsoft Graph.'
+            title: 'Send over SMTP'
         status:
             active: Active
             disabled: Disabled
