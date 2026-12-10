@@ -3722,6 +3722,15 @@ login:
         prompt: Don't have an account?
     tagline: Sign in to your account
 
+shared_team:
+    you: 'you'
+    draft_chip: 'Draft · %name%'
+    draft_started_by: 'Started by %name%'
+    draft_edited_by: 'last edited by %name%'
+    answered_chip: 'Answered by %name%'
+    answered_as: 'Answered by %name%, as the mailbox'
+    answered_on_behalf: 'Answered by %name%, on behalf (Sender: %email%)'
+    members_only: 'only members see this'
 mailbox_activity:
     action:
         sent: 'sent %what% as %from%'

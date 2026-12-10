@@ -3604,6 +3604,15 @@ login:
         prompt: Not yet on the roster?
     tagline: Come aboard yer own ship
 
+shared_team:
+    you: 'ye'
+    draft_chip: 'Draft · %name%'
+    draft_started_by: 'Begun by %name%'
+    draft_edited_by: 'last scribbled on by %name%'
+    answered_chip: 'Answered by %name%'
+    answered_as: 'Answered by %name%, as the mailbox'
+    answered_on_behalf: 'Answered by %name%, on behalf o'' the mailbox (Sender: %email%)'
+    members_only: 'only the crew see this'
 mailbox_activity:
     action:
         sent: 'sent %what% as %from%'

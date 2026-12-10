@@ -37,7 +37,7 @@ class LabelBindingRepository extends ServiceEntityRepository
      *
      * And the bindings of the mailboxes shared with them (#1014), whose folders
      * and tags the pickers offer on their mail. Folded in as a subquery, the
-     * reading AccountAccessRepository::findAllReaching() does, rather than ids
+     * reading AccountAccessRepository::findAllReachingOrOwned() does, rather than ids
      * read first: the list frames are held to a query budget, and somebody
      * with no shares should not pay a read for them.
      *

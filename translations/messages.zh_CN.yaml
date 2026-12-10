@@ -3405,6 +3405,15 @@ login:
         link: '创建账户'
         prompt: '还没有账户？'
     tagline: '登录你的账户'
+shared_team:
+    you: '你'
+    draft_chip: '草稿 · %name%'
+    draft_started_by: '由 %name% 创建'
+    draft_edited_by: '最后由 %name% 编辑'
+    answered_chip: '%name% 已回复'
+    answered_as: '%name% 以该邮箱的身份回复'
+    answered_on_behalf: '%name% 代表该邮箱回复（Sender：%email%）'
+    members_only: '仅成员可见'
 mailbox_activity:
     action:
         sent: '以 %from% 身份发送了 %what%'

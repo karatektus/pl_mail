@@ -341,6 +341,8 @@ final class ThreadRows implements ResetInterface
                 in_array(MessageFlag::ANSWERED->value, $flags, true),
                 self::dateOrNull($row['updatedAt']),
                 true === $row['senderVerified'],
+                self::intOrNull($row['sentById'] ?? null),
+                self::intOrNull($row['startedById'] ?? $row['sentById'] ?? null),
             );
         }
 
@@ -405,6 +407,11 @@ final class ThreadRows implements ResetInterface
                 isset($emailPinned[$threadId]),
             );
         }
+    }
+
+    private static function intOrNull(mixed $value): ?int
+    {
+        return is_int($value) || (is_string($value) && ctype_digit($value)) ? (int) $value : null;
     }
 
     private static function stringOrNull(mixed $value): ?string

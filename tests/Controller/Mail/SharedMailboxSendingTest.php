@@ -173,6 +173,10 @@ final class SharedMailboxSendingTest extends WebTestCase
         self::assertSame($member->email, $this->sent[0]->getSender()?->getAddress());
         self::assertSame('Member Shared', $this->sent[0]->getSender()?->getName());
         self::assertSame($member->id, $this->reload($id)->sentBy?->id);
+        // Recorded for the "Answered by" line members see (#1050), and who
+        // started it, since the composer saved it first.
+        self::assertTrue($this->reload($id)->sentOnBehalf);
+        self::assertSame($member->id, $this->reload($id)->startedBy?->id);
     }
 
     /** On behalf, the member's own sender name is the one in Sender; From stays the mailbox's. */
@@ -207,6 +211,7 @@ final class SharedMailboxSendingTest extends WebTestCase
 
         self::assertSame('Alex at Support', $this->sent[0]->getFrom()[0]->getName());
         self::assertNull($this->sent[0]->getSender());
+        self::assertFalse($this->reload($id)->sentOnBehalf);
     }
 
     /** The undo window: access taken away before the send runs refuses it. */

@@ -3739,6 +3739,15 @@ login:
         prompt: Pas encore de compte ?
     tagline: Connectez-vous à votre compte
 
+shared_team:
+    you: 'vous'
+    draft_chip: 'Brouillon · %name%'
+    draft_started_by: 'Commencé par %name%'
+    draft_edited_by: 'modifié en dernier par %name%'
+    answered_chip: 'Répondu par %name%'
+    answered_as: 'Répondu par %name%, au nom de la boîte elle-même'
+    answered_on_behalf: 'Répondu par %name%, au nom de la boîte (Sender : %email%)'
+    members_only: 'visible des seuls membres'
 mailbox_activity:
     action:
         sent: 'a envoyé %what% en tant que %from%'

@@ -230,6 +230,20 @@ mailbox**. The same happens when your administrator switches team features off. 
 a mailbox is taken away, your open tabs drop it without a reload; a message you are writing stays
 open, and sending it says why it cannot go.
 
+### Who answered
+
+In a shared mailbox the people it is shared with, and its owner, see who answered what. None of it
+goes into the mail.
+
+- A conversation whose newest mail was sent from plMail says **Answered by** and the person's first
+  name in the list. In the conversation, under that mail: **Answered by Chris Weber, as the
+  mailbox** or **on behalf (Sender: …)**, marked *only members see this*.
+- A draft says who **started** it and who **last edited** it, if that was somebody else. In the list
+  it shows as **Draft ·** and the first name of whoever started it. Drafts written before plMail
+  recorded this read as started by whoever last saved them.
+
+A mailbox that is not shared, and one whose sharing has ended, shows none of this.
+
 ### Your own settings for a shared mailbox
 
 **Settings → Accounts → Shared with you** lists every mailbox shared with you. What you choose there
