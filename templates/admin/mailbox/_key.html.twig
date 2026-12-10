@@ -1,0 +1,104 @@
+{#
+The mailbox's key (#1032), inside its access modal: whether there is one, who
+holds a copy and who is waiting, and what the admin's browser can do about it.
+
+Nothing here touches a key. Every button runs in admin--mailbox-key, which
+opens the admin's keyring first; the server only checks what comes back.
+
+Accepts (from the access modal): account, key, pending, adminHolds, handOver
+#}
+{% set active = null %}
+{% for candidate in key.keys %}{% if active is null and candidate.status.value == 'active' %}{% set active = candidate %}{% endif %}{% endfor %}
+{% set btn = 'h-9 px-3.5 rounded-lg text-sm font-medium transition-colors cursor-pointer' %}
+
+<section class="space-y-3 pt-2" data-mailbox-key
+         data-controller="admin--mailbox-key"
+         data-admin--mailbox-key-state-url-value="{{ path('app_admin_mailbox_key_state', { id: account.id }) }}"
+         data-admin--mailbox-key-create-url-value="{{ path('app_admin_mailbox_key_create', { id: account.id }) }}"
+         data-admin--mailbox-key-hand-over-url-value="{{ path('app_admin_mailbox_key_hand_over') }}"
+         data-admin--mailbox-key-refresh-url-value="{{ path('app_admin_mailbox_access', { id: account.id }) }}"
+         data-admin--mailbox-key-hand-over-value="{{ handOver and pending is not empty ? 'true' : 'false' }}"
+         data-admin--mailbox-key-messages-value="{{ {
+             locked: 'admin.mailboxes.key.locked'|trans,
+             failed: 'admin.mailboxes.key.failed'|trans,
+             wrongPassphrase: 'admin.mailboxes.key.wrong_passphrase'|trans,
+             hardwareKey: 'admin.mailboxes.key.hardware_key'|trans,
+         }|json_encode }}">
+    <h3 class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-faint">
+        <i class="fa-solid fa-key" aria-hidden="true"></i>{{ 'admin.mailboxes.key.heading'|trans }}
+    </h3>
+
+    {% if key.waiting == 'owner' %}
+        <p class="text-sm text-ink-muted" data-mailbox-key-waiting="owner">
+            {{ 'admin.mailboxes.key.waiting_owner'|trans({ '%owner%': account.usr.name }) }}
+        </p>
+    {% elseif key.waiting == 'admin' %}
+        <p class="text-sm text-ink-muted" data-mailbox-key-waiting="admin">{{ 'admin.mailboxes.key.none'|trans }}</p>
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" data-action="admin--mailbox-key#make" data-mailbox-key-make
+                    class="{{ btn }} bg-accent hover:bg-accent-strong text-accent-ink">
+                {{ 'admin.mailboxes.key.make'|trans }}
+            </button>
+        </div>
+        <details class="text-sm">
+            <summary class="cursor-pointer text-ink-muted hover:text-ink">{{ 'admin.mailboxes.key.import'|trans }}</summary>
+            <form class="mt-2 space-y-2" data-action="submit->admin--mailbox-key#import">
+                <textarea data-admin--mailbox-key-target="armored" rows="4" required
+                          class="w-full rounded-lg border border-field-border bg-field px-3 py-2 font-mono text-xs text-ink"
+                          placeholder="-----BEGIN PGP PRIVATE KEY BLOCK-----"
+                          aria-label="{{ 'admin.mailboxes.key.import_key'|trans }}"></textarea>
+                <input type="password" data-admin--mailbox-key-target="passphrase" autocomplete="off"
+                       class="w-full h-9 rounded-lg border border-field-border bg-field px-3 text-sm text-ink"
+                       placeholder="{{ 'admin.mailboxes.key.import_passphrase'|trans }}"
+                       aria-label="{{ 'admin.mailboxes.key.import_passphrase'|trans }}">
+                <button type="submit" class="{{ btn }} border border-line text-ink hover:bg-hover">{{ 'admin.mailboxes.key.import_submit'|trans }}</button>
+            </form>
+        </details>
+    {% else %}
+        <div class="rounded-pane border border-line px-4 py-3 space-y-1" data-mailbox-key-active="{{ active.fingerprint }}">
+            <p class="font-mono text-xs text-ink break-all">{{ active.fingerprint|upper|split('', 4)|join(' ') }}</p>
+            <p class="text-xs text-ink-faint">
+                {{ ('admin.mailboxes.key.origin.' ~ active.origin.value)|trans }} · {{ active.createdAt|date('Y-m-d') }}
+                {%- if active.expiresAt %} · {{ 'admin.mailboxes.key.expires'|trans({ '%date%': active.expiresAt|date('Y-m-d') }) }}{% endif %}
+                · <a href="{{ path('app_admin_mailbox_key_export', { id: account.id }) }}" data-turbo="false" class="underline hover:text-accent">{{ 'admin.mailboxes.key.export'|trans }}</a>
+            </p>
+        </div>
+
+        <ul class="divide-y divide-line rounded-pane border border-line" aria-label="{{ 'admin.mailboxes.key.holders'|trans }}">
+            {% for holder in key.holders %}
+                {% set state = holder.receivingKey is null ? 'no_key' : (holder.copy and holder.copy.receivingKey == holder.receivingKey ? 'holds' : 'waiting') %}
+                <li class="flex items-center gap-2 px-4 py-2 text-sm" data-mailbox-key-holder="{{ holder.user.id }}" data-mailbox-key-holder-state="{{ state }}">
+                    <span class="flex-1 min-w-0 truncate text-ink">{{ holder.user.name }} <span class="text-xs text-ink-faint">{{ holder.user.email }}</span></span>
+                    {% if holder.receivingKey %}
+                        <span class="hidden sm:inline font-mono text-[10px] text-ink-faint" title="{{ 'admin.mailboxes.key.receiving_fingerprint'|trans }}">{{ holder.receivingKey.fingerprint|upper|slice(-16)|split('', 4)|join(' ') }}</span>
+                    {% endif %}
+                    <span class="shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium
+                                 {{ state == 'holds' ? 'bg-success/10 text-success' : 'bg-zinc-500/10 text-ink-muted' }}">
+                        <i class="fa-solid {{ state == 'holds' ? 'fa-check' : 'fa-hourglass-half' }} text-[9px]" aria-hidden="true"></i>
+                        {{ ('admin.mailboxes.key.state.' ~ state)|trans }}
+                    </span>
+                </li>
+            {% endfor %}
+        </ul>
+
+        {% if not adminHolds %}
+            <p class="text-xs text-ink-faint" data-mailbox-key-not-held>{{ 'admin.mailboxes.key.not_held'|trans }}</p>
+        {% elseif pending is not empty %}
+            <button type="button" data-action="admin--mailbox-key#handOverNow" data-mailbox-key-hand-over
+                    class="{{ btn }} bg-accent hover:bg-accent-strong text-accent-ink">
+                {{ 'admin.mailboxes.key.hand_over'|trans({ '%count%': pending|length }) }}
+            </button>
+        {% endif %}
+
+        {% if adminHolds %}
+            <details class="text-sm">
+                <summary class="cursor-pointer text-ink-muted hover:text-ink">{{ 'admin.mailboxes.key.replace'|trans }}</summary>
+                <p class="mt-2 text-xs text-ink-muted">{{ 'admin.mailboxes.key.replace_help'|trans }}</p>
+                <button type="button" data-action="admin--mailbox-key#make" data-mailbox-key-replace
+                        class="mt-2 {{ btn }} border border-line text-ink hover:bg-hover">{{ 'admin.mailboxes.key.replace_submit'|trans }}</button>
+            </details>
+        {% endif %}
+    {% endif %}
+
+    <p data-admin--mailbox-key-target="status" hidden role="status" class="text-sm text-warning"></p>
+</section>

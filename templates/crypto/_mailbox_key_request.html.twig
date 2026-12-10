@@ -1,0 +1,43 @@
+{#
+The owner's prompt (#1032): a mailbox of theirs is shared, and its members
+wait for the key the owner already has for its address. One button hands it
+over — opening the keyring first, with one question if this session has not —
+and "Later" puts it away for this tab. Fixed in a corner rather than in the
+flow, like the demo bar, so it shortens no pane.
+
+Rendered hidden on every page and shown by crypto--mailbox-key-request when
+the keyring's state lists requests (KeyringView's mailboxKeyRequests): the
+state is loaded on every page anyway, and asking the database here would cost
+every page two queries for something almost nobody sees.
+#}
+<div class="fixed bottom-4 right-4 z-50 w-[22rem] max-w-[calc(100vw-2rem)] rounded-pane border border-line bg-surface shadow-lg p-4 space-y-3"
+     role="region" aria-label="{{ 'encryption.mailbox_key_request.title'|trans }}"
+     data-mailbox-key-request
+     data-controller="crypto--mailbox-key-request"
+     data-crypto--mailbox-key-request-messages-value="{{ {
+         one: 'encryption.mailbox_key_request.body'|trans({ '%mailboxes%': '%mailboxes%', '%count%': 1 }),
+         many: 'encryption.mailbox_key_request.body'|trans({ '%mailboxes%': '%mailboxes%', '%count%': 2 }),
+         locked: 'encryption.mailbox_key_request.locked'|trans,
+         failed: 'encryption.mailbox_key_request.failed'|trans,
+         done: 'encryption.mailbox_key_request.done'|trans,
+     }|json_encode }}"
+     hidden>
+    <div class="flex items-start gap-3">
+        <i class="fa-solid fa-key mt-0.5 text-accent" aria-hidden="true"></i>
+        <div class="min-w-0 space-y-1">
+            <p class="text-sm font-semibold text-ink">{{ 'encryption.mailbox_key_request.title'|trans }}</p>
+            <p class="text-sm text-ink-muted" data-crypto--mailbox-key-request-target="body"></p>
+        </div>
+    </div>
+    <p data-crypto--mailbox-key-request-target="status" hidden role="status" class="text-sm text-warning"></p>
+    <div class="flex justify-end gap-2">
+        <button type="button" data-action="crypto--mailbox-key-request#later"
+                class="h-9 px-3 rounded-lg text-sm font-medium text-ink-soft hover:bg-hover transition-colors cursor-pointer">
+            {{ 'encryption.mailbox_key_request.later'|trans }}
+        </button>
+        <button type="button" data-action="crypto--mailbox-key-request#handOver" data-mailbox-key-request-hand-over
+                class="h-9 px-3.5 rounded-lg text-sm font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer">
+            {{ 'encryption.mailbox_key_request.hand_over'|trans }}
+        </button>
+    </div>
+</div>

@@ -12,10 +12,12 @@ use App\Domain\Enum\Crypto\UserKeyCopyKind;
 use App\Domain\Enum\Crypto\UserKeyStatus;
 use App\Domain\Exception\KeyringRefused;
 use App\Entity\Crypto\AddressKey;
+use App\Entity\Crypto\ReceivingKey;
 use App\Entity\Crypto\UserKey;
 use App\Entity\Crypto\UserKeyCopy;
 use App\Entity\User\User;
 use App\Repository\Crypto\AddressKey\AddressKeyRepository;
+use App\Repository\Crypto\ReceivingKey\ReceivingKeyRepository;
 use App\Repository\Crypto\UserKeyCopy\UserKeyCopyRepository;
 use App\Repository\Crypto\UserKey\UserKeyRepository;
 use App\Repository\Mail\Account\AccountRepository;
@@ -54,6 +56,8 @@ final readonly class Keyring
         private EntityManagerInterface $entityManager,
         private ClockInterface         $clock,
         private PasswordKdf            $kdf,
+        private MailboxKeys            $mailboxKeys,
+        private ReceivingKeyRepository $receivingKeys,
     ) {
     }
 
@@ -78,6 +82,72 @@ final readonly class Keyring
         }
 
         return array_values(array_unique($owned));
+    }
+
+    /**
+     * The addresses the person's own keys are for: ownedAddresses(), less
+     * those of shared mailboxes that have a key of their own (#1032). Their
+     * owner handed that key over; a new personal key for the same address
+     * would split the mailbox's mail between two keys again.
+     *
+     * @return list<string>
+     */
+    public function keyedAddresses(User $user): array
+    {
+        $keyed = $this->mailboxKeys->keyedAccountIds();
+
+        if ([] === $keyed) {
+            return $this->ownedAddresses($user);
+        }
+
+        $excluded = [];
+
+        foreach ($this->accounts->findForUserOrdered($user) as $account) {
+            if (in_array((int) $account->id, $keyed, true)) {
+                foreach ($account->ownedAddresses as $address) {
+                    $excluded[] = strtolower($address);
+                }
+            }
+        }
+
+        return array_values(array_diff($this->ownedAddresses($user), $excluded));
+    }
+
+    /**
+     * The key the person receives shared mailbox keys with (#1032), made in
+     * their browser under one of their active user keys. One per user key:
+     * a second browser making one at the same moment is refused, and opens
+     * the first one's next time.
+     *
+     * @param array<mixed> $raw {userKeyId, fingerprint, publicKey, privateKey, token}
+     */
+    public function addReceivingKey(User $user, array $raw): ReceivingKey
+    {
+        $userKey = $this->activeUserKey($user, (int) ($raw['userKeyId'] ?? 0));
+
+        foreach ($this->receivingKeys->findForUser($user) as $existing) {
+            if ($existing->userKey === $userKey) {
+                throw new KeyringRefused('This user key has a receiving key already.');
+            }
+        }
+
+        $fingerprint = strtolower((string) ($raw['fingerprint'] ?? ''));
+        $publicKey   = $raw['publicKey'] ?? null;
+        $privateKey  = $raw['privateKey'] ?? null;
+
+        if (1 !== preg_match('/^[0-9a-f]{40}([0-9a-f]{24})?$/', $fingerprint)
+            || false === is_string($publicKey) || false === str_starts_with($publicKey, '-----BEGIN PGP PUBLIC KEY BLOCK-----')
+            || false === is_string($privateKey) || false === str_starts_with($privateKey, '-----BEGIN PGP PRIVATE KEY BLOCK-----')
+            || strlen($publicKey) > 65536 || strlen($privateKey) > 65536) {
+            throw new KeyringRefused('Expected a receiving key.');
+        }
+
+        $key = new ReceivingKey($userKey, $fingerprint, $publicKey, $privateKey, $this->wrapped($raw['token'] ?? null));
+
+        $this->entityManager->persist($key);
+        $this->entityManager->flush();
+
+        return $key;
     }
 
     /**
@@ -406,7 +476,7 @@ final readonly class Keyring
      */
     private function persistAddressKeys(User $user, UserKey $userKey, array $addressKeys): array
     {
-        $owned = $this->ownedAddresses($user);
+        $owned = $this->keyedAddresses($user);
         $added = [];
 
         foreach ($addressKeys as $raw) {

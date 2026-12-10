@@ -8,6 +8,8 @@ two pages read as one.
 {# Layout classes belong on the placeholder in admin/index.html.twig — see
    tests/Infrastructure/Templating/TurboFrameClassesTest.php. #}
 <turbo-frame id="admin-groups">
+    {# Where a save drops the mailbox-key hand-over (#1032). #}
+    <div id="admin-key-hand-over" hidden></div>
 
     <div class="flex items-center gap-3 px-4">
         <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-faint">

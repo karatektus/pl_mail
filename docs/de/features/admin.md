@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:e22e087db20d2d06fccff03e3cedfef629360412 -->
+<!-- translated-from: features/admin.md sha1:4316f3ee57fd0f531516e8f19459e51bbd662084 -->
 
 # Administration
 
@@ -1234,6 +1234,34 @@ ihr Konto gelöscht ist. Ein Postfach zeichnet nur auf, solange es geteilt ist u
 Team-Funktionen an sind, und nur, was Personen tun: Mailregeln und Änderungen auf dem Server stehen
 nicht darin. Einträge werden 365 Tage aufbewahrt.
 
+### Schlüssel
+
+Unter den Zugriffszeilen zeigt **Schlüssel** den Schlüssel des Postfachs: seinen Fingerabdruck,
+woher er kommt, einen Link auf seinen öffentlichen Schlüssel und alle, die ihn haben — die Person,
+der es gehört, Mitglieder und Administration —, mit den letzten 16 Stellen des Schlüssels, auf den
+ihre Kopie versiegelt ist. Jede Zeile steht auf **Hat ihn**, **Wartet** oder **Hat die
+Verschlüsselung noch nicht entsperrt**. Vergleich die Stellen mit der Person, wenn du sicher sein
+willst, dass die Liste stimmt: Ein Server, der jemanden einschmuggelt, müsste ihn hier zeigen.
+
+- **Solange die Person, der das Postfach gehört, einen Schlüssel für seine Adresse hat**, sagt die
+  Seite das und wartet: Die Person wird gebeten, ihn freizugeben (siehe
+  [Geteilte Postfächer](encryption.md#geteilte-postfächer)). Ein zweiter Schlüssel würde die Mails
+  des Postfachs auf zwei verteilen.
+- **Ohne jeden Schlüssel** erstellt **Schlüssel erstellen** einen in deinem Browser, und
+  **Vorhandenen Schlüssel mitbringen** nimmt einen privaten Schlüssel (armored) und seine
+  Passphrase.
+- **Zugriff geben** übergibt der neuen Person den Schlüssel im selben Schritt aus deinem Browser,
+  wenn du ihn hast und sie die Verschlüsselung einmal entsperrt hat. Dasselbe passiert, wenn du die
+  Mitglieder einer Person oder Gruppe änderst. Wer noch wartet, bekommt ihn mit **Schlüssel an …
+  übergeben**, sobald es geht.
+- **Schlüssel ersetzen** erstellt einen neuen für neue Mails; der alte bleibt, damit alte Mails
+  weiter aufgehen.
+
+All das passiert in deinem Browser, der zuerst nach deinem Passwort fragt, wenn deine Schlüssel
+gesperrt sind; der Server prüft nur, was zurückkommt. Hast du den Schlüssel selbst nicht, sagt die
+Seite das: Dann muss die Person, der das Postfach gehört, oder jemand aus der Administration, der
+ihn hat, ihn übergeben.
+
 ### Solange die Team-Funktionen aus sind
 
 Die Zeilen bleiben erhalten und geben nichts: Niemand außer der Person, der es gehört, erreicht ein
@@ -1241,7 +1269,9 @@ Postfach, der Abschnitt **Geteilte Postfächer** ist weg, und die Seite öffnet 
 Schaltest du die Team-Funktionen wieder ein, ist jede Freigabe wieder da wie vorher. Wird eine
 Person entfernt, verschwinden ihre Zeilen; wird eine Gruppe gelöscht, die der Gruppe. Die
 Konfigurationssicherung nimmt die Zeilen mit, nach den Adressen der Person, der das Postfach gehört,
-und des Postfachs und nach der Adresse der Person oder dem Namen der Gruppe.
+und des Postfachs und nach der Adresse der Person oder dem Namen der Gruppe. Auch die Kopien des
+Schlüssels eines Postfachs bleiben und werden niemandem gegeben; die Konfigurationssicherung nimmt
+die Schlüssel und alle Kopien mit, weiterhin versiegelt.
 
 ## Sicherung
 

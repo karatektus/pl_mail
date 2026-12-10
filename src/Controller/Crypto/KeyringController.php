@@ -11,9 +11,11 @@ use App\Domain\Exception\ContactKeyRefused;
 use App\Domain\Exception\KeyringRefused;
 use App\Entity\User\User;
 use App\Security\Policy\RequiresFeature;
+use App\Repository\Mail\Account\AccountRepository;
 use App\Service\Crypto\KeyPublishing;
 use App\Service\Crypto\Keyring;
 use App\Service\Crypto\KeyringView;
+use App\Service\Crypto\MailboxKeys;
 use App\Service\Crypto\SmimeCertificates;
 use App\Service\Demo\DemoMode;
 use Closure;
@@ -56,6 +58,8 @@ final class KeyringController extends AbstractController
         private readonly LoggerInterface   $logger,
         private readonly KeyPublishing     $publishing,
         private readonly TranslatorInterface $translator,
+        private readonly MailboxKeys       $mailboxKeys,
+        private readonly AccountRepository $accounts,
     ) {
     }
 
@@ -107,6 +111,34 @@ final class KeyringController extends AbstractController
     {
         return $this->write($request, $user, function (array $body) use ($user): void {
             $this->keyring->addAddressKeys($user, (int) ($body['userKeyId'] ?? 0), $this->list($body['addressKeys'] ?? null));
+        });
+    }
+
+    /** The key this person receives shared mailbox keys with (#1032). */
+    #[Route('/receiving-key', name: 'receiving_key_add', methods: ['POST'])]
+    public function addReceivingKey(Request $request, #[CurrentUser] User $user): JsonResponse
+    {
+        return $this->write($request, $user, function (array $body) use ($user): void {
+            $this->keyring->addReceivingKey($user, $body);
+        });
+    }
+
+    /**
+     * The owner hands their key for a shared mailbox over to it (#1032): the
+     * keys re-locked under a fresh token, and that token wrapped for every
+     * holder who has a receiving key. See MailboxKeys::adopt().
+     */
+    #[Route('/mailbox-keys/adopt', name: 'mailbox_key_adopt', methods: ['POST'])]
+    public function adoptMailboxKey(Request $request, #[CurrentUser] User $user): JsonResponse
+    {
+        return $this->write($request, $user, function (array $body) use ($user): void {
+            $account = $this->accounts->find((int) ($body['accountId'] ?? 0));
+
+            if (null === $account) {
+                throw new KeyringRefused('No such mailbox.');
+            }
+
+            $this->mailboxKeys->adopt($user, $account, $this->list($body['keys'] ?? null), $this->list($body['copies'] ?? null));
         });
     }
 

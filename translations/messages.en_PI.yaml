@@ -136,6 +136,36 @@ account:
 
 admin:
     mailboxes:
+        key:
+            heading: 'Cipher key'
+            waiting_owner: '%owner% already has a key for this address an'' has been asked to share it with the mailbox. Till then, the crew can''t read sealed letters sent here.'
+            none: 'This mailbox has no key yet, so nobody can read sealed letters sent to it. Forge one, or bring aboard one ye have.'
+            make: 'Forge a key'
+            import: 'Bring aboard an existin'' key'
+            import_key: 'Private key (armored)'
+            import_passphrase: 'Its passphrase'
+            import_submit: 'Bring it aboard'
+            origin:
+                adopted: 'Shared by the cap''n'
+                generated: 'Forged here'
+                imported: 'Brought aboard'
+            expires: 'expires %date%'
+            export: 'Public key'
+            holders: 'Who holds the key'
+            receiving_fingerprint: 'Fingerprint o'' the key this hand receives it with'
+            state:
+                holds: 'Holds it'
+                waiting: 'Waitin'''
+                no_key: 'Ain''t unlocked the ciphers yet'
+            not_held: 'Ye don''t hold this key yerself, so ye can''t pass it on. The cap''n or a quartermaster who holds it can.'
+            hand_over: 'Hand the key to %count% hand|Hand the key to %count% hands'
+            replace: 'Replace the key'
+            replace_help: 'A new key for new letters. The old one stays, so old letters still open. Everyone who holds the key gets the new one.'
+            replace_submit: 'Forge a new key'
+            locked: 'Yer keyring has to be unlocked fer this.'
+            failed: 'The key couldn''t be handed over. Try again.'
+            wrong_passphrase: 'That passphrase don''t open the key.'
+            hardware_key: 'That key lives on a smartcard an'' can''t be used here.'
         access:
             close: 'Close'
             add: 'Add'
@@ -2802,6 +2832,14 @@ drafts:
     heading: Scrolls in the works
 
 encryption:
+    mailbox_key_request:
+        title: 'Yer key be requested'
+        body: '%mailboxes% is shared with the crew now. Share yer key fer it with the mailbox, so they can read sealed letters sent to it too.|%mailboxes% be shared with the crew now. Share yer keys fer them with the mailboxes, so they can read sealed letters sent to them too.'
+        hand_over: 'Share the key'
+        later: 'Later'
+        locked: 'Yer keyring has to be unlocked fer this.'
+        failed: 'The key couldn''t be shared. Try again.'
+        done: 'Key shared. The crew can read sealed letters sent to the mailbox now.'
     decrypted:
         heading: Deciphered letters aboard this ship
         subheading: "Off unless ye choose it, fer each account. Yer post office still can't read yer ciphered letters either way."

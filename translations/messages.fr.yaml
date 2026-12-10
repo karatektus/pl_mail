@@ -136,6 +136,36 @@ account:
 
 admin:
     mailboxes:
+        key:
+            heading: 'Clé de chiffrement'
+            waiting_owner: '%owner% a déjà une clé pour cette adresse et a été invité à la partager avec la boîte. D''ici là, les membres ne peuvent pas lire les messages chiffrés qui y arrivent.'
+            none: 'Cette boîte n''a pas encore de clé, donc personne ne peut lire les messages chiffrés qui lui sont envoyés. Créez-en une ou importez une clé existante.'
+            make: 'Créer une clé'
+            import: 'Importer une clé existante'
+            import_key: 'Clé privée (armored)'
+            import_passphrase: 'Sa phrase secrète'
+            import_submit: 'Importer'
+            origin:
+                adopted: 'Partagée par le propriétaire'
+                generated: 'Créée ici'
+                imported: 'Importée'
+            expires: 'expire le %date%'
+            export: 'Clé publique'
+            holders: 'Qui détient la clé'
+            receiving_fingerprint: 'Empreinte de la clé avec laquelle cette personne la reçoit'
+            state:
+                holds: 'La détient'
+                waiting: 'En attente'
+                no_key: 'N''a pas encore déverrouillé le chiffrement'
+            not_held: 'Vous ne détenez pas cette clé vous-même et ne pouvez donc pas la transmettre. Le propriétaire ou un administrateur qui la détient peut le faire.'
+            hand_over: 'Remettre la clé à %count% personne|Remettre la clé à %count% personnes'
+            replace: 'Remplacer la clé'
+            replace_help: 'Une nouvelle clé pour les nouveaux messages. L''ancienne reste, pour que les anciens messages s''ouvrent encore. Tous ceux qui détiennent la clé reçoivent la nouvelle.'
+            replace_submit: 'Créer une nouvelle clé'
+            locked: 'Votre trousseau doit être déverrouillé pour cela.'
+            failed: 'La clé n''a pas pu être remise. Réessayez.'
+            wrong_passphrase: 'Cette phrase secrète n''ouvre pas la clé.'
+            hardware_key: 'Cette clé se trouve sur une carte à puce et ne peut pas être utilisée ici.'
         access:
             close: 'Fermer'
             add: 'Ajouter'
@@ -2935,6 +2965,14 @@ drafts:
     heading: Brouillons
 
 encryption:
+    mailbox_key_request:
+        title: 'Votre clé est demandée'
+        body: '%mailboxes% est maintenant partagée avec d''autres. Partagez votre clé avec la boîte pour qu''ils puissent aussi lire les messages chiffrés qui lui sont envoyés.|%mailboxes% sont maintenant partagées avec d''autres. Partagez vos clés avec les boîtes pour qu''ils puissent aussi lire les messages chiffrés qui leur sont envoyés.'
+        hand_over: 'Partager la clé'
+        later: 'Plus tard'
+        locked: 'Votre trousseau doit être déverrouillé pour cela.'
+        failed: 'La clé n''a pas pu être partagée. Réessayez.'
+        done: 'Clé partagée. Les membres peuvent maintenant lire les messages chiffrés envoyés à la boîte.'
     decrypted:
         heading: Courrier déchiffré sur ce serveur
         subheading: Désactivé sauf si vous le choisissez, compte par compte. Dans tous les cas, votre fournisseur de messagerie ne peut toujours pas lire votre courrier chiffré.

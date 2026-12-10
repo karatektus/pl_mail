@@ -7,7 +7,12 @@ behalf, as), Manage, which includes everything, and Always visible. A change
 saves on the spot and the modal answers with itself, so several rows can be
 set in a row. Rights add up across a person's own row and their groups'.
 
-Accepts: account, rows, people, groups, mailRights, sendRights, notice
+Below them, the mailbox's key (#1032): who holds a copy, who is waiting, and
+the buttons the admin's browser acts on (admin--mailbox-key). After a grant
+(handOver) the waiting copies are handed over straight away.
+
+Accepts: account, rows, people, groups, mailRights, sendRights, notice, key
+(MailboxKeys::overview()), pending, adminHolds, handOver
 #}
 {% extends '_layout/app.html.twig' %}
 {% import '_partials/_select.html.twig' as select %}
@@ -117,6 +122,8 @@ Accepts: account, rows, people, groups, mailRights, sendRights, notice
                     </button>
                 </form>
             {% endif %}
+
+            {% include 'admin/mailbox/_key.html.twig' %}
         </div>
 
         <div class="flex items-center justify-end gap-2 px-5 py-3.5">

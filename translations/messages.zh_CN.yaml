@@ -135,6 +135,36 @@ account:
     updated: 账户已更新
 admin:
     mailboxes:
+        key:
+            heading: '加密密钥'
+            waiting_owner: '%owner% 已有此地址的密钥，并已被请求将其共享给该邮箱。在此之前，成员无法阅读发送到这里的加密邮件。'
+            none: '此邮箱还没有密钥，因此没有人能阅读发送给它的加密邮件。请创建一个，或导入现有密钥。'
+            make: '创建密钥'
+            import: '导入现有密钥'
+            import_key: '私钥（ASCII 格式）'
+            import_passphrase: '其密码短语'
+            import_submit: '导入'
+            origin:
+                adopted: '由所有者共享'
+                generated: '在此创建'
+                imported: '已导入'
+            expires: '%date% 到期'
+            export: '公钥'
+            holders: '谁持有密钥'
+            receiving_fingerprint: '此人接收密钥所用密钥的指纹'
+            state:
+                holds: '已持有'
+                waiting: '等待中'
+                no_key: '尚未解锁加密'
+            not_held: '你本人不持有此密钥，因此无法转交。所有者或持有它的管理员可以转交。'
+            hand_over: '将密钥交给 %count% 人|将密钥交给 %count% 人'
+            replace: '更换密钥'
+            replace_help: '用于新邮件的新密钥。旧密钥保留，旧邮件仍可打开。所有持有密钥的人都会获得新密钥。'
+            replace_submit: '创建新密钥'
+            locked: '此操作需要先解锁你的密钥环。'
+            failed: '无法转交密钥，请重试。'
+            wrong_passphrase: '此密码短语无法打开该密钥。'
+            hardware_key: '此密钥存放在智能卡上，无法在此使用。'
         access:
             close: '关闭'
             add: '添加'
@@ -2615,6 +2645,14 @@ drafts:
     empty: 没有草稿。
     heading: 草稿
 encryption:
+    mailbox_key_request:
+        title: '有人请求你的密钥'
+        body: '%mailboxes% 现已与他人共享。请将你的密钥共享给邮箱，让成员也能阅读发送到这里的加密邮件。|%mailboxes% 现已与他人共享。请将你的密钥共享给邮箱，让成员也能阅读发送到这里的加密邮件。'
+        hand_over: '共享密钥'
+        later: '稍后'
+        locked: '此操作需要先解锁你的密钥环。'
+        failed: '无法共享密钥，请重试。'
+        done: '密钥已共享。成员现在可以阅读发送到邮箱的加密邮件。'
     decrypted:
         heading: "此服务器上的解密邮件"
         subheading: "默认关闭，可按账户选择开启。无论是否开启，邮件服务商仍无法读取你的加密邮件。"

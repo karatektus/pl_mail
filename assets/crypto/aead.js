@@ -31,6 +31,9 @@ export const PURPOSE = Object.freeze({
     // An S/MIME private key (PKCS#8), wrapped directly under a user key
     // (crypto/smime.js, App\Entity\Crypto\SmimeCertificate).
     smime: "plmail/smime-key",
+    // The token of a receiving key (#1032), the key shared mailbox keys are
+    // handed over with — wrapped under a user key like an address key's.
+    receiving: "plmail/receiving-key-token",
 });
 
 const IV_BYTES = 12;

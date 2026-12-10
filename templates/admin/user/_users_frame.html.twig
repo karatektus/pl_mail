@@ -15,6 +15,8 @@ not a way into a mailbox.
    the page and never copies its attributes, so a class written here reaches
    nothing. See tests/Infrastructure/Templating/TurboFrameClassesTest.php. #}
 <turbo-frame id="admin-users">
+    {# Where a save drops the mailbox-key hand-over (#1032). #}
+    <div id="admin-key-hand-over" hidden></div>
 
     {# Bare markup, so it carries the rows' own inset rather than borrowing one
        from the frame around it — which runs edge to edge on a narrow pane.

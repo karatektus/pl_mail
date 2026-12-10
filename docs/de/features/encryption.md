@@ -1,4 +1,4 @@
-<!-- translated-from: features/encryption.md sha1:f476e3a961735583484ecb07d206f25ab571eef3 -->
+<!-- translated-from: features/encryption.md sha1:f7d858aee9e68d0654b1420b4806b46cffcb8e05 -->
 
 # Verschlüsselung
 
@@ -413,6 +413,32 @@ Veröffentlichen setzt voraus, dass die Installation keys.openpgp.org nutzt (`AP
 **Auch auf öffentlichen Schlüsselservern suchen** eingeschaltet ist; sonst wird es nicht angeboten.
 Der Schlüsselserver von Mailvelope wird nur nach Schlüsseln gefragt, nicht beschickt (siehe
 [Fallstricke](#fallstricke)).
+
+## Geteilte Postfächer
+
+Ein Postfach, das über **Admin → Team → Postfächer** geteilt ist, hat einen eigenen Schlüssel, und
+alle, die das Postfach haben, haben eine Kopie davon: die Person, der es gehört, die Personen und
+Gruppen, denen es freigegeben ist, und alle Administratorinnen und Administratoren. Jede Kopie wird
+im Browser der Person auf einen Schlüssel versiegelt, den nur ihr Schlüsselbund öffnet, also hält
+der Server weiterhin nichts, was er lesen kann. Diesen Schlüssel macht dein Schlüsselbund beim
+ersten Entsperren für dich; du siehst ihn nicht.
+
+**Gehört dir das Postfach und hast du schon einen Schlüssel für seine Adresse**, wird dieser
+Schlüssel der des Postfachs, damit Mails, die deine Kontakte darauf verschlüsseln, weiter aufgehen.
+Sobald das Postfach geteilt ist, zeigt jede Seite *Dein Schlüssel wird gebraucht*; **Schlüssel
+freigeben** übergibt ihn (und fragt einmal nach deinem Passwort, wenn deine Schlüssel gesperrt
+sind). Deine eigene Kopie bleibt: Du liest weiter damit, jetzt als eine der Personen, die das
+Postfach haben. **Später** legt die Karte bis zu deinem nächsten Besuch weg.
+
+**Gab es keinen Schlüssel**, erstellt eine Administratorin oder ein Administrator auf der Seite
+**Zugriff** des Postfachs einen oder bringt einen vorhandenen mit. Siehe
+[Postfächer](admin.md#schlüssel).
+
+Wer Zugriff bekommt, bekommt seine Kopie in dem Moment: Der Browser der Administration übergibt sie
+im selben Schritt. Nichts wartet auf einen Tab im Hintergrund, der die Schlüssel meist gesperrt
+vorfände. Wer seine Schlüssel noch nie entsperrt hat, steht als wartend in der Liste und bekommt
+seine Kopie, sobald jemand aus der Administration, der den Schlüssel hat, die Seite öffnet. Wird der
+Zugriff entzogen, geht die Kopie mit.
 
 ## Auf dem Handy
 

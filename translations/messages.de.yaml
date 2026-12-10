@@ -136,6 +136,36 @@ account:
 
 admin:
     mailboxes:
+        key:
+            heading: 'Schlüssel'
+            waiting_owner: '%owner% hat bereits einen Schlüssel für diese Adresse und wurde gebeten, ihn für das Postfach freizugeben. Bis dahin können Mitglieder verschlüsselte Mails an dieses Postfach nicht lesen.'
+            none: 'Dieses Postfach hat noch keinen Schlüssel, deshalb kann niemand verschlüsselte Mails daran lesen. Erstelle einen oder bring einen vorhandenen mit.'
+            make: 'Schlüssel erstellen'
+            import: 'Vorhandenen Schlüssel mitbringen'
+            import_key: 'Privater Schlüssel (armored)'
+            import_passphrase: 'Seine Passphrase'
+            import_submit: 'Mitbringen'
+            origin:
+                adopted: 'Vom Eigentümer freigegeben'
+                generated: 'Hier erstellt'
+                imported: 'Mitgebracht'
+            expires: 'läuft am %date% ab'
+            export: 'Öffentlicher Schlüssel'
+            holders: 'Wer den Schlüssel hat'
+            receiving_fingerprint: 'Fingerabdruck des Schlüssels, mit dem diese Person ihn erhält'
+            state:
+                holds: 'Hat ihn'
+                waiting: 'Wartet'
+                no_key: 'Hat die Verschlüsselung noch nicht entsperrt'
+            not_held: 'Du hast diesen Schlüssel selbst nicht und kannst ihn deshalb nicht weitergeben. Das kann der Eigentümer oder eine Administratorin bzw. ein Administrator, die ihn haben.'
+            hand_over: 'Schlüssel an %count% Person übergeben|Schlüssel an %count% Personen übergeben'
+            replace: 'Schlüssel ersetzen'
+            replace_help: 'Ein neuer Schlüssel für neue Mails. Der alte bleibt, damit alte Mails weiter aufgehen. Alle, die den Schlüssel haben, bekommen den neuen.'
+            replace_submit: 'Neuen Schlüssel erstellen'
+            locked: 'Dafür muss dein Schlüsselbund entsperrt sein.'
+            failed: 'Der Schlüssel konnte nicht übergeben werden. Versuch es noch einmal.'
+            wrong_passphrase: 'Diese Passphrase öffnet den Schlüssel nicht.'
+            hardware_key: 'Dieser Schlüssel liegt auf einer Smartcard und kann hier nicht verwendet werden.'
         access:
             close: 'Schließen'
             add: 'Hinzufügen'
@@ -2924,6 +2954,14 @@ drafts:
     heading: Entwürfe
 
 encryption:
+    mailbox_key_request:
+        title: 'Dein Schlüssel wird gebraucht'
+        body: '%mailboxes% wird jetzt mit anderen geteilt. Gib deinen Schlüssel dafür für das Postfach frei, damit sie verschlüsselte Mails daran auch lesen können.|%mailboxes% werden jetzt mit anderen geteilt. Gib deine Schlüssel dafür für die Postfächer frei, damit sie verschlüsselte Mails daran auch lesen können.'
+        hand_over: 'Schlüssel freigeben'
+        later: 'Später'
+        locked: 'Dafür muss dein Schlüsselbund entsperrt sein.'
+        failed: 'Der Schlüssel konnte nicht freigegeben werden. Versuch es noch einmal.'
+        done: 'Schlüssel freigegeben. Mitglieder können verschlüsselte Mails an das Postfach jetzt lesen.'
     decrypted:
         heading: Entschlüsselte Mails auf diesem Server
         subheading: "Aus, solange du es nicht wählst, pro Konto. Dein Mail-Anbieter kann deine verschlüsselten Mails so oder so nicht lesen."
