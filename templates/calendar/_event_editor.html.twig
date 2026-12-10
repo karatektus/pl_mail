@@ -277,6 +277,17 @@ on an empty string, and clearing the location is a thing a user may mean.
 
                             <span class="min-w-0 truncate">{{ copy.calendar.name }}</span>
 
+                            {# A shared mailbox's calendar (#1020), named by its
+                               mailbox. It takes an event on its own. #}
+                            {% set _shared = shared_calendar(copy.calendar) %}
+                            {% if _shared %}
+                                <span class="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium bg-zinc-500/10 text-ink-muted shrink-0"
+                                      data-copy-shared-mailbox
+                                      title="{{ 'calendar.shared.from_mailbox'|trans({ '%mailbox%': _shared.mailbox.displayAddress }) }}">
+                                    {{ _shared.mailbox.label }}
+                                </span>
+                            {% endif %}
+
                             {# Which calendars actually reach a provider, said
                                on the list where the choice is made.
 

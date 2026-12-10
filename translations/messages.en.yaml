@@ -1819,6 +1819,10 @@ attachment:
         zoom_in: Zoom in
         zoom_out: Zoom out
 calendar:
+    shared:
+        section: 'From shared mailboxes'
+        from_mailbox: 'From the shared mailbox %mailbox%'
+        read_only: 'You can see this shared calendar but not change it.'
     # plMail's date-and-time picker; see calendar--when.
     pane:
         scope_all: "All"
@@ -1950,6 +1954,7 @@ calendar:
         until: until %date%
         your_answer: Your answer
     error:
+        shared_alone: 'A shared mailbox''s calendar takes an event on its own. Untick the other calendars.'
         instance_create: >-
             One occurrence cannot be added to a calendar on its own. Choose "All
             events" to put this meeting on another calendar.

@@ -311,6 +311,32 @@ the read-only lock, because a copy of a meeting on a hidden calendar is still a 
 meeting. Saving onto one is then an informed choice rather than a trap — and a save that lands
 somewhere you cannot see says so and names the calendar.
 
+## Calendars of shared mailboxes
+
+A shared mailbox's calendars are shared with it: the calendar plMail made for the mailbox, and any
+other calendar its owner keeps on that account. They follow your access to the mailbox (see
+[Shared mailboxes](mail.md#shared-mailboxes)):
+
+| Access | What you can do |
+|---|---|
+| Mail: **Read** | See its events in every view, read-only: a lock on each, no dragging, no **Edit**. |
+| Mail: **Organize** | Also add events to it, edit, move and delete them. |
+
+They are listed apart from your own, under **From shared mailboxes** in **Settings → Calendars**,
+each with the mailbox's name and a lock where you may only look. Showing or hiding one there is
+yours alone: it changes nothing for the owner or anyone else. Renaming, recolouring and deleting
+them, share links and booking pages stay with the owner.
+
+An event you put on a shared mailbox's calendar belongs to the mailbox like every other event on it,
+so it syncs where the mailbox syncs and stays when your access ends. It goes on that calendar alone:
+the editor refuses to put it on one of your own calendars as well, because the two copies could not
+be kept in step. A meeting that is on both the mailbox's calendar and your own shows as two entries.
+
+Over CalDAV your phone sees them too, in your own calendar home beside your calendars. With
+**Read** they are read-only there, and a change from the phone is refused.
+
+Turning team features off takes them away with the mailbox. Their events are untouched.
+
 ## Things that bite
 
 **Unticking a calendar in the editor does not remove the event from it.** It means "leave that copy

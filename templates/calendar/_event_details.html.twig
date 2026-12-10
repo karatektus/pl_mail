@@ -113,6 +113,17 @@ provenance link carries it too.
                     <span class="h-2.5 w-2.5 shrink-0 rounded-full"
                           style="background-color: {{ event.calendar.color }}"></span>
                     <span class="truncate">{{ event.calendar.name }}</span>
+                    {# A shared mailbox's calendar (#1020): whose, and a lock
+                       where the reader may only look. #}
+                    {% set _shared = shared_calendar(event.calendar) %}
+                    {% if _shared %}
+                        <span class="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium bg-zinc-500/10 text-ink-muted shrink-0"
+                              data-event-shared-mailbox
+                              title="{{ 'calendar.shared.from_mailbox'|trans({ '%mailbox%': _shared.mailbox.displayAddress }) }}">
+                            {% if not _shared.editable %}<i class="fa-solid fa-lock text-[8px]" aria-hidden="true"></i>{% endif %}
+                            {{ _shared.mailbox.label }}
+                        </span>
+                    {% endif %}
                 </dd>
             </div>
 
@@ -221,6 +232,8 @@ provenance link carries it too.
     </div>
 
     {# ── Edit, one step in ──────────────────────────────────────────────── #}
+    {# Not for a shared mailbox's calendar the reader may only read (#1020). #}
+    {% if is_granted('CALENDAR_EDIT', event) %}
     <div class="shrink-0 border-t border-line px-6 py-3 flex justify-end">
         <a href="{{ path('app_calendar_event_edit', {
                id: event.id,
@@ -234,4 +247,10 @@ provenance link carries it too.
             {{ 'calendar.details.edit'|trans }}
         </a>
     </div>
+    {% else %}
+    <p class="shrink-0 border-t border-line px-6 py-3 text-xs text-ink-faint flex items-center gap-2" data-event-read-only>
+        <i class="fa-solid fa-lock text-[10px]" aria-hidden="true"></i>
+        {{ 'calendar.shared.read_only'|trans }}
+    </p>
+    {% endif %}
 </turbo-frame>

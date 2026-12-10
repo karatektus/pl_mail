@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:c7cd4347685011d54502890dec797ab072d3bca0 -->
+<!-- translated-from: features/mail.md sha1:aa5791089f51e68e4eeafee2de30f1760eafcc6c -->
 
 # Mail
 
@@ -188,6 +188,9 @@ Was du darin tun darfst, hängt vom Zugriff ab, den du bekommen hast (siehe
 Anheften und Zurückstellen gehören dem Postfach, alle, die es teilen, sehen also dasselbe.
 
 **Spam melden** und Posteingangs-Tabs bleiben der Person vorbehalten, der das Postfach gehört.
+
+Seine Kalender werden mit ihm geteilt: siehe
+[Kalender geteilter Postfächer](calendar.md#kalender-geteilter-postfächer).
 
 ### Labels in einem geteilten Postfach
 

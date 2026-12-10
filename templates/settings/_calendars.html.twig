@@ -254,3 +254,53 @@ Variables:
         {% endfor %}
     </ul>
 {% endif %}
+
+{# ── From shared mailboxes (#1020) ───────────────────────────────────────────
+   The calendars of mailboxes shared with this person, apart from their own:
+   the mailbox on every row, a lock where they may only read, and a show/hide
+   that is theirs alone. Nothing to rename or delete here — that is the owner's. #}
+{% set _shared = shared_calendars() %}
+{% if _shared is not empty %}
+    <section data-settings-shared-calendars class="border-t border-line">
+        <h3 class="px-4 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-ink-faint">
+            {{ 'calendar.shared.section'|trans }}
+        </h3>
+        <ul class="pb-2 divide-y divide-line">
+            {% for entry in _shared %}
+                <li class="flex items-center gap-3 px-4 py-1.5" data-shared-calendar="{{ entry.calendar.id }}">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0"
+                          style="background-color: {{ entry.calendar.color }}"
+                          aria-hidden="true"></span>
+
+                    <span class="flex-1 min-w-0 flex items-center gap-2 flex-wrap">
+                        <span class="truncate text-sm {{ entry.visible ? 'text-ink' : 'text-ink-faint' }}">{{ entry.calendar.name }}</span>
+                        <span class="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium bg-zinc-500/10 text-ink-muted"
+                              title="{{ 'calendar.shared.from_mailbox'|trans({ '%mailbox%': entry.mailbox.displayAddress }) }}">
+                            {{ entry.mailbox.label }}
+                        </span>
+                        {% if not entry.editable %}
+                            <span class="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium bg-zinc-500/10 text-ink-muted"
+                                  data-shared-calendar-locked
+                                  title="{{ 'calendar.shared.read_only'|trans }}">
+                                <i class="fa-solid fa-lock mr-1 text-[8px]" aria-hidden="true"></i>
+                                {{ 'settings.calendars.read_only'|trans }}
+                            </span>
+                        {% endif %}
+                    </span>
+
+                    <form method="post" action="{{ path('app_settings_calendar_toggle_shared', { id: entry.calendar.id }) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('calendar-shared-visibility' ~ entry.calendar.id) }}">
+                        <button
+                            type="submit"
+                            class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer"
+                            aria-label="{{ entry.visible ? 'settings.calendars.hide'|trans : 'settings.calendars.show'|trans }}"
+                            title="{{ entry.visible ? 'settings.calendars.hide'|trans : 'settings.calendars.show'|trans }}"
+                        >
+                            <i class="fa-solid {{ entry.visible ? 'fa-eye text-accent' : 'fa-eye-slash' }} text-sm" aria-hidden="true"></i>
+                        </button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endif %}

@@ -16,6 +16,7 @@ use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
 use App\Security\Policy\RequiresFeature;
 use App\Service\Calendar\CalendarEventWriter;
 use App\Service\Calendar\CalendarTimeResolver;
+use App\Service\Calendar\SharedCalendars;
 use App\Service\Calendar\Change\CalendarChangeReader;
 use App\Service\Calendar\Dav\DavEtag;
 use App\Service\Calendar\Dav\DavPaths;
@@ -87,6 +88,7 @@ final class CalDavController extends AbstractController
         private readonly CalendarEventWriter $writer,
         private readonly EntityManagerInterface $em,
         private readonly CalendarTimeResolver $time,
+        private readonly SharedCalendars $shared,
     ) {
     }
 
@@ -180,7 +182,13 @@ final class CalDavController extends AbstractController
 
         if ('0' !== $request->headers->get('Depth', '0')) {
             foreach ($this->calendars->findForUser($user) as $calendar) {
-                $builder->response($this->paths->collection($calendar), $this->collectionProperties($calendar));
+                $builder->response($this->paths->collection($calendar, $this->currentUser()), $this->collectionProperties($calendar));
+            }
+
+            // Shared mailboxes' calendars (#1020) the member shows, in their
+            // own home, read-only where they may only read.
+            foreach ($this->shared->visible($user) as $shared) {
+                $builder->response($this->paths->collection($shared->calendar, $user), $this->collectionProperties($shared->calendar));
             }
         }
 
@@ -202,13 +210,13 @@ final class CalDavController extends AbstractController
         $calendar = $this->ownedCalendar($user, $userId, $calendarId);
 
         $builder = (new MultiStatusBuilder())
-            ->response($this->paths->collection($calendar), $this->collectionProperties($calendar));
+            ->response($this->paths->collection($calendar, $this->currentUser()), $this->collectionProperties($calendar));
 
         if ('0' !== $request->headers->get('Depth', '0')) {
             $sequences = $this->log->latestSequencesForCalendar($calendarId);
 
             foreach ($this->events->findBy(['calendar' => $calendar]) as $event) {
-                $builder->response($this->paths->resource($calendar, $event), [
+                $builder->response($this->paths->resource($calendar, $event, $this->currentUser()), [
                     'd:getetag'        => $this->etags->for($event, $sequences[$event->id] ?? null),
                     'd:getcontenttype' => 'text/calendar; charset=utf-8; component=vevent',
                     'd:resourcetype'   => true,
@@ -300,14 +308,14 @@ final class CalDavController extends AbstractController
 
         foreach ($this->events->findBy(['id' => array_keys($live)]) as $event) {
             $builder->response(
-                $this->paths->resource($calendar, $event),
+                $this->paths->resource($calendar, $event, $this->currentUser()),
                 $this->resourceProperties($event, $sequences[$event->id] ?? null, $report->wantsCalendarData),
             );
         }
 
         foreach ($delta->destroyed as $uid) {
             $builder->status(
-                $this->paths->collection($calendar) . $this->paths->resourceName($uid),
+                $this->paths->collection($calendar, $this->currentUser()) . $this->paths->resourceName($uid),
                 'HTTP/1.1 404 Not Found',
             );
         }
@@ -334,7 +342,7 @@ final class CalDavController extends AbstractController
             }
 
             $builder->response(
-                $this->paths->resource($calendar, $event),
+                $this->paths->resource($calendar, $event, $this->currentUser()),
                 $this->resourceProperties($event, $sequences[$event->id] ?? null, $report->wantsCalendarData),
             );
         }
@@ -364,7 +372,7 @@ final class CalDavController extends AbstractController
             }
 
             $builder->response(
-                $this->paths->resource($calendar, $event),
+                $this->paths->resource($calendar, $event, $this->currentUser()),
                 $this->resourceProperties($event, $sequences[$event->id] ?? null, $report->wantsCalendarData),
             );
         }
@@ -452,6 +460,10 @@ final class CalDavController extends AbstractController
         $calendar = $this->ownedCalendar($user, $userId, $calendarId);
         $uid      = $this->paths->uidFromName($name);
 
+        if (null !== $refused = $this->refusedWrite($calendar)) {
+            return $refused;
+        }
+
         $existing = $this->events->findOneBy(['calendar' => $calendar, 'uid' => $uid]);
         $ifMatch  = $request->headers->get('If-Match');
 
@@ -491,7 +503,9 @@ final class CalDavController extends AbstractController
         }
 
         try {
-            $this->importer->import($calendar, $user, $request->getContent());
+            // As the calendar's owner: on a shared mailbox's calendar the row
+            // is the mailbox owner's, whoever wrote it (#1020).
+            $this->importer->import($calendar, $calendar->usr ?? $user, $request->getContent());
         } catch (CalendarSyncException $e) {
             // A read-only mirror answers 403 — the client should stop offering
             // edits — and an unreadable document 400, which is the client's bug
@@ -521,7 +535,7 @@ final class CalDavController extends AbstractController
 
         // Where it can be fetched, when that is not where it was put.
         if ($stored->uid !== $this->paths->uidFromName($name)) {
-            $headers['Location'] = $this->paths->resource($calendar, $stored);
+            $headers['Location'] = $this->paths->resource($calendar, $stored, $this->currentUser());
         }
 
         return new Response('', null === $existing ? Response::HTTP_CREATED : Response::HTTP_NO_CONTENT, $headers);
@@ -573,6 +587,10 @@ final class CalDavController extends AbstractController
 
         if (true === $calendar->isReadOnly) {
             return new Response('This calendar is a read-only mirror.', Response::HTTP_FORBIDDEN);
+        }
+
+        if (null !== $refused = $this->refusedWrite($calendar)) {
+            return $refused;
         }
 
         $event     = $this->resourceOf($calendar, $name);
@@ -643,7 +661,7 @@ final class CalDavController extends AbstractController
             // Read-only mirrors must say so, or a client offers edits that
             // IcsImporter would refuse and the user never learns why.
             'd:current-user-privilege-set' => function (XMLWriter $w) use ($calendar): void {
-                $privileges = true === $calendar->isReadOnly
+                $privileges = false === $this->writable($calendar)
                     ? ['d:read']
                     : ['d:read', 'd:write', 'd:write-content', 'd:bind', 'd:unbind'];
 
@@ -667,13 +685,43 @@ final class CalDavController extends AbstractController
         return $user;
     }
 
+    /**
+     * Whether the reader may write this collection: not a read-only mirror,
+     * and theirs or a shared mailbox's they may organize (#1020).
+     */
+    private function writable(Calendar $calendar): bool
+    {
+        if (true === $calendar->isReadOnly) {
+            return false;
+        }
+
+        $user = $this->currentUser();
+
+        return $calendar->usr === $user || $this->shared->mayEdit($user, $calendar);
+    }
+
+    /** Refusal for a write to a shared mailbox's calendar the reader may only read. */
+    private function refusedWrite(Calendar $calendar): ?Response
+    {
+        if (true === $calendar->isReadOnly || true === $this->writable($calendar)) {
+            return null;
+        }
+
+        return new Response('You may read this shared calendar, not change it.', Response::HTTP_FORBIDDEN);
+    }
+
+    /**
+     * The reader's own calendar, or a shared mailbox's they may read (#1020),
+     * always under their own home.
+     */
     private function ownedCalendar(User $user, int $userId, int $calendarId): Calendar
     {
         if ($userId !== $user->id) {
             throw $this->createNotFoundException();
         }
 
-        $calendar = $this->calendars->findOneForUser($user, $calendarId);
+        $calendar = $this->calendars->findOneForUser($user, $calendarId)
+            ?? $this->shared->find($user, $calendarId)?->calendar;
 
         if (null === $calendar) {
             throw $this->createNotFoundException();

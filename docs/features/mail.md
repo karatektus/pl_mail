@@ -169,6 +169,9 @@ everyone who shares it sees the same.
 
 **Report spam** and inbox tabs stay with the mailbox's owner.
 
+Its calendars are shared with it: see
+[Calendars of shared mailboxes](calendar.md#calendars-of-shared-mailboxes).
+
 ### Labels in a shared mailbox
 
 A shared mailbox's labels and folders are its own, not any one person's. Everybody it is shared with

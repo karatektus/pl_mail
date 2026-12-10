@@ -1828,6 +1828,10 @@ attachment:
         zoom_in: Zoom avant
         zoom_out: Zoom arrière
 calendar:
+    shared:
+        section: 'Des boîtes partagées'
+        from_mailbox: 'De la boîte partagée %mailbox%'
+        read_only: 'Vous pouvez voir cet agenda partagé, mais pas le modifier.'
     # plMail's date-and-time picker; see calendar--when.
     pane:
         scope_all: "Tous"
@@ -1959,6 +1963,7 @@ calendar:
         until: jusqu’au %date%
         your_answer: Votre réponse
     error:
+        shared_alone: 'L’agenda d’une boîte partagée ne reçoit un événement que seul. Décochez les autres agendas.'
         instance_create: >-
             Une occurrence seule ne peut pas être ajoutée à un agenda. Choisissez
             « Tous les événements » pour placer cette réunion dans un autre agenda.

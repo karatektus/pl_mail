@@ -74,6 +74,7 @@ final readonly class EventCopyResolver
         private CalendarEventRepository $events,
         private EventClusterer          $clusterer,
         private CalendarEventWriter     $writer,
+        private SharedCalendars         $shared,
     ) {
     }
 
@@ -96,11 +97,29 @@ final readonly class EventCopyResolver
      */
     public function optionsFor(?CalendarEvent $event, User $user): array
     {
+        // An event on a shared mailbox's calendar (#1020) is the mailbox
+        // owner's and stays where it is: the one copy, on the one calendar.
+        // Offering the reader's own calendars beside it would write a row of
+        // theirs and one of the owner's under one UID, which nothing after the
+        // save could keep in step.
+        if (null !== $event && $event->usr !== $user && null !== $event->calendar) {
+            return [new EventCopy($event->calendar, $event, false === $event->calendar->isReadOnly)];
+        }
+
         $calendars = $this->calendars->findForUser($user);
         $rows      = $this->rowsByCalendar($event, $user);
         $merged    = $this->mergedCalendarIds($event, $user);
         $landing   = null === $event ? $this->landingCalendar($calendars) : null;
         $uid       = $this->uidFor($event);
+
+        // A new event may go on a shared mailbox's calendar the reader may
+        // change, offered after their own and never ticked by default.
+        // CalendarController::eventSave() refuses one ticked with anything else.
+        if (null === $event) {
+            foreach ($this->shared->editable($user) as $shared) {
+                $calendars[] = $shared->calendar;
+            }
+        }
 
         $options = [];
         $remotes = [];
@@ -412,7 +431,9 @@ final readonly class EventCopyResolver
     {
         $event           = new CalendarEvent();
         $event->uid      = $uid;
-        $event->usr      = $user;
+        // The calendar's owner: a row on a shared mailbox's calendar is the
+        // mailbox owner's like every other one on it (#1020).
+        $event->usr      = $calendar->usr ?? $user;
         $event->calendar = $calendar;
 
         if (null !== $of) {
