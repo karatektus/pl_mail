@@ -233,8 +233,10 @@ final class Capability
      * published as a JMAP account of its own (`isPersonal: false`) with this
      * capability saying what they may do in it — the same rights the web
      * checks: read or organize the mail, send none/draft/on behalf/as, from
-     * which addresses, and manage. No methods; every mail method on the
-     * account checks the right it needs and answers `forbidden` without it.
+     * which addresses, and manage. Every mail method on the account checks
+     * the right it needs and answers `forbidden` without it. Its own methods,
+     * SharedMailbox/get and /set (#1078), are the member's settings for each
+     * mailbox shared with them.
      */
     public const string SHARED_MAILBOX = 'urn:plmail:params:jmap:shared-mailbox';
 

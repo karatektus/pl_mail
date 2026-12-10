@@ -552,6 +552,12 @@ final class SessionBuilder
         $appearance = $this->accountAppearance($account);
         $preference = $this->preferences?->of($user, $account);
 
+        if (null !== $preference && (null !== $preference->colorIndex || null !== $preference->customColor)) {
+            $shades                  = SenderAvatarExtension::accountShades($account, $preference->colorIndex, $preference->customColor);
+            $appearance['color']     = $shades['light'];
+            $appearance['darkColor'] = $shades['dark'];
+        }
+
         $appearance['managed'] = true;
         $appearance['hidden']  = true === $preference?->hidden;
 

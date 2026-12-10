@@ -206,17 +206,24 @@ final class SenderAvatarExtension extends AbstractExtension
      *
      * @return array{light: string, dark: string}
      */
-    public static function accountShades(Account $account): array
+    public static function accountShades(Account $account, ?int $colorIndex = null, ?string $customColor = null): array
     {
-        if (null !== $account->customColor && 1 === preg_match(Account::CUSTOM_COLOR_PATTERN, $account->customColor)) {
-            $own = strtolower($account->customColor);
+        // A member's own colour for a shared mailbox (#1078) comes first, as
+        // in accountDot(): theirs, else the owner's.
+        if (null === $colorIndex && null === $customColor) {
+            $colorIndex  = $account->colorIndex;
+            $customColor = $account->customColor;
+        }
+
+        if (null !== $customColor && 1 === preg_match(Account::CUSTOM_COLOR_PATTERN, $customColor)) {
+            $own = strtolower($customColor);
 
             return ['light' => $own, 'dark' => $own];
         }
 
         $count = count(self::ACCOUNT_SHADES);
 
-        return self::ACCOUNT_SHADES[(($account->colorIndex % $count) + $count) % $count];
+        return self::ACCOUNT_SHADES[(((int) $colorIndex % $count) + $count) % $count];
     }
 
     /**

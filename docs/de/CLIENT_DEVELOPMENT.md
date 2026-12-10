@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:1afaa4b4db9ff7969626ee04c2ccb90cc6d3d69d -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:bd4105aab638341cca1f8c8e874b5c739377bee3 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -1041,6 +1041,7 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 | `TemplateFolder/get` / `TemplateFolder/set` | Dieselbe Capability. Die Ordner, die ein Benutzer angelegt hat; die Konto-Ordner des Web-Baums sind keine Objekte. |
 | `Email/import` | RFC 8621 §4.8, plus das plMail-Argument `fingerprints` für einen verschlüsselten Entwurf. Siehe [Ende-zu-Ende-Verschlüsselung](#ende-zu-ende-verschlüsselung-urnplmailparamsjmapkeys). |
 | `Keyring/get` / `ContactKey/get` / `ContactKey/lookup` / `ContactKey/smimeSigner` / `RecipientPolicy/set` / `DecryptedMail/pending` / `DecryptedMail/store` | `urn:plmail:params:jmap:keys`. Siehe [Ende-zu-Ende-Verschlüsselung](#ende-zu-ende-verschlüsselung-urnplmailparamsjmapkeys). |
+| `SharedMailbox/get` / `SharedMailbox/set` | `urn:plmail:params:jmap:shared-mailbox`. Die eigenen Einstellungen eines Mitglieds für jedes mit ihm geteilte Postfach; kein `accountId`-Argument. Siehe [Geteilte Postfächer](#geteilte-postfächer-urnplmailparamsjmapshared-mailbox). |
 | `AiJob/get` / `AiJob/set` | `urn:plmail:params:jmap:ai`. Schreibhilfe, Zusammenfassungen und Übersetzungen als Jobs zum Abfragen. Siehe [KI-Funktionen](#ki-funktionen-urnplmailparamsjmapai). |
 
 **Heute nicht implementiert.** Nichts davon ist ein bewusster Ausschluss — es wurde bisher nur
@@ -1562,6 +1563,28 @@ bis dahin weg ist.
 
 Push schickt die Zustandsänderungen eines geteilten Postfachs an jedes Mitglied, außer an Mitglieder,
 die es versteckt haben.
+
+**Die eigenen Einstellungen des Mitglieds.** `SharedMailbox/get` und `SharedMailbox/set` (kein
+`accountId`-Argument, ein Objekt pro mit der Person geteiltem Postfach, `id` = dessen Konto-ID) halten,
+was die Person für jedes Postfach eingestellt hat. Nichts davon ändert das Postfach für andere:
+
+| Eigenschaft | |
+|---|---|
+| `name` | Der Name der Eigentümerin dafür. Vom Server gesetzt. |
+| `nickname` | Wie die Person es nennt (höchstens 40 Zeichen), oder `null`. |
+| `colorIndex` / `customColor` | Ein Paletteneintrag (0–7) oder `#rrggbb`, oder beide `null` für die Farbe der Eigentümerin. Eins zu setzen leert das andere. |
+| `hidden` | Weggeräumt: aus der Liste, den Zählern, der Suche und den gemeinsamen Posteingängen, und Push lässt es aus. Abgelehnt, solange `alwaysVisible` gilt (die Wahl einer Administratorin, vom Server gesetzt). |
+| `sortOrder` | Seine Position unter den geteilten Postfächern, ab 0. Setzen verschiebt das Postfach dorthin. |
+| `unifiedInboxId` | Der gemeinsame Posteingang der Person, der auch seine Mail listet, oder `null`. Nicht erlaubt, solange es versteckt ist. |
+| `sendMode` | `none`, `draft`, `on_behalf` oder `as`. Vom Server gesetzt. |
+| `senderName` | Der Name, unter dem die Person daraus sendet (Mitglieder, die senden dürfen), oder `null` für den des Postfachs. |
+| `signature` | Ihre Signatur dafür als HTML (Mitglieder, die schreiben dürfen), oder `null` für die des Postfachs. Bereinigt. |
+
+`SharedMailbox/set` nimmt nur Änderungen an, denn Freigaben gibt und nimmt eine Administratorin. Eine
+abgelehnte Änderung steht in `notUpdated`: `invalidProperties` für einen falschen Wert, `forbidden`
+für einen Absendernamen oder eine Signatur ohne das Recht dazu, und `notFound` für ein Postfach, das
+nicht mit der Person geteilt ist. `state` ist ein Hash der Liste, wie bei Vorlagen. `nickname`, Farbe
+und `hidden` des Kontos in der Session folgen diesen Einstellungen.
 
 **Zusammenarbeiten.** `people` in der Capability listet alle auf dem Postfach: zuerst die
 Eigentümerin, dann die Mitglieder, jeweils mit `id`, `name` und `mayBeAssigned`. Nimm es für die
