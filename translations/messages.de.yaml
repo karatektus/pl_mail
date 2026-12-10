@@ -4602,6 +4602,11 @@ settings:
             turn_off: '%service% für %account% ausschalten'
             turn_on: '%service% für %account% einschalten'
             used_for: 'Verwendet für %services%'
+        smtp_send:
+            allowed: '%account% sendet jetzt über SMTP.'
+            off_hint: 'Aus: Dieses Konto sendet über Microsoft Graph. Beim Einschalten wirst du bei Microsoft um die Erlaubnis gebeten, über SMTP zu senden.'
+            on_hint: 'An: Dieses Konto sendet über den SMTP-Server von Outlook statt über Microsoft Graph.'
+            title: 'Über SMTP senden'
         status:
             active: Aktiv
             disabled: Deaktiviert

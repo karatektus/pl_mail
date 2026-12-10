@@ -4188,6 +4188,11 @@ settings:
             turn_off: '关闭 %account% 的%service%'
             turn_on: '开启 %account% 的%service%'
             used_for: '用于：%services%'
+        smtp_send:
+            allowed: '%account% 现在通过 SMTP 发送。'
+            off_hint: '关闭：此账户通过 Microsoft Graph 发送。开启时会向 Microsoft 请求通过 SMTP 发送的权限。'
+            on_hint: '开启：此账户通过 Outlook 的 SMTP 服务器发送，而不是 Microsoft Graph。'
+            title: '通过 SMTP 发送'
         status:
             active: '已启用'
             disabled: '已停用'

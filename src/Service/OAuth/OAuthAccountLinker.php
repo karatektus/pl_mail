@@ -260,6 +260,35 @@ final readonly class OAuthAccountLinker
         return null;
     }
 
+    /**
+     * The end of "Send over SMTP" being switched on (#1067): Microsoft has
+     * just agreed to SMTP.Send for this account, so it sends over SMTP from
+     * now on.
+     *
+     * Not relink(). The token that came back is for outlook.office.com, not
+     * for Graph, and writing it over the account's stored token would break
+     * every Graph call — sync, calendars, contacts — until the next refresh.
+     * Nothing of the token is kept: the consent is recorded at Microsoft,
+     * and OutlookSmtpToken asks for a token with the refresh token the account
+     * already holds whenever it sends.
+     *
+     * The identity is checked all the same. Consent given while signed in as
+     * another Microsoft account would be consent for that one, and the switch
+     * would turn on for a mailbox that still cannot send over SMTP.
+     *
+     * @throws AccountIdentityMismatch when the consent came from another mailbox
+     */
+    public function allowSmtpSend(Account $account, string $email, AccessTokenInterface $token): void
+    {
+        if (false === $account->isMicrosoft() || false === $this->isSameMailbox($account, MailProvider::Microsoft, $email, $token)) {
+            throw new AccountIdentityMismatch((string) $account->email, $email);
+        }
+
+        $account->sendsOverOutlookSmtp = true;
+
+        $this->em->flush();
+    }
+
     // ── Private ───────────────────────────────────────────────────────────────
 
     /**

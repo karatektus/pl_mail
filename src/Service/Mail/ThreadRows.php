@@ -183,6 +183,9 @@ final class ThreadRows implements ResetInterface
     {
         $entities = array_values($thread->messages->toArray());
         $all      = array_map(ThreadRowMessage::of(...), $entities);
+        $order    = self::chronologicalKeys($all);
+        $all      = array_map(static fn (int $key): ThreadRowMessage => $all[$key], $order);
+        $entities = array_map(static fn (int $key): Message => $entities[$key], $order);
         $kept     = $this->side($all);
 
         // The entity behind the side's latest, for the body its snippet needs.
@@ -350,6 +353,7 @@ final class ThreadRows implements ResetInterface
         $narrowed = [];
 
         foreach ($byThread as $threadId => $messages) {
+            $messages            = array_map(static fn (int $key): ThreadRowMessage => $messages[$key], self::chronologicalKeys($messages));
             $kept                = $this->side($messages);
             $narrowed[$threadId] = count($kept) < count($messages);
             $byThread[$threadId] = $kept;
@@ -412,6 +416,27 @@ final class ThreadRows implements ResetInterface
     private static function intOrNull(mixed $value): ?int
     {
         return is_int($value) || (is_string($value) && ctype_digit($value)) ? (int) $value : null;
+    }
+
+    /**
+     * The keys of $messages oldest first by effectiveAt(), id breaking ties.
+     * Not the query's ORDER BY receivedAt: a reply sent from here has no
+     * receivedAt, and PostgreSQL sorts NULL last, so the reply counted as the
+     * newest mail of the conversation however much arrived after it — its
+     * text was the row's snippet and its sender the row's face.
+     *
+     * @param list<ThreadRowMessage> $messages
+     *
+     * @return list<int>
+     */
+    private static function chronologicalKeys(array $messages): array
+    {
+        $keys = array_keys($messages);
+
+        usort($keys, static fn (int $a, int $b): int => [$messages[$a]->effectiveAt(), $messages[$a]->id ?? PHP_INT_MAX, $a]
+            <=> [$messages[$b]->effectiveAt(), $messages[$b]->id ?? PHP_INT_MAX, $b]);
+
+        return $keys;
     }
 
     private static function stringOrNull(mixed $value): ?string
