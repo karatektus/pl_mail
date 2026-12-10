@@ -6704,6 +6704,11 @@ contacts:
     back: Back
     book_all: 'All books'
     book_local: 'Not synced'
+    shared:
+        section: 'From shared mailboxes'
+        from_mailbox: 'From the shared mailbox %mailbox%'
+        read_only: 'You can see this shared address book but not change it.'
+        read_only_from: 'From the shared mailbox %mailbox%, read-only'
     cancel: Cancel
     check_carefully: 'Check carefully'
     city: City

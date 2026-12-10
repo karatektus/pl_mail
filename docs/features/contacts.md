@@ -153,6 +153,29 @@ When you address a message, your contacts are suggested along with the addresses
 learned from your mail. The order is explained under
 [suggestions while writing](../providers/carddav.md#suggestions-while-writing).
 
+## Address books of shared mailboxes
+
+A shared mailbox's address books are shared with it: the books its owner keeps on that account,
+such as its Google or Microsoft contacts. They follow your access to the mailbox (see
+[Shared mailboxes](mail.md#shared-mailboxes)):
+
+| Access | What you can do |
+|---|---|
+| Mail: **Read** | Open the book and its contacts, read-only: a lock on it, no **Edit contact**. |
+| Mail: **Organize** | Also add contacts to it, edit them, change their photo and move them to the trash. |
+
+They sit after your own books in the row of chips, under **From shared mailboxes**, each with the
+mailbox's name. Open one to see its contacts: they stay out of **All books**, duplicates, import and
+export, which remain yours. Syncing, renaming and disconnecting the books stay with the owner. When
+you add a contact, a shared book you may organise is offered as a place to save it.
+
+A contact you add or change there belongs to the mailbox like every other one in the book, so it
+syncs where the book syncs and stays when your access ends. Suggestions while writing and the sender
+card keep to your own contacts.
+
+Turning team features off takes them away with the mailbox. Their contacts are untouched. The apps
+do not show them yet.
+
 ## On a phone
 
 The plMail apps read and edit the same contacts over JMAP (`Contact/get`, `Contact/query`,

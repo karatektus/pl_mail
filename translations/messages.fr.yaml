@@ -6741,6 +6741,11 @@ contacts:
     back: Retour
     book_all: 'Tous les carnets'
     book_local: 'Non synchronisés'
+    shared:
+        section: 'Des boîtes partagées'
+        from_mailbox: 'De la boîte partagée %mailbox%'
+        read_only: 'Vous pouvez voir ce carnet d''adresses partagé, mais pas le modifier.'
+        read_only_from: 'De la boîte partagée %mailbox%, en lecture seule'
     cancel: Annuler
     check_carefully: 'Vérifier attentivement'
     city: Ville

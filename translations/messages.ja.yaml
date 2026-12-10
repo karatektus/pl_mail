@@ -5977,6 +5977,11 @@ contacts:
     back: '戻る'
     book_all: 'すべてのアドレス帳'
     book_local: '未同期'
+    shared:
+        section: '共有メールボックスから'
+        from_mailbox: '共有メールボックス %mailbox% から'
+        read_only: 'この共有アドレス帳は閲覧のみで、変更はできません。'
+        read_only_from: '共有メールボックス %mailbox% から（閲覧のみ）'
     cancel: 'キャンセル'
     check_carefully: '慎重に確認してください'
     city: '市区町村'

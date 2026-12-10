@@ -6711,6 +6711,11 @@ contacts:
     back: Zurück
     book_all: 'Alle Bücher'
     book_local: 'Nicht synchronisiert'
+    shared:
+        section: 'Aus geteilten Postfächern'
+        from_mailbox: 'Aus dem geteilten Postfach %mailbox%'
+        read_only: 'Du kannst dieses geteilte Adressbuch ansehen, aber nicht ändern.'
+        read_only_from: 'Aus dem geteilten Postfach %mailbox%, nur lesen'
     cancel: Abbrechen
     check_carefully: 'Genau prüfen'
     city: Ort

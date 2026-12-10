@@ -6475,6 +6475,11 @@ contacts:
     back: Back
     book_all: 'Every hold'
     book_local: 'Kept aboard'
+    shared:
+        section: 'From shared chests'
+        from_mailbox: 'From the shared chest %mailbox%'
+        read_only: 'Ye may look upon this shared address book, but ye may not change it.'
+        read_only_from: 'From the shared chest %mailbox%, for lookin'' only'
     cancel: 'Belay that'
     check_carefully: 'Mind this one'
     city: 'Port town'
