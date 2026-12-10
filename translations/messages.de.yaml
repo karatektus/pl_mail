@@ -1892,6 +1892,13 @@ attachment:
         failed: Dieses PDF konnte nicht geöffnet werden. Du kannst es trotzdem herunterladen.
         loading: Wird geöffnet…
         media_failed: Diese Datei kann hier nicht angezeigt werden. Du kannst sie trotzdem herunterladen.
+        password:
+            cancel: "Abbrechen"
+            declined: "Dieses PDF ist mit einem Passwort geschützt. Du kannst es trotzdem herunterladen."
+            label: "Passwort"
+            open: "Öffnen"
+            prompt: "Dieses PDF ist mit einem Passwort geschützt — gib es ein, um es hier zu lesen."
+            wrong: "Mit diesem Passwort ließ es sich nicht öffnen. Versuch es noch einmal."
         untitled: Anhang
         zoom_in: Vergrößern
         zoom_out: Verkleinern
@@ -3574,6 +3581,9 @@ layout:
         grip: "Ziehen, um diesen Bereich zu verschieben"
         hint: "Klick auf einen Bereich, um ihn auszuwählen. Zieh am Griff, um ihn zu verschieben, oder leg einen Bereich aus der Leiste auf einen Rand."
         kind: "Was dieser Bereich zeigt"
+        message_bar: "Leiste zeigen, während eine Unterhaltung offen ist"
+        message_bar_help: "Aus: Die Unterhaltung nimmt den ganzen Bereich ein, ihr Zurück-Pfeil holt den Bereich wieder"
+        message_in_help: "Unterhaltungen öffnen sich über diesem Bereich statt über der Liste, und er kommt zurück, wenn du sie schließt"
         name: "Name des Arbeitsbereichs"
         on_demand_help: "Ausgeblendet, bis ihn seine Schaltfläche in der oberen Leiste zeigt"
         percent_high: "%n%% hoch"
@@ -3592,6 +3602,7 @@ layout:
         label: "Bereichsmenü"
         layout: "Layout"
         layout_title: "Arbeitsbereiche und Layouts (⌥L)"
+        message_in: "Unterhaltungen hier öffnen"
         minimise: "Minimieren"
         move: "Verschieben"
         move_down: "Nach unten"
@@ -3695,6 +3706,7 @@ layout:
         deleted: "„%name%“ gelöscht."
         edit_first: "Speichere oder verwirf zuerst den Arbeitsbereich, den du bearbeitest."
         last_shown: "Das ist der letzte Bereich auf dem Bildschirm. Lass ihn offen oder zeig zuerst einen anderen."
+        message_in: "Unterhaltungen öffnen sich jetzt über %pane%. Schließt du eine, ist %pane% wieder da."
         no_list: "Dieser Arbeitsbereich hat keine Mailliste, deshalb wird sie in voller Breite gezeigt."
         no_room: "Neben %pane% ist nicht genug Platz. Mach den Bereich zuerst größer oder schließ einen anderen."
         on_demand: "%pane% wird jetzt bei Bedarf gezeigt: Seine Schaltfläche in der oberen Leiste blendet ihn aus und holt ihn zurück."

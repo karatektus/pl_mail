@@ -1881,6 +1881,13 @@ attachment:
         failed: This PDF could not be opened. You can still download it.
         loading: Opening…
         media_failed: This file could not be shown here. You can still download it.
+        password:
+            cancel: "Cancel"
+            declined: "This PDF is protected with a password. You can still download it."
+            label: "Password"
+            open: "Open"
+            prompt: "This PDF is protected with a password — enter it to read it here."
+            wrong: "That password did not open it. Try again."
         untitled: Attachment
         zoom_in: Zoom in
         zoom_out: Zoom out
@@ -3570,6 +3577,9 @@ layout:
         grip: "Drag to move this pane"
         hint: "Click a pane to select it. Drag its grip to move it, or drop a pane from the tray onto an edge."
         kind: "What this pane shows"
+        message_bar: "Keep a bar while a conversation is open"
+        message_bar_help: "Off: the conversation takes the whole pane, and its back arrow brings the pane back"
+        message_in_help: "Conversations open over this pane instead of over the list, and it comes back when they are closed"
         name: "Workspace name"
         on_demand_help: "Hidden until its button in the top bar shows it"
         percent_high: "%n%% high"
@@ -3588,6 +3598,7 @@ layout:
         label: "Pane menu"
         layout: "Layout"
         layout_title: "Workspaces and layouts (⌥L)"
+        message_in: "Open conversations here"
         minimise: "Minimise"
         move: "Move"
         move_down: "Down"
@@ -3691,6 +3702,7 @@ layout:
         deleted: "Deleted “%name%”."
         edit_first: "Save or cancel the workspace you are editing first."
         last_shown: "This is the last pane on screen. Leave it open, or show another one first."
+        message_in: "Conversations open over %pane% now. Closing one brings %pane% back."
         no_list: "This workspace has no mail list, so the list is shown at full width."
         no_room: "Not enough room beside %pane%. Make it bigger first, or close a pane."
         on_demand: "%pane% is shown on demand now: its button in the top bar hides it and brings it back."

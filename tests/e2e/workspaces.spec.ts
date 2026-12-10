@@ -822,6 +822,96 @@ test.describe("the panes in a workspace", () => {
     });
 });
 
+/**
+ * A pane a conversation opens over (#997): a calendar that gives way to the
+ * mail the user opens and comes back when it is closed. Judged by what is on
+ * screen — the calendar's own frame hidden while the message shows in its
+ * place, the list still beside them — and by what a reload draws.
+ */
+test.describe("a pane a conversation opens over", () => {
+    const reading = (page: Page) => pane(page, "calendar").locator("[data-mail--mail-pane-target='reading']");
+    const calendarFrame = (page: Page) => pane(page, "calendar").locator("turbo-frame#calendar-pane-frame");
+    const bar = (page: Page) => pane(page, "calendar").locator(":scope > [data-pane-bar]");
+
+    test("chosen from the pane menu, it takes the Message pane's place and comes back on the bar", async ({ page }) => {
+        await useWorkspace(page, row("list", "message", "calendar"));
+
+        await openMenu(page, "calendar");
+        const saved = nextSave(page);
+        await menu(page).getByRole("menuitemcheckbox", { name: "Open conversations here" }).click();
+        await saved;
+        await expect(pane(page, "message")).toBeHidden();
+        // The pane is named twice in the toast, and both are filled in.
+        await expect(page.locator("#toast-region")).toContainText("Closing one brings Calendar back.");
+
+        await mailRow(page, INBOX_SUBJECTS.read).locator("a").first().click();
+
+        await expect(reading(page)).toContainText(INBOX_SUBJECTS.read);
+        await expect(calendarFrame(page)).toBeHidden();
+        await expect(bar(page)).toBeVisible();
+        await expect(page.locator("#message-list")).toBeVisible();
+
+        await bar(page).click();
+
+        await expect(calendarFrame(page)).toBeVisible();
+        await expect(reading(page)).toBeHidden();
+        await expect(mailRow(page, INBOX_SUBJECTS.read)).toHaveAttribute("data-selected", "true");
+
+        // The server draws it the same way.
+        await page.reload();
+        await mailRow(page, INBOX_SUBJECTS.read).locator("a").first().click();
+        await expect(reading(page)).toContainText(INBOX_SUBJECTS.read);
+        await expect(pane(page, "message")).toBeHidden();
+    });
+
+    test("without its bar, the conversation takes the whole pane and its back arrow brings the pane back", async ({ page }) => {
+        await useWorkspaces(page, [{ name: "Mail", layout: row("list", "calendar"), messageIn: "calendar", messageBar: false }], 0);
+
+        await mailRow(page, INBOX_SUBJECTS.read).locator("a").first().click();
+
+        await expect(reading(page)).toContainText(INBOX_SUBJECTS.read);
+        await expect(bar(page)).toBeHidden();
+        await expect(calendarFrame(page)).toBeHidden();
+
+        await reading(page).getByRole("button", { name: "Back" }).first().click();
+
+        await expect(calendarFrame(page)).toBeVisible();
+        await expect(reading(page)).toBeHidden();
+    });
+
+    test("ticking it on a card in edit mode moves nothing on the card", async ({ page }) => {
+        await useWorkspace(page, row("list", "calendar"));
+        await editWorkspace(page);
+
+        const card = pane(page, "calendar").locator(":scope > .layout-edit-card");
+        const name = card.locator("[data-edit-name]");
+        const before = (await name.boundingBox())!;
+
+        await card.locator("label:has([data-edit-message-in])").click();
+
+        await expect(card.locator("[data-edit-message-in]")).toBeChecked();
+        await expect(card.locator("label:has([data-edit-message-bar])")).toBeVisible();
+        expect(await name.boundingBox()).toEqual(before);
+
+        await page.getByRole("button", { name: "Cancel" }).click();
+    });
+
+    test("a Message pane added later takes the conversations back", async ({ page }) => {
+        await useWorkspaces(page, [{ name: "Mail", layout: row("list", "calendar"), messageIn: "calendar" }], 0);
+
+        const saved = nextSave(page);
+        await split(page, "calendar", "col", "message");
+        const body = (await (await saved).request().postDataJSON()) as { workspaces: Array<{ messageIn?: string }> };
+
+        expect(body.workspaces[0].messageIn).toBeUndefined();
+
+        await mailRow(page, INBOX_SUBJECTS.read).locator("a").first().click();
+
+        await expect(pane(page, "message").locator("[data-mail--mail-pane-target='reading']")).toContainText(INBOX_SUBJECTS.read);
+        await expect(calendarFrame(page)).toBeVisible();
+    });
+});
+
 test.describe("on a phone", () => {
     test("the panes are tabs, the message is not one, and a conversation takes the list's place", async ({ page }) => {
         await useWorkspace(page, row("list", "message", "calendar"));

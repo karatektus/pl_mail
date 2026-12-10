@@ -1440,6 +1440,13 @@ to the browser's PDF plugin, which is what keeps the rule above intact: the file
 an attachment, and nothing in it gets to run on plMail's origin. Nothing is sent anywhere to make
 this work; the reading happens on your machine.
 
+**A PDF with a password asks for it.** Payslips and bank statements often arrive locked; the reader
+shows a password field where the pages would be, and **Open** draws them. A wrong password says so
+and asks again; **Cancel** leaves the document closed, with the download button still there. The
+password is used in your browser to open the file and goes nowhere else — it is not sent to the
+server and not remembered, so opening the same PDF again asks again. A PDF that only forbids
+printing or copying opens without asking.
+
 ### Signing a PDF
 
 **Sign** in the reader's toolbar opens a pad. Draw your signature with a mouse, a trackpad or a

@@ -74,6 +74,51 @@ final class WorkspacesTest extends TestCase
         self::assertSame('mail', $all[2]->sidebar, 'an id that is no id is the Mail sidebar');
     }
 
+    /**
+     * #997: the pane a conversation opens over, and its bar. Written only
+     * when set, so a workspace without them round-trips as before (the test
+     * above); read leniently, because the page drops a host that stops
+     * holding and a document saved in between must not cost the workspace.
+     */
+    public function testThePaneAConversationOpensOverRoundTrips(): void
+    {
+        $document = self::document([
+            self::workspace('w1', 'Plan', self::row('s1', [self::pane('list'), self::pane('calendar')], [0.4, 0.6])) + ['messageIn' => 'calendar', 'messageBar' => false],
+            self::workspace('w2', 'Tasks', self::row('s2', [self::pane('list'), self::pane('tasks')], [0.4, 0.6])) + ['messageIn' => 'tasks'],
+        ]);
+
+        $workspaces = Workspaces::fromArray($document);
+
+        self::assertNotNull($workspaces);
+        self::assertSame('calendar', $workspaces->all[0]->messageIn);
+        self::assertFalse($workspaces->all[0]->messageBar);
+        self::assertTrue($workspaces->all[1]->messageBar, 'the bar is the default');
+        self::assertEquals($document + ['v' => Workspaces::VERSION], $workspaces->toArray(), 'a bar left on is not written');
+    }
+
+    /** @return iterable<string, array{array<string, mixed>, mixed}> */
+    public static function hostsThatDoNotHold(): iterable
+    {
+        $listCalendar = self::row('s1', [self::pane('list'), self::pane('calendar')], [0.5, 0.5]);
+
+        yield 'not in the workspace'  => [$listCalendar, 'tasks'];
+        yield 'the list'              => [$listCalendar, 'list'];
+        yield 'not a key'             => [$listCalendar, ['calendar']];
+        yield 'Happening soon'        => [self::row('s1', [self::pane('list'), self::pane('insights')], [0.5, 0.5]), 'insights'];
+        yield 'beside a Message pane' => [self::row('s1', [self::pane('list'), self::pane('message'), self::pane('calendar')], [0.3, 0.4, 0.3]), 'calendar'];
+    }
+
+    #[DataProvider('hostsThatDoNotHold')]
+    public function testAHostThatDoesNotHoldReadsAsNone(array $layout, mixed $messageIn): void
+    {
+        $workspace = Workspaces::fromArray(self::document([self::workspace('w1', 'Plan', $layout) + ['messageIn' => $messageIn, 'messageBar' => false]]))?->active();
+
+        self::assertNotNull($workspace, 'the workspace itself is kept');
+        self::assertNull($workspace->messageIn);
+        self::assertArrayNotHasKey('messageIn', $workspace->toArray());
+        self::assertArrayNotHasKey('messageBar', $workspace->toArray());
+    }
+
     /** @return iterable<string, array{mixed}> */
     public static function refused(): iterable
     {

@@ -227,6 +227,17 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
         it always lives in the list's card, because there the panes take turns.
         #}
         {% set beside = 'message' in present and maxKind != 'list' %}
+        {#
+        Or a pane the conversation opens over (#997): a calendar that gives
+        way to the mail the user opens and comes back when it is closed. The
+        message's element is drawn inside that pane's card, and the pane's own
+        content steps aside while a message is open (app.css, "A pane a
+        conversation opens over"). Never with a Message pane in the workspace
+        (Workspace::$messageIn says so), never with the list at full width,
+        never on a pane's own page.
+        #}
+        {% set host = activeWorkspace and not beside and maxKind != 'list' and not fullPane ? activeWorkspace.messageIn : null %}
+        {% set inList = not beside and host is null %}
         {# Below lg, the pane shown first: the page's own, else the list, else
            whatever comes first that is not the message (the message is never
            a tab — it opens in place of the list there). Nor Happening soon,
@@ -263,7 +274,7 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
                    the message never both show. #}
                 <div class="main-pane layout-card flex flex-1 overflow-hidden relative"
                      data-mail-card
-                     {% if paneOpen and not beside %}data-reading-open{% endif %}>
+                     {% if paneOpen and inList %}data-reading-open{% endif %}>
 
                     {# List pane #}
                     <div
@@ -306,7 +317,7 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
                         {{ block('list_frame') }}
                     </div>
 
-                    {% if not beside %}{{ readingElement }}{% endif %}
+                    {% if inList %}{{ readingElement }}{% endif %}
                 </div>
             </section>
         {% endset %}
@@ -348,10 +359,11 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
                pane is placed. Nobody pays for a calendar they are not looking
                at. #}
             {% set calendarBody %}
-                <section class="layout-pane flex flex-col min-w-0 min-h-0" {{ workspace.attrs(kinds.calendar) }} {{ maxKind == 'calendar' ? 'data-maxed' }} {{ firstTab == 'calendar' ? 'data-tab-current' }}
+                <section class="layout-pane flex flex-col min-w-0 min-h-0" {{ workspace.attrs(kinds.calendar) }} {{ _self.hostAttrs('calendar', host) }} {{ maxKind == 'calendar' ? 'data-maxed' }} {{ firstTab == 'calendar' ? 'data-tab-current' }}
                          data-layout-src="{{ path('app_calendar_pane') }}">
                     {{ workspace.bar(kinds.calendar) }}
-                    <div class="main-pane layout-card flex flex-col flex-1 overflow-hidden min-w-0">
+                    <div class="main-pane layout-card flex flex-col flex-1 overflow-hidden min-w-0" {{ paneOpen and host == 'calendar' ? 'data-reading-open' }}>
+                        {% if host == 'calendar' %}{{ readingElement }}{% endif %}
                         {% if 'calendar' in present %}
                             {{ render(controller('App\\Controller\\Calendar\\CalendarController::pane')) }}
                         {% else %}
@@ -369,10 +381,11 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
                reloads. A block, because the full contacts page fills it with
                its own page (contacts/_page_shell.html.twig). #}
             {% set contactsBody %}
-                <section class="layout-pane flex flex-col min-w-0 min-h-0" {{ workspace.attrs(kinds.contacts) }} {{ maxKind == 'contacts' ? 'data-maxed' }} {{ firstTab == 'contacts' ? 'data-tab-current' }}
+                <section class="layout-pane flex flex-col min-w-0 min-h-0" {{ workspace.attrs(kinds.contacts) }} {{ _self.hostAttrs('contacts', host) }} {{ maxKind == 'contacts' ? 'data-maxed' }} {{ firstTab == 'contacts' ? 'data-tab-current' }}
                          data-layout-src="{{ path('app_contacts_list') }}">
                     {{ workspace.bar(kinds.contacts) }}
-                    <div class="main-pane layout-card flex flex-col flex-1 overflow-hidden min-w-0">
+                    <div class="main-pane layout-card flex flex-col flex-1 overflow-hidden min-w-0" {{ paneOpen and host == 'contacts' ? 'data-reading-open' }}>
+                        {% if host == 'contacts' %}{{ readingElement }}{% endif %}
                         {% block contacts_pane_body %}
                             {% if 'contacts' in present %}
                                 {{ render(controller('App\\Controller\\Contacts\\ContactController::list', { _contacts_pane: true })) }}
@@ -388,11 +401,12 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
                As the address book, and a block for its reason: /tasks fills it
                with its own page. #}
             {% set tasksBody %}
-                <section class="layout-pane flex flex-col min-w-0 min-h-0" {{ workspace.attrs(kinds.tasks) }} {{ maxKind == 'tasks' ? 'data-maxed' }} {{ firstTab == 'tasks' ? 'data-tab-current' }}
+                <section class="layout-pane flex flex-col min-w-0 min-h-0" {{ workspace.attrs(kinds.tasks) }} {{ _self.hostAttrs('tasks', host) }} {{ maxKind == 'tasks' ? 'data-maxed' }} {{ firstTab == 'tasks' ? 'data-tab-current' }}
                          data-layout-src="{{ path('app_tasks_index') }}"
                          data-controller="tasks--keep-scroll">
                     {{ workspace.bar(kinds.tasks) }}
-                    <div class="main-pane layout-card flex flex-col flex-1 overflow-hidden min-w-0">
+                    <div class="main-pane layout-card flex flex-col flex-1 overflow-hidden min-w-0" {{ paneOpen and host == 'tasks' ? 'data-reading-open' }}>
+                        {% if host == 'tasks' %}{{ readingElement }}{% endif %}
                         {% block tasks_pane_body %}
                             {% if 'tasks' in present %}
                                 {{ render(controller('App\\Controller\\Task\\TaskController::index', { _tasks_pane: true })) }}
@@ -415,10 +429,11 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
             {% for key in present|filter(key => key starts with 'calendar~') %}
                 {% set paneId = key|split('~')|last %}
                 {% set furtherBody %}
-                    <section class="layout-pane flex flex-col min-w-0 min-h-0" {{ workspace.attrs(kinds.calendar, key) }} {{ maxKind == key ? 'data-maxed' }} {{ firstTab == key ? 'data-tab-current' }}
+                    <section class="layout-pane flex flex-col min-w-0 min-h-0" {{ workspace.attrs(kinds.calendar, key) }} {{ _self.hostAttrs(key, host) }} {{ maxKind == key ? 'data-maxed' }} {{ firstTab == key ? 'data-tab-current' }}
                              data-layout-src="{{ path('app_calendar_pane', { pane: paneId }) }}">
                         {{ workspace.bar(kinds.calendar) }}
-                        <div class="main-pane layout-card flex flex-col flex-1 overflow-hidden min-w-0">
+                        <div class="main-pane layout-card flex flex-col flex-1 overflow-hidden min-w-0" {{ paneOpen and host == key ? 'data-reading-open' }}>
+                            {% if host == key %}{{ readingElement }}{% endif %}
                             {{ render(controller('App\\Controller\\Calendar\\CalendarController::pane', {}, { pane: paneId })) }}
                         </div>
                     </section>
@@ -527,7 +542,10 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
                      {% if app.user %}data-layout--workspace-target="root"{% endif %}
                      {% if maxKind %}data-layout-max="{{ maxKind }}"{% endif %}
                      {% if fullPane %}data-layout-page="{{ fullPane }}"{% endif %}
-                     {% if beside %}data-message-beside{% endif %}>
+                     {% if not inList %}data-message-beside{% endif %}
+                     {# The host's bar stays above the conversation unless the
+                        workspace says otherwise (#997, Workspace::$messageBar). #}
+                     {% if host and not activeWorkspace.messageBar %}data-message-bare{% endif %}>
 
                     {# Below lg the panes take turns: one at a time, chosen
                        here. The message is not a tab — it opens in place of
@@ -709,6 +727,15 @@ which of the two is happening.
 {# A pane's frame before anything has asked for it: empty, lazy and without a
    src, which layout--workspace sets from the pane's data-layout-src the first
    time it places the pane. #}
+{#
+Marks the pane a conversation opens over (#997), so the stylesheet knows
+whose content steps aside while a message is open and whose bar stands above
+it. layout--workspace moves the mark when the workspace changes.
+#}
+{% macro hostAttrs(key, host) -%}
+    {%- if key == host %}data-message-host{% endif -%}
+{%- endmacro %}
+
 {% macro lazyFrame(id) %}
     <turbo-frame id="{{ id }}" loading="lazy" data-layout-lazy class="flex flex-col min-h-0 flex-1">
         <div class="flex items-center justify-center h-24 text-ink-faint" aria-live="polite">
@@ -751,6 +778,7 @@ which of the two is happening.
         toggleHide:   'layout.toggles.hide'|trans,
         lastShown:    'layout.toast.last_shown'|trans,
         onDemand:     'layout.toast.on_demand'|trans,
+        messageIn:    'layout.toast.message_in'|trans,
         unminimise:   'layout.menu.unminimise'|trans,
     }|json_encode -}}
 {% endmacro %}
