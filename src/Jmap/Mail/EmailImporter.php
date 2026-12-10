@@ -134,8 +134,13 @@ final readonly class EmailImporter
                 'signer'       => is_string($import['signer'] ?? null) ? strtolower($import['signer']) : '',
             ];
 
-            if (SealGuard::KIND_ENCRYPTED === $kind && null !== $this->guard->keyRefusal($account->usr, $seal['recipients'], $seal['fingerprints'], $scheme)) {
+            if (SealGuard::KIND_ENCRYPTED === $kind && null !== $this->guard->keyRefusal($account->usr, $seal['recipients'], $seal['fingerprints'], $scheme, $account)) {
                 throw new MethodException('forbidden', 'The message is not encrypted to every recipient\'s current key; see ContactKey/lookup.', ['properties' => ['fingerprints']]);
+            }
+
+            // A mailbox with a key of its own signs with it, and only with it (#1034).
+            if (null !== $this->guard->mailboxSignerRefusal($account, $scheme, $kind, $seal['signer'])) {
+                throw new MethodException('forbidden', 'A mailbox with a key of its own signs with that key; see Keyring/get.', ['properties' => ['signer']]);
             }
 
             // An S/MIME signature names the certificate that made it, and it

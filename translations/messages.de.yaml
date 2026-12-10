@@ -2638,6 +2638,7 @@ compose:
         settings: "Verschlüsselungs-Einstellungen öffnen"
         failed_draft: "Dieser verschlüsselte Entwurf ließ sich nicht öffnen."
         no_own_key: "Für diese Absenderadresse hast du keinen Schlüssel, also lässt sich von ihr aus nichts signieren oder verschlüsseln."
+        no_mailbox_key: "Den Schlüssel dieses geteilten Postfachs hat dir noch niemand übergeben, also lässt sich von ihm aus nichts signieren oder verschlüsseln. Das kann die Administration oder die Person, der es gehört, auf seiner Seite Zugriff."
         no_own_certificate: "Du hast kein S/MIME-Zertifikat für diese Absenderadresse, deshalb lässt sich diese Nachricht nicht mit S/MIME signieren oder verschlüsseln."
         failed: "Die Nachricht ließ sich nicht verschlüsseln. Es wurde nichts gesendet."
         sealed_attachment: "Verschlüsselt: Bis die Nachricht gesendet ist, kannst nur du sie öffnen."

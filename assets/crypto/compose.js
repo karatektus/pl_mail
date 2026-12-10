@@ -353,10 +353,17 @@ async function openingKeys(ring, mailbox) {
     return [...await ring.decryptionKeys({ mailbox }).catch(() => []), ...own];
 }
 
+/**
+ * The unlocked key for a signer: a keyring entry of the person's own, or a
+ * shared mailbox's (its entry has `accountId`, #1034), opened from their copy.
+ */
 async function signingKeyOf(ring, signer) {
     const fingerprint = String(signer.fingerprint).toLowerCase();
+    const keys = undefined === signer.accountId
+        ? await ring.decryptionKeys()
+        : await ring.decryptionKeys({ mailbox: signer.accountId });
 
-    for (const key of await ring.decryptionKeys()) {
+    for (const key of keys) {
         if (fingerprint === key.getFingerprint().toLowerCase()) {
             return key;
         }

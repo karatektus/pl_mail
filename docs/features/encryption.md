@@ -416,6 +416,20 @@ background and hands the text in, so search and previews work for everybody.
 Drafts written as a shared mailbox are sealed to the mailbox's key, so another holder can open
 and finish them.
 
+### Sending
+
+Mail you send as a shared mailbox is signed with the mailbox's key, never with yours, and
+encrypted to that key as well as to the recipients, so everybody who holds the mailbox can read
+the sent copy. Its Autocrypt header and attached key are the mailbox's too. The recipients' keys
+are the ones the mailbox keeps.
+
+Until you hold a copy of the key, nothing can be signed or encrypted from the mailbox; the
+composer says so and does not fall back to your own key. A mailbox without a key of its own
+signs only for its owner, with their key for the address.
+
+If the mailbox's key is replaced between writing and sending — a scheduled send, say — the
+message is not sent, and you are asked to send it again from the composer.
+
 ## On your phone
 
 Pairing the plMail app (Settings → App passwords → **Pair a device**) brings your keys along when

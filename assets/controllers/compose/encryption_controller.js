@@ -248,7 +248,7 @@ export default class extends Controller {
         const signer = true === smime ? this.#smimeSigner() : this.#signer();
 
         if (null === signer && ("encrypted" === plan.kind || "signed" === plan.kind)) {
-            throw new Error(true === smime ? "no_own_certificate" : "no_own_key");
+            throw new Error(true === smime ? "no_own_certificate" : (null !== (this.#sender?.mailbox ?? null) ? "no_mailbox_key" : "no_own_key"));
         }
 
         const { html: edited, text, plain } = this.#body();
@@ -347,6 +347,8 @@ export default class extends Controller {
                 return messages.noOwnKey;
             case "no_own_certificate":
                 return messages.noOwnCertificate;
+            case "no_mailbox_key":
+                return messages.noMailboxKey;
             default:
                 return messages.failed;
         }
@@ -1027,8 +1029,23 @@ export default class extends Controller {
         return this.element.querySelector("[data-compose--compose-target='subject']");
     }
 
+    /**
+     * The key to sign with: the one the server named for the From address
+     * (RecipientKeys::sender()), or the keyring's own choice. From a shared
+     * mailbox (#1034) only the mailbox's key, and only the copy this person
+     * holds: without one, nothing is signed, and their own key never is used
+     * in its place.
+     */
     #signer() {
         const fingerprint = String(this.#sender?.fingerprint ?? "").toLowerCase();
+        const mailbox = this.#sender?.mailbox ?? null;
+
+        if (null !== mailbox) {
+            return (this.#ring?.state?.mailboxKeys ?? []).find((entry) => mailbox === entry.accountId
+                && "active" === entry.status
+                && fingerprint === String(entry.fingerprint).toLowerCase()) ?? null;
+        }
+
         const entries = this.#ring?.state?.addressKeys ?? [];
 
         return entries.find((entry) => fingerprint === String(entry.fingerprint).toLowerCase())

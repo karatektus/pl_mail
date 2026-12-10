@@ -32,6 +32,10 @@ use App\Repository\Crypto\ContactKey\ContactKeyRepository;
  * active, and inside its validity — a signature by an expired certificate is
  * one every recipient's program shows as broken. The seal says which it is
  * (`scheme`); a seal from before S/MIME says nothing, and is OpenPGP.
+ *
+ * A mailbox with a key of its own (#1034) signs with that key and nothing
+ * else, and its own addresses count as encrypted to when the message was
+ * encrypted to it: mailboxSignerRefusal(), keyRefusal()'s $account.
  */
 final readonly class SealGuard
 {
@@ -77,6 +81,12 @@ final readonly class SealGuard
         $scheme = $seal['scheme'] ?? self::SCHEME_PGP;
         $user   = $message->account->usr;
 
+        $refusal = $this->mailboxSignerRefusal($message->account, $scheme, (string) ($seal['kind'] ?? ''), (string) ($seal['signer'] ?? ''));
+
+        if (null !== $refusal) {
+            return $refusal;
+        }
+
         if (self::SCHEME_SMIME === $scheme && self::KIND_PLAIN !== ($seal['kind'] ?? null)) {
             $refusal = $this->signerRefusal($message->account, (string) ($message->fromAddress ?? ''), (string) ($seal['signer'] ?? ''));
 
@@ -89,7 +99,28 @@ final readonly class SealGuard
             return null;
         }
 
-        return $this->keyRefusal($user, $seal['recipients'], $seal['fingerprints'] ?? [], $scheme);
+        return $this->keyRefusal($user, $seal['recipients'], $seal['fingerprints'] ?? [], $scheme, $message->account);
+    }
+
+    /**
+     * Whether an OpenPGP message from $account that is signed (encrypted mail
+     * is signed inside) was signed with the mailbox's current key, when the
+     * mailbox has one: never with somebody's personal key, and not with a key
+     * replaced since the message was built.
+     */
+    public function mailboxSignerRefusal(Account $account, string $scheme, string $kind, string $signer): ?string
+    {
+        if (self::SCHEME_PGP !== $scheme || self::KIND_PLAIN === $kind) {
+            return null;
+        }
+
+        $key = $this->sendingKeys->mailbox($account);
+
+        if (null === $key || strtolower($key->fingerprint) === strtolower($signer)) {
+            return null;
+        }
+
+        return sprintf('not signed with the current key of the mailbox %s', (string) $account->email);
     }
 
     /**
@@ -118,7 +149,7 @@ final readonly class SealGuard
      * @param list<string> $recipients
      * @param list<string> $fingerprints
      */
-    public function keyRefusal(User $user, array $recipients, array $fingerprints, string $scheme = self::SCHEME_PGP): ?string
+    public function keyRefusal(User $user, array $recipients, array $fingerprints, string $scheme = self::SCHEME_PGP, ?Account $account = null): ?string
     {
         $fingerprints = array_map('strtolower', $fingerprints);
 
@@ -127,7 +158,7 @@ final readonly class SealGuard
         }
 
         foreach ($recipients as $email) {
-            $own = $this->sendingKeys->for($user, $email);
+            $own = $this->sendingKeys->ownFor($user, $account, $email);
 
             if (null !== $own) {
                 if (false === in_array(strtolower($own->fingerprint), $fingerprints, true)) {

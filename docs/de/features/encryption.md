@@ -1,4 +1,4 @@
-<!-- translated-from: features/encryption.md sha1:94ec6d7eee74542460f800979317dbacedcbbd0e -->
+<!-- translated-from: features/encryption.md sha1:5ea25418e8b46cc873d1f911d0f4f636aa3cca96 -->
 
 # Verschlüsselung
 
@@ -460,6 +460,23 @@ alle funktionieren.
 
 Entwürfe, die als geteiltes Postfach geschrieben werden, werden auf den Schlüssel des Postfachs
 versiegelt, damit eine andere Person mit Schlüssel sie öffnen und fertig schreiben kann.
+
+### Senden
+
+Mails, die du als geteiltes Postfach sendest, werden mit dem Schlüssel des Postfachs signiert,
+nie mit deinem, und auf diesen Schlüssel ebenso verschlüsselt wie auf die der Empfänger, damit alle,
+die das Postfach haben, die gesendete Kopie lesen können. Autocrypt-Header und angehängter
+Schlüssel sind ebenfalls die des Postfachs. Die Schlüssel der Empfänger sind die, die das Postfach
+kennt.
+
+Bis du eine Kopie des Schlüssels hast, lässt sich vom Postfach aus nichts signieren oder
+verschlüsseln; das Schreibfenster sagt das und nimmt nicht stattdessen deinen eigenen Schlüssel.
+Ein Postfach ohne eigenen Schlüssel signiert nur für die Person, der es gehört, mit ihrem Schlüssel
+für die Adresse.
+
+Wird der Schlüssel des Postfachs zwischen Schreiben und Senden ersetzt – etwa bei geplantem
+Senden –, geht die Mail nicht raus, und du wirst gebeten, sie aus dem Schreibfenster erneut zu
+senden.
 
 ## Auf dem Handy
 

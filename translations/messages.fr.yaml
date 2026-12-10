@@ -2637,6 +2637,7 @@ compose:
         settings: "Ouvrir les paramètres de chiffrement"
         failed_draft: Ce brouillon chiffré n’a pas pu être ouvert.
         no_own_key: 'Vous n’avez pas de clé pour cette adresse d’expédition : rien ne peut être signé ni chiffré depuis elle.'
+        no_mailbox_key: "Personne ne vous a encore remis la clé de cette boîte partagée : rien ne peut être signé ni chiffré depuis elle. Un administrateur ou le propriétaire de la boîte peut le faire, sur sa page Accès."
         no_own_certificate: 'Vous n’avez pas de certificat S/MIME pour cette adresse d’expédition : ce message ne peut pas être signé ni chiffré avec S/MIME.'
         failed: Le message n’a pas pu être chiffré. Rien n’a été envoyé.
         sealed_attachment: 'Chiffré : jusqu’à l’envoi du message, vous seul pouvez l’ouvrir.'

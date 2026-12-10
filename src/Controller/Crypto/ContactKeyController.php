@@ -115,7 +115,7 @@ final class ContactKeyController extends AbstractController
         $account = $this->senders->accountFor($body['from'] ?? null, $user);
 
         return new JsonResponse([
-            'recipients' => $this->recipientKeys->describe($user, $emails, true === ($body['lookup'] ?? false)),
+            'recipients' => $this->recipientKeys->describe($user, $emails, true === ($body['lookup'] ?? false), $account),
             'sender'     => null === $account ? null : $this->recipientKeys->sender($user, $account, $this->senders->addressFor($body['from'] ?? null, $account, $user)),
         ], headers: ['Cache-Control' => 'private, no-store']);
     }
