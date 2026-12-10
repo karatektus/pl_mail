@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:725d15a40db510f7a507d224c574d137845f2b6a -->
+<!-- translated-from: features/admin.md sha1:c59766de495670bc2e2dcb67b3307efc83ddf7ad -->
 
 # Administration
 
@@ -1285,6 +1285,27 @@ Konfigurationssicherung nimmt die Zeilen mit, nach den Adressen der Person, der 
 und des Postfachs und nach der Adresse der Person oder dem Namen der Gruppe. Auch die Kopien des
 Schlüssels eines Postfachs bleiben und werden niemandem gegeben; die Konfigurationssicherung nimmt
 die Schlüssel und alle Kopien mit, weiterhin versiegelt.
+
+## Vorlagen & Signaturen
+
+**Admin → Team → Vorlagen & Signaturen** gibt Teams dieselben Antworten auf häufige Fragen.
+
+**Vorlagen der Organisation** schreibst du für alle oder für die Mitglieder einer Gruppe. Jede
+Überschrift auf der Seite — **Alle**, dann jede Gruppe — hat **Neue Vorlage**, und eine Vorlage
+öffnet sich im selben Editor, in dem alle ihre eigenen schreiben, mit **Für** statt des Ordners.
+Sie erscheinen in der Vorlagenauswahl aller, für die sie gedacht sind, neben den eigenen, und nur
+die Administration kann sie ändern. Siehe [Vorlagen](templates.md#vorlagen-deiner-organisation).
+
+Eine **Signatur**-Variable in einer Vorlage der Organisation unterschreibt mit der eigenen Signatur
+der Person, die sie einfügt, nie mit deiner: Die Signatur einer Person für alle auszuwählen, gibt
+es nicht.
+
+### Solange die Team-Funktionen aus sind
+
+Die Seite öffnet sich nicht, und niemandem werden die Vorlagen angeboten. Sie bleiben erhalten und
+sind wieder da, wenn die Team-Funktionen wieder eingeschaltet werden. Wird eine Gruppe gelöscht,
+verschwinden ihre Vorlagen. Die Konfigurationssicherung nimmt sie mit, nach dem Namen der Gruppe und
+dem der Vorlage.
 
 ## Sicherung
 

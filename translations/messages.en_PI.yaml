@@ -1141,6 +1141,7 @@ admin:
         logs: Ship's log
         performance: Speed
         policies: 'Ship''s articles'
+        templates: 'Templates & signatures'
         push: "Signal flags"
         reset: "Scuttle"
         sender_pictures: 'Sender likenesses'
@@ -1403,6 +1404,7 @@ admin:
             mailboxes: 'shared bottle chests crew access hands rights read stow send as on behalf manage'
             groups: 'crews teams departments hands people sso claim'
             policies: 'policies articles lock restrict features permissions allow deny oauth mailboxes limit'
+            templates: 'templates signatures presets crew fleet group everyone answers'
             users: 'hands crew accounts sign aboard cap''n invite maroon'
             address: 'domain url hostname redirect public base port'
             integrations: 'oauth google microsoft provider client id secret'
@@ -1545,6 +1547,16 @@ admin:
             off_hint: 'Off: every hand works their own mail. On adds groups, shared mailboxes an'' policies.'
     tables:
         heading: 'Table sizes'
+    templates:
+        add: 'New template'
+        everyone: 'All hands'
+        for: 'For'
+        heading: 'Templates & signatures'
+        lead: 'Give the crews the same answers to the usual questions. Templates written here turn up in the template chest of every hand they be for, beside their own, and only the captains can change them.'
+        none: 'No templates yet.'
+        organisation:
+            heading: 'Fleet templates'
+            hint: 'For all hands, or for the crew of one group.'
     title: 'Cap''n''s quarters'
     tokens:
         empty: 'No token refreshes writ down yet.'
@@ -2684,6 +2696,8 @@ compose:
     # are written in Settings → Templates (settings.templates).
     template:
         all_accounts: 'All ships'
+        for_everyone: 'For all hands'
+        for_group: 'For %group%'
         empty: 'No form letters yet. Pen one in the Settings, or stow this message as one.'
         failed: 'That form letter would not come aboard.'
         insert: 'Insert form letter'

@@ -174,6 +174,7 @@ final readonly class ConfigBackupImporter
             $this->applyUsers($plan, $this->section($document, 'users'));
             $this->applyGroups($plan, $this->section($document, 'database'));
             $this->applyPolicies($plan, $this->section($document, 'database'));
+            $this->applyOrganisationTemplates($plan, $this->section($document, 'database'));
             $this->applyMailboxAccess($plan, $this->section($document, 'database'));
             $this->applySystemMail($plan, $this->section($document, 'database'));
         });
@@ -341,7 +342,7 @@ final readonly class ConfigBackupImporter
         // understands instead of failing whole. It is skipped SILENTLY only
         // because the review lists what will happen — an unlisted provider is
         // visibly not in the plan.
-        foreach ([ConfigBackupDatabase::MAIL_PROVIDERS, ConfigBackupDatabase::INTEGRATION_PROVIDERS, ConfigBackupDatabase::TRUSTED_HOSTS, ConfigBackupDatabase::GROUPS, ConfigBackupDatabase::POLICIES, ConfigBackupDatabase::MAILBOX_ACCESS, ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES, ConfigBackupDatabase::MAILBOX_KEYS] as $table) {
+        foreach ([ConfigBackupDatabase::MAIL_PROVIDERS, ConfigBackupDatabase::INTEGRATION_PROVIDERS, ConfigBackupDatabase::TRUSTED_HOSTS, ConfigBackupDatabase::GROUPS, ConfigBackupDatabase::POLICIES, ConfigBackupDatabase::ORGANISATION_TEMPLATES, ConfigBackupDatabase::MAILBOX_ACCESS, ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES, ConfigBackupDatabase::MAILBOX_KEYS] as $table) {
             $live = $this->providerNames($current, $table);
 
             foreach ($this->providerNames($database, $table) as $key => $values) {
@@ -592,6 +593,34 @@ final readonly class ConfigBackupImporter
     }
 
     /**
+     * The organisation templates (#1059), after the groups they are for.
+     * Flushed first for the same reason as the policies.
+     *
+     * @param array<string, mixed> $database
+     */
+    private function applyOrganisationTemplates(ConfigBackupPlan $plan, array $database): void
+    {
+        $this->entityManager->flush();
+
+        $templates = $this->providerNames($database, ConfigBackupDatabase::ORGANISATION_TEMPLATES);
+        $prefix    = ConfigBackupDatabase::ORGANISATION_TEMPLATES . '.';
+
+        foreach ($plan->items as $item) {
+            if (ConfigBackupSection::Database !== $item->section
+                || false === $item->isWritten()
+                || false === $item->change->isMaterial()
+                || false === str_starts_with($item->key, $prefix)
+            ) {
+                continue;
+            }
+
+            $entry = substr($item->key, strlen($prefix));
+
+            $this->database->restoreOrganisationTemplate($entry, $templates[$entry] ?? []);
+        }
+    }
+
+    /**
      * The system mail sender (#97), after the users and their mailboxes it
      * names. Flushed first so the mailboxes just made can be found.
      *
@@ -703,6 +732,7 @@ final readonly class ConfigBackupImporter
             // Any name the table can hold.
             ConfigBackupDatabase::GROUPS                => '' !== trim($key) && mb_strlen(trim($key)) <= Group::NAME_MAX_LENGTH,
             ConfigBackupDatabase::POLICIES              => null !== ConfigBackupDatabase::parsePolicyEntry($key),
+            ConfigBackupDatabase::ORGANISATION_TEMPLATES => null !== ConfigBackupDatabase::parseOrganisationTemplateEntry($key),
             ConfigBackupDatabase::MAILBOX_ACCESS        => null !== ConfigBackupDatabase::parseMailboxAccessEntry($key),
             ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES => 'user' === (ConfigBackupDatabase::parseMailboxAccessEntry($key)[2] ?? null),
             ConfigBackupDatabase::MAILBOX_KEYS          => 3 === count(explode('|', $key)) && 1 === preg_match('/^[0-9a-f]{40,64}$/i', explode('|', $key)[2]),

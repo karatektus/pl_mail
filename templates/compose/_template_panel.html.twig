@@ -30,6 +30,12 @@ Variables:
   tree        App\Domain\DTO\Template\TemplateTree
   current     Account|null  the account in From
   chipLabels  see TemplateEditorViewData::chipLabels()
+  organisation  list<OrganisationTemplateGroup>  written by an administrator
+              for everyone or for one of the person's groups (#1059); they
+              come right after the current account's, under "For everyone" or
+              "For <group>", and are only to insert
+  ownAllowed  bool  the "Own templates" policy: off, the tree is empty and
+              the foot's save and manage links are gone
 #}
 {% macro rows(templates, folder) %}
     {% for template in templates %}
@@ -73,7 +79,7 @@ Variables:
      class="md:grid md:grid-cols-[13.5rem_minmax(0,1fr)]">
 
     <div class="min-w-0 p-1.5 md:border-r border-line">
-        {% if tree.empty %}
+        {% if tree.empty and organisation is empty %}
             <p class="px-2 py-6 text-center text-sm text-ink-faint">{{ 'compose.template.empty'|trans }}</p>
         {% else %}
             <label class="flex items-center gap-2 h-8 px-2 rounded-lg border border-field-border bg-field text-ink-faint">
@@ -91,6 +97,16 @@ Variables:
                     {% if current is not null and node.location.account is same as(current) %}
                         {{ _self.group(node, node.name) }}
                     {% endif %}
+                {% endfor %}
+
+                {% for audience in organisation %}
+                    <li data-compose--template-picker-target="group" data-organisation-templates="{{ audience.key }}">
+                        <p class="flex items-center gap-1.5 px-2 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-faint truncate">
+                            <i class="fa-solid fa-building" aria-hidden="true"></i>
+                            {{ audience.group ? 'compose.template.for_group'|trans({ '%group%': audience.group.name }) : 'compose.template.for_everyone'|trans }}
+                        </p>
+                        <ul>{{ _self.rows(audience.templates, null) }}</ul>
+                    </li>
                 {% endfor %}
 
                 {% if tree.templates|length %}
@@ -127,6 +143,7 @@ Variables:
              class="pl-var-preview mt-1.5 max-h-56 overflow-y-auto text-xs leading-relaxed text-ink-soft"></div>
     </div>
 
+    {% if ownAllowed %}
     <div class="md:col-span-2 flex items-center justify-between gap-3 px-3 py-2 border-t border-line bg-sunken">
         <button type="button"
                 data-action="click->compose--template-picker#saveDraft"
@@ -141,4 +158,5 @@ Variables:
            data-turbo-frame="_top"
            class="text-xs text-accent hover:underline">{{ 'compose.template.manage'|trans }}</a>
     </div>
+    {% endif %}
 </div>

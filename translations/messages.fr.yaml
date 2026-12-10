@@ -1211,6 +1211,7 @@ admin:
         logs: Journaux
         performance: Performances
         policies: 'Règles d’usage'
+        templates: 'Modèles et signatures'
         push: Push
         reset: Réinitialisation
         sender_pictures: 'Images des expéditeurs'
@@ -1476,6 +1477,7 @@ admin:
             mailboxes: 'boîtes partagées équipe info support accès membres droits lire organiser envoyer en tant que de la part de gérer'
             groups: 'équipes services membres personnes sso claim'
             policies: 'règles politiques verrouiller restreindre fonctions droits autoriser interdire oauth boîtes limite policies'
+            templates: 'modèles signatures préréglages organisation entreprise groupe tout le monde réponses templates'
             users: 'personnes comptes connexion administrateur inviter désactiver'
             address: 'domaine url nom d’hôte redirection publique base'
             integrations: 'oauth google microsoft fournisseur identifiant client secret'
@@ -1633,6 +1635,16 @@ admin:
             off_hint: 'Désactivées : chacun travaille sur son propre courrier. Activées, elles ajoutent groupes, boîtes partagées et règles.'
     tables:
         heading: 'Taille des tables'
+    templates:
+        add: 'Nouveau modèle'
+        everyone: 'Tout le monde'
+        for: 'Pour'
+        heading: 'Modèles et signatures'
+        lead: 'Donnez aux équipes les mêmes réponses aux questions courantes. Les modèles écrits ici apparaissent dans le sélecteur de modèles de chaque personne concernée, à côté des siens, et seule l’administration peut les modifier.'
+        none: 'Aucun modèle pour l’instant.'
+        organisation:
+            heading: 'Modèles de l’organisation'
+            hint: 'Pour tout le monde, ou pour les membres d’un groupe.'
     title: 'Administration'
     tokens:
         empty: 'Aucun renouvellement de jeton enregistré pour l’instant.'
@@ -2806,6 +2818,8 @@ compose:
     # are written in Settings → Templates (settings.templates).
     template:
         all_accounts: 'Tous les comptes'
+        for_everyone: 'Pour tout le monde'
+        for_group: 'Pour %group%'
         empty: 'Aucun modèle pour l’instant. Rédigez-en un dans les Réglages, ou enregistrez ce message comme modèle.'
         failed: 'Ce modèle n’a pas pu être chargé.'
         insert: 'Insérer un modèle'

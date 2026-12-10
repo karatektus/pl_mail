@@ -9,11 +9,12 @@ use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Mail\Account;
 use App\Entity\Template\MailTemplate;
 use App\Entity\User\User;
-use App\Security\Policy\RequiresFeature;
-use App\Security\Voter\OwnershipVoter;
 use App\Service\Mail\ComposeWindow;
 use App\Service\Mail\MailBodySanitizer;
 use App\Service\Mail\SenderResolver;
+use App\Domain\DTO\Template\TemplateTree;
+use App\Service\Policy\PolicyResolver;
+use App\Service\Template\OrganisationTemplates;
 use App\Service\Template\TemplateEditorViewData;
 use App\Service\Template\TemplateLibrary;
 use App\Service\Template\TemplateRenderer;
@@ -42,10 +43,15 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * resolved against the signed-in user's own accounts — so a token naming
  * somebody else's account resolves to nothing and falls back to the default,
  * exactly as it does for a send.
+ *
+ * THE "OWN TEMPLATES" POLICY is about a person's own templates, so it guards
+ * those — rendering one, saving a new one — and not the picker, which also
+ * offers the templates an administrator wrote for the person's groups or for
+ * everyone (#1059). With the policy off and none of those, the compose window
+ * has no picker button (organisation_templates_offered()).
  */
 #[Route('/compose/templates', name: 'app_compose_templates_')]
 #[IsGranted('ROLE_USER')]
-#[RequiresFeature(PolicyKey::Templates)]
 final class ComposeTemplateController extends AbstractController
 {
     use ChecksCsrf;
@@ -59,6 +65,8 @@ final class ComposeTemplateController extends AbstractController
         private readonly MailBodySanitizer      $sanitizer,
         private readonly EntityManagerInterface $em,
         private readonly TranslatorInterface    $translator,
+        private readonly OrganisationTemplates  $organisation,
+        private readonly PolicyResolver         $policies,
     ) {
     }
 
@@ -74,12 +82,20 @@ final class ComposeTemplateController extends AbstractController
     #[Route('/panel', name: 'panel', methods: ['GET'])]
     public function panel(Request $request): Response
     {
-        $user = $this->currentUser();
+        $user         = $this->currentUser();
+        $ownAllowed   = $this->policies->allows($user, PolicyKey::Templates);
+        $organisation = $this->organisation->for($user);
+
+        if (false === $ownAllowed && [] === $organisation) {
+            throw $this->createAccessDeniedException();
+        }
 
         return $this->render('compose/_template_panel.html.twig', [
-            'tree'       => $this->library->tree($user),
-            'current'    => $this->account($request->query->get('account'), $user),
-            'chipLabels' => $this->editorData->chipLabels($user),
+            'tree'         => true === $ownAllowed ? $this->library->tree($user) : new TemplateTree([], [], []),
+            'current'      => $this->account($request->query->get('account'), $user),
+            'chipLabels'   => $this->editorData->chipLabels($user),
+            'organisation' => $organisation,
+            'ownAllowed'   => $ownAllowed,
         ]);
     }
 
@@ -92,9 +108,14 @@ final class ComposeTemplateController extends AbstractController
     #[Route('/{id}/render', name: 'render', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function renderTemplate(Request $request, MailTemplate $template): JsonResponse
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $template);
+        $user = $this->currentUser();
 
-        $user    = $this->currentUser();
+        if (false === $this->organisation->mayUse($user, $template)
+            || (false === $template->isOrganisation && false === $this->policies->allows($user, PolicyKey::Templates))
+        ) {
+            throw $this->createAccessDeniedException();
+        }
+
         $token   = $request->query->get('account');
         $account = $this->account($token, $user);
 
@@ -135,6 +156,11 @@ final class ComposeTemplateController extends AbstractController
         $this->assertCsrf($request, 'template_save_draft');
 
         $user    = $this->currentUser();
+
+        if (false === $this->policies->allows($user, PolicyKey::Templates)) {
+            throw $this->createAccessDeniedException();
+        }
+
         $payload = $request->toArray();
         $body    = $this->sanitizer->sanitizeFragment((string) ($payload['body'] ?? ''));
 

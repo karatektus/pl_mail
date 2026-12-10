@@ -1,0 +1,20 @@
+{#
+Response to every organisation template write: redraw the list and close the
+editor, as Settings → Templates does after its own.
+
+  audiences     list<OrganisationTemplateGroup>
+  toastMessage  translation key
+#}
+{% include '_partials/_toast.stream.html.twig' with { message: toastMessage|trans, type: 'success' } only %}
+
+<turbo-stream action="update" target="admin-organisation-templates">
+    <template>
+        {% include 'admin/template/_list.html.twig' with { audiences: audiences } only %}
+    </template>
+</turbo-stream>
+
+<turbo-stream action="replace" target="template-editor">
+    <template>
+        {% include 'admin/template/_editor_empty.html.twig' %}
+    </template>
+</turbo-stream>

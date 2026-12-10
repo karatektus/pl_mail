@@ -1102,6 +1102,7 @@ admin:
         logs: 日志
         performance: 性能
         policies: '策略'
+        templates: '模板和签名'
         push: 推送
         reset: 重置
         sender_pictures: '发件人图片'
@@ -1356,6 +1357,7 @@ admin:
             mailboxes: '共享邮箱 团队 访问 成员 权限 阅读 整理 发送 代表 管理'
             groups: '团队 部门 成员 人员 SSO 声明'
             policies: '策略 限制 锁定 功能 权限 允许 禁止 oauth 邮箱 上限 policies'
+            templates: '模板 签名 预设 组织 公司 群组 所有人 回复 templates'
             users: '用户 账户 登录 管理员 邀请 停用'
             address: '域名 URL 主机名 重定向 公开 地址'
             integrations: 'OAuth Google Microsoft 提供商 客户端ID 密钥'
@@ -1498,6 +1500,16 @@ admin:
             off_hint: '关闭：每个人只处理自己的邮件。开启后可使用群组、共享邮箱和策略。'
     tables:
         heading: 表大小
+    templates:
+        add: '新建模板'
+        everyone: '所有人'
+        for: '适用于'
+        heading: '模板和签名'
+        lead: '让团队用同样的回复回答常见问题。在这里写的模板会出现在适用人员的模板选择器中，与他们自己的模板并列，只有管理员可以修改。'
+        none: '还没有模板。'
+        organisation:
+            heading: '组织模板'
+            hint: '适用于所有人，或某个群组的成员。'
     title: 管理
     tokens:
         empty: 尚无令牌刷新记录。
@@ -2537,6 +2549,8 @@ compose:
     attachment_remove: 移除附件
     template:
         all_accounts: 所有账户
+        for_everyone: '适用于所有人'
+        for_group: '适用于 %group%'
         empty: 暂无模板。可在设置中编写，或将此邮件保存为模板。
         failed: 无法加载此模板。
         insert: 插入模板

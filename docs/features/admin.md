@@ -1172,6 +1172,25 @@ group's. The config backup carries the rows, keyed by the owner's and the mailbo
 by the person's address or the group's name. Copies of a mailbox's key stay too, and are handed to nobody;
 the config backup carries the keys and every copy, still sealed.
 
+## Templates & signatures
+
+**Admin → Team → Templates & signatures** gives teams the same answers to common questions.
+
+**Organisation templates** are written for everyone or for the members of one group. Each heading
+on the page — **Everyone**, then every group — has **New template**, and a template opens in the
+same editor people write their own in, with **For** in place of the folder. They appear in the
+template picker of everyone they are for, beside their own, and only administrators can change
+them. See [Templates](templates.md#templates-from-your-organisation).
+
+A **Signature** variable in an organisation template signs with the reader's own signature, never
+with yours: there is no choosing one person's signature for everybody.
+
+### While team features are off
+
+The page does not open and nobody is offered the templates. They are kept, and come back when team
+features are turned on again. Deleting a group deletes its templates. The config backup carries
+them, keyed by the group's name and the template's name.
+
 ## Backup
 
 Everything this installation is *configured* with, in one password-encrypted file — and the way to

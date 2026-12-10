@@ -1090,6 +1090,7 @@ admin:
         logs: 'ログ'
         performance: 'パフォーマンス'
         policies: 'ポリシー'
+        templates: 'テンプレートと署名'
         push: 'プッシュ'
         reset: 'リセット'
         sender_pictures: '差出人の画像'
@@ -1344,6 +1345,7 @@ admin:
             mailboxes: '共有メールボックス チーム アクセス メンバー 権限 閲覧 整理 送信 代理 管理'
             groups: 'チーム 部署 メンバー ユーザー SSO クレーム'
             policies: 'ポリシー 制限 ロック 機能 権限 許可 禁止 oauth メールボックス 上限 policies'
+            templates: 'テンプレート 署名 プリセット 組織 会社 グループ 全員 回答 templates'
             users: 'ユーザー アカウント サインイン 管理者 招待 無効化'
             address: 'ドメイン URL ホスト名 リダイレクト 公開 ベース'
             integrations: 'OAuth Google Microsoft プロバイダー クライアントID シークレット'
@@ -1486,6 +1488,16 @@ admin:
             off_hint: 'オフ：各自が自分のメールで作業します。オンにするとグループ、共有メールボックス、ポリシーが使えます。'
     tables:
         heading: 'テーブルのサイズ'
+    templates:
+        add: '新しいテンプレート'
+        everyone: '全員'
+        for: '対象'
+        heading: 'テンプレートと署名'
+        lead: 'よくある質問に、チームで同じ回答を使えるようにします。ここで作成したテンプレートは、対象となる全員のテンプレート選択に本人のものと並んで表示され、変更できるのは管理者だけです。'
+        none: 'テンプレートはまだありません。'
+        organisation:
+            heading: '組織のテンプレート'
+            hint: '全員向け、または一つのグループのメンバー向け。'
     title: '管理'
     tokens:
         empty: 'トークンの更新はまだ記録されていません。'
@@ -2532,6 +2544,8 @@ compose:
     attachment_remove: '添付ファイルを削除'
     template:
         all_accounts: 'すべてのアカウント'
+        for_everyone: '全員向け'
+        for_group: '%group% 向け'
         empty: 'テンプレートがまだありません。設定で作成するか、このメールをテンプレートとして保存してください。'
         failed: 'そのテンプレートを読み込めませんでした。'
         insert: 'テンプレートを挿入'
