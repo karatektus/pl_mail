@@ -951,6 +951,7 @@ Everything registered in [`src/Jmap/Method/`](../src/Jmap/Method/):
 | `TemplateFolder/get` / `TemplateFolder/set` | Same capability. The folders a user made; the per-account folders of the web tree are not objects. |
 | `Email/import` | RFC 8621 §4.8, plus the plMail argument `fingerprints` for an encrypted draft. See [End-to-end encryption](#end-to-end-encryption-urnplmailparamsjmapkeys). |
 | `Keyring/get` / `ContactKey/get` / `ContactKey/lookup` / `ContactKey/smimeSigner` / `RecipientPolicy/set` / `DecryptedMail/pending` / `DecryptedMail/store` | `urn:plmail:params:jmap:keys`. See [End-to-end encryption](#end-to-end-encryption-urnplmailparamsjmapkeys). |
+| `SharedMailbox/get` / `SharedMailbox/set` | `urn:plmail:params:jmap:shared-mailbox`. A member's own settings for each mailbox shared with them; no `accountId` argument. See [Shared mailboxes](#shared-mailboxes-urnplmailparamsjmapshared-mailbox). |
 | `AiJob/get` / `AiJob/set` | `urn:plmail:params:jmap:ai`. Writing help, summaries and translations as jobs to poll. See [AI features](#ai-features-urnplmailparamsjmapai). |
 
 **Not implemented today.** None of these is a deliberate exclusion — they haven't been needed yet. If
@@ -1426,6 +1427,28 @@ mailbox in `From:` and the user in `Sender:`. A held or scheduled send checks th
 when it is due, and is refused if the right has gone by then.
 
 Push sends a shared mailbox's state changes to every member, except members who hid it.
+
+**The member's own settings.** `SharedMailbox/get` and `SharedMailbox/set` (no `accountId`
+argument, one object per mailbox shared with the user, `id` = its account id) hold what the user set
+for each mailbox. Nothing here changes the mailbox for anyone else:
+
+| Property | |
+|---|---|
+| `name` | The owner's name for it. Server-set. |
+| `nickname` | What the user calls it (at most 40 characters), or `null`. |
+| `colorIndex` / `customColor` | A palette entry (0–7) or `#rrggbb`, or both `null` for the owner's colour. Setting one clears the other. |
+| `hidden` | Put away: out of the list, counts, search and the unified inboxes, and push leaves it out. Refused while `alwaysVisible` (an administrator's choice, server-set). |
+| `sortOrder` | Its position among the shared mailboxes, from 0. Setting it moves the mailbox there. |
+| `unifiedInboxId` | The user's unified inbox that also lists its mail, or `null`. Not allowed while hidden. |
+| `sendMode` | `none`, `draft`, `on_behalf` or `as`. Server-set. |
+| `senderName` | The name the user sends under from it (members who may send), or `null` for the mailbox's. |
+| `signature` | Their signature for it as HTML (members who may write), or `null` for the mailbox's. Sanitised. |
+
+`SharedMailbox/set` takes updates only, because an administrator gives and takes shares. A refused
+change comes back in `notUpdated`: `invalidProperties` for a bad value, `forbidden` for a sender
+name or signature the user has no right to, and `notFound` for a mailbox not shared with them.
+`state` is a hash of the list, as with templates. The session's `nickname`, colour and `hidden` for
+the account follow these settings.
 
 **Working together.** The capability's `people` lists everyone on the mailbox: the owner first,
 then the members, each with `id`, `name` and `mayBeAssigned`. Use it for the names in what
