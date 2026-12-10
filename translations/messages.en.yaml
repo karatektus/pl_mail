@@ -1203,6 +1203,7 @@ admin:
         logs: Logs
         performance: Performance
         policies: 'Policies'
+        templates: 'Templates & signatures'
         push: Push
         reset: Reset
         sender_pictures: 'Sender pictures'
@@ -1468,6 +1469,7 @@ admin:
             mailboxes: 'shared mailboxes team info support access members rights read organize send as on behalf manage'
             groups: 'teams departments members people sso claim'
             policies: 'policies lock restrict features permissions allow deny oauth mailboxes limit'
+            templates: 'templates signatures presets organisation company group everyone answers'
             users: 'people accounts sign in administrator invite deactivate'
             address: 'domain url hostname redirect public base'
             integrations: 'oauth google microsoft provider client id secret'
@@ -1624,6 +1626,16 @@ admin:
             off_hint: 'Off: everyone works on their own mail. On adds groups, shared mailboxes and policies.'
     tables:
         heading: 'Table sizes'
+    templates:
+        add: 'New template'
+        everyone: 'Everyone'
+        for: 'For'
+        heading: 'Templates & signatures'
+        lead: 'Give teams the same answers for common questions. Templates written here appear in the template picker of everyone they are for, beside their own, and only administrators can change them.'
+        none: 'No templates yet.'
+        organisation:
+            heading: 'Organisation templates'
+            hint: 'For everyone, or for the members of one group.'
     title: 'Admin'
     tokens:
         empty: 'No token refreshes recorded yet.'
@@ -2793,6 +2805,8 @@ compose:
     # are written in Settings → Templates (settings.templates).
     template:
         all_accounts: 'All accounts'
+        for_everyone: 'For everyone'
+        for_group: 'For %group%'
         empty: 'No templates yet. Write one in Settings, or save this message as one.'
         failed: 'That template could not be loaded.'
         insert: 'Insert template'

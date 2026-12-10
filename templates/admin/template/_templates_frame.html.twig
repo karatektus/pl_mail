@@ -1,0 +1,34 @@
+{#
+admin/template/_templates_frame.html.twig — Admin → Team → Templates &
+signatures (#981).
+
+The organisation templates (#1059): for everyone, then each group, each with
+what it has and a way to add one. The editor opens in the frame above the
+list — the one Settings → Templates opens its own in, so a saved template
+answers with the same stream shape.
+
+  audiences  list<OrganisationTemplateGroup>, everyone first, every group
+#}
+{# Layout classes belong on the placeholder in admin/index.html.twig — see
+   tests/Infrastructure/Templating/TurboFrameClassesTest.php. #}
+<turbo-frame id="admin-templates">
+    <div class="px-4 space-y-1">
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-faint">
+            {{ 'admin.templates.heading'|trans }}
+        </h3>
+        <p class="text-sm text-ink-muted max-w-prose">{{ 'admin.templates.lead'|trans }}</p>
+    </div>
+
+    <section class="rounded-pane border border-line bg-pane-soft overflow-hidden">
+        <div class="px-4 py-3 border-b border-line">
+            <h4 class="text-sm font-semibold text-ink">{{ 'admin.templates.organisation.heading'|trans }}</h4>
+            <p class="text-xs text-ink-faint mt-0.5">{{ 'admin.templates.organisation.hint'|trans }}</p>
+        </div>
+
+        {% include 'admin/template/_editor_empty.html.twig' %}
+
+        <div id="admin-organisation-templates">
+            {% include 'admin/template/_list.html.twig' with { audiences: audiences } only %}
+        </div>
+    </section>
+</turbo-frame>

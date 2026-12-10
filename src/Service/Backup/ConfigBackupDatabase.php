@@ -21,6 +21,7 @@ use App\Entity\Integration\TrustedHost;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\AccountAccess;
 use App\Entity\Mail\SharedMailboxPreference;
+use App\Entity\Template\MailTemplate;
 use App\Entity\Monitoring\LogSettings;
 use App\Entity\Oidc\OidcConfig;
 use App\Entity\Push\FcmConfig;
@@ -33,6 +34,8 @@ use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\Mail\AccountAccess\AccountAccessRepository;
 use App\Repository\Mail\SharedMailboxPreference\SharedMailboxPreferenceRepository;
 use App\Repository\Mail\UnifiedInbox\UnifiedInboxRepository;
+use App\Repository\Template\MailTemplate\MailTemplateRepository;
+use App\Service\Mail\MailBodySanitizer;
 use App\Repository\Monitoring\LogSettings\LogSettingsRepository;
 use App\Repository\System\SenderPictureSettings\SenderPictureSettingsRepository;
 use App\Repository\System\SystemMailSettings\SystemMailSettingsRepository;
@@ -179,6 +182,15 @@ final readonly class ConfigBackupDatabase
     public const string POLICIES = 'policies';
 
     /**
+     * The organisation templates — Admin → Team → Templates & signatures
+     * (#1059). Keyed `everyone|<name>` or `group:<group name>|<name>`, since
+     * ids mean nothing on another install; a second template of the same name
+     * for the same audience gets ` #2` and so on in the key, never in the name.
+     * Restored after the groups.
+     */
+    public const string ORGANISATION_TEMPLATES = 'organisationTemplates';
+
+    /**
      * Who besides its owner may reach a mailbox — Admin → Team → Mailboxes
      * (#597). One entry per access row, keyed
      * `<owner address>|<mailbox address>|user:<address>` or
@@ -228,6 +240,7 @@ final readonly class ConfigBackupDatabase
         self::SYSTEM_MAIL,
         self::GROUPS,
         self::POLICIES,
+        self::ORGANISATION_TEMPLATES,
         self::MAILBOX_ACCESS,
         self::SHARED_MAILBOX_PREFERENCES,
         self::MAILBOX_KEYS,
@@ -258,6 +271,8 @@ final readonly class ConfigBackupDatabase
         private MailboxKeyRepository                $mailboxKeys,
         private MailboxKeyCopyRepository            $mailboxKeyCopies,
         private ReceivingKeyRepository              $receivingKeys,
+        private MailTemplateRepository              $mailTemplates,
+        private MailBodySanitizer                   $sanitizer,
     ) {
     }
 
@@ -281,6 +296,7 @@ final readonly class ConfigBackupDatabase
             self::SYSTEM_MAIL           => $this->exportSystemMail(),
             self::GROUPS                => $this->exportGroups(),
             self::POLICIES              => $this->exportPolicies(),
+            self::ORGANISATION_TEMPLATES => $this->exportOrganisationTemplates(),
             self::MAILBOX_ACCESS        => $this->exportMailboxAccess(),
             self::SHARED_MAILBOX_PREFERENCES => $this->exportSharedMailboxPreferences(),
             self::MAILBOX_KEYS          => $this->exportMailboxKeys(),
@@ -823,6 +839,85 @@ final readonly class ConfigBackupDatabase
     }
 
     /**
+     * One organisation template (#1059): the one of that name for the same
+     * audience is overwritten, or a new one made. A group this install does
+     * not have leaves it out. The body is sanitised again, as every stored
+     * body is on its way in.
+     *
+     * @param array<string, mixed> $values
+     */
+    public function restoreOrganisationTemplate(string $entry, array $values): void
+    {
+        $audience = self::parseOrganisationTemplateEntry($entry);
+        $name     = mb_substr(trim((string) $this->string($values, 'name')), 0, 255);
+
+        if (null === $audience || '' === $name) {
+            return;
+        }
+
+        $group = null;
+
+        if (null !== $audience[1]) {
+            $group = $this->groups->findOneByNameIgnoringCase($audience[1]);
+
+            if (null === $group) {
+                return;
+            }
+        }
+
+        $template = null;
+
+        foreach ($this->mailTemplates->findOrganisation() as $candidate) {
+            if ($candidate->group === $group && $candidate->everyone === (null === $group) && $candidate->name === $name) {
+                $template = $candidate;
+
+                break;
+            }
+        }
+
+        if (null === $template) {
+            $template = new MailTemplate();
+            $this->entityManager->persist($template);
+        }
+
+        $subject = mb_substr(trim((string) $this->string($values, 'subject')), 0, 255);
+
+        $template->usr      = null;
+        $template->group    = $group;
+        $template->everyone = null === $group;
+        $template->name     = $name;
+        $template->subject  = '' === $subject ? null : $subject;
+        $template->body     = $this->sanitizer->sanitizeFragment((string) $this->string($values, 'body'));
+    }
+
+    /**
+     * The audience of an organisation template entry: `everyone|…` →
+     * ['everyone', null], `group:<name>|…` → ['group', name], else null.
+     *
+     * @return array{0: 'everyone'|'group', 1: string|null}|null
+     */
+    public static function parseOrganisationTemplateEntry(string $entry): ?array
+    {
+        $bar = strpos($entry, '|');
+
+        if (false === $bar || $bar === strlen($entry) - 1) {
+            return null;
+        }
+
+        $audience = substr($entry, 0, $bar);
+
+        if ('everyone' === $audience) {
+            return ['everyone', null];
+        }
+
+        if (true === str_starts_with($audience, 'group:') && '' !== trim(substr($audience, 6))) {
+            return ['group', substr($audience, 6)];
+        }
+
+        return null;
+    }
+
+    /**
      * One access row. A mailbox, person or group this install does not have is
      * skipped, as a policy for one is; so is a right this build does not know.
      *
@@ -1263,6 +1358,29 @@ final readonly class ConfigBackupDatabase
 
     /**
      * @return array<string, array<string, string>>
+     */
+    private function exportOrganisationTemplates(): array
+    {
+        $rows = [];
+
+        foreach ($this->mailTemplates->findOrganisation() as $template) {
+            $base = (null === $template->group ? 'everyone' : 'group:' . $template->group->name) . '|' . $template->name;
+            $key  = $base;
+
+            for ($n = 2; true === isset($rows[$key]); ++$n) {
+                $key = $base . ' #' . $n;
+            }
+
+            $rows[$key] = ['name' => $template->name, 'subject' => $template->subject ?? '', 'body' => $template->body];
+        }
+
+        ksort($rows);
+
+        return $rows;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
      */
     private function exportPolicies(): array
     {

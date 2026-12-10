@@ -1229,7 +1229,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                        No variable of its own, for the reason the assistant's
                        button below documents: this template is included `only`
                        from the two undo streams. #}
-                    {% if feature_allowed('templates') %}
+                    {% if template_picker_offered() %}
                     <div data-controller="ui--dropdown compose--template-picker" data-compose--action-overflow-target="item" data-ui--dropdown-place-value="above"
                          data-compose-action="template" style="order: {{ actionOrder.template }}"
                          data-action="ui--dropdown:opened->compose--template-picker#load"

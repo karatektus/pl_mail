@@ -1,4 +1,4 @@
-<!-- translated-from: features/templates.md sha1:0b0a9d2afe37324cea5972e7fcca068f782f153c -->
+<!-- translated-from: features/templates.md sha1:b8698af3f8bf50eae6c2ad2ab5098a2d74a359b4 -->
 
 # Vorlagen
 
@@ -135,6 +135,17 @@ wird nach ihrem Betreff benannt und unter dem Konto abgelegt, von dem du schreib
 verschieben kannst du sie in den Einstellungen. Das zitierte Original unter einer Antwort bleibt
 draußen, und die Signatur wird als **Signatur**-Variable gespeichert, nicht als die heutige
 Signatur in festem Text.
+
+### Vorlagen deiner Organisation
+
+Sind die Team-Funktionen an, kann die Administration Vorlagen für alle oder für eine Gruppe
+schreiben, in der du bist (siehe [Admin](admin.md#vorlagen--signaturen)). Sie stehen in der Liste
+gleich nach den Vorlagen des Kontos, von dem du schreibst, unter **Für alle** oder **Für** und dem
+Namen der Gruppe. Du fügst sie ein wie deine eigenen, aber sie stehen nicht in den Einstellungen,
+und ändern kannst du sie nicht.
+
+Sie werden auch angeboten, wenn die Richtlinie **Eigene Vorlagen** für dich aus ist; dann sind sie
+alles, was die Liste hat, und **Diese Nachricht als Vorlage speichern** fehlt.
 
 ## Wo du weiterliest
 

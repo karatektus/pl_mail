@@ -1215,6 +1215,7 @@ admin:
         logs: Protokolle
         performance: Leistung
         policies: 'Richtlinien'
+        templates: 'Vorlagen & Signaturen'
         push: Push
         reset: Zurücksetzen
         sender_pictures: 'Absenderbilder'
@@ -1481,6 +1482,7 @@ admin:
             mailboxes: 'geteilte postfächer team info support zugriff mitglieder rechte lesen organisieren senden als im auftrag verwalten'
             groups: 'Teams Abteilungen Mitglieder Personen SSO Claim'
             policies: 'richtlinien sperren einschränken funktionen rechte erlauben verbieten oauth postfächer limit policies'
+            templates: 'vorlagen signaturen voreinstellungen organisation firma gruppe alle antworten templates'
             users: 'Personen Konten Anmeldung Administrator einladen deaktivieren'
             address: 'Domain URL Hostname Weiterleitung öffentlich Basis'
             integrations: 'OAuth Google Microsoft Anbieter Client-ID Secret'
@@ -1637,6 +1639,16 @@ admin:
             off_hint: 'Aus: Jede Person arbeitet mit ihrer eigenen Mail. An bringt Gruppen, geteilte Postfächer und Richtlinien.'
     tables:
         heading: 'Tabellengrößen'
+    templates:
+        add: 'Neue Vorlage'
+        everyone: 'Alle'
+        for: 'Für'
+        heading: 'Vorlagen & Signaturen'
+        lead: 'Gib Teams dieselben Antworten auf häufige Fragen. Vorlagen von hier erscheinen in der Vorlagenauswahl aller, für die sie gedacht sind, neben den eigenen, und nur die Administration kann sie ändern.'
+        none: 'Noch keine Vorlagen.'
+        organisation:
+            heading: 'Vorlagen der Organisation'
+            hint: 'Für alle oder für die Mitglieder einer Gruppe.'
     title: 'Administration'
     tokens:
         empty: 'Noch keine Token-Erneuerungen erfasst.'
@@ -2799,6 +2811,8 @@ compose:
     # are written in Settings → Templates (settings.templates).
     template:
         all_accounts: 'Alle Konten'
+        for_everyone: 'Für alle'
+        for_group: 'Für %group%'
         empty: 'Noch keine Vorlagen. Schreib eine in den Einstellungen oder speichere diese Nachricht als Vorlage.'
         failed: 'Die Vorlage konnte nicht geladen werden.'
         insert: 'Vorlage einfügen'

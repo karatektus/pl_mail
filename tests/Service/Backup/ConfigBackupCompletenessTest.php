@@ -216,6 +216,7 @@ final class ConfigBackupCompletenessTest extends TestCase
         yield 'the system mail sender (Admin → System mail)' => [ConfigBackupDatabase::SYSTEM_MAIL];
         yield 'the groups and their members (Admin → Team → Groups)' => [ConfigBackupDatabase::GROUPS];
         yield 'the policies and their overrides (Admin → Team → Policies)' => [ConfigBackupDatabase::POLICIES];
+        yield 'the organisation templates (Admin → Team → Templates & signatures)' => [ConfigBackupDatabase::ORGANISATION_TEMPLATES];
         yield 'who may reach a shared mailbox (Admin → Team → Mailboxes)' => [ConfigBackupDatabase::MAILBOX_ACCESS];
         yield "each member's own settings for a shared mailbox (Settings → Accounts)" => [ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES];
         yield "a shared mailbox's key and who holds it (Admin → Team → Mailboxes)" => [ConfigBackupDatabase::MAILBOX_KEYS];

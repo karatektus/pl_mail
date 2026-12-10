@@ -10,6 +10,7 @@ use App\Entity\User\User;
 use App\Service\Mail\ManagedMailboxes;
 use App\Service\Policy\MailboxCreationGuard;
 use App\Service\Policy\PolicyResolver;
+use App\Service\Template\OrganisationTemplates;
 use App\Service\Settings\SettingsNavigation;
 use Symfony\Bundle\SecurityBundle\Security;
 use Twig\Extension\AbstractExtension;
@@ -39,6 +40,7 @@ final class PolicyExtension extends AbstractExtension
         private readonly Security           $security,
         private readonly MailboxCreationGuard $guard,
         private readonly ManagedMailboxes $managed,
+        private readonly OrganisationTemplates $organisationTemplates,
     ) {
     }
 
@@ -50,6 +52,7 @@ final class PolicyExtension extends AbstractExtension
             new TwigFunction('mailbox_adding_allowed', $this->mailboxAddingAllowed(...)),
             new TwigFunction('mailbox_managed', $this->managed->isLocked(...)),
             new TwigFunction('mailbox_server_editable', $this->mailboxServerEditable(...)),
+            new TwigFunction('template_picker_offered', $this->templatePickerOffered(...)),
         ];
     }
 
@@ -59,6 +62,18 @@ final class PolicyExtension extends AbstractExtension
 
         return false === $user instanceof User
             || true === $this->policies->allows($user, PolicyKey::from($feature));
+    }
+
+    /**
+     * Whether the compose window has a template picker: the person may keep
+     * templates of their own, or an administrator wrote some for them (#1059).
+     */
+    public function templatePickerOffered(): bool
+    {
+        $user = $this->security->getUser();
+
+        return true === $this->featureAllowed(PolicyKey::Templates->value)
+            || ($user instanceof User && [] !== $this->organisationTemplates->for($user));
     }
 
     /** Whether "Add account" leads anywhere: adding is allowed and the limit not reached. */
