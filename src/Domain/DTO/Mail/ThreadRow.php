@@ -9,8 +9,9 @@ namespace App\Domain\DTO\Mail;
  *
  * `latest` and `draft` are the two answers the template used to compute with
  * `|last` and `|filter(m => m.isDraft)|last` over the whole collection; they are
- * computed the same way here, over the same order (receivedAt, id — the
- * association's #[ORM\OrderBy]), so the row cannot tell the difference.
+ * computed the same way here, over the messages oldest first by effectiveAt()
+ * (ThreadRows sorts them; the query's receivedAt order puts a reply sent from
+ * here, which has none, last on PostgreSQL).
  */
 final readonly class ThreadRow
 {

@@ -138,6 +138,58 @@ final class ThreadRowsPreviewTest extends KernelTestCase
         self::assertSame('The current rules make this line.', $this->snippetOf($message));
     }
 
+    /**
+     * A reply sent from here has no receivedAt, and PostgreSQL sorts NULL last:
+     * the row took the reply for the newest mail however much arrived after it,
+     * both when the list was loaded and when one row was drawn again from its
+     * entities (marking it read).
+     */
+    public function testAMailArrivingAfterYourReplyIsTheRowsLatest(): void
+    {
+        $first  = $this->message('<p>The question.</p>');
+        $thread = $first->thread;
+        self::assertNotNull($thread);
+
+        $reply              = new Message();
+        $reply->account     = $this->account;
+        $reply->thread      = $thread;
+        $reply->subject     = 'Re: Preview';
+        $reply->fromAddress = 'previews@example.test';
+        $reply->sentAt      = new DateTimeImmutable('2026-11-01 10:00');
+        $reply->flags       = [];
+        $reply->hasAttachments = false;
+        $reply->category    = MessageCategory::Primary;
+        $reply->bodyHtmlSafe = '<p>My answer.</p>';
+        $thread->addMessage($reply);
+        $this->em->persist($reply);
+
+        $answer              = new Message();
+        $answer->account     = $this->account;
+        $answer->thread      = $thread;
+        $answer->subject     = 'Re: Preview';
+        $answer->fromAddress = 'sender@example.test';
+        $answer->receivedAt  = new DateTimeImmutable('2026-11-01 11:00');
+        $answer->sentAt      = $answer->receivedAt;
+        $answer->flags       = [];
+        $answer->hasAttachments = false;
+        $answer->category    = MessageCategory::Primary;
+        $answer->bodyHtmlSafe = '<p>The answer to your answer.</p>';
+        $thread->addMessage($answer);
+        $this->em->persist($answer);
+        $this->em->flush();
+
+        self::assertSame('The answer to your answer.', $this->snippetOf($first), 'a list loaded afresh');
+
+        $loaded = $this->em->find(MessageThread::class, $thread->id);
+        self::assertInstanceOf(MessageThread::class, $loaded);
+        $loaded->messages->toArray();
+        $this->rows->reset();
+        $row = $this->rows->for($loaded);
+
+        self::assertSame('The answer to your answer.', $row->snippet, 'a row drawn from its entities');
+        self::assertSame('sender@example.test', $row->latest?->fromAddress);
+    }
+
     private function message(string $html): Message
     {
         $thread                    = new MessageThread();
