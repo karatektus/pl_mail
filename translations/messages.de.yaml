@@ -70,6 +70,7 @@ account:
         google: Weiter mit Google
         info: Melde dich bei deinem Anbieter an — es wird kein Passwort gespeichert.
         microsoft: Weiter mit Microsoft
+        microsoft_graph_send: '%account% ist verbunden. Eine Sache solltest du prüfen: Microsoft nimmt derzeit manche Mail an, die über Microsoft Graph gesendet wird – das nutzt plMail standardmäßig –, legt sie unter „Gesendet“ ab und stellt sie nie zu, ohne Unzustellbarkeitsnachricht. Schick dir eine Testmail an eine Adresse außerhalb von Outlook. Kommt sie nicht an, schalte für dieses Konto „Über SMTP senden“ unter Einstellungen → Konten ein.'
         services:
             help: 'Auf der nächsten Seite wird nur das angefragt, was du ankreuzt. Ändern kannst du es später unter Einstellungen → Konten.'
             legend: 'Konto verwenden für'

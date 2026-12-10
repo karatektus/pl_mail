@@ -70,6 +70,7 @@ account:
         google: '使用 Google 继续'
         info: 通过服务商登录，无需保存密码。
         microsoft: '使用 Microsoft 继续'
+        microsoft_graph_send: '%account% 已连接。有一点需要检查：Microsoft 目前会接受部分通过 Microsoft Graph（plMail 默认使用）发送的邮件，将其放入已发送，却从不投递，也没有退信。请给 Outlook 之外的地址发一封测试邮件。如果没有收到，请在 设置 → 账户 中为此账户开启“通过 SMTP 发送”。'
         services:
             help: '下一页只会请求你勾选的权限。之后可在“设置 → 账户”中更改。'
             legend: '此账户用于'

@@ -1076,6 +1076,17 @@ class Account extends AccountModel
         }
     }
 
+    /**
+     * Whether this account's mail leaves through Microsoft Graph: a Microsoft
+     * account that sends, with "Send over SMTP" off. The accounts the warning
+     * after connecting is for (OAuthController), because Graph has been
+     * accepting mail it then never delivers (#1045).
+     */
+    public function sendsThroughGraph(): bool
+    {
+        return true === $this->isMicrosoft() && true === $this->sendEnabled && false === $this->sendsOverOutlookSmtp;
+    }
+
     /** Virtual, out of the settings bag — see SETTING_NEW_FOLDER_PARENT. */
     public ?string $newFolderParentPath {
         get {

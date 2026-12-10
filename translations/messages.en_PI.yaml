@@ -70,6 +70,7 @@ account:
         google: Sail on with Google
         info: Sign on with yer harbourmaster — no secret word be kept aboard.
         microsoft: Sail on with Microsoft
+        microsoft_graph_send: '%account% be aboard. One thing t'' check, matey: Microsoft be takin'' some letters sent through Microsoft Graph, which plMail uses by default, stowin'' ''em in Sent an'' never deliverin'' ''em, with no word back. Send yerself a test letter t'' a port outside Outlook. If it don''t arrive, turn on Send by SMTP fer this ship under Settings → Accounts.'
         services:
             help: 'The next screen only asks for what ye tick. Ye can change it later under Settings → Accounts.'
             legend: 'Sail this ship for'

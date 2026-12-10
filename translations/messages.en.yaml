@@ -70,6 +70,7 @@ account:
         google: Continue with Google
         info: Sign in with your provider — no password stored.
         microsoft: Continue with Microsoft
+        microsoft_graph_send: '%account% is connected. One thing to check: Microsoft currently accepts some mail sent through Microsoft Graph, which plMail uses by default, files it in Sent and never delivers it, without a bounce. Send yourself a test mail to an address outside Outlook. If it does not arrive, turn on Send over SMTP for this account under Settings → Accounts.'
         services:
             help: 'The next screen only asks for what you tick. You can change it later in Settings → Accounts.'
             legend: 'Use this account for'

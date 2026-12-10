@@ -70,6 +70,7 @@ account:
         google: Continuer avec Google
         info: Connectez-vous chez votre fournisseur — aucun mot de passe n’est stocké.
         microsoft: Continuer avec Microsoft
+        microsoft_graph_send: '%account% est connecté. Un point à vérifier : Microsoft accepte actuellement certains messages envoyés par Microsoft Graph, que plMail utilise par défaut, les range dans Envoyés et ne les distribue jamais, sans message d''erreur. Envoyez-vous un message de test vers une adresse hors d''Outlook. S''il n''arrive pas, activez Envoyer via SMTP pour ce compte dans Réglages → Comptes.'
         services:
             help: 'L’écran suivant ne demande que ce que vous cochez. Vous pourrez le changer plus tard dans Paramètres → Comptes.'
             legend: 'Utiliser ce compte pour'
