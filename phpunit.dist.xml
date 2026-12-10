@@ -19,6 +19,10 @@
              environment actually runs on must not be the thing it overwrites. -->
         <server name="APP_SECRETS_FILE" value="var/secrets/phpunit.env" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
+        <!-- compose.test.yaml switches the sign-in limits off for the browser
+             suite; the tests here run with them on, and the throttle tests
+             prove the real configuration is active. -->
+        <env name="TEST_SIGN_IN_LIMITS_OFF" value="0" force="true" />
         <!-- Most tests here are plain unit tests, but the filter-agreement
              test boots the kernel: it has to execute the compiler's SQL
              against a real Postgres, which is the whole point of it. -->
