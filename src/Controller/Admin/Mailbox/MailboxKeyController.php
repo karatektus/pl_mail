@@ -10,7 +10,9 @@ use App\Domain\Enum\Crypto\MailboxKeyStatus;
 use App\Domain\Exception\KeyringRefused;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
+use App\Service\Crypto\KeyPublishing;
 use App\Service\Crypto\MailboxKeys;
+use App\Service\Crypto\SendingKey;
 use App\Service\System\InstanceSwitches;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -40,6 +42,8 @@ final class MailboxKeyController extends AbstractController
         private readonly MailboxKeys      $mailboxKeys,
         private readonly InstanceSwitches $switches,
         private readonly LoggerInterface  $logger,
+        private readonly SendingKey       $sendingKeys,
+        private readonly KeyPublishing    $publishing,
     ) {
     }
 
@@ -80,12 +84,16 @@ final class MailboxKeyController extends AbstractController
     {
         $this->assertShared($account);
 
-        return $this->write($request, $admin, function (array $body) use ($account, $admin): void {
+        $locale = $request->getLocale();
+
+        return $this->write($request, $admin, function (array $body) use ($account, $admin, $locale): void {
             $origin = MailboxKeyOrigin::tryFrom((string) ($body['origin'] ?? ''));
 
             if (null === $origin) {
                 throw new KeyringRefused('Expected generated or imported.');
             }
+
+            $previous = $this->sendingKeys->mailbox($account);
 
             $this->mailboxKeys->create(
                 $admin,
@@ -94,6 +102,12 @@ final class MailboxKeyController extends AbstractController
                 is_array($body['key'] ?? null) ? $body['key'] : [],
                 is_array($body['copies'] ?? null) ? array_values($body['copies']) : [],
             );
+
+            // Replaced: the new key goes wherever the old one was published
+            // (#1035). The Web Key Directory serves the active key already.
+            if (null !== $previous) {
+                $this->publishing->republishMailbox($admin, $account, $previous, $locale);
+            }
         });
     }
 

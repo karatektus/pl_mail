@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:4316f3ee57fd0f531516e8f19459e51bbd662084 -->
+<!-- translated-from: features/admin.md sha1:5b439cc62e84870635df732f11ac654e0698cecb -->
 
 # Administration
 
@@ -1255,7 +1255,18 @@ willst, dass die Liste stimmt: Ein Server, der jemanden einschmuggelt, müsste i
   Mitglieder einer Person oder Gruppe änderst. Wer noch wartet, bekommt ihn mit **Schlüssel an …
   übergeben**, sobald es geht.
 - **Schlüssel ersetzen** erstellt einen neuen für neue Mails; der alte bleibt, damit alte Mails
-  weiter aufgehen.
+  weiter aufgehen. Der neue Schlüssel wird überall veröffentlicht, wo der alte war.
+- **Veröffentlichen** stellt den öffentlichen Schlüssel des Postfachs dorthin, wo andere ihn über
+  die Adresse finden:
+  - **Web Key Directory dieser Installation**, für die Adressen des Postfachs auf den Domains, für
+    die die Installation spricht (`APP_WKD_DOMAINS`). Veröffentlicht werden nur die Adressen, die
+    es beim Klick auf **Veröffentlichen** hat; eine später hinzugekommene steht als *noch nicht
+    veröffentlicht* da, bis du sie auch veröffentlichst. Eine Adresse, mit der sich jemand
+    anmeldet, veröffentlicht nie das Postfach.
+  - **keys.openpgp.org** und jeder andere Schlüsselserver, den die Installation führt und der
+    Uploads annimmt. Der Server schickt jeder Adresse einen Bestätigungslink, der im geteilten
+    Postfach landet; jedes Mitglied kann ihn öffnen. **Erneut prüfen** fragt, was der Server jetzt
+    hat.
 
 All das passiert in deinem Browser, der zuerst nach deinem Passwort fragt, wenn deine Schlüssel
 gesperrt sind; der Server prüft nur, was zurückkommt. Hast du den Schlüssel selbst nicht, sagt die

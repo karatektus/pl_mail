@@ -162,6 +162,30 @@ admin:
             replace: 'Replace the key'
             replace_help: 'A new key for new mail. The old one stays, so old mail still opens. Everyone who holds the key gets the new one.'
             replace_submit: 'Make a new key'
+            publish:
+                heading: "Publishing"
+                intro: "So that people outside find the mailbox's key by its address. Only its public key leaves."
+                wkd: "This installation's Web Key Directory"
+                wkd_new: "not yet published"
+                wkd_start: "Publish"
+                wkd_stop: "Stop publishing"
+                wkd_include: "Publish the new addresses too"
+                wkd_confirm: "Publish the mailbox's key in this installation's Web Key Directory for %addresses%? Anybody can then find it by these addresses. Addresses added later are published only when you publish again."
+                wkd_on: "The mailbox's key is in the Web Key Directory now."
+                wkd_off: "The mailbox's key is no longer in the Web Key Directory."
+                button: "Publish to %host%"
+                again: "Send the confirmation links again"
+                refresh: "Check again"
+                confirm: "Publish the mailbox's key to %host%? Anybody will then find it by the mailbox's addresses, and a key server does not really forget it. %host% mails each address a link; it arrives in the shared mailbox, and any member can open it."
+                sent: "The key server answered; it has mailed the mailbox its confirmation links."
+                refreshed: "The key server answered; the state below is what it said."
+                unavailable: "This installation does not publish to that key server."
+                state:
+                    none: "Not published on %host%"
+                    unpublished: "%email% — on %host%, but nobody can find it by this address yet"
+                    pending: "%email% — waiting: %host% mailed this address a link, in the shared mailbox"
+                    published: "%email% — published: anybody can find it on %host%"
+                    revoked: "%email% — revoked on %host%"
             locked: 'Your keyring has to be unlocked for this.'
             failed: 'The key couldn''t be handed over. Try again.'
             wrong_passphrase: 'That passphrase doesn''t open the key.'

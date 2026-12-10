@@ -162,6 +162,30 @@ admin:
             replace: 'Replace the key'
             replace_help: 'A new key for new letters. The old one stays, so old letters still open. Everyone who holds the key gets the new one.'
             replace_submit: 'Forge a new key'
+            publish:
+                heading: "Postin' it"
+                intro: "So sailors abroad find the chest's key by its port. Only the public half leaves the ship."
+                wkd: "This vessel's Web Key Directory"
+                wkd_new: "not posted yet"
+                wkd_start: "Post it"
+                wkd_stop: "Take it down"
+                wkd_include: "Post the new ports too"
+                wkd_confirm: "Post the chest's key in this vessel's Web Key Directory fer %addresses%? Any sailor can then find it by these ports. Ports added later be posted only when ye post again."
+                wkd_on: "The chest's key be in the Web Key Directory now."
+                wkd_off: "The chest's key be out o' the Web Key Directory."
+                button: "Post to %host%"
+                again: "Send the confirmin' links again"
+                refresh: "Look again"
+                confirm: "Post the chest's key to %host%? Any sailor will then find it by the chest's ports, an' a key server forgets nothin'. %host% sends each port a link; it lands in the shared chest, an' any crew member can open it."
+                sent: "The key server answered; it sent the chest its confirmin' links."
+                refreshed: "The key server answered; below be what it said."
+                unavailable: "This vessel don't post to that key server."
+                state:
+                    none: "Not posted on %host%"
+                    unpublished: "%email% — on %host%, but nobody finds it by this port yet"
+                    pending: "%email% — waitin': %host% sent this port a link, in the shared chest"
+                    published: "%email% — posted: any sailor finds it on %host%"
+                    revoked: "%email% — revoked on %host%"
             locked: 'Yer keyring has to be unlocked fer this.'
             failed: 'The key couldn''t be handed over. Try again.'
             wrong_passphrase: 'That passphrase don''t open the key.'

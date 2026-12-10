@@ -161,6 +161,30 @@ admin:
             replace: '更换密钥'
             replace_help: '用于新邮件的新密钥。旧密钥保留，旧邮件仍可打开。所有持有密钥的人都会获得新密钥。'
             replace_submit: '创建新密钥'
+            publish:
+                heading: "发布"
+                intro: "让外部的人通过地址找到邮箱的密钥。只有公钥会发出去。"
+                wkd: "本实例的 Web Key Directory"
+                wkd_new: "尚未发布"
+                wkd_start: "发布"
+                wkd_stop: "停止发布"
+                wkd_include: "同时发布新地址"
+                wkd_confirm: "要在本实例的 Web Key Directory 中为 %addresses% 发布邮箱的密钥吗？之后任何人都能通过这些地址找到它。之后添加的地址只有在你再次发布时才会发布。"
+                wkd_on: "邮箱的密钥现在已在 Web Key Directory 中。"
+                wkd_off: "邮箱的密钥已不在 Web Key Directory 中。"
+                button: "发布到 %host%"
+                again: "重新发送确认链接"
+                refresh: "再次检查"
+                confirm: "要把邮箱的密钥发布到 %host% 吗？之后任何人都能通过邮箱的地址找到它，而密钥服务器几乎不会忘记。%host% 会给每个地址发送链接；链接会到达共享邮箱，任何成员都可以打开。"
+                sent: "密钥服务器已回复，并已向邮箱发送确认链接。"
+                refreshed: "密钥服务器已回复；下方状态即其回复。"
+                unavailable: "本实例不向该密钥服务器发布。"
+                state:
+                    none: "未在 %host% 上发布"
+                    unpublished: "%email% — 在 %host% 上，但暂时无法通过此地址找到"
+                    pending: "%email% — 等待中：%host% 已向此地址发送链接，在共享邮箱中"
+                    published: "%email% — 已发布：任何人都能在 %host% 上找到"
+                    revoked: "%email% — 已在 %host% 上吊销"
             locked: '此操作需要先解锁你的密钥环。'
             failed: '无法转交密钥，请重试。'
             wrong_passphrase: '此密码短语无法打开该密钥。'

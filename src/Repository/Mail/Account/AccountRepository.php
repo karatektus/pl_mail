@@ -312,4 +312,20 @@ class AccountRepository extends ServiceEntityRepository
 
         return array_map(intval(...), $ids);
     }
+
+    /**
+     * Shared mailboxes with addresses in the Web Key Directory (#1035), for
+     * WkdDirectory::find(). Few, if any; the JSON is compared as text, since
+     * the column is plain JSON.
+     *
+     * @return list<Account>
+     */
+    public function findWithWkdPublished(): array
+    {
+        $ids = $this->getEntityManager()->getConnection()->fetchFirstColumn(
+            "SELECT id FROM account WHERE wkd_published::text <> '[]' ORDER BY id",
+        );
+
+        return [] === $ids ? [] : $this->findBy(['id' => $ids], ['id' => 'ASC']);
+    }
 }

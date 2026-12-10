@@ -17,7 +17,10 @@ use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\Mail\AccountAccess\AccountAccessRepository;
 use App\Repository\User\Group\GroupRepository;
 use App\Repository\User\User\UserRepository;
+use App\Domain\Exception\ContactKeyRefused;
+use App\Service\Crypto\KeyPublishing;
 use App\Service\Crypto\MailboxKeys;
+use App\Service\Crypto\WkdDirectory;
 use App\Service\Label\MailboxLabels;
 use App\Service\Mail\MailboxActivityLog;
 use App\Service\Mail\SharedMailboxReach;
@@ -56,6 +59,8 @@ final class MailboxAccessController extends AbstractController
         private readonly MailboxActivityLog      $activity,
         private readonly MailboxLabels           $mailboxLabels,
         private readonly MailboxKeys             $mailboxKeys,
+        private readonly KeyPublishing           $publishing,
+        private readonly WkdDirectory            $wkd,
     ) {
     }
 
@@ -163,6 +168,54 @@ final class MailboxAccessController extends AbstractController
         return $this->editor($account);
     }
 
+    /**
+     * The mailbox's addresses in the Web Key Directory (#1035): all of them
+     * as they are now, or none. Only with a key to serve.
+     */
+    #[Route('/{id}/key/wkd', name: 'key_wkd', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function wkd(Request $request, Account $account): Response
+    {
+        $this->assertShareable($account);
+        $this->assertCsrf($request, 'admin-mailbox-access-' . $account->id);
+
+        $publish = '1' === $request->request->get('publish');
+
+        if (true === $publish && null === $this->wkd->mailboxKey($account)) {
+            return $this->editor($account, 'encryption.publish.not_active');
+        }
+
+        $this->wkd->setMailboxPublished($account, $publish);
+
+        return $this->editor($account, true === $publish ? 'admin.mailboxes.key.publish.wkd_on' : 'admin.mailboxes.key.publish.wkd_off');
+    }
+
+    /**
+     * The mailbox's key to a key server, or asked again what it holds there
+     * (`refresh`). The server mails its confirmation links to the mailbox.
+     */
+    #[Route('/{id}/key/publish', name: 'key_publish', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function publish(Request $request, Account $account): Response
+    {
+        $this->assertShareable($account);
+        $this->assertCsrf($request, 'admin-mailbox-access-' . $account->id);
+
+        $admin = $this->getUser();
+        \assert($admin instanceof User);
+
+        $host    = (string) $request->request->get('host', '');
+        $refresh = '1' === $request->request->get('refresh');
+
+        try {
+            true === $refresh
+                ? $this->publishing->refreshMailbox($admin, $account, $host)
+                : $this->publishing->publishMailbox($admin, $account, $host, $request->getLocale());
+        } catch (ContactKeyRefused $refused) {
+            return $this->editor($account, $refused->translationKey);
+        }
+
+        return $this->editor($account, true === $refresh ? 'admin.mailboxes.key.publish.refreshed' : 'admin.mailboxes.key.publish.sent');
+    }
+
     // ── Private ───────────────────────────────────────────────────────────────
 
     private function editor(Account $account, ?string $notice = null, bool $handOver = false): Response
@@ -199,6 +252,8 @@ final class MailboxAccessController extends AbstractController
                 static fn ($copy): bool => $copy->mailboxKey->account === $account && MailboxKeyStatus::Active === $copy->mailboxKey->status,
             ),
             'handOver'   => $handOver,
+            'publishing' => $this->publishing->mailboxView($account),
+            'wkd'        => $this->wkd->mailboxEntries($account),
         ]);
     }
 

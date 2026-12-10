@@ -1147,6 +1147,15 @@ want to be sure the list is theirs: a server that slipped somebody in would have
   it and they have unlocked encryption once. Changing a person's or a group's members does the same.
   Whoever is still waiting gets it with **Hand the key to …** once they can.
 - **Replace the key** makes a new one for new mail; the old one stays, so old mail still opens.
+  The new key is published wherever the old one was.
+- **Publishing** puts the mailbox's public key where people outside find it by address:
+  - **This installation's Web Key Directory**, for the mailbox's addresses on the domains the
+    installation serves (`APP_WKD_DOMAINS`). Only the addresses it has when you press **Publish**
+    are published; an address added later is marked *not yet published* until you publish it
+    too. An address somebody signs in with is never the mailbox's to publish.
+  - **keys.openpgp.org**, and any other key server the installation lists that takes uploads. The
+    server mails each address a confirmation link, which arrives in the shared mailbox; any member
+    can open it. **Check again** asks what the server holds now.
 
 All of it happens in your browser, which asks for your password first if your keys are locked; the
 server only checks what comes back. If you don't hold the key yourself, the page says so: the owner

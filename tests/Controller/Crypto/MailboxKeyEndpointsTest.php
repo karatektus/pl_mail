@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Controller\Crypto;
 
 use App\Domain\Enum\Crypto\AddressKeyOrigin;
+use App\Domain\Enum\Crypto\MailboxKeyOrigin;
 use App\Domain\Enum\Mail\MailRight;
 use App\Domain\Enum\Mail\SendRight;
 use App\Entity\Crypto\AddressKey;
+use App\Entity\Crypto\MailboxKey;
 use App\Entity\Crypto\UserKey;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\AccountAccess;
@@ -186,6 +188,47 @@ final class MailboxKeyEndpointsTest extends WebTestCase
         $this->client->request('GET', sprintf('/admin/mailboxes/%d/key.asc', $this->mailbox->id));
         self::assertResponseIsSuccessful();
         self::assertStringStartsWith('-----BEGIN PGP PUBLIC KEY BLOCK-----', (string) $this->client->getResponse()->getContent());
+    }
+
+    /**
+     * Publishing in the Web Key Directory from the access page (#1035): the
+     * mailbox's addresses on the installation's domains, switched on and off
+     * by an administrator only.
+     */
+    public function testAnAdminPutsTheMailboxsKeyInTheWebKeyDirectory(): void
+    {
+        $address                    = uniqid('desk-', true) . '@plmail.test';
+        $this->mailbox->email       = $address;
+        $this->mailbox->username    = $address;
+        $this->em->persist(new MailboxKey($this->mailbox, str_repeat('c', 40), self::armored('PUBLIC KEY BLOCK'), self::armored('PRIVATE KEY BLOCK'), MailboxKeyOrigin::Generated, null, null, $this->admin));
+        $this->em->flush();
+
+        $this->client->loginUser($this->owner);
+        $this->client->request('POST', sprintf('/admin/mailboxes/%d/key/wkd', $this->mailbox->id), ['publish' => '1']);
+        self::assertResponseStatusCodeSame(403);
+
+        $this->client->loginUser($this->admin);
+        $page = $this->client->request('GET', sprintf('/admin/mailboxes/%d/access', $this->mailbox->id));
+        $form = $page->filter('[data-mailbox-key-wkd="off"]');
+
+        self::assertCount(1, $form);
+        self::assertStringContainsString($address, $form->text());
+
+        $page = $this->client->request('POST', sprintf('/admin/mailboxes/%d/key/wkd', $this->mailbox->id), [
+            '_token'  => $form->filter('input[name="_token"]')->attr('value'),
+            'publish' => '1',
+        ]);
+
+        self::assertCount(1, $page->filter('[data-mailbox-key-wkd="on"]'));
+        $this->em->clear();
+        self::assertSame([$address], $this->em->find(Account::class, $this->mailbox->id)?->wkdPublished);
+
+        $this->client->request('POST', sprintf('/admin/mailboxes/%d/key/wkd', $this->mailbox->id), [
+            '_token'  => $page->filter('[data-mailbox-key-wkd] input[name="_token"]')->attr('value'),
+            'publish' => '0',
+        ]);
+        $this->em->clear();
+        self::assertSame([], $this->em->find(Account::class, $this->mailbox->id)?->wkdPublished);
     }
 
     public function testTheKeyEndpointsAreAdminsOnly(): void

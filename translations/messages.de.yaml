@@ -162,6 +162,30 @@ admin:
             replace: 'Schlüssel ersetzen'
             replace_help: 'Ein neuer Schlüssel für neue Mails. Der alte bleibt, damit alte Mails weiter aufgehen. Alle, die den Schlüssel haben, bekommen den neuen.'
             replace_submit: 'Neuen Schlüssel erstellen'
+            publish:
+                heading: "Veröffentlichen"
+                intro: "Damit andere den Schlüssel des Postfachs über seine Adresse finden. Nur sein öffentlicher Schlüssel geht hinaus."
+                wkd: "Web Key Directory dieser Installation"
+                wkd_new: "noch nicht veröffentlicht"
+                wkd_start: "Veröffentlichen"
+                wkd_stop: "Nicht mehr veröffentlichen"
+                wkd_include: "Die neuen Adressen auch veröffentlichen"
+                wkd_confirm: "Den Schlüssel des Postfachs im Web Key Directory dieser Installation für %addresses% veröffentlichen? Dann findet ihn jeder über diese Adressen. Später hinzugekommene Adressen werden erst veröffentlicht, wenn du erneut veröffentlichst."
+                wkd_on: "Der Schlüssel des Postfachs steht jetzt im Web Key Directory."
+                wkd_off: "Der Schlüssel des Postfachs steht nicht mehr im Web Key Directory."
+                button: "Auf %host% veröffentlichen"
+                again: "Bestätigungslinks erneut senden"
+                refresh: "Erneut prüfen"
+                confirm: "Den Schlüssel des Postfachs auf %host% veröffentlichen? Dann findet ihn jeder über die Adressen des Postfachs, und ein Schlüsselserver vergisst das kaum. %host% schickt jeder Adresse einen Link; er landet im geteilten Postfach, und jedes Mitglied kann ihn öffnen."
+                sent: "Der Schlüsselserver hat geantwortet und dem Postfach seine Bestätigungslinks geschickt."
+                refreshed: "Der Schlüsselserver hat geantwortet; unten steht, was er gesagt hat."
+                unavailable: "Auf diesem Schlüsselserver veröffentlicht diese Installation nicht."
+                state:
+                    none: "Nicht auf %host% veröffentlicht"
+                    unpublished: "%email% – auf %host%, aber über diese Adresse noch nicht zu finden"
+                    pending: "%email% – wartet: %host% hat dieser Adresse einen Link geschickt, im geteilten Postfach"
+                    published: "%email% – veröffentlicht: jeder findet ihn auf %host%"
+                    revoked: "%email% – auf %host% widerrufen"
             locked: 'Dafür muss dein Schlüsselbund entsperrt sein.'
             failed: 'Der Schlüssel konnte nicht übergeben werden. Versuch es noch einmal.'
             wrong_passphrase: 'Diese Passphrase öffnet den Schlüssel nicht.'

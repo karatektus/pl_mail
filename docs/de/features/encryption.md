@@ -1,4 +1,4 @@
-<!-- translated-from: features/encryption.md sha1:5ea25418e8b46cc873d1f911d0f4f636aa3cca96 -->
+<!-- translated-from: features/encryption.md sha1:534b7cb0af621c176e3497ab1b17445a3426c4ed -->
 
 # Verschlüsselung
 
@@ -473,6 +473,11 @@ Bis du eine Kopie des Schlüssels hast, lässt sich vom Postfach aus nichts sign
 verschlüsseln; das Schreibfenster sagt das und nimmt nicht stattdessen deinen eigenen Schlüssel.
 Ein Postfach ohne eigenen Schlüssel signiert nur für die Person, der es gehört, mit ihrem Schlüssel
 für die Adresse.
+
+Die Administration kann den Schlüssel des Postfachs auf seiner Zugriffsseite veröffentlichen, im
+Web Key Directory dieser Installation und auf keys.openpgp.org; siehe
+[Postfächer](admin.md#schlüssel). keys.openpgp.org schickt seine Bestätigungslinks an das Postfach,
+wo jedes Mitglied sie öffnen kann.
 
 Wird der Schlüssel des Postfachs zwischen Schreiben und Senden ersetzt – etwa bei geplantem
 Senden –, geht die Mail nicht raus, und du wirst gebeten, sie aus dem Schreibfenster erneut zu
