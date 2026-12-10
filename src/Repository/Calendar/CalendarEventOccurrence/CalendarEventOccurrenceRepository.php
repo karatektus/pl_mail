@@ -45,6 +45,7 @@ class CalendarEventOccurrenceRepository extends ServiceEntityRepository
      * rather than in every view.
      *
      * @param list<int> $calendarIds
+     * @param list<int> $sharedCalendarIds
      *
      * @return list<CalendarEventOccurrence>
      */
@@ -54,15 +55,21 @@ class CalendarEventOccurrenceRepository extends ServiceEntityRepository
         DateTimeImmutable $from,
         DateTimeImmutable $to,
         bool              $includeCancelled = false,
+        array             $sharedCalendarIds = [],
     ): array {
-        if (0 === count($calendarIds)) {
+        if (0 === count($calendarIds) && 0 === count($sharedCalendarIds)) {
             return [];
         }
 
+        // Own calendars by owner as before; a shared mailbox's (#1020) by id
+        // alone, since their rows are the mailbox owner's. The caller has
+        // already decided this person may read them (SharedCalendars).
+        $own    = 0 === count($calendarIds) ? 'FALSE' : '(o.usr_id = :occUserId AND o.calendar_id IN (:occCalendarIds))';
+        $shared = 0 === count($sharedCalendarIds) ? 'FALSE' : 'o.calendar_id IN (:occSharedIds)';
+
         $sql = 'SELECT o.id
                 FROM calendar_event_occurrence o
-                WHERE o.usr_id = :occUserId
-                  AND o.calendar_id IN (:occCalendarIds)
+                WHERE (' . $own . ' OR ' . $shared . ')
                   AND o.span && tsrange(:occFrom, :occTo, \'[)\')';
 
         if (false === $includeCancelled) {
@@ -71,18 +78,20 @@ class CalendarEventOccurrenceRepository extends ServiceEntityRepository
 
         $ids = $this->getEntityManager()->getConnection()->fetchFirstColumn(
             $sql,
-            [
-                'occUserId'      => $user->id,
-                'occCalendarIds' => $calendarIds,
+            array_filter([
+                'occUserId'      => 0 === count($calendarIds) ? null : $user->id,
+                'occCalendarIds' => 0 === count($calendarIds) ? null : $calendarIds,
+                'occSharedIds'   => 0 === count($sharedCalendarIds) ? null : $sharedCalendarIds,
                 'occFrom'        => $from->format('Y-m-d H:i:s'),
                 'occTo'          => $to->format('Y-m-d H:i:s'),
-            ],
-            [
-                'occUserId'      => ParameterType::INTEGER,
-                'occCalendarIds' => ArrayParameterType::INTEGER,
+            ], static fn (mixed $value): bool => null !== $value),
+            array_filter([
+                'occUserId'      => 0 === count($calendarIds) ? null : ParameterType::INTEGER,
+                'occCalendarIds' => 0 === count($calendarIds) ? null : ArrayParameterType::INTEGER,
+                'occSharedIds'   => 0 === count($sharedCalendarIds) ? null : ArrayParameterType::INTEGER,
                 'occFrom'        => ParameterType::STRING,
                 'occTo'          => ParameterType::STRING,
-            ],
+            ], static fn (mixed $value): bool => null !== $value),
         );
 
         if (0 === count($ids)) {

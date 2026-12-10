@@ -21,6 +21,7 @@ use App\Repository\Integration\Integration\IntegrationRepository;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Security\Policy\RequiresFeature;
 use App\Security\Voter\OwnershipVoter;
+use App\Service\Calendar\SharedCalendars;
 use App\Service\Calendar\Subscription\CalDavConnector;
 use App\Service\Calendar\Subscription\CalendarDiscoverer;
 use App\Service\Calendar\Subscription\CalendarSourceLister;
@@ -97,6 +98,7 @@ final class CalendarSettingsController extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly PushTeardown           $pushTeardown,
         private readonly WorkspaceScope         $workspaceScope,
+        private readonly SharedCalendars        $shared,
     ) {
     }
 
@@ -204,6 +206,32 @@ final class CalendarSettingsController extends AbstractController
 
         return $this->calendarListStream(
             true === $calendar->isVisible ? 'calendar.toast.shown' : 'calendar.toast.hidden',
+        );
+    }
+
+    /**
+     * Show or hide a shared mailbox's calendar for this member only (#1020).
+     * The owner's show/hide above is the owner's; this one is kept on the
+     * member, so neither hides a calendar from the other.
+     */
+    #[Route('/{id}/toggle-shared', name: 'toggle_shared', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function toggleShared(Request $request, int $id): Response
+    {
+        $user   = $this->currentUser();
+        $shared = $this->shared->find($user, $id);
+
+        if (null === $shared) {
+            throw $this->createNotFoundException();
+        }
+
+        $this->assertCsrf($request, 'calendar-shared-visibility' . $id);
+
+        $user->setSharedCalendarHidden($id, $shared->visible);
+        $this->em->flush();
+        $this->shared->reset();
+
+        return $this->calendarListStream(
+            true === $shared->visible ? 'calendar.toast.hidden' : 'calendar.toast.shown',
         );
     }
 

@@ -1736,6 +1736,10 @@ attachment:
         zoom_in: Closer
         zoom_out: Further off
 calendar:
+    shared:
+        section: 'From shared chests'
+        from_mailbox: 'From the shared chest %mailbox%'
+        read_only: 'Ye may look upon this shared calendar, but ye may not change it.'
     # plMail's date-and-time picker; see calendar--when.
     pane:
         scope_all: "All"
@@ -1866,6 +1870,7 @@ calendar:
         until: till %date%
         your_answer: Yer word
     error:
+        shared_alone: 'A shared chest''s calendar takes a happening all on its own. Untick the other calendars, matey.'
         instance_create: >-
             One lone reckonin' cannot be shipped to an almanac on its own. Pick
             "Every reckonin'" to lay this meetin' in another almanac.

@@ -1675,6 +1675,10 @@ attachment:
         zoom_in: 放大
         zoom_out: 缩小
 calendar:
+    shared:
+        section: '来自共享邮箱'
+        from_mailbox: '来自共享邮箱 %mailbox%'
+        read_only: '你可以查看此共享日历，但不能修改。'
     pane:
         scope_all: "全部"
         scope_all_hint: "所有日历同等显示"
@@ -1794,6 +1798,7 @@ calendar:
         until: '截至 %date%'
         your_answer: 你的答复
     error:
+        shared_alone: '共享邮箱的日历只能单独添加日程。请取消勾选其他日历。'
         instance_create: 无法单独将一次重复日程添加到其他日历。请选择“所有日程”，将整个会议系列加入其他日历。
         invalid_times: 时间无效：结束时间必须晚于开始时间。
         no_copies: 未选择任何日历，因此未作更改。请至少勾选一个日历。

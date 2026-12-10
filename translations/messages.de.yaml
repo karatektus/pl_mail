@@ -1830,6 +1830,10 @@ attachment:
         zoom_in: Vergrößern
         zoom_out: Verkleinern
 calendar:
+    shared:
+        section: 'Aus geteilten Postfächern'
+        from_mailbox: 'Aus dem geteilten Postfach %mailbox%'
+        read_only: 'Du kannst diesen geteilten Kalender ansehen, aber nicht ändern.'
     # plMail's date-and-time picker; see calendar--when.
     pane:
         scope_all: "Alle"
@@ -1965,6 +1969,7 @@ calendar:
         until: bis %date%
         your_answer: Deine Antwort
     error:
+        shared_alone: 'Der Kalender eines geteilten Postfachs nimmt einen Termin nur allein auf. Nimm die Haken bei den anderen Kalendern heraus.'
         instance_create: >-
             Ein einzelner Termin lässt sich nicht allein in einen Kalender
             legen. Wähle „Alle Termine“, um diesen Termin in einen weiteren

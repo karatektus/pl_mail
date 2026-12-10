@@ -947,6 +947,13 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     public const string SETTING_CALENDAR_PANE_FILTERS = 'calendar.pane_filters';
 
     /**
+     * Calendars of shared mailboxes this person has hidden for themselves
+     * (#1020), by id. The owner's own show/hide is the owner's; a member's
+     * lives here, so neither hides a calendar from the other.
+     */
+    public const string SETTING_CALENDAR_HIDDEN_SHARED = 'calendar.hidden_shared';
+
+    /**
      * How many further panes' views are kept. Past it some are dropped — not
      * strictly the oldest, as the column is JSONB and keeps keys in an order
      * of its own; a dropped pane just opens on the first pane's view.
@@ -1321,6 +1328,26 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
         }
 
         $this->setSetting(self::SETTING_CALENDAR_PANE_FILTERS, array_slice($filters, -self::CALENDAR_PANE_VIEWS_KEPT, null, true));
+    }
+
+    /** Whether this person hid that shared mailbox's calendar for themselves. */
+    public function hidesSharedCalendar(int $calendarId): bool
+    {
+        $hidden = $this->getSetting(self::SETTING_CALENDAR_HIDDEN_SHARED);
+
+        return is_array($hidden) && in_array($calendarId, $hidden, true);
+    }
+
+    public function setSharedCalendarHidden(int $calendarId, bool $hidden): void
+    {
+        $ids = $this->getSetting(self::SETTING_CALENDAR_HIDDEN_SHARED);
+        $ids = array_values(array_filter(is_array($ids) ? $ids : [], static fn (mixed $id): bool => is_int($id) && $id !== $calendarId));
+
+        if (true === $hidden) {
+            $ids[] = $calendarId;
+        }
+
+        $this->setSetting(self::SETTING_CALENDAR_HIDDEN_SHARED, $ids);
     }
 
     /** Keep the view of the calendar pane of that id; null is the first pane. */
