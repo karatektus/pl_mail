@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:00d295e83ed9cf653a9498b29f138f4dc4f39c86 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:7a5cb398678bd67d234c6f78143a261a6a558676 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -1562,6 +1562,32 @@ bis dahin weg ist.
 
 Push schickt die Zustandsänderungen eines geteilten Postfachs an jedes Mitglied, außer an Mitglieder,
 die es versteckt haben.
+
+### Richtlinien: `urn:plmail:params:jmap:policies`
+
+Was eine Administratorin der Person erlaubt, nachdem ihre Gruppen und ihre eigenen Einstellungen
+zusammengerechnet sind. Es steht oben in der Session, weil es pro Person gilt:
+
+```json
+"urn:plmail:params:jmap:policies": {
+  "features": {"ai": true, "rules": true, "templates": false, "labels": true,
+               "encryption": true, "integrations": true, "groupware": true, "signature": true},
+  "mailboxes": {"add": "domains", "domains": ["example.com"], "max": 3,
+                "oauth": true, "managedServerSettings": false}
+}
+```
+
+- Blende aus, was aus ist. Der Server lehnt die Methoden einer ausgeschalteten Funktion ohnehin mit
+  `forbidden` ab. Zum Beispiel wird `Template/*` bei ausgeschaltetem `templates` abgelehnt, und das
+  Anlegen eines Labels bei ausgeschaltetem `labels`.
+- `signature: false` heißt, die Signatur der Person kommt von der Organisation. `Identity/get`
+  liefert diese Signatur bereits.
+- `mailboxes.add` ist `yes`, `domains` (nur Adressen unter `domains`) oder `no`. `max` ist die
+  höchste Zahl an Postfächern, die die Person haben darf, oder `null` für keine Grenze.
+- Bei ausgeschalteten Team-Funktionen ist alles erlaubt.
+
+Die Werte können sich ändern, während die App offen ist. Lies die Session neu, wenn eine Methode
+`forbidden` für eine Funktion antwortet, die du angezeigt hattest.
 
 ### Absenderbilder
 

@@ -1427,6 +1427,32 @@ when it is due, and is refused if the right has gone by then.
 
 Push sends a shared mailbox's state changes to every member, except members who hid it.
 
+### Policies: `urn:plmail:params:jmap:policies`
+
+What an administrator allows the user, after adding up the user's groups and their own settings.
+It sits at the top level of the session, because it is per person:
+
+```json
+"urn:plmail:params:jmap:policies": {
+  "features": {"ai": true, "rules": true, "templates": false, "labels": true,
+               "encryption": true, "integrations": true, "groupware": true, "signature": true},
+  "mailboxes": {"add": "domains", "domains": ["example.com"], "max": 3,
+                "oauth": true, "managedServerSettings": false}
+}
+```
+
+- Hide what is off. The server refuses the methods of a feature that is off with `forbidden`
+  either way. For example, `Template/*` is refused with `templates` off, and creating a label is
+  refused with `labels` off.
+- `signature: false` means the user's signature comes from the organisation. `Identity/get` already
+  returns that signature.
+- `mailboxes.add` is `yes`, `domains` (only addresses at `domains`) or `no`. `max` is the most
+  mailboxes the user may have, or `null` for no limit.
+- With team features off, everything is allowed.
+
+The values can change while the app is open. Read the session again when a method answers
+`forbidden` for a feature you had shown.
+
 ### Sender pictures
 
 `senderPicture` is a second plMail property of `Email/get`: the picture the web shows beside the
