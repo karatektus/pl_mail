@@ -1,4 +1,4 @@
-<!-- translated-from: features/calendar.md sha1:a96043fc738852e6083c4e853613d3b38e21ccdd -->
+<!-- translated-from: features/calendar.md sha1:e1d54b7384840bb9d2154b6ac891a31e0d5ddd46 -->
 
 # Kalender
 
@@ -264,6 +264,29 @@ Aus der Art, wie eine Änderung an einer einzelnen Instanz gespeichert wird, fol
 
 Löschen funktioniert genauso. **Alle Termine** entfernt die Serie; **Diesen Termin** nimmt eine
 Termininstanz heraus und lässt die Serie und jede andere Instanz unberührt.
+
+## An einer Online-Besprechung teilnehmen
+
+Ein Termin mit einem Videoanruf zeigt in seinen Details eine Karte **Online-Besprechung** mit einem
+**Beitreten**-Knopf für den Dienst, den er nutzt (Teams, Zoom, Google Meet, Webex, GoTo Meeting,
+Jitsi oder Nextcloud Talk). Derselbe Knopf steht am Ende der Zeile des Termins unter *Demnächst*, für
+die Minuten vor einem Anruf.
+
+Einladungen aus Teams, Google Kalender, Zoom, Webex und GoTo Meeting hängen einen Textblock an die
+Beschreibung: den Link, eine Besprechungs-ID und einen Kenncode, Einwahlnummern und Hilfelinks.
+plMail nimmt diesen Block aus der Beschreibung und zeigt seinen Inhalt stattdessen auf der Karte: die
+**Besprechungs-ID** und den **Kenncode** mit je einem Kopierknopf, bis zu vier Telefonnummern (ein
+Tipp darauf wählt sich auf dem Telefon direkt in den Anruf ein, samt Konferenz-ID) und die Hilfelinks
+des Dienstes. Was der Organisator über den Block geschrieben hat, bleibt die Beschreibung. Der Block
+selbst steht weiterhin Wort für Wort unter **Ganzer Einladungstext**, damit eine Zeile, die plMail
+nicht verstanden hat, nie verloren geht. Er wird an seiner Form und am Namen des Dienstes erkannt,
+nicht an seinem Wortlaut, deshalb funktioniert eine Einladung in jeder Sprache.
+
+Am Termin selbst ändert das nichts: Die Beschreibung wird genau so gespeichert und synchronisiert,
+wie sie ankam, und nur anders angezeigt. Aus Google Kalender synchronisierte Termine tragen ihren
+Meet-Link und ihre Telefonnummern in eigenen Feldern, die plMail ebenfalls liest; ein Termin, der vor
+dieser Version synchronisiert wurde, bekommt sie, sobald Google das nächste Mal eine Änderung an ihm
+meldet.
 
 ## Ziehen und in der Länge ändern
 

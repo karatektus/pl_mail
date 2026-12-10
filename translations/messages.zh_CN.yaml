@@ -1565,6 +1565,24 @@ calendar:
         description: 描述
         edit: 编辑
         extracted_hint: '此日程由 plMail 从邮件中提取，并非手动输入。'
+        meeting:
+            conference_id: '电话会议 ID'
+            copy: '复制'
+            dial_in: '电话接入'
+            full_text: '完整邀请文本'
+            heading: '在线会议'
+            join:
+                goto: '加入 GoTo 会议'
+                jitsi: '加入 Jitsi 会议'
+                meet: '加入 Google Meet'
+                nextcloud: '加入 Nextcloud Talk 通话'
+                other: '加入在线会议'
+                teams: '加入 Teams 会议'
+                webex: '加入 Webex 会议'
+                zoom: '加入 Zoom 会议'
+            meeting_id: '会议 ID'
+            more_numbers: '另有 %count% 个号码见完整文本'
+            passcode: '密码'
         participants: 参与者
         provenance: 来自此邮件
         recurring: 重复日程

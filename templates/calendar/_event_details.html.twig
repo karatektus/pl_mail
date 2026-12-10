@@ -33,7 +33,12 @@ the same trap _happening_soon.html.twig documents, and the reason its
 provenance link carries it too.
 #}
 {% set jscal = event.jscalendar|default({}) %}
-{% set description = jscal.description|default('')|trim %}
+{# The Teams block (join link, IDs, dial-in, forty lines of help links) is
+   lifted out of the description and drawn as the meeting card below; what is
+   left is what a person wrote. See OnlineMeetingReader. #}
+{% set described = calendar_event_description(event) %}
+{% set description = described.body %}
+{% set meeting = described.meeting %}
 {% set participants = jscal.participants|default({}) %}
 
 <turbo-frame id="modal" class="flex-1 min-h-0 flex flex-col">
@@ -162,6 +167,100 @@ provenance link carries it too.
                 </div>
             {% endif %}
         </dl>
+
+        {# ── Online meeting ─────────────────────────────────────────────── #}
+        {% if meeting is not null %}
+            <div class="rounded-lg border border-line bg-sunken/40 p-3 space-y-3">
+                <h3 class="text-[11px] font-semibold uppercase tracking-wider text-ink-faint">
+                    {{ 'calendar.details.meeting.heading'|trans }}
+                </h3>
+
+                {# rel=noopener: the address came off somebody's mail. #}
+                <a href="{{ meeting.joinUrl }}" target="_blank" rel="noopener noreferrer"
+                   class="inline-flex items-center gap-2 px-3 h-9 rounded-lg text-sm font-medium
+                          bg-accent hover:bg-accent-strong text-accent-ink transition-colors">
+                    <i class="fa-solid fa-video text-[11px]" aria-hidden="true"></i>
+                    {{ ('calendar.details.meeting.join.' ~ meeting.provider.value)|trans }}
+                </a>
+
+                {% if meeting.meetingId or meeting.passcode %}
+                    <dl class="space-y-1.5 text-sm">
+                        {% for row in [
+                            { label: 'calendar.details.meeting.meeting_id', value: meeting.meetingId },
+                            { label: 'calendar.details.meeting.passcode', value: meeting.passcode },
+                        ] | filter(r => r.value) %}
+                            <div class="flex items-center gap-3"
+                                 data-controller="ui--clipboard"
+                                 data-ui--clipboard-confirm-text-value="{{ 'clipboard.copied'|trans }}"
+                                 data-ui--clipboard-failed-text-value="{{ 'clipboard.copy_failed'|trans }}">
+                                <dt class="w-24 shrink-0 text-xs text-ink-faint">{{ row.label|trans }}</dt>
+                                <dd class="min-w-0 flex-1 flex items-center gap-2">
+                                    <span data-ui--clipboard-target="source" class="font-mono text-ink select-all break-all">{{ row.value }}</span>
+                                    <button type="button"
+                                            data-action="click->ui--clipboard#copy"
+                                            class="shrink-0 h-7 w-7 inline-flex items-center justify-center rounded-md
+                                                   text-ink-faint hover:text-ink hover:bg-sunken transition-colors cursor-pointer"
+                                            title="{{ 'calendar.details.meeting.copy'|trans }}">
+                                        <i class="fa-solid fa-copy text-[11px]" data-ui--clipboard-target="icon" aria-hidden="true"></i>
+                                        <span class="sr-only" data-ui--clipboard-target="label">{{ 'calendar.details.meeting.copy'|trans }}</span>
+                                    </button>
+                                </dd>
+                            </div>
+                        {% endfor %}
+                    </dl>
+                {% endif %}
+
+                {% if meeting.dialIns is not empty %}
+                    <div class="text-sm">
+                        <p class="text-xs text-ink-faint">{{ 'calendar.details.meeting.dial_in'|trans }}</p>
+                        <ul class="mt-1 space-y-1">
+                            {# The tel: link dials the conference ID too, so on a
+                               phone one tap puts you in the call. #}
+                            {# Four at most: Zoom lists a dozen countries, and the
+                               rest are in the full text below. #}
+                            {% for dialIn in meeting.dialIns|slice(0, 4) %}
+                                <li class="flex flex-wrap items-baseline gap-x-2">
+                                    <a href="{{ dialIn.telUri }}" class="text-accent hover:underline">{{ dialIn.number }}</a>
+                                    {% if dialIn.place %}<span class="text-xs text-ink-faint">{{ dialIn.place }}</span>{% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        {% if meeting.dialIns|length > 4 %}
+                            <p class="mt-1 text-xs text-ink-faint">
+                                {{ 'calendar.details.meeting.more_numbers'|trans({'%count%': meeting.dialIns|length - 4}) }}
+                            </p>
+                        {% endif %}
+                        {% if meeting.conferenceId %}
+                            <p class="mt-1 text-xs text-ink-muted">
+                                {{ 'calendar.details.meeting.conference_id'|trans }}:
+                                <span class="font-mono text-ink">{{ meeting.conferenceId }}</span>
+                            </p>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                {% if meeting.links is not empty %}
+                    <p class="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                        {% for link in meeting.links %}
+                            <a href="{{ link.url }}" target="_blank" rel="noopener noreferrer"
+                               class="text-accent hover:underline">{{ link.label }}</a>
+                        {% endfor %}
+                    </p>
+                {% endif %}
+
+                {# Whatever plMail did not understand (a video-device tenant
+                   key, a second dial-in format) is still here, one click away.
+                   Tidying it away for good would lose the line somebody needs. #}
+                {% if meeting.rawText %}
+                    <details class="text-xs">
+                        <summary class="cursor-pointer text-ink-faint hover:text-ink select-none">
+                            {{ 'calendar.details.meeting.full_text'|trans }}
+                        </summary>
+                        <p class="mt-2 whitespace-pre-line break-words text-ink-soft">{{ meeting.rawText }}</p>
+                    </details>
+                {% endif %}
+            </div>
+        {% endif %}
 
         {# ── Participants ───────────────────────────────────────────────── #}
         {% if participants is not empty %}

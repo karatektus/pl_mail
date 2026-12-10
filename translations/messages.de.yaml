@@ -1736,6 +1736,24 @@ calendar:
         description: Beschreibung
         edit: Bearbeiten
         extracted_hint: plMail hat diesen Termin aus dieser Nachricht gelesen. Eingetragen hat ihn niemand.
+        meeting:
+            conference_id: 'Konferenz-ID'
+            copy: 'Kopieren'
+            dial_in: 'Per Telefon'
+            full_text: 'Ganzer Einladungstext'
+            heading: 'Online-Besprechung'
+            join:
+                goto: 'GoTo-Besprechung beitreten'
+                jitsi: 'Jitsi-Besprechung beitreten'
+                meet: 'Google Meet beitreten'
+                nextcloud: 'Nextcloud-Talk-Anruf beitreten'
+                other: 'Online-Besprechung beitreten'
+                teams: 'Teams-Besprechung beitreten'
+                webex: 'Webex-Besprechung beitreten'
+                zoom: 'Zoom-Besprechung beitreten'
+            meeting_id: 'Besprechungs-ID'
+            more_numbers: '+%count% weitere Nummern im ganzen Text'
+            passcode: 'Kenncode'
         participants: Teilnehmende
         provenance: Aus dieser E-Mail
         recurring: Wiederkehrender Termin
