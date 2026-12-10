@@ -429,6 +429,11 @@ export default class extends Controller {
             // already refuses it; this takes it off the screen.
             this.dispatch("mailbox-removed", {detail: data});
             this.#dropMailbox();
+        } else if (data.type === "presence.changed") {
+            // Somebody is reading or replying to a shared mailbox's
+            // conversation, or has left it (#1052). Published by
+            // ConversationPresence; mail--presence draws it.
+            this.dispatch("presence-changed", {detail: data});
         } else if (data.type === "tasks.changed") {
             // The user's tasks or lists changed, by any route: a phone over
             // JMAP, a Microsoft To Do or CalDAV sync, another tab. Published

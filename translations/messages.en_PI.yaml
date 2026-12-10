@@ -3622,6 +3622,11 @@ shared_team:
         chip_title: 'Handed to %name%'
         lost_short: 'Handed to %name%, who be off the ship'
         lost: 'Handed to %name%, who can no longer board %mailbox%. Hand it to another so it don''t drift away.'
+    presence:
+        reading_chip: '%name% be readin'''
+        replying_chip: '%name% be replyin'''
+        reading_bar: '%name% be readin'' this yarn.'
+        replying_bar: '%name% be scribblin'' a reply right now. Look before ye answer too.'
 mailbox_activity:
     action:
         sent: 'sent %what% as %from%'

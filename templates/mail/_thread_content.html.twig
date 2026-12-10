@@ -281,6 +281,7 @@ self-contained: no {% extends %}, no block dependencies.
         </div>
 
         {% include 'mail/_thread_assignee_warning.html.twig' with { thread: thread } only %}
+        {% include 'mail/_thread_presence.html.twig' with { thread: thread } only %}
 
         {# One email of a longer conversation (#615): the way to the rest of
            it, for the times the email needs what it answers. Opened in the

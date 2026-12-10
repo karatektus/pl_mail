@@ -8,6 +8,7 @@ use App\Entity\Mail\Account;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
 use App\Repository\User\User\UserRepository;
+use App\Service\Mail\ConversationPresence;
 use App\Service\Mail\MailboxAccess;
 use Symfony\Bundle\SecurityBundle\Security;
 use Twig\Extension\AbstractExtension;
@@ -28,6 +29,7 @@ final class MailboxTeamExtension extends AbstractExtension
         private readonly MailboxAccess  $access,
         private readonly UserRepository $users,
         private readonly Security       $security,
+        private readonly ConversationPresence $presence,
     ) {
     }
 
@@ -38,6 +40,7 @@ final class MailboxTeamExtension extends AbstractExtension
             new TwigFunction('team_member', $this->member(...)),
             new TwigFunction('thread_assignables', $this->assignables(...)),
             new TwigFunction('assignee_has_access', $this->assigneeHasAccess(...)),
+            new TwigFunction('thread_presence', $this->presence(...)),
         ];
     }
 
@@ -80,6 +83,16 @@ final class MailboxTeamExtension extends AbstractExtension
         return null === $thread->assignee
             || null === $thread->account
             || $this->access->mayBeAssigned($thread->assignee, $thread->account);
+    }
+
+    /**
+     * Who else is reading or replying to this conversation now (#1052).
+     *
+     * @return list<array{user: int, state: string, name: string, until: int}>
+     */
+    public function presence(MessageThread $thread): array
+    {
+        return $this->presence->on($thread, $this->security->getUser());
     }
 
     public function member(User|int|null $user): ?User

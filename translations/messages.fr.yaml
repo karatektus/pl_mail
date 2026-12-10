@@ -3757,6 +3757,11 @@ shared_team:
         chip_title: 'Attribuée à %name%'
         lost_short: 'Attribuée à %name%, qui n''a plus accès'
         lost: 'Attribuée à %name%, qui n''a plus accès à %mailbox%. Attribuez-la à quelqu''un d''autre pour qu''elle ne se perde pas.'
+    presence:
+        reading_chip: '%name% lit'
+        replying_chip: '%name% répond'
+        reading_bar: '%name% lit cette conversation.'
+        replying_bar: '%name% est en train de répondre. Vérifiez avant de répondre aussi.'
 mailbox_activity:
     action:
         sent: 'a envoyé %what% en tant que %from%'

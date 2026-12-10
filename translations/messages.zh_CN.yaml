@@ -3423,6 +3423,11 @@ shared_team:
         chip_title: '已分配给 %name%'
         lost_short: '已分配给 %name%，但其已无权限'
         lost: '已分配给 %name%，但其已无法访问 %mailbox%。请改派给其他人，以免无人处理。'
+    presence:
+        reading_chip: '%name% 正在阅读'
+        replying_chip: '%name% 正在回复'
+        reading_bar: '%name% 正在阅读此会话。'
+        replying_bar: '%name% 正在写回复。你回复之前请先确认。'
 mailbox_activity:
     action:
         sent: '以 %from% 身份发送了 %what%'

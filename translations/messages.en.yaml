@@ -3740,6 +3740,11 @@ shared_team:
         chip_title: 'Assigned to %name%'
         lost_short: 'Assigned to %name%, who no longer has access'
         lost: 'Assigned to %name%, who no longer has access to %mailbox%. Assign it to somebody else so it doesn''t get lost.'
+    presence:
+        reading_chip: '%name% is reading'
+        replying_chip: '%name% is replying'
+        reading_bar: '%name% is reading this conversation.'
+        replying_bar: '%name% is writing a reply right now. Check before you answer too.'
 mailbox_activity:
     action:
         sent: 'sent %what% as %from%'

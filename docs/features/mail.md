@@ -235,6 +235,10 @@ open, and sending it says why it cannot go.
 In a shared mailbox the people it is shared with, and its owner, see who is on a conversation and
 who answered what. None of it goes into the mail.
 
+- While somebody has a conversation open, the others see **Alex is reading** on its row and a bar
+  saying so in the conversation; while they write a reply to it, **Alex is replying**, with *Check
+  before you answer too*. It goes when they close it, and on its own within half a minute when
+  their browser goes quiet. You never see yourself.
 - **Assign** in a conversation's toolbar gives it to one person: the owner or anybody who may send
   from the mailbox. Anybody who may send can change it or set it back to **Nobody**; the others see
   whom it is given to. The list shows the name next to the conversation, and the mailbox's

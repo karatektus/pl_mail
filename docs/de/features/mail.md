@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:faa048c1393555fd6fb32cad7918b38ad4925def -->
+<!-- translated-from: features/mail.md sha1:0108080ac459f7b69bc1915db5da4a817771872a -->
 
 # Mail
 
@@ -264,6 +264,10 @@ und beim Senden steht da, warum sie nicht hinausgehen kann.
 In einem geteilten Postfach sehen alle, mit denen es geteilt ist, und die Person, der es gehört, wer
 sich um eine Unterhaltung kümmert und wer was beantwortet hat. Nichts davon geht in die Mail.
 
+- Solange jemand eine Unterhaltung offen hat, sehen die anderen **Alex liest** an ihrer Zeile und
+  einen Hinweis in der Unterhaltung; solange die Person darauf antwortet, **Alex antwortet**, mit
+  *Schau nach, bevor du auch antwortest*. Das verschwindet, wenn sie sie schließt, und von selbst
+  nach einer halben Minute, wenn ihr Browser still wird. Dich selbst siehst du nie.
 - **Zuweisen** in der Werkzeugleiste einer Unterhaltung gibt sie einer Person: der, der das Postfach
   gehört, oder jemandem, der daraus senden darf. Alle, die senden dürfen, können das ändern oder auf
   **Niemandem** zurücksetzen; die anderen sehen, wem sie zugewiesen ist. Die Liste zeigt den Namen

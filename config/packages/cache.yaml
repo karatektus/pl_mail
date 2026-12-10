@@ -84,3 +84,12 @@ framework:
                 adapter: cache.adapter.doctrine_dbal
                 provider: doctrine.dbal.default_connection
                 default_lifetime: 3600
+
+            # Who is reading or replying to a shared mailbox's conversation
+            # (#1052, ConversationPresence). Shared because the beat and the
+            # page that draws it can land on different web containers; each
+            # entry lives for ConversationPresence::TTL.
+            app.presence:
+                adapter: cache.adapter.doctrine_dbal
+                provider: doctrine.dbal.default_connection
+                default_lifetime: 25

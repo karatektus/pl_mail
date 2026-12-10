@@ -3744,6 +3744,11 @@ shared_team:
         chip_title: 'Zugewiesen an %name%'
         lost_short: 'Zugewiesen an %name% – kein Zugriff mehr'
         lost: 'Zugewiesen an %name%, aber diese Person hat keinen Zugriff mehr auf %mailbox%. Weise die Unterhaltung jemand anderem zu, damit sie nicht liegen bleibt.'
+    presence:
+        reading_chip: '%name% liest'
+        replying_chip: '%name% antwortet'
+        reading_bar: '%name% liest diese Unterhaltung.'
+        replying_bar: '%name% schreibt gerade eine Antwort. Schau nach, bevor du auch antwortest.'
 mailbox_activity:
     action:
         sent: 'hat %what% als %from% gesendet'
