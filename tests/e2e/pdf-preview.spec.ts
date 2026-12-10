@@ -131,6 +131,89 @@ test.describe("the PDF reader", () => {
         await expect.poll(() => page.workers().length, { timeout: 10000 }).toBe(before);
     });
 
+    /**
+     * A document that needs a password asks for it (#1054).
+     *
+     * e2e-locked.pdf is SamplePdf::locked() with the password below, seeded by
+     * app:test:seed-attachment — the two change together.
+     */
+    test.describe("a password-protected document", () => {
+        const PASSWORD = "e2e-pdf-password";
+
+        test("asks for the password, says when it is wrong, and opens with the right one", async ({ page }) => {
+            await openAttachmentThread(page);
+            await page.getByRole("button", { name: /e2e-locked\.pdf/ }).click();
+
+            const field = page.getByLabel("Password", { exact: true });
+
+            await expect(field).toBeVisible({ timeout: 20000 });
+            await expect(field).toBeFocused();
+            await expect(page.getByText("That password did not open it")).toBeHidden();
+
+            await field.fill("not-the-password");
+            await field.press("Enter");
+
+            // pdf.js answers a miss by asking again, so the form comes back
+            // with the line that says why — and with the field emptied.
+            await expect(page.getByText("That password did not open it")).toBeVisible({ timeout: 20000 });
+            await expect(field).toHaveValue("");
+
+            await field.fill(PASSWORD);
+            await page.getByRole("button", { name: "Open", exact: true }).click();
+
+            const canvases = page.locator(PAGES);
+
+            await expect(canvases).toHaveCount(1, { timeout: 20000 });
+            await expect
+                .poll(() => canvases.first().evaluate((node) => (node as HTMLCanvasElement).width))
+                .toBeGreaterThan(0);
+            await expect(field).toBeHidden();
+        });
+
+        /**
+         * The promise the docs make: the password opens the file in the
+         * browser and goes nowhere else. The field has no name, so even a
+         * submit that got past the controller would carry nothing; this holds
+         * whatever later code does with the value.
+         */
+        test("never sends the password anywhere", async ({ page }) => {
+            // Every request after the form is up, by its URL and its body.
+            const sent: string[] = [];
+
+            await openAttachmentThread(page);
+            await page.getByRole("button", { name: /e2e-locked\.pdf/ }).click();
+
+            const field = page.getByLabel("Password", { exact: true });
+
+            await expect(field).toBeVisible({ timeout: 20000 });
+
+            page.on("request", (request) => {
+                sent.push(`${request.method()} ${request.url()} ${request.postData() ?? ""}`);
+            });
+
+            await field.fill(PASSWORD);
+            await field.press("Enter");
+            await expect(page.locator(PAGES)).toHaveCount(1, { timeout: 20000 });
+
+            // Only the password is looked for. "No request at all" would be the
+            // stronger claim and a false one: the list behind the dialog loads
+            // thumbnails and listens for updates whenever it likes.
+            expect(sent.filter((line) => line.includes(PASSWORD))).toEqual([]);
+        });
+
+        test("cancelling says the document is protected and keeps the download", async ({ page }) => {
+            await openAttachmentThread(page);
+            await page.getByRole("button", { name: /e2e-locked\.pdf/ }).click();
+
+            await expect(page.getByLabel("Password", { exact: true })).toBeVisible({ timeout: 20000 });
+            await page.getByRole("button", { name: "Cancel", exact: true }).click();
+
+            await expect(page.getByText("This PDF is protected with a password. You can still download it.")).toBeVisible();
+            await expect(page.locator("#modal").getByRole("link", { name: "Download", exact: true })).toBeVisible();
+            await expect(page.locator(PAGES)).toHaveCount(0);
+        });
+    });
+
     /** A non-PDF part keeps the download it always had. */
     test("a text attachment is still a download, not a reader", async ({ page }) => {
         await openAttachmentThread(page);
