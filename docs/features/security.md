@@ -170,6 +170,11 @@ active" signal, not an audit trail.
 and exchanges for its own app password. The code works once, expires in two minutes, and does not
 itself contain a credential.
 
+**Sign in with your browser** on the plMail app's first screen does the same without a second
+screen: the app opens this server's sign-in in a browser tab, you sign in as you do here — with
+your second factor or single sign-on — and confirm the device. The app then gets its own app
+password the way a QR code would have given it one.
+
 Using an app password to connect a client is covered in [Other clients](clients.md).
 
 ## Locked out

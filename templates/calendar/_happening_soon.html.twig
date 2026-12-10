@@ -231,6 +231,25 @@ empty panel.
                                                 </a>
                                             {% endif %}
                                         </div>
+
+                                        {# Join straight from the list: this is the panel people
+                                           open a few minutes before a call, and the dialog's
+                                           card is one click too far for that. The words are on
+                                           the title and for screen readers; the row is too
+                                           narrow for "Join Teams meeting" beside the name. #}
+                                        {% set row_meeting = calendar_event_description(row.event).meeting %}
+                                        {% if row_meeting is not null %}
+                                            {% set row_join = ('calendar.details.meeting.join.' ~ row_meeting.provider.value)|trans %}
+                                            <a href="{{ row_meeting.joinUrl }}" target="_blank" rel="noopener noreferrer"
+                                               data-happening-soon-join
+                                               class="mt-0.5 shrink-0 inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg
+                                                      text-xs font-medium bg-accent hover:bg-accent-strong text-accent-ink
+                                                      transition-colors"
+                                               title="{{ row_join }}">
+                                                <i class="fa-solid fa-video text-[11px]" aria-hidden="true"></i>
+                                                <span class="sr-only">{{ row_join }}</span>
+                                            </a>
+                                        {% endif %}
                                     </li>
                                 {% endfor %}
                             </ul>

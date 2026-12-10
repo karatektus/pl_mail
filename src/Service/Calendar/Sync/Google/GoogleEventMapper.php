@@ -11,6 +11,7 @@ use App\Domain\Enum\Calendar\EventPrivacy;
 use App\Domain\Exception\CalendarSyncPermanentException;
 use App\Entity\Calendar\CalendarEvent;
 use App\Service\Calendar\Alert\AlertReader;
+use App\Service\Calendar\OnlineMeetingReader;
 use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
@@ -99,12 +100,18 @@ use DateTimeZone;
  *   that had never had a plMail alert, which is all of them.
  *
  * What Google says that JSCalendar has no home for, and is therefore dropped:
- * `colorId` (plMail colours calendars, not events), `conferenceData`,
+ * `colorId` (plMail colours calendars, not events),
  * `attachments`, `guestsCanModify` and friends, and
  * `organizer.self`/`attendees[].self` — which is real information, but plMail
  * answers "is this me?" by comparing addresses to the account's own and does
  * not need Google's opinion recorded. Because updates are sent as PATCH, none
  * of these are erased by a push that does not mention them.
+ *
+ * `conferenceData` is READ, into virtualLocations, so the event's details can
+ * offer the Meet link and its dial-in numbers (OnlineMeetingReader). It is not
+ * written back: a conference is created on Google's side through a
+ * createRequest, not by sending a URL, and the PATCH leaves the one there alone
+ * — the same position GraphEventMapper takes for Teams.
  */
 final readonly class GoogleEventMapper
 {
@@ -480,6 +487,12 @@ final readonly class GoogleEventMapper
             $jscalendar['locations'] = ['1' => ['@type' => 'Location', 'name' => $location]];
         }
 
+        $virtualLocations = $this->virtualLocationsOf($item);
+
+        if ([] !== $virtualLocations) {
+            $jscalendar['virtualLocations'] = $virtualLocations;
+        }
+
         $privacy   = self::PRIVACY[(string) $this->stringOrNull($item['visibility'] ?? null)] ?? null;
         $eventType = $this->stringOrNull($item['eventType'] ?? null);
 
@@ -617,6 +630,79 @@ final readonly class GoogleEventMapper
         }
 
         return $participants;
+    }
+
+    /**
+     * Google's conference entry points as JSCalendar virtualLocations: the
+     * video link first — OnlineMeetingReader takes the first http(s) one as the
+     * join link — then the phone numbers, each with its PIN in the tel: URI
+     * (so a tap dials into the call) and as `plmail.org:pin` (so it can be shown).
+     * The "more" entry (a page of other numbers) and SIP are left out: neither
+     * is something the card offers. `hangoutLink` covers events that predate
+     * conferenceData.
+     *
+     * @param array<string,mixed> $item
+     *
+     * @return array<int,array<string,mixed>> keyed 1, 2, … like GraphEventMapper's (PHP makes "1" an int)
+     */
+    private function virtualLocationsOf(array $item): array
+    {
+        $conference = $item['conferenceData'] ?? null;
+        $points     = \is_array($conference) && \is_array($conference['entryPoints'] ?? null) ? $conference['entryPoints'] : [];
+        $video      = [];
+        $phones     = [];
+
+        foreach ($points as $point) {
+            $uri = \is_array($point) ? $this->stringOrNull($point['uri'] ?? null) : null;
+
+            if (null === $uri) {
+                continue;
+            }
+
+            $type = $point['entryPointType'] ?? null;
+
+            if ('video' === $type && 1 === preg_match('~^https://~i', $uri)) {
+                $video[] = ['@type' => 'VirtualLocation', 'uri' => $uri, 'features' => ['video' => true]];
+            } elseif ('phone' === $type && str_starts_with(strtolower($uri), 'tel:')) {
+                $pin   = $this->stringOrNull($point['pin'] ?? null);
+                $phone = [
+                    '@type'    => 'VirtualLocation',
+                    'uri'      => null !== $pin ? $uri.',,'.$pin.'%23' : $uri,
+                    'features' => ['phone' => true],
+                ];
+
+                $label  = $this->stringOrNull($point['label'] ?? null);
+                $region = $this->stringOrNull($point['regionCode'] ?? null);
+
+                if (null !== $label) {
+                    $phone['name'] = $label;
+                }
+
+                if (null !== $region) {
+                    $phone['description'] = $region;
+                }
+
+                if (null !== $pin) {
+                    $phone[OnlineMeetingReader::PIN] = $pin.'#';
+                }
+
+                $phones[] = $phone;
+            }
+        }
+
+        $hangout = $this->stringOrNull($item['hangoutLink'] ?? null);
+
+        if ([] === $video && null !== $hangout && 1 === preg_match('~^https://~i', $hangout)) {
+            $video[] = ['@type' => 'VirtualLocation', 'uri' => $hangout, 'features' => ['video' => true]];
+        }
+
+        $locations = [];
+
+        foreach ([...$video, ...$phones] as $index => $location) {
+            $locations[$index + 1] = $location;
+        }
+
+        return $locations;
     }
 
     /**

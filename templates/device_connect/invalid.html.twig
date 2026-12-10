@@ -1,0 +1,19 @@
+{# The browser sign-in for devices opened without a usable challenge (#950):
+   not from the app, or from one too old to make one. Nothing to confirm. #}
+{% extends '_layout/app.html.twig' %}
+
+{% block title %}{{ 'device_connect.page_title'|trans }} — {{ 'app.name'|trans }}{% endblock %}
+
+{% block body_controllers %}{% endblock %}
+
+{% block body %}
+    <div class="min-h-screen flex items-center justify-center app-bg px-4">
+        <div class="w-full max-w-sm bg-surface rounded-pane shadow-sm border border-line p-8 text-center">
+            <i class="fa-solid fa-triangle-exclamation text-ink-faint text-3xl mb-4" aria-hidden="true"></i>
+            <h1 class="text-base font-semibold text-ink mb-2" data-testid="device-connect-invalid">
+                {{ 'device_connect.invalid_title'|trans }}
+            </h1>
+            <p class="text-sm text-ink-muted">{{ 'device_connect.invalid_body'|trans }}</p>
+        </div>
+    </div>
+{% endblock %}

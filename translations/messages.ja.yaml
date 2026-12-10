@@ -1814,6 +1814,24 @@ calendar:
         description: '説明'
         edit: '編集'
         extracted_hint: 'plMailがそのメールからこの予定を読み取りました。手入力されたものではありません。'
+        meeting:
+            conference_id: '会議 ID'
+            copy: 'コピー'
+            dial_in: '電話で参加'
+            full_text: '招待の全文'
+            heading: 'オンライン会議'
+            join:
+                goto: 'GoTo 会議に参加'
+                jitsi: 'Jitsi 会議に参加'
+                meet: 'Google Meet に参加'
+                nextcloud: 'Nextcloud Talk の通話に参加'
+                other: 'オンライン会議に参加'
+                teams: 'Teams 会議に参加'
+                webex: 'Webex 会議に参加'
+                zoom: 'Zoom ミーティングに参加'
+            meeting_id: '会議 ID'
+            more_numbers: '他 %count% 件の番号は全文にあります'
+            passcode: 'パスコード'
         participants: '参加者'
         provenance: 'このメールから'
         recurring: '繰り返しの予定'
@@ -2636,6 +2654,20 @@ demo:
         source_title: 'ソースコード'
         source: 'plMailはAGPL-3.0ライセンスのフリーソフトウェアです:'
 
+device_connect:
+    page_title: "デバイスを接続"
+    question: "このデバイスをplMailに接続しますか？"
+    question_named: "%device%をplMailに接続しますか？"
+    signed_in_as: "%email%としてサインイン中"
+    explanation: "アプリには専用のアプリパスワードが発行されます。設定 → アプリパスワードでいつでも取り消せます。"
+    confirm: "接続"
+    not_you: "plMailアプリから始めたものでなければ、このページを閉じてください。"
+    done_title: "接続しました"
+    done_body: "アプリに戻って設定を完了してください。"
+    open_app: "plMailアプリを開く"
+    keys_lost: "ページが再読み込みされたため、暗号化メール用の鍵が失われました。アプリからやり直してください。"
+    invalid_title: "このリンクはアプリからのものではありません"
+    invalid_body: "plMailアプリからサインインを始めてください。必要な情報を付けてこのページを開きます。"
 dnd:
     dragging: '%count%件のスレッド'
     dragging_emails: '%count%件のメール'

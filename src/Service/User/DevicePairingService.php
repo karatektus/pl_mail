@@ -57,6 +57,12 @@ final readonly class DevicePairingService
     /** A few user keys sealed as JSON; nothing legitimate comes near it. */
     public const int MAX_KEYS_BYTES = 16384;
 
+    /**
+     * A challenge as the browser sign-in takes it (#950): base64url of a
+     * SHA-256, unpadded, which is always 43 characters.
+     */
+    private const string CHALLENGE_PATTERN = '/^[A-Za-z0-9_-]{43}$/';
+
     public function __construct(
         private CacheItemPoolInterface $cache,
         private EntityManagerInterface $entityManager,
@@ -74,10 +80,22 @@ final readonly class DevicePairingService
      * as the code lives, handed to the app with its app password, and
      * readable by nothing that has not seen the QR code.
      *
+     * $challenge, from the browser sign-in (#950): base64url(SHA-256) of a
+     * secret the app made before it opened the browser, as in OAuth's PKCE.
+     * That sign-in hands the code back through a `plmail://` link, and any
+     * app can register that scheme; with a challenge, a code caught on the
+     * way is worth nothing to whoever caught it, since redeem() then wants
+     * the secret too. A QR code has none: it travels through a camera, not
+     * through the system's link handling.
+     *
      * @return array{code:string,expiresAt:\DateTimeImmutable}
      */
-    public function issue(User $user, ?string $keys = null): array
+    public function issue(User $user, ?string $keys = null, ?string $challenge = null): array
     {
+        if (null !== $challenge && false === self::isChallenge($challenge)) {
+            throw new \InvalidArgumentException('Not a pairing challenge.');
+        }
+
         $code = rtrim(strtr(base64_encode(random_bytes(self::CODE_BYTES)), '+/', '-_'), '=');
 
         if (null !== $keys && (strlen($keys) > self::MAX_KEYS_BYTES || 1 !== preg_match('/^v1\.[A-Za-z0-9+\/=]+\.[A-Za-z0-9+\/=]+$/', $keys))) {
@@ -85,7 +103,9 @@ final readonly class DevicePairingService
         }
 
         $item = $this->cache->getItem(self::PREFIX.hash('sha256', $code));
-        $item->set(null === $keys ? (int) $user->id : ['user' => (int) $user->id, 'keys' => $keys]);
+        $item->set(null === $keys && null === $challenge
+            ? (int) $user->id
+            : ['user' => (int) $user->id, 'keys' => $keys, 'challenge' => $challenge]);
         $item->expiresAfter(self::TTL_SECONDS);
 
         $this->cache->save($item);
@@ -108,9 +128,14 @@ final readonly class DevicePairingService
      * `keys` is there only when the browser sealed the keyring for the new
      * device; see issue().
      *
+     * $verifier is the secret behind a code issued with a challenge. A code
+     * with one is refused without it, after being burned all the same: if
+     * someone else is holding it, the app it was meant for never got it.
+     * A verifier sent for a code without a challenge is ignored.
+     *
      * @return array{secret:string,username:string,keys?:string}|null
      */
-    public function redeem(string $code, string $deviceName): ?array
+    public function redeem(string $code, string $deviceName, ?string $verifier = null): ?array
     {
         $key = self::PREFIX.hash('sha256', $code);
         $item = $this->cache->getItem($key);
@@ -122,7 +147,12 @@ final readonly class DevicePairingService
         $stored = $item->get();
         $userId = is_array($stored) ? $stored['user'] : $stored;
         $keys   = is_array($stored) ? $stored['keys'] : null;
+        $challenge = is_array($stored) ? ($stored['challenge'] ?? null) : null;
         $this->cache->deleteItem($key);
+
+        if (null !== $challenge && false === self::verifies($verifier, $challenge)) {
+            return null;
+        }
 
         $user = $this->userRepository->find($userId);
 
@@ -136,6 +166,22 @@ final readonly class DevicePairingService
         $this->entityManager->flush();
 
         return ['secret' => $secret, 'username' => (string) $user->email] + (null === $keys ? [] : ['keys' => $keys]);
+    }
+
+    public static function isChallenge(string $challenge): bool
+    {
+        return 1 === preg_match(self::CHALLENGE_PATTERN, $challenge);
+    }
+
+    private static function verifies(?string $verifier, string $challenge): bool
+    {
+        if (null === $verifier || '' === $verifier) {
+            return false;
+        }
+
+        $hash = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
+
+        return hash_equals($challenge, $hash);
     }
 
     /**

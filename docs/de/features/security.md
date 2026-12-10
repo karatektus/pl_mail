@@ -1,4 +1,4 @@
-<!-- translated-from: features/security.md sha1:87731d41b79c2d46cf53acfa861ab4f9b00bd709 -->
+<!-- translated-from: features/security.md sha1:ba4f583eededf20fe795bf0c1831aa495c6697cc -->
 
 # Sicherheit
 
@@ -189,6 +189,11 @@ aktiv“ und kein Prüfprotokoll.
 **Gerät koppeln** im selben Abschnitt ist die Abkürzung: Es zeigt einen QR-Code, den eine
 plMail-App scannt und gegen ein eigenes App-Passwort tauscht. Der Code funktioniert einmal,
 läuft in zwei Minuten ab und enthält selbst keine Zugangsdaten.
+
+**Mit dem Browser anmelden** auf dem ersten Bildschirm der plMail-App macht dasselbe ohne zweiten
+Bildschirm: Die App öffnet die Anmeldung dieses Servers in einem Browser-Tab, du meldest dich an wie
+hier — mit zweitem Faktor oder Single Sign-on — und bestätigst das Gerät. Die App bekommt dann ihr
+eigenes App-Passwort, so wie ein QR-Code es ihr gegeben hätte.
 
 Wie du mit einem App-Passwort einen Client verbindest, steht unter [Andere
 Clients](clients.md).
