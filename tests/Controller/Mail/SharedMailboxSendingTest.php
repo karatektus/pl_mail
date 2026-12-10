@@ -25,6 +25,7 @@ use App\Repository\Mail\AccountAccess\AccountAccessRepository;
 use App\Service\Mail\MailboxAccess;
 use App\Service\Mail\MailSenderRegistry;
 use App\Service\Mail\SharedMailboxPreferences;
+use App\Service\Crypto\MailboxKeys;
 use App\Service\Mail\SharedMailboxReach;
 use App\Service\System\InstanceSwitches;
 use App\Tests\Support\Mail\OpensComposeWindow;
@@ -371,7 +372,7 @@ final class SharedMailboxSendingTest extends WebTestCase
     {
         $member = $this->member(SendRight::None);
         $hub    = new RecordingHub();
-        $reach  = new SharedMailboxReach(static::getContainer()->get(AccountAccessRepository::class), $hub, new NullLogger());
+        $reach  = new SharedMailboxReach(static::getContainer()->get(AccountAccessRepository::class), $hub, new NullLogger(), static::getContainer()->get(MailboxKeys::class));
         $before = $reach->snapshot();
 
         $this->em->createQuery('DELETE FROM ' . AccountAccess::class . ' x WHERE x.account = :account')

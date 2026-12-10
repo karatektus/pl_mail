@@ -136,6 +136,36 @@ account:
 
 admin:
     mailboxes:
+        key:
+            heading: 'Encryption key'
+            waiting_owner: '%owner% already has a key for this address and has been asked to share it with the mailbox. Until then, members can''t read encrypted mail sent here.'
+            none: 'This mailbox has no key yet, so nobody can read encrypted mail sent to it. Make one, or bring in an existing one.'
+            make: 'Make a key'
+            import: 'Bring in an existing key'
+            import_key: 'Private key (armored)'
+            import_passphrase: 'Its passphrase'
+            import_submit: 'Bring it in'
+            origin:
+                adopted: 'Shared by the owner'
+                generated: 'Made here'
+                imported: 'Brought in'
+            expires: 'expires %date%'
+            export: 'Public key'
+            holders: 'Who holds the key'
+            receiving_fingerprint: 'Fingerprint of the key this person receives it with'
+            state:
+                holds: 'Holds it'
+                waiting: 'Waiting'
+                no_key: 'Hasn''t unlocked encryption yet'
+            not_held: 'You don''t hold this key yourself, so you can''t pass it on. The owner or an administrator who holds it can.'
+            hand_over: 'Hand the key to %count% person|Hand the key to %count% people'
+            replace: 'Replace the key'
+            replace_help: 'A new key for new mail. The old one stays, so old mail still opens. Everyone who holds the key gets the new one.'
+            replace_submit: 'Make a new key'
+            locked: 'Your keyring has to be unlocked for this.'
+            failed: 'The key couldn''t be handed over. Try again.'
+            wrong_passphrase: 'That passphrase doesn''t open the key.'
+            hardware_key: 'That key lives on a smartcard and can''t be used here.'
         access:
             close: 'Close'
             add: 'Add'
@@ -2918,6 +2948,14 @@ drafts:
     heading: Drafts
 
 encryption:
+    mailbox_key_request:
+        title: 'Your key is requested'
+        body: '%mailboxes% is shared with others now. Share your key for it with the mailbox, so they can read encrypted mail sent to it too.|%mailboxes% are shared with others now. Share your keys for them with the mailboxes, so they can read encrypted mail sent to them too.'
+        hand_over: 'Share the key'
+        later: 'Later'
+        locked: 'Your keyring has to be unlocked for this.'
+        failed: 'The key couldn''t be shared. Try again.'
+        done: 'Key shared. Members can read encrypted mail sent to the mailbox now.'
     decrypted:
         heading: Decrypted mail on this server
         subheading: "Off unless you choose it, per account. Your mail provider still cannot read your encrypted mail either way."

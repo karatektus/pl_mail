@@ -32,6 +32,7 @@ use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
 use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
 use Symfony\Component\Security\Http\EventListener\CheckRememberMeConditionsListener;
+use App\Service\Crypto\MailboxKeys;
 
 /**
  * Signing in through the provider is remembered, which is what keeps the
@@ -125,7 +126,7 @@ final class OidcAuthenticatorRememberMeTest extends TestCase
             self::createStub(EntityManagerInterface::class),
             self::createStub(UrlGeneratorInterface::class),
             new NullLogger(),
-            new GroupSync(self::createStub(GroupRepository::class), $settings, self::createStub(EntityManagerInterface::class), new NullLogger()),
+            new GroupSync(self::createStub(GroupRepository::class), $settings, self::createStub(EntityManagerInterface::class), new NullLogger(), new \ReflectionClass(MailboxKeys::class)->newInstanceWithoutConstructor()),
         );
     }
 }

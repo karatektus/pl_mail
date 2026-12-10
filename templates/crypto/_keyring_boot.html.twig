@@ -34,6 +34,10 @@ replaced: a keyring hung off that password would be one the chooser could open.
 
     {% include 'crypto/_unlock_dialog.html.twig' %}
 
+    {# The owner's prompt to hand a shared mailbox's key over (#1032): filled
+       from the keyring's state, so it costs this page no query. #}
+    {% include 'crypto/_mailbox_key_request.html.twig' %}
+
     {# For a person with an account that keeps decrypted mail on the server:
        decrypts that account's encrypted mail in the background and hands it
        over. See crypto--decrypted-mail and DecryptedMail. #}

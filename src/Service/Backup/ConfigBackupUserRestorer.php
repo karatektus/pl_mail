@@ -28,6 +28,7 @@ use App\Entity\Crypto\AddressKey;
 use App\Entity\Crypto\ContactCertificate;
 use App\Entity\Crypto\ContactKey;
 use App\Entity\Crypto\KeyPublication;
+use App\Entity\Crypto\ReceivingKey;
 use App\Entity\Crypto\SmimeCertificate;
 use App\Entity\Crypto\UserKey;
 use App\Entity\Crypto\UserKeyCopy;
@@ -908,6 +909,28 @@ final readonly class ConfigBackupUserRestorer
             }
 
             $this->entityManager->persist($certificate);
+        }
+
+        // Receiving keys (#1032), locked under the user keys above. Absent
+        // from documents written before them.
+        foreach ($this->rows($keyring, 'receivingKeys') as $row) {
+            $userKey     = $userKeys[$this->number($row, 'userKeyId') ?? 0] ?? null;
+            $fingerprint = $this->text($row, 'fingerprint');
+            $publicKey   = $this->text($row, 'publicKey');
+            $privateKey  = $this->text($row, 'privateKey');
+            $token       = $this->text($row, 'token');
+
+            if (null === $userKey || null === $fingerprint || null === $publicKey || null === $privateKey || null === $token) {
+                continue;
+            }
+
+            $receiving = new ReceivingKey($userKey, $fingerprint, $publicKey, $privateKey, $token);
+
+            if (null !== $createdAt = $this->moment($row, 'createdAt')) {
+                $receiving->restoreCreatedAt($createdAt);
+            }
+
+            $this->entityManager->persist($receiving);
         }
     }
 

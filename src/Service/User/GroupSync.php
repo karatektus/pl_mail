@@ -9,6 +9,7 @@ use App\Repository\User\Group\GroupRepository;
 use App\Service\Oidc\OidcIdentity;
 use App\Service\Oidc\OidcSettings;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Crypto\MailboxKeys;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -34,6 +35,7 @@ final readonly class GroupSync
         private OidcSettings           $settings,
         private EntityManagerInterface $entityManager,
         private LoggerInterface        $logger,
+        private MailboxKeys            $mailboxKeys,
     ) {
     }
 
@@ -65,6 +67,11 @@ final readonly class GroupSync
 
         if (true === $changed) {
             $this->entityManager->flush();
+
+            // A group left takes its mailboxes' keys with it (#1032). One
+            // joined waits for an admin to hand them over: nobody's browser
+            // that holds them is here.
+            $this->mailboxKeys->prune();
 
             $this->logger->info('Synced group memberships from single sign-on', [
                 'user'   => $user->id,

@@ -218,6 +218,7 @@ final class ConfigBackupCompletenessTest extends TestCase
         yield 'the policies and their overrides (Admin → Team → Policies)' => [ConfigBackupDatabase::POLICIES];
         yield 'who may reach a shared mailbox (Admin → Team → Mailboxes)' => [ConfigBackupDatabase::MAILBOX_ACCESS];
         yield "each member's own settings for a shared mailbox (Settings → Accounts)" => [ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES];
+        yield "a shared mailbox's key and who holds it (Admin → Team → Mailboxes)" => [ConfigBackupDatabase::MAILBOX_KEYS];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('adminConfiguredTables')]
@@ -262,6 +263,7 @@ final class ConfigBackupCompletenessTest extends TestCase
             self::createStub(\App\Repository\Crypto\KeyPublication\KeyPublicationRepository::class),
             self::createStub(\App\Repository\Mail\UnifiedInbox\UnifiedInboxRepository::class),
             self::createStub(\App\Repository\Mail\UnifiedInboxAccount\UnifiedInboxAccountRepository::class),
+            self::createStub(\App\Repository\Crypto\ReceivingKey\ReceivingKeyRepository::class),
         );
     }
 

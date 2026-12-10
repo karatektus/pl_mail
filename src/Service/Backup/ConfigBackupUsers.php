@@ -30,6 +30,7 @@ use App\Repository\Crypto\ContactCertificate\ContactCertificateRepository;
 use App\Entity\Crypto\KeyPublication;
 use App\Repository\Crypto\ContactKey\ContactKeyRepository;
 use App\Repository\Crypto\KeyPublication\KeyPublicationRepository;
+use App\Repository\Crypto\ReceivingKey\ReceivingKeyRepository;
 use App\Repository\Crypto\SmimeCertificate\SmimeCertificateRepository;
 use App\Repository\Crypto\UserKeyCopy\UserKeyCopyRepository;
 use App\Repository\Crypto\UserKey\UserKeyRepository;
@@ -441,6 +442,7 @@ final readonly class ConfigBackupUsers
         private KeyPublicationRepository     $publications,
         private UnifiedInboxRepository        $unifiedInboxes,
         private UnifiedInboxAccountRepository $unifiedInboxAccounts,
+        private ReceivingKeyRepository        $receivingKeys,
     ) {
     }
 
@@ -706,7 +708,22 @@ final readonly class ConfigBackupUsers
             ];
         }
 
-        return ['userKeys' => $userKeys, 'addressKeys' => $addressKeys, 'smimeCertificates' => $smimeCertificates];
+        // Receiving keys (#1032), which the copies of shared mailbox keys in
+        // the database section are wrapped to.
+        $receivingKeys = [];
+
+        foreach ($this->receivingKeys->findForUser($user) as $key) {
+            $receivingKeys[] = [
+                'userKeyId'   => $key->userKey->id,
+                'fingerprint' => $key->fingerprint,
+                'publicKey'   => $key->publicKey,
+                'privateKey'  => $key->privateKey,
+                'token'       => $key->token,
+                'createdAt'   => $key->createdAt->format(DateTimeInterface::ATOM),
+            ];
+        }
+
+        return ['userKeys' => $userKeys, 'addressKeys' => $addressKeys, 'smimeCertificates' => $smimeCertificates, 'receivingKeys' => $receivingKeys];
     }
 
     /**

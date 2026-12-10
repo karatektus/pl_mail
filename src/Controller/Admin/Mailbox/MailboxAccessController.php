@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Admin\Mailbox;
 
 use App\Controller\ChecksCsrf;
+use App\Domain\Enum\Crypto\MailboxKeyStatus;
 use App\Domain\Enum\Mail\MailboxActivityAction;
 use App\Domain\Enum\Mail\MailRight;
 use App\Domain\Enum\Mail\SendRight;
@@ -16,6 +17,7 @@ use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\Mail\AccountAccess\AccountAccessRepository;
 use App\Repository\User\Group\GroupRepository;
 use App\Repository\User\User\UserRepository;
+use App\Service\Crypto\MailboxKeys;
 use App\Service\Label\MailboxLabels;
 use App\Service\Mail\MailboxActivityLog;
 use App\Service\Mail\SharedMailboxReach;
@@ -53,6 +55,7 @@ final class MailboxAccessController extends AbstractController
         private readonly SharedMailboxReach      $reach,
         private readonly MailboxActivityLog      $activity,
         private readonly MailboxLabels           $mailboxLabels,
+        private readonly MailboxKeys             $mailboxKeys,
     ) {
     }
 
@@ -122,7 +125,10 @@ final class MailboxAccessController extends AbstractController
         // Shared now, so its labels become its own (#1014). Once.
         $this->mailboxLabels->adopt($account);
 
-        return $this->editor($account);
+        // A grant hands the mailbox's key over in the same action (#1032):
+        // the page answers with what is waiting, and the admin's browser
+        // wraps it before the modal is done.
+        return $this->editor($account, handOver: true);
     }
 
     #[Route('/access/{id}', name: 'access_update', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -135,7 +141,7 @@ final class MailboxAccessController extends AbstractController
         $this->record(MailboxActivityAction::AccessChanged, $row);
         $this->entityManager->flush();
 
-        return $this->editor($row->account);
+        return $this->editor($row->account, handOver: true);
     }
 
     #[Route('/access/{id}/remove', name: 'access_remove', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -159,8 +165,11 @@ final class MailboxAccessController extends AbstractController
 
     // ── Private ───────────────────────────────────────────────────────────────
 
-    private function editor(Account $account, ?string $notice = null): Response
+    private function editor(Account $account, ?string $notice = null, bool $handOver = false): Response
     {
+        $admin = $this->getUser();
+        \assert($admin instanceof User);
+
         $rows = $this->access->findForAccount($account);
 
         $taken = [];
@@ -183,6 +192,13 @@ final class MailboxAccessController extends AbstractController
             'mailRights' => MailRight::cases(),
             'sendRights' => SendRight::cases(),
             'notice'     => $notice,
+            'key'        => $this->mailboxKeys->overview($account),
+            'pending'    => $this->mailboxKeys->pendingFor($admin, $account),
+            'adminHolds' => [] !== array_filter(
+                $this->mailboxKeys->copiesFor($admin),
+                static fn ($copy): bool => $copy->mailboxKey->account === $account && MailboxKeyStatus::Active === $copy->mailboxKey->status,
+            ),
+            'handOver'   => $handOver,
         ]);
     }
 

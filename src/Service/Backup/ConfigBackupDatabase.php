@@ -48,6 +48,15 @@ use App\Service\Policy\PolicyEditor;
 use App\Twig\SenderAvatarExtension;
 use Doctrine\ORM\EntityManagerInterface;
 use InvalidArgumentException;
+use App\Domain\Enum\Crypto\MailboxKeyOrigin;
+use App\Domain\Enum\Crypto\MailboxKeyStatus;
+use App\Entity\Crypto\MailboxKey;
+use App\Entity\Crypto\MailboxKeyCopy;
+use App\Repository\Crypto\MailboxKey\MailboxKeyRepository;
+use App\Repository\Crypto\MailboxKeyCopy\MailboxKeyCopyRepository;
+use App\Repository\Crypto\ReceivingKey\ReceivingKeyRepository;
+use DateTimeImmutable;
+use DateTimeInterface;
 
 /**
  * The three tables that hold admin-configured settings, read out in the clear
@@ -187,6 +196,15 @@ final readonly class ConfigBackupDatabase
     public const string SHARED_MAILBOX_PREFERENCES = 'sharedMailboxPreferences';
 
     /**
+     * Shared mailbox keys (#1032), keyed `<owner address>|<mailbox
+     * address>|<fingerprint>`: the key, locked by a token nobody here can
+     * read, and each holder's copy of that token by their address and the
+     * fingerprint of the receiving key it is wrapped to. Restored after the
+     * users, whose keyrings carry the receiving keys, and the access rows.
+     */
+    public const string MAILBOX_KEYS = 'mailboxKeys';
+
+    /**
      * Every key the section carries.
      *
      * Exists so {@see \App\Tests\Service\Backup\ConfigBackupCompletenessTest}
@@ -212,6 +230,7 @@ final readonly class ConfigBackupDatabase
         self::POLICIES,
         self::MAILBOX_ACCESS,
         self::SHARED_MAILBOX_PREFERENCES,
+        self::MAILBOX_KEYS,
     ];
 
     public function __construct(
@@ -236,6 +255,9 @@ final readonly class ConfigBackupDatabase
         private AccountAccessRepository             $mailboxAccess,
         private SharedMailboxPreferenceRepository   $sharedPreferences,
         private UnifiedInboxRepository              $unifiedInboxes,
+        private MailboxKeyRepository                $mailboxKeys,
+        private MailboxKeyCopyRepository            $mailboxKeyCopies,
+        private ReceivingKeyRepository              $receivingKeys,
     ) {
     }
 
@@ -261,6 +283,7 @@ final readonly class ConfigBackupDatabase
             self::POLICIES              => $this->exportPolicies(),
             self::MAILBOX_ACCESS        => $this->exportMailboxAccess(),
             self::SHARED_MAILBOX_PREFERENCES => $this->exportSharedMailboxPreferences(),
+            self::MAILBOX_KEYS          => $this->exportMailboxKeys(),
         ];
     }
 
@@ -919,6 +942,79 @@ final readonly class ConfigBackupDatabase
     }
 
     /**
+     * One shared mailbox key with the copies of its token. A mailbox this
+     * install does not have is skipped; so is a copy for a person, or a
+     * receiving key, it does not have — an admin hands that one over again.
+     *
+     * @param array<string, mixed> $values
+     */
+    public function restoreMailboxKey(string $entry, array $values): void
+    {
+        $parts = explode('|', $entry);
+
+        if (3 !== count($parts)) {
+            return;
+        }
+
+        [$ownerEmail, $mailboxEmail, $fingerprint] = $parts;
+
+        $owners     = $this->users->findUndeletedByEmailIgnoringCase($ownerEmail);
+        $origin     = MailboxKeyOrigin::tryFrom((string) ($values['origin'] ?? ''));
+        $status     = MailboxKeyStatus::tryFrom((string) ($values['status'] ?? ''));
+        $publicKey  = $values['publicKey'] ?? null;
+        $privateKey = $values['privateKey'] ?? null;
+
+        if (1 !== count($owners) || null === $origin || null === $status || false === is_string($publicKey) || false === is_string($privateKey)) {
+            return;
+        }
+
+        $account = $this->accounts->findOneBy(['usr' => $owners[0], 'email' => $mailboxEmail]);
+
+        if (null === $account) {
+            return;
+        }
+
+        $key = $this->mailboxKeys->findOneBy(['account' => $account, 'fingerprint' => strtolower($fingerprint)]);
+
+        if (null === $key) {
+            $expiresAt   = $values['expiresAt'] ?? null;
+            $revocation  = $values['revocationCertificate'] ?? null;
+            $createdBy   = is_string($values['createdBy'] ?? null) ? $this->users->findUndeletedByEmailIgnoringCase($values['createdBy']) : [];
+
+            $key = new MailboxKey(
+                $account,
+                $fingerprint,
+                $publicKey,
+                $privateKey,
+                $origin,
+                is_string($expiresAt) ? (DateTimeImmutable::createFromFormat(DateTimeInterface::ATOM, $expiresAt) ?: null) : null,
+                is_string($revocation) ? $revocation : null,
+                1 === count($createdBy) ? $createdBy[0] : null,
+            );
+            $this->entityManager->persist($key);
+        }
+
+        $key->restoreStatus($status);
+
+        foreach (is_array($values['copies'] ?? null) ? $values['copies'] : [] as $copy) {
+            $holder    = is_array($copy) && is_string($copy['holder'] ?? null) ? $this->users->findUndeletedByEmailIgnoringCase($copy['holder']) : [];
+            $receiving = 1 === count($holder) && is_string($copy['receivingKey'] ?? null)
+                ? $this->receivingKeys->findOneForUserByFingerprint($holder[0], $copy['receivingKey'])
+                : null;
+
+            if (null === $receiving || false === is_string($copy['wrapped'] ?? null)) {
+                continue;
+            }
+
+            $existing = null === $key->id ? null : $this->mailboxKeyCopies->findOneFor($key, $holder[0]);
+
+            null === $existing
+                ? $this->entityManager->persist(new MailboxKeyCopy($key, $receiving, $copy['wrapped'], null))
+                : $existing->rewrap($receiving, $copy['wrapped'], null);
+        }
+    }
+
+    /**
      * The owner's address, the mailbox's address, member kind and member name
      * an access entry key carries, or null for one this build cannot read.
      *
@@ -1090,6 +1186,41 @@ final readonly class ConfigBackupDatabase
                 'manage'           => $row->manage,
                 'alwaysVisible'    => $row->alwaysVisible,
                 'allowedAddresses' => $row->allowedAddresses,
+            ];
+        }
+
+        ksort($rows);
+
+        return $rows;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function exportMailboxKeys(): array
+    {
+        $keys   = $this->mailboxKeys->findAllWithAccounts();
+        $copies = [];
+        $rows   = [];
+
+        foreach ($this->mailboxKeyCopies->findForKeys($keys) as $copy) {
+            $copies[(int) $copy->mailboxKey->id][] = [
+                'holder'       => $copy->usr->email,
+                'receivingKey' => $copy->receivingKey->fingerprint,
+                'wrapped'      => $copy->wrapped,
+            ];
+        }
+
+        foreach ($keys as $key) {
+            $rows[$key->account->usr?->email . '|' . $key->account->email . '|' . $key->fingerprint] = [
+                'publicKey'             => $key->publicKey,
+                'privateKey'            => $key->privateKey,
+                'origin'                => $key->origin->value,
+                'status'                => $key->status->value,
+                'expiresAt'             => $key->expiresAt?->format(DateTimeInterface::ATOM),
+                'revocationCertificate' => $key->revocationCertificate,
+                'createdBy'             => $key->createdBy?->email,
+                'copies'                => $copies[(int) $key->id] ?? [],
             ];
         }
 

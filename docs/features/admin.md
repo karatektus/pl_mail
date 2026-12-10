@@ -1130,13 +1130,36 @@ Each entry names the person who did it, by the name they had then, even after th
 deleted. A mailbox records only while it is shared and team features are on, and only what people
 do: mail rules and changes made on the server are not listed. Entries are kept for 365 days.
 
+### Encryption key
+
+Below the access rows, **Encryption key** shows the mailbox's key: its fingerprint, where it came
+from, a link to its public key, and everybody who holds it — owner, members and administrators —
+with the last 16 digits of the key their copy is sealed to. Each is marked **Holds it**,
+**Waiting**, or **Hasn't unlocked encryption yet**. Compare those digits with the person if you
+want to be sure the list is theirs: a server that slipped somebody in would have to show them here.
+
+- **While the owner has a key for the mailbox's address**, the page says so and waits: the owner is
+  asked to share it (see [Shared mailboxes](encryption.md#shared-mailboxes)). A second key would
+  split the mailbox's mail between two.
+- **With no key at all**, **Make a key** makes one in your browser, and **Bring in an existing key**
+  takes an armored private key and its passphrase.
+- **Giving access** hands the key to the new person in the same step, from your browser, if you hold
+  it and they have unlocked encryption once. Changing a person's or a group's members does the same.
+  Whoever is still waiting gets it with **Hand the key to …** once they can.
+- **Replace the key** makes a new one for new mail; the old one stays, so old mail still opens.
+
+All of it happens in your browser, which asks for your password first if your keys are locked; the
+server only checks what comes back. If you don't hold the key yourself, the page says so: the owner
+or an administrator who holds it has to hand it over.
+
 ### While team features are off
 
 The rows are kept and give nothing: nobody but the owner can reach a mailbox, the **Shared
 mailboxes** section is gone, and the page does not open. Turning team features back on brings every
 share back as it was. Removing a person takes away their rows; deleting a group takes away the
 group's. The config backup carries the rows, keyed by the owner's and the mailbox's addresses and
-by the person's address or the group's name.
+by the person's address or the group's name. Copies of a mailbox's key stay too, and are handed to nobody;
+the config backup carries the keys and every copy, still sealed.
 
 ## Backup
 

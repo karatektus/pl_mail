@@ -15,6 +15,7 @@ use App\Repository\User\Group\GroupRepository;
 use App\Repository\User\GroupMember\GroupMemberRepository;
 use App\Repository\User\User\UserRepository;
 use App\Service\Crypto\Keyring;
+use App\Service\Crypto\MailboxKeys;
 use App\Service\Policy\PolicyResolver;
 use App\Service\System\InstanceSwitches;
 use App\Service\System\SystemMail\SystemMailer;
@@ -98,6 +99,7 @@ final class DefaultController extends AbstractController
         private readonly SignInLinks                 $links,
         private readonly SignInLinkMailer            $linkMailer,
         private readonly SystemMailer                $systemMail,
+        private readonly MailboxKeys                 $mailboxKeys,
     ) {}
 
     /**
@@ -170,6 +172,10 @@ final class DefaultController extends AbstractController
 
             $this->entityManager->persist($user);
             $this->entityManager->flush();
+
+            // Groups left or an admin role taken away take shared mailbox keys
+            // with them (#1032).
+            $this->mailboxKeys->prune();
 
             if (null === $refusal && true === $invite) {
                 return $this->inviteResponse($user);

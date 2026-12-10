@@ -8,11 +8,15 @@ use App\Domain\DTO\Crypto\WkdEntry;
 use App\Domain\Enum\Crypto\KeyringRoot;
 use App\Entity\Crypto\AddressKey;
 use App\Entity\Crypto\AddressKeyBinding;
+use App\Entity\Crypto\MailboxKeyCopy;
+use App\Entity\Crypto\ReceivingKey;
 use App\Entity\Crypto\SmimeCertificate;
 use App\Entity\Crypto\UserKey;
 use App\Entity\Crypto\UserKeyCopy;
+use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Repository\Crypto\AddressKey\AddressKeyRepository;
+use App\Repository\Crypto\ReceivingKey\ReceivingKeyRepository;
 use App\Repository\Crypto\SmimeCertificate\SmimeCertificateRepository;
 use App\Repository\Crypto\UserKeyCopy\UserKeyCopyRepository;
 use App\Repository\Crypto\UserKey\UserKeyRepository;
@@ -43,6 +47,8 @@ final readonly class KeyringView
         private DemoMode                   $demoMode,
         private PasswordKdf                $kdf,
         private KeyPublishing              $publishing,
+        private MailboxKeys                $mailboxKeys,
+        private ReceivingKeyRepository     $receivingKeys,
     ) {
     }
 
@@ -66,7 +72,7 @@ final readonly class KeyringView
             // same way. See rootKdf() for the shapes.
             'root'              => $user->keyringRootInEffect->value,
             'rootKdf'           => $this->rootKdf($user),
-            'addresses'         => $this->keyring->ownedAddresses($user),
+            'addresses'         => $this->keyring->keyedAddresses($user),
             'userKeys'          => array_map($this->userKey(...), $this->userKeys->findForUser($user)),
             'copies'            => array_map($this->copy(...), $this->copies->findForUser($user)),
             'addressKeys'       => array_map(
@@ -78,6 +84,12 @@ final readonly class KeyringView
             // takes uploads, or the person switched key servers off.
             'publishTo'         => $this->publishing->hostsFor($user),
             'smimeCertificates' => array_map($this->smimeCertificate(...), $this->smimeCertificates->findForUser($user)),
+            // Shared mailboxes (#1032): the key this person receives their
+            // keys with, the copies they hold, and — for an owner — the
+            // mailboxes whose members wait for the key the owner has.
+            'receivingKeys'      => array_map($this->receivingKey(...), $this->receivingKeys->findForUser($user)),
+            'mailboxKeys'        => array_map($this->mailboxKeyCopy(...), $this->mailboxKeys->copiesFor($user)),
+            'mailboxKeyRequests' => array_map($this->mailboxKeyRequest(...), $this->mailboxKeys->requestsFor($user)),
             // Which of the person's addresses plMail's Web Key Directory
             // publishes, so an app can say so beside the key without asking
             // the directory from outside. Public facts, unlike the rest.
@@ -152,6 +164,60 @@ final readonly class KeyringView
             'addresses'             => array_values(array_map(
                 static fn (AddressKeyBinding $binding): array => ['email' => $binding->email, 'primary' => $binding->isPrimary],
                 $key->bindings->toArray(),
+            )),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function receivingKey(ReceivingKey $key): array
+    {
+        return [
+            'id'          => $key->id,
+            'userKeyId'   => $key->userKey->id,
+            'fingerprint' => $key->fingerprint,
+            'publicKey'   => $key->publicKey,
+            'privateKey'  => $key->privateKey,
+            'token'       => $key->token,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function mailboxKeyCopy(MailboxKeyCopy $copy): array
+    {
+        $key = $copy->mailboxKey;
+
+        return [
+            'id'             => $key->id,
+            'accountId'      => $key->account->id,
+            'address'        => $key->account->displayAddress,
+            'fingerprint'    => $key->fingerprint,
+            'publicKey'      => $key->publicKey,
+            'privateKey'     => $key->privateKey,
+            'status'         => $key->status->value,
+            'expiresAt'      => $key->expiresAt?->format(DateTimeInterface::ATOM),
+            'receivingKeyId' => $copy->receivingKey->id,
+            'wrapped'        => $copy->wrapped,
+        ];
+    }
+
+    /**
+     * @param array{account: Account, addressKeys: list<AddressKey>, holders: list<array{user: User, receivingKey: ?ReceivingKey}>} $request
+     *
+     * @return array<string, mixed>
+     */
+    private function mailboxKeyRequest(array $request): array
+    {
+        return [
+            'accountId'     => $request['account']->id,
+            'address'       => $request['account']->displayAddress,
+            'addressKeyIds' => array_map(static fn (AddressKey $key): ?int => $key->id, $request['addressKeys']),
+            'holders'       => array_values(array_map(
+                static fn (array $holder): array => [
+                    'userId'         => $holder['user']->id,
+                    'receivingKeyId' => $holder['receivingKey']?->id,
+                    'publicKey'      => $holder['receivingKey']?->publicKey,
+                ],
+                array_filter($request['holders'], static fn (array $holder): bool => null !== $holder['receivingKey']),
             )),
         ];
     }

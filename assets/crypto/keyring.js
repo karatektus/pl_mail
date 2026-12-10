@@ -73,6 +73,10 @@ export class Keyring {
     #ownDeviceCopies = new Set();
     /** @type {Map<number, object>} decrypted openpgp private keys, by address key id */
     #openedAddressKeys = new Map();
+    /** @type {Map<number, object>} decrypted receiving keys, by id */
+    #openedReceivingKeys = new Map();
+    /** @type {Map<number, string>} opened shared mailbox key tokens, by mailbox key id */
+    #mailboxTokens = new Map();
     /** @type {Map<number, Uint8Array>} unwrapped S/MIME keys (PKCS#8), by certificate id */
     #openedSmimeKeys = new Map();
     /** @type {Promise|null} the one ensure() of this page */
@@ -803,6 +807,178 @@ export class Keyring {
         return (this.state?.addressKeys ?? []).map((entry) => String(entry.fingerprint).toLowerCase());
     }
 
+    // ── Shared mailboxes (#1032) ────────────────────────────────────────────
+
+    /**
+     * The token of a shared mailbox's key, from this person's copy: the copy
+     * is the token encrypted to their receiving key. Null when they hold no
+     * copy, or not one for a receiving key this browser can open.
+     *
+     * @param {number} mailboxKeyId
+     * @returns {Promise<string|null>}
+     */
+    async mailboxKeyToken(mailboxKeyId) {
+        this.#assertOpen();
+
+        if (this.#mailboxTokens.has(mailboxKeyId)) {
+            return this.#mailboxTokens.get(mailboxKeyId);
+        }
+
+        const entry = (this.state.mailboxKeys ?? []).find((candidate) => candidate.id === mailboxKeyId);
+        const receiving = undefined === entry ? null : await this.#openReceivingKey(entry.receivingKeyId);
+
+        if (null === receiving) {
+            return null;
+        }
+
+        const openpgp = await import("openpgp");
+        const { data } = await openpgp.decrypt({
+            message: await openpgp.readMessage({ armoredMessage: entry.wrapped }),
+            decryptionKeys: receiving,
+        });
+
+        this.#mailboxTokens.set(mailboxKeyId, data);
+
+        return data;
+    }
+
+    /**
+     * The owner's keys for a shared mailbox, handed over to it: each re-locked
+     * under a fresh token, the token encrypted to every holder's receiving
+     * key — the owner's own among them, made by this keyring when it opened.
+     *
+     * @param {{accountId: number, addressKeyIds: number[]}} request one of state.mailboxKeyRequests
+     */
+    async adoptMailboxKey(request) {
+        this.#assertOpen();
+
+        // The holders as they are now: this browser's own receiving key may
+        // have been made after the state the request came with.
+        await this.refresh();
+
+        const current = (this.state.mailboxKeyRequests ?? []).find((candidate) => candidate.accountId === request.accountId);
+
+        if (undefined === current) {
+            return;
+        }
+
+        const openpgp = await import("openpgp");
+        const keys = [];
+        const copies = [];
+
+        for (const entry of this.state.addressKeys.filter((candidate) => current.addressKeyIds.includes(candidate.id))) {
+            const decrypted = await this.#openAddressKey(entry);
+
+            if (null === decrypted) {
+                continue;
+            }
+
+            const token = toBase64(randomBytes(32));
+            const locked = await openpgp.encryptKey({ privateKey: decrypted, passphrase: token });
+
+            keys.push({ addressKeyId: entry.id, privateKey: locked.armor() });
+            copies.push(...await this.#wrapToken(token, entry.fingerprint, current.holders));
+        }
+
+        if (0 === keys.length) {
+            throw new Error("locked");
+        }
+
+        await this.#post(this.#url("mailbox-keys/adopt"), { accountId: current.accountId, keys, copies });
+    }
+
+    /**
+     * A new key for a shared mailbox whose owner had none, or an existing one
+     * brought in (armored, with its passphrase), locked under a fresh token
+     * and wrapped for every holder that has a receiving key. For an admin's
+     * browser; the server takes it only from one.
+     *
+     * @param {{url: string, addresses: string[], holders: {userId: number, receivingKeyId: number, publicKey: string}[]}} mailbox
+     * @param {{armored: string, passphrase: string}|null} existing
+     */
+    async makeMailboxKey(mailbox, existing = null) {
+        this.#assertOpen();
+
+        const openpgp = await import("openpgp");
+        const token = toBase64(randomBytes(32));
+        let privateKey;
+        let revocationCertificate = null;
+
+        if (null === existing) {
+            ({ privateKey, revocationCertificate } = await openpgp.generateKey({
+                userIDs: mailbox.addresses.map((email) => ({ email })),
+                passphrase: token,
+                format: "object",
+            }));
+        } else {
+            let decrypted;
+
+            try {
+                const key = await openpgp.readPrivateKey({ armoredKey: existing.armored });
+
+                decrypted = key.isDecrypted() ? key : await openpgp.decryptKey({ privateKey: key, passphrase: existing.passphrase });
+            } catch {
+                throw new Error("wrong_passphrase");
+            }
+
+            if (false === await usable(decrypted)) {
+                throw new Error("hardware_key");
+            }
+
+            privateKey = await openpgp.encryptKey({ privateKey: decrypted, passphrase: token });
+            revocationCertificate = (await openpgp.revokeKey({ key: decrypted, format: "armored" }).catch(() => ({ publicKey: null }))).publicKey;
+        }
+
+        const expiry = await privateKey.getExpirationTime();
+        const fingerprint = privateKey.getFingerprint();
+
+        await this.#postElsewhere(mailbox.url, {
+            origin: null === existing ? "generated" : "imported",
+            key: {
+                fingerprint,
+                publicKey: privateKey.toPublic().armor(),
+                privateKey: privateKey.armor(),
+                expiresAt: expiry instanceof Date ? expiry.toISOString() : null,
+                revocationCertificate,
+            },
+            copies: await this.#wrapToken(token, fingerprint, mailbox.holders),
+        });
+
+        await this.refresh();
+    }
+
+    /**
+     * Copies for people still waiting, from this person's own copies: what an
+     * admin's browser does when access is granted, or on one click.
+     *
+     * @param {string} url the hand-over endpoint
+     * @param {{mailboxKeyId: number, userId: number, receivingKeyId: number, publicKey: string}[]} pending
+     * @returns {Promise<number>} how many were handed over
+     */
+    async handOverMailboxKeys(url, pending) {
+        this.#assertOpen();
+
+        const copies = [];
+
+        for (const item of pending) {
+            const token = await this.mailboxKeyToken(item.mailboxKeyId);
+
+            if (null === token) {
+                continue;
+            }
+
+            const [copy] = await this.#wrapToken(token, null, [item]);
+
+            copies.push({ ...copy, mailboxKeyId: item.mailboxKeyId });
+        }
+
+        if (0 < copies.length) {
+            await this.#postElsewhere(url, { copies });
+        }
+
+        return copies.length;
+    }
+
     // ── Password changes ────────────────────────────────────────────────────
 
     /**
@@ -873,6 +1049,7 @@ export class Keyring {
         }
 
         await this.#addMissingAddressKeys();
+        await this.#addReceivingKey();
 
         return { ...this.#settle("open"), created, recovered };
     }
@@ -1008,6 +1185,99 @@ export class Keyring {
         }
 
         await this.#post(this.#url("address-keys"), { userKeyId, addressKeys });
+    }
+
+    /**
+     * This person's receiving key (#1032), for the newest open user key that
+     * has none: an OpenPGP key with no address, locked like an address key.
+     * Shared mailbox keys are handed to them encrypted to it.
+     */
+    async #addReceivingKey() {
+        const userKeyId = this.#currentUserKeyId();
+
+        if ((this.state.receivingKeys ?? []).some((key) => key.userKeyId === userKeyId)) {
+            return;
+        }
+
+        const openpgp = await import("openpgp");
+        const token = toBase64(randomBytes(32));
+        const { privateKey } = await openpgp.generateKey({
+            userIDs: [{ name: "plMail" }],
+            passphrase: token,
+            format: "object",
+        });
+
+        try {
+            await this.#post(this.#url("receiving-key"), {
+                userKeyId,
+                fingerprint: privateKey.getFingerprint(),
+                publicKey: privateKey.toPublic().armor(),
+                privateKey: privateKey.armor(),
+                token: await seal(this.#userKeys.get(userKeyId), encoder.encode(token), PURPOSE.receiving),
+            });
+        } catch {
+            // Another tab made one at the same moment: the next refresh has it.
+            await this.refresh();
+        }
+    }
+
+    async #openReceivingKey(receivingKeyId) {
+        if (this.#openedReceivingKeys.has(receivingKeyId)) {
+            return this.#openedReceivingKeys.get(receivingKeyId);
+        }
+
+        const entry = (this.state.receivingKeys ?? []).find((candidate) => candidate.id === receivingKeyId);
+        const userKeyBytes = undefined === entry ? undefined : this.#userKeys.get(entry.userKeyId);
+
+        if (undefined === userKeyBytes) {
+            return null;
+        }
+
+        const openpgp = await import("openpgp");
+        const token = decoder.decode(await open(userKeyBytes, entry.token, PURPOSE.receiving));
+        const opened = await openpgp.decryptKey({ privateKey: await openpgp.readPrivateKey({ armoredKey: entry.privateKey }), passphrase: token });
+
+        this.#openedReceivingKeys.set(receivingKeyId, opened);
+
+        return opened;
+    }
+
+    /**
+     * A token encrypted to each holder's receiving key.
+     *
+     * @param {string} token
+     * @param {string|null} fingerprint the key it opens, for the server to match copies to keys
+     * @param {{userId: number, receivingKeyId: number, publicKey: string}[]} holders
+     */
+    async #wrapToken(token, fingerprint, holders) {
+        const openpgp = await import("openpgp");
+        const copies = [];
+
+        for (const holder of holders) {
+            if (null === holder.receivingKeyId || null === holder.publicKey) {
+                continue;
+            }
+
+            const wrapped = await openpgp.encrypt({
+                message: await openpgp.createMessage({ text: token }),
+                encryptionKeys: await openpgp.readKey({ armoredKey: holder.publicKey }),
+            });
+
+            copies.push({ fingerprint, userId: holder.userId, receivingKeyId: holder.receivingKeyId, wrapped });
+        }
+
+        return copies;
+    }
+
+    /** POSTs JSON to an endpoint outside the keyring, with its CSRF token. */
+    async #postElsewhere(url, body) {
+        const response = await this.#post(url, body, false);
+
+        if (false === response.ok) {
+            throw new Error((await response.json().catch(() => ({}))).error ?? "keyring_refused");
+        }
+
+        return response;
     }
 
     async #generate(addresses, userKeyId, userKeyBytes = null) {

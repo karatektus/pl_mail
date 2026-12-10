@@ -7,6 +7,7 @@ namespace App\Service\Mail;
 use App\Domain\Helper\ThrowableSeverity;
 use App\Infrastructure\Mercure\UserUpdate;
 use App\Repository\Mail\AccountAccess\AccountAccessRepository;
+use App\Service\Crypto\MailboxKeys;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 use Symfony\Component\Mercure\HubInterface;
@@ -30,6 +31,7 @@ final readonly class SharedMailboxReach
         private AccountAccessRepository $access,
         private HubInterface            $hub,
         private LoggerInterface         $logger,
+        private MailboxKeys             $mailboxKeys,
     ) {
     }
 
@@ -50,6 +52,10 @@ final readonly class SharedMailboxReach
      */
     public function announceLost(array $before): void
     {
+        // Whoever a mailbox no longer reaches loses their copy of its key too
+        // (#1032).
+        $this->mailboxKeys->prune();
+
         $after = $this->snapshot();
 
         foreach ($before as $accountId => $users) {

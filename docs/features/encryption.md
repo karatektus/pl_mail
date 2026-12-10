@@ -375,6 +375,29 @@ Publishing needs the installation to use keys.openpgp.org (`APP_KEY_SERVERS`) an
 public key servers** to be on; otherwise the action is not offered. The Mailvelope key server is
 only asked for keys, not published to (see [Things that bite](#things-that-bite)).
 
+## Shared mailboxes
+
+A mailbox shared through **Admin → Team → Mailboxes** has a key of its own, and everybody who
+holds the mailbox holds a copy: its owner, the people and groups it is shared with, and every
+administrator. Each copy is sealed in the holder's browser to a key only that person's keyring
+opens, so the server still holds nothing it can read. Your keyring makes that key for you the
+first time it unlocks; you don't see it.
+
+**If the mailbox is yours and you already have a key for its address**, that key becomes the
+mailbox's, so mail your contacts encrypt to it keeps opening. Once the mailbox is shared, every page
+shows *Your key is requested*; **Share the key** hands it over (asking for your password once if
+your keys are locked). Your own copy stays: you keep reading with it, now as one of the mailbox's
+holders. **Later** puts the card away until your next visit.
+
+**If there was no key**, an administrator makes one, or brings in an existing one, on the
+mailbox's **Access** page. See [Mailboxes](admin.md#encryption-key).
+
+Somebody given access gets their copy when the access is given: the administrator's browser hands
+it over in the same step. Nothing waits for a background tab, which would usually find the keys
+locked. Somebody who never unlocked their keys yet is listed as waiting, and gets theirs the next
+time an administrator who holds the key opens the page. Taking the access away takes the copy
+with it.
+
 ## On your phone
 
 Pairing the plMail app (Settings → App passwords → **Pair a device**) brings your keys along when
