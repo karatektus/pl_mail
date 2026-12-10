@@ -1977,6 +1977,24 @@ calendar:
         description: Description
         edit: Edit
         extracted_hint: plMail read this event out of that message. Nobody typed it in.
+        meeting:
+            conference_id: 'Conference ID'
+            copy: 'Copy'
+            dial_in: 'By phone'
+            full_text: 'Full invitation text'
+            heading: 'Online meeting'
+            join:
+                goto: 'Join GoTo meeting'
+                jitsi: 'Join Jitsi meeting'
+                meet: 'Join Google Meet'
+                nextcloud: 'Join Nextcloud Talk call'
+                other: 'Join online meeting'
+                teams: 'Join Teams meeting'
+                webex: 'Join Webex meeting'
+                zoom: 'Join Zoom meeting'
+            meeting_id: 'Meeting ID'
+            more_numbers: '+%count% more numbers in the full text'
+            passcode: 'Passcode'
         participants: Participants
         provenance: From this email
         recurring: Repeating event
@@ -2935,6 +2953,20 @@ demo:
             rotated.
         source_title: Source
         source: 'plMail is free software, licensed AGPL-3.0:'
+device_connect:
+    page_title: "Connect a device"
+    question: "Connect this device to plMail?"
+    question_named: "Connect %device% to plMail?"
+    signed_in_as: "Signed in as %email%"
+    explanation: "The app gets an app password of its own, which you can revoke under Settings → App passwords."
+    confirm: "Connect"
+    not_you: "If you didn't start this from the plMail app, close this page."
+    done_title: "Connected"
+    done_body: "Back to the app to finish setting up."
+    open_app: "Open the plMail app"
+    keys_lost: "This page was reloaded, so the keys for your encrypted mail are gone. Start again from the app."
+    invalid_title: "This link didn't come from the app"
+    invalid_body: "Start signing in from the plMail app: it opens this page with what it needs."
 dnd:
     # The pill the pointer carries when several conversations are dragged at
     # once. %count% is substituted in the browser, so the placeholder is left

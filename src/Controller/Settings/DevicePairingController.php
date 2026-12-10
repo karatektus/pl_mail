@@ -112,7 +112,11 @@ final class DevicePairingController extends AbstractController
             ? mb_substr(trim($name), 0, 100)
             : 'Paired device';
 
-        $result = $this->pairing->redeem($code, $deviceName);
+        // Only from the browser sign-in, whose code carries a challenge; see
+        // DevicePairingService::issue().
+        $verifier = $body['verifier'] ?? null;
+
+        $result = $this->pairing->redeem($code, $deviceName, is_string($verifier) ? $verifier : null);
 
         if (null === $result) {
             // One answer for unknown, expired and already-used. Telling them

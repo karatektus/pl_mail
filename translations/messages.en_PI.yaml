@@ -1893,6 +1893,24 @@ calendar:
         description: The tellin' of it
         edit: Change it
         extracted_hint: plMail read this from yonder letter. No soul wrote it in.
+        meeting:
+            conference_id: 'Parley number'
+            copy: 'Copy it'
+            dial_in: 'By the speakin'' horn'
+            full_text: 'The whole o'' the summons'
+            heading: 'Parley o''er the wire'
+            join:
+                goto: 'Board the GoTo parley'
+                jitsi: 'Board the Jitsi parley'
+                meet: 'Board the Google Meet'
+                nextcloud: 'Board the Nextcloud Talk hail'
+                other: 'Board the parley'
+                teams: 'Board the Teams parley'
+                webex: 'Board the Webex parley'
+                zoom: 'Board the Zoom parley'
+            meeting_id: 'Parley mark'
+            more_numbers: '+%count% more numbers in the whole summons'
+            passcode: 'Secret word'
         participants: All hands
         provenance: From yonder letter
         recurring: Comes round again
@@ -2823,6 +2841,20 @@ demo:
             addresses for th' usual reasons o' seamanship an' be turned over.
         source_title: Ship's plans
         source: 'plMail be free vessels, under th'' AGPL-3.0 articles:'
+device_connect:
+    page_title: "Sign on a vessel"
+    question: "Sign this vessel on with plMail?"
+    question_named: "Sign %device% on with plMail?"
+    signed_in_as: "Aboard as %email%"
+    explanation: "Th' app gets a key o' its own, which ye can take back under Settings → App passwords."
+    confirm: "Sign it on"
+    not_you: "If ye didn't start this from th' plMail app, close this page."
+    done_title: "Signed on"
+    done_body: "Back to th' app to finish rigging."
+    open_app: "Open th' plMail app"
+    keys_lost: "This page were reloaded, so th' keys for yer sealed letters be lost. Start again from th' app."
+    invalid_title: "This link didn't come from th' app"
+    invalid_body: "Start signin' on from th' plMail app: it opens this page with all it needs."
 dnd:
     dragging: '%count% parcels in tow'
     dragging_emails: '%count% letters in tow'

@@ -110,6 +110,59 @@ final class EventDetailsTest extends WebTestCase
         self::assertCount(0, $crawler->filter('a[data-turbo-frame="_top"]'));
     }
 
+    /**
+     * A Teams invitation's forty lines of boilerplate become a join button,
+     * the meeting ID and passcode, and a number to dial — and the greeting
+     * above them stays the description.
+     */
+    public function testATeamsBlockBecomesAMeetingCard(): void
+    {
+        $client = $this->signIn();
+        $start  = new DateTimeImmutable('2026-09-10 09:00', new DateTimeZone('Europe/Berlin'));
+
+        $event = $this->writer->write(
+            event:    new CalendarEvent(),
+            calendar: $this->calendar,
+            user:     $this->user,
+            title:    'Kennenlernen',
+            startsAt: $start,
+            endsAt:   $start->modify('+30 minutes'),
+            timeZone: 'Europe/Berlin',
+            isAllDay: false,
+            jscalendarOverlay: ['description' => implode("\n", [
+                'Viele Grüße,',
+                'Tabea',
+                '',
+                str_repeat('_', 80),
+                'Microsoft Teams-Besprechung',
+                'Teilnehmen: https://teams.microsoft.com/meet/3364109574418315?p=KW3lios',
+                'Besprechungs-ID: 336 410 957 441 831 5',
+                'Passcode: Ms6KC7eo',
+                str_repeat('_', 32),
+                'Benötigen Sie Hilfe?<https://aka.ms/JoinTeamsMeeting?omkt=de-DE> | Systemreferenz<https://teams.microsoft.com/l/meetup-join/19%3ameeting_x/0>',
+                'Per Telefon einwählen',
+                '+49 69 365057567,,268738779#<tel:+4969365057567,,268738779#> Deutschland, Frankfurt',
+                'Telefonkonferenz-ID: 268 738 779#',
+                str_repeat('_', 80),
+            ])],
+        );
+
+        $this->em->flush();
+
+        $crawler = $client->request('GET', '/calendar/event/'.$event->id.'/details');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('a[href="https://teams.microsoft.com/meet/3364109574418315?p=KW3lios"]'));
+        self::assertCount(1, $crawler->filter('a[href="tel:+4969365057567,,268738779%23"]'));
+        self::assertStringContainsString('Ms6KC7eo', $crawler->text());
+
+        // The description paragraph is the greeting alone; the block went
+        // into the card (and its disclosure), not into the text.
+        $description = $crawler->filter('h3 + p.whitespace-pre-line')->text();
+        self::assertStringContainsString('Tabea', $description);
+        self::assertStringNotContainsString('Besprechungs-ID', $description);
+    }
+
     // ── Fixtures ──────────────────────────────────────────────────────────
 
     /**

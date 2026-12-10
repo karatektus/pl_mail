@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:336736779725bc7a5b42b4f51db332e6e37b43ea -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:32010397dcdab54eb5174f1853c949c770cb8067 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -1691,6 +1691,18 @@ Antwort beim Einlösen (`POST /device/pair`) hat dann neben `secret` und `userna
 öffne es mit dem Übertragungsschlüssel (`purposes.pairingTransfer`) und du bekommst JSON
 `{"v": 1, "userKeys": [{"id": 3, "key": "<base64, 32 Bytes>"}]}`. Leg die User-Keys unter einem
 eigenen Keystore-Schlüssel ab. Ein QR-Code ohne `#k=` koppelt ohne Schlüssel.
+
+**Anmelden über den Browser (#950).** Statt eines QR-Codes kann eine App
+`/device/connect?name=<Gerät>&challenge=<S256>` in einem Browser-Tab öffnen (auf Android ein Custom
+Tab). Die Seite liegt hinter der Web-Anmeldung, also funktionieren dort Passwort, Zwei-Faktor und
+Single Sign-on. Die Challenge entsteht wie bei OAuths PKCE: ein zufälliger Verifier (32 Bytes,
+base64url) und `challenge = base64url(SHA-256(verifier))` ohne Padding, 43 Zeichen; ohne sie
+verweigert die Seite. Bestätigt die Person, öffnet der Browser denselben Link
+`plmail://pair?host=…&code=…`, den ein QR-Code trägt, mit `#k=`, wenn dieser Browser den
+Schlüsselbund offen hatte. Löse ihn mit `{"code": …, "deviceName": …, "verifier": …}` ein: Ein Code
+von dieser Seite wird ohne den passenden Verifier abgelehnt und ist durch den Versuch verbraucht, also
+ist ein Code, den unterwegs eine andere App abgefangen hat, nichts wert. Codes aus einem QR-Code haben
+keine Challenge und ignorieren einen Verifier.
 
 **Notlösung — einmal das Geheimnis des Schlüsselbunds.** `Keyring/get` (ohne `accountId`, ein
 Objekt mit der id `singleton`) liefert `root`, `rootKdf: {salt, iterations}` und
