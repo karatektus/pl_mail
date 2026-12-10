@@ -1,6 +1,6 @@
 import type { Browser, Page } from "@playwright/test";
 import { test, expect } from "./support/test";
-import { consoleCommand, login, mailRow, seedUser } from "./support/config";
+import { consoleCommand, consoleOutput, login, mailRow, seedUser } from "./support/config";
 
 /**
  * Encrypted mail in a shared mailbox (#1032, #1033), through real keyrings:
@@ -17,6 +17,8 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 const PASSWORD = "a-password-for-sharing";
 const SUPPORT = "support@plmail.test";
+const DOCK = "#compose_dock";
+const EDITOR = '[data-compose--compose-toolbar-target="editor"]';
 
 test.describe("encrypted mail in a shared mailbox", () => {
     test("the owner shares their key, and a member reads mail encrypted to it", async ({ browser }) => {
@@ -29,7 +31,7 @@ test.describe("encrypted mail in a shared mailbox", () => {
         seedUser({ email: owner, password: PASSWORD, stretched: true });
         seedUser({ email: member, password: PASSWORD, stretched: true });
         seedUser({ email: late, password: PASSWORD, stretched: true });
-        consoleCommand(`app:test:seed-shared-mailbox --email=${owner} --member=${member}:read --member=${late}:read`);
+        consoleCommand(`app:test:seed-shared-mailbox --email=${owner} --member=${member}:read+as --member=${late}:read`);
 
         // The member's keyring first, so the owner's hand-over includes them.
         const memberPage = await signedIn(browser, member);
@@ -71,24 +73,80 @@ test.describe("encrypted mail in a shared mailbox", () => {
         consoleCommand(`app:test:seed-crypto-mail --email=${owner} --account=${SUPPORT} --subject="${subject}" --raw-base64=${Buffer.from(raw, "utf8").toString("base64")}`);
 
         // The member opens it with their copy of the mailbox's key.
-        await memberPage.goto(`/mail/account/${accountId}`);
-        await mailRow(memberPage, subject).click();
+        await openConversation(memberPage, accountId, subject);
         await expect(memberPage.locator("pre[data-mail--encrypted-message-target=text]")).toHaveText("Meet the courier at noon.", { timeout: 15000 });
 
         // Somebody whose keys did not exist yet when it was shared waits for
         // the key, and is told so rather than that no key fits.
         const latePage = await signedIn(browser, late);
 
-        await latePage.goto(`/mail/account/${accountId}`);
-        await mailRow(latePage, subject).click();
+        await openConversation(latePage, accountId, subject);
         await expect(latePage.getByText("Nobody has handed you this shared mailbox's key yet.", { exact: false })).toBeVisible({ timeout: 15000 });
 
         // And so does the owner, whose own key for the address is the mailbox's now.
-        await ownerPage.goto(`/mail/account/${accountId}`);
-        await mailRow(ownerPage, subject).click();
+        await openConversation(ownerPage, accountId, subject);
         await expect(ownerPage.locator("pre[data-mail--encrypted-message-target=text]")).toHaveText("Meet the courier at noon.", { timeout: 15000 });
+
+        // A member sends as the mailbox (#1034): signed with its key, and
+        // encrypted to it as well as to the recipient — here the mailbox
+        // itself, which makes a recipient with a key without a third person.
+        const reply = `Sealed from the desk ${stamp}`;
+        const fingerprint = await memberPage.evaluate(async () => (await (await fetch("/keyring")).json()).mailboxKeys[0].fingerprint as string);
+
+        await memberPage.goto("/mail/inbox");
+        await memberPage.getByRole("link", { name: "Compose" }).first().click();
+        await expect(memberPage.locator(`${DOCK} .ts-control`).first()).toBeVisible();
+        await memberPage.locator(`${DOCK} select[data-compose--compose-target="accountSelect"]`).selectOption(`${accountId}|${SUPPORT}`, { force: true });
+
+        const to = memberPage.locator(`${DOCK} .ts-control input`).first();
+
+        await to.fill(SUPPORT);
+        await to.press("Enter");
+        await memberPage.locator(`${DOCK} [data-compose--compose-target="subject"]`).fill(reply);
+        await memberPage.locator(`${DOCK} ${EDITOR}`).fill("The courier came early.");
+        await expect(memberPage.locator(`${DOCK} [data-testid=compose-encrypted]`)).toBeVisible({ timeout: 15000 });
+        await memberPage.locator(`${DOCK} [data-compose-send-pill="bar"] [data-compose--compose-target="sendBtn"]`).click();
+
+        await expect.poll(() => held(owner, reply)?.entity ?? null, { timeout: 15000 }).not.toBeNull();
+
+        const sent = held(owner, reply)!;
+
+        expect(sent.seal?.kind).toBe("encrypted");
+        expect(sent.seal?.signer).toBe(fingerprint.toLowerCase());
+        expect(sent.seal?.fingerprints).toContain(fingerprint.toLowerCase());
+        expect(sent.entity).not.toContain("courier");
+
+        const echo = `${reply} (as received)`;
+
+        consoleCommand(`app:test:seed-crypto-mail --email=${owner} --account=${SUPPORT} --subject="${echo}" --raw-base64=${Buffer.from(`From: ${SUPPORT}\r\nTo: ${SUPPORT}\r\nSubject: ${echo}\r\nMIME-Version: 1.0\r\n${sent.entity}`, "utf8").toString("base64")}`);
+
+        await openConversation(memberPage, accountId, echo);
+
+        const frame = memberPage.frameLocator("iframe[data-mail--encrypted-message-target=frame]");
+
+        await expect(frame.getByText("The courier came early.").or(memberPage.locator("pre[data-mail--encrypted-message-target=text]"))).toBeVisible({ timeout: 15000 });
+        await expect(memberPage.getByTestId("crypto-banner")).toContainText("End-to-end encrypted");
     });
 });
+
+/**
+ * Opens a conversation by its own URL, found in the mailbox's list: a click on
+ * the row can land while a new-mail push from this spec's own seeding redraws
+ * the list, and then opens nothing.
+ */
+async function openConversation(page: Page, accountId: number, subject: string): Promise<void> {
+    await page.goto(`/mail/account/${accountId}`);
+
+    const href = await mailRow(page, subject).locator("a[href^='/mail/thread/']").first().getAttribute("href");
+
+    expect(href).not.toBeNull();
+    await page.goto(href!);
+}
+
+/** What the server holds of the latest message with this subject in the owner's mailboxes. */
+function held(owner: string, subject: string): { entity: string | null; seal: { kind?: string; signer?: string; fingerprints?: string[] } | null } | null {
+    return JSON.parse(consoleOutput(`app:test:dump-sealed-message --email=${owner} --subject="${subject}"`).trim());
+}
 
 /** A person signed in with their password, their keyring open in this page. */
 async function signedIn(browser: Browser, email: string): Promise<Page> {

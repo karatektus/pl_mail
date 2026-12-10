@@ -51,7 +51,8 @@ final class ContactKeyLookupMethod implements JmapMethod
             throw new MethodException('invalidArguments', '"emails" must be a list of addresses.');
         }
 
-        $sender = null;
+        $sender  = null;
+        $account = null;
 
         if (null !== ($arguments['accountId'] ?? null)) {
             $account = $this->accounts->resolve($context->user, $arguments['accountId']);
@@ -60,7 +61,7 @@ final class ContactKeyLookupMethod implements JmapMethod
         }
 
         return [
-            'recipients' => $this->recipientKeys->describe($context->user, array_values($emails), true === ($arguments['lookup'] ?? false)),
+            'recipients' => $this->recipientKeys->describe($context->user, array_values($emails), true === ($arguments['lookup'] ?? false), $account),
             'sender'     => $sender,
         ];
     }

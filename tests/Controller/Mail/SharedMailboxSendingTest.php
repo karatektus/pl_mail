@@ -116,6 +116,35 @@ final class SharedMailboxSendingTest extends WebTestCase
         self::assertCount(0, $window->filter(sprintf('button[data-value^="%d|"]', $this->mailbox->id)));
     }
 
+    /**
+     * Somebody whose only mailbox is the shared one still gets a composer,
+     * opened on it — not "no mail account yet". A reader gets that card.
+     */
+    public function testAMemberWithNoAccountOfTheirOwnWritesFromTheMailbox(): void
+    {
+        foreach ([[SendRight::As, true], [SendRight::None, false]] as [$send, $writes]) {
+            $member         = $this->person('member');
+            $row            = AccountAccess::forUser($this->mailbox, $member);
+            $row->mailRight = MailRight::Read;
+            $row->sendRight = $send;
+            $this->em->persist($row);
+            $this->em->flush();
+
+            $this->client->loginUser($member);
+            $window = $this->client->request('GET', '/compose/new', server: self::DOCK_FRAME);
+
+            self::assertResponseIsSuccessful();
+            self::assertSame(false === $writes ? 1 : 0, $window->filter('#compose-no-account-heading')->count());
+
+            if (true === $writes) {
+                self::assertSame(
+                    sprintf('%d|support@example.test', $this->mailbox->id),
+                    $window->filter('select[data-compose--compose-target="accountSelect"] option[selected]')->attr('value'),
+                );
+            }
+        }
+    }
+
     /** Only the addresses the access row names, when it names any. */
     public function testAllowedAddressesNarrowTheList(): void
     {

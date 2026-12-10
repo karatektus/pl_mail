@@ -650,7 +650,7 @@ class MessageSendService
             return;
         }
 
-        $header = $this->autocrypt->for($account->usr, $fromAddress);
+        $header = $this->autocrypt->for($account, $fromAddress);
 
         if (null !== $header) {
             $email->getHeaders()->addTextHeader('Autocrypt', $header);
@@ -668,7 +668,8 @@ class MessageSendService
             return;
         }
 
-        $key = $this->sendingKeys->for($account->usr, $fromAddress);
+        // The mailbox's own key when it has one (#1034).
+        $key = $this->sendingKeys->forMail($account, $fromAddress);
 
         if (null !== $key) {
             $email->attach($key->publicKey, sprintf('OpenPGP_0x%s.asc', strtoupper(substr($key->fingerprint, -16))), 'application/pgp-keys');
