@@ -316,8 +316,9 @@ final class ConfigBackupUsersTest extends KernelTestCase
         $user = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => self::EMAIL]);
         self::assertInstanceOf(User::class, $user);
         $account          = static::getContainer()->get(AccountRepository::class)->findForUserOrdered($user)[0];
-        $account->managed = true;
-        $account->hidden  = true;
+        $account->managed      = true;
+        $account->hidden       = true;
+        $account->wkdPublished = ['desk@plmail.test'];
         $this->entityManager->flush();
 
         $document = $this->exporter->document();
@@ -334,6 +335,7 @@ final class ConfigBackupUsersTest extends KernelTestCase
 
         self::assertTrue($accounts[0]->managed, 'the owner could remove it after a restore');
         self::assertTrue($accounts[0]->hidden, 'a mailbox put away came back into the sidebar');
+        self::assertSame(['desk@plmail.test'], $accounts[0]->wkdPublished, 'its Web Key Directory addresses (#1035)');
     }
 
     /**

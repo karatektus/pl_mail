@@ -10,7 +10,10 @@ use App\Domain\DTO\Crypto\WkdEntry;
 use App\Domain\Enum\Crypto\WkdCheckResult;
 use App\Domain\Enum\Crypto\WkdState;
 use App\Entity\Crypto\AddressKey;
+use App\Entity\Crypto\MailboxKey;
+use App\Entity\Mail\Account;
 use App\Entity\User\User;
+use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\User\User\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
@@ -44,6 +47,15 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * no longer active. The key goes out reduced to the address's user ID
  * (WkdKeyExport).
  *
+ * A shared mailbox's key (#1035) is published by an administrator, for the
+ * mailbox's addresses on the installation's domains as they stand when they
+ * switch it on (Account::$wkdPublished) — the administrator vouching where
+ * the sign-in address has the installation vouch. An alias added afterwards
+ * is not served until they switch it on again, and an address that is
+ * somebody's sign-in address is never the mailbox's to publish. The key is
+ * the mailbox's active one, so a replaced key is served from the moment it
+ * replaces the old.
+ *
  * Found by the hash alone. The draft adds the local part as `?l=`, but only as
  * a hint a server may ignore, and a server that trusted it over the hash would
  * answer for an address nobody asked about.
@@ -52,6 +64,7 @@ final readonly class WkdDirectory
 {
     public function __construct(
         private UserRepository         $users,
+        private AccountRepository      $accounts,
         private SendingKey             $sendingKey,
         private Keyring                $keyring,
         private WkdKeyExport           $export,
@@ -143,6 +156,10 @@ final readonly class WkdDirectory
                 continue;
             }
 
+            // A person's sign-in address: theirs, whether they publish it or
+            // not — never a mailbox's.
+            $claimed = true;
+
             $key = $this->publishedKey($user, $email);
 
             if (null === $key) {
@@ -166,7 +183,50 @@ final readonly class WkdDirectory
             return $binary;
         }
 
-        return null;
+        return true === ($claimed ?? false) ? null : $this->findForMailbox($domain, $hash);
+    }
+
+    /**
+     * A shared mailbox's addresses on the installation's domains, each with
+     * whether it is published now — what the access page lists (#1035).
+     *
+     * @return list<array{email: string, published: bool}>
+     */
+    public function mailboxEntries(Account $account): array
+    {
+        if (false === $this->isEnabled()) {
+            return [];
+        }
+
+        $entries = [];
+
+        foreach ($this->mailboxAddresses($account) as $email) {
+            $entries[] = ['email' => $email, 'published' => true === in_array($email, $account->wkdPublished, true)];
+        }
+
+        return $entries;
+    }
+
+    /**
+     * Publishes the mailbox's addresses as they are now, or none. An address
+     * that is somebody's sign-in address is left out.
+     */
+    public function setMailboxPublished(Account $account, bool $published): void
+    {
+        $account->wkdPublished = true === $published ? $this->mailboxAddresses($account) : [];
+        $this->entityManager->flush();
+    }
+
+    /** The mailbox's active key, if it may be served now (not expired). */
+    public function mailboxKey(Account $account): ?MailboxKey
+    {
+        $key = $this->sendingKey->mailbox($account);
+
+        if (null === $key || (null !== $key->expiresAt && $key->expiresAt <= $this->clock->now())) {
+            return null;
+        }
+
+        return $key;
     }
 
     /**
@@ -282,6 +342,57 @@ final readonly class WkdDirectory
         }
 
         return [] === $keys ? WkdCheckResult::Missing : WkdCheckResult::Outdated;
+    }
+
+    private function findForMailbox(string $domain, string $hash): ?string
+    {
+        foreach ($this->accounts->findWithWkdPublished() as $account) {
+            $owned = array_map('strtolower', $account->ownedAddresses);
+
+            foreach ($account->wkdPublished as $email) {
+                $at = (int) strrpos($email, '@');
+
+                if (WkdLookup::domain(substr($email, $at + 1)) !== $domain || $hash !== WkdLookup::hash(substr($email, 0, $at)) || false === in_array($email, $owned, true)) {
+                    continue;
+                }
+
+                $key    = $this->mailboxKey($account);
+                $binary = null === $key ? null : $this->export->reduce($key->publicKey, $key->fingerprint, $email);
+
+                if (null !== $binary) {
+                    return $binary;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A mailbox's addresses on the installation's domains that nobody signs
+     * in with, lower-cased and IDNA-shaped the way served domains are.
+     *
+     * @return list<string>
+     */
+    private function mailboxAddresses(Account $account): array
+    {
+        $addresses = [];
+
+        foreach ($account->ownedAddresses as $email) {
+            $email = strtolower(trim($email));
+
+            if (null === WkdLookup::urls($email) || false === $this->serves(substr($email, (int) strrpos($email, '@') + 1))) {
+                continue;
+            }
+
+            if ([] !== $this->users->findUndeletedByEmailIgnoringCase($email)) {
+                continue;
+            }
+
+            $addresses[] = $email;
+        }
+
+        return array_values(array_unique($addresses));
     }
 
     /**

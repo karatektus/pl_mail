@@ -893,6 +893,8 @@ final readonly class ConfigBackupUsers
                 // Set up by an administrator, and put away by its owner (#988).
                 'managed'           => $account->managed,
                 'hidden'            => $account->hidden,
+                // The addresses an administrator put in the Web Key Directory (#1035).
+                'wkdPublished'      => $account->wkdPublished,
                 // Another account's id, put back once they all exist.
                 'gmailCollectedBy'  => $account->gmailCollectedBy?->id,
                 'settings'          => $this->settingsOfAccount($account),

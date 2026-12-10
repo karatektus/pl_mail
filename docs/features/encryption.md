@@ -427,6 +427,10 @@ Until you hold a copy of the key, nothing can be signed or encrypted from the ma
 composer says so and does not fall back to your own key. A mailbox without a key of its own
 signs only for its owner, with their key for the address.
 
+An administrator can publish the mailbox's key, in this installation's Web Key Directory and on
+keys.openpgp.org, from its access page; see [Mailboxes](admin.md#encryption-key). keys.openpgp.org
+mails its confirmation links to the mailbox, where any member can open them.
+
 If the mailbox's key is replaced between writing and sending — a scheduled send, say — the
 message is not sent, and you are asked to send it again from the composer.
 

@@ -27,8 +27,10 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'key_publication')]
 // One state per address per server per key: publishing again updates it.
 #[ORM\UniqueConstraint(name: 'uniq_key_publication', columns: ['address_key_id', 'host', 'email'])]
+#[ORM\UniqueConstraint(name: 'uniq_key_publication_mailbox', columns: ['mailbox_key_id', 'host', 'email'])]
 #[ORM\HasLifecycleCallbacks]
 #[ORM\Index(name: 'idx_key_publication_address_key', columns: ['address_key_id'])]
+#[ORM\Index(name: 'idx_key_publication_mailbox_key', columns: ['mailbox_key_id'])]
 class KeyPublication
 {
     use TimestampableTrait;
@@ -38,9 +40,15 @@ class KeyPublication
     #[ORM\Column]
     public private(set) ?int $id = null;
 
+    /** A person's key, or null for a shared mailbox's (#1035). */
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'address_key_id', nullable: false, onDelete: 'CASCADE')]
-    public private(set) AddressKey $addressKey;
+    #[ORM\JoinColumn(name: 'address_key_id', nullable: true, onDelete: 'CASCADE')]
+    public private(set) ?AddressKey $addressKey = null;
+
+    /** A shared mailbox's key (#1035); exactly one of the two is set. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'mailbox_key_id', nullable: true, onDelete: 'CASCADE')]
+    public private(set) ?MailboxKey $mailboxKey = null;
 
     /** The key server's host name, as APP_KEY_SERVERS spells it. 253: the longest DNS name. */
     #[ORM\Column(length: 253)]
@@ -56,9 +64,14 @@ class KeyPublication
     #[ORM\Column]
     public private(set) DateTimeImmutable $checkedAt;
 
-    public function __construct(AddressKey $addressKey, string $host, string $email, KeyPublicationState $state, DateTimeImmutable $checkedAt)
+    public function __construct(AddressKey|MailboxKey $key, string $host, string $email, KeyPublicationState $state, DateTimeImmutable $checkedAt)
     {
-        $this->addressKey = $addressKey;
+        if ($key instanceof MailboxKey) {
+            $this->mailboxKey = $key;
+        } else {
+            $this->addressKey = $key;
+        }
+
         $this->host       = strtolower($host);
         $this->email      = strtolower(trim($email));
         $this->state      = $state;

@@ -5,7 +5,13 @@ holds a copy and who is waiting, and what the admin's browser can do about it.
 Nothing here touches a key. Every button runs in admin--mailbox-key, which
 opens the admin's keyring first; the server only checks what comes back.
 
-Accepts (from the access modal): account, key, pending, adminHolds, handOver
+Publishing (#1035) needs no private key, so it is plain forms answered by the
+modal: the Web Key Directory for the mailbox's addresses on the
+installation's domains (wkd, WkdDirectory::mailboxEntries()), and each key
+server the installation lists (publishing, KeyPublishing::mailboxView()).
+
+Accepts (from the access modal): account, key, pending, adminHolds, handOver,
+publishing, wkd
 #}
 {% set active = null %}
 {% for candidate in key.keys %}{% if active is null and candidate.status.value == 'active' %}{% set active = candidate %}{% endif %}{% endfor %}
@@ -88,6 +94,68 @@ Accepts (from the access modal): account, key, pending, adminHolds, handOver
                     class="{{ btn }} bg-accent hover:bg-accent-strong text-accent-ink">
                 {{ 'admin.mailboxes.key.hand_over'|trans({ '%count%': pending|length }) }}
             </button>
+        {% endif %}
+
+        {% if publishing.key and (wkd is not empty or publishing.hosts is not empty) %}
+            <div class="space-y-2" data-mailbox-key-publishing>
+                <h4 class="text-xs font-semibold text-ink-muted">{{ 'admin.mailboxes.key.publish.heading'|trans }}</h4>
+                <p class="text-xs text-ink-faint">{{ 'admin.mailboxes.key.publish.intro'|trans }}</p>
+
+                {% if wkd is not empty %}
+                    {% set on = wkd|filter(w => w.published)|length > 0 %}
+                    <form method="post" action="{{ path('app_admin_mailbox_key_wkd', { id: account.id }) }}"
+                          data-turbo-frame="modal" data-ui--modal-keep-open
+                          class="flex flex-wrap items-center gap-2 rounded-pane border border-line px-4 py-2" data-mailbox-key-wkd="{{ on ? 'on' : 'off' }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('admin-mailbox-access-' ~ account.id) }}">
+                        <input type="hidden" name="publish" value="{{ on ? '0' : '1' }}">
+                        <span class="flex-1 min-w-0 text-sm text-ink">
+                            {{ 'admin.mailboxes.key.publish.wkd'|trans }}
+                            <span class="block text-xs text-ink-faint">
+                                {% for entry in wkd %}{{ entry.email }}{% if on and not entry.published %} ({{ 'admin.mailboxes.key.publish.wkd_new'|trans }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}
+                            </span>
+                        </span>
+                        {% if on and wkd|filter(w => not w.published)|length > 0 %}
+                            <button type="submit" name="publish" value="1" class="{{ btn }} border border-line text-ink hover:bg-hover"
+                                    data-turbo-confirm="{{ 'admin.mailboxes.key.publish.wkd_confirm'|trans({ '%addresses%': wkd|map(w => w.email)|join(', ') }) }}">
+                                {{ 'admin.mailboxes.key.publish.wkd_include'|trans }}
+                            </button>
+                        {% endif %}
+                        <button type="submit" class="{{ btn }} border border-line text-ink hover:bg-hover"
+                                {% if not on %}data-turbo-confirm="{{ 'admin.mailboxes.key.publish.wkd_confirm'|trans({ '%addresses%': wkd|map(w => w.email)|join(', ') }) }}"{% endif %}>
+                            {{ (on ? 'admin.mailboxes.key.publish.wkd_stop' : 'admin.mailboxes.key.publish.wkd_start')|trans }}
+                        </button>
+                    </form>
+                {% endif %}
+
+                {% for host in publishing.hosts %}
+                    {% set rows = publishing.rows|filter(r => r.host == host) %}
+                    <div class="rounded-pane border border-line px-4 py-2 space-y-1" data-mailbox-key-host="{{ host }}">
+                        <ul class="space-y-0.5">
+                            {% for row in rows %}
+                                <li class="text-xs text-ink-muted" data-mailbox-key-publication="{{ row.email }}" data-state="{{ row.state.value }}">
+                                    {{ ('admin.mailboxes.key.publish.state.' ~ row.state.value)|trans({ '%email%': row.email, '%host%': host }) }}
+                                </li>
+                            {% else %}
+                                <li class="text-xs text-ink-muted">{{ 'admin.mailboxes.key.publish.state.none'|trans({ '%host%': host }) }}</li>
+                            {% endfor %}
+                        </ul>
+                        <form method="post" action="{{ path('app_admin_mailbox_key_publish', { id: account.id }) }}"
+                              data-turbo-frame="modal" data-ui--modal-keep-open class="flex flex-wrap gap-2 pt-1">
+                            <input type="hidden" name="_token" value="{{ csrf_token('admin-mailbox-access-' ~ account.id) }}">
+                            <input type="hidden" name="host" value="{{ host }}">
+                            <button type="submit" class="{{ btn }} border border-line text-ink hover:bg-hover"
+                                    data-turbo-confirm="{{ 'admin.mailboxes.key.publish.confirm'|trans({ '%host%': host }) }}">
+                                {{ (rows is empty ? 'admin.mailboxes.key.publish.button' : 'admin.mailboxes.key.publish.again')|trans({ '%host%': host }) }}
+                            </button>
+                            {% if rows is not empty %}
+                                <button type="submit" name="refresh" value="1" class="{{ btn }} text-ink-muted hover:bg-hover">
+                                    {{ 'admin.mailboxes.key.publish.refresh'|trans }}
+                                </button>
+                            {% endif %}
+                        </form>
+                    </div>
+                {% endfor %}
+            </div>
         {% endif %}
 
         {% if adminHolds %}

@@ -162,6 +162,30 @@ admin:
             replace: 'キーを置き換える'
             replace_help: '新しいメール用の新しいキーです。古いキーは残るので、古いメールも引き続き開けます。キーを持つ全員に新しいキーが渡されます。'
             replace_submit: '新しいキーを作成'
+            publish:
+                heading: "公開"
+                intro: "外部の人がアドレスからメールボックスの鍵を見つけられるようにします。公開されるのは公開鍵だけです。"
+                wkd: "このインストールの Web Key Directory"
+                wkd_new: "未公開"
+                wkd_start: "公開する"
+                wkd_stop: "公開をやめる"
+                wkd_include: "新しいアドレスも公開する"
+                wkd_confirm: "%addresses% について、メールボックスの鍵をこのインストールの Web Key Directory に公開しますか？誰でもこれらのアドレスから見つけられるようになります。後から追加したアドレスは、もう一度公開したときに公開されます。"
+                wkd_on: "メールボックスの鍵を Web Key Directory に公開しました。"
+                wkd_off: "メールボックスの鍵を Web Key Directory から外しました。"
+                button: "%host% に公開"
+                again: "確認リンクを再送する"
+                refresh: "再確認"
+                confirm: "メールボックスの鍵を %host% に公開しますか？誰でもメールボックスのアドレスから見つけられるようになり、鍵サーバーはほとんど忘れません。%host% は各アドレスにリンクを送ります。リンクは共有メールボックスに届き、どのメンバーでも開けます。"
+                sent: "鍵サーバーが応答し、メールボックスに確認リンクを送りました。"
+                refreshed: "鍵サーバーが応答しました。下の状態はその回答です。"
+                unavailable: "このインストールはその鍵サーバーには公開しません。"
+                state:
+                    none: "%host% には未公開"
+                    unpublished: "%email% — %host% にありますが、このアドレスではまだ見つかりません"
+                    pending: "%email% — 待機中：%host% がこのアドレスにリンクを送りました（共有メールボックス内）"
+                    published: "%email% — 公開済み：%host% で誰でも見つけられます"
+                    revoked: "%email% — %host% で失効済み"
             locked: 'この操作にはキーリングのロック解除が必要です。'
             failed: 'キーを渡せませんでした。もう一度お試しください。'
             wrong_passphrase: 'このパスフレーズではキーを開けません。'

@@ -162,6 +162,30 @@ admin:
             replace: 'Remplacer la clé'
             replace_help: 'Une nouvelle clé pour les nouveaux messages. L''ancienne reste, pour que les anciens messages s''ouvrent encore. Tous ceux qui détiennent la clé reçoivent la nouvelle.'
             replace_submit: 'Créer une nouvelle clé'
+            publish:
+                heading: "Publication"
+                intro: "Pour que d’autres trouvent la clé de la boîte par son adresse. Seule sa clé publique sort."
+                wkd: "Web Key Directory de cette installation"
+                wkd_new: "pas encore publiée"
+                wkd_start: "Publier"
+                wkd_stop: "Ne plus publier"
+                wkd_include: "Publier aussi les nouvelles adresses"
+                wkd_confirm: "Publier la clé de la boîte dans le Web Key Directory de cette installation pour %addresses% ? Tout le monde pourra alors la trouver par ces adresses. Les adresses ajoutées plus tard ne sont publiées que si vous publiez à nouveau."
+                wkd_on: "La clé de la boîte est maintenant dans le Web Key Directory."
+                wkd_off: "La clé de la boîte n’est plus dans le Web Key Directory."
+                button: "Publier sur %host%"
+                again: "Renvoyer les liens de confirmation"
+                refresh: "Vérifier à nouveau"
+                confirm: "Publier la clé de la boîte sur %host% ? Tout le monde la trouvera alors par les adresses de la boîte, et un serveur de clés n’oublie guère. %host% envoie un lien à chaque adresse ; il arrive dans la boîte partagée, et tout membre peut l’ouvrir."
+                sent: "Le serveur de clés a répondu et a envoyé ses liens de confirmation à la boîte."
+                refreshed: "Le serveur de clés a répondu ; l’état ci-dessous est ce qu’il a dit."
+                unavailable: "Cette installation ne publie pas sur ce serveur de clés."
+                state:
+                    none: "Non publiée sur %host%"
+                    unpublished: "%email% — sur %host%, mais introuvable par cette adresse pour l’instant"
+                    pending: "%email% — en attente : %host% a envoyé un lien à cette adresse, dans la boîte partagée"
+                    published: "%email% — publiée : tout le monde la trouve sur %host%"
+                    revoked: "%email% — révoquée sur %host%"
             locked: 'Votre trousseau doit être déverrouillé pour cela.'
             failed: 'La clé n''a pas pu être remise. Réessayez.'
             wrong_passphrase: 'Cette phrase secrète n''ouvre pas la clé.'

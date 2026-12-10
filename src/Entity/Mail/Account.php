@@ -774,6 +774,16 @@ class Account extends AccountModel
     public ?string $oauthLastRefreshError = null;
 
     /**
+     * The addresses of this shared mailbox an administrator put in the Web
+     * Key Directory (#1035), as they stood then: an alias added later is not
+     * published until an administrator says so again (WkdDirectory).
+     *
+     * @var list<string>
+     */
+    #[ORM\Column(type: Types::JSON, options: ['default' => '[]'])]
+    public array $wkdPublished = [];
+
+    /**
      * @var array<string, string>  graphFolderId => deltaLink
      */
     #[ORM\Column(type: Types::JSON)]

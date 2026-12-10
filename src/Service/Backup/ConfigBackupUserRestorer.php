@@ -550,6 +550,11 @@ final readonly class ConfigBackupUserRestorer
             // Neither before #988.
             $account->managed           = true === ($row['managed'] ?? false);
             $account->hidden            = true === ($row['hidden'] ?? false);
+            // Nothing before #1035.
+            $account->wkdPublished      = array_values(array_filter(
+                is_array($row['wkdPublished'] ?? null) ? $row['wkdPublished'] : [],
+                static fn (mixed $email): bool => is_string($email) && false !== filter_var($email, FILTER_VALIDATE_EMAIL),
+            ));
 
             foreach ($this->map($row, 'settings') as $key => $value) {
                 // calendar.target_id is a calendar id from the other database

@@ -12,7 +12,8 @@ the buttons the admin's browser acts on (admin--mailbox-key). After a grant
 (handOver) the waiting copies are handed over straight away.
 
 Accepts: account, rows, people, groups, mailRights, sendRights, notice, key
-(MailboxKeys::overview()), pending, adminHolds, handOver
+(MailboxKeys::overview()), pending, adminHolds, handOver, publishing
+(KeyPublishing::mailboxView()), wkd (WkdDirectory::mailboxEntries())
 #}
 {% extends '_layout/app.html.twig' %}
 {% import '_partials/_select.html.twig' as select %}
