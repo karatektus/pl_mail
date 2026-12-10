@@ -175,6 +175,7 @@ final readonly class ConfigBackupImporter
             $this->applyGroups($plan, $this->section($document, 'database'));
             $this->applyPolicies($plan, $this->section($document, 'database'));
             $this->applyMailboxAccess($plan, $this->section($document, 'database'));
+            $this->applySystemMail($plan, $this->section($document, 'database'));
         });
 
         $items = $this->applyFiles($plan, $this->section($document, 'files'));
@@ -300,6 +301,7 @@ final readonly class ConfigBackupImporter
         ConfigBackupDatabase::WORKER_SETTINGS,
         ConfigBackupDatabase::SENDER_PICTURE_SETTINGS,
         ConfigBackupDatabase::INSTANCE_FEATURES,
+        ConfigBackupDatabase::SYSTEM_MAIL,
     ];
 
     private function databaseItems(array $database): array
@@ -457,6 +459,8 @@ final readonly class ConfigBackupImporter
                     ConfigBackupDatabase::WORKER_SETTINGS => $this->database->restoreWorkerSettings($values),
                     ConfigBackupDatabase::SENDER_PICTURE_SETTINGS => $this->database->restoreSenderPictureSettings($values),
                     ConfigBackupDatabase::INSTANCE_FEATURES => $this->database->restoreInstanceFeatures($values),
+                    // Names a mailbox, so it waits for the users: applySystemMail().
+                    ConfigBackupDatabase::SYSTEM_MAIL => null,
                 };
 
                 continue;
@@ -584,6 +588,29 @@ final readonly class ConfigBackupImporter
             $entry = substr($item->key, strlen(ConfigBackupDatabase::POLICIES) + 1);
 
             $this->database->restorePolicy($entry, $policies[$entry] ?? []);
+        }
+    }
+
+    /**
+     * The system mail sender (#97), after the users and their mailboxes it
+     * names. Flushed first so the mailboxes just made can be found.
+     *
+     * @param array<string, mixed> $database
+     */
+    private function applySystemMail(ConfigBackupPlan $plan, array $database): void
+    {
+        foreach ($plan->items as $item) {
+            if (ConfigBackupSection::Database === $item->section
+                && ConfigBackupDatabase::SYSTEM_MAIL === $item->key
+                && true === $item->isWritten()
+                && true === $item->change->isMaterial()
+            ) {
+                $this->entityManager->flush();
+
+                $values = $database[ConfigBackupDatabase::SYSTEM_MAIL] ?? [];
+
+                $this->database->restoreSystemMail(is_array($values) ? $values : []);
+            }
         }
     }
 

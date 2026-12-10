@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:9ac4519e94267ed98c92b598230ac90d06e8d228 -->
+<!-- translated-from: features/admin.md sha1:e22e087db20d2d06fccff03e3cedfef629360412 -->
 
 # Administration
 
@@ -15,8 +15,8 @@ fasst ein Konto oder eine Nachricht an.
 ## Zurechtfinden
 
 **Verwaltung** ist das, womit eine Instanz betrieben wird: **Benutzer**, **Adresse**,
-**Integrationen**, **SSO**, **Push**, **KI**, **Absenderbilder**, **Sicherung**,
-**Aktualisierungen** und **System**. Die Gruppe ist immer da.
+[**Systemmail**](#systemmail), **Integrationen**, **SSO**, **Push**, **KI**, **Absenderbilder**,
+**Sicherung**, **Aktualisierungen** und **System**. Die Gruppe ist immer da.
 
 **Team** und **Entwicklerwerkzeuge** haben jeweils einen Schalter in ihrer Überschrift.
 
@@ -958,6 +958,25 @@ ein Bild per MD5 oder SHA-256 einer Adresse, jede Größe von 1 bis 512 Pixeln u
 des Programms, wenn es kein Bild gibt. Jede Client-IP bekommt höchstens 600 Anfragen in zehn Minuten. Eine Konfigurationssicherung
 enthält den Schalter und die Entscheidung jedes Benutzers.
 
+## Systemmail
+
+Woher plMails eigene Mail kommt: Einladungen und Links zum Zurücksetzen des Passworts. Wähle unter
+**Senden von** ein Postfach und eine seiner Adressen: Ein Alias wie `noreply@` hält Antworten aus
+dem Posteingang einer Person heraus. Die Liste enthält die Postfächer, die eine Administratorin
+eingerichtet hat, und deine eigenen, nie das eigene Postfach einer anderen Person. Die Mail geht über
+den eigenen Postausgang dieses Postfachs hinaus, so wie Mail, die du schreibst, und eine Kopie landet
+in seinem Ordner Gesendet. Ein eigener Mailserver muss nicht eingerichtet werden, und `MAILER_DSN`
+spielt keine Rolle ([Konfiguration](../install/configuration.md)).
+
+**Test an mich senden** schickt vom gespeicherten Absender eine kurze Nachricht an deine eigene
+Adresse, in deiner Sprache, und sagt, ob sie hinausging.
+
+Die Seite gibt es, ob Teamfunktionen an sind oder nicht: Ein Haushalt braucht einen Link zum
+Zurücksetzen so sehr wie ein Team. Ohne Absender wird nichts gemailt: Die Anmeldeseite zeigt kein
+**Passwort vergessen?**, und Links für Einladungen und zum Zurücksetzen kopierst du stattdessen auf
+der Seite der Person (unten). Ein Absender zählt nicht mehr als solcher, wenn sein Postfach entfernt
+wird, das Senden ausgeschaltet bekommt oder die Adresse verliert.
+
 ## Benutzer
 
 Eine durchsuchbare, seitenweise Liste aller, die sich anmelden können, mit dem Zeitpunkt der
@@ -968,15 +987,35 @@ mindestens zwölf Zeichen und ein Häkchen **Administrator**. Die Untergrenze f�
 absichtlich höher, als du sie für dich selbst wählen würdest: Wer dieses Passwort wählt, ist
 nicht die Person, die es benutzen wird, die Länge ist also das einzige verfügbare Mittel.
 
-Drei Dinge kann eine Administratorin bewusst nicht tun, alle aus einem Grund — eine
-Admin-Sitzung darf kein zweiter Weg in jedes Postfach dieser Installation werden:
+Setze das Häkchen **Einladen statt Passwort festlegen** und lass das Passwort leer, dann wählt die
+Person ihr eigenes über einen Einmallink, sieben Tage gültig. Ist [Systemmail](#systemmail)
+eingerichtet, bekommt sie den Link per Mail, in deiner Sprache, bis sie eine eigene wählt; sonst
+öffnest du sie und kopierst den Link, um ihn selbst weiterzugeben.
 
-- **Das Passwort eines bestehenden Benutzers ändern.** Das Feld gibt es beim Anlegen und nicht
-  beim Bearbeiten. Wer sich noch nie angemeldet hat, hat keine Mail, sein erstes Passwort zu
-  setzen gibt also nichts preis; es danach zu ändern schon. Und selbst das erste gilt nur
-  einmal: Bei der ersten Anmeldung muss die Person ein eigenes wählen, das von dir getippte ist
-  danach kein Weg mehr hinein. Ein vergessenes Passwort setzt du mit `app:user:password` auf der
-  Konsole zurück; auch das ergibt ein solches Einmal-Passwort.
+### Links für Einladung und Zurücksetzen
+
+Das Bearbeitungsformular jeder anderen Person hat einen Kasten **Einladung**, solange sie nie ein
+Passwort hatte, und danach einen Kasten **Passwort zurücksetzen**. **Einladung senden** oder **Link
+zum Zurücksetzen senden** mailt ihr einen Link vom Absender der Systemmail. **Link holen** zeigt den
+Link zum Kopieren, mit oder ohne Absender. In beiden Fällen gilt:
+
+- Der Link gilt einmal: eine Einladung sieben Tage, ein Zurücksetzen eine Stunde.
+- Ein neuer Link ersetzt den vorigen derselben Art, es gilt also der zuletzt gesendete oder
+  kopierte.
+- Wählt die Person ihr Passwort, enden alle ihre Links, und sie wird auf jedem Gerät abgemeldet,
+  das sie angemeldet hielt.
+
+Ein kopierter Link ist ein Weg hinein für jeden, der ihn hat, dich eingeschlossen, bis er benutzt
+wird oder abläuft. Das ist der Preis dafür, die Konsole nicht zu brauchen. Drei Dinge stehen
+weiterhin im Weg: Der zweite Faktor der Person wird weiter abgefragt, ihre Schlüssel sind durch ein
+Passwort gesperrt, das niemand mit ihr gewählt hat (siehe
+[Verschlüsselung](encryption.md#nach-einem-passwort-reset)), und sie merkt es, weil ihr altes
+Passwort nicht mehr geht. Auf deinem eigenen Formular erscheint der Kasten nicht; dein eigenes
+Passwort ist unter **Einstellungen → Sicherheit**.
+
+Zwei Dinge kann eine Administratorin weiterhin nicht tun, aus einem Grund — eine Admin-Sitzung darf
+kein zweiter Weg in jedes Postfach dieser Installation werden:
+
 - **Jemandem den zweiten Faktor abnehmen.** Das ist `app:user:2fa-disable` auf der Konsole, und
   nur dort.
 - **Die Mail von irgendjemandem lesen.** Nichts in diesem Bereich fasst eine Nachricht an, und die

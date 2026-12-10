@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Admin\User;
 
 use App\Controller\ChecksCsrf;
+use App\Entity\User\Group;
 use App\Entity\User\User;
 use App\Form\Admin\UserFormType;
 use App\Repository\Mail\Account\AccountRepository;
@@ -16,15 +17,20 @@ use App\Repository\User\User\UserRepository;
 use App\Service\Crypto\Keyring;
 use App\Service\Policy\PolicyResolver;
 use App\Service\System\InstanceSwitches;
+use App\Service\System\SystemMail\SystemMailer;
+use App\Service\User\SignInLinkMailer;
+use App\Service\User\SignInLinks;
 use App\Service\User\UserGroups;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Knp\Component\Pager\PaginatorInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
@@ -89,6 +95,9 @@ final class DefaultController extends AbstractController
         private readonly InstanceSwitches            $switches,
         private readonly AccountRepository           $accounts,
         private readonly AccountAccessRepository     $mailboxAccess,
+        private readonly SignInLinks                 $links,
+        private readonly SignInLinkMailer            $linkMailer,
+        private readonly SystemMailer                $systemMail,
     ) {}
 
     /**
@@ -128,25 +137,19 @@ final class DefaultController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        // Groups only while team features are on (#979): off, they are kept
-        // but the form does not offer them, as nothing else shows them.
-        $teamOn       = $this->switches->teamFeatures();
-        $manualGroups = true === $teamOn ? $this->groups->findManual() : [];
-        $ssoGroups    = true === $teamOn && false === $isNew
-            ? array_values(array_filter($this->groups->findForUser($user), static fn ($group): bool => $group->followsSso()))
-            : [];
-
-        $form = $this->createForm(UserFormType::class, $user, [
-            'is_new' => $isNew,
-            'groups' => $manualGroups,
-            'action' => true === $isNew
-                ? $this->generateUrl('app_admin_user_default_form_create')
-                : $this->generateUrl('app_admin_user_default_form_edit', ['id' => $user->id]),
-        ]);
+        $manualGroups = $this->manualGroups();
+        $form         = $this->userForm($user, $isNew, $manualGroups);
         $form->handleRequest($request);
 
         if (true === $form->isSubmitted() && true === $form->isValid()) {
-            if (true === $isNew) {
+            $invite = true === $isNew && true === $form->get('invite')->getData();
+
+            if (true === $invite) {
+                // No password until they choose one through their link (#97):
+                // the empty hash no password produces, as for a person single
+                // sign-on created. Nothing to change on first sign-in either.
+                $user->useServerHashedPassword('');
+            } elseif (true === $isNew) {
                 $user->useServerHashedPassword($this->passwordHasher->hashPassword(
                     $user,
                     (string) $form->get('plainPassword')->getData(),
@@ -168,6 +171,10 @@ final class DefaultController extends AbstractController
             $this->entityManager->persist($user);
             $this->entityManager->flush();
 
+            if (null === $refusal && true === $invite) {
+                return $this->inviteResponse($user);
+            }
+
             // The rest of the form is saved either way, which is why the
             // refusal is a toast and not a rejected submission: an admin who
             // renamed somebody AND unticked the box in one go should get the
@@ -175,17 +182,37 @@ final class DefaultController extends AbstractController
             return $this->listResponse($refusal);
         }
 
-        return $this->render('admin/user/_form.html.twig', [
-            'user'      => $user,
-            'isNew'     => $isNew,
-            'form'      => $form,
-            'ssoGroups' => $ssoGroups,
-            // What this person may use and why (#596), read-only: the values
-            // are set on the Policies page, where the rest of the team is.
-            'policies'  => true === $teamOn && false === $isNew ? $this->policies->for($user) : null,
-            // The mailboxes set up for this person (#988); the ones they added
-            // themselves are counted, not listed.
-            'mailboxes' => true === $teamOn && false === $isNew ? $this->accounts->findForUserOrdered($user) : null,
+        return $this->formView($user, $isNew, $form);
+    }
+
+    /**
+     * Mails this person a one-time link (#97): an invitation while they have
+     * no password, a reset after. Answers with their page again, saying so.
+     */
+    #[Route('/{id}/sign-in-link/send', name: 'sign_in_link_send', methods: ['POST'])]
+    public function sendSignInLink(Request $request, User $user, #[CurrentUser] User $admin): Response
+    {
+        $this->assertCsrf($request, 'admin-user-link-' . $user->id);
+        $this->assertLinkable($user, $admin);
+
+        return $this->formView($user, false, $this->userForm($user, false, $this->manualGroups()), [
+            'linkSent' => $this->linkMailer->send($user, $admin),
+        ]);
+    }
+
+    /**
+     * Mints a link for the administrator to pass on themselves (#97), with or
+     * without a system mail sender. It replaces the person's earlier one of
+     * that kind, so a link mailed before stops working.
+     */
+    #[Route('/{id}/sign-in-link/copy', name: 'sign_in_link_copy', methods: ['POST'])]
+    public function copySignInLink(Request $request, User $user, #[CurrentUser] User $admin): Response
+    {
+        $this->assertCsrf($request, 'admin-user-link-' . $user->id);
+        $this->assertLinkable($user, $admin);
+
+        return $this->formView($user, false, $this->userForm($user, false, $this->manualGroups()), [
+            'issuedLink' => $this->links->issue($user, SignInLinks::purposeFor($user)),
         ]);
     }
 
@@ -390,6 +417,89 @@ final class DefaultController extends AbstractController
      * inventing one, and an administrator who has just added somebody wants to
      * see them.
      */
+    /**
+     * The groups the form offers: hand-picked ones, while team features are on (#979).
+     *
+     * @return list<Group>
+     */
+    private function manualGroups(): array
+    {
+        return true === $this->switches->teamFeatures() ? $this->groups->findManual() : [];
+    }
+
+    /** @param list<Group> $manualGroups */
+    private function userForm(User $user, bool $isNew, array $manualGroups): FormInterface
+    {
+        return $this->createForm(UserFormType::class, $user, [
+            'is_new' => $isNew,
+            'groups' => $manualGroups,
+            'action' => true === $isNew
+                ? $this->generateUrl('app_admin_user_default_form_create')
+                : $this->generateUrl('app_admin_user_default_form_edit', ['id' => $user->id]),
+        ]);
+    }
+
+    /** @param array<string, mixed> $extra */
+    private function formView(User $user, bool $isNew, FormInterface $form, array $extra = []): Response
+    {
+        // Groups and mailboxes only while team features are on (#979): off,
+        // they are kept but the form does not offer them.
+        $teamOn    = $this->switches->teamFeatures();
+        $ssoGroups = true === $teamOn && false === $isNew
+            ? array_values(array_filter($this->groups->findForUser($user), static fn ($group): bool => $group->followsSso()))
+            : [];
+        $admin     = $this->getUser();
+
+        return $this->render('admin/user/_form.html.twig', $extra + [
+            'user'      => $user,
+            'isNew'     => $isNew,
+            'form'      => $form,
+            'ssoGroups' => $ssoGroups,
+            // What this person may use and why (#596), read-only: the values
+            // are set on the Policies page, where the rest of the team is.
+            'policies'  => true === $teamOn && false === $isNew ? $this->policies->for($user) : null,
+            // The mailboxes set up for this person (#988); the ones they added
+            // themselves are counted, not listed.
+            'mailboxes' => true === $teamOn && false === $isNew ? $this->accounts->findForUserOrdered($user) : null,
+            // One-time links (#97): not for a new person yet, nor for the
+            // administrator themselves, whose password is in their own Settings.
+            'signInLink' => false === $isNew && $admin instanceof User && $admin->id !== $user->id
+                ? [
+                    'mailable'   => $this->systemMail->isConfigured(),
+                    'purpose'    => SignInLinks::purposeFor($user)->value,
+                    'live'       => $this->links->liveFor($user, SignInLinks::purposeFor($user)),
+                ]
+                : null,
+            'linkSent'   => null,
+            'issuedLink' => null,
+        ]);
+    }
+
+    /**
+     * After creating somebody to invite: mail the link where there is a
+     * sender, and say what happened. Without one, their page has the link to
+     * copy.
+     */
+    private function inviteResponse(User $user): Response
+    {
+        if (false === $this->systemMail->isConfigured()) {
+            return $this->listResponse('admin.users.invite.copy_from_page', 'info');
+        }
+
+        $admin = $this->getUser();
+
+        return true === $this->linkMailer->send($user, $admin instanceof User ? $admin : null)
+            ? $this->listResponse('admin.users.invite.sent', 'success')
+            : $this->listResponse('admin.users.invite.failed', 'error');
+    }
+
+    private function assertLinkable(User $user, User $admin): void
+    {
+        if (true === $user->isDeleted() || $user->id === $admin->id) {
+            throw $this->createNotFoundException();
+        }
+    }
+
     private function listResponse(?string $toastMessage = null, string $toastType = 'error'): Response
     {
         return $this->render('admin/user/_saved.stream.html.twig', [

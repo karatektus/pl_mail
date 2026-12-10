@@ -82,8 +82,9 @@ blocks site storage cannot keep the secret; the phrase works there too.
 
 ## After a password reset
 
-When an administrator sets a new password for you (`app:user:password`), your keys are locked —
-nobody knows the old password they were wrapped under. Signing in afterwards:
+When you choose a new password through a reset link, or an administrator sets one for you
+(`app:user:password`), your keys are locked — nobody who knew the old password they were wrapped
+under was asked. Signing in afterwards:
 
 - on a known device, your keys open again on their own;
 - anywhere else, you get a fresh set of keys straight away so you can keep working, and the old

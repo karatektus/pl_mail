@@ -1168,6 +1168,7 @@ admin:
         system: System
         updates: Aktualisierungen
         users: Benutzer
+        system_mail: "Systemmail"
     performance:
         hold:
             col:
@@ -1442,6 +1443,7 @@ admin:
             logs: 'Fehler Warnungen Log-Level Browserfehler Protokoll'
             insight_reports: 'gemeldete Mails Kategorisierung Rückmeldung'
             reset: 'löschen leeren zurücksetzen neu anfangen'
+            system_mail: "e-mail absender noreply einladung einladen passwort zurücksetzen vergessen test ausgang"
     sender_pictures:
         always_local: 'Fotos an den Kontakten der Benutzer und ihre eigenen Profilbilder werden in jedem Fall gezeigt: Sie liegen schon auf diesem Server.'
         heading: 'Absenderbilder'
@@ -1694,7 +1696,7 @@ admin:
         team_offer: 'Ihr arbeitet zusammen? Team-Funktionen bringen Gruppen, geteilte Postfächer und Richtlinien.'
         team_offer_button: 'Team-Funktionen einschalten'
         add: Benutzer hinzufügen
-        console_note: 'Passwörter und die Wiederherstellung der Zwei-Faktor-Authentifizierung laufen über die Server-Konsole, nicht hier — `app:user:password` und `app:user:2fa-disable`. Wer beides im Browser ändern könnte, hätte einen zweiten Weg in jedes Postfach dieser Installation.'
+        console_note: "Das Passwort einer bestehenden Person wird hier nie festgelegt: Sende oder kopiere auf ihrer Seite einen Einmallink, dann wählt sie selbst ein neues. Einen zweiten Faktor entfernst du weiterhin auf der Serverkonsole, mit `app:user:2fa-disable`."
         deactivate: Abschalten
         deactivate_confirm: '%name% abschalten? Eine Anmeldung ist dann nicht mehr möglich, und schon verbundene Mail-Programme hören ebenfalls auf. Gelöscht wird nichts, und du kannst das Konto hier wieder einschalten.'
         deactivated: 'Abgeschaltet'
@@ -1711,7 +1713,9 @@ admin:
             name_first: Vorname
             name_last: Nachname
             password: Erstes Passwort
-            password_help: 'Ein Einmal-Passwort: Bei der ersten Anmeldung legt die Person ihr eigenes fest. Ein vergessenes Passwort setzt du auf der Server-Konsole mit `app:user:password` zurück.'
+            invite: "Einladen statt Passwort festlegen"
+            invite_help: "Die Person bekommt einen Link, um ihr Passwort selbst zu wählen, 7 Tage gültig: per Mail, wenn Systemmail eingerichtet ist, sonst kopierst du ihn auf ihrer Seite."
+            password_help: "Ein Einmalpasswort: Bei der ersten Anmeldung wählt die Person ihr eigenes. Beim Einladen leer lassen."
         flash:
             deactivated: 'Abgeschaltet. Eine Anmeldung ist erst wieder möglich, wenn du das Konto einschaltest.'
             demote_last_refused: 'Das ist die letzte Person mit Administratorrechten — das Häkchen blieb, wie es war. Ernenne zuerst jemand anderen.'
@@ -1720,7 +1724,6 @@ admin:
         heading: Benutzer
         last_login: 'Zuletzt gesehen %when%'
         never_signed_in: Noch nie angemeldet
-        no_password_edit: 'Passwörter lassen sich hier nicht ändern. Ein fremdes Passwort zu setzen würde eine Admin-Sitzung zum Weg in dieses Postfach machen — aus demselben Grund ist das Entfernen eines zweiten Faktors ein Konsolenbefehl.'
         none: Noch keine Benutzer.
         reactivate: Wieder einschalten
         role:
@@ -1728,9 +1731,50 @@ admin:
         search: Benutzer suchen…
         two_factor_on: Zwei-Faktor-Authentifizierung ist aktiv
         two_factor_short: 2FA
+        no_password_edit: "Dein eigenes Passwort änderst du unter Einstellungen → Sicherheit."
+        invite:
+            sent: "Einladung gesendet."
+            copy_from_page: "Hinzugefügt. Öffne die Person, um ihren Einladungslink zu kopieren."
+            failed: "Hinzugefügt, aber die Einladung konnte nicht gesendet werden. Öffne die Person, um es erneut zu versuchen oder den Link zu kopieren."
+        sign_in_link:
+            invitation:
+                title: "Einladung"
+                send: "Einladung senden"
+                resend: "Einladung erneut senden"
+                live: "Die aktuelle Einladung gilt bis %expires%."
+            reset:
+                title: "Passwort zurücksetzen"
+                send: "Link zum Zurücksetzen senden"
+                resend: "Neuen Link zum Zurücksetzen senden"
+                live: "Ein Link zum Zurücksetzen gilt bis %expires%."
+            get_link: "Link holen"
+            copy: "Kopieren"
+            copied: "Kopiert"
+            copy_failed: "Kopieren fehlgeschlagen"
+            copy_help: "Gilt einmal, bis %expires%. Gib ihn selbst weiter: Wer ihn hat, kann das Passwort dieser Person wählen."
+            sent: "Gesendet an %address%."
+            send_failed: "Konnte nicht gesendet werden; warum, steht in den Logs. Du kannst stattdessen den Link kopieren."
+            help: "Die Person wählt ihr Passwort selbst; du siehst es nie. Ein neuer Link ersetzt den vorigen."
+            help_no_sender: "Ohne Systemmail kopierst du den Link und gibst ihn selbst weiter. Ein neuer Link ersetzt den vorigen."
+            replace_confirm: "Ein neuer Link macht den aktuellen ungültig. Fortfahren?"
     version:
         hint: Der Build, den diese Installation ausführt — die Version und der Commit, aus dem sie gebaut wurde.
         copy: Build %version% kopieren
+    system_mail:
+        heading: "Systemmail"
+        intro: "Einladungen und Links zum Zurücksetzen des Passworts gehen von einem Postfach auf diesem Server aus, über dessen eigenen Postausgang, mit einer Kopie im Ordner Gesendet. Ein eigener Mailserver muss nicht eingerichtet werden."
+        field:
+            sender: "Senden von"
+            sender_help: "Postfächer, die ein Admin eingerichtet hat, und deine eigenen. Ein Alias wie noreply@ hält Antworten aus dem Posteingang einer Person heraus."
+        none: "Kein Absender: Links werden nur kopiert"
+        save: "Speichern"
+        saved: "Gespeichert."
+        test: "Test an mich senden"
+        test_sent: "Ein Test ging an %address%."
+        test_failed: "Der Test konnte nicht gesendet werden. Der Postausgang des Postfachs hat ihn abgelehnt oder war nicht erreichbar; mehr steht in den Logs."
+        not_set: "Kein Absender festgelegt. „Passwort vergessen?“ erscheint nicht auf der Anmeldeseite, und Links für Einladungen und zum Zurücksetzen werden auf der Seite der Person kopiert."
+        no_candidates: "Noch kein Postfach zum Senden. Füge unter Einstellungen → Konten ein eigenes hinzu oder richte unter Benutzer eines für jemanden ein."
+        follow_up: "Einen Link auf der Seite einer Person kopieren geht mit und ohne Absender."
 # The All Mail lists — every conversation outside Spam and the bin
 # (LabelRole::AllMail). Their heading is sidebar.nav.all_mail.
 all_mail:
@@ -3562,7 +3606,6 @@ login:
     form:
         email: E-Mail-Adresse
         forgot_password: Passwort vergessen?
-        forgot_password_hint: 'Die Wiederherstellung läuft über die Server-Konsole: bin/console und ein neues Passwort, gesetzt von einer Administratorin oder einem Administrator.'
         needs_script: 'Die Anmeldung braucht JavaScript: Dein Passwort wird im Browser geschützt, bevor etwas gesendet wird.'
         password: Passwort
         prelogin_failed: 'Der Server war für die Anmeldung nicht erreichbar. Prüfe deine Verbindung und versuche es noch einmal.'
@@ -7084,3 +7127,38 @@ tasks:
         delete: '„%name%“ löschen'
         limit: 'Bis zu 25 MB. Bei synchronisierten Listen erhalten andere Apps einen Link, für den eine plMail-Anmeldung nötig ist.'
         too_large: 'Diese Datei konnte nicht übernommen werden. Dateien dürfen bis zu 25 MB groß sein.'
+
+password_reset:
+    back_to_login: "Zurück zur Anmeldung"
+    forgot:
+        page_title: "Passwort vergessen"
+        tagline: "Wähle ein neues Passwort"
+        explanation: "Gib die Adresse ein, mit der du dich anmeldest. Gibt es dazu hier ein Konto, bekommt sie einen Link, um ein neues Passwort zu wählen."
+        email: "E-Mail-Adresse"
+        submit: "Link zum Zurücksetzen senden"
+        sent: "Gibt es für %email% hier ein Konto, ist ein Link zum Wählen eines neuen Passworts unterwegs. Er gilt einmal, eine Stunde lang."
+    invalid:
+        page_title: "Dieser Link gilt nicht mehr"
+        ask_again: "Er wurde schon benutzt oder ist abgelaufen. Fordere einen neuen an."
+        ask_admin: "Er wurde schon benutzt oder ist abgelaufen. Bitte deinen Admin um einen neuen."
+    set:
+        invitation:
+            page_title: "Willkommen"
+            tagline: "Richte deine Anmeldung ein"
+            explanation: "Wähle ein Passwort für %email%. Du meldest dich mit dieser Adresse und dem Passwort an, das du jetzt wählst."
+        reset:
+            page_title: "Neues Passwort"
+            tagline: "Wähle ein neues Passwort"
+            explanation: "Wähle ein neues Passwort für %email%. Nutzt du Verschlüsselung, sind deine Schlüssel danach gesperrt und werden unter Einstellungen → Verschlüsselung wieder entsperrt."
+        submit: "Passwort speichern"
+        done: "Dein Passwort ist gesetzt. Melde dich damit an."
+system_mail:
+    test:
+        subject: "plMail-Testnachricht"
+        body: "Hallo %name%,\n\ndas ist ein Test von plMail auf %instance%. Systemmail funktioniert: Einladungen und Links zum Zurücksetzen des Passworts gehen von dieser Adresse aus."
+    invitation:
+        subject: "Dein plMail-Konto auf %instance%"
+        body: "Hallo %name%,\n\n%inviter% hat dir ein plMail-Konto auf %instance% eingerichtet. Wähle hier dein Passwort:\n\n%link%\n\nDer Link gilt einmal, bis %expires%. Du meldest dich mit %email% an."
+    reset:
+        subject: "Dein plMail-Passwort zurücksetzen"
+        body: "Hallo %name%,\n\njemand hat das Zurücksetzen des Passworts für %email% auf %instance% angefordert. Warst du das, wähle hier ein neues:\n\n%link%\n\nDer Link gilt einmal, bis %expires%. Warst du es nicht, ignoriere diese Mail: Dein Passwort bleibt, wie es ist."

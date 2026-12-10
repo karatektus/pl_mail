@@ -1055,6 +1055,7 @@ admin:
         system: 系统
         updates: 更新
         users: 用户
+        system_mail: "系统邮件"
     performance:
         hold:
             col:
@@ -1317,6 +1318,7 @@ admin:
             logs: '错误 警告 日志级别 浏览器错误'
             insight_reports: '已报告邮件 分类 反馈'
             reset: '删除 清除 重置 重新开始'
+            system_mail: "邮件 发件人 noreply 邀请 密码 重置 忘记 测试 发送"
     sender_pictures:
         always_local: '用户联系人的照片和用户自己的头像无论如何都会显示：它们已在此服务器上。'
         heading: '发件人图片'
@@ -1544,7 +1546,7 @@ admin:
         team_offer: '需要协作？团队功能可提供群组、共享邮箱和策略。'
         team_offer_button: '开启团队功能'
         add: 添加用户
-        console_note: '密码和双重验证恢复需从服务器控制台处理，而非此处：使用 `app:user:password` 和 `app:user:2fa-disable`。若管理员可从浏览器更改其中任何一项，就能通过管理会话进入此部署中的每个邮箱。'
+        console_note: "这里从不设置现有用户的密码：在其页面发送或复制一次性链接，由对方自己设置新密码。移除第二验证因素仍需在服务器控制台使用 `app:user:2fa-disable`。"
         deactivate: 停用
         deactivate_confirm: '停用 %name%？该用户将无法登录，已连接的邮件客户端也会停止访问。不会删除该用户的任何内容，之后可在此重新启用。'
         deactivated: 已停用
@@ -1561,7 +1563,9 @@ admin:
             name_first: 名
             name_last: 姓
             password: 初始密码
-            password_help: "一次性密码：用户首次登录时会选择自己的密码。忘记密码后，可在服务器控制台使用 `app:user:password` 重置。"
+            invite: "邀请，而不是设置密码"
+            invite_help: "对方会收到一个自行设置密码的链接，7 天内有效：已设置系统邮件时通过邮件发送，否则在其页面中复制。"
+            password_help: "一次性密码：对方首次登录时设置自己的密码。邀请时请留空。"
         flash:
             deactivated: 已停用。重新启用前，该用户无法登录。
             demote_last_refused: 这是最后一位管理员，因此复选框保持原样；请先将其他用户设为管理员。
@@ -1570,7 +1574,6 @@ admin:
         heading: 用户
         last_login: 最近访问：%when%
         never_signed_in: 从未登录
-        no_password_edit: 无法在此更改密码。设置他人的密码会让管理会话成为访问其邮箱的途径；这也是移除第二重验证必须通过控制台命令的原因。
         none: 尚无用户。
         reactivate: 重新启用
         role:
@@ -1578,9 +1581,50 @@ admin:
         search: 搜索用户…
         two_factor_on: 双重验证已开启
         two_factor_short: 2FA
+        no_password_edit: "你自己的密码在 设置 → 安全 中修改。"
+        invite:
+            sent: "邀请已发送。"
+            copy_from_page: "已添加。打开该用户以复制邀请链接。"
+            failed: "已添加，但邀请未能发送。打开该用户重试或复制链接。"
+        sign_in_link:
+            invitation:
+                title: "邀请"
+                send: "发送邀请"
+                resend: "重新发送邀请"
+                live: "当前邀请有效期至 %expires%。"
+            reset:
+                title: "重置密码"
+                send: "发送重置链接"
+                resend: "发送新的重置链接"
+                live: "重置链接有效期至 %expires%。"
+            get_link: "获取链接"
+            copy: "复制"
+            copied: "已复制"
+            copy_failed: "复制失败"
+            copy_help: "仅可使用一次，有效期至 %expires%。请自行转交：持有此链接的任何人都能设置此用户的密码。"
+            sent: "已发送至 %address%。"
+            send_failed: "未能发送；原因见日志。你可以改为复制链接。"
+            help: "对方自行设置密码，你永远看不到。新链接会取代之前的链接。"
+            help_no_sender: "没有系统邮件时，请复制链接并自行转交。新链接会取代之前的链接。"
+            replace_confirm: "新链接会使当前链接失效。继续吗？"
     version:
         hint: 此部署当前运行的构建，包括发布版本及其来源提交。
         copy: "复制构建版本 %version%"
+    system_mail:
+        heading: "系统邮件"
+        intro: "邀请和密码重置链接从本服务器上的一个邮箱发出，经由它自己的发件服务器，并在其“已发送”中保留副本。无需另外设置邮件服务器。"
+        field:
+            sender: "发件邮箱"
+            sender_help: "管理员设置的邮箱，以及你自己的邮箱。使用 noreply@ 这样的别名，可让回复不进入某个人的收件箱。"
+        none: "无发件人：链接只能复制"
+        save: "保存"
+        saved: "已保存。"
+        test: "给我发一封测试邮件"
+        test_sent: "测试邮件已发往 %address%。"
+        test_failed: "测试邮件未能发送。该邮箱的发件服务器拒绝了它或无法连接；详情见日志。"
+        not_set: "尚未设置发件人。登录页不会显示“忘记密码？”，邀请和重置链接需在用户页面中复制。"
+        no_candidates: "还没有可用于发送的邮箱。可在 设置 → 账户 中添加你自己的邮箱，或在 用户 中为某人设置一个。"
+        follow_up: "无论是否设置发件人，都可以在用户页面复制链接。"
 all_mail:
     empty: 除垃圾邮件和废纸篓外，没有邮件。
 alias:
@@ -3242,7 +3286,6 @@ login:
     form:
         email: '电子邮件地址'
         forgot_password: '忘记密码？'
-        forgot_password_hint: '密码恢复需在服务器控制台操作：运行 bin/console app:user:2fa-disable，并由管理员设置新密码。'
         needs_script: "登录需要 JavaScript：发送任何内容前，浏览器会先保护你的密码。"
         password: '密码'
         prelogin_failed: "无法连接服务器以完成登录。请检查网络连接后重试。"
@@ -6304,3 +6347,38 @@ tasks:
         delete: '删除“%name%”'
         limit: '最大 25 MB。在同步列表中,其他应用会收到一个需要登录 plMail 的链接。'
         too_large: '无法接收此文件。文件最大 25 MB。'
+
+password_reset:
+    back_to_login: "返回登录"
+    forgot:
+        page_title: "忘记密码"
+        tagline: "设置新密码"
+        explanation: "输入你用于登录的地址。如果它在这里有账户，就会收到一个设置新密码的链接。"
+        email: "电子邮件地址"
+        submit: "发送重置链接"
+        sent: "如果 %email% 在这里有账户，设置新密码的链接已在路上。仅可使用一次，有效期一小时。"
+    invalid:
+        page_title: "此链接已失效"
+        ask_again: "它已被使用或已过期。请重新申请。"
+        ask_admin: "它已被使用或已过期。请向管理员索取新链接。"
+    set:
+        invitation:
+            page_title: "欢迎"
+            tagline: "设置你的登录"
+            explanation: "为 %email% 设置密码。你将使用此地址和现在设置的密码登录。"
+        reset:
+            page_title: "新密码"
+            tagline: "设置新密码"
+            explanation: "为 %email% 设置新密码。如果你使用加密，之后你的密钥会被锁定，可在 设置 → 加密 中重新解锁。"
+        submit: "保存密码"
+        done: "密码已设置。请用它登录。"
+system_mail:
+    test:
+        subject: "plMail 测试邮件"
+        body: "%name%，你好：\n\n这是来自 %instance% 上 plMail 的测试邮件。系统邮件工作正常：邀请和密码重置链接将从此地址发出。"
+    invitation:
+        subject: "你在 %instance% 上的 plMail 账户"
+        body: "%name%，你好：\n\n%inviter% 为你在 %instance% 上创建了 plMail 账户。请在此设置密码：\n\n%link%\n\n此链接仅可使用一次，有效期至 %expires%。你将使用 %email% 登录。"
+    reset:
+        subject: "重置你的 plMail 密码"
+        body: "%name%，你好：\n\n有人申请重置 %instance% 上 %email% 的密码。如果是你本人，请在此设置新密码：\n\n%link%\n\n此链接仅可使用一次，有效期至 %expires%。如果不是你，请忽略此邮件：你的密码不会改变。"

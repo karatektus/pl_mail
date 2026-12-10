@@ -1,4 +1,4 @@
-<!-- translated-from: features/security.md sha1:a9dd9de5842bda4bb6ab750d8a60c40989b62cf9 -->
+<!-- translated-from: features/security.md sha1:87731d41b79c2d46cf53acfa861ab4f9b00bd709 -->
 
 # Sicherheit
 
@@ -128,16 +128,19 @@ geöffnet hat, fragt bei der Anmeldung nichts; das Erste, was die Schlüssel bra
 deinem Passwort — oder, bei einem Konto, das sich nur über Single Sign-on anmeldet, nach deiner
 Verschlüsselungs-Passphrase. Siehe [Verschlüsselung](encryption.md#du-entsperrst-einmal).
 
-**Es gibt keinen Ablauf zum Zurücksetzen des Passworts.** Das Anmeldeformular sagt das, statt
-einen Link anzubieten, der ins Leere führt: Die Wiederherstellung läuft über die
-Server-Konsole, und dort kann eine Administratorin oder ein Administrator ein neues Passwort
-setzen. Das ist der Weg für jemanden, der *nicht mehr hereinkommt*. Wer hereinkommt, ist im
-nächsten Abschnitt.
+**Passwort vergessen?** steht im Anmeldeformular, wenn die Administration Systemmail eingerichtet
+hat. Gib deine Adresse ein, und gibt es dazu ein Konto, kommt vom Absender der Installation ein Link,
+um ein neues Passwort zu wählen. Die Seite antwortet gleich, was immer du eingibst, man kann damit
+also nicht herausfinden, wer hier ein Konto hat, und sie schickt höchstens drei Links pro Stunde an
+eine Adresse. Ein Link gilt einmal, eine Stunde lang. Wählst du darüber ein Passwort, wirst du auf
+jedem Gerät abgemeldet, das dich angemeldet hielt; dein zweiter Faktor wird bei der nächsten
+Anmeldung weiter abgefragt. Ohne Systemmail gibt es keinen Link im Formular: Frag deine
+Administration, die dir einen senden oder für dich kopieren kann.
 
 ### Ein Passwort, das jemand anderes gewählt hat
 
-Wenn eine Administratorin dein Konto anlegt oder dir mit `app:user:password` ein Passwort setzt,
-kennt sie es. Deshalb gilt es nur einmal: Direkt nach der Anmeldung wirst du gebeten, ein eigenes
+Wenn eine Administratorin dein Konto mit einem Passwort anlegt oder dir mit `app:user:password`
+eines setzt, kennt sie es. Deshalb gilt es nur einmal: Direkt nach der Anmeldung wirst du gebeten, ein eigenes
 zu wählen, und plMail zeigt bis dahin nichts anderes. Deine Mail-Programme und die Handy-App
 synchronisieren in der Zeit weiter — App-Passwörter sind eigene Zugangsdaten.
 
@@ -160,10 +163,11 @@ Browser, an dem du gerade sitzt, behält seine Sitzung. Damit ist eine Passwort�
 plMail einem „überall abmelden“ am nächsten kommt, und der richtige Zug, wenn ein Gerät
 abhandenkommt.
 
-**Niemand sonst kann das für dich tun.** Das Benutzerformular einer Administratorin hat für ein
-bestehendes Konto absichtlich kein Passwortfeld — siehe [Administration](admin.md#benutzer). Wenn du
-das Passwort vergessen hast und dich gar nicht mehr anmelden kannst, führt jemand mit einer Shell
-auf dem Host `app:user:password` aus; das ist bewusst eine höhere Hürde als eine Browser-Sitzung.
+**Niemand sonst kann es für dich wählen.** Das Benutzerformular einer Administratorin hat für ein
+bestehendes Konto absichtlich kein Passwortfeld — siehe [Administration](admin.md#benutzer). Hast
+du das Passwort vergessen, nimm **Passwort vergessen?** oder bitte die Administration um einen Link
+zum Zurücksetzen, und wähle das neue selbst. Geht beides nicht, führt jemand mit einer Shell auf dem
+Host `app:user:password` aus.
 
 ## App-Passwörter
 

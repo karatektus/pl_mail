@@ -213,6 +213,7 @@ final class ConfigBackupCompletenessTest extends TestCase
         yield 'how many mail jobs run at once (Admin → Performance)' => [ConfigBackupDatabase::WORKER_SETTINGS];
         yield 'whether sender pictures are looked up (Admin → Sender pictures)' => [ConfigBackupDatabase::SENDER_PICTURE_SETTINGS];
         yield 'the team and developer tools switches (Admin tree headings)' => [ConfigBackupDatabase::INSTANCE_FEATURES];
+        yield 'the system mail sender (Admin → System mail)' => [ConfigBackupDatabase::SYSTEM_MAIL];
         yield 'the groups and their members (Admin → Team → Groups)' => [ConfigBackupDatabase::GROUPS];
         yield 'the policies and their overrides (Admin → Team → Policies)' => [ConfigBackupDatabase::POLICIES];
         yield 'who may reach a shared mailbox (Admin → Team → Mailboxes)' => [ConfigBackupDatabase::MAILBOX_ACCESS];

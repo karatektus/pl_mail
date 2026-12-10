@@ -1094,6 +1094,7 @@ admin:
         system: Ship
         updates: "New sails"
         users: Th' crew roster
+        system_mail: "Ship's post"
     performance:
         hold:
             col:
@@ -1364,6 +1365,7 @@ admin:
             logs: 'errors warnings log level ship''s log browser errors'
             insight_reports: 'reported mail categorisation feedback'
             reset: 'delete wipe scuttle start over'
+            system_mail: "email sender noreply invitation invite password reset forgot test outgoing"
     sender_pictures:
         always_local: 'Likenesses on the crew''s cards an'' their own portraits be shown either way: they be aboard this ship already.'
         heading: 'Sender likenesses'
@@ -1600,7 +1602,7 @@ admin:
         team_offer: 'Sailin'' together? Crew features add groups, shared mailboxes an'' policies.'
         team_offer_button: 'Turn on crew features'
         add: Sign on a hand
-        console_note: 'Secret words and second-factor rescues are done from th'' ship''s console, not here — `app:user:password` an'' `app:user:2fa-disable`. A quartermaster who could change either from a browser would be a second way into every hold aboard.'
+        console_note: "A hand's secret word be never set here: send or copy a one-time link from their page, an' they pick a new one themselves. Strikin' a second lock stays a ship's console command, `app:user:2fa-disable`."
         deactivate: Clap in irons
         deactivate_confirm: 'Clap %name% in irons? They''ll board no ship an'' every spyglass already trained on their hold goes dark. Nothin'' o'' theirs be thrown overboard, an'' ye can strike th'' irons here.'
         deactivated: 'In irons'
@@ -1617,7 +1619,9 @@ admin:
             name_first: Given name
             name_last: Family name
             password: First secret word
-            password_help: 'A one-time word: th'' hand chooses their own th'' first time they come aboard. A forgotten word be reset at th'' console with `app:user:password`.'
+            invite: "Invite 'em instead o' settin' a secret word"
+            invite_help: "They get a link to choose their own password, valid for 7 days: mailed when system mail is set up, otherwise copied from their page."
+            password_help: "A one-time password: they choose their own the first time they sign in. Leave it empty when inviting."
         flash:
             deactivated: 'Clapped in irons. No boardin'' until ye strike them.'
             demote_last_refused: 'That be th'' last quartermaster, so th'' mark stayed as it were — raise another first.'
@@ -1626,7 +1630,6 @@ admin:
         heading: Th' crew roster
         last_login: 'Last sighted %when%'
         never_signed_in: Never came aboard
-        no_password_edit: 'Secret words cannot be changed here. Setting another hand''s word would make a quartermaster''s session a way into their hold — same reason pulling a second factor is a console affair.'
         none: No hands aboard yet.
         reactivate: Strike th' irons
         role:
@@ -1634,9 +1637,50 @@ admin:
         search: Search th' roster…
         two_factor_on: Second factor is set
         two_factor_short: 2FA
+        no_password_edit: "Your own password is changed in Settings → Security."
+        invite:
+            sent: "Invitation sent sailin'."
+            copy_from_page: "Added. Open them to copy their invitation link."
+            failed: "Added, but the invitation could not be sent. Open them to try again or copy the link."
+        sign_in_link:
+            invitation:
+                title: "Invitation"
+                send: "Send th' invitation"
+                resend: "Resend invitation"
+                live: "The current invitation works until %expires%."
+            reset:
+                title: "Password reset"
+                send: "Send reset link"
+                resend: "Send a new reset link"
+                live: "A reset link works until %expires%."
+            get_link: "Fetch th' link"
+            copy: "Copy"
+            copied: "Copied"
+            copy_failed: "Copy failed"
+            copy_help: "Works once, until %expires%. Pass it on yourself: anyone who has it can choose this person's password."
+            sent: "Sent to %address%."
+            send_failed: "Could not be sent; the logs say why. You can copy the link instead."
+            help: "They choose their own password; you never see it. A new link replaces the earlier one."
+            help_no_sender: "Without system mail, copy the link and pass it on yourself. A new link replaces the earlier one."
+            replace_confirm: "A new link stops the current one working. Continue?"
     version:
         hint: The build this ship be sailin' — the release, an' the commit she were built from.
         copy: Copy the build %version% to yer clipboard
+    system_mail:
+        heading: "Ship's post"
+        intro: "Invitations an' password reset links sail from a mailbox aboard this ship, through its own outgoin' port, with a copy stowed in its Sent hold. No second mail server to rig."
+        field:
+            sender: "Send from"
+            sender_help: "Mailboxes an administrator set up, and your own. An alias such as noreply@ keeps replies out of a person's inbox."
+        none: "No sender: links be copied only"
+        save: "Save"
+        saved: "Saved."
+        test: "Fire a test at me"
+        test_sent: "A test be sailin' to %address%."
+        test_failed: "The test never left port. The mailbox's outgoin' server refused it or couldn't be reached; the logs tell the tale."
+        not_set: "No sender is set. \"Forgot password?\" is not shown on the sign-in page, and invitation and reset links are copied from a user's page."
+        no_candidates: "There is no mailbox to send from yet. Add one of your own under Settings → Accounts, or set one up for someone under Users."
+        follow_up: "Copying a link from a user's page works with or without a sender."
 # The All Mail lists — every conversation outside Spam and the bin
 # (LabelRole::AllMail). Their heading is sidebar.nav.all_mail.
 all_mail:
@@ -3440,7 +3484,6 @@ login:
     form:
         email: Parrot address
         forgot_password: Forgot yer secret word?
-        forgot_password_hint: 'Only th'' quartermaster can mint ye a new one, from th'' ship''s console.'
         needs_script: 'Comin'' aboard needs JavaScript: yer secret word be guarded in th'' browser afore aught be sent.'
         password: Secret word
         prelogin_failed: 'Could not hail th'' ship to bring ye aboard. Check yer line an'' try again.'
@@ -6848,3 +6891,38 @@ tasks:
         delete: 'Scuttle “%name%”'
         limit: 'Up to 25 MB. On a synced list, other apps get a link that needs a plMail sign-in.'
         too_large: 'That file could not be taken. Files can be up to 25 MB.'
+
+password_reset:
+    back_to_login: "Back to boardin'"
+    forgot:
+        page_title: "Forgot yer secret word"
+        tagline: "Pick a new secret word"
+        explanation: "Enter the address you sign in with. If it has an account here, a link to choose a new password is mailed to it."
+        email: "Email address"
+        submit: "Send th' reset link"
+        sent: "If %email% has an account here, a link to choose a new password is on its way. It works once, for one hour."
+    invalid:
+        page_title: "This link be sunk"
+        ask_again: "It was already used, or it ran out. Ask for a new one."
+        ask_admin: "It was already used, or it ran out. Ask your administrator for a new one."
+    set:
+        invitation:
+            page_title: "Welcome aboard"
+            tagline: "Rig yer boardin' pass"
+            explanation: "Choose a password for %email%. You sign in with this address and the password you choose now."
+        reset:
+            page_title: "New secret word"
+            tagline: "Choose a new password"
+            explanation: "Choose a new password for %email%. If you use encryption, your keys are locked afterwards and are unlocked again in Settings → Encryption."
+        submit: "Stow th' secret word"
+        done: "Yer secret word be set. Board with it."
+system_mail:
+    test:
+        subject: "plMail test bottle"
+        body: "Hello %name%,\n\nthis is a test from plMail on %instance%. System mail works: invitations and password reset links go out from this address."
+    invitation:
+        subject: "Yer plMail berth on %instance%"
+        body: "Hello %name%,\n\n%inviter% set up a plMail account for you on %instance%. Choose your password here:\n\n%link%\n\nThe link works once, until %expires%. You sign in with %email%."
+    reset:
+        subject: "Reset yer plMail secret word"
+        body: "Hello %name%,\n\nsomebody asked to reset the password for %email% on %instance%. If that was you, choose a new one here:\n\n%link%\n\nThe link works once, until %expires%. If it was not you, ignore this mail: your password stays as it is."

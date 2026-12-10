@@ -1,10 +1,10 @@
 {#
 admin/user/_form.html.twig — creating or editing a user.
 
-The note under the fields is the important part of this template. An
-administrator arriving to "reset someone's password" needs to be told, on the
-screen where they expected the field, that it is not there and why — otherwise
-the absence reads as a bug and the next step is a patch that adds it back.
+There is no password field on edit, and that is deliberate (see UserFormType).
+What an administrator can do instead is give the person a one-time link to
+choose their own (#97); the box for it says so. For themselves, and on an
+install where that box is not shown, the note says where a password is changed.
 #}
 {% extends '_layout/app.html.twig' %}
 
@@ -17,6 +17,9 @@ the absence reads as a bug and the next step is a patch that adds it back.
         policies: policies|default(null),
         mailboxes: mailboxes ?? null,
         user: user,
+        signInLink: signInLink ?? null,
+        linkSent: linkSent ?? null,
+        issuedLink: issuedLink ?? null,
     } only %}
         {% block after_fields %}
             {# The groups the provider puts this person in, as text: a tick
@@ -27,7 +30,75 @@ the absence reads as a bug and the next step is a patch that adds it back.
                     {{ 'admin.users.sso_groups'|trans({'%groups%': ssoGroups|map(g => g.name)|join(', ')}) }}
                 </p>
             {% endif %}
-            {% if not isNew %}
+            {# One-time links (#97): an invitation while the person has no
+               password, a reset after. Mailed from the system mail sender
+               where there is one; copied either way, for the administrator to
+               pass on another way. Never the password itself. #}
+            {% if signInLink %}
+                {% set kind = signInLink.purpose == 'invitation' ? 'invitation' : 'reset' %}
+                <section class="rounded-lg border border-line" data-user-sign-in-link="{{ kind }}">
+                    <header class="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                        <h3 class="text-sm font-medium text-ink">
+                            <i class="fa-solid fa-key mr-1 text-ink-faint" aria-hidden="true"></i>
+                            {{ ('admin.users.sign_in_link.' ~ kind ~ '.title')|trans }}
+                        </h3>
+                        <div class="flex items-center gap-1">
+                            {% if signInLink.mailable %}
+                                <button type="submit" form="admin-user-link-send"
+                                        class="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-lg text-xs font-medium text-accent hover:bg-hover transition-colors cursor-pointer"
+                                        data-user-sign-in-link-send>
+                                    <i class="fa-solid fa-paper-plane text-[10px]" aria-hidden="true"></i>
+                                    {{ ('admin.users.sign_in_link.' ~ kind ~ (signInLink.live ? '.resend' : '.send'))|trans }}
+                                </button>
+                            {% endif %}
+                            <button type="submit" form="admin-user-link-copy"
+                                    class="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-lg text-xs font-medium text-ink-soft hover:bg-hover transition-colors cursor-pointer"
+                                    data-user-sign-in-link-copy>
+                                <i class="fa-solid fa-link text-[10px]" aria-hidden="true"></i>
+                                {{ 'admin.users.sign_in_link.get_link'|trans }}
+                            </button>
+                        </div>
+                    </header>
+
+                    {% if linkSent is same as(true) %}
+                        <p role="status" class="border-t border-line px-3 py-2 text-xs text-emerald-500" data-user-sign-in-link-sent>
+                            <i class="fa-solid fa-circle-check mr-1" aria-hidden="true"></i>
+                            {{ 'admin.users.sign_in_link.sent'|trans({ '%address%': user.email }) }}
+                        </p>
+                    {% elseif linkSent is same as(false) %}
+                        <p role="alert" class="border-t border-line px-3 py-2 text-xs text-danger">
+                            <i class="fa-solid fa-triangle-exclamation mr-1" aria-hidden="true"></i>
+                            {{ 'admin.users.sign_in_link.send_failed'|trans }}
+                        </p>
+                    {% endif %}
+
+                    {% if issuedLink %}
+                        <div class="border-t border-line px-3 py-2 space-y-1.5"
+                             data-controller="ui--clipboard"
+                             data-ui--clipboard-confirm-text-value="{{ 'admin.users.sign_in_link.copied'|trans }}"
+                             data-ui--clipboard-failed-text-value="{{ 'admin.users.sign_in_link.copy_failed'|trans }}">
+                            <div class="flex items-center gap-2">
+                                <code class="min-w-0 flex-1 truncate rounded bg-hover px-2 py-1 text-xs text-ink-soft select-all"
+                                      data-ui--clipboard-target="source" data-user-sign-in-link-url>{{ issuedLink.url }}</code>
+                                <button type="button" data-action="ui--clipboard#copy"
+                                        class="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-lg text-xs font-medium text-accent hover:bg-hover transition-colors cursor-pointer">
+                                    <i class="fa-solid fa-copy text-[10px]" aria-hidden="true" data-ui--clipboard-target="icon"></i>
+                                    <span data-ui--clipboard-target="label">{{ 'admin.users.sign_in_link.copy'|trans }}</span>
+                                </button>
+                            </div>
+                            <p class="text-xs text-ink-faint">{{ 'admin.users.sign_in_link.copy_help'|trans({ '%expires%': issuedLink.expiresAt|date('Y-m-d H:i') }) }}</p>
+                        </div>
+                    {% endif %}
+
+                    <p class="border-t border-line px-3 py-2 text-xs text-ink-faint">
+                        {# Not beside a link just made: its own line says until when. #}
+                        {% if signInLink.live and not issuedLink %}
+                            {{ ('admin.users.sign_in_link.' ~ kind ~ '.live')|trans({ '%expires%': signInLink.live.expiresAt|date('Y-m-d H:i') }) }}
+                        {% endif %}
+                        {{ (signInLink.mailable ? 'admin.users.sign_in_link.help' : 'admin.users.sign_in_link.help_no_sender')|trans }}
+                    </p>
+                </section>
+            {% elseif not isNew %}
                 <p class="text-xs text-ink-faint leading-relaxed">
                     <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
                     {{ 'admin.users.no_password_edit'|trans }}
@@ -105,6 +176,16 @@ the absence reads as a bug and the next step is a patch that adds it back.
             {% endif %}
         {% endblock %}
         {% block after_form %}
+            {% if signInLink %}
+                {% for action in ['send', 'copy'] %}
+                    <form id="admin-user-link-{{ action }}" method="post" hidden
+                          action="{{ path('app_admin_user_default_sign_in_link_' ~ action, { id: user.id }) }}"
+                          data-turbo-frame="modal" data-ui--modal-keep-open
+                          {% if action == 'copy' and signInLink.live %}data-turbo-confirm="{{ 'admin.users.sign_in_link.replace_confirm'|trans }}"{% endif %}>
+                        <input type="hidden" name="_token" value="{{ csrf_token('admin-user-link-' ~ user.id) }}">
+                    </form>
+                {% endfor %}
+            {% endif %}
             {% for box in (mailboxes ?? [])|filter(a => a.managed) %}
                 <form id="admin-mailbox-remove-{{ box.id }}" method="post" hidden
                       action="{{ path('app_admin_user_mailbox_remove', { id: user.id, account: box.id }) }}"

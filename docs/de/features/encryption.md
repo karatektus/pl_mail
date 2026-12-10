@@ -1,4 +1,4 @@
-<!-- translated-from: features/encryption.md sha1:2bcd09b08f2edd747b570e221cb15786f002efd6 -->
+<!-- translated-from: features/encryption.md sha1:f476e3a961735583484ecb07d206f25ab571eef3 -->
 
 # Verschlüsselung
 
@@ -92,8 +92,9 @@ aufbewahren; die Phrase hilft auch dort.
 
 ## Nach einem Passwort-Reset
 
-Wenn eine Administratorin dir ein neues Passwort setzt (`app:user:password`), werden deine
-Schlüssel gesperrt — niemand kennt das alte Passwort, unter dem sie verpackt waren. Meldest du dich
+Wenn du über einen Link zum Zurücksetzen ein neues Passwort wählst oder eine Administratorin dir
+eines setzt (`app:user:password`), werden deine Schlüssel gesperrt — niemand, der das alte Passwort
+kannte, unter dem sie verpackt waren, wurde gefragt. Meldest du dich
 danach an:
 
 - auf einem bekannten Gerät öffnen sich deine Schlüssel von selbst wieder;
