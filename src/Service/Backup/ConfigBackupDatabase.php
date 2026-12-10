@@ -35,6 +35,7 @@ use App\Repository\Mail\SharedMailboxPreference\SharedMailboxPreferenceRepositor
 use App\Repository\Mail\UnifiedInbox\UnifiedInboxRepository;
 use App\Repository\Monitoring\LogSettings\LogSettingsRepository;
 use App\Repository\System\SenderPictureSettings\SenderPictureSettingsRepository;
+use App\Repository\System\SystemMailSettings\SystemMailSettingsRepository;
 use App\Repository\System\WorkerSettings\WorkerSettingsRepository;
 use App\Repository\Oidc\OidcConfig\OidcConfigRepository;
 use App\Repository\Policy\PolicySetting\PolicySettingRepository;
@@ -144,6 +145,15 @@ final readonly class ConfigBackupDatabase
     public const string INSTANCE_FEATURES = 'instanceFeatures';
 
     /**
+     * The sender of plMail's own mail — Admin → System mail (#97): the
+     * mailbox by its owner's address and its own, and the address it sends
+     * from, since ids mean nothing on another install. One row, but restored
+     * after the users and their mailboxes, which it names; a mailbox this
+     * install does not have leaves no sender.
+     */
+    public const string SYSTEM_MAIL = 'systemMail';
+
+    /**
      * The groups — Admin → Team → Groups (#979). Keyed by name like the trusted
      * hosts by host, members by address, since ids mean nothing on another
      * install. Restored after the users, so somebody the same file brings back
@@ -197,6 +207,7 @@ final readonly class ConfigBackupDatabase
         self::WORKER_SETTINGS,
         self::SENDER_PICTURE_SETTINGS,
         self::INSTANCE_FEATURES,
+        self::SYSTEM_MAIL,
         self::GROUPS,
         self::POLICIES,
         self::MAILBOX_ACCESS,
@@ -215,6 +226,7 @@ final readonly class ConfigBackupDatabase
         private WorkerSettingsRepository            $workerSettings,
         private SenderPictureSettingsRepository     $senderPictureSettings,
         private InstanceFeaturesRepository          $instanceFeatures,
+        private SystemMailSettingsRepository        $systemMail,
         private GroupRepository                     $groups,
         private PolicySettingRepository             $policySettings,
         private PolicyEditor                        $policyEditor,
@@ -244,6 +256,7 @@ final readonly class ConfigBackupDatabase
             self::WORKER_SETTINGS       => $this->exportWorkerSettings(),
             self::SENDER_PICTURE_SETTINGS => $this->exportSenderPictureSettings(),
             self::INSTANCE_FEATURES     => $this->exportInstanceFeatures(),
+            self::SYSTEM_MAIL           => $this->exportSystemMail(),
             self::GROUPS                => $this->exportGroups(),
             self::POLICIES              => $this->exportPolicies(),
             self::MAILBOX_ACCESS        => $this->exportMailboxAccess(),
@@ -983,6 +996,47 @@ final readonly class ConfigBackupDatabase
     /**
      * @return array<string, bool>|null
      */
+    /** @return array{owner: string, mailbox: string, address: string}|null */
+    private function exportSystemMail(): ?array
+    {
+        $settings = $this->systemMail->current();
+        $account  = $settings?->account;
+
+        if (null === $account || null === $settings->address || null === $account->usr?->email || null === $account->email) {
+            return null;
+        }
+
+        return [
+            'owner'   => $account->usr->email,
+            'mailbox' => $account->email,
+            'address' => $settings->address,
+        ];
+    }
+
+    /**
+     * After the users and their mailboxes (ConfigBackupImporter). A mailbox
+     * that is not here, or a file with no sender, leaves none: an install
+     * that sent from a mailbox it no longer has must not keep a stale one.
+     *
+     * @param array<string, mixed> $values
+     */
+    public function restoreSystemMail(array $values): void
+    {
+        $settings = $this->systemMail->currentOrNew();
+        $owners   = $this->users->findUndeletedByEmailIgnoringCase((string) ($values['owner'] ?? ''));
+        $account  = 1 === count($owners)
+            ? $this->accounts->findOneBy(['usr' => $owners[0], 'email' => (string) ($values['mailbox'] ?? '')])
+            : null;
+        $address  = $values['address'] ?? null;
+
+        $settings->account = $account;
+        $settings->address = null !== $account && is_string($address) ? strtolower($address) : null;
+
+        if (null === $settings->id) {
+            $this->entityManager->persist($settings);
+        }
+    }
+
     private function exportInstanceFeatures(): ?array
     {
         $features = $this->instanceFeatures->current();

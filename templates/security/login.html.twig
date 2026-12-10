@@ -16,6 +16,11 @@
                 <p class="text-sm text-ink-muted">{{ 'login.tagline'|trans }}</p>
             </div>
 
+            {# A password just chosen through a one-time link (#97). #}
+            {% for message in app.flashes('success') %}
+                <div role="status" class="mb-4 px-4 py-3 rounded-lg bg-emerald-500/10 text-sm text-emerald-500">{{ message }}</div>
+            {% endfor %}
+
             {# Error #}
             {% if error %}
                 <div class="mb-4 px-4 py-3 rounded-lg alert-danger text-sm text-danger">
@@ -139,13 +144,14 @@
                                 <label for="password" class="block text-sm font-medium text-ink-soft">
                                     {{ 'login.form.password'|trans }}
                                 </label>
-                                {# No reset flow exists yet, and this was an href="#" that did
-                                   nothing — worse than no affordance, because it reads as one.
-                                   Recovery on a self-hosted install is a console command; the
-                                   link comes back when it points somewhere real. #}
-                                <span class="text-xs text-ink-faint" title="{{ 'login.form.forgot_password_hint'|trans }}">
-                                    {{ 'login.form.forgot_password'|trans }}
-                                </span>
+                                {# Only where a reset can be mailed (#97): without a system
+                                   mail sender an administrator copies the link instead, and
+                                   a link here that led nowhere would read as a broken one. #}
+                                {% if system_mail_configured() %}
+                                    <a href="{{ path('app_password_forgot') }}" class="text-xs text-accent hover:underline" data-login-forgot>
+                                        {{ 'login.form.forgot_password'|trans }}
+                                    </a>
+                                {% endif %}
                             </div>
                             <input
                                 type="password"

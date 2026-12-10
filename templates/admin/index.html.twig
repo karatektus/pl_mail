@@ -208,6 +208,18 @@
                                             </div>
                                         </turbo-frame>
 
+                                    {% elseif section == 'system-mail' %}
+
+                                        {# No auto-refresh, as on Address. #}
+                                        <turbo-frame id="admin-system-mail"
+                                                     class="block space-y-3"
+                                                     src="{{ path('app_admin_system_mail_settings') }}"
+                                                     loading="lazy">
+                                            <div class="py-10 text-center text-sm text-ink-faint">
+                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                            </div>
+                                        </turbo-frame>
+
                                     {% elseif section == 'integrations' %}
 
                                         {# No auto-refresh: this is configuration, not

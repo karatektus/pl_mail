@@ -1,4 +1,4 @@
-<!-- translated-from: install/config-backup.md sha1:ca8e81f30c7138e0c540351fe78a6ae5ff9905ab -->
+<!-- translated-from: install/config-backup.md sha1:c613e887f69eae9cd9aedde1e7371b47e69d29e0 -->
 # Konfigurationssicherung
 
 Die *Konfiguration* einer Installation ist nicht dasselbe wie ihre *Daten*, und beide gehen auf
@@ -149,6 +149,12 @@ logSettings           die im Panel gewählte Log-Stufe — null, wenn die
                       herauskäme
 instanceFeatures      die Schalter in den Überschriften der Administration:
                       Team-Funktionen und Entwicklerwerkzeuge
+systemMail            der Absender von Einladungen und Links zum Zurücksetzen
+                      (Admin → Systemmail): das Postfach über die Adresse
+                      seiner Besitzerin und seine eigene, und die Adresse, von
+                      der es sendet. Wiederhergestellt nach den Benutzern; ein
+                      Postfach, das diese Installation nicht hat, ergibt keinen
+                      Absender
 groups                je Gruppenname: der Single-Sign-on-Wert, dem sie folgt,
                       und ihre Mitglieder per E-Mail-Adresse. Nach den Personen
                       wiederhergestellt; Mitglieder kommen hinzu, keines geht

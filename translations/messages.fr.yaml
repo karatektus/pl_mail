@@ -1164,6 +1164,7 @@ admin:
         system: Système
         updates: Mises à jour
         users: Utilisateurs
+        system_mail: "Courriel système"
     performance:
         hold:
             col:
@@ -1437,6 +1438,7 @@ admin:
             logs: 'erreurs avertissements niveau de journal erreurs du navigateur'
             insight_reports: 'mails signalés catégorisation retour'
             reset: 'supprimer effacer réinitialiser recommencer'
+            system_mail: "courriel expéditeur noreply invitation inviter mot de passe réinitialiser oublié test sortant"
     sender_pictures:
         always_local: 'Les photos des contacts des utilisateurs et leurs propres photos de profil sont affichées dans tous les cas : elles sont déjà sur ce serveur.'
         heading: 'Images des expéditeurs'
@@ -1688,7 +1690,7 @@ admin:
         team_offer: 'Vous travaillez ensemble ? Les fonctions d’équipe ajoutent groupes, boîtes partagées et règles.'
         team_offer_button: 'Activer les fonctions d’équipe'
         add: Ajouter un utilisateur
-        console_note: 'Les mots de passe et la récupération de l’authentification à deux facteurs se gèrent depuis la console du serveur, pas ici — `app:user:password` et `app:user:2fa-disable`. Un administrateur capable de modifier l’un ou l’autre depuis un navigateur serait une seconde porte vers chaque boîte de cette installation.'
+        console_note: "Le mot de passe d'une personne existante ne se définit jamais ici : envoyez ou copiez un lien à usage unique depuis sa page, et elle en choisit un nouveau elle-même. Retirer un second facteur reste une commande de la console du serveur, `app:user:2fa-disable`."
         deactivate: Désactiver
         deactivate_confirm: 'Désactiver %name% ? Cette personne ne pourra plus se connecter, et tout client mail déjà connecté s’arrête aussi. Rien ne lui est supprimé, et vous pouvez la réactiver ici.'
         deactivated: 'Désactivé'
@@ -1705,7 +1707,9 @@ admin:
             name_first: Prénom
             name_last: Nom
             password: Mot de passe initial
-            password_help: 'Défini une seule fois, à la création du compte. Il n’est plus possible de le changer d’ici ensuite : un mot de passe oublié se réinitialise depuis la console du serveur avec `app:user:password`.'
+            invite: "Inviter au lieu de définir un mot de passe"
+            invite_help: "La personne reçoit un lien pour choisir son mot de passe, valable 7 jours : par courriel si le courriel système est configuré, sinon copié depuis sa page."
+            password_help: "Un mot de passe à usage unique : la personne choisit le sien à la première connexion. Laissez vide pour inviter."
         flash:
             deactivated: 'Désactivé. Cette personne ne peut plus se connecter tant que vous ne la réactivez pas.'
             demote_last_refused: 'C’est le dernier administrateur, la case est donc restée telle quelle — nommez d’abord quelqu’un d’autre.'
@@ -1714,7 +1718,6 @@ admin:
         heading: Utilisateurs
         last_login: 'Vu %when%'
         never_signed_in: Jamais connecté
-        no_password_edit: 'Les mots de passe ne peuvent pas être changés d’ici. Définir le mot de passe de quelqu’un d’autre ferait d’une session d’administration une porte vers sa boîte — la même raison qui fait de la suppression d’un second facteur une commande de console.'
         none: Aucun utilisateur pour l’instant.
         reactivate: Réactiver
         role:
@@ -1722,9 +1725,50 @@ admin:
         search: Rechercher des utilisateurs…
         two_factor_on: L’authentification à deux facteurs est activée
         two_factor_short: 2FA
+        no_password_edit: "Votre propre mot de passe se change sous Paramètres → Sécurité."
+        invite:
+            sent: "Invitation envoyée."
+            copy_from_page: "Ajouté. Ouvrez la personne pour copier son lien d'invitation."
+            failed: "Ajouté, mais l'invitation n'a pas pu être envoyée. Ouvrez la personne pour réessayer ou copier le lien."
+        sign_in_link:
+            invitation:
+                title: "Invitation"
+                send: "Envoyer l'invitation"
+                resend: "Renvoyer l'invitation"
+                live: "L'invitation actuelle est valable jusqu'au %expires%."
+            reset:
+                title: "Réinitialisation du mot de passe"
+                send: "Envoyer un lien de réinitialisation"
+                resend: "Envoyer un nouveau lien de réinitialisation"
+                live: "Un lien de réinitialisation est valable jusqu'au %expires%."
+            get_link: "Obtenir le lien"
+            copy: "Copier"
+            copied: "Copié"
+            copy_failed: "Échec de la copie"
+            copy_help: "Valable une fois, jusqu'au %expires%. Transmettez-le vous-même : quiconque l'a peut choisir le mot de passe de cette personne."
+            sent: "Envoyé à %address%."
+            send_failed: "Envoi impossible ; les journaux disent pourquoi. Vous pouvez copier le lien à la place."
+            help: "La personne choisit son mot de passe ; vous ne le voyez jamais. Un nouveau lien remplace le précédent."
+            help_no_sender: "Sans courriel système, copiez le lien et transmettez-le vous-même. Un nouveau lien remplace le précédent."
+            replace_confirm: "Un nouveau lien rend le lien actuel inutilisable. Continuer ?"
     version:
         hint: La version que cette installation exécute — la publication, et le commit à partir duquel elle a été construite.
         copy: Copier la version %version%
+    system_mail:
+        heading: "Courriel système"
+        intro: "Les invitations et les liens de réinitialisation du mot de passe partent d'une boîte de ce serveur, par son propre serveur sortant, avec une copie dans ses Envoyés. Aucun serveur de messagerie à part à configurer."
+        field:
+            sender: "Envoyer depuis"
+            sender_help: "Les boîtes créées par un administrateur, et les vôtres. Un alias comme noreply@ tient les réponses hors de la boîte de réception d'une personne."
+        none: "Aucun expéditeur : les liens sont seulement copiés"
+        save: "Enregistrer"
+        saved: "Enregistré."
+        test: "M'envoyer un test"
+        test_sent: "Un test est parti vers %address%."
+        test_failed: "Le test n'a pas pu être envoyé. Le serveur sortant de la boîte l'a refusé ou était injoignable ; les journaux en disent plus."
+        not_set: "Aucun expéditeur défini. « Mot de passe oublié ? » n'apparaît pas sur la page de connexion, et les liens d'invitation et de réinitialisation se copient depuis la page de la personne."
+        no_candidates: "Aucune boîte pour envoyer pour l'instant. Ajoutez-en une à vous sous Paramètres → Comptes, ou créez-en une pour quelqu'un sous Utilisateurs."
+        follow_up: "Copier un lien depuis la page d'une personne fonctionne avec ou sans expéditeur."
 # The All Mail lists — every conversation outside Spam and the bin
 # (LabelRole::AllMail). Their heading is sidebar.nav.all_mail.
 all_mail:
@@ -3575,7 +3619,6 @@ login:
     form:
         email: Adresse e-mail
         forgot_password: Mot de passe oublié ?
-        forgot_password_hint: 'La récupération du mot de passe se fait depuis la console du serveur : bin/console app:user:2fa-disable et un nouveau mot de passe défini par un administrateur.'
         needs_script: 'La connexion nécessite JavaScript : votre mot de passe est protégé dans le navigateur avant tout envoi.'
         password: Mot de passe
         prelogin_failed: Impossible de joindre le serveur pour vous connecter. Vérifiez votre connexion et réessayez.
@@ -7114,3 +7157,38 @@ tasks:
         delete: 'Supprimer « %name% »'
         limit: 'Jusqu’à 25 Mo. Sur une liste synchronisée, les autres applications reçoivent un lien qui demande une connexion à plMail.'
         too_large: 'Ce fichier n’a pas pu être pris en charge. Les fichiers peuvent faire jusqu’à 25 Mo.'
+
+password_reset:
+    back_to_login: "Retour à la connexion"
+    forgot:
+        page_title: "Mot de passe oublié"
+        tagline: "Choisissez un nouveau mot de passe"
+        explanation: "Saisissez l'adresse avec laquelle vous vous connectez. Si elle a un compte ici, elle reçoit un lien pour choisir un nouveau mot de passe."
+        email: "Adresse e-mail"
+        submit: "Envoyer un lien de réinitialisation"
+        sent: "Si %email% a un compte ici, un lien pour choisir un nouveau mot de passe est en route. Il est valable une fois, pendant une heure."
+    invalid:
+        page_title: "Ce lien ne fonctionne plus"
+        ask_again: "Il a déjà servi ou il a expiré. Demandez-en un nouveau."
+        ask_admin: "Il a déjà servi ou il a expiré. Demandez-en un nouveau à votre administrateur."
+    set:
+        invitation:
+            page_title: "Bienvenue"
+            tagline: "Configurez votre connexion"
+            explanation: "Choisissez un mot de passe pour %email%. Vous vous connectez avec cette adresse et le mot de passe choisi maintenant."
+        reset:
+            page_title: "Nouveau mot de passe"
+            tagline: "Choisissez un nouveau mot de passe"
+            explanation: "Choisissez un nouveau mot de passe pour %email%. Si vous utilisez le chiffrement, vos clés sont ensuite verrouillées et se déverrouillent sous Paramètres → Chiffrement."
+        submit: "Enregistrer le mot de passe"
+        done: "Votre mot de passe est défini. Connectez-vous avec."
+system_mail:
+    test:
+        subject: "Message de test plMail"
+        body: "Bonjour %name%,\n\nceci est un test de plMail sur %instance%. Le courriel système fonctionne : les invitations et les liens de réinitialisation partent de cette adresse."
+    invitation:
+        subject: "Votre compte plMail sur %instance%"
+        body: "Bonjour %name%,\n\n%inviter% vous a créé un compte plMail sur %instance%. Choisissez votre mot de passe ici :\n\n%link%\n\nLe lien est valable une fois, jusqu'au %expires%. Vous vous connectez avec %email%."
+    reset:
+        subject: "Réinitialiser votre mot de passe plMail"
+        body: "Bonjour %name%,\n\nquelqu'un a demandé à réinitialiser le mot de passe de %email% sur %instance%. Si c'était vous, choisissez-en un nouveau ici :\n\n%link%\n\nLe lien est valable une fois, jusqu'au %expires%. Si ce n'était pas vous, ignorez ce courriel : votre mot de passe reste inchangé."

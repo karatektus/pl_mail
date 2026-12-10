@@ -187,6 +187,29 @@ class AccountRepository extends ServiceEntityRepository
     }
 
     /**
+     * The mailboxes an administrator may send the instance's own mail from
+     * (#97): those set up by an administrator, and their own. Never another
+     * person's own mailbox, which nobody asked to have mail sent from.
+     * With aliases, for the addresses each one offers.
+     *
+     * @return list<Account>
+     */
+    public function findSystemMailCandidates(User $admin): array
+    {
+        /** @var list<Account> */
+        return $this->createQueryBuilder('a')
+            ->join('a.usr', 'u')->addSelect('u')
+            ->leftJoin('a.aliases', 'al')->addSelect('al')
+            ->where('a.managed = true OR a.usr = :admin')
+            ->andWhere('u.deletedAt IS NULL')
+            ->setParameter('admin', $admin)
+            ->orderBy('LOWER(a.email)', 'ASC')
+            ->addOrderBy('a.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Volume and last activity per account, for the admin sync overview.
      *
      * Raw SQL and correlated subqueries because a message attaches to an

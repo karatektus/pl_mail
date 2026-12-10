@@ -1,0 +1,95 @@
+{% import '_partials/_card_chrome.html.twig' as chrome %}
+{#
+admin/system_mail/_frame.html.twig — Admin → System mail (#97).
+
+Accepts:
+  form       — App\Form\Admin\SystemMailType
+  saved      — true right after a save
+  sender     — the SystemMailSender in use, or null when there is none
+  candidates — the mailboxes that could send, each with its addresses
+  tested     — null, or whether the test just sent left
+  testedTo   — where the test went
+
+No auto-refresh, like the address page: configuration.
+#}
+{# Layout classes belong on the placeholder in admin/index.html.twig — see
+   tests/Infrastructure/Templating/TurboFrameClassesTest.php. #}
+<turbo-frame id="admin-system-mail">
+
+    <div class="{{ chrome.shell() }}">
+
+        <div class="flex items-center gap-2.5 {{ chrome.band() }}">
+            <i class="fa-solid fa-paper-plane text-xs text-ink-faint" aria-hidden="true"></i>
+            <h2 class="text-sm font-semibold text-ink">{{ 'admin.system_mail.heading'|trans }}</h2>
+        </div>
+
+        <div class="{{ chrome.body() }} space-y-4">
+
+            {% if saved %}
+                <div role="status" class="flex items-start gap-2.5 rounded-lg bg-emerald-500/10 px-3.5 py-3 text-sm text-emerald-500">
+                    <i class="fa-solid fa-circle-check mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <p class="leading-snug">{{ 'admin.system_mail.saved'|trans }}</p>
+                </div>
+            {% endif %}
+
+            {% if tested is same as(true) %}
+                <div role="status" data-system-mail-tested="sent" class="flex items-start gap-2.5 rounded-lg bg-emerald-500/10 px-3.5 py-3 text-sm text-emerald-500">
+                    <i class="fa-solid fa-circle-check mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <p class="leading-snug">{{ 'admin.system_mail.test_sent'|trans({ '%address%': testedTo }) }}</p>
+                </div>
+            {% elseif tested is same as(false) %}
+                <div role="alert" data-system-mail-tested="failed" class="flex items-start gap-2.5 rounded-lg bg-danger-soft px-3.5 py-3 text-sm text-danger">
+                    <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <p class="leading-snug">{{ 'admin.system_mail.test_failed'|trans }}</p>
+                </div>
+            {% endif %}
+
+            <p class="text-sm text-ink-soft leading-relaxed">{{ 'admin.system_mail.intro'|trans }}</p>
+
+            {% if sender is null %}
+                <div role="status" data-system-mail-none class="rounded-lg bg-amber-500/10 px-3.5 py-3 text-sm text-amber-500">
+                    <p class="leading-snug">{{ 'admin.system_mail.not_set'|trans }}</p>
+                </div>
+            {% endif %}
+
+            {% if candidates is empty %}
+                <p class="text-sm text-ink-faint leading-relaxed" data-system-mail-no-candidates>{{ 'admin.system_mail.no_candidates'|trans }}</p>
+            {% else %}
+                {{ form_start(form, { attr: { 'data-turbo-frame': 'admin-system-mail' } }) }}
+                    <div class="space-y-4">
+                        {{ form_widget(form) }}
+
+                        <div class="flex flex-wrap items-center justify-end gap-2">
+                            {% if sender is not null %}
+                                {# Its own form, after this one: a test sends
+                                   from what is saved, not from the field. #}
+                                <button type="submit" form="admin-system-mail-test"
+                                        class="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium btn-quiet hover:bg-hover transition-colors cursor-pointer">
+                                    <i class="fa-solid fa-paper-plane text-xs" aria-hidden="true"></i>
+                                    {{ 'admin.system_mail.test'|trans }}
+                                </button>
+                            {% endif %}
+                            <button type="submit"
+                                    class="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-sm font-medium
+                                           text-accent-ink bg-accent hover:bg-accent-strong transition-colors cursor-pointer">
+                                <i class="fa-solid fa-floppy-disk text-xs" aria-hidden="true"></i>
+                                {{ 'admin.system_mail.save'|trans }}
+                            </button>
+                        </div>
+                    </div>
+                {{ form_end(form) }}
+
+                <form id="admin-system-mail-test" method="post" hidden
+                      action="{{ path('app_admin_system_mail_test') }}" data-turbo-frame="admin-system-mail">
+                    <input type="hidden" name="_token" value="{{ csrf_token('admin_system_mail_test') }}">
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <p class="px-4 text-xs text-ink-faint leading-relaxed">
+        <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+        {{ 'admin.system_mail.follow_up'|trans }}
+    </p>
+
+</turbo-frame>

@@ -11,8 +11,9 @@ provider configuration, and nothing else — no route in this area touches an ac
 
 ## Finding your way
 
-**Admin** is what an install is run by: **Users**, **Address**, **Integrations**, **SSO**,
-**Push**, **AI**, **Sender pictures**, **Backup**, **Updates** and **System**. It is always there.
+**Admin** is what an install is run by: **Users**, **Address**, [**System mail**](#system-mail),
+**Integrations**, **SSO**, **Push**, **AI**, **Sender pictures**, **Backup**, **Updates** and
+**System**. It is always there.
 
 **Team** and **Developer tools** each have a switch in their heading.
 
@@ -875,6 +876,23 @@ the spec's requests in full: a picture by MD5 or SHA-256 of an address, any size
 pixels, and the client's `d=` default when there is no picture. Each client IP gets at most 600 requests per ten minutes. A
 config backup carries the switch and each user's choice.
 
+## System mail
+
+Where plMail's own mail comes from: invitations and password reset links. Pick a mailbox and one of
+its addresses under **Send from**: an alias such as `noreply@` keeps replies out of somebody's
+inbox. The list holds the mailboxes an administrator set up and your own, never another person's own
+mailbox. The mail goes out through that mailbox's own outgoing server, the way mail you write does,
+and a copy lands in its Sent folder. There is no separate mail server to configure, and `MAILER_DSN`
+plays no part ([Configuration](../install/configuration.md)).
+
+**Send a test to me** sends a short message from the saved sender to your own address, in your
+language, and says whether it left.
+
+This page is there whether or not team features are on: a household needs a reset link as much as a
+team does. With no sender, nothing is mailed: the sign-in page shows no **Forgot password?**, and
+invitation and reset links are copied from the person's page instead (below). A sender stops counting
+as one when its mailbox is removed, has sending switched off, or loses the address.
+
 ## Users
 
 A searchable, paged list of everyone who can sign in, with when they last signed in and whether they
@@ -885,14 +903,33 @@ an **Administrator** checkbox. The length floor is higher than you might set for
 purpose: the person choosing this password is not the person who will use it, so length is the only
 control available.
 
-Three things an administrator deliberately cannot do, all for one reason — an admin session must not
-become a second way into every mailbox on the install:
+Tick **Invite instead of setting a password** and leave the password empty, and the person chooses
+their own through a one-time link, valid for seven days. With [system mail](#system-mail) set up the
+link is mailed to them, in your language until they pick their own; without it, open them and copy
+the link to pass on yourself.
 
-- **Change an existing user's password.** The field exists on create and not on edit. Someone who
-  has not signed in yet has no mail, so setting their initial password discloses nothing; changing
-  it afterwards would. And even the initial one works only once: the person has to choose their own
-  the first time they sign in, so the one you typed stops being a way in. A forgotten password is
-  reset with `app:user:password` on the console, which makes the same one-time password.
+### Invitation and reset links
+
+Everyone else's edit form has an **Invitation** box while they have never had a password, and a
+**Password reset** box after. **Send invitation** or **Send reset link** mails them a link from the
+system mail sender. **Get link** shows the link to copy, with or without a sender. Either way:
+
+- the link works once: an invitation for seven days, a reset for an hour;
+- a new link replaces the earlier one of its kind, so the last one sent or copied is the one that
+  works;
+- choosing the password ends every link the person has and signs them out of every device that kept
+  them signed in.
+
+A copied link is a way in for whoever holds it, you included, until it is used or runs out. That is
+the trade for not needing the console. Three things stay in the way: the person's second factor is
+still asked for, their encryption keys are locked by a password nobody chose with them (see
+[Encryption](encryption.md#after-a-password-reset)), and they notice, because their old password
+stops working. The box is not shown on your own form; your own password is in **Settings →
+Security**.
+
+Two things an administrator still cannot do, for one reason — an admin session must not become a
+second way into every mailbox on the install:
+
 - **Remove anyone's second factor.** That is `app:user:2fa-disable` on the console, and only there.
 - **Read anyone's mail.** Nothing in this area touches a message, and the only accounts it touches
   are the mailboxes an administrator sets up (below), whose passwords it never shows.

@@ -16,6 +16,7 @@ admin.sso.error.issuer_not_https: '発行者はhttps://で始まる必要があ�
 admin.sso.error.password_login_needs_own_sso: '唯一のログイン方法にする前に、まず自分でプロバイダー経由のログインを一度行ってください。そうしないと、自分自身がログインできなくなります。'
 admin.sso.error.password_login_needs_provider: 'シングルサインオンを唯一のログイン方法にする前に、プロバイダーの設定（発行者、クライアントID、シークレット）をすべて保存してください。'
 admin.sso.error.secret_missing: '発行者とクライアントIDと併せて、クライアントシークレットも必要です。3つすべてを入力するか、すべて空欄にしてください。'
+admin.users.password_required: "パスワードを入力するか、代わりに招待してください。"
 admin.users.password_too_short: '{{ limit }}文字以上で入力してください。このパスワードは他のユーザーのために設定されます。'
 alias.invalid: '有効なメールアドレスを入力してください。'
 app_password.name_required: '後で見分けられるよう、アプリパスワードに名前を付けてください。'

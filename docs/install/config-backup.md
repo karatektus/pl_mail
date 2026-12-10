@@ -140,6 +140,11 @@ logSettings           the log level chosen in the panel — null when the instal
                       as null rather than as the level that variable resolves to
 instanceFeatures      the switches in the headings of Administration: team
                       features and developer tools
+systemMail            the sender of invitations and reset links (Admin →
+                      System mail): the mailbox by its owner's and its own
+                      address, and the address it sends from. Restored after
+                      the users; a mailbox this install does not have leaves
+                      no sender
 groups                per group name: the single sign-on value it follows, and
                       its members by email address. Restored after the users,
                       adding members and never removing any

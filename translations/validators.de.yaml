@@ -15,6 +15,7 @@ admin.sso.error.issuer_not_https: 'Der Issuer muss mit https:// beginnen. plMail
 admin.sso.error.password_login_needs_own_sso: 'Melde dich mindestens einmal selbst über den Anbieter an, bevor du ihn zum einzigen Weg machst — sonst sperrst du dich aus.'
 admin.sso.error.password_login_needs_provider: 'Speichere zuerst einen vollständigen Anbieter (Issuer, Client-ID und Secret), bevor du Single Sign-on zum einzigen Weg machst.'
 admin.sso.error.secret_missing: 'Zum Issuer und zur Client-ID gehört ein Client-Secret. Alle drei oder keins davon.'
+admin.users.password_required: "Gib ein Passwort ein oder lade die Person stattdessen ein."
 admin.users.password_too_short: Mindestens {{ limit }} Zeichen — dieses Passwort wählst du für jemand anderen.
 alias.invalid: Gib eine gültige E-Mail-Adresse ein.
 app_password.name_required: Gib dem App-Passwort einen Namen, damit du es später wiedererkennst.

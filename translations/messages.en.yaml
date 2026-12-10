@@ -1156,6 +1156,7 @@ admin:
         system: System
         updates: Updates
         users: Users
+        system_mail: "System mail"
     performance:
         hold:
             col:
@@ -1429,6 +1430,7 @@ admin:
             logs: 'errors warnings log level browser errors'
             insight_reports: 'reported mail categorisation feedback'
             reset: 'delete wipe erase start over'
+            system_mail: "email sender noreply invitation invite password reset forgot test outgoing"
     sender_pictures:
         always_local: 'Photos on users'' contacts and users'' own profile pictures are shown either way: they are already on this server.'
         heading: 'Sender pictures'
@@ -1679,7 +1681,7 @@ admin:
         team_offer: 'Working together? Team features add groups, shared mailboxes and policies.'
         team_offer_button: 'Turn on team features'
         add: Add user
-        console_note: 'Passwords and two-factor recovery are handled from the server console, not here — `app:user:password` and `app:user:2fa-disable`. An administrator who could change either from a browser would be a second way into every mailbox on this install.'
+        console_note: "An existing person's password is never set here: send or copy a one-time link from their page, and they choose a new one themselves. Removing a second factor stays a server console command, `app:user:2fa-disable`."
         deactivate: Switch off
         deactivate_confirm: 'Switch off %name%? They will not be able to sign in, and any mail client already connected stops too. Nothing of theirs is deleted, and you can switch them back on here.'
         deactivated: 'Switched off'
@@ -1696,7 +1698,9 @@ admin:
             name_first: First name
             name_last: Last name
             password: Initial password
-            password_help: 'A one-time password: they choose their own the first time they sign in. A forgotten password is reset from the server console with `app:user:password`.'
+            invite: "Invite instead of setting a password"
+            invite_help: "They get a link to choose their own password, valid for 7 days: mailed when system mail is set up, otherwise copied from their page."
+            password_help: "A one-time password: they choose their own the first time they sign in. Leave it empty when inviting."
         flash:
             deactivated: 'Switched off. They cannot sign in until you switch them back on.'
             demote_last_refused: 'That is the last administrator, so the checkbox was left as it was — promote somebody else first.'
@@ -1705,7 +1709,6 @@ admin:
         heading: Users
         last_login: 'Last seen %when%'
         never_signed_in: Never signed in
-        no_password_edit: 'Passwords cannot be changed from here. Setting someone else''s password would make an admin session a way into their mailbox — the same reason removing a second factor is a console command.'
         none: No users yet.
         reactivate: Switch back on
         role:
@@ -1713,9 +1716,50 @@ admin:
         search: Search users…
         two_factor_on: Two-factor authentication is on
         two_factor_short: 2FA
+        no_password_edit: "Your own password is changed in Settings → Security."
+        invite:
+            sent: "Invitation sent."
+            copy_from_page: "Added. Open them to copy their invitation link."
+            failed: "Added, but the invitation could not be sent. Open them to try again or copy the link."
+        sign_in_link:
+            invitation:
+                title: "Invitation"
+                send: "Send invitation"
+                resend: "Resend invitation"
+                live: "The current invitation works until %expires%."
+            reset:
+                title: "Password reset"
+                send: "Send reset link"
+                resend: "Send a new reset link"
+                live: "A reset link works until %expires%."
+            get_link: "Get link"
+            copy: "Copy"
+            copied: "Copied"
+            copy_failed: "Copy failed"
+            copy_help: "Works once, until %expires%. Pass it on yourself: anyone who has it can choose this person's password."
+            sent: "Sent to %address%."
+            send_failed: "Could not be sent; the logs say why. You can copy the link instead."
+            help: "They choose their own password; you never see it. A new link replaces the earlier one."
+            help_no_sender: "Without system mail, copy the link and pass it on yourself. A new link replaces the earlier one."
+            replace_confirm: "A new link stops the current one working. Continue?"
     version:
         hint: The build this installation is running — the release, and the commit it was built from.
         copy: Copy the build %version%
+    system_mail:
+        heading: "System mail"
+        intro: "Invitations and password reset links go out from a mailbox on this server, through its own outgoing server, with a copy in its Sent folder. There is no separate mail server to set up."
+        field:
+            sender: "Send from"
+            sender_help: "Mailboxes an administrator set up, and your own. An alias such as noreply@ keeps replies out of a person's inbox."
+        none: "No sender: links are only copied"
+        save: "Save"
+        saved: "Saved."
+        test: "Send a test to me"
+        test_sent: "A test went to %address%."
+        test_failed: "The test could not be sent. The mailbox's outgoing server refused it or could not be reached; the logs say more."
+        not_set: "No sender is set. \"Forgot password?\" is not shown on the sign-in page, and invitation and reset links are copied from a user's page."
+        no_candidates: "There is no mailbox to send from yet. Add one of your own under Settings → Accounts, or set one up for someone under Users."
+        follow_up: "Copying a link from a user's page works with or without a sender."
 # The All Mail lists — every conversation outside Spam and the bin
 # (LabelRole::AllMail). Their heading is sidebar.nav.all_mail.
 all_mail:
@@ -3558,7 +3602,6 @@ login:
     form:
         email: Email address
         forgot_password: Forgot password?
-        forgot_password_hint: 'Password recovery runs from the server console: bin/console app:user:2fa-disable and a fresh password set by an administrator.'
         needs_script: 'Signing in needs JavaScript: your password is protected in the browser before anything is sent.'
         password: Password
         prelogin_failed: 'Could not reach the server to sign you in. Check your connection and try again.'
@@ -7077,3 +7120,38 @@ tasks:
         delete: 'Delete “%name%”'
         limit: 'Up to 25 MB. On a synced list, other apps get a link that needs a plMail sign-in.'
         too_large: 'That file could not be taken. Files can be up to 25 MB.'
+
+password_reset:
+    back_to_login: "Back to sign in"
+    forgot:
+        page_title: "Forgot password"
+        tagline: "Choose a new password"
+        explanation: "Enter the address you sign in with. If it has an account here, a link to choose a new password is mailed to it."
+        email: "Email address"
+        submit: "Send reset link"
+        sent: "If %email% has an account here, a link to choose a new password is on its way. It works once, for one hour."
+    invalid:
+        page_title: "This link no longer works"
+        ask_again: "It was already used, or it ran out. Ask for a new one."
+        ask_admin: "It was already used, or it ran out. Ask your administrator for a new one."
+    set:
+        invitation:
+            page_title: "Welcome"
+            tagline: "Set up your sign-in"
+            explanation: "Choose a password for %email%. You sign in with this address and the password you choose now."
+        reset:
+            page_title: "New password"
+            tagline: "Choose a new password"
+            explanation: "Choose a new password for %email%. If you use encryption, your keys are locked afterwards and are unlocked again in Settings → Encryption."
+        submit: "Save password"
+        done: "Your password is set. Sign in with it."
+system_mail:
+    test:
+        subject: "plMail test message"
+        body: "Hello %name%,\n\nthis is a test from plMail on %instance%. System mail works: invitations and password reset links go out from this address."
+    invitation:
+        subject: "Your plMail account on %instance%"
+        body: "Hello %name%,\n\n%inviter% set up a plMail account for you on %instance%. Choose your password here:\n\n%link%\n\nThe link works once, until %expires%. You sign in with %email%."
+    reset:
+        subject: "Reset your plMail password"
+        body: "Hello %name%,\n\nsomebody asked to reset the password for %email% on %instance%. If that was you, choose a new one here:\n\n%link%\n\nThe link works once, until %expires%. If it was not you, ignore this mail: your password stays as it is."

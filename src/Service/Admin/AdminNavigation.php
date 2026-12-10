@@ -70,6 +70,7 @@ final class AdminNavigation
         self::GROUP_ADMIN => [null, [
             'users'           => ['fa-solid fa-users', 'admin.search.keywords.users'],
             'address'         => ['fa-solid fa-globe', 'admin.search.keywords.address'],
+            'system-mail'     => ['fa-solid fa-paper-plane', 'admin.search.keywords.system_mail'],
             'integrations'    => ['fa-solid fa-plug', 'admin.search.keywords.integrations'],
             'sso'             => ['fa-solid fa-key', 'admin.search.keywords.sso'],
             'push'            => ['fa-solid fa-bell', 'admin.search.keywords.push'],
