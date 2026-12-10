@@ -3770,6 +3770,7 @@ message:
             valid: Signé à l’intérieur du chiffrement, avec votre propre clé ou une clé que vous avez vérifiée
         locked: Vos clés sont verrouillées dans ce navigateur.
         no_key: Ce message a été chiffré pour une clé que vous n’avez pas ici.
+        waiting_for_key: 'Personne ne vous a encore remis la clé de cette boîte partagée. Un administrateur ou le propriétaire de la boîte peut le faire depuis sa page Accès.'
         no_source: 'L’original de ce message n’est pas disponible : il ne peut donc pas être déchiffré.'
         open_settings: Les déverrouiller
         signed:

@@ -28,7 +28,9 @@ import { isPlaceholder, openEncrypted } from "../../crypto/message.js";
  *   document   — the frame document, with `<!--plmail:body-->` where the body goes
  *   keyring    — the keyring's config: stateUrl, unlockUrl, preloginUrl, csrf, userId, email
  *   settingsUrl — Settings → Encryption, for a keyring not set up yet
- *   messages   — translated: decrypting, locked, noKey, noCertificate,
+ *   mailbox    — the shared mailbox's account id when the message opens with
+ *                its keys alone (#1033), else 0
+ *   messages   — translated: decrypting, locked, noKey, waitingForKey, noCertificate,
  *                unsupported, noSource, failed,
  *                signature.{valid, invalid, unknown_key, untrusted, key_changed, unchecked},
  *                attachedKey.{heading, own, keep, accept, noneHint, changedHint}
@@ -57,6 +59,7 @@ export default class extends Controller {
         document: String,
         keyring: Object,
         settingsUrl: String,
+        mailbox: { type: Number, default: 0 },
         messages: Object,
         // Set when the account keeps decrypted mail on the server: where the
         // decrypted message goes once it has been opened here. See
@@ -214,10 +217,13 @@ export default class extends Controller {
         try {
             opened = await openEncrypted(new Uint8Array(await response.arrayBuffer()), ring, await this.#senderKeys(), {
                 smimeSignerUrl: this.smimeSignerUrlValue,
+                mailbox: 0 === this.mailboxValue ? null : this.mailboxValue,
             });
         } catch (error) {
             this.#say({
                 no_key: this.messagesValue.noKey,
+                // A shared mailbox whose key nobody has handed this person yet.
+                waiting_for_key: this.messagesValue.waitingForKey,
                 // S/MIME, and none of the person's certificates opens it: the
                 // note the page shows when they have none at all.
                 no_certificate: this.messagesValue.noCertificate,
@@ -354,7 +360,8 @@ export default class extends Controller {
             return;
         }
 
-        const offer = { none: "keep", changed: "accept" }[key.state] ?? null;
+        // Offered only to somebody who may change the mailbox's keys (#1033).
+        const offer = "false" === this.attachedKeyTarget.dataset.mayKeep ? null : ({ none: "keep", changed: "accept" }[key.state] ?? null);
 
         this.attachedKeyTarget.dataset.state = key.state;
         this.attachedKeyTarget.dataset.fingerprint = key.fingerprint;

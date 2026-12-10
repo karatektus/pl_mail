@@ -94,7 +94,10 @@ final class SeedCryptoMailCommand extends Command
             ->addOption('raw-base64', null, InputOption::VALUE_REQUIRED, 'The raw RFC 5322 message, base64')
             // The seeded mailbox's own address makes a reply go to a key the
             // person holds, without a second person: encryption-reply-sent.spec.ts.
-            ->addOption('from', null, InputOption::VALUE_REQUIRED, 'The sender\'s address', 'sender@e2e.test');
+            ->addOption('from', null, InputOption::VALUE_REQUIRED, 'The sender\'s address', 'sender@e2e.test')
+            // Another of the user's mailboxes, by its username — the shared
+            // "Support" one app:test:seed-shared-mailbox makes (#1033).
+            ->addOption('account', null, InputOption::VALUE_REQUIRED, 'The username of another of the user\'s mailboxes');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -108,7 +111,8 @@ final class SeedCryptoMailCommand extends Command
         }
 
         $user    = $this->users->findOneBy(['email' => (string) $input->getOption('email')]);
-        $account = null === $user ? null : $this->accounts->findOneBy(['usr' => $user, 'username' => self::SEED_ACCOUNT_USERNAME]);
+        $username = (string) ($input->getOption('account') ?? self::SEED_ACCOUNT_USERNAME);
+        $account  = null === $user ? null : $this->accounts->findOneBy(['usr' => $user, 'username' => $username]);
         $raw     = base64_decode((string) $input->getOption('raw-base64'), true);
 
         if (null === $account || false === $raw || '' === $raw) {

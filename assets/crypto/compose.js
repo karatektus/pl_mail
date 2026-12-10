@@ -79,13 +79,19 @@ export function ownCertificateFor(ring, email) {
         && now < Date.parse(entry.notAfter)) ?? null;
 }
 
-/** @returns {Promise<string>} the draft, armored, for the person's eyes only */
-export async function sealDraft(ring, draft) {
+/**
+ * @param {{mailbox?: ?number}} [options] a shared mailbox's account id: its
+ *        drafts are the mailbox's, sealed to its key so any member holding it
+ *        opens them (#1033)
+ * @returns {Promise<string>} the draft, armored, for the person's eyes only —
+ *          or the mailbox's
+ */
+export async function sealDraft(ring, draft, { mailbox = null } = {}) {
     const openpgp = await import("openpgp");
 
     return openpgp.encrypt({
         message: await openpgp.createMessage({ text: JSON.stringify({ v: 1, ...draft }) }),
-        encryptionKeys: await ownPublicKeys(ring),
+        encryptionKeys: await sealingKeys(ring, mailbox),
         format: "armored",
     });
 }
@@ -96,11 +102,11 @@ export async function sealDraft(ring, draft) {
  *
  * @returns {Promise<{html: string, text: string, plain: boolean, encrypt: ?string, sign: ?string}>}
  */
-export async function openDraft(ring, armored) {
+export async function openDraft(ring, armored, { mailbox = null } = {}) {
     const openpgp = await import("openpgp");
     const { data } = await openpgp.decrypt({
         message: await openpgp.readMessage({ armoredMessage: armored }),
-        decryptionKeys: await ring.decryptionKeys(),
+        decryptionKeys: await openingKeys(ring, mailbox),
     });
     const draft = JSON.parse(data);
     const choice = (value) => (["auto", "on", "off"].includes(value) ? value : null);
@@ -115,22 +121,22 @@ export async function openDraft(ring, armored) {
 }
 
 /** @returns {Promise<Uint8Array>} a file, as an OpenPGP message to the person's own keys */
-export async function sealFile(ring, bytes) {
+export async function sealFile(ring, bytes, { mailbox = null } = {}) {
     const openpgp = await import("openpgp");
 
     return openpgp.encrypt({
         message: await openpgp.createMessage({ binary: bytes }),
-        encryptionKeys: await ownPublicKeys(ring),
+        encryptionKeys: await sealingKeys(ring, mailbox),
         format: "binary",
     });
 }
 
 /** @returns {Promise<Uint8Array>} */
-export async function openFile(ring, bytes) {
+export async function openFile(ring, bytes, { mailbox = null } = {}) {
     const openpgp = await import("openpgp");
     const { data } = await openpgp.decrypt({
         message: await openpgp.readMessage({ binaryMessage: bytes }),
-        decryptionKeys: await ring.decryptionKeys(),
+        decryptionKeys: await openingKeys(ring, mailbox),
         format: "binary",
     });
 
@@ -316,6 +322,35 @@ async function ownPublicKeys(ring) {
     const active = (ring.state?.addressKeys ?? []).filter((entry) => "active" === entry.status);
 
     return Promise.all(active.map((entry) => openpgp.readKey({ armoredKey: entry.publicKey })));
+}
+
+/**
+ * What a draft is sealed to: the shared mailbox's active key when the person
+ * holds it (#1033), else their own keys.
+ */
+async function sealingKeys(ring, mailbox) {
+    if (null === mailbox || false === ring.holdsMailboxKey(mailbox)) {
+        return ownPublicKeys(ring);
+    }
+
+    const openpgp = await import("openpgp");
+    const active = (ring.state?.mailboxKeys ?? []).filter((entry) => entry.accountId === mailbox && "active" === entry.status);
+
+    return Promise.all(active.map((entry) => openpgp.readKey({ armoredKey: entry.publicKey })));
+}
+
+/**
+ * What a draft opens with: in a shared mailbox its keys, and the person's own
+ * too — a draft sealed before the mailbox had a key was sealed to those.
+ */
+async function openingKeys(ring, mailbox) {
+    const own = await ring.decryptionKeys();
+
+    if (null === mailbox || false === ring.holdsMailboxKey(mailbox)) {
+        return own;
+    }
+
+    return [...await ring.decryptionKeys({ mailbox }).catch(() => []), ...own];
 }
 
 async function signingKeyOf(ring, signer) {

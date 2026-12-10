@@ -10,6 +10,7 @@ use App\Entity\Mail\Message;
 use App\Entity\Crypto\ContactKey;
 use App\Repository\Crypto\AddressKey\AddressKeyRepository;
 use App\Repository\Crypto\ContactKey\ContactKeyRepository;
+use App\Repository\Crypto\MailboxKey\MailboxKeyRepository;
 use App\Service\Mail\RawMessageResolver;
 use Closure;
 use Psr\Log\LoggerInterface;
@@ -61,6 +62,7 @@ final readonly class SignatureVerifier
         private CertificateReader    $certificates,
         private ContactCertificates  $contactCertificates,
         private LoggerInterface      $logger,
+        private MailboxKeyRepository $mailboxKeys,
     ) {
     }
 
@@ -367,6 +369,12 @@ final readonly class SignatureVerifier
         $keys = [];
 
         foreach ($this->addressKeys->findForUser($user) as $key) {
+            $keys[$key->publicKey] = $key->fingerprint;
+        }
+
+        // And the mailbox's own (#1033): its owner's address keys were
+        // handed over to it, and a member signs with it.
+        foreach ($this->mailboxKeys->findForAccount($message->account) as $key) {
             $keys[$key->publicKey] = $key->fingerprint;
         }
 

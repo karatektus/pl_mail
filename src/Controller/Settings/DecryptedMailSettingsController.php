@@ -9,7 +9,7 @@ use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\ForgetDecryptedMailMessage;
 use App\Repository\Mail\Account\AccountRepository;
-use App\Security\Voter\OwnershipVoter;
+use App\Security\Voter\MailboxVoter;
 use App\Service\Crypto\DecryptedMail;
 use App\Service\Crypto\DecryptedMailPolicy;
 use Doctrine\ORM\EntityManagerInterface;
@@ -51,7 +51,8 @@ final class DecryptedMailSettingsController extends AbstractController
         AccountRepository      $accounts,
         TranslatorInterface    $translator,
     ): Response {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+        // The owner, or for a shared mailbox anybody who may manage it (#1033).
+        $this->denyAccessUnlessGranted(MailboxVoter::MANAGE, $account);
         $this->assertCsrf($request, 'decrypted-mail-' . $account->id);
 
         $keep = $request->request->has('keep') ? '1' === $request->request->getString('keep') : $account->keepDecrypted;

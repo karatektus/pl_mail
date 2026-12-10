@@ -18,8 +18,9 @@ use App\Entity\Mail\Message;
 use App\Entity\User\User;
 use App\Repository\Crypto\ContactCertificate\ContactCertificateRepository;
 use App\Repository\Crypto\ContactKey\ContactKeyRepository;
+use App\Repository\Mail\Account\AccountRepository;
 use App\Security\Policy\RequiresFeature;
-use App\Security\Voter\OwnershipVoter;
+use App\Security\Voter\MailboxVoter;
 use App\Service\Crypto\ContactCertificates;
 use App\Service\Crypto\ContactKeyCollector;
 use App\Service\Crypto\ContactKeys;
@@ -91,6 +92,7 @@ final class ContactKeyController extends AbstractController
         private readonly ContactCertificateRepository $certificateRepository,
         private readonly KeyServerLookup              $keyServers,
         private readonly PublicKeyReader              $reader,
+        private readonly AccountRepository            $accounts,
         private readonly RecipientPolicies            $policies,
     ) {
     }
@@ -170,7 +172,16 @@ final class ContactKeyController extends AbstractController
     #[Route('/sender', name: 'sender', methods: ['GET'])]
     public function sender(Request $request, #[CurrentUser] User $user): JsonResponse
     {
-        $keys = $this->repository->findForAddress($user, (string) $request->query->get('email', ''));
+        // In a shared mailbox the keys known for a sender are the mailbox's —
+        // its owner's, where everything a member writes in it is kept (#1033).
+        $holder  = $user;
+        $account = $request->query->has('account') ? $this->accounts->find($request->query->getInt('account')) : null;
+
+        if (null !== $account && null !== $account->usr && true === $this->isGranted(MailboxVoter::READ, $account)) {
+            $holder = $account->usr;
+        }
+
+        $keys = $this->repository->findForAddress($holder, (string) $request->query->get('email', ''));
 
         return new JsonResponse(array_map(static fn (ContactKey $key): array => [
             'fingerprint' => $key->fingerprint,
@@ -304,10 +315,11 @@ final class ContactKeyController extends AbstractController
      * changed one; the answer says where the key was found.
      */
     #[Route('/message/{id}/lookup', name: 'message_lookup', methods: ['POST'], requirements: ['id' => '\d+'])]
-    public function messageLookup(Request $request, #[CurrentUser] User $user, Message $message): Response
+    public function messageLookup(Request $request, Message $message): Response
     {
-        return $this->fromBanner($request, $message, function () use ($user, $message): array {
-            $notice = $this->lookupNotice($user, $this->contactKeys->lookUp($user, (string) $message->fromAddress));
+        return $this->fromBanner($request, $message, function () use ($message): array {
+            $holder = $this->holderOf($message);
+            $notice = $this->lookupNotice($holder, $this->contactKeys->lookUp($holder, (string) $message->fromAddress));
 
             return [$notice['key'], $notice['parameters']];
         });
@@ -318,10 +330,11 @@ final class ContactKeyController extends AbstractController
      * compared the fingerprint the banner shows and believes it.
      */
     #[Route('/message/{id}/trust', name: 'message_trust', methods: ['POST'], requirements: ['id' => '\d+'])]
-    public function messageTrust(Request $request, #[CurrentUser] User $user, Message $message): Response
+    public function messageTrust(Request $request, Message $message): Response
     {
-        return $this->fromBanner($request, $message, function () use ($user, $message): array {
-            $this->contactKeys->pin($user, (int) $this->signerKey($user, $message)->id);
+        return $this->fromBanner($request, $message, function () use ($message): array {
+            $holder = $this->holderOf($message);
+            $this->contactKeys->pin($holder, (int) $this->signerKey($holder, $message)->id);
 
             return ['contact_keys.pinned', []];
         });
@@ -332,10 +345,11 @@ final class ContactKeyController extends AbstractController
      * the one plMail knew.
      */
     #[Route('/message/{id}/accept', name: 'message_accept', methods: ['POST'], requirements: ['id' => '\d+'])]
-    public function messageAccept(Request $request, #[CurrentUser] User $user, Message $message): Response
+    public function messageAccept(Request $request, Message $message): Response
     {
-        return $this->fromBanner($request, $message, function () use ($user, $message): array {
-            $this->contactKeys->accept($user, (int) $this->signerKey($user, $message)->id);
+        return $this->fromBanner($request, $message, function () use ($message): array {
+            $holder = $this->holderOf($message);
+            $this->contactKeys->accept($holder, (int) $this->signerKey($holder, $message)->id);
 
             return ['contact_keys.accepted', []];
         });
@@ -354,9 +368,10 @@ final class ContactKeyController extends AbstractController
      * address is taken for the sender, as a message can carry anybody's key.
      */
     #[Route('/message/{id}/attached-key', name: 'message_attached_key', methods: ['POST'], requirements: ['id' => '\d+'])]
-    public function messageAttachedKey(Request $request, #[CurrentUser] User $user, Message $message): Response
+    public function messageAttachedKey(Request $request, Message $message): Response
     {
-        return $this->fromBanner($request, $message, function () use ($request, $user, $message): array {
+        return $this->fromBanner($request, $message, function () use ($request, $message): array {
+            $user        = $this->holderOf($message);
             $from        = strtolower(trim((string) $message->fromAddress));
             $armored     = $request->request->getString('key');
             $fingerprint = strtolower($request->request->getString('fingerprint'));
@@ -405,15 +420,16 @@ final class ContactKeyController extends AbstractController
      * Nothing about the message itself is sent; the sender is the row's.
      */
     #[Route('/message/{id}/smime-signer', name: 'message_smime_signer', methods: ['POST'], requirements: ['id' => '\d+'])]
-    public function smimeSigner(Request $request, #[CurrentUser] User $user, Message $message): JsonResponse
+    public function smimeSigner(Request $request, Message $message): JsonResponse
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+        // Read is enough: the signer's certificate is kept for the mailbox.
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $message);
         $this->assertCsrf($request, 'ajax');
         $this->refuseInDemo();
 
         $body   = json_decode($request->getContent(), true);
         $result = $this->certificates->signerState(
-            $user,
+            $this->holderOf($message),
             (string) $message->fromAddress,
             is_string($body['certificate'] ?? null) ? $body['certificate'] : '',
             is_string($body['chain'] ?? null) ? $body['chain'] : '',
@@ -423,6 +439,22 @@ final class ContactKeyController extends AbstractController
     }
 
     // ── Private ───────────────────────────────────────────────────────────────
+
+    /**
+     * Whose contact keys a message's banner reads and keeps: its mailbox's
+     * owner, which is the person themselves for their own mail and the
+     * mailbox for a shared one (#1033).
+     */
+    private function holderOf(Message $message): User
+    {
+        $owner = $message->account->usr;
+
+        if (null === $owner) {
+            throw $this->createNotFoundException('This message has no mailbox.');
+        }
+
+        return $owner;
+    }
 
     /**
      * @param Closure(): void $write
@@ -451,7 +483,9 @@ final class ContactKeyController extends AbstractController
      */
     private function fromBanner(Request $request, Message $message, Closure $act): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+        // A sender's key in a shared mailbox is the mailbox's (#1033): kept
+        // for its owner, by somebody who may organize it.
+        $this->denyAccessUnlessGranted(MailboxVoter::ORGANIZE, $message);
         $this->assertCsrf($request, 'message-key-' . $message->id);
         $this->refuseInDemo();
 

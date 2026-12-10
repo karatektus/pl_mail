@@ -52,7 +52,10 @@ Variables:
 {% set notice = notice|default(null) %}
 {% set notice_parameters = notice_parameters|default({}) %}
 {% set notice_tone = notice_tone|default('success') %}
-{% set actions = not encrypted and pgp and state in ['unknown_key', 'untrusted', 'key_changed'] %}
+{# Keeping a sender's key changes the mailbox's keys: in a shared mailbox
+   only somebody who may organize it does (#1033). #}
+{% set mayKeep = is_granted('MAIL_ORGANIZE', message) %}
+{% set actions = mayKeep and not encrypted and pgp and state in ['unknown_key', 'untrusted', 'key_changed'] %}
 {% set settings_url = path('app_settings_page', { page: 'encryption' }) ~ '#card-contact-keys' %}
 {% set csrf = csrf_token('message-key-' ~ message.id) %}
 {% set button = 'inline-flex items-center gap-1.5 px-2.5 h-7 rounded-md text-xs font-medium bg-raised hover:bg-hover text-ink border border-line transition-colors cursor-pointer' %}
@@ -137,7 +140,7 @@ Variables:
                     <p class="text-xs text-ink-muted">{{ (attached.state == 'own' ? 'message.crypto.attached_key.own' : 'message.crypto.attached_key.heading')|trans }}</p>
                 {% endif %}
                 <p class="text-xs font-mono text-ink-muted break-all">{{ attachedFingerprint }}</p>
-                {% if attached.state in ['none', 'changed'] %}
+                {% if mayKeep and attached.state in ['none', 'changed'] %}
                     <p class="text-xs text-ink-muted mt-1">{{ ('message.crypto.attached_key.' ~ attached.state ~ '_hint')|trans }}</p>
                     <form method="post" action="{{ path('app_contact_keys_message_attached_key', { id: message.id }) }}" class="mt-2 flex flex-wrap items-center gap-2">
                         <input type="hidden" name="_token" value="{{ csrf }}">
@@ -156,7 +159,7 @@ Variables:
             {# The sender's key inside the encryption, said by the browser once it
                has decrypted (mail--encrypted-message): the same line, and the
                same two actions, posted with the key itself. #}
-            <div class="mt-1" data-mail--encrypted-message-target="attachedKey" data-testid="crypto-attached-key-inside" hidden>
+            <div class="mt-1" data-mail--encrypted-message-target="attachedKey" data-testid="crypto-attached-key-inside" data-may-keep="{{ mayKeep ? 'true' : 'false' }}" hidden>
                 <p class="text-xs text-ink-muted" data-role="heading"></p>
                 <p class="text-xs font-mono text-ink-muted break-all" data-role="fingerprint"></p>
                 <p class="text-xs text-ink-muted mt-1" data-role="hint" hidden></p>
