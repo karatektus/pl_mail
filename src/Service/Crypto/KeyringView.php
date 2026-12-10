@@ -49,6 +49,7 @@ final readonly class KeyringView
         private KeyPublishing              $publishing,
         private MailboxKeys                $mailboxKeys,
         private ReceivingKeyRepository     $receivingKeys,
+        private DecryptedMailPolicy        $decryptedMail,
     ) {
     }
 
@@ -197,6 +198,9 @@ final readonly class KeyringView
             'expiresAt'      => $key->expiresAt?->format(DateTimeInterface::ATOM),
             'receivingKeyId' => $copy->receivingKey->id,
             'wrapped'        => $copy->wrapped,
+            // Whether holders' browsers decrypt its mail onto the server in
+            // the background (#1033), like an own account that keeps it.
+            'keepDecrypted'  => $this->decryptedMail->keeps($key->account),
         ];
     }
 

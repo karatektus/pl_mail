@@ -3753,6 +3753,7 @@ message:
             valid: "Signed inside the encryption, with your own key or one you verified"
         locked: "Your keys are locked in this browser."
         no_key: "This message was encrypted to a key you do not have here."
+        waiting_for_key: 'Nobody has handed you this shared mailbox''s key yet. An administrator or the mailbox''s owner can, on its Access page.'
         no_source: "The original of this message is not available, so it cannot be decrypted."
         open_settings: "Unlock them"
         signed:

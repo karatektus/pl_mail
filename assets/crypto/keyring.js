@@ -75,6 +75,8 @@ export class Keyring {
     #openedAddressKeys = new Map();
     /** @type {Map<number, object>} decrypted receiving keys, by id */
     #openedReceivingKeys = new Map();
+    /** @type {Map<number, object>} decrypted shared mailbox keys, by id */
+    #openedMailboxKeys = new Map();
     /** @type {Map<number, string>} opened shared mailbox key tokens, by mailbox key id */
     #mailboxTokens = new Map();
     /** @type {Map<number, Uint8Array>} unwrapped S/MIME keys (PKCS#8), by certificate id */
@@ -745,8 +747,14 @@ export class Keyring {
      *
      * @returns {Promise<object[]>} openpgp PrivateKey objects
      */
-    async decryptionKeys() {
+    async decryptionKeys({ mailbox = null } = {}) {
         this.#assertOpen();
+
+        // A shared mailbox's mail opens with its own keys and nothing else
+        // (#1033): the person's own keys were never what it was sent to.
+        if (null !== mailbox) {
+            return this.#mailboxDecryptionKeys(mailbox);
+        }
 
         const keys = [];
 
@@ -783,7 +791,7 @@ export class Keyring {
      */
     async verificationKeys(contactKeys = []) {
         const openpgp = await import("openpgp");
-        const armored = [...(this.state?.addressKeys ?? []), ...contactKeys].map((entry) => entry.publicKey);
+        const armored = [...(this.state?.addressKeys ?? []), ...(this.state?.mailboxKeys ?? []), ...contactKeys].map((entry) => entry.publicKey);
         const keys = await Promise.all(armored.map((armoredKey) => openpgp.readKey({ armoredKey }).catch(() => null)));
 
         return keys.filter((key) => null !== key);
@@ -802,9 +810,23 @@ export class Keyring {
         return [...this.#userKeys].map(([id, bytes]) => ({ id, key: toBase64(bytes) }));
     }
 
-    /** Lower-case primary fingerprints of the person's own keys. */
+    /**
+     * Lower-case primary fingerprints of the person's own keys, and of the
+     * shared mailboxes' they hold (#1033): a fellow member's signature with
+     * the mailbox's key is the mailbox's own.
+     */
     ownFingerprints() {
-        return (this.state?.addressKeys ?? []).map((entry) => String(entry.fingerprint).toLowerCase());
+        return [...(this.state?.addressKeys ?? []), ...(this.state?.mailboxKeys ?? [])].map((entry) => String(entry.fingerprint).toLowerCase());
+    }
+
+    /** Whether this person holds a copy of a key of the shared mailbox $accountId. */
+    holdsMailboxKey(accountId) {
+        return (this.state?.mailboxKeys ?? []).some((entry) => entry.accountId === accountId);
+    }
+
+    /** Whether any shared mailbox this person holds keeps decrypted mail on the server. */
+    holdsMailboxKeepingDecrypted() {
+        return (this.state?.mailboxKeys ?? []).some((entry) => true === entry.keepDecrypted);
     }
 
     // ── Shared mailboxes (#1032) ────────────────────────────────────────────
@@ -1185,6 +1207,43 @@ export class Keyring {
         }
 
         await this.#post(this.#url("address-keys"), { userKeyId, addressKeys });
+    }
+
+    /**
+     * Every key of the shared mailbox $accountId this person holds a copy of,
+     * opened — replaced ones too, which old mail was sent to. Throws
+     * waiting_for_key when they hold none yet: what the message then says.
+     */
+    async #mailboxDecryptionKeys(accountId) {
+        const openpgp = await import("openpgp");
+        const keys = [];
+
+        for (const entry of (this.state.mailboxKeys ?? []).filter((candidate) => candidate.accountId === accountId)) {
+            if (false === this.#openedMailboxKeys.has(entry.id)) {
+                try {
+                    const token = await this.mailboxKeyToken(entry.id);
+
+                    if (null !== token) {
+                        this.#openedMailboxKeys.set(entry.id, await openpgp.decryptKey({
+                            privateKey: await openpgp.readPrivateKey({ armoredKey: entry.privateKey }),
+                            passphrase: token,
+                        }));
+                    }
+                } catch {
+                    // A copy that will not open is skipped: another may.
+                }
+            }
+
+            if (true === this.#openedMailboxKeys.has(entry.id)) {
+                keys.push(this.#openedMailboxKeys.get(entry.id));
+            }
+        }
+
+        if (0 === keys.length) {
+            throw new Error("waiting_for_key");
+        }
+
+        return keys;
     }
 
     /**

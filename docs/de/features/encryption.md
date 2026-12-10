@@ -1,4 +1,4 @@
-<!-- translated-from: features/encryption.md sha1:f7d858aee9e68d0654b1420b4806b46cffcb8e05 -->
+<!-- translated-from: features/encryption.md sha1:94ec6d7eee74542460f800979317dbacedcbbd0e -->
 
 # Verschlüsselung
 
@@ -439,6 +439,27 @@ im selben Schritt. Nichts wartet auf einen Tab im Hintergrund, der die Schlüsse
 vorfände. Wer seine Schlüssel noch nie entsperrt hat, steht als wartend in der Liste und bekommt
 seine Kopie, sobald jemand aus der Administration, der den Schlüssel hat, die Seite öffnet. Wird der
 Zugriff entzogen, geht die Kopie mit.
+
+### Lesen
+
+Verschlüsselte Mails in einem geteilten Postfach gehen mit dem Schlüssel des Postfachs auf, in
+deinem Browser, genau wie deine eigenen. Die Schlüssel der Person, der es gehört, brauchst du nie,
+und der Browser eines Mitglieds sieht sie auch nie. Bis dir jemand deine Kopie übergibt, steht an
+der Nachricht *Den Schlüssel dieses geteilten Postfachs hat dir noch niemand übergeben* statt, dass
+kein Schlüssel passt; bitte die Administration oder die Person, der das Postfach gehört, seine
+Seite **Zugriff** zu öffnen.
+
+Signaturen werden gegen die Schlüssel der Absender geprüft, die das Postfach hat, nicht gegen
+deine. Einen Absenderschlüssel über das Banner der Nachricht zu behalten, ändert das Postfach und
+braucht deshalb das Recht **Organisieren**; mit **Lesen** siehst du das Banner ohne seine Knöpfe.
+
+**Entschlüsselte Mails hier aufbewahren** stellt pro Postfach ein, wer es verwalten darf, unter
+**Einstellungen → Verschlüsselung → Entschlüsselte Mails auf diesem Server**. Ist es an, entschlüsselt der offene Browser jeder Person,
+die den Schlüssel hat, neue Mails im Hintergrund und gibt den Text ab, damit Suche und Vorschau für
+alle funktionieren.
+
+Entwürfe, die als geteiltes Postfach geschrieben werden, werden auf den Schlüssel des Postfachs
+versiegelt, damit eine andere Person mit Schlüssel sie öffnen und fertig schreiben kann.
 
 ## Auf dem Handy
 

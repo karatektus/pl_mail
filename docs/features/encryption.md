@@ -398,6 +398,24 @@ locked. Somebody who never unlocked their keys yet is listed as waiting, and get
 time an administrator who holds the key opens the page. Taking the access away takes the copy
 with it.
 
+### Reading
+
+Encrypted mail in a shared mailbox opens with the mailbox's key, in your browser, just like your
+own. You never need the owner's keys, and a member's browser never sees them. Until somebody hands
+you your copy, the message says *Nobody has handed you this shared mailbox's key yet* rather than
+that no key fits; ask an administrator or the mailbox's owner to open its **Access** page.
+
+Signatures are checked against the senders' keys the mailbox keeps, not your own. Keeping a
+sender's key from the message banner changes the mailbox, so it needs the **Organize** right;
+with **Read** you see the banner without its buttons.
+
+**Keep decrypted mail here** is set per mailbox by whoever may manage it, under
+**Settings → Encryption → Decrypted mail on this server**. When it is on, any holder's open browser decrypts new mail in the
+background and hands the text in, so search and previews work for everybody.
+
+Drafts written as a shared mailbox are sealed to the mailbox's key, so another holder can open
+and finish them.
+
 ## On your phone
 
 Pairing the plMail app (Settings → App passwords → **Pair a device**) brings your keys along when

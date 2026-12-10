@@ -3757,6 +3757,7 @@ message:
             valid: "Innerhalb der Verschlüsselung signiert, mit deinem eigenen oder einem verifizierten Schlüssel"
         locked: "Deine Schlüssel sind in diesem Browser gesperrt."
         no_key: "Diese Nachricht wurde für einen Schlüssel verschlüsselt, den du hier nicht hast."
+        waiting_for_key: 'Den Schlüssel dieses geteilten Postfachs hat dir noch niemand übergeben. Das kann die Administration oder die Person, der es gehört, auf seiner Seite Zugriff.'
         no_source: "Das Original dieser Nachricht ist nicht verfügbar, darum lässt sie sich nicht entschlüsseln."
         open_settings: "Entsperren"
         signed:

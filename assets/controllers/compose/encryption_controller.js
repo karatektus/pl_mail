@@ -213,7 +213,7 @@ export default class extends Controller {
 
         formData.set(this.#htmlInput().name, "");
         formData.set(this.#textInput().name, "");
-        formData.set("sealed[draft]", await sealDraft(this.#ring, { html, text, plain, ...this.#choices() }));
+        formData.set("sealed[draft]", await sealDraft(this.#ring, { html, text, plain, ...this.#choices() }, this.#sealingFor()));
         this.#sealed = true;
         this.#paint();
 
@@ -309,7 +309,7 @@ export default class extends Controller {
         }
 
         if (true === this.isSealing()) {
-            fields["sealed[draft]"] = await sealDraft(this.#ring, { html: html ?? "", text, plain, ...this.#choices() });
+            fields["sealed[draft]"] = await sealDraft(this.#ring, { html: html ?? "", text, plain, ...this.#choices() }, this.#sealingFor());
         }
 
         // Encrypted mail leaves no readable body behind. Signed and plain mail
@@ -397,7 +397,7 @@ export default class extends Controller {
         }
 
         return Promise.all(files.map(async (file) => new File(
-            [await sealFile(this.#ring, new Uint8Array(await file.arrayBuffer()))],
+            [await sealFile(this.#ring, new Uint8Array(await file.arrayBuffer()), this.#sealingFor())],
             file.name,
             { type: file.type || "application/octet-stream" },
         )));
@@ -416,7 +416,7 @@ export default class extends Controller {
             throw new Error("locked");
         }
 
-        return openFile(this.#ring, bytes);
+        return openFile(this.#ring, bytes, this.#sealingFor());
     }
 
     // ── Actions ─────────────────────────────────────────────────────────────
@@ -685,7 +685,7 @@ export default class extends Controller {
                 throw new Error("no_draft");
             }
 
-            const draft = await openDraft(this.#ring, await response.text());
+            const draft = await openDraft(this.#ring, await response.text(), this.#sealingFor());
 
             // What the person chose for this message when they last wrote it,
             // over the "on" every sealed draft opens with: a draft is sealed
@@ -1072,7 +1072,7 @@ export default class extends Controller {
             let bytes = new Uint8Array(await response.arrayBuffer());
 
             if ("1" === chip.dataset.partSealed) {
-                bytes = await openFile(this.#ring, bytes);
+                bytes = await openFile(this.#ring, bytes, this.#sealingFor());
             }
 
             files.push({ filename: chip.dataset.partName, contentType: chip.dataset.partType, bytes });
@@ -1129,6 +1129,16 @@ export default class extends Controller {
             FORBID_TAGS: ["style", "script", "iframe", "frame", "object", "embed", "form", "input", "button", "base", "meta", "link"],
             ADD_ATTR: ["data-quoted", "data-pl-signature", "data-quote-sealed", "data-pl-var", "data-pl-signature-pinned", "target"],
         });
+    }
+
+    /**
+     * A shared mailbox's drafts are the mailbox's (#1033): sealed to its key
+     * and opened with it. The From token is "<account id>|<address>".
+     */
+    #sealingFor() {
+        const id = Number.parseInt(String(this.#fromToken() ?? ""), 10);
+
+        return { mailbox: Number.isNaN(id) ? null : id };
     }
 
     #fromToken() {

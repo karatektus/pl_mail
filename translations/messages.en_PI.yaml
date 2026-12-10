@@ -3635,6 +3635,7 @@ message:
             valid: "Signed inside th' seal, with yer own key or one ye verified"
         locked: "Yer keys be locked in this spyglass."
         no_key: "This letter were sealed to a key ye don't have here."
+        waiting_for_key: 'Nobody''s handed ye this shared mailbox''s key yet. A quartermaster or the mailbox''s cap''n can, on its Access page.'
         no_source: "Th' original o' this letter be not to hand, so it can't be unsealed."
         open_settings: "Unlock 'em"
         signed:

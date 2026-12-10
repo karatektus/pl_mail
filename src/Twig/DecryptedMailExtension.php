@@ -8,6 +8,7 @@ use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Service\Crypto\DecryptedMailPolicy;
+use App\Service\Mail\MailboxAccess;
 use Symfony\Bundle\SecurityBundle\Security;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
@@ -24,6 +25,7 @@ final class DecryptedMailExtension extends AbstractExtension
         private readonly DecryptedMailPolicy $policy,
         private readonly AccountRepository   $accounts,
         private readonly Security            $security,
+        private readonly MailboxAccess       $mailboxAccess,
     ) {
     }
 
@@ -47,10 +49,24 @@ final class DecryptedMailExtension extends AbstractExtension
             'allowed'  => $this->policy->allowedOnInstall(),
             'model'    => $this->policy->modelHost(),
             'accounts' => $user instanceof User ? array_values(array_filter(
-                $this->accounts->findForUserOrdered($user),
+                [...$this->accounts->findForUserOrdered($user), ...$this->managedShared($user)],
                 static fn (Account $account): bool => true === $account->mailEnabled,
             )) : [],
         ];
+    }
+
+    /**
+     * Shared mailboxes the person may manage (#1033): whether their mail is
+     * kept decrypted is the mailbox's setting, so theirs to change too.
+     *
+     * @return list<Account>
+     */
+    private function managedShared(User $user): array
+    {
+        return array_values(array_map(
+            static fn (array $entry): Account => $entry['account'],
+            array_filter($this->mailboxAccess->sharedWith($user), static fn (array $entry): bool => $entry['rights']->mayManage()),
+        ));
     }
 
     /**
