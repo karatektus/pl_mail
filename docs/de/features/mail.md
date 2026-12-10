@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:6a185224071bfd9ba82bf0c7f7f7081a147b13fb -->
+<!-- translated-from: features/mail.md sha1:9bd9374bcb95a8a62fa3d830827687e22eca8cd3 -->
 
 # Mail
 
@@ -189,9 +189,10 @@ Anheften und Zurückstellen gehören dem Postfach, alle, die es teilen, sehen al
 
 **Spam melden** und Posteingangs-Tabs bleiben der Person vorbehalten, der das Postfach gehört.
 
-Seine Kalender und Aufgabenlisten werden mit ihm geteilt: siehe
-[Kalender geteilter Postfächer](calendar.md#kalender-geteilter-postfächer) und
-[Aufgabenlisten geteilter Postfächer](tasks.md#aufgabenlisten-geteilter-postfächer).
+Seine Kalender, Aufgabenlisten und Adressbücher werden mit ihm geteilt: siehe
+[Kalender geteilter Postfächer](calendar.md#kalender-geteilter-postfächer),
+[Aufgabenlisten geteilter Postfächer](tasks.md#aufgabenlisten-geteilter-postfächer) und
+[Adressbücher geteilter Postfächer](contacts.md#adressbücher-geteilter-postfächer).
 
 ### Labels in einem geteilten Postfach
 

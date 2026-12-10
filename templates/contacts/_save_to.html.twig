@@ -26,7 +26,7 @@ Variables: books, book (the chosen id as a string, '' for none), fieldCls.
         <div role="radiogroup" aria-labelledby="save-to-label" class="w-full flex gap-0.5 p-0.5 rounded-lg bg-sunken" data-save-to>
             {{ _self.segment('', 'contacts.save_to_local'|trans, 'fa-address-book', localHint, '', chosen is null) }}
             {% for b in books %}
-                {{ _self.segment(b.id, b.name, 'fa-cloud', 'contacts.save_to_book_hint'|trans({'%book%': b.name, '%server%': b.holderName}), b.holderName, chosen is not null and chosen.id == b.id) }}
+                {{ _self.segment(b.id, b.name, shared_address_book(b) ? 'fa-users' : 'fa-cloud', 'contacts.save_to_book_hint'|trans({'%book%': b.name, '%server%': b.holderName}), b.holderName, chosen is not null and chosen.id == b.id) }}
             {% endfor %}
         </div>
     {% else %}

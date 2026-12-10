@@ -10,6 +10,7 @@ use App\Entity\Contacts\Contact;
 use App\Entity\User\User;
 use App\Repository\Contacts\Contact\ContactRepository;
 use App\Security\Policy\RequiresFeature;
+use App\Security\Voter\ContactVoter;
 use App\Service\Ai\ContactAssistant;
 use App\Service\Contacts\ContactTextParser;
 use App\Service\Contacts\SignatureFinder;
@@ -102,13 +103,14 @@ final class ContactAssistController extends AbstractController
         $this->assertCsrf($request, 'contacts_ai');
 
         $user    = $this->user();
-        $contact = $this->contacts->findOneBy(['id' => $id, 'usr' => $user, 'trashedAt' => null]);
+        $contact = $this->contacts->findOneBy(['id' => $id, 'trashedAt' => null]);
 
-        if (false === $contact instanceof Contact) {
+        // A shared mailbox's contact too, for a member who may change it (#1027).
+        if (false === $contact instanceof Contact || false === $this->isGranted(ContactVoter::READ, $contact)) {
             throw $this->createNotFoundException();
         }
 
-        if (false === $contact->isEditable()) {
+        if (false === $this->isGranted(ContactVoter::EDIT, $contact)) {
             throw $this->createAccessDeniedException();
         }
 

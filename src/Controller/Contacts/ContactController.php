@@ -19,6 +19,7 @@ use App\Repository\Contacts\Contact\ContactRepository;
 use App\Repository\Contacts\ContactMergeRecord\ContactMergeRecordRepository;
 use App\Repository\Contacts\ContactRelation\ContactRelationRepository;
 use App\Security\Policy\RequiresFeature;
+use App\Security\Voter\ContactVoter;
 use App\Service\Contacts\ContactFields;
 use App\Service\Contacts\ContactManager;
 use App\Service\Contacts\ContactMerger;
@@ -28,6 +29,8 @@ use App\Service\Contacts\CsvImporter;
 use App\Service\Contacts\DuplicateFinder;
 use App\Service\Contacts\ParsedContact;
 use App\Service\Contacts\ReferenceEmailFinder;
+use App\Service\Contacts\SharedAddressBook;
+use App\Service\Contacts\SharedAddressBooks;
 use App\Service\Contacts\VCardExporter;
 use App\Service\Contacts\VCardImporter;
 use App\Service\Contacts\VCardMapper;
@@ -47,9 +50,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * The address book: web UI over the same Contact backend the JMAP API and
  * the Android app use.
  *
- * Everything is looked up through the signed-in user (ownContact), never by
- * bare id, so another user's contact is a 404 rather than a 403 that confirms
- * it exists. Same rule as DriveController.
+ * Every contact is checked against the signed-in user (readableContact),
+ * so another user's contact is a 404 rather than a 403 that confirms it
+ * exists. Same rule as DriveController. The exception is a shared mailbox's
+ * address book (#1027): its members see its contacts by ContactVoter, which
+ * MailboxAccess answers.
  *
  * A contact can live in plMail alone or in a synced address book (Nextcloud,
  * any CardDAV server). The pages treat both the same; ContactSyncTracker sends
@@ -93,6 +98,7 @@ final class ContactController extends AbstractController
         private readonly MessageBusInterface $bus,
         private readonly ContactRelationRepository $contactRelationRepository,
         private readonly ContactMergeRecordRepository $contactMergeRecordRepository,
+        private readonly SharedAddressBooks $sharedBooks,
     ) {}
 
     // ── The docked pane ───────────────────────────────────────────────────
@@ -108,12 +114,23 @@ final class ContactController extends AbstractController
         $tag = trim((string) $request->query->get('tag', ''));
         $page = max(1, $request->query->getInt('page', 1));
         $books = $this->addressBooks->findForUser($user);
+        $sharedBooks = $this->sharedBooks->all($user);
         $book = $this->bookFilter((string) $request->query->get('book', ''), $books);
+        $shared = null === $book ? $this->sharedBook((string) $request->query->get('book', ''), $sharedBooks) : null;
+
+        // A shared mailbox's book (#1027) is read as its owner's, one book at
+        // a time; tags are the reader's own and filter only their contacts.
+        if (null !== $shared) {
+            $book = $shared->book->id;
+            $tag = '';
+        }
+
+        $owner = $shared?->book->usr ?? $user;
 
         // One extra row tells us whether a next page exists, without a
         // separate count query.
         $rows = $this->contacts->findForUser(
-            $user,
+            $owner,
             '' === $q ? null : $q,
             '' === $tag ? null : $tag,
             'name',
@@ -129,10 +146,12 @@ final class ContactController extends AbstractController
             'tag'      => $tag,
             'page'     => $page,
             'hasNext'  => $hasNext,
-            'tags'     => $this->contacts->findAllTagsForUser($user),
+            'tags'     => null === $shared ? $this->contacts->findAllTagsForUser($user) : [],
             'books'    => $books,
+            'sharedBooks' => $sharedBooks,
+            'shared'   => $shared,
             'book'     => null === $book ? '' : (string) $book,
-            'total'    => $this->contacts->countForUser($user, '' === $q ? null : $q, $book),
+            'total'    => $this->contacts->countForUser($owner, '' === $q ? null : $q, $book),
         ]);
     }
 
@@ -140,7 +159,7 @@ final class ContactController extends AbstractController
     public function show(int $id): Response
     {
         $user = $this->user();
-        $contact = $this->ownContact($id);
+        $contact = $this->readableContact($id);
 
         return $this->render('contacts/show.html.twig', [
             'contact'      => $contact,
@@ -162,7 +181,7 @@ final class ContactController extends AbstractController
     public function new(): Response
     {
         return $this->render('contacts/new.html.twig', [
-            'books' => $this->addressBooks->findWritableForUser($this->user()),
+            'books' => $this->writableBooks(),
         ]);
     }
 
@@ -212,8 +231,11 @@ final class ContactController extends AbstractController
             );
         }
 
-        $contact = Contact::create($user, $displayName);
-        $contact->addressBook = $this->chosenBook((string) ($all['addressBook'] ?? ''));
+        // In a shared mailbox's book the contact is the book owner's like
+        // every other one in it (#1027), so its sync keeps working.
+        $book = $this->chosenBook((string) ($all['addressBook'] ?? ''));
+        $contact = Contact::create($book->usr ?? $user, $displayName);
+        $contact->addressBook = $book;
         $this->mapper->apply($this->parsedFromForm($all), $contact);
 
         $this->em->persist($contact);
@@ -284,7 +306,7 @@ final class ContactController extends AbstractController
     #[Route('/{id<\d+>}/photo', name: 'photo_show', methods: ['GET'])]
     public function photoShow(int $id): Response
     {
-        $contact = $this->ownContact($id);
+        $contact = $this->readableContact($id);
 
         if (null === $contact->photoPath || '' === $contact->photoPath) {
             throw $this->createNotFoundException();
@@ -313,7 +335,6 @@ final class ContactController extends AbstractController
     #[Route('/{id<\d+>}/photo', name: 'photo', methods: ['POST'])]
     public function photo(int $id, Request $request): Response
     {
-        $user = $this->user();
         $contact = $this->editableContact($id);
         $this->assertCsrf($request, 'contacts_photo_' . $id);
 
@@ -326,7 +347,9 @@ final class ContactController extends AbstractController
         }
 
         try {
-            $newPath = $this->photos->store($file, (int) $user->id);
+            // Under the contact's owner, whoever uploads it: a shared mailbox's
+            // contact is its owner's (#1027), and so are its files.
+            $newPath = $this->photos->store($file, (int) $contact->usr->id);
         } catch (\InvalidArgumentException $e) {
             $this->addFlash('error', $this->trans('contacts.photo_invalid'));
 
@@ -575,26 +598,65 @@ final class ContactController extends AbstractController
         return $user;
     }
 
-    private function ownContact(int $id): Contact
+    /**
+     * A contact the person may see: their own, or one in a shared mailbox's
+     * book (#1027). Anything else is a 404.
+     */
+    private function readableContact(int $id): Contact
     {
-        return $this->contacts->findOneBy(['id' => $id, 'usr' => $this->user(), 'trashedAt' => null])
-            ?? throw $this->createNotFoundException();
+        $contact = $this->contacts->findOneBy(['id' => $id, 'trashedAt' => null]);
+
+        if (null === $contact || false === $this->isGranted(ContactVoter::READ, $contact)) {
+            throw $this->createNotFoundException();
+        }
+
+        return $contact;
     }
 
     /**
-     * A contact the person may change: their own, and not in a read-only
-     * book. The pages offer no edit for the others; a hand-made request gets
-     * a 403.
+     * A contact the person may change: their own or a shared mailbox's they
+     * may organise, and not in a read-only book. The pages offer no edit for
+     * the others; a hand-made request gets a 403.
      */
     private function editableContact(int $id): Contact
     {
-        $contact = $this->ownContact($id);
+        $contact = $this->readableContact($id);
 
-        if (false === $contact->isEditable()) {
+        if (false === $this->isGranted(ContactVoter::EDIT, $contact)) {
             throw $this->createAccessDeniedException();
         }
 
         return $contact;
+    }
+
+    /**
+     * The books a new contact may go in: the person's writable ones, then
+     * the shared mailboxes' they may organise (#1027).
+     *
+     * @return list<AddressBook>
+     */
+    private function writableBooks(): array
+    {
+        return [
+            ...$this->addressBooks->findWritableForUser($this->user()),
+            ...$this->sharedBooks->writable($this->user()),
+        ];
+    }
+
+    /**
+     * The list's book filter when it names a shared mailbox's book (#1027).
+     *
+     * @param list<SharedAddressBook> $sharedBooks
+     */
+    private function sharedBook(string $raw, array $sharedBooks): ?SharedAddressBook
+    {
+        foreach ($sharedBooks as $shared) {
+            if ((string) $shared->book->id === $raw) {
+                return $shared;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -620,8 +682,9 @@ final class ContactController extends AbstractController
 
     /**
      * Where a new contact goes: plMail's own contacts (''), or one of the
-     * person's writable books. A book that is not theirs, or is read-only,
-     * is refused rather than quietly ignored.
+     * person's writable books, or a shared mailbox's they may organise. A
+     * book that is none of those, or is read-only, is refused rather than
+     * quietly ignored.
      */
     private function chosenBook(string $raw): ?AddressBook
     {
@@ -629,7 +692,7 @@ final class ContactController extends AbstractController
             return null;
         }
 
-        foreach ($this->addressBooks->findWritableForUser($this->user()) as $book) {
+        foreach ($this->writableBooks() as $book) {
             if ((string) $book->id === $raw) {
                 return $book;
             }
@@ -648,7 +711,7 @@ final class ContactController extends AbstractController
             'isNew'   => true,
             'postUrl' => $this->generateUrl('app_contacts_create'),
             'tokenId' => 'contacts_create',
-            'books'   => $this->addressBooks->findWritableForUser($this->user()),
+            'books'   => $this->writableBooks(),
             'book'    => $book,
         ], $response);
     }
