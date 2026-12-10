@@ -209,6 +209,17 @@ empty panel.
                                                 {%- if not row.event.isAllDay %} · {{ row.startsAt|date(clock.time) }}{% endif %}
                                             </p>
 
+                                            {# A shared mailbox's calendar (#1029): whose it is,
+                                               and a lock where the reader may only look. #}
+                                            {% set row_shared = shared_calendar(row.occurrence.calendar) %}
+                                            {% if row_shared %}
+                                                <p class="mt-0.5 flex items-center gap-1.5 text-xs text-ink-faint" data-soon-shared="{{ row_shared.editable ? 'edit' : 'read' }}"
+                                                   title="{{ 'calendar.shared.from_mailbox'|trans({ '%mailbox%': row_shared.mailbox.displayAddress }) }}">
+                                                    <i class="fa-solid {{ row_shared.editable ? 'fa-users' : 'fa-lock' }} text-[10px]" aria-hidden="true"></i>
+                                                    <span class="truncate">{{ row_shared.mailbox.label }}</span>
+                                                </p>
+                                            {% endif %}
+
                                             {% if row.source is not null %}
                                                 <a href="{{ path('app_mail_message', { id: row.source.id }) }}"
                                                    data-turbo-frame="_top"

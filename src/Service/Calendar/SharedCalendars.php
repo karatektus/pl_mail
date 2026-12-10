@@ -68,6 +68,7 @@ final class SharedCalendars implements ResetInterface
                 $account,
                 $rights[(int) $account->id]->mayOrganize() && false === $calendar->isReadOnly,
                 false === $user->hidesSharedCalendar((int) $calendar->id),
+                $user->showsSharedCalendarSoon((int) $calendar->id),
             );
         }
 
@@ -82,6 +83,17 @@ final class SharedCalendars implements ResetInterface
     public function visible(User $user): array
     {
         return array_values(array_filter($this->all($user), static fn (SharedCalendar $shared): bool => $shared->visible));
+    }
+
+    /**
+     * The ones this person lets into Happening soon (#1029): chosen there, and
+     * not hidden, since hiding a calendar hides it everywhere.
+     *
+     * @return list<SharedCalendar>
+     */
+    public function inHappeningSoon(User $user): array
+    {
+        return array_values(array_filter($this->visible($user), static fn (SharedCalendar $shared): bool => $shared->inSoon));
     }
 
     /**

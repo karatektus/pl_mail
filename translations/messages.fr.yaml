@@ -2353,6 +2353,8 @@ calendar:
             Événement enregistré dans %calendars%, qui est masqué — affichez cet agenda
             pour le voir.
         shown: Agenda affiché
+        soon_off: 'Retiré de « Bientôt »'
+        soon_on: 'Affiché dans « Bientôt »'
         subscriptions_saved: Abonnements enregistrés
         subscriptions_saved_kept: >-
             Abonnements enregistrés — %count% événement(s) venus du courrier plutôt que
@@ -5613,6 +5615,8 @@ settings:
         from: Depuis %name%
         heading: Agendas
         hide: Masquer l’agenda
+        soon_add: 'Afficher dans « Bientôt »'
+        soon_remove: 'Retirer de « Bientôt »'
         last_synced: 'Dernière synchronisation %when%'
         make_default: Faire de « %name% » l’agenda où arrivent les nouveaux événements
         make_default_title: Définir par défaut
@@ -5926,7 +5930,7 @@ settings:
             ai: "ia intelligence artificielle résumé aide rédaction modèle ai traduction traduire translation"
             aliases: "alias identité expéditeur adresse gmail gmailify relever double fusionner"
             app_passwords: "imap smtp client thunderbird jeton api jmap"
-            calendars: "caldav ics abonner flux"
+            calendars: "caldav ics abonner flux bientôt boîte partagée"
             clock: "12 24 heures format am pm"
             compose_behaviour: "mailto liens e-mail messagerie par défaut transférer citation envoyer"
             contacts: "carddav carnet adresses"

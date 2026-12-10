@@ -204,6 +204,54 @@ final class SharedMailboxCalendarTest extends WebTestCase
         self::assertStringContainsString(self::TITLE, $week->text());
     }
 
+    /** Happening soon takes a shared calendar only once the member lets it in (#1029). */
+    public function testHappeningSoonIsOptInPerMember(): void
+    {
+        $member = $this->person('soon');
+        $this->share($member, MailRight::Read);
+        $this->client->loginUser($member);
+
+        $soon = $this->client->request('GET', '/calendar/soon');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString(self::TITLE, $soon->text(), 'off until chosen');
+
+        $settings = $this->client->request('GET', '/settings/calendars');
+        self::assertCount(1, $settings->filter('[data-shared-calendar-soon="off"]'));
+
+        $this->client->request('POST', sprintf('/settings/calendars/%d/toggle-shared-soon', $this->shared->id), [
+            '_token' => $this->csrf('calendar-shared-soon' . $this->shared->id),
+        ]);
+        self::assertResponseIsSuccessful();
+
+        $soon = $this->client->request('GET', '/calendar/soon');
+        self::assertStringContainsString(self::TITLE, $soon->text());
+        self::assertCount(1, $soon->filter('[data-soon-shared="read"]'));
+
+        // Hidden is hidden everywhere, whatever Happening soon says.
+        $this->client->request('POST', sprintf('/settings/calendars/%d/toggle-shared', $this->shared->id), [
+            '_token' => $this->csrf('calendar-shared-visibility' . $this->shared->id),
+        ]);
+        $soon = $this->client->request('GET', '/calendar/soon');
+        self::assertStringNotContainsString(self::TITLE, $soon->text());
+
+        $this->client->request('POST', sprintf('/settings/calendars/%d/toggle-shared', $this->shared->id), [
+            '_token' => $this->csrf('calendar-shared-visibility' . $this->shared->id),
+        ]);
+        $soon = $this->client->request('GET', '/calendar/soon');
+        self::assertStringContainsString(self::TITLE, $soon->text());
+
+        // The member's choice alone: another member's list stays without it.
+        // And team features off takes it away.
+        $other = $this->person('other');
+        $this->share($other, MailRight::Read);
+        $this->client->loginUser($this->em->find(User::class, $other->id));
+        self::assertStringNotContainsString(self::TITLE, $this->client->request('GET', '/calendar/soon')->text());
+
+        static::getContainer()->get(InstanceSwitches::class)->setTeamFeatures(false);
+        $this->client->loginUser($this->em->find(User::class, $member->id));
+        self::assertStringNotContainsString(self::TITLE, $this->client->request('GET', '/calendar/soon')->text());
+    }
+
     public function testTeamFeaturesOffTakesThemAway(): void
     {
         $member = $this->person('paused');

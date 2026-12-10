@@ -288,6 +288,23 @@ Variables:
                         {% endif %}
                     </span>
 
+                    {# In Happening soon or not (#1029): off until chosen, and
+                       moot while the calendar is hidden. #}
+                    <form method="post" action="{{ path('app_settings_calendar_toggle_shared_soon', { id: entry.calendar.id }) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('calendar-shared-soon' ~ entry.calendar.id) }}">
+                        <button
+                            type="submit"
+                            data-shared-calendar-soon="{{ entry.inSoon ? 'on' : 'off' }}"
+                            {% if not entry.visible %}disabled{% endif %}
+                            class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                            aria-pressed="{{ entry.inSoon ? 'true' : 'false' }}"
+                            aria-label="{{ entry.inSoon ? 'settings.calendars.soon_remove'|trans : 'settings.calendars.soon_add'|trans }}"
+                            title="{{ entry.inSoon ? 'settings.calendars.soon_remove'|trans : 'settings.calendars.soon_add'|trans }}"
+                        >
+                            <i class="fa-{{ entry.inSoon ? 'solid' : 'regular' }} fa-calendar-check {{ entry.inSoon and entry.visible ? 'text-accent' }} text-sm" aria-hidden="true"></i>
+                        </button>
+                    </form>
+
                     <form method="post" action="{{ path('app_settings_calendar_toggle_shared', { id: entry.calendar.id }) }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('calendar-shared-visibility' ~ entry.calendar.id) }}">
                         <button

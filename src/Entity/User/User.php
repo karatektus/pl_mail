@@ -954,6 +954,13 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     public const string SETTING_CALENDAR_HIDDEN_SHARED = 'calendar.hidden_shared';
 
     /**
+     * Calendars of shared mailboxes this person lets into Happening soon
+     * (#1029), by id. None until they choose: a team's calendar would
+     * otherwise bury their own flights and appointments.
+     */
+    public const string SETTING_CALENDAR_SOON_SHARED = 'calendar.soon_shared';
+
+    /**
      * How many further panes' views are kept. Past it some are dropped — not
      * strictly the oldest, as the column is JSONB and keeps keys in an order
      * of its own; a dropped pane just opens on the first pane's view.
@@ -1348,6 +1355,25 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
         }
 
         $this->setSetting(self::SETTING_CALENDAR_HIDDEN_SHARED, $ids);
+    }
+
+    public function showsSharedCalendarSoon(int $calendarId): bool
+    {
+        $ids = $this->getSetting(self::SETTING_CALENDAR_SOON_SHARED);
+
+        return is_array($ids) && in_array($calendarId, $ids, true);
+    }
+
+    public function setSharedCalendarSoon(int $calendarId, bool $shown): void
+    {
+        $ids = $this->getSetting(self::SETTING_CALENDAR_SOON_SHARED);
+        $ids = array_values(array_filter(is_array($ids) ? $ids : [], static fn (mixed $id): bool => is_int($id) && $id !== $calendarId));
+
+        if (true === $shown) {
+            $ids[] = $calendarId;
+        }
+
+        $this->setSetting(self::SETTING_CALENDAR_SOON_SHARED, $ids);
     }
 
     /** Keep the view of the calendar pane of that id; null is the first pane. */

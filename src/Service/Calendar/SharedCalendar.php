@@ -15,6 +15,7 @@ final readonly class SharedCalendar
         public Account  $mailbox,
         public bool     $editable,
         public bool     $visible,
+        public bool     $inSoon = false,
     ) {
     }
 }
