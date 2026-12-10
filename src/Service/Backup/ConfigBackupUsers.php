@@ -393,6 +393,7 @@ final readonly class ConfigBackupUsers
         User::SETTING_WORKSPACES_SEEN => 'a read marker like admin.logs_seen_at, per workspace: what counts as new is what reached the source install since, and a restore starts every workspace at nothing new',
         User::SETTING_LOCAL_WORKSPACES => 'calendar and task list ids from the source database; task lists do not travel, and a calendar without an account lands in the first workspace, which is the default anyway',
         User::SETTING_CALENDAR_PANE_FILTERS => 'calendar ids from the source database, like sidebar.expanded_account; without them a pane shows every calendar again, which one click narrows',
+        User::SETTING_CALENDAR_HIDDEN_SHARED => 'calendar ids from the source database, like calendar.pane_filters; without them every shared mailbox calendar shows again, which one click per calendar hides',
     ];
 
     /**
