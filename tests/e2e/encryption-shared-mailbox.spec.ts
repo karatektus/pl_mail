@@ -22,6 +22,11 @@ const EDITOR = '[data-compose--compose-toolbar-target="editor"]';
 
 test.describe("encrypted mail in a shared mailbox", () => {
     test("the owner shares their key, and a member reads mail encrypted to it", async ({ browser }) => {
+        // Three people sign in with stretched passwords, a key is handed
+        // over, a mail is sent and two are decrypted: 27 s on a green CI run,
+        // over the default 30 s on a slower one (E2E on 934437a8).
+        test.setTimeout(90_000);
+
         const stamp = `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
         const owner = `share-owner-${stamp}@plmail.test`;
         const member = `share-member-${stamp}@plmail.test`;
