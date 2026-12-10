@@ -22,6 +22,8 @@ enum MailboxActivityAction: string
     case AccessGiven   = 'access_given';
     case AccessChanged = 'access_changed';
     case AccessRemoved = 'access_removed';
+    case Assigned      = 'assigned';
+    case Unassigned    = 'unassigned';
 
     public function labelKey(): string
     {
@@ -41,6 +43,8 @@ enum MailboxActivityAction: string
             self::Deleted                                               => 'fa-eraser',
             self::Labelled, self::Unlabelled                            => 'fa-tag',
             self::AccessGiven, self::AccessChanged, self::AccessRemoved => 'fa-user-shield',
+            self::Assigned                                              => 'fa-user-check',
+            self::Unassigned                                            => 'fa-user-xmark',
         };
     }
 }

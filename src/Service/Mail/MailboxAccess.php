@@ -33,6 +33,9 @@ final class MailboxAccess implements ResetInterface
     /** @var array<int, array<int, true>> user id => the ids of their own mailboxes that are shared */
     private array $ownShared = [];
 
+    /** @var array<int, array<int, MailboxRights>> account id => member id => their rights */
+    private array $members = [];
+
     public function __construct(
         private readonly AccountAccessRepository $rows,
     ) {
@@ -43,6 +46,50 @@ final class MailboxAccess implements ResetInterface
         $this->rights    = [];
         $this->shared    = [];
         $this->ownShared = [];
+        $this->members   = [];
+    }
+
+    /**
+     * Everybody a mailbox's access rows reach, with what they may do, by user
+     * id — not its owner. One read per mailbox per request (#1051).
+     *
+     * @return array<int, MailboxRights>
+     */
+    public function membersOf(Account $account): array
+    {
+        if (null === $account->id) {
+            return [];
+        }
+
+        if (isset($this->members[$account->id])) {
+            return $this->members[$account->id];
+        }
+
+        $members = [];
+
+        foreach ($this->rows->findWithMembers($account) as ['row' => $row, 'member' => $member]) {
+            if ($member === $account->usr?->id) {
+                continue;
+            }
+
+            $members[$member] = ($members[$member] ?? MailboxRights::none())->with($row->rights());
+        }
+
+        return $this->members[$account->id] = $members;
+    }
+
+    /**
+     * Whether a person may be given a conversation of this mailbox (#1051):
+     * its owner, or a member who may send from it. Also what tells a
+     * conversation its assignee has lost access.
+     */
+    public function mayBeAssigned(User $user, Account $account): bool
+    {
+        if (null !== $user->id && $user->id === $account->usr?->id) {
+            return true;
+        }
+
+        return null !== $user->id && true === ($this->membersOf($account)[$user->id] ?? null)?->maySend();
     }
 
     /**

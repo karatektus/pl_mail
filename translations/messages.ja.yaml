@@ -3428,6 +3428,15 @@ shared_team:
     answered_as: '%name% がメールボックスとして返信'
     answered_on_behalf: '%name% が代理で返信（Sender: %email%）'
     members_only: 'メンバーにのみ表示'
+    assign:
+        button: '割り当て'
+        title: 'この会話を割り当てる'
+        nobody: 'なし'
+        read_only: '送信できるメンバーだけが変更できます'
+        no_access: 'アクセスなし'
+        chip_title: '%name% に割り当て'
+        lost_short: '%name% に割り当て（アクセスなし）'
+        lost: '%name% に割り当てられていますが、%mailbox% へのアクセスがなくなりました。放置されないよう、別の人に割り当ててください。'
 mailbox_activity:
     action:
         sent: '%what% を %from% として送信しました'
@@ -3442,6 +3451,8 @@ mailbox_activity:
         access_given: '%who% にアクセス権を付与しました：%rights%'
         access_changed: '%who% のアクセス権を変更しました：%rights%'
         access_removed: '%who% のアクセス権を取り消しました'
+        assigned: '%what% を %detail% に割り当てました'
+        unassigned: '%what% の %detail% への割り当てを外しました'
     title: '%mailbox% のアクティビティ'
     open: 'アクティビティ'
     intro: 'このメールボックスで誰が何をしたか。メールルールやサーバー上の変更は表示されません。'

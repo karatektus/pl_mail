@@ -3414,6 +3414,15 @@ shared_team:
     answered_as: '%name% 以该邮箱的身份回复'
     answered_on_behalf: '%name% 代表该邮箱回复（Sender：%email%）'
     members_only: '仅成员可见'
+    assign:
+        button: '分配'
+        title: '分配此会话'
+        nobody: '无人'
+        read_only: '只有可以发送的成员才能更改'
+        no_access: '无权限'
+        chip_title: '已分配给 %name%'
+        lost_short: '已分配给 %name%，但其已无权限'
+        lost: '已分配给 %name%，但其已无法访问 %mailbox%。请改派给其他人，以免无人处理。'
 mailbox_activity:
     action:
         sent: '以 %from% 身份发送了 %what%'
@@ -3428,6 +3437,8 @@ mailbox_activity:
         access_given: '授予 %who% 访问权限：%rights%'
         access_changed: '更改了 %who% 的访问权限：%rights%'
         access_removed: '撤销了 %who% 的访问权限'
+        assigned: '将 %what% 分配给 %detail%'
+        unassigned: '取消了 %detail% 的 %what% 分配'
     title: '%mailbox% 的活动'
     open: '活动'
     intro: '谁在这个邮箱中做了什么。邮件规则和服务器上的更改不会列出。'

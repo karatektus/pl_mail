@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Twig;
 
 use App\Entity\Mail\Account;
+use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
 use App\Repository\User\User\UserRepository;
 use App\Service\Mail\MailboxAccess;
@@ -35,12 +36,50 @@ final class MailboxTeamExtension extends AbstractExtension
         return [
             new TwigFunction('mailbox_shared', $this->shared(...)),
             new TwigFunction('team_member', $this->member(...)),
+            new TwigFunction('thread_assignables', $this->assignables(...)),
+            new TwigFunction('assignee_has_access', $this->assigneeHasAccess(...)),
         ];
     }
 
     public function shared(?Account $account): bool
     {
         return null !== $account && $this->access->isSharedFor($this->security->getUser(), $account);
+    }
+
+    /**
+     * Whom a conversation of this mailbox can be given to (#1051): its owner
+     * and every member who may send from it, by name.
+     *
+     * @return list<User>
+     */
+    public function assignables(Account $account): array
+    {
+        $ids = [];
+
+        foreach ($this->access->membersOf($account) as $id => $rights) {
+            if ($rights->maySend()) {
+                $ids[] = $id;
+            }
+        }
+
+        $people = [] === $ids ? [] : $this->users->findBy(['id' => $ids]);
+
+        if (null !== $account->usr) {
+            $people[] = $account->usr;
+        }
+
+        $people = array_values(array_filter($people, static fn (User $user): bool => null === $user->deletedAt));
+        usort($people, static fn (User $a, User $b): int => strcasecmp($a->getName(), $b->getName()));
+
+        return $people;
+    }
+
+    /** Whether a conversation's assignee still reaches its mailbox (#1051). */
+    public function assigneeHasAccess(MessageThread $thread): bool
+    {
+        return null === $thread->assignee
+            || null === $thread->account
+            || $this->access->mayBeAssigned($thread->assignee, $thread->account);
     }
 
     public function member(User|int|null $user): ?User

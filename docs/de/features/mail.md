@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:4e319b9605961b208e1898a8c00a655f87ded5fd -->
+<!-- translated-from: features/mail.md sha1:faa048c1393555fd6fb32cad7918b38ad4925def -->
 
 # Mail
 
@@ -259,10 +259,19 @@ Administration die Team-Funktionen ausschaltet. Wird dir der Zugriff auf ein Pos
 lassen deine offenen Tabs es ohne Neuladen weg; eine Nachricht, die du gerade schreibst, bleibt offen,
 und beim Senden steht da, warum sie nicht hinausgehen kann.
 
-### Wer geantwortet hat
+### Wer dran ist und wer geantwortet hat
 
 In einem geteilten Postfach sehen alle, mit denen es geteilt ist, und die Person, der es gehört, wer
-was beantwortet hat. Nichts davon geht in die Mail.
+sich um eine Unterhaltung kümmert und wer was beantwortet hat. Nichts davon geht in die Mail.
+
+- **Zuweisen** in der Werkzeugleiste einer Unterhaltung gibt sie einer Person: der, der das Postfach
+  gehört, oder jemandem, der daraus senden darf. Alle, die senden dürfen, können das ändern oder auf
+  **Niemandem** zurücksetzen; die anderen sehen, wem sie zugewiesen ist. Die Liste zeigt den Namen
+  neben der Unterhaltung, und die [Aktivität](admin.md#aktivität) des Postfachs hält fest, wer sie
+  wem zugewiesen hat.
+- Hat diese Person keinen Zugriff mehr, wird der Name zur Warnung, und die Unterhaltung sagt, dass
+  sie jemand anderem zugewiesen werden sollte, damit sie nicht liegen bleibt. Wird eine Person
+  gelöscht, ist ihre Unterhaltung wieder niemandem zugewiesen.
 
 - Eine Unterhaltung, deren neueste Mail aus plMail gesendet wurde, zeigt in der Liste **Beantwortet
   von** und den Vornamen der Person. In der Unterhaltung steht unter dieser Mail **Beantwortet von

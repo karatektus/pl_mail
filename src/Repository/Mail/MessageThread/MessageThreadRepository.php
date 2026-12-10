@@ -623,4 +623,20 @@ class MessageThreadRepository extends ServiceEntityRepository
 
         return array_map(intval(...), $ids);
     }
+
+    /**
+     * Takes every conversation away from a person being removed (#1051): a
+     * soft delete cascades nothing, and a tombstone is nobody to give mail to.
+     */
+    public function clearAssignee(User $user): int
+    {
+        return (int) $this->createQueryBuilder('t')
+            ->update()
+            ->set('t.assignee', 'NULL')
+            ->where('t.assignee = :user')
+            ->setParameter('user', $user)
+            ->getQuery()
+            ->execute();
+    }
+
 }

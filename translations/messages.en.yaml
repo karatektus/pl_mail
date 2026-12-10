@@ -3731,6 +3731,15 @@ shared_team:
     answered_as: 'Answered by %name%, as the mailbox'
     answered_on_behalf: 'Answered by %name%, on behalf (Sender: %email%)'
     members_only: 'only members see this'
+    assign:
+        button: 'Assign'
+        title: 'Assign this conversation'
+        nobody: 'Nobody'
+        read_only: 'Only members who may send can change this'
+        no_access: 'no access'
+        chip_title: 'Assigned to %name%'
+        lost_short: 'Assigned to %name%, who no longer has access'
+        lost: 'Assigned to %name%, who no longer has access to %mailbox%. Assign it to somebody else so it doesn''t get lost.'
 mailbox_activity:
     action:
         sent: 'sent %what% as %from%'
@@ -3745,6 +3754,8 @@ mailbox_activity:
         access_given: 'gave %who% access: %rights%'
         access_changed: 'changed the access of %who%: %rights%'
         access_removed: 'took away the access of %who%'
+        assigned: 'gave %what% to %detail%'
+        unassigned: 'took %what% from %detail%'
     title: 'Activity in %mailbox%'
     open: 'Activity'
     intro: 'Who did what in this mailbox. Mail rules and changes made on the server are not listed.'

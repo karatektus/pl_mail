@@ -3748,6 +3748,15 @@ shared_team:
     answered_as: 'Répondu par %name%, au nom de la boîte elle-même'
     answered_on_behalf: 'Répondu par %name%, au nom de la boîte (Sender : %email%)'
     members_only: 'visible des seuls membres'
+    assign:
+        button: 'Attribuer'
+        title: 'Attribuer cette conversation'
+        nobody: 'Personne'
+        read_only: 'Seuls les membres qui peuvent envoyer peuvent modifier ceci'
+        no_access: 'sans accès'
+        chip_title: 'Attribuée à %name%'
+        lost_short: 'Attribuée à %name%, qui n''a plus accès'
+        lost: 'Attribuée à %name%, qui n''a plus accès à %mailbox%. Attribuez-la à quelqu''un d''autre pour qu''elle ne se perde pas.'
 mailbox_activity:
     action:
         sent: 'a envoyé %what% en tant que %from%'
@@ -3762,6 +3771,8 @@ mailbox_activity:
         access_given: 'a donné accès à %who% : %rights%'
         access_changed: 'a modifié l''accès de %who% : %rights%'
         access_removed: 'a retiré l''accès de %who%'
+        assigned: 'a attribué %what% à %detail%'
+        unassigned: 'a retiré %what% à %detail%'
     title: 'Activité dans %mailbox%'
     open: 'Activité'
     intro: 'Qui a fait quoi dans cette boîte. Les règles de messagerie et les changements faits sur le serveur ne sont pas listés.'

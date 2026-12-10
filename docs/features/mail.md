@@ -230,10 +230,18 @@ mailbox**. The same happens when your administrator switches team features off. 
 a mailbox is taken away, your open tabs drop it without a reload; a message you are writing stays
 open, and sending it says why it cannot go.
 
-### Who answered
+### Who is on it, and who answered
 
-In a shared mailbox the people it is shared with, and its owner, see who answered what. None of it
-goes into the mail.
+In a shared mailbox the people it is shared with, and its owner, see who is on a conversation and
+who answered what. None of it goes into the mail.
+
+- **Assign** in a conversation's toolbar gives it to one person: the owner or anybody who may send
+  from the mailbox. Anybody who may send can change it or set it back to **Nobody**; the others see
+  whom it is given to. The list shows the name next to the conversation, and the mailbox's
+  [activity](admin.md#activity) records who gave it to whom.
+- If that person no longer has access, the name turns into a warning, and the conversation says to
+  give it to somebody else so it doesn't get lost. When a person is deleted, their conversations go
+  back to nobody.
 
 - A conversation whose newest mail was sent from plMail says **Answered by** and the person's first
   name in the list. In the conversation, under that mail: **Answered by Chris Weber, as the

@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:5b439cc62e84870635df732f11ac654e0698cecb -->
+<!-- translated-from: features/admin.md sha1:725d15a40db510f7a507d224c574d137845f2b6a -->
 
 # Administration
 
@@ -1227,6 +1227,8 @@ Es hält fest:
 - **Mail:** Senden (mit der Absenderadresse, unter der es hinausging), Sendungen, die abgelehnt
   wurden, weil die Person das Recht verloren hatte, Archivieren, in den Papierkorb und zurück,
   Verschieben in einen Ordner, endgültiges Löschen und Labels hinzufügen oder entfernen.
+- **Zuweisen:** eine Unterhaltung, die jemandem zugewiesen oder wieder abgenommen wurde (siehe
+  [Wer dran ist](mail.md#wer-dran-ist-und-wer-geantwortet-hat)).
 - **Zugriff:** hier gegeben, geändert (mit den Rechten, die er jetzt hat) oder entzogen.
 
 Jeder Eintrag nennt die Person, die es getan hat, mit dem Namen, den sie damals hatte, auch nachdem

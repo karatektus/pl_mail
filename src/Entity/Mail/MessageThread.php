@@ -33,6 +33,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_message_thread_snoozed_until', columns: ['snoozed_until'], options: ['where' => "(snoozed_until IS NOT NULL)"])]
 // Descending in the migration; the comparator doesn't see column order direction.
 #[ORM\Index(name: 'idx_message_thread_account_last_message', columns: ['account_id', 'last_message_at', 'id'])]
+#[ORM\Index(name: 'idx_message_thread_assignee', columns: ['assignee_id'], options: ['where' => '(assignee_id IS NOT NULL)'])]
 #[ORM\Entity(repositoryClass: MessageThreadRepository::class)]
 class MessageThread
 {
@@ -118,6 +119,16 @@ class MessageThread
      */
     #[ORM\Column(nullable: true)]
     public ?\DateTimeImmutable $categoryPinnedAt = null;
+
+    /**
+     * Who is on this conversation in a shared mailbox (#1051): one member who
+     * may send from it, chosen by anybody who may. Kept when that person
+     * loses access, so the conversation can say it needs somebody else;
+     * cleared when they are deleted.
+     */
+    #[ORM\ManyToOne(targetEntity: \App\Entity\User\User::class)]
+    #[ORM\JoinColumn(name: 'assignee_id', nullable: true, onDelete: 'SET NULL')]
+    public ?\App\Entity\User\User $assignee = null;
 
     /**
      * When the received message that placed this conversation in its tab

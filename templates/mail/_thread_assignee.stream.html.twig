@@ -1,0 +1,10 @@
+{# After somebody assigned a conversation (#1051): its menu, its warning and its row. #}
+<turbo-stream action="replace" target="thread_assignee_{{ thread.id }}">
+    <template>{% include 'mail/_thread_assignee.html.twig' with { thread: thread } only %}</template>
+</turbo-stream>
+<turbo-stream action="replace" target="thread_assignee_warning_{{ thread.id }}">
+    <template>{% include 'mail/_thread_assignee_warning.html.twig' with { thread: thread } only %}</template>
+</turbo-stream>
+<turbo-stream action="replace" targets="[data-row-assignee-slot='{{ thread.id }}']">
+    <template>{% include '_partials/_thread_assignee_chip.html.twig' with { thread: thread } only %}</template>
+</turbo-stream>
