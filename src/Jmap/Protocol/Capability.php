@@ -229,6 +229,16 @@ final class Capability
     public const string AI = 'urn:plmail:params:jmap:ai';
 
     /**
+     * Vendor extension: a mailbox somebody shared with this person (#1068),
+     * published as a JMAP account of its own (`isPersonal: false`) with this
+     * capability saying what they may do in it — the same rights the web
+     * checks: read or organize the mail, send none/draft/on behalf/as, from
+     * which addresses, and manage. No methods; every mail method on the
+     * account checks the right it needs and answers `forbidden` without it.
+     */
+    public const string SHARED_MAILBOX = 'urn:plmail:params:jmap:shared-mailbox';
+
+    /**
      * Capabilities a client is currently allowed to declare in "using".
      * Grow this list as new object types come online.
      *
@@ -266,5 +276,6 @@ final class Capability
         self::INTEGRATIONS,
         self::ACCOUNT,
         self::AI,
+        self::SHARED_MAILBOX,
     ];
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jmap\Account;
 
+use App\Domain\DTO\Mail\MailboxRights;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Jmap\Protocol\Exception\MethodException;
@@ -11,6 +12,7 @@ use App\Repository\AddressBook\AddressBook\AddressBookRepository;
 use App\Repository\Calendar\Calendar\CalendarRepository;
 use App\Repository\Integration\Integration\IntegrationRepository;
 use App\Repository\Task\TaskListRepository;
+use App\Service\Mail\MailboxAccess;
 
 /**
  * The JMAP accounts a user's calendars, task lists and address books are
@@ -37,7 +39,20 @@ final class JmapAccounts
         private readonly TaskListRepository $taskLists,
         private readonly AddressBookRepository $addressBooks,
         private readonly IntegrationRepository $integrations,
+        private readonly ?MailboxAccess $access = null,
     ) {
+    }
+
+    /**
+     * The mailboxes shared with this user that they may read (#1068), each a
+     * JMAP account of its own, with their rights, in the owners' order. Empty
+     * while team features are off: MailboxAccess finds no access then.
+     *
+     * @return list<array{account: Account, rights: MailboxRights}>
+     */
+    public function sharedMailAccounts(User $user): array
+    {
+        return $this->access?->sharedWith($user) ?? [];
     }
 
     /**
@@ -117,6 +132,20 @@ final class JmapAccounts
 
         foreach ($this->holdings($user) as $id => $held) {
             $parts[] = sprintf('%s:%d%d%d', $id, (int) $held->calendars, (int) $held->tasks, (int) $held->contacts);
+        }
+
+        // A share given, taken away or changed is a new Session (#1068): the
+        // client reads it again and finds the account, or loses it.
+        foreach ($this->sharedMailAccounts($user) as $entry) {
+            $rights  = $entry['rights'];
+            $parts[] = sprintf(
+                's%d:%s:%s:%d:%s',
+                (int) $entry['account']->id,
+                null === $rights->mail ? '-' : $rights->mail->value,
+                $rights->sendMode()->value,
+                (int) $rights->manage,
+                implode(',', $rights->addresses ?? ['*']),
+            );
         }
 
         sort($parts);

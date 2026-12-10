@@ -9,6 +9,7 @@ use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\IntegrationException;
 use App\Domain\Helper\UploadStorage;
 use App\Entity\Mail\UploadedBlob;
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Blob\BlobId;
 use App\Jmap\Method\JmapMethod;
@@ -57,7 +58,7 @@ final class IntegrationFetchMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account     = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $account     = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null, AccountNeed::Draft);
         $integration = IntegrationBrowseMethod::attachable($this->integrations, $context, $arguments['integrationId'] ?? null);
 
         $fileIds = $arguments['fileIds'] ?? null;

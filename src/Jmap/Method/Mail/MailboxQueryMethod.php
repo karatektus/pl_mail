@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jmap\Method\Mail;
 
 use App\Entity\Label\LabelBinding;
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Mapper\MailboxMapper;
 use App\Jmap\Method\JmapMethod;
@@ -37,7 +38,7 @@ final class MailboxQueryMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null, AccountNeed::Read);
         $accountId = $account->id;
 
         $bindings           = $this->bindingRepository->findForAccountOrdered($accountId);

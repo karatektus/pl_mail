@@ -7,6 +7,8 @@ namespace App\Jmap\Push;
 use App\Entity\User\PushSubscription;
 use App\Entity\User\User;
 use App\Jmap\Protocol\StateChangeBuilder;
+use App\Repository\Mail\AccountAccess\AccountAccessRepository;
+use App\Repository\Mail\SharedMailboxPreference\SharedMailboxPreferenceRepository;
 use App\Repository\User\PushSubscription\PushSubscriptionRepository;
 use App\Repository\User\User\UserRepository;
 use Psr\Log\LoggerInterface;
@@ -41,6 +43,8 @@ final class PushDispatcher
         private readonly PushSenderRegistry $senders,
         private readonly StateChangeBuilder $stateChangeBuilder,
         private readonly LoggerInterface $logger,
+        private readonly ?AccountAccessRepository $access = null,
+        private readonly ?SharedMailboxPreferenceRepository $preferences = null,
     ) {
     }
 
@@ -131,6 +135,23 @@ final class PushDispatcher
             }
 
             $byUser[$userId][(string) $accountId] = $types;
+        }
+
+        // A shared mailbox's changes reach its members too (#1068) — it is
+        // an account in their Session — except those who put it away, as the
+        // web leaves it out of their sidebar. Empty with team features off.
+        $ids     = array_map(intval(...), array_keys($changed));
+        $members = $this->access?->findMemberIds($ids) ?? [];
+        $hidden  = [] === $members ? [] : ($this->preferences?->findHiddenMemberIds(array_keys($members)) ?? []);
+
+        foreach ($members as $accountId => $memberIds) {
+            foreach ($memberIds as $memberId) {
+                if ($memberId === ($owners[$accountId] ?? null) || in_array($memberId, $hidden[$accountId] ?? [], true)) {
+                    continue;
+                }
+
+                $byUser[$memberId][(string) $accountId] = $changed[$accountId];
+            }
         }
 
         return $byUser;
