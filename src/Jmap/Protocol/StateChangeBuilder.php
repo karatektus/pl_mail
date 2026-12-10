@@ -60,7 +60,9 @@ final class StateChangeBuilder
     {
         $snapshot = [];
 
-        foreach ($user->accounts as $account) {
+        $mailAccounts = [...$user->accounts, ...array_column($this->accounts->sharedMailAccounts($user), 'account')];
+
+        foreach ($mailAccounts as $account) {
             $accountId = (string) $account->id;
 
             foreach (self::TYPES as $type) {
@@ -77,9 +79,10 @@ final class StateChangeBuilder
         // Task/get answer with, the user's and so the same in every account
         // holding the type. Left out, a change to an event was news to nobody:
         // every client found it only at its next sweep.
-        $userId = (int) $user->id;
-
         foreach ($this->accounts->holdings($user) as $accountId => $held) {
+            // A shared mailbox's are its owner's logs (#1073).
+            $userId = (int) $held->owner->actingUser($user)->id;
+
             if (true === $held->calendars) {
                 $snapshot[$accountId]['CalendarEvent'] = $this->calendarChanges->stateForUser($userId);
                 $snapshot[$accountId]['Calendar'] = $this->calendarChanges->stateForUserCollections($userId);

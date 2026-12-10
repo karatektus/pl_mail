@@ -69,13 +69,13 @@ final class CalendarEventChangesMethod implements JmapMethod
         }
 
         try {
-            $delta = $this->changes->sinceForUser((int) $context->user->id, $sinceState, $maxChanges);
+            $delta = $this->changes->sinceForUser((int) $owner->actingUser($context->user)->id, $sinceState, $maxChanges);
         } catch (CalendarStateTokenException $e) {
             throw new MethodException('cannotCalculateChanges', $e->getMessage());
         }
 
         $ownerOf = $this->events->ownerAccountIdsOf(
-            $context->user,
+            $owner->actingUser($context->user),
             OwnedChanges::idsToPlace($delta->createdIds(), $delta->updatedIds()),
         );
 

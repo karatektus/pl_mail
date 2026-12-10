@@ -54,7 +54,7 @@ final class ContactCardGetMethod implements JmapMethod
 
         // Read before the cards, so a change landing in between is one the
         // client is told about again rather than one it never hears of.
-        $state = $this->changes->cardState((int) $context->user->id);
+        $state = $this->changes->cardState((int) $owner->actingUser($context->user)->id);
         $ids ??= array_map(strval(...), $this->idsIn($context, $owner));
 
         if (count($ids) > self::MAX_OBJECTS) {
@@ -66,7 +66,7 @@ final class ContactCardGetMethod implements JmapMethod
 
         foreach ($ids as $id) {
             $id      = $context->resolveId((string) $id) ?? (string) $id;
-            $contact = $this->contacts->findOneCardForUser($context->user, $id);
+            $contact = $this->contacts->findOneCardForUser($owner->actingUser($context->user), $id);
 
             // A card in another account's book is not in this account.
             if (null === $contact || false === $owner->owns($contact->addressBook)) {
@@ -96,8 +96,8 @@ final class ContactCardGetMethod implements JmapMethod
     {
         $ids = [];
 
-        foreach ($this->cards->bookKeysIn($context->user, $owner) as $book) {
-            $ids = [...$ids, ...$this->contacts->findIdsForCards($context->user, $book)];
+        foreach ($this->cards->bookKeysIn($owner->actingUser($context->user), $owner) as $book) {
+            $ids = [...$ids, ...$this->contacts->findIdsForCards($owner->actingUser($context->user), $book)];
         }
 
         sort($ids);

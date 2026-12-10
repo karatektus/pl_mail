@@ -45,12 +45,12 @@ final readonly class TaskListChangesMethod implements JmapMethod
         }
 
         try {
-            $delta = $this->changes->listChanges((int) $context->user->id, $sinceState, $maxChanges);
+            $delta = $this->changes->listChanges((int) $owner->actingUser($context->user)->id, $sinceState, $maxChanges);
         } catch (CalendarStateTokenException $e) {
             throw new MethodException('cannotCalculateChanges', $e->getMessage());
         }
 
-        $ownerOf = $this->accounts->taskListOwners($context->user);
+        $ownerOf = $this->accounts->taskListOwners($owner->actingUser($context->user));
 
         return [
             'accountId'      => $owner->id(),

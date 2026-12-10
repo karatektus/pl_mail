@@ -106,11 +106,11 @@ final class CalendarEventQueryMethod implements JmapMethod
             throw new MethodException('invalidArguments', '"timeZone" is not supported: "after" and "before" are UTCDates and an expanded occurrence is named by its UTC recurrence id.');
         }
 
-        $result = $this->runner->run($context->user, $filter, $position, $limit, $expandRecurrences, $owner);
+        $result = $this->runner->run($owner->actingUser($context->user), $filter, $position, $limit, $expandRecurrences, $owner);
 
         return [
             'accountId' => $owner->id(),
-            'queryState' => $this->changes->stateForUser((int) $context->user->id),
+            'queryState' => $this->changes->stateForUser((int) $owner->actingUser($context->user)->id),
             // A real token now — calendar_change_log moves it — but still no
             // CalendarEvent/queryChanges, which is a different promise: a query
             // delta has to account for rows entering and leaving the *filter*,

@@ -64,7 +64,7 @@ final class ContactCardQueryMethod implements JmapMethod
         }
 
         $book  = $filter['inAddressBook'] ?? null;
-        $books = $this->cards->bookKeysIn($context->user, $owner);
+        $books = $this->cards->bookKeysIn($owner->actingUser($context->user), $owner);
         $key   = match (true) {
             null === $book                     => null,
             ContactCards::LOCAL_BOOK === $book => 0,
@@ -77,7 +77,7 @@ final class ContactCardQueryMethod implements JmapMethod
         $ids = [];
 
         foreach (null === $key ? $books : array_intersect($books, [$key]) as $inBook) {
-            $ids = [...$ids, ...$this->contacts->findIdsForCards($context->user, $inBook)];
+            $ids = [...$ids, ...$this->contacts->findIdsForCards($owner->actingUser($context->user), $inBook)];
         }
 
         sort($ids);
@@ -87,7 +87,7 @@ final class ContactCardQueryMethod implements JmapMethod
             // The card state: it moves whenever a card does, which is every
             // time this answer could. No queryChanges, so the client re-runs
             // the query, as RFC 8620 allows.
-            'queryState'          => $this->changes->cardState((int) $context->user->id),
+            'queryState'          => $this->changes->cardState((int) $owner->actingUser($context->user)->id),
             'canCalculateChanges' => false,
             'position'            => $position,
             'ids'                 => array_map(strval(...), array_slice($ids, $position, $limit)),

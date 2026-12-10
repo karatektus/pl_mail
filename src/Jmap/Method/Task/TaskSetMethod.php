@@ -65,7 +65,12 @@ final readonly class TaskSetMethod implements JmapMethod
     public function handle(array $arguments, JmapContext $context): array
     {
         $owner    = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
-        $oldState = $this->changes->taskState((int) $context->user->id);
+
+        // A shared mailbox's (#1073): written only by those who may organize it.
+        if (false === $owner->writable) {
+            throw new MethodException('forbidden', 'Your access to this shared mailbox does not allow this.');
+        }
+        $oldState = $this->changes->taskState((int) $owner->actingUser($context->user)->id);
         $ifInState = $arguments['ifInState'] ?? null;
 
         if (is_string($ifInState) && $ifInState !== $oldState) {
@@ -90,7 +95,7 @@ final readonly class TaskSetMethod implements JmapMethod
         return [
             'accountId'    => $owner->id(),
             'oldState'     => $oldState,
-            'newState'     => $this->changes->taskState((int) $context->user->id),
+            'newState'     => $this->changes->taskState((int) $owner->actingUser($context->user)->id),
             'created'      => [] === $created ? new \stdClass() : $created,
             'notCreated'   => [] === $notCreated ? new \stdClass() : $notCreated,
             'updated'      => [] === $updated ? new \stdClass() : $updated,
@@ -116,7 +121,7 @@ final readonly class TaskSetMethod implements JmapMethod
         }
 
         $created = $notCreated = [];
-        $zone    = $this->time->zoneFor($context->user);
+        $zone    = $this->time->zoneFor($owner->actingUser($context->user));
 
         foreach ($create as $creationId => $properties) {
             $creationId = (string) $creationId;
@@ -128,7 +133,7 @@ final readonly class TaskSetMethod implements JmapMethod
             }
 
             try {
-                $task = $this->jmapWriter->create($context->user, $this->resolveIds($properties, $context), $owner);
+                $task = $this->jmapWriter->create($owner->actingUser($context->user), $this->resolveIds($properties, $context), $owner);
             } catch (MethodException $exception) {
                 $notCreated[$creationId] = $exception->toError();
 
@@ -182,7 +187,7 @@ final readonly class TaskSetMethod implements JmapMethod
             $from = $task->taskList;
 
             try {
-                $this->jmapWriter->update($context->user, $task, $this->resolveIds($patch, $context));
+                $this->jmapWriter->update($owner->actingUser($context->user), $task, $this->resolveIds($patch, $context));
             } catch (MethodException $exception) {
                 $notUpdated[$id] = $exception->toError();
 
@@ -245,7 +250,7 @@ final readonly class TaskSetMethod implements JmapMethod
     {
         $id = $context->resolveId($id) ?? $id;
 
-        $task = true === ctype_digit($id) ? $this->tasks->findOneOwned($context->user, (int) $id) : null;
+        $task = true === ctype_digit($id) ? $this->tasks->findOneOwned($owner->actingUser($context->user), (int) $id) : null;
 
         // Another account's task is notFound here, as on Task/get.
         return null !== $task && true === $owner->owns($task->taskList) ? $task : null;

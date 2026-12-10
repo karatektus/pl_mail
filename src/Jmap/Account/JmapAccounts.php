@@ -107,6 +107,34 @@ final class JmapAccounts
             $this->holder($holdings, $connections, Owner::of($book))->contacts = true;
         }
 
+        // The shared mailboxes' collections (#1073), under each mailbox's
+        // account: the owner's calendars, lists and books on it.
+        $shared = [];
+
+        foreach ($this->sharedMailAccounts($user) as $entry) {
+            $account = $entry['account'];
+
+            if (null !== $account->usr) {
+                $shared[(string) $account->id] = new Holdings(Owner::shared($account, $account->usr, $entry['rights']->mayOrganize()));
+            }
+        }
+
+        if ([] !== $shared) {
+            $ids = array_map(intval(...), array_keys($shared));
+
+            foreach ($this->calendars->findForSharedAccounts($ids) as $calendar) {
+                $shared[(string) $calendar->account?->id]->calendars = true;
+            }
+
+            foreach ($this->taskLists->findForSharedAccounts($ids) as $list) {
+                $shared[(string) $list->account?->id]->tasks = true;
+            }
+
+            foreach ($this->addressBooks->findForSharedAccounts($ids) as $book) {
+                $shared[(string) $book->account?->id]->contacts = true;
+            }
+        }
+
         // In the order they were connected, which is how the settings page
         // lists them too.
         ksort($connections, SORT_NATURAL);
@@ -116,7 +144,7 @@ final class JmapAccounts
         $local->tasks = true;
         $local->contacts = true;
 
-        return $holdings + $connections + [Owner::LOCAL => $local];
+        return $holdings + $connections + [Owner::LOCAL => $local] + $shared;
     }
 
     /**
@@ -214,6 +242,15 @@ final class JmapAccounts
         foreach ($user->accounts as $account) {
             if ((string) $account->id === $accountId) {
                 return Owner::mail($account);
+            }
+        }
+
+        // A mailbox shared with them (#1073): its collections, as its owner's.
+        foreach ($this->sharedMailAccounts($user) as $entry) {
+            $account = $entry['account'];
+
+            if ((string) $account->id === $accountId && null !== $account->usr) {
+                return Owner::shared($account, $account->usr, $entry['rights']->mayOrganize());
             }
         }
 

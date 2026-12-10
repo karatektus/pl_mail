@@ -9,6 +9,7 @@ use App\Entity\Calendar\Calendar;
 use App\Entity\Integration\Integration;
 use App\Entity\Mail\Account;
 use App\Entity\Task\TaskList;
+use App\Entity\User\User;
 
 /**
  * The JMAP account a calendar, task list or address book is published under:
@@ -42,7 +43,35 @@ final readonly class Owner
     private function __construct(
         public ?Account $account,
         public ?Integration $integration,
+        public ?User $sharedBy = null,
+        public bool $writable = true,
     ) {
+    }
+
+    /**
+     * A shared mailbox's account, reached by a member (#1073): its
+     * calendars, task lists and address books are its owner's — the ones on
+     * this mail account — so a method reads and logs them as the owner
+     * (actingUser()), and writes only when the member may organize the
+     * mailbox and the collection is not read-only.
+     */
+    public static function shared(Account $account, User $owner, bool $writable): self
+    {
+        return new self($account, null, $owner, $writable);
+    }
+
+    /**
+     * Whose collections and change log a method reads: the mailbox owner's
+     * on a shared account, else the person asking.
+     */
+    public function actingUser(User $user): User
+    {
+        return $this->sharedBy ?? $user;
+    }
+
+    public function isShared(): bool
+    {
+        return null !== $this->sharedBy;
     }
 
     public static function mail(Account $account): self

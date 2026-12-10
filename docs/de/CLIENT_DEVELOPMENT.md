@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:bda524cdb8006c6a637839329160cb6e162d6c58 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:34c2e1850757db4be1c53215c4a79b16dc0826a8 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -1584,6 +1584,20 @@ Namen im Folgenden.
 
 Auf einem geteilten Postfach braucht `Thread/set` Lesen für `isNew` und `presence`, ein Senderecht
 für `assigneeId` und Organisieren für `snoozedUntil`, `moveTo` und `inboxTab`.
+
+**Kalender, Aufgabenlisten und Adressbücher.** Die Kalender, Aufgabenlisten und Adressbücher eines
+geteilten Postfachs liegen ebenfalls auf seinem Konto. Sie tragen die üblichen Capabilities
+`urn:ietf:params:jmap:calendars`, `...:tasks` und `...:contacts`, und dieselben Methoden funktionieren
+mit dieser `accountId`.
+
+- Jedes Mitglied liest sie. Nur Mitglieder, die `organize` dürfen, schreiben Termine, Aufgaben und
+  Karten. Sonst antworten `CalendarEvent/set`, `Task/set` und `ContactCard/set` mit `forbidden`, und
+  die `myRights` eines Kalenders erlauben nur Lesen.
+- Alles, was ein Mitglied schreibt, gehört der Eigentümerin des Postfachs, wie im Web.
+- Die Listen selbst ordnet die Eigentümerin: `TaskList/set` ist `forbidden`.
+- `isVisible` eines Kalenders ist die eigene Wahl des Mitglieds, ihn zu zeigen oder auszublenden.
+- Die Zustände sind die der Eigentümerin, also sehen alle Mitglieder dieselben Tokens. Push reicht
+  die Änderungen der Eigentümerin an die Mitglieder weiter.
 
 ### Richtlinien: `urn:plmail:params:jmap:policies`
 

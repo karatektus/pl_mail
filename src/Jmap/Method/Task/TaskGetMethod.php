@@ -64,15 +64,15 @@ final readonly class TaskGetMethod implements JmapMethod
 
         // Read before the rows, so a change between the two is fetched again
         // next time rather than missed.
-        $state = $this->changes->taskState((int) $context->user->id);
-        $zone  = $this->time->zoneFor($context->user);
+        $state = $this->changes->taskState((int) $owner->actingUser($context->user)->id);
+        $zone  = $this->time->zoneFor($owner->actingUser($context->user));
 
         $wanted = [];
 
         if (null === $ids) {
             $wanted = array_map('strval', $this->tasks->queryIds(
-                $context->user,
-                new TaskQueryFilter()->inLists($this->accounts->taskListIdsOf($context->user, $owner)),
+                $owner->actingUser($context->user),
+                new TaskQueryFilter()->inLists($this->accounts->taskListIdsOf($owner->actingUser($context->user), $owner)),
                 [],
             ));
         } else {
@@ -82,7 +82,7 @@ final readonly class TaskGetMethod implements JmapMethod
         }
 
         $found = $this->tasks->findOwnedByIds(
-            $context->user,
+            $owner->actingUser($context->user),
             array_values(array_map('intval', array_filter($wanted, ctype_digit(...)))),
         );
 

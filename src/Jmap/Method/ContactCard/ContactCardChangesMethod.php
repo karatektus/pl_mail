@@ -40,12 +40,12 @@ final class ContactCardChangesMethod implements JmapMethod
         $owner = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
 
         try {
-            $delta = $this->changes->cardsSince((int) $context->user->id, ChangesArguments::sinceState($arguments), ChangesArguments::maxChanges($arguments));
+            $delta = $this->changes->cardsSince((int) $owner->actingUser($context->user)->id, ChangesArguments::sinceState($arguments), ChangesArguments::maxChanges($arguments));
         } catch (ContactStateTokenException $e) {
             throw new MethodException('cannotCalculateChanges', $e->getMessage());
         }
 
-        $ownerOf = $this->contacts->ownerAccountIdsOf($context->user, OwnedChanges::idsToPlace($delta->created, $delta->updated));
+        $ownerOf = $this->contacts->ownerAccountIdsOf($owner->actingUser($context->user), OwnedChanges::idsToPlace($delta->created, $delta->updated));
 
         return ChangesArguments::response($owner, $delta, $ownerOf);
     }

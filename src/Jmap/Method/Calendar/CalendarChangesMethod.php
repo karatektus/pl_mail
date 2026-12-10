@@ -69,7 +69,7 @@ final class CalendarChangesMethod implements JmapMethod
 
         try {
             $delta = $this->changes->collectionsSinceForUser(
-                (int) $context->user->id,
+                (int) $owner->actingUser($context->user)->id,
                 $sinceState,
                 $maxChanges,
             );
@@ -79,7 +79,7 @@ final class CalendarChangesMethod implements JmapMethod
 
         $ownerOf = [];
 
-        foreach ($this->calendars->findForUser($context->user) as $calendar) {
+        foreach ($this->calendars->findForUser($owner->actingUser($context->user)) as $calendar) {
             $ownerOf[(string) $calendar->id] = Owner::of($calendar)->id();
         }
 

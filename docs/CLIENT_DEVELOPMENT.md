@@ -1448,6 +1448,19 @@ follows.
 On a shared mailbox, `Thread/set` needs read for `isNew` and `presence`, a send right for
 `assigneeId`, and organize for `snoozedUntil`, `moveTo` and `inboxTab`.
 
+**Calendars, task lists and address books.** A shared mailbox's calendars, task lists and address
+books are on its account too. They carry the usual `urn:ietf:params:jmap:calendars`, `...:tasks`
+and `...:contacts` capabilities, and the same methods work with that `accountId`.
+
+- Every member reads them. Only members who may `organize` write events, tasks and cards.
+  Otherwise `CalendarEvent/set`, `Task/set` and `ContactCard/set` answer `forbidden`, and a
+  calendar's `myRights` allow reading only.
+- Anything a member writes belongs to the mailbox's owner, as on the web.
+- The lists themselves are the owner's to arrange: `TaskList/set` is `forbidden`.
+- A calendar's `isVisible` is the member's own choice to show or hide it.
+- The states are the owner's, so every member sees the same tokens. Push passes the owner's changes
+  on to the members.
+
 ### Policies: `urn:plmail:params:jmap:policies`
 
 What an administrator allows the user, after adding up the user's groups and their own settings.
