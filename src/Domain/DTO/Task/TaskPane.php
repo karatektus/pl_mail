@@ -6,6 +6,7 @@ namespace App\Domain\DTO\Task;
 
 use App\Entity\Task\Task;
 use App\Entity\Task\TaskList;
+use App\Service\Task\SharedTaskList;
 use DateTimeImmutable;
 use DateTimeZone;
 
@@ -29,6 +30,7 @@ final readonly class TaskPane
     /**
      * @param array<string, list<Task>> $sections
      * @param list<TaskList>            $lists
+     * @param list<SharedTaskList>      $sharedLists
      * @param list<int>                 $faded lists outside the workspace, drawn faint ("+ Others")
      */
     public function __construct(
@@ -46,6 +48,10 @@ final readonly class TaskPane
         public ?string           $scope = null,
         public array             $faded = [],
         public int               $sequence = 0,
+        // Shared mailboxes' lists (#1023), drawn apart from the reader's own.
+        public array             $sharedLists = [],
+        // The list shown is a shared one the reader may only read.
+        public bool              $locked = false,
     ) {}
 
     public function isEmpty(): bool

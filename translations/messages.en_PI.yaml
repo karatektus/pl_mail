@@ -6761,6 +6761,10 @@ contacts:
         use_as: 'Use as…'
         you_placed: 'Ye berthed this line'
 tasks:
+    shared:
+        section: 'From shared chests'
+        from_mailbox: 'From the shared chest %mailbox%'
+        read_only: 'Ye may look upon this shared list, but ye may not change it.'
     pane:
         scope_label: "Which lists"
         scope_workspace_hint: "Only the lists o’ this deck"

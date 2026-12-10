@@ -38,7 +38,8 @@ Accepts:
 {% set field = 'w-full rounded-lg border border-line bg-field px-3 py-2 text-sm text-ink placeholder:text-ink-faint' %}
 {% set label = 'block mb-1 text-sm font-medium text-ink' %}
 {% set sectionHeading = 'text-sm font-medium text-ink' %}
-{% set readOnly = list.isReadOnly %}
+{# A read-only mirror, or a shared mailbox's list the reader may only read (#1023). #}
+{% set readOnly = task_list_locked(list) %}
 {# A step repeats with its task, and an entry is one occurrence already done, so
    neither has a repeat, steps or files of its own. #}
 {% set isWhole = task is null or not (task.isStep or task.isOccurrence) %}

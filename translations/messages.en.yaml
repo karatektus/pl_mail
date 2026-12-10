@@ -6990,6 +6990,10 @@ contacts:
         use_as: 'Use as…'
         you_placed: 'You placed this line'
 tasks:
+    shared:
+        section: 'From shared mailboxes'
+        from_mailbox: 'From the shared mailbox %mailbox%'
+        read_only: 'You can see this shared list but not change it.'
     pane:
         scope_label: "Which lists"
         scope_workspace_hint: "Only this workspace’s task lists"

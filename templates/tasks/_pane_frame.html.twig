@@ -77,7 +77,9 @@ Accepts: pane  TaskPane
                     {% endif %}
                 </div>
             </div>
-            {# New task, last of the pane's own controls. #}
+            {# New task, last of the pane's own controls. Not on a shared
+               mailbox's list the reader may only read (#1023). #}
+            {% if not pane.locked %}
             <button type="button"
                     data-controller="ui--modal"
                     data-action="click->ui--modal#open"
@@ -88,6 +90,7 @@ Accepts: pane  TaskPane
                     title="{{ 'tasks.new'|trans }}">
                 <i class="fa-solid fa-plus text-sm" aria-hidden="true"></i>
             </button>
+            {% endif %}
             {# The pane's menu (#755), as every pane in a workspace has it. #}
             {% include '_partials/_pane_controls.html.twig' only %}
         </header>
@@ -118,6 +121,29 @@ Accepts: pane  TaskPane
             {% endfor %}
         </nav>
 
+        {# Shared mailboxes' lists (#1023), apart from the reader's own: each
+           with its mailbox, a lock where they may only read. Opened one at a
+           time; My Day and All stay the reader's own. #}
+        {% if pane.sharedLists is not empty %}
+            <nav class="flex flex-wrap items-center gap-1 px-4 pb-2 shrink-0" data-tasks-shared-lists
+                 aria-label="{{ 'tasks.shared.section'|trans }}">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-ink-faint mr-1">{{ 'tasks.shared.section'|trans }}</span>
+                {% for entry in pane.sharedLists %}
+                    {% set current = not isMyDay and pane.list and pane.list.id == entry.list.id %}
+                    <a href="{{ path('app_tasks_index', query.withList(entry.list.id).toParameters()) }}"
+                       class="{{ current ? pillOn : pillOff }}"
+                       data-tasks-shared-list="{{ entry.list.id }}"
+                       title="{{ 'tasks.shared.from_mailbox'|trans({ '%mailbox%': entry.mailbox.displayAddress }) }}"
+                       {% if current %}aria-current="page"{% endif %}>
+                        <span class="size-2 rounded-full shrink-0" style="background-color: {{ entry.list.color }}" aria-hidden="true"></span>
+                        {{ entry.list.name }}
+                        <span class="text-[10px] text-ink-faint">{{ entry.mailbox.label }}</span>
+                        {% if not entry.editable %}<i class="fa-solid fa-lock text-[0.625rem]" data-tasks-shared-locked aria-label="{{ 'tasks.shared.read_only'|trans }}"></i>{% endif %}
+                    </a>
+                {% endfor %}
+            </nav>
+        {% endif %}
+
         {# Quick add. Enter submits, as a single field does by itself. The list is
            a field rather than read off the address so the answer can say which
            one it landed in when the view names none. The options under it are
@@ -125,6 +151,11 @@ Accepts: pane  TaskPane
            task are in the dialog. #}
         {% set quickToggle = 'flex items-center justify-center w-8 h-8 rounded-lg text-ink-muted hover:bg-hover transition-colors cursor-pointer' %}
         {% set quickField = 'w-full rounded-lg border border-line bg-field px-2 py-1 text-sm text-ink' %}
+        {% if pane.locked %}
+            <p class="mx-4 mb-3 shrink-0 flex items-center gap-2 text-xs text-ink-faint" data-tasks-read-only>
+                <i class="fa-solid fa-lock text-[10px]" aria-hidden="true"></i>{{ 'tasks.shared.read_only'|trans }}
+            </p>
+        {% else %}
         <form action="{{ path('app_tasks_quick_add') }}" method="post"
               data-controller="tasks--quick-add"
               data-action="focusin->tasks--quick-add#show focusout->tasks--quick-add#maybeHide mousedown->tasks--quick-add#keepFocus submit->tasks--quick-add#hold formdata->tasks--quick-add#fill turbo:submit-start->tasks--quick-add#started turbo:submit-end->tasks--quick-add#submitted"
@@ -202,6 +233,7 @@ Accepts: pane  TaskPane
                 </div>
             </div>
         </form>
+        {% endif %}
 
         {# The address, so a tick's reload can be told from going elsewhere. #}
         <div class="flex-1 min-h-0 overflow-y-auto px-4 pb-4" data-tasks-pane-scroll="{{ path('app_tasks_index', params) }}">

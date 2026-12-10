@@ -6264,6 +6264,10 @@ contacts:
         you_placed: 'あなたが振り分けた行'
 
 tasks:
+    shared:
+        section: '共有メールボックスから'
+        from_mailbox: '共有メールボックス %mailbox% から'
+        read_only: 'この共有リストは閲覧のみで、変更はできません。'
     pane:
         scope_label: '表示するタスクリスト'
         scope_workspace_hint: 'このワークスペースのタスクリストのみ'
