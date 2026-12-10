@@ -1124,6 +1124,8 @@ It records:
 - **Mail:** sending (with the From address it went out under), sends refused because the person
   had lost the right, archiving, moving to the bin and back, moving to a folder, deleting for good,
   and adding or removing a label.
+- **Assigning:** a conversation given to somebody, or taken from them (see
+  [Who is on it](mail.md#who-is-on-it-and-who-answered)).
 - **Access:** given, changed (with the rights it has now) or taken away here.
 
 Each entry names the person who did it, by the name they had then, even after their account is

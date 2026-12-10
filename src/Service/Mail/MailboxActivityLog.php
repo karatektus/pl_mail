@@ -8,6 +8,7 @@ use App\Domain\Enum\Mail\MailboxActivityAction;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\MailboxActivity;
 use App\Entity\Mail\Message;
+use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
 use App\Repository\Mail\AccountAccess\AccountAccessRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -129,6 +130,30 @@ final readonly class MailboxActivityLog
             self::text($who),
             null,
             self::text($rights),
+        ));
+    }
+
+    /**
+     * A conversation given to somebody, or to nobody (#1051); the detail is
+     * whom it went to, or whom it was taken from.
+     */
+    public function assignment(MessageThread $thread, ?User $assignee, ?User $previous): void
+    {
+        $actor   = $this->currentUser();
+        $account = $thread->account;
+
+        if (null === $actor || null === $account) {
+            return;
+        }
+
+        $this->em->persist(new MailboxActivity(
+            $account,
+            null === $assignee ? MailboxActivityAction::Unassigned : MailboxActivityAction::Assigned,
+            $actor,
+            self::text($actor->getName()) ?? '',
+            self::text($thread->subject),
+            null,
+            self::text(($assignee ?? $previous)?->getName()),
         ));
     }
 

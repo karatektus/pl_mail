@@ -66,6 +66,42 @@ class AccountAccessRepository extends ServiceEntityRepository
     }
 
     /**
+     * Every row of one mailbox with the person each reaches — a person's own
+     * row once, a group's once per member — while team features are on. Who
+     * may send from it is added up from these (#1051), in one read however
+     * many groups there are.
+     *
+     * @return list<array{row: AccountAccess, member: int}>
+     */
+    public function findWithMembers(Account $account): array
+    {
+        $direct = $this->createQueryBuilder('x')
+            ->addSelect('IDENTITY(x.usr) AS member')
+            ->where('x.usr IS NOT NULL');
+
+        $grouped = $this->createQueryBuilder('x')
+            ->addSelect('IDENTITY(m.usr) AS member')
+            ->join(GroupMember::class, 'm', 'WITH', 'm.group = x.grp');
+
+        $rows = [];
+
+        foreach ([$direct, $grouped] as $qb) {
+            $qb->andWhere('x.account = :account')
+                ->andWhere(sprintf('EXISTS (SELECT f.id FROM %s f WHERE f.teamFeatures = true)', InstanceFeatures::class))
+                ->setParameter('account', $account);
+
+            /** @var list<array{0: AccountAccess, member: int|string}> $result */
+            $result = $qb->getQuery()->getResult();
+
+            foreach ($result as $entry) {
+                $rows[] = ['row' => $entry[0], 'member' => (int) $entry['member']];
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
      * The rows that reach one person on one mailbox: their own and their
      * groups'. None while team features are off.
      *

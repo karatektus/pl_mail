@@ -3613,6 +3613,15 @@ shared_team:
     answered_as: 'Answered by %name%, as the mailbox'
     answered_on_behalf: 'Answered by %name%, on behalf o'' the mailbox (Sender: %email%)'
     members_only: 'only the crew see this'
+    assign:
+        button: 'Hand off'
+        title: 'Hand this yarn to a hand'
+        nobody: 'Nobody'
+        read_only: 'Only crew who may send can change this'
+        no_access: 'no access'
+        chip_title: 'Handed to %name%'
+        lost_short: 'Handed to %name%, who be off the ship'
+        lost: 'Handed to %name%, who can no longer board %mailbox%. Hand it to another so it don''t drift away.'
 mailbox_activity:
     action:
         sent: 'sent %what% as %from%'
@@ -3627,6 +3636,8 @@ mailbox_activity:
         access_given: 'gave %who% passage: %rights%'
         access_changed: 'changed the passage o'' %who%: %rights%'
         access_removed: 'took away the passage o'' %who%'
+        assigned: 'handed %what% to %detail%'
+        unassigned: 'took %what% back from %detail%'
     title: 'Goings-on in %mailbox%'
     open: 'Goings-on'
     intro: 'Who did what in this chest. Rules o'' the ship and changes made ashore be not listed.'

@@ -8,7 +8,9 @@ use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\MailRight;
 use App\Domain\Enum\Mail\MessageFlag;
 use App\Domain\Enum\Mail\SendRight;
+use App\Domain\Enum\Mail\MailboxActivityAction;
 use App\Entity\Mail\AccountAccess;
+use App\Entity\Mail\MailboxActivity;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
@@ -19,11 +21,13 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
  * What a shared mailbox's members see of each other (#980). Step 1 (#1050):
  * who answered a conversation, and who started and last edited its draft —
- * for the members and the owner, only while the mailbox is shared.
+ * for the members and the owner, only while the mailbox is shared. Step 2
+ * (#1051): giving a conversation to somebody.
  */
 final class SharedMailboxTeamTest extends WebTestCase
 {
@@ -164,6 +168,145 @@ final class SharedMailboxTeamTest extends WebTestCase
 
         self::assertSame($this->user, $draft->startedBy);
         self::assertSame($this->member, $draft->sentBy);
+    }
+
+    /**
+     * Step 2 (#1051): anybody who may send gives the conversation to the owner
+     * or a member who may send; the menu, the warning and the row are
+     * redrawn, and the mailbox's activity says who gave it to whom.
+     */
+    public function testASenderAssignsAConversation(): void
+    {
+        $thread = $this->thread('Refund for a duplicate charge');
+
+        $this->client->loginUser($this->member);
+        $page = $this->client->request('GET', '/mail/thread/' . $thread->id);
+        $menu = $page->filter('[data-thread-assignee]');
+        self::assertCount(1, $menu);
+        self::assertCount(1, $menu->filter(sprintf('[data-assign-to="%d"]', $this->user->id)), 'the owner');
+        self::assertCount(1, $menu->filter(sprintf('[data-assign-to="%d"]', $this->member->id)), 'the member who may send');
+
+        $token = (string) $menu->filter('input[name="_token"]')->attr('value');
+        $this->client->request('POST', sprintf('/mail/thread/%d/assign', $thread->id), ['_token' => $token, 'assignee' => (string) $this->member->id], server: ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html']);
+
+        self::assertResponseIsSuccessful();
+        $stream = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('target="thread_assignee_' . $thread->id . '"', $stream);
+        self::assertStringContainsString('data-row-assignee="' . $this->member->id . '"', $stream);
+
+        $this->em->clear();
+        self::assertSame($this->member->id, $this->em->find(MessageThread::class, $thread->id)?->assignee?->id);
+
+        $entry = $this->em->getRepository(MailboxActivity::class)->findOneBy(['account' => $this->account->id, 'action' => MailboxActivityAction::Assigned]);
+        self::assertNotNull($entry);
+        self::assertSame('Chris Weber', $entry->detail);
+
+        $list = $this->client->request('GET', '/mail/account/' . $this->account->id);
+        self::assertCount(1, $list->filter(sprintf('[data-row-assignee="%d"]', $this->member->id)));
+
+        // Nobody, logged as taken from the member.
+        $this->client->request('POST', sprintf('/mail/thread/%d/assign', $thread->id), ['_token' => $token, 'assignee' => '']);
+        self::assertResponseRedirects('/mail/thread/' . $thread->id);
+        $this->em->clear();
+        self::assertNull($this->em->find(MessageThread::class, $thread->id)?->assignee);
+        self::assertNotNull($this->em->getRepository(MailboxActivity::class)->findOneBy(['account' => $this->account->id, 'action' => MailboxActivityAction::Unassigned]));
+    }
+
+    public function testOnlySendersAssignAndAreAssigned(): void
+    {
+        $thread = $this->thread('Partnership enquiry');
+
+        $this->access->sendRight = SendRight::None;
+        $this->em->flush();
+
+        // The owner may not give it to a member who only reads…
+        $this->client->loginUser($this->user);
+        $page  = $this->client->request('GET', '/mail/thread/' . $thread->id);
+        self::assertCount(0, $page->filter(sprintf('[data-assign-to="%d"]', $this->member->id)));
+        $token = (string) $page->filter('[data-thread-assignee] input[name="_token"]')->attr('value');
+
+        $this->client->request('POST', sprintf('/mail/thread/%d/assign', $thread->id), ['_token' => $token, 'assignee' => (string) $this->member->id]);
+        self::assertResponseStatusCodeSame(422);
+
+        // …who sees whom it is given to, without the menu, and may not change it.
+        $this->client->request('POST', sprintf('/mail/thread/%d/assign', $thread->id), ['_token' => $token, 'assignee' => (string) $this->user->id]);
+        self::assertResponseRedirects();
+
+        $this->client->loginUser($this->member);
+        $page = $this->client->request('GET', '/mail/thread/' . $thread->id);
+        self::assertCount(0, $page->filter('[data-assign-to]'));
+        self::assertCount(1, $page->filter(sprintf('[data-thread-assignee="%d"]', $this->user->id)));
+
+        $this->client->request('POST', sprintf('/mail/thread/%d/assign', $thread->id), ['_token' => $token, 'assignee' => '']);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    /** Somebody who lost access keeps the conversation, and it says so. */
+    public function testAnAssigneeWithoutAccessIsFlagged(): void
+    {
+        $thread           = $this->thread('Order 4411');
+        $thread->assignee = $this->member;
+        $this->access->sendRight = SendRight::None;
+        $this->em->flush();
+
+        $this->client->loginUser($this->user);
+
+        $page = $this->client->request('GET', '/mail/thread/' . $thread->id);
+        self::assertCount(1, $page->filter('[data-assignee-lost]'));
+        self::assertStringContainsString('Chris Weber', $page->filter('[data-assignee-lost]')->text());
+
+        $list = $this->client->request('GET', '/mail/account/' . $this->account->id);
+        self::assertCount(1, $list->filter('[data-row-assignee-lost]'));
+    }
+
+    public function testAMailboxThatIsNotSharedIsNotAssigned(): void
+    {
+        $thread = $this->thread('Order 4411');
+
+        $this->client->loginUser($this->user);
+        $page  = $this->client->request('GET', '/mail/thread/' . $thread->id);
+        $token = (string) $page->filter('[data-thread-assignee] input[name="_token"]')->attr('value');
+
+        $this->em->remove($this->access);
+        $this->em->flush();
+
+        $page = $this->client->request('GET', '/mail/thread/' . $thread->id);
+        self::assertCount(0, $page->filter('[data-thread-assignee]'));
+
+        $this->client->request('POST', sprintf('/mail/thread/%d/assign', $thread->id), ['_token' => $token, 'assignee' => (string) $this->user->id]);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /** A person removed gives their conversations back to nobody. */
+    public function testRemovingAPersonUnassignsTheirConversations(): void
+    {
+        $thread           = $this->thread('Order 4411');
+        $thread->assignee = $this->member;
+        $this->em->flush();
+
+        $admin           = new User();
+        $admin->email    = 'admin-' . uniqid('', true) . '@example.test';
+        $admin->nameFirst = 'Ada';
+        $admin->nameLast  = 'Admin';
+        $admin->roles    = ['ROLE_USER', 'ROLE_ADMIN'];
+        $admin->password = 'x';
+        $this->em->persist($admin);
+        $this->em->flush();
+
+        $this->client->loginUser($admin);
+        $this->client->request('GET', '/admin/users');
+        $stack   = static::getContainer()->get('request_stack');
+        $carrier = new Request();
+        $carrier->setSession($this->client->getRequest()->getSession());
+        $stack->push($carrier);
+        $token = (string) static::getContainer()->get('security.csrf.token_manager')->getToken('admin-user-delete-' . $this->member->id);
+        $stack->pop();
+
+        $this->client->request('POST', sprintf('/admin/users/%d/delete', $this->member->id), ['_token' => $token]);
+        self::assertResponseIsSuccessful();
+
+        $this->em->clear();
+        self::assertNull($this->em->find(MessageThread::class, $thread->id)?->assignee);
     }
 
     private function reply(MessageThread $thread, User $writer, bool $onBehalf = false, bool $draft = false): Message

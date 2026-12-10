@@ -3735,6 +3735,15 @@ shared_team:
     answered_as: 'Beantwortet von %name%, als das Postfach'
     answered_on_behalf: 'Beantwortet von %name%, im Auftrag (Sender: %email%)'
     members_only: 'nur Mitglieder sehen das'
+    assign:
+        button: 'Zuweisen'
+        title: 'Diese Unterhaltung zuweisen'
+        nobody: 'Niemandem'
+        read_only: 'Nur Mitglieder mit Senderecht können das ändern'
+        no_access: 'kein Zugriff'
+        chip_title: 'Zugewiesen an %name%'
+        lost_short: 'Zugewiesen an %name% – kein Zugriff mehr'
+        lost: 'Zugewiesen an %name%, aber diese Person hat keinen Zugriff mehr auf %mailbox%. Weise die Unterhaltung jemand anderem zu, damit sie nicht liegen bleibt.'
 mailbox_activity:
     action:
         sent: 'hat %what% als %from% gesendet'
@@ -3749,6 +3758,8 @@ mailbox_activity:
         access_given: 'hat %who% Zugriff gegeben: %rights%'
         access_changed: 'hat den Zugriff von %who% geändert: %rights%'
         access_removed: 'hat %who% den Zugriff entzogen'
+        assigned: 'hat %what% %detail% zugewiesen'
+        unassigned: 'hat %what% %detail% abgenommen'
     title: 'Aktivität in %mailbox%'
     open: 'Aktivität'
     intro: 'Wer in diesem Postfach was getan hat. Mailregeln und Änderungen auf dem Server stehen nicht hier.'

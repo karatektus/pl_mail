@@ -505,7 +505,9 @@ final class AdminUserManagementTest extends WebTestCase
         $victim->deactivatedAt = new DateTimeImmutable();
         $this->em->flush();
 
-        $client->request('GET', '/admin/users');
+        // Found by search rather than expected on the first page: a database
+        // other suites have used holds more than a page of people.
+        $client->request('GET', '/admin/users', ['search' => (string) $victim->email]);
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('Switched off', (string) $client->getResponse()->getContent());

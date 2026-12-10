@@ -205,6 +205,9 @@ self-contained: no {% extends %}, no block dependencies.
     } only %}
     {% endif %}
 
+    {# Whom the conversation is given to, on a shared mailbox (#1051). #}
+    {% include 'mail/_thread_assignee.html.twig' with { thread: thread } only %}
+
     {# Why the toolbar is short on a shared mailbox: one line, not a guess. #}
     {% if not rights.owner %}
         <span data-shared-rights
@@ -276,6 +279,8 @@ self-contained: no {% extends %}, no block dependencies.
                "Summary" claims a summary exists. #}
             {{ thread_summary.trigger(thread, summary|default(null)) }}
         </div>
+
+        {% include 'mail/_thread_assignee_warning.html.twig' with { thread: thread } only %}
 
         {# One email of a longer conversation (#615): the way to the rest of
            it, for the times the email needs what it answers. Opened in the
