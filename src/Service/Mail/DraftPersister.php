@@ -59,6 +59,9 @@ final readonly class DraftPersister
     {
         $this->fileUnderAccount($message, $account);
 
+        // Whoever saved it first started it (#1050); $sentBy follows every save.
+        $message->startedBy ??= $message->sentBy;
+
         // Before markAsDraft(), which sanitises: the stored body is the one
         // that goes on the wire, so the editor's attachment URLs become `cid:`
         // references here and nowhere else. Doing it in the send path instead

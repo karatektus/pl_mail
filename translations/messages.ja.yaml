@@ -3419,6 +3419,15 @@ login:
         prompt: 'アカウントをお持ちでない場合は'
     tagline: 'アカウントにログイン'
 
+shared_team:
+    you: 'あなた'
+    draft_chip: '下書き · %name%'
+    draft_started_by: '%name% が作成'
+    draft_edited_by: '最終編集：%name%'
+    answered_chip: '%name% が返信'
+    answered_as: '%name% がメールボックスとして返信'
+    answered_on_behalf: '%name% が代理で返信（Sender: %email%）'
+    members_only: 'メンバーにのみ表示'
 mailbox_activity:
     action:
         sent: '%what% を %from% として送信しました'

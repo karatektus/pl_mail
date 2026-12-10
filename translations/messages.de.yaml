@@ -3726,6 +3726,15 @@ login:
         prompt: Noch kein Konto?
     tagline: Melde dich bei deinem Konto an
 
+shared_team:
+    you: 'dir'
+    draft_chip: 'Entwurf · %name%'
+    draft_started_by: 'Begonnen von %name%'
+    draft_edited_by: 'zuletzt bearbeitet von %name%'
+    answered_chip: 'Beantwortet von %name%'
+    answered_as: 'Beantwortet von %name%, als das Postfach'
+    answered_on_behalf: 'Beantwortet von %name%, im Auftrag (Sender: %email%)'
+    members_only: 'nur Mitglieder sehen das'
 mailbox_activity:
     action:
         sent: 'hat %what% als %from% gesendet'

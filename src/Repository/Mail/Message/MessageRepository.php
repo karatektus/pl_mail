@@ -502,6 +502,10 @@ class MessageRepository extends ServiceEntityRepository
                 'm.hasAttachments',
                 // Whether a BIMI logo may be shown on the row (#639).
                 'm.senderVerified',
+                // Who wrote and who started it, for a shared mailbox's
+                // "Answered by" and "Draft · Alex" chips (#1050).
+                'IDENTITY(m.sentBy) AS sentById',
+                'IDENTITY(m.startedBy) AS startedById',
                 // Whether the email is pinned on its own (#615), which pins
                 // its conversation in the conversation list. In this read
                 // rather than a query of its own, for filedAsSent's reason.

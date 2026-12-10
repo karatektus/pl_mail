@@ -62,6 +62,10 @@ final readonly class ThreadRowMessage
         public ?DateTimeImmutable $updatedAt = null,
         /** Passed the sender check — Message::$senderVerified; what admits a BIMI logo (#639). */
         public bool $senderVerified = false,
+        /** Message::$sentBy: the member who wrote it, or last saved the draft (#1050). */
+        public ?int $sentById = null,
+        /** Message::$startedBy: the member who started the draft (#1050). */
+        public ?int $startedById = null,
     ) {
     }
 
@@ -90,6 +94,8 @@ final readonly class ThreadRowMessage
             $message->hasFlag(MessageFlag::ANSWERED),
             $message->updatedAt,
             true === $message->senderVerified,
+            $message->sentBy?->id,
+            ($message->startedBy ?? $message->sentBy)?->id,
         );
     }
 

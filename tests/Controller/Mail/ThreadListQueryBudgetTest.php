@@ -123,7 +123,7 @@ final class ThreadListQueryBudgetTest extends WebTestCase
     // 38 since the sidebar lists the mailboxes shared with the reader (#597):
     // one read of the access rows that reach them, with the team switch and
     // their groups folded into the same statement, as the policies do
-    // (AccountAccessRepository::findAllReaching()), made once per request
+    // (AccountAccessRepository::findAllReachingOrOwned()), made once per request
     // (MailboxAccess). Not in a frame, so FRAME_BUDGET is unchanged.
     private const int BUDGET = 38;
 
@@ -189,8 +189,15 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      *
      * Eighteen since policies (#596): the rows' actions ask whether rules and
      * labels are on for the reader, the one read BUDGET names.
+     *
+     * Nineteen since a shared mailbox's rows say who answered and who started
+     * a draft (#980): the rows ask whether their mailbox is shared, which the
+     * access rows reaching the reader answer, the reader's own mailboxes'
+     * rows included (MailboxAccess::isSharedFor()). The sidebar's read on a
+     * full page, which is why BUDGET did not move; the inbox frame made it
+     * already, for #1000.
      */
-    private const int FRAME_BUDGET = 18;
+    private const int FRAME_BUDGET = 19;
 
     /**
      * The same ceiling for the INBOX frame alone: sixteen, since the reader's own

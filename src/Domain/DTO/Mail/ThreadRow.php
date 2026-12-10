@@ -44,6 +44,14 @@ final readonly class ThreadRow
     public ?\DateTimeImmutable $draftAt;
 
     /**
+     * The member who sent the conversation's newest mail from here, when it
+     * was sent through plMail (#1050): the row's "Answered by" on a shared
+     * mailbox. Null when the newest mail came in, or left without a writer
+     * on record.
+     */
+    public ?int $answeredById;
+
+    /**
      * @param list<ThreadRowMessage> $messages  oldest first
      * @param string                 $snippet   MessageSnippet of the latest message
      * @param bool                   $encrypted whether the latest message is encrypted:
@@ -99,6 +107,23 @@ final readonly class ThreadRow
         $this->lastAt         = $lastAt;
         $this->replied        = self::repliedTo($messages);
         $this->draftAt        = $draftAt;
+        $this->answeredById   = self::answeredBy($messages);
+    }
+
+    /** @param list<ThreadRowMessage> $messages */
+    private static function answeredBy(array $messages): ?int
+    {
+        foreach (array_reverse($messages) as $message) {
+            if (true === $message->isDraft) {
+                continue;
+            }
+
+            // Only mail written here has a writer on record; mail that came
+            // in has none, so the newest of those answers null.
+            return $message->sentById;
+        }
+
+        return null;
     }
 
     /** @param list<ThreadRowMessage> $messages */

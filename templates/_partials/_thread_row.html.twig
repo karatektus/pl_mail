@@ -814,6 +814,11 @@ be a worse regression than the one this feature fixes.
                                 </button>
                             </span>
                         {% endif %}
+                        {# Who answered it and who started its draft, for the
+                           members of a shared mailbox (#980). #}
+                        {% if row|default(null) and mailbox_shared(rowAccount) %}
+                            {% include '_partials/_thread_team.html.twig' with { row: row, draftMessage: draftMessage|default(null) } %}
+                        {% endif %}
                         <span data-row-labels="line" class="row-inline:hidden contents">
                             {% include '_partials/_thread_labels.html.twig' with { item: item, account: rowAccount } %}
                         </span>

@@ -521,6 +521,9 @@ class MessageSendService
     {
         $writer = $message->sentBy;
 
+        // Built again on a retry, when the writer's right may have changed.
+        $message->sentOnBehalf = false;
+
         if (
             null === $writer
             || null === $this->permission
@@ -532,6 +535,7 @@ class MessageSendService
         }
 
         $email->sender(new Address($writer->email, $this->permission->onBehalfName($writer, $account)));
+        $message->sentOnBehalf = true;
     }
 
     private function buildEmail(Message $message, Account $account): Email

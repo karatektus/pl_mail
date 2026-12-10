@@ -21,7 +21,7 @@ class AccountAccessRepository extends ServiceEntityRepository
 {
     /**
      * The ids of the mailboxes shared with `:userId` (#597), as SQL for a
-     * statement written in SQL — the search's. The same rows findAllReaching()
+     * statement written in SQL — the search's. The same rows findAllReachingOrOwned()
      * reads: their own or their groups', never their own mailbox, nothing
      * while team features are off. A subquery rather than ids read first, so
      * searching costs no query more for having shares.
@@ -85,28 +85,33 @@ class AccountAccessRepository extends ServiceEntityRepository
 
     /**
      * The rows that reach one person on any mailbox other than their own, with
-     * the account, for the list of what is shared with them. None while team
+     * the account, for the list of what is shared with them — and every row on
+     * the mailboxes they own, which say which of those are shared (#980). The
+     * caller tells the two apart by the account's owner. None while team
      * features are off.
      *
      * One statement whatever the person's groups: the sidebar asks on every
      * page, so the team switch and the group membership are folded in rather
-     * than read first.
+     * than read first, and the owner's rows ride along rather than costing a
+     * read of their own.
      *
      * @return list<AccountAccess>
      */
-    public function findAllReaching(User $user): array
+    public function findAllReachingOrOwned(User $user): array
     {
-        $qb = $this->createQueryBuilder('x')
-            ->join('x.account', 'a')->addSelect('a')
-            ->where('a.usr <> :owner')
-            ->setParameter('owner', $user)
-            ->orderBy('a.sortOrder', 'ASC')
-            ->addOrderBy('a.id', 'ASC');
-
-        $this->reaching($qb, $user);
-
         /** @var list<AccountAccess> */
-        return $qb->getQuery()->getResult();
+        return $this->createQueryBuilder('x')
+            ->join('x.account', 'a')->addSelect('a')
+            ->where(sprintf('EXISTS (SELECT f.id FROM %s f WHERE f.teamFeatures = true)', InstanceFeatures::class))
+            ->andWhere(sprintf(
+                'a.usr = :user OR x.usr = :user OR EXISTS (SELECT m.id FROM %s m WHERE m.group = x.grp AND m.usr = :user)',
+                GroupMember::class,
+            ))
+            ->setParameter('user', $user)
+            ->orderBy('a.sortOrder', 'ASC')
+            ->addOrderBy('a.id', 'ASC')
+            ->getQuery()
+            ->getResult();
     }
 
     /**

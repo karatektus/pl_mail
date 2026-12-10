@@ -30,6 +30,9 @@ final class MailboxAccess implements ResetInterface
     /** @var array<int, list<array{account: Account, rights: MailboxRights}>> */
     private array $shared = [];
 
+    /** @var array<int, array<int, true>> user id => the ids of their own mailboxes that are shared */
+    private array $ownShared = [];
+
     public function __construct(
         private readonly AccountAccessRepository $rows,
     ) {
@@ -37,8 +40,38 @@ final class MailboxAccess implements ResetInterface
 
     public function reset(): void
     {
-        $this->rights = [];
-        $this->shared = [];
+        $this->rights    = [];
+        $this->shared    = [];
+        $this->ownShared = [];
+    }
+
+    /**
+     * Whether a mailbox is shared right now, as the person looking at it sees
+     * it: at least one access row, team features on. What decides whether
+     * they are shown who answered, who is on a conversation and who is
+     * reading it (#980) — the owner as well as the members.
+     *
+     * Free once sharedWith() has run for them, which every page with a
+     * sidebar does: a mailbox of somebody else's is shared with them exactly
+     * when they may read it, and their own come back in the same read.
+     */
+    public function isSharedFor(mixed $reader, Account $account): bool
+    {
+        if (null === $account->id) {
+            return false;
+        }
+
+        if (!$reader instanceof User || null === $reader->id) {
+            return [] !== $this->rows->findSharedAmong([$account->id]);
+        }
+
+        if ($account->usr?->id !== $reader->id) {
+            return $this->rightsFor($reader, $account)->isShared();
+        }
+
+        $this->sharedWith($reader);
+
+        return isset($this->ownShared[$reader->id][$account->id]);
     }
 
     public function rightsFor(User $user, Account $account): MailboxRights
@@ -96,8 +129,16 @@ final class MailboxAccess implements ResetInterface
         /** @var array<int, array{account: Account, rights: MailboxRights}> $byAccount */
         $byAccount = [];
 
-        foreach ($this->rows->findAllReaching($user) as $row) {
+        $this->ownShared[$user->id] = [];
+
+        foreach ($this->rows->findAllReachingOrOwned($user) as $row) {
             $id = (int) $row->account->id;
+
+            if ($row->account->usr?->id === $user->id) {
+                $this->ownShared[$user->id][$id] = true;
+
+                continue;
+            }
 
             $byAccount[$id] = [
                 'account' => $row->account,

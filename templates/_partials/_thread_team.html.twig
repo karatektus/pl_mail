@@ -1,0 +1,25 @@
+{#
+What the members of a shared mailbox see of each other on a conversation row
+(#980): who answered it last, and who started the draft in it (#1050).
+Included only for a mailbox that is shared, the owner's view included; never
+for somebody's own mailbox. `row` is the ThreadRow; `draftMessage` its newest
+draft.
+#}
+{% set chip = 'shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap' %}
+<span data-row-team class="contents">
+    {% set starter = draftMessage ? team_member(draftMessage.startedById) : null %}
+    {% if starter %}
+        <span data-row-draft-by="{{ starter.id }}" class="{{ chip }} bg-sunken text-ink-soft"
+              title="{{ 'shared_team.draft_started_by'|trans({'%name%': starter is same as(app.user) ? 'shared_team.you'|trans : starter.name}) }}">
+            <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>
+            {{ 'shared_team.draft_chip'|trans({'%name%': starter is same as(app.user) ? 'shared_team.you'|trans : (starter.nameFirst ?: starter.name)}) }}
+        </span>
+    {% endif %}
+    {% set answerer = team_member(row.answeredById) %}
+    {% if answerer %}
+        <span data-row-answered-by="{{ answerer.id }}" class="{{ chip }} bg-accent/10 text-accent">
+            <i class="fa-solid fa-reply" aria-hidden="true"></i>
+            {{ 'shared_team.answered_chip'|trans({'%name%': answerer is same as(app.user) ? 'shared_team.you'|trans : (answerer.nameFirst ?: answerer.name)}) }}
+        </span>
+    {% endif %}
+</span>

@@ -62,6 +62,7 @@ use Doctrine\ORM\Mapping as ORM;
 // the provider-id constraints above are ordered.
 #[ORM\Index(name: 'idx_message_message_id', columns: ['message_id'])]
 #[ORM\Index(name: 'idx_message_sent_by', columns: ['sent_by_id'], options: ['where' => '(sent_by_id IS NOT NULL)'])]
+#[ORM\Index(name: 'idx_message_started_by', columns: ['started_by_id'], options: ['where' => '(started_by_id IS NOT NULL)'])]
 // The copy matcher's first question when the server names its emails (#415):
 // partial, because only Gmail and RFC 8474 servers do, and nearly every row
 // is null here.
@@ -273,6 +274,23 @@ class Message extends MessageModel
     #[ORM\ManyToOne(targetEntity: \App\Entity\User\User::class)]
     #[ORM\JoinColumn(name: 'sent_by_id', nullable: true, onDelete: 'SET NULL')]
     public ?\App\Entity\User\User $sentBy = null;
+
+    /**
+     * The person who first saved this draft (#1050). $sentBy is whoever saved
+     * it last — on a shared mailbox's draft the two can differ, and the
+     * members see both. Set once, by DraftPersister.
+     */
+    #[ORM\ManyToOne(targetEntity: \App\Entity\User\User::class)]
+    #[ORM\JoinColumn(name: 'started_by_id', nullable: true, onDelete: 'SET NULL')]
+    public ?\App\Entity\User\User $startedBy = null;
+
+    /**
+     * Whether $sentBy went in `Sender:` with the mailbox in `From:` (#1004),
+     * rather than sending as the mailbox. Recorded when the send is built,
+     * for the "Answered by" line members see (#1050).
+     */
+    #[ORM\Column(options: ['default' => false])]
+    public bool $sentOnBehalf = false;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $fromName = null;

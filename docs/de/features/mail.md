@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:9bd9374bcb95a8a62fa3d830827687e22eca8cd3 -->
+<!-- translated-from: features/mail.md sha1:4e319b9605961b208e1898a8c00a655f87ded5fd -->
 
 # Mail
 
@@ -258,6 +258,22 @@ gesendet: Du darfst aus diesem Postfach nicht mehr senden**. Dasselbe passiert, 
 Administration die Team-Funktionen ausschaltet. Wird dir der Zugriff auf ein Postfach genommen,
 lassen deine offenen Tabs es ohne Neuladen weg; eine Nachricht, die du gerade schreibst, bleibt offen,
 und beim Senden steht da, warum sie nicht hinausgehen kann.
+
+### Wer geantwortet hat
+
+In einem geteilten Postfach sehen alle, mit denen es geteilt ist, und die Person, der es gehört, wer
+was beantwortet hat. Nichts davon geht in die Mail.
+
+- Eine Unterhaltung, deren neueste Mail aus plMail gesendet wurde, zeigt in der Liste **Beantwortet
+  von** und den Vornamen der Person. In der Unterhaltung steht unter dieser Mail **Beantwortet von
+  Chris Weber, als das Postfach** oder **im Auftrag (Sender: …)**, mit dem Hinweis *nur Mitglieder
+  sehen das*.
+- Ein Entwurf sagt, wer ihn **begonnen** und wer ihn **zuletzt bearbeitet** hat, wenn das jemand
+  anderes war. In der Liste steht er als **Entwurf ·** und der Vorname der Person, die ihn begonnen
+  hat. Entwürfe von bevor plMail das festgehalten hat, gelten als von der Person begonnen, die sie
+  zuletzt gespeichert hat.
+
+Ein Postfach, das nicht geteilt ist oder nicht mehr geteilt wird, zeigt nichts davon.
 
 ### Deine eigenen Einstellungen für ein geteiltes Postfach
 
