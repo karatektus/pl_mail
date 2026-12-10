@@ -58,11 +58,11 @@ final readonly class TaskQueryMethod implements JmapMethod
             throw new MethodException('invalidArguments', 'Repeating tasks are not expanded on this server; a repeating task is one task that moves on when completed.');
         }
 
-        $state = $this->changes->taskState((int) $context->user->id);
+        $state = $this->changes->taskState((int) $owner->actingUser($context->user)->id);
         $ids   = $this->tasks->queryIds(
-            $context->user,
+            $owner->actingUser($context->user),
             $this->filter($arguments['filter'] ?? null, $context)
-                ->inLists($this->accounts->taskListIdsOf($context->user, $owner)),
+                ->inLists($this->accounts->taskListIdsOf($owner->actingUser($context->user), $owner)),
             $this->sort($arguments['sort'] ?? null),
         );
 

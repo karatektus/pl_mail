@@ -47,7 +47,12 @@ final class ContactCardSetMethod implements JmapMethod
     public function handle(array $arguments, JmapContext $context): array
     {
         $owner    = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
-        $userId   = (int) $context->user->id;
+
+        // A shared mailbox's (#1073): written only by those who may organize it.
+        if (false === $owner->writable) {
+            throw new MethodException('forbidden', 'Your access to this shared mailbox does not allow this.');
+        }
+        $userId   = (int) $owner->actingUser($context->user)->id;
         $oldState = $this->changes->cardState($userId);
 
         if (null !== ($arguments['ifInState'] ?? null) && $arguments['ifInState'] !== $oldState) {
@@ -58,7 +63,7 @@ final class ContactCardSetMethod implements JmapMethod
 
         foreach ($this->objects($arguments, 'create') as $creationId => $card) {
             try {
-                $contact = $this->cards->create($context->user, $this->card($card), $owner);
+                $contact = $this->cards->create($owner->actingUser($context->user), $this->card($card), $owner);
                 $id      = (string) $contact->id;
 
                 $context->recordCreatedId((string) $creationId, $id);
@@ -73,7 +78,7 @@ final class ContactCardSetMethod implements JmapMethod
 
         foreach ($this->objects($arguments, 'update') as $id => $patch) {
             $id      = $context->resolveId((string) $id) ?? (string) $id;
-            $contact = $this->contacts->findOneCardForUser($context->user, $id);
+            $contact = $this->contacts->findOneCardForUser($owner->actingUser($context->user), $id);
 
             if (null === $contact || false === $owner->owns($contact->addressBook)) {
                 $notUpdated[$id] = ['type' => 'notFound'];
@@ -82,7 +87,7 @@ final class ContactCardSetMethod implements JmapMethod
             }
 
             try {
-                $this->cards->update($context->user, $contact, $this->card($patch));
+                $this->cards->update($owner->actingUser($context->user), $contact, $this->card($patch));
                 $updated[$id] = null;
             } catch (MethodException $e) {
                 $notUpdated[$id] = $e->toError();
@@ -100,7 +105,7 @@ final class ContactCardSetMethod implements JmapMethod
 
         foreach ($destroy as $id) {
             $id      = $context->resolveId((string) $id) ?? (string) $id;
-            $contact = $this->contacts->findOneCardForUser($context->user, $id);
+            $contact = $this->contacts->findOneCardForUser($owner->actingUser($context->user), $id);
 
             if (null === $contact || false === $owner->owns($contact->addressBook)) {
                 $notDestroyed[$id] = ['type' => 'notFound'];

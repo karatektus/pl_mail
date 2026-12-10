@@ -38,11 +38,11 @@ final class AddressBookChangesMethod implements JmapMethod
         $owner = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
 
         try {
-            $delta = $this->changes->booksSince((int) $context->user->id, ChangesArguments::sinceState($arguments), ChangesArguments::maxChanges($arguments));
+            $delta = $this->changes->booksSince((int) $owner->actingUser($context->user)->id, ChangesArguments::sinceState($arguments), ChangesArguments::maxChanges($arguments));
         } catch (ContactStateTokenException $e) {
             throw new MethodException('cannotCalculateChanges', $e->getMessage());
         }
 
-        return ChangesArguments::response($owner, $delta, $this->cards->bookOwners($context->user)) + ['updatedProperties' => null];
+        return ChangesArguments::response($owner, $delta, $this->cards->bookOwners($owner->actingUser($context->user))) + ['updatedProperties' => null];
     }
 }

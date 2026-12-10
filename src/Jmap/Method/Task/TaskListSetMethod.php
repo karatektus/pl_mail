@@ -61,6 +61,11 @@ final readonly class TaskListSetMethod implements JmapMethod
     public function handle(array $arguments, JmapContext $context): array
     {
         $owner     = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
+
+        // A shared mailbox's lists (#1073) are its owner's to arrange.
+        if (true === $owner->isShared()) {
+            throw new MethodException('forbidden', 'Task lists of a shared mailbox are arranged by its owner.');
+        }
         $user      = $context->user;
         $oldState  = $this->changes->listState((int) $user->id);
         $ifInState = $arguments['ifInState'] ?? null;

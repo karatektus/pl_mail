@@ -165,11 +165,14 @@ final class SessionBuilder
                 $accountCapabilities[Capability::SUBMISSION] = $this->submissionCapabilities();
             }
 
+            $held = $holdings[$accountId] ?? null;
+
             $accounts[$accountId] = [
                 'name' => (string) ($this->preferences?->of($user, $account)->nickname ?? $account->label ?? $account->email),
                 'isPersonal' => false,
                 'isReadOnly' => false === $rights->mayFlag() && false === $rights->mayDraft(),
-                'accountCapabilities' => $accountCapabilities,
+                // Its calendars, task lists and address books (#1073).
+                'accountCapabilities' => $accountCapabilities + (null === $held ? [] : $this->collectionCapabilities($held)),
             ];
         }
 

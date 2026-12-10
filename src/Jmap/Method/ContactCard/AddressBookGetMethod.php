@@ -41,7 +41,7 @@ final class AddressBookGetMethod implements JmapMethod
             throw new MethodException('invalidArguments', '"ids" must be an array or null.');
         }
 
-        $books    = $this->cards->books($context->user, $owner);
+        $books    = $this->cards->books($owner->actingUser($context->user), $owner);
         $list     = [];
         $notFound = [];
 
@@ -63,7 +63,7 @@ final class AddressBookGetMethod implements JmapMethod
 
         return [
             'accountId' => $owner->id(),
-            'state'     => $this->changes->bookState((int) $context->user->id),
+            'state'     => $this->changes->bookState((int) $owner->actingUser($context->user)->id),
             'list'      => $list,
             'notFound'  => $notFound,
         ];

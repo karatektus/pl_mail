@@ -123,7 +123,7 @@ final class CalendarEventGetMethod implements JmapMethod
 
             $event = false === ctype_digit($id)
                 ? null
-                : $this->events->findOneForUser($context->user, (int) $id);
+                : $this->events->findOneForUser($owner->actingUser($context->user), (int) $id);
 
             // An event on another account's calendar is not in this account.
             if (null === $event || false === $owner->owns($event->calendar)) {
@@ -137,7 +137,7 @@ final class CalendarEventGetMethod implements JmapMethod
 
         return [
             'accountId' => $owner->id(),
-            'state' => $this->changes->stateForUser((int) $context->user->id),
+            'state' => $this->changes->stateForUser((int) $owner->actingUser($context->user)->id),
             'list' => $list,
             'notFound' => $notFound,
         ];
@@ -165,7 +165,7 @@ final class CalendarEventGetMethod implements JmapMethod
      */
     private function instance(JmapContext $context, Owner $owner, OccurrenceId $instance, ?array $properties): ?array
     {
-        $event = $this->events->findOneForUser($context->user, $instance->eventId);
+        $event = $this->events->findOneForUser($owner->actingUser($context->user), $instance->eventId);
 
         if (null === $event || false === $owner->owns($event->calendar)) {
             return null;
