@@ -1480,6 +1480,10 @@ and `...:contacts` capabilities, and the same methods work with that `accountId`
   calendar's `myRights` allow reading only.
 - Anything a member writes belongs to the mailbox's owner, as on the web.
 - The lists themselves are the owner's to arrange: `TaskList/set` is `forbidden`.
+- Contact photos are served from `/jmap/contacts/photo/{id}` to every member. Only members who may
+  `organize` upload one with that account's `accountId`.
+- `Contact/duplicates`, `Contact/merge`, `Contact/mergeUndo` and `Contact/referenceEmails` work on
+  the user's own contacts only, as on the web. On a shared account they are `forbidden`.
 - A calendar's `isVisible` is the member's own choice to show or hide it.
 - The states are the owner's, so every member sees the same tokens. Push passes the owner's changes
   on to the members.

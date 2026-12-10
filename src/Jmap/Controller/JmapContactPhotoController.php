@@ -14,6 +14,7 @@ use App\Jmap\Blob\BlobId;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Repository\Contacts\Contact\ContactRepository;
 use App\Service\Contacts\ContactPhotoStore;
+use App\Service\Contacts\SharedAddressBooks;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -55,6 +56,7 @@ final class JmapContactPhotoController extends AbstractController
         private readonly UploadStorage $storage,
         private readonly EntityManagerInterface $entityManager,
         private readonly ContactRepository $contactRepository,
+        private readonly ?SharedAddressBooks $sharedBooks = null,
     ) {
     }
 
@@ -112,7 +114,14 @@ final class JmapContactPhotoController extends AbstractController
             ? $this->contactRepository->find((int) $contactId)
             : null;
 
-        if (null === $contact || $contact->usr->id !== $user->id || null === $contact->photoPath || '' === $contact->photoPath) {
+        // The person's own contact, or one in a shared mailbox's address book
+        // they may read (#1079), as ContactVoter lets the web show it.
+        $readable = null !== $contact && (
+            $contact->usr->id === $user->id
+            || (null !== $contact->addressBook && true === $this->sharedBooks?->mayRead($user, $contact->addressBook))
+        );
+
+        if (null === $contact || false === $readable || null === $contact->photoPath || '' === $contact->photoPath) {
             throw $this->createNotFoundException();
         }
 
@@ -151,6 +160,12 @@ final class JmapContactPhotoController extends AbstractController
 
             // The local account and a connection's file a blob under the
             // first mail account, as JmapUploadController does.
+            // A shared mailbox's book takes photos only from those who may
+            // change its cards (#1079), as ContactCard/set does.
+            if (false === $owner->writable) {
+                return $this->problem('forbidden', 'Your access to this shared mailbox does not allow this.', Response::HTTP_FORBIDDEN);
+            }
+
             return $owner->account ?? $this->accounts->primaryMailAccount($user);
         }
 

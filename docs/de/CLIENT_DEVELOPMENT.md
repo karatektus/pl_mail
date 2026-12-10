@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:bd4105aab638341cca1f8c8e874b5c739377bee3 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:b091de520a985c4146b518d3ef53029d39f92583 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -1618,6 +1618,11 @@ mit dieser `accountId`.
   die `myRights` eines Kalenders erlauben nur Lesen.
 - Alles, was ein Mitglied schreibt, gehört der Eigentümerin des Postfachs, wie im Web.
 - Die Listen selbst ordnet die Eigentümerin: `TaskList/set` ist `forbidden`.
+- Kontaktfotos liefert `/jmap/contacts/photo/{id}` an jedes Mitglied. Nur Mitglieder, die
+  `organize` dürfen, laden eins mit der `accountId` dieses Kontos hoch.
+- `Contact/duplicates`, `Contact/merge`, `Contact/mergeUndo` und `Contact/referenceEmails` arbeiten
+  nur auf den eigenen Kontakten der Person, wie im Web. Auf einem geteilten Konto sind sie
+  `forbidden`.
 - `isVisible` eines Kalenders ist die eigene Wahl des Mitglieds, ihn zu zeigen oder auszublenden.
 - Die Zustände sind die der Eigentümerin, also sehen alle Mitglieder dieselben Tokens. Push reicht
   die Änderungen der Eigentümerin an die Mitglieder weiter.
