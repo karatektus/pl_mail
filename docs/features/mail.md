@@ -1675,6 +1675,13 @@ The last two are both "an override"; the difference is whether the override is e
 empty box is not read as "inherit" — a personal alias that signs with nothing on a work mailbox that
 signs with a block is the whole reason the setting exists.
 
+**Your organisation's signature.** With team features on, an administrator can set a signature
+preset for everyone or for a group you are in, filled in with your name, the sending address and
+the job title and phone number from **Settings → Profile**. Where you set no signature of your own
+you sign with it. If the policy **Edit signature** is off for you, you always sign with it, and the
+compose window says **Signature set by your admin**. See
+[Admin](admin.md#templates--signatures).
+
 In the compose window the signature is inserted for you, above the quoted text, on a new message and
 a reply, with an empty paragraph in front of it so the caret starts in the writing space rather than
 inside the sign-off. A **forward** is deliberately unsigned — its content is the mail being passed

@@ -1642,6 +1642,21 @@ admin:
     templates:
         add: 'Neue Vorlage'
         everyone: 'Alle'
+        presets:
+            applies: '%name% unterschreibt mit der für %audience%, wo keine eigene gesetzt ist.'
+            applies_fixed: '%name% unterschreibt immer mit der für %audience%: Signatur bearbeiten ist für diese Person aus.'
+            applies_none: 'Für %name% gilt keine Signaturvorlage.'
+            edit: 'Bearbeiten'
+            editor_heading: 'Signatur für %audience%'
+            heading: 'Signaturvorlagen'
+            hint: 'Eine Signatur für eine ganze Gruppe oder für alle, ausgefüllt aus dem Profil jeder Person: %placeholders%. Wer keine eigene Signatur hat, unterschreibt damit; wo die Richtlinie Signatur bearbeiten aus ist, kann sie niemand ändern.'
+            none: 'Keine Signaturvorlage.'
+            preview_for: 'Vorschau für'
+            remove: 'Entfernen'
+            remove_confirm: 'Die Signatur für %audience% entfernen?'
+            removed: 'Signaturvorlage entfernt.'
+            saved: 'Signaturvorlage gespeichert.'
+            set: 'Signatur festlegen'
         for: 'Für'
         heading: 'Vorlagen & Signaturen'
         lead: 'Gib Teams dieselben Antworten auf häufige Fragen. Vorlagen von hier erscheinen in der Vorlagenauswahl aller, für die sie gedacht sind, neben den eigenen, und nur die Administration kann sie ändern.'
@@ -1778,6 +1793,8 @@ admin:
             is_admin_help: 'Erreicht diesen Bereich, verwaltet Benutzer und konfiguriert Anbieter. Kann keine fremden Mails lesen.'
             name_first: Vorname
             name_last: Nachname
+            job_title: 'Position'
+            phone: 'Telefon'
             password: Erstes Passwort
             invite: "Einladen statt Passwort festlegen"
             invite_help: "Die Person bekommt einen Link, um ihr Passwort selbst zu wählen, 7 Tage gültig: per Mail, wenn Systemmail eingerichtet ist, sonst kopierst du ihn auf ihrer Seite."
@@ -2798,6 +2815,7 @@ compose:
     send_options: Sendeoptionen
     sending: "Wird gesendet…"
     signature: Signatur einfügen
+    signature_fixed: 'Signatur von der Administration festgelegt'
     signature_none: Für diese Adresse ist keine Signatur hinterlegt
     subject_label: Betr
     subject_placeholder: Betreff
@@ -4189,6 +4207,8 @@ profile:
         avatar_remove: Aktuelles Bild entfernen
         name_first: Vorname
         name_last: Nachname
+        job_title: 'Position'
+        phone: 'Telefon'
 
 # The reading pane beside the message list (Settings → Reading & writing → Reading turns it on).
 # `handle` is what a screen reader calls the divider between the two; the

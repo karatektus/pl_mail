@@ -10,10 +10,12 @@ use App\Domain\Helper\AvatarStorage;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\HiddenType;
+use Symfony\Component\Form\Extension\Core\Type\TelType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\File;
+use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
 /**
@@ -37,6 +39,18 @@ final class ProfileType extends AbstractType
                 'label'       => 'profile.field.name_last',
                 'constraints' => [new NotBlank()],
                 'attr'        => ['autocomplete' => 'family-name'],
+            ])
+            ->add('jobTitle', TextType::class, [
+                'label'       => 'profile.field.job_title',
+                'required'    => false,
+                'constraints' => [new Length(max: 100)],
+                'attr'        => ['autocomplete' => 'organization-title'],
+            ])
+            ->add('phone', TelType::class, [
+                'label'       => 'profile.field.phone',
+                'required'    => false,
+                'constraints' => [new Length(max: 50)],
+                'attr'        => ['autocomplete' => 'tel'],
             ])
             // Unmapped: the entity stores a filename, and what arrives here is
             // a file. AvatarStorage turns one into the other.

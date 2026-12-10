@@ -1185,11 +1185,28 @@ them. See [Templates](templates.md#templates-from-your-organisation).
 A **Signature** variable in an organisation template signs with the reader's own signature, never
 with yours: there is no choosing one person's signature for everybody.
 
+**Signature presets** are one signature for everyone, and at most one for each group, with
+placeholders filled from each person's profile: `{name}`, `{email}` (the address the mail goes out
+from), `{title}` and `{phone}`. A person's job title and phone number are on their profile — they
+fill them in under **Settings → Profile**, or you do on their page under **Users**. **Set signature**
+opens the signature editor; **Remove** takes the preset away. **Preview for** shows every preset
+filled in for the person you pick, and says which one they sign with: a group's preset wins over
+the one for everyone, and of several groups the first by name.
+
+What a preset does depends on the policy **Edit signature**:
+
+- **On:** it is a default. Someone who set no signature of their own for the account or the address
+  signs with the preset; their own still wins. An address deliberately set to sign with nothing
+  stays unsigned.
+- **Off:** it is fixed. The person signs with the preset whatever they had stored, and the compose
+  window says **Signature set by your admin**.
+
 ### While team features are off
 
-The page does not open and nobody is offered the templates. They are kept, and come back when team
-features are turned on again. Deleting a group deletes its templates. The config backup carries
-them, keyed by the group's name and the template's name.
+The page does not open, nobody is offered the templates, and nobody signs with a preset. Both are
+kept and come back when team features are turned on again. Deleting a group deletes its templates
+and its preset. The config backup carries them, keyed by the group's name (and the template's
+name), and each person's job title and phone number with the rest of their profile.
 
 ## Backup
 

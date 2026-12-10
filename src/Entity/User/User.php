@@ -361,6 +361,17 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     #[ORM\Column(length: 255)]
     public ?string $nameLast = null;
 
+    /**
+     * What the person does, and a number to reach them on (#1060): filled in
+     * by them under Settings → Profile or by an administrator, and what an
+     * organisation's signature preset writes for `{title}` and `{phone}`.
+     */
+    #[ORM\Column(length: 100, nullable: true)]
+    public ?string $jobTitle = null;
+
+    #[ORM\Column(length: 50, nullable: true)]
+    public ?string $phone = null;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public ?\DateTimeImmutable $lastLogin = null;
 

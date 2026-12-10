@@ -35,6 +35,8 @@ use App\Repository\Mail\AccountAccess\AccountAccessRepository;
 use App\Repository\Mail\SharedMailboxPreference\SharedMailboxPreferenceRepository;
 use App\Repository\Mail\UnifiedInbox\UnifiedInboxRepository;
 use App\Repository\Template\MailTemplate\MailTemplateRepository;
+use App\Repository\Template\SignaturePreset\SignaturePresetRepository;
+use App\Service\Template\SignaturePresets;
 use App\Service\Mail\MailBodySanitizer;
 use App\Repository\Monitoring\LogSettings\LogSettingsRepository;
 use App\Repository\System\SenderPictureSettings\SenderPictureSettingsRepository;
@@ -191,6 +193,12 @@ final readonly class ConfigBackupDatabase
     public const string ORGANISATION_TEMPLATES = 'organisationTemplates';
 
     /**
+     * The signature presets — Admin → Team → Templates & signatures (#1060).
+     * Keyed `everyone` or `group:<group name>`. Restored after the groups.
+     */
+    public const string SIGNATURE_PRESETS = 'signaturePresets';
+
+    /**
      * Who besides its owner may reach a mailbox — Admin → Team → Mailboxes
      * (#597). One entry per access row, keyed
      * `<owner address>|<mailbox address>|user:<address>` or
@@ -241,6 +249,7 @@ final readonly class ConfigBackupDatabase
         self::GROUPS,
         self::POLICIES,
         self::ORGANISATION_TEMPLATES,
+        self::SIGNATURE_PRESETS,
         self::MAILBOX_ACCESS,
         self::SHARED_MAILBOX_PREFERENCES,
         self::MAILBOX_KEYS,
@@ -273,6 +282,8 @@ final readonly class ConfigBackupDatabase
         private ReceivingKeyRepository              $receivingKeys,
         private MailTemplateRepository              $mailTemplates,
         private MailBodySanitizer                   $sanitizer,
+        private SignaturePresetRepository           $signaturePresets,
+        private SignaturePresets                    $presetEditor,
     ) {
     }
 
@@ -297,6 +308,7 @@ final readonly class ConfigBackupDatabase
             self::GROUPS                => $this->exportGroups(),
             self::POLICIES              => $this->exportPolicies(),
             self::ORGANISATION_TEMPLATES => $this->exportOrganisationTemplates(),
+            self::SIGNATURE_PRESETS     => $this->exportSignaturePresets(),
             self::MAILBOX_ACCESS        => $this->exportMailboxAccess(),
             self::SHARED_MAILBOX_PREFERENCES => $this->exportSharedMailboxPreferences(),
             self::MAILBOX_KEYS          => $this->exportMailboxKeys(),
@@ -891,6 +903,31 @@ final readonly class ConfigBackupDatabase
     }
 
     /**
+     * One signature preset (#1060). A group this install does not have leaves
+     * it out; the body is sanitised again on its way in.
+     *
+     * @param array<string, mixed> $values
+     */
+    public function restoreSignaturePreset(string $entry, array $values): void
+    {
+        $group = null;
+
+        if ('everyone' !== $entry) {
+            if (false === str_starts_with($entry, 'group:')) {
+                return;
+            }
+
+            $group = $this->groups->findOneByNameIgnoringCase(substr($entry, 6));
+
+            if (null === $group) {
+                return;
+            }
+        }
+
+        $this->presetEditor->save($group, $this->sanitizer->sanitizeFragment((string) $this->string($values, 'body')));
+    }
+
+    /**
      * The audience of an organisation template entry: `everyone|…` →
      * ['everyone', null], `group:<name>|…` → ['group', name], else null.
      *
@@ -1358,6 +1395,22 @@ final readonly class ConfigBackupDatabase
 
     /**
      * @return array<string, array<string, string>>
+     */
+    private function exportSignaturePresets(): array
+    {
+        $rows = [];
+
+        foreach ($this->signaturePresets->findAllWithGroups() as $preset) {
+            $rows[null === $preset->group ? 'everyone' : 'group:' . $preset->group->name] ??= ['body' => $preset->body];
+        }
+
+        ksort($rows);
+
+        return $rows;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
      */
     private function exportOrganisationTemplates(): array
     {

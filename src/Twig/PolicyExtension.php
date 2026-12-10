@@ -11,6 +11,7 @@ use App\Service\Mail\ManagedMailboxes;
 use App\Service\Policy\MailboxCreationGuard;
 use App\Service\Policy\PolicyResolver;
 use App\Service\Template\OrganisationTemplates;
+use App\Service\Template\SignaturePresets;
 use App\Service\Settings\SettingsNavigation;
 use Symfony\Bundle\SecurityBundle\Security;
 use Twig\Extension\AbstractExtension;
@@ -41,6 +42,7 @@ final class PolicyExtension extends AbstractExtension
         private readonly MailboxCreationGuard $guard,
         private readonly ManagedMailboxes $managed,
         private readonly OrganisationTemplates $organisationTemplates,
+        private readonly SignaturePresets $signaturePresets,
     ) {
     }
 
@@ -53,6 +55,7 @@ final class PolicyExtension extends AbstractExtension
             new TwigFunction('mailbox_managed', $this->managed->isLocked(...)),
             new TwigFunction('mailbox_server_editable', $this->mailboxServerEditable(...)),
             new TwigFunction('template_picker_offered', $this->templatePickerOffered(...)),
+            new TwigFunction('signature_fixed', $this->signatureFixed(...)),
         ];
     }
 
@@ -74,6 +77,14 @@ final class PolicyExtension extends AbstractExtension
 
         return true === $this->featureAllowed(PolicyKey::Templates->value)
             || ($user instanceof User && [] !== $this->organisationTemplates->for($user));
+    }
+
+    /** Whether the person signs with their organisation's preset and may not change it (#1060). */
+    public function signatureFixed(): bool
+    {
+        $user = $this->security->getUser();
+
+        return $user instanceof User && true === $this->signaturePresets->isFixed($user);
     }
 
     /** Whether "Add account" leads anywhere: adding is allowed and the limit not reached. */

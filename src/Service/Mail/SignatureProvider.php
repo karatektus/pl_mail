@@ -9,6 +9,7 @@ use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use Symfony\Bundle\SecurityBundle\Security;
 use App\Entity\Mail\EmailAlias;
+use App\Service\Template\SignaturePresets;
 use Dom\HTMLDocument;
 
 /**
@@ -46,6 +47,16 @@ use Dom\HTMLDocument;
  * The wrapper is added HERE and never comes out of the sanitiser, because the
  * sanitiser's allow-list drops class and data- attributes. Stored signatures
  * are therefore always the inner HTML alone.
+ *
+ * THE ORGANISATION'S PRESET (#1060)
+ * ─────────────────────────────────
+ * Last in the chain: where the person writing set nothing — no signature of
+ * their own for a shared mailbox, none for the address, none for the account
+ * — their signature preset is used, filled in for the address being sent
+ * from. An address deliberately signing with nothing still signs with
+ * nothing. When the policy "Edit signature" is off for the person, the preset
+ * is fixed and comes first: nothing they stored is used. See
+ * SignaturePresets for which preset is whose.
  */
 final readonly class SignatureProvider
 {
@@ -53,6 +64,7 @@ final readonly class SignatureProvider
         private MailBodySanitizer         $sanitizer,
         private ?Security                 $security = null,
         private ?SharedMailboxPreferences $shared = null,
+        private ?SignaturePresets         $presets = null,
     ) {
     }
 
@@ -67,6 +79,12 @@ final readonly class SignatureProvider
      */
     public function htmlFor(Account $account, ?string $address): ?string
     {
+        $person = $this->person($account);
+
+        if (null !== $person && null !== $this->presets && true === $this->presets->isFixed($person)) {
+            return $this->presets->htmlFor($person, $this->sendingAddress($account, $address));
+        }
+
         // A member of a shared mailbox signs with their own signature for it
         // when they set one (#1004); without one, with the mailbox's.
         $member = $this->memberSignature($account);
@@ -87,7 +105,19 @@ final readonly class SignatureProvider
             }
         }
 
-        return $this->orNull($account->getSetting(Account::SETTING_SIGNATURE));
+        return $this->orNull($account->getSetting(Account::SETTING_SIGNATURE))
+            ?? (null === $person ? null : $this->presets?->htmlFor($person, $this->sendingAddress($account, $address)));
+    }
+
+    /**
+     * Whether the signature for this account is the organisation's and may
+     * not be changed — what the composer says beside it.
+     */
+    public function isFixedFor(Account $account): bool
+    {
+        $person = $this->person($account);
+
+        return null !== $person && true === $this->presets?->isFixed($person);
     }
 
     /**
@@ -261,6 +291,21 @@ final readonly class SignatureProvider
         }
 
         return $map;
+    }
+
+    /** Who is writing: the person signed in, else — a job, a command — the account's owner. */
+    private function person(Account $account): ?User
+    {
+        $user = $this->security?->getUser();
+
+        return $user instanceof User ? $user : $account->usr;
+    }
+
+    private function sendingAddress(Account $account, ?string $address): ?string
+    {
+        $email = AddressHelper::email($address);
+
+        return '' !== $email ? $email : ($account->displayAddress ?? $account->email);
     }
 
     private function memberSignature(Account $account): ?string

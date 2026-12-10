@@ -1491,6 +1491,21 @@ admin:
     templates:
         add: '新しいテンプレート'
         everyone: '全員'
+        presets:
+            applies: '%name% は、自分の署名がない場合に %audience% 向けの署名を使います。'
+            applies_fixed: '%name% は常に %audience% 向けの署名を使います（「署名の編集」がオフ）。'
+            applies_none: '%name% に適用される署名プリセットはありません。'
+            edit: '編集'
+            editor_heading: '%audience% 向けの署名'
+            heading: '署名プリセット'
+            hint: 'グループ全体または全員に共通の署名で、各自のプロフィールから補完されます: %placeholders%。自分の署名を設定していない人はこれで署名します。「署名の編集」ポリシーがオフの場合は誰も変更できません。'
+            none: 'プリセットなし。'
+            preview_for: 'プレビュー対象'
+            remove: '削除'
+            remove_confirm: '%audience% 向けの署名を削除しますか？'
+            removed: '署名プリセットを削除しました。'
+            saved: '署名プリセットを保存しました。'
+            set: '署名を設定'
         for: '対象'
         heading: 'テンプレートと署名'
         lead: 'よくある質問に、チームで同じ回答を使えるようにします。ここで作成したテンプレートは、対象となる全員のテンプレート選択に本人のものと並んで表示され、変更できるのは管理者だけです。'
@@ -1616,6 +1631,8 @@ admin:
             is_admin_help: 'このパネルにアクセスし、ユーザーを管理し、プロバイダーを設定できます。他の人のメールは読めません。'
             name_first: '名'
             name_last: '姓'
+            job_title: '役職'
+            phone: '電話番号'
             password: '初期パスワード'
             invite: "パスワードを設定せずに招待する"
             invite_help: "自分でパスワードを決めるためのリンク（7日間有効）が届きます。システムメールが設定されていればメールで、なければそのユーザーのページでコピーします。"
@@ -2533,6 +2550,7 @@ compose:
     send_options: '送信オプション'
     sending: '送信中…'
     signature: '署名を挿入'
+    signature_fixed: '管理者が設定した署名'
     signature_none: 'このアドレスには署名が設定されていません'
     subject_label: '件名'
     subject_placeholder: '件名'
@@ -3853,6 +3871,8 @@ profile:
         avatar_remove: '現在の画像を削除'
         name_first: '名'
         name_last: '姓'
+        job_title: '役職'
+        phone: '電話番号'
 
 reading_pane:
     placeholder: 'スレッドを選択すると、ここに表示されます'
