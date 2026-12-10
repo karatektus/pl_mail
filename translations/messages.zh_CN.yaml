@@ -1449,6 +1449,13 @@ attachment:
         failed: '无法打开此 PDF。你仍可下载它。'
         loading: 正在打开…
         media_failed: "无法在此显示该文件。你仍可下载它。"
+        password:
+            cancel: "取消"
+            declined: "此 PDF 受密码保护。你仍可下载它。"
+            label: "密码"
+            open: "打开"
+            prompt: "此 PDF 受密码保护——输入密码即可在此阅读。"
+            wrong: "此密码无法打开它，请重试。"
         untitled: 附件
         zoom_in: 放大
         zoom_out: 缩小
