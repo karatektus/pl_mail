@@ -49,6 +49,13 @@ final class ContactReferenceEmailsMethod implements JmapMethod
         // a client finds its cards under `local` or a connection's account.
         $owner = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
 
+        // Duplicates, merges and the mail about a contact are for a person's
+        // own contacts, as on the web: a shared mailbox's book is its owner's
+        // to tidy (#1079).
+        if (true === $owner->isShared()) {
+            throw new MethodException('forbidden', 'This works on your own contacts; use one of your own accounts.');
+        }
+
         $this->rejectUnknownArguments($arguments);
 
         $contactId = $arguments['contactId'] ?? null;
