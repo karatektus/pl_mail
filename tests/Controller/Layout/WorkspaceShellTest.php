@@ -128,6 +128,29 @@ final class WorkspaceShellTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.layout-split[data-dir="col"]'));
     }
 
+    /**
+     * A workspace that names a calendar as the place conversations open (#997)
+     * draws the message's element in the calendar's card, marks the calendar
+     * as the host, and keeps the list on screen beside them.
+     */
+    public function testWithAHostTheMessageIsDrawnInThatPane(): void
+    {
+        [$client, $user] = $this->signedIn();
+        $this->store($user, ['workspaces' => [[
+            'id'        => 'w1',
+            'name'      => 'Plan',
+            'layout'    => ['t' => 'split', 'id' => 's1', 'dir' => 'row', 'sizes' => [0.4, 0.6], 'children' => [['t' => 'pane', 'kind' => 'list'], ['t' => 'pane', 'kind' => 'calendar']]],
+            'messageIn' => 'calendar',
+            'messageBar' => false,
+        ]], 'active' => 0]);
+
+        $crawler = $client->request('GET', '/mail/inbox');
+
+        self::assertCount(1, $crawler->filter('[data-layout-root][data-message-beside][data-message-bare]'));
+        self::assertCount(1, $crawler->filter('[data-layout-pane="calendar"][data-message-host] > .layout-card > [data-mail--mail-pane-target="reading"]'));
+        self::assertCount(0, $crawler->filter('[data-layout-pane="list"] [data-mail--mail-pane-target="reading"]'));
+    }
+
     /** A pane shown on demand is saved with its flag, and only a pane may carry it (#791). */
     public function testAPaneOnDemandIsSavedWithTheWorkspace(): void
     {

@@ -25,11 +25,12 @@ export async function useWorkspace(page: Page, layout: Layout): Promise<void> {
 /**
  * Several workspaces, `active` the one drawn; otherwise as useWorkspace().
  * `groups` are account group (unified_inbox) ids, for a workspace of some
- * accounts (#783).
+ * accounts (#783). `messageIn` names the pane conversations open over and
+ * `messageBar: false` takes its bar away (#997).
  */
 export async function useWorkspaces(
     page: Page,
-    workspaces: Array<{ name: string; layout: Layout; groups?: number[] }>,
+    workspaces: Array<{ name: string; layout: Layout; groups?: number[]; messageIn?: string; messageBar?: false }>,
     active: number,
 ): Promise<void> {
     await page.context().clearCookies({ name: "plmail_layout" });

@@ -2883,6 +2883,54 @@
     }
 }
 
+/* ── A pane a conversation opens over (#997) ────────────────────────────────
+   A workspace may name a calendar, the address book or the tasks as the
+   place a conversation opens (`data-message-host`, Workspace::$messageIn):
+   the message's element lives in that pane's card, and while a message is
+   open (`data-reading-open` on the card, mail--mail-pane#_setOpen) the
+   pane's own content steps aside for it — hidden, not removed, so the
+   calendar underneath keeps its frame, its view and its scroll.
+
+   Its bar stands above the conversation, saying what is underneath and
+   bringing it back on a click (layout--workspace#unminimise), unless the
+   workspace turned that off (`data-message-bare` on the root); then the
+   message's back arrow is the way back. A strip whichever way the pane's
+   split runs, which is why the rail rules below are outweighed here.
+
+   Edit mode shows the pane as itself, which is what is being arranged.
+   From lg up only: below it the message opens in place of the list, as it
+   always did on a phone (layout--workspace#placeReading). */
+@media (min-width: 1024px) {
+    .layout-root:not(.is-editing) [data-message-host] > .layout-card[data-reading-open] > :not([data-mail--mail-pane-target="reading"]) {
+        display: none;
+    }
+
+    .layout-root.is-editing [data-message-host] [data-mail--mail-pane-target="reading"] {
+        display: none;
+    }
+
+    .layout-root:not(.is-editing):not([data-message-bare]) .layout-pane[data-message-host][data-pane-state="open"]:has(> .layout-card[data-reading-open]) {
+        gap: var(--spacing-gutter);
+    }
+
+    .layout-root:not(.is-editing):not([data-message-bare]) .layout-pane[data-message-host][data-pane-state="open"]:has(> .layout-card[data-reading-open]) > .layout-pane-bar {
+        display: flex;
+        flex: 0 0 2.5rem;
+        flex-direction: row;
+        justify-content: flex-start;
+        padding: 0 0.75rem;
+    }
+
+    .layout-root:not(.is-editing):not([data-message-bare]) .layout-pane[data-message-host][data-pane-state="open"]:has(> .layout-card[data-reading-open]) > .layout-pane-bar :is(.layout-pane-bar-name, .layout-pane-bar-summary) {
+        display: inline;
+    }
+
+    .layout-root:not(.is-editing):not([data-message-bare]) .layout-pane[data-message-host][data-pane-state="open"]:has(> .layout-card[data-reading-open]) > .layout-pane-bar .layout-pane-bar-chevron {
+        order: 0;
+        transform: none;
+    }
+}
+
 /* ── A pane with nothing to show folds away ─────────────────────────────────
    Happening soon (PaneKind::Insights) is `data-pane-empty` while it has no
    rows (insight--pane), and then its cell goes, with the divider that
@@ -3908,8 +3956,11 @@
     color: var(--color-ink-faint);
 }
 
-/* "On demand" on a pane's card: hidden until its top-bar button asks. */
-.layout-edit-demand {
+/* The switches on a pane's card: "On demand" (hidden until its top-bar
+   button asks) and #997's two. `relative` keeps the sr-only checkbox inside
+   the label it belongs to. */
+.layout-edit-switch {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
@@ -3917,6 +3968,13 @@
     font-size: 0.75rem;
     color: var(--color-ink-muted);
     cursor: pointer;
+}
+
+/* #997's switches where they do not apply: invisible, but still taking
+   their room, so ticking "Open conversations here" — which brings the bar's
+   switch in — moves nothing on the card. */
+.layout-edit-switch[data-switch-off] {
+    visibility: hidden;
 }
 
 .layout-edge {
