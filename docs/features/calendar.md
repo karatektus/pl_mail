@@ -237,6 +237,27 @@ Two limits follow from how a per-occurrence edit is stored:
 Deleting works the same way. **All events** removes the series; **This event** takes one occurrence
 off it, leaving the series and every other instance untouched.
 
+## Joining an online meeting
+
+An event with a video call shows an **Online meeting** card in its details, with a **Join** button
+for the service it uses (Teams, Zoom, Google Meet, Webex, GoTo Meeting, Jitsi or Nextcloud Talk).
+The same button sits at the end of the event's row in *Happening soon*, for the minutes before a
+call.
+
+Invitations from Teams, Google Calendar, Zoom, Webex and GoTo Meeting append a block of text to the
+description: the link, a meeting ID and passcode, dial-in numbers and help links. plMail takes that
+block out of the description and shows what is in it on the card instead: the **Meeting ID** and
+**Passcode** with a copy button each, up to four phone numbers (tapping one on a phone dials straight
+into the call, conference ID included), and the service's help links. What the organiser wrote above
+the block stays the description. The block itself is still there, word for word, under **Full
+invitation text**, so a line plMail did not understand is never lost. It is recognised by its shape
+and the service's name rather than its wording, so an invitation in any language works.
+
+Nothing about the event is changed by this: the description is stored and synced exactly as it
+arrived, and only drawn differently. Events synced from Google Calendar carry their Meet link and
+phone numbers in their own fields, which plMail reads too; one synced before this version picks them
+up the next time Google reports a change to it.
+
 ## Dragging and resizing
 
 On the time grid, an event block can be dragged to another time or another day, and resized by its

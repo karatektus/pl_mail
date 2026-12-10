@@ -1721,6 +1721,24 @@ calendar:
         description: Description
         edit: Edit
         extracted_hint: plMail read this event out of that message. Nobody typed it in.
+        meeting:
+            conference_id: 'Conference ID'
+            copy: 'Copy'
+            dial_in: 'By phone'
+            full_text: 'Full invitation text'
+            heading: 'Online meeting'
+            join:
+                goto: 'Join GoTo meeting'
+                jitsi: 'Join Jitsi meeting'
+                meet: 'Join Google Meet'
+                nextcloud: 'Join Nextcloud Talk call'
+                other: 'Join online meeting'
+                teams: 'Join Teams meeting'
+                webex: 'Join Webex meeting'
+                zoom: 'Join Zoom meeting'
+            meeting_id: 'Meeting ID'
+            more_numbers: '+%count% more numbers in the full text'
+            passcode: 'Passcode'
         participants: Participants
         provenance: From this email
         recurring: Repeating event

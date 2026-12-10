@@ -1730,6 +1730,24 @@ calendar:
         description: Description
         edit: Modifier
         extracted_hint: plMail a tiré cet événement de ce message. Personne ne l’a saisi.
+        meeting:
+            conference_id: 'ID de conférence'
+            copy: 'Copier'
+            dial_in: 'Par téléphone'
+            full_text: 'Texte complet de l’invitation'
+            heading: 'Réunion en ligne'
+            join:
+                goto: 'Rejoindre la réunion GoTo'
+                jitsi: 'Rejoindre la réunion Jitsi'
+                meet: 'Rejoindre Google Meet'
+                nextcloud: 'Rejoindre l’appel Nextcloud Talk'
+                other: 'Rejoindre la réunion en ligne'
+                teams: 'Rejoindre la réunion Teams'
+                webex: 'Rejoindre la réunion Webex'
+                zoom: 'Rejoindre la réunion Zoom'
+            meeting_id: 'ID de réunion'
+            more_numbers: '+%count% autres numéros dans le texte complet'
+            passcode: 'Code secret'
         participants: Participants
         provenance: Depuis cet e-mail
         recurring: Événement récurrent

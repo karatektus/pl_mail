@@ -1637,6 +1637,24 @@ calendar:
         description: The tellin' of it
         edit: Change it
         extracted_hint: plMail read this from yonder letter. No soul wrote it in.
+        meeting:
+            conference_id: 'Parley number'
+            copy: 'Copy it'
+            dial_in: 'By the speakin'' horn'
+            full_text: 'The whole o'' the summons'
+            heading: 'Parley o''er the wire'
+            join:
+                goto: 'Board the GoTo parley'
+                jitsi: 'Board the Jitsi parley'
+                meet: 'Board the Google Meet'
+                nextcloud: 'Board the Nextcloud Talk hail'
+                other: 'Board the parley'
+                teams: 'Board the Teams parley'
+                webex: 'Board the Webex parley'
+                zoom: 'Board the Zoom parley'
+            meeting_id: 'Parley mark'
+            more_numbers: '+%count% more numbers in the whole summons'
+            passcode: 'Secret word'
         participants: All hands
         provenance: From yonder letter
         recurring: Comes round again
