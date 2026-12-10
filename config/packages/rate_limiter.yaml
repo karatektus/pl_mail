@@ -194,17 +194,3 @@ framework:
             policy: 'fixed_window'
             limit: 30
             interval: '1 hour'
-
-when@test:
-    framework:
-        rate_limiter:
-            # Every browser spec signs in from 127.0.0.1, and unlike the password
-            # limiters, which only count failures, the prelogin counts every
-            # sign-in. One CI shard makes well over sixty in fifteen minutes, so
-            # past that every later sign-in was refused and its specs failed at
-            # login(). Only this limit: the password limiters keep their
-            # production values, which LoginThrottlingTest relies on.
-            login_prelogin:
-                policy: 'fixed_window'
-                limit: 10000
-                interval: '15 minutes'

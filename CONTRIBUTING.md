@@ -220,6 +220,12 @@ E2E_BASE_URL=http://127.0.0.1:8006 \
 `mercure.spec.ts` stops the hub container to prove the stream recovers. Without it those commands
 address the default project, and `stop` against a project that does not exist reports success.
 
+The stack runs with the sign-in limits off (`TEST_SIGN_IN_LIMITS_OFF` in `compose.test.yaml`):
+every spec signs in from one address, so with the limits on a busy shard is refused, and one real
+failure turns into a lockout for every spec after it. PHPUnit forces them back on
+(`phpunit.dist.xml`), and the limits are tested there, not in the browser suite. A spec about a
+sign-in limit would need the stack started with the variable at 0.
+
 `bin/agent-test [path ...]` does the PHPUnit and PHPStan half of that for the checkout it is run
 from: a stack named after the directory, a free port from 8100, then both tools on the paths given
 (the whole suite and project without any). `bin/agent-test --down` removes that stack again.

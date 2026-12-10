@@ -15,6 +15,7 @@ x-test-app: &test-app
   environment: &test-env
     APP_ENV: test
     APP_DEBUG: "1"
+    TEST_SIGN_IN_LIMITS_OFF: "1"
     APP_SECRET: 282065e0f71bf96c0dbcf0496c1f5d3e
     APP_ENCRYPTION_KEY: emL6R8zs0pSXCVV2HvVvbFubriWJIla7kgnqSGqCJ8E=
     DATABASE_URL: postgresql://app:app@database:5432/app?serverVersion=18&charset=utf8
