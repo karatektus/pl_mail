@@ -59,6 +59,7 @@ the set as a whole; unlike Google there is no partial grant to handle.
 | `Calendars.ReadWrite` | Calendars on the same account, read and write. |
 | `Contacts.ReadWrite` | Outlook contacts on the same account, read and write: each contact folder is an address book. |
 | `Tasks.ReadWrite` | Microsoft To Do lists on the same account, read and write. Asked for when the account's **Tasks** switch is on. |
+| `SMTP.Send` (Office 365 Exchange Online) | Optional. Sending over Outlook's SMTP server instead of Graph, for an account whose owner switches **Send over SMTP** on. See [below](#sending-over-smtp-instead-of-graph). |
 
 Two of them are worth understanding before you decide to skip one.
 
@@ -189,6 +190,32 @@ and an account without push is synced on the same schedule. To ask for registrat
 ```bash
 docker compose exec php php bin/console app:calendar:push
 ```
+
+## Sending over SMTP instead of Graph
+
+plMail sends Microsoft mail through Graph's `sendMail` by default. Each Microsoft account can switch
+to Outlook's SMTP server instead: the **Send over SMTP** switch on the account's row under
+**Settings → Accounts** (the server icon). It exists because Graph has not been reliable for every
+mailbox. Since late 2026, Microsoft accepts every Graph send from a personal outlook.com account,
+files it in Sent Items and never delivers it, with no bounce, while webmail and SMTP still deliver
+([#1045](https://github.com/karatektus/pl_mail/issues/1045)). If mail from an Outlook account shows
+up in Sent but never reaches anyone, switch it on.
+
+- **The permission.** Sending over SMTP needs the delegated permission `SMTP.Send`, which is not a
+  Microsoft Graph permission: in the app registration, under **API permissions → Add a permission**,
+  it is under **APIs my organization uses → Office 365 Exchange Online** (or search for
+  `SMTP.Send`). Add it before anyone switches SMTP on.
+- **The consent.** plMail does not ask for it when an account is connected. Turning the switch on
+  takes the account owner through Microsoft's consent screen for `SMTP.Send` alone, and the switch
+  is on once Microsoft has agreed. An account that already agreed comes straight back. In an
+  organisation where an administrator approves apps, the administrator grants it first.
+- **What it uses.** `smtp-mail.outlook.com`, port 587 with STARTTLS, signed in with OAuth
+  (XOAUTH2). The token comes from the account's existing sign-in; nothing else needs setting up.
+  Outlook files the Sent copy itself, as it does for Graph.
+- **Work and school accounts.** Organisations often turn SMTP sign-in off (SMTP AUTH, per mailbox
+  or for the whole tenant). Leave those accounts on Graph unless SMTP AUTH is on for the mailbox.
+
+Switching it off sends through Graph again, at once and without a sign-in.
 
 ## OneDrive is a different registration
 

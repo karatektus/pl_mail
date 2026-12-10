@@ -4058,6 +4058,11 @@ settings:
             turn_off: 'Furl %service% for %account%'
             turn_on: 'Raise %service% for %account%'
             used_for: 'Sailin’ for %services%'
+        smtp_send:
+            allowed: '%account% now sails its letters by SMTP.'
+            off_hint: 'Off: this ship''s letters sail through Microsoft Graph. Turnin'' it on asks Microsoft fer leave t'' sail by SMTP.'
+            on_hint: 'On: this ship''s letters sail through Outlook''s SMTP harbour ''stead o'' Microsoft Graph.'
+            title: 'Send by SMTP, arr'
         status:
             active: Sailin'
             disabled: Beached

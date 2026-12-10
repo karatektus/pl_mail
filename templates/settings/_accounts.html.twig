@@ -476,6 +476,7 @@
                     {% endif %}
                     {% if account.microsoft %}
                         {{ include('settings/accounts/_categories_control.html.twig', {account: account}) }}
+                        {{ include('settings/accounts/_smtp_send_control.html.twig', {account: account}) }}
                     {% endif %}
                     {% if account.gmail %}
                         {{ include('settings/accounts/_gmail_move_control.html.twig', {account: account}) }}
