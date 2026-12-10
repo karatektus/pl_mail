@@ -10,7 +10,9 @@ use App\Jmap\Mapper\TemplateMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Template\MailTemplate\MailTemplateRepository;
-use App\Security\Policy\RequiresFeature;
+use App\Jmap\Protocol\Exception\MethodException;
+use App\Service\Policy\PolicyResolver;
+use App\Service\Template\OrganisationTemplates;
 
 /**
  * "Template/get" — plMail extension, `urn:plmail:params:jmap:templates`.
@@ -26,7 +28,6 @@ use App\Security\Policy\RequiresFeature;
  * few dozen, the client shows them as a tree it builds from `accountId` and
  * `folderId`, and filtering a list that size is not a server's job.
  */
-#[RequiresFeature(PolicyKey::Templates)]
 final class TemplateGetMethod implements JmapMethod
 {
     use TemplateMethodSupport;
@@ -34,6 +35,8 @@ final class TemplateGetMethod implements JmapMethod
     public function __construct(
         private readonly MailTemplateRepository $templates,
         private readonly TemplateMapper         $mapper,
+        private readonly OrganisationTemplates  $organisation,
+        private readonly PolicyResolver         $policies,
     ) {
     }
 
@@ -49,9 +52,23 @@ final class TemplateGetMethod implements JmapMethod
         $properties = $this->requestedProperties($arguments['properties'] ?? null, TemplateMapper::TEMPLATE_PROPERTIES, 'Template');
         $ids        = $this->requestedIds($arguments['ids'] ?? null, $context);
 
+        // The user's own while the Templates policy allows them, and those
+        // the organisation wrote for them (#1059, #1070) either way — as the
+        // web's picker offers them. Refused only with neither.
+        $own          = $this->policies->allows($context->user, PolicyKey::Templates);
+        $organisation = [];
+
+        foreach ($this->organisation->for($context->user) as $group) {
+            array_push($organisation, ...$group->templates);
+        }
+
+        if (false === $own && [] === $organisation) {
+            throw new MethodException('forbidden', 'Templates are switched off for this user.');
+        }
+
         $objects = array_map(
             fn (MailTemplate $template): array => $this->mapper->template($template),
-            $this->templates->findForUser($context->user),
+            [...($own ? $this->templates->findForUser($context->user) : []), ...$organisation],
         );
 
         return ['state' => $this->mapper->state($objects)] + $this->select($objects, $ids, $properties);

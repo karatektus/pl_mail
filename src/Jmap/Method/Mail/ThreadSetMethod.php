@@ -7,7 +7,14 @@ namespace App\Jmap\Method\Mail;
 use App\Entity\Label\Label;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
+use App\Domain\DTO\Mail\MailboxRights;
+use App\Domain\Enum\Mail\PresenceState;
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
+use App\Repository\User\User\UserRepository;
+use App\Service\Mail\ConversationPresence;
+use App\Service\Mail\MailboxAccess;
+use App\Service\Mail\MailboxActivityLog;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
@@ -84,7 +91,11 @@ final class ThreadSetMethod implements JmapMethod
         private readonly LabelBindingRepository $bindingRepository,
         private readonly \App\Service\Mail\InboxTabs $inboxTabs,
         private readonly \App\Service\Mail\ThreadStatusUpdater $status,
-        private readonly \App\Repository\Mail\InboxCategory\InboxCategoryRepository $inboxCategories
+        private readonly \App\Repository\Mail\InboxCategory\InboxCategoryRepository $inboxCategories,
+        private readonly ?MailboxAccess $access = null,
+        private readonly ?MailboxActivityLog $activity = null,
+        private readonly ?UserRepository $users = null,
+        private readonly ?ConversationPresence $presence = null,
     ) {
     }
 
@@ -95,8 +106,11 @@ final class ThreadSetMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        // Reading is enough to reach the account (#1070): each property then
+        // needs its own right — see applyPatch().
+        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null, AccountNeed::Read);
         $accountId = (int) $account->id;
+        $rights = $this->accountResolver->rights($context->user, $account);
 
         $oldState = $this->stateManager->stateFor($accountId, JmapObjectType::Thread);
 
@@ -156,7 +170,7 @@ final class ThreadSetMethod implements JmapMethod
             }
 
             try {
-                if (true === $this->applyPatch($thread, $patch, $context->user, $accountId)) {
+                if (true === $this->applyPatch($thread, $patch, $context->user, $accountId, $rights)) {
                     $shown[] = $thread;
                 }
             } catch (MethodException $error) {
@@ -222,19 +236,41 @@ final class ThreadSetMethod implements JmapMethod
      *
      * @throws MethodException when the patch names an unsettable property
      */
-    private function applyPatch(MessageThread $thread, mixed $patch, User $user, int $accountId): bool
+    private function applyPatch(MessageThread $thread, mixed $patch, User $user, int $accountId, MailboxRights $rights): bool
     {
         if (false === is_array($patch)) {
             throw new MethodException('invalidPatch', 'Each update must be an object.');
         }
 
         foreach (array_keys($patch) as $property) {
-            if (false === in_array($property, ['snoozedUntil', 'isNew', 'moveTo', 'inboxTab'], true)) {
+            if (false === in_array($property, ['snoozedUntil', 'isNew', 'moveTo', 'inboxTab', 'assigneeId', 'presence'], true)) {
                 throw new MethodException(
                     'invalidProperties',
                     sprintf('"%s" is not a settable Thread property.', (string) $property),
                 );
             }
+
+            // A shared mailbox's rights (#1068, #1070): retiring the New
+            // marker and saying one is on the conversation need reading,
+            // giving it to somebody needs a send right, as on the web, and
+            // the rest is organizing.
+            $allowed = match ($property) {
+                'isNew', 'presence' => $rights->mayRead(),
+                'assigneeId'        => $rights->maySend(),
+                default             => $rights->mayOrganize(),
+            };
+
+            if (false === $allowed) {
+                throw new MethodException('forbidden', 'Your access to this shared mailbox does not allow this.');
+            }
+        }
+
+        if (true === array_key_exists('assigneeId', $patch)) {
+            $this->assign($thread, $patch['assigneeId'], $user, $accountId);
+        }
+
+        if (true === array_key_exists('presence', $patch)) {
+            $this->beat($thread, $patch['presence'], $user);
         }
 
         $shown = false;
@@ -280,6 +316,69 @@ final class ThreadSetMethod implements JmapMethod
         }
 
         return $shown;
+    }
+
+    /**
+     * `assigneeId` — the web's "Assign to" (#1051, #1070): a user id from the
+     * session's shared-mailbox `people` who may be assigned, or null for
+     * nobody. Only on a shared mailbox; logged in its activity.
+     */
+    private function assign(MessageThread $thread, mixed $assigneeId, User $user, int $accountId): void
+    {
+        $account = $thread->account;
+
+        if (null === $account || null === $this->access || false === $this->access->isSharedFor($user, $account)) {
+            throw new MethodException('invalidProperties', 'Only a shared mailbox\'s conversations are assigned.');
+        }
+
+        $assignee = null;
+
+        if (null !== $assigneeId) {
+            $found    = is_string($assigneeId) && ctype_digit($assigneeId) ? $this->users?->find((int) $assigneeId) : null;
+            $assignee = $found instanceof User && null === $found->deletedAt && $this->access->mayBeAssigned($found, $account) ? $found : null;
+
+            if (null === $assignee) {
+                throw new MethodException('invalidProperties', 'Only somebody who may send from the mailbox can be given it.');
+            }
+        }
+
+        $previous = $thread->assignee;
+
+        if ($previous?->id === $assignee?->id) {
+            return;
+        }
+
+        $thread->assignee = $assignee;
+        $this->activity?->assignment($thread, $assignee, $previous);
+        $this->entityManager->flush();
+        $this->stateManager->recordThreadsTouched($accountId, [(int) $thread->id]);
+    }
+
+    /**
+     * `presence` — the beat of an open conversation (#1052, #1070):
+     * "reading" or "replying" every ConversationPresence::BEAT seconds while
+     * it is open, null when the app leaves it. Recorded only on a shared
+     * mailbox; elsewhere there is nobody to tell, and it is accepted as is.
+     */
+    private function beat(MessageThread $thread, mixed $state, User $user): void
+    {
+        $presence = null === $state ? null : (is_string($state) ? PresenceState::tryFrom($state) : null);
+
+        if (null !== $state && null === $presence) {
+            throw new MethodException('invalidProperties', '"presence" must be "reading", "replying" or null.');
+        }
+
+        $account = $thread->account;
+
+        if (null === $account || null === $this->presence || null === $this->access || false === $this->access->isSharedFor($user, $account)) {
+            return;
+        }
+
+        if (null === $presence) {
+            $this->presence->leave($user, $thread);
+        } else {
+            $this->presence->beat($user, $thread, $presence);
+        }
     }
 
     /**

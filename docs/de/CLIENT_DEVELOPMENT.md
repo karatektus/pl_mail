@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:7a5cb398678bd67d234c6f78143a261a6a558676 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:bda524cdb8006c6a637839329160cb6e162d6c58 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -1563,6 +1563,28 @@ bis dahin weg ist.
 Push schickt die Zustandsänderungen eines geteilten Postfachs an jedes Mitglied, außer an Mitglieder,
 die es versteckt haben.
 
+**Zusammenarbeiten.** `people` in der Capability listet alle auf dem Postfach: zuerst die
+Eigentümerin, dann die Mitglieder, jeweils mit `id`, `name` und `mayBeAssigned`. Nimm es für die
+Namen im Folgenden.
+
+- **Zuweisen.** `Thread.assigneeId` ist die Benutzer-ID, der die Unterhaltung gegeben wurde, oder
+  `null`. Wer ein Senderecht hat, setzt sie mit `Thread/set`, auf jemanden mit `mayBeAssigned: true`
+  oder auf `null`. Alle anderen bekommen `invalidProperties`. Die Änderung steht im Aktivitätsprotokoll
+  des Postfachs, wie im Web.
+- **Wer sie offen hat.** Solange eine Unterhaltung eines geteilten Postfachs offen ist, schick alle
+  10 Sekunden `Thread/set {"presence": "reading"}`. Schick `"replying"`, während die Person eine
+  Antwort schreibt, und `null`, wenn sie geht. `Thread.presence` listet die anderen, die gerade
+  darauf sind, als `[{"userId", "name", "state"}]`, nie die Person selbst. Ein Beat hält 25 Sekunden.
+  Presence gehört nicht zum Thread-Zustand, also lies sie im selben Takt mit `Thread/get` neu. Auf
+  einem nicht geteilten Postfach wird der Beat angenommen und tut nichts.
+- **Wer sie geschrieben hat.** Frag `Email/get` namentlich nach `writers`. Es liefert
+  `{"startedBy", "sentBy", "onBehalf"}` für Mail, die in plMail geschrieben wurde: wer den Entwurf
+  begonnen hat, wer ihn zuletzt gespeichert oder gesendet hat, und ob er im Auftrag hinausging. Für
+  eingegangene Mail ist es `null`.
+
+Auf einem geteilten Postfach braucht `Thread/set` Lesen für `isNew` und `presence`, ein Senderecht
+für `assigneeId` und Organisieren für `snoozedUntil`, `moveTo` und `inboxTab`.
+
 ### Richtlinien: `urn:plmail:params:jmap:policies`
 
 Was eine Administratorin der Person erlaubt, nachdem ihre Gruppen und ihre eigenen Einstellungen
@@ -1631,6 +1653,14 @@ ist, oder `null` für die oberste Ebene.
 | `htmlBody` | Bereinigtes HTML mit den Variablen darin als `{{tokens}}`. |
 | `accountId` | Eine Konto-ID aus der Session oder `null`. |
 | `folderId` | Die ID eines `TemplateFolder` oder `null`. |
+| `organisation` | `null` für die eigenen. Für eine Vorlage, die die Organisation für die Person geschrieben hat: `{"everyone": true, "group": null}` oder `{"everyone": false, "group": "Support"}`. **Nur lesbar**, und das gilt für die ganze Vorlage. |
+
+**Vorlagen der Organisation.** `Template/get` listet auch die Vorlagen, die eine Administratorin für
+alle oder für eine der Gruppen der Person geschrieben hat (Team-Funktionen). Biete sie zum Einfügen
+an und rendere sie wie die eigenen mit `Template/render`. Biete nicht an, sie zu bearbeiten oder zu
+löschen, denn `Template/set` ändert nur die eigenen. Ist die Vorlagen-Richtlinie für die Person aus,
+fehlen ihre eigenen Vorlagen und `Template/set` wird abgelehnt. Die Vorlagen der Organisation werden
+weiter gelistet und gerendert. `Template/get` wird nur abgelehnt (`forbidden`), wenn es keine gibt.
 
 | `TemplateFolder` | |
 |---|---|

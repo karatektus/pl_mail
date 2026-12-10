@@ -145,7 +145,8 @@ final class EmailSetMethod implements JmapMethod
                 // Who wrote a shared mailbox's draft (#1008, #1068), as the
                 // web composer records it.
                 if ($account->usr !== $context->user) {
-                    $message->sentBy = $context->user;
+                    $message->sentBy    = $context->user;
+                    $message->startedBy = $context->user;
                 }
             } catch (MethodException $exception) {
                 $notCreated[$creationId] = $exception->toError();

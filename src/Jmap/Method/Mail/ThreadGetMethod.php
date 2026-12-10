@@ -6,6 +6,7 @@ namespace App\Jmap\Method\Mail;
 
 use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
+use App\Service\Mail\ConversationPresence;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
@@ -29,7 +30,8 @@ final class ThreadGetMethod implements JmapMethod
         private readonly AccountResolver $accountResolver,
         private readonly MessageThreadJmapRepository $messageThreadJmapRepository,
         private readonly StateManager $stateManager,
-        private readonly \App\Jmap\Mapper\InboxTabMapper $tabs
+        private readonly \App\Jmap\Mapper\InboxTabMapper $tabs,
+        private readonly ?ConversationPresence $presence = null,
     ) {
     }
 
@@ -141,6 +143,17 @@ final class ThreadGetMethod implements JmapMethod
                 // asks this; a client that wants to retire it sends
                 // `isNew: false` to Thread/set.
                 'isNew' => $thread->isNewAt($now),
+                // plMail extensions for a shared mailbox (#1070): who the
+                // conversation was given to (a user id, as the session's
+                // shared-mailbox `people` lists them), and who else has it open
+                // right now. Presence is not part of the Thread state: it
+                // lasts seconds, so a client re-reads it while the
+                // conversation is open, at the beat it sends its own.
+                'assigneeId' => null === $thread->assignee ? null : (string) $thread->assignee->id,
+                'presence' => array_map(
+                    static fn (array $entry): array => ['userId' => (string) $entry['user'], 'name' => $entry['name'], 'state' => $entry['state']],
+                    $this->presence?->on($thread, $context->user) ?? [],
+                ),
             ];
         }
 
