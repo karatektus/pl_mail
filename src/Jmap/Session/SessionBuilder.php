@@ -18,6 +18,7 @@ use App\Domain\Enum\Theme\LogoStyle;
 use App\Domain\Enum\Theme\Theme;
 use App\Domain\Enum\Theme\UnreadEmphasis;
 use App\Domain\DTO\Mail\MailboxRights;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Embeddable\Appearance;
 use App\Entity\Embeddable\MessageList;
 use App\Entity\Mail\Account;
@@ -37,6 +38,7 @@ use App\Service\Crypto\DecryptedMailPolicy;
 use App\Service\Crypto\RecipientKeys;
 use App\Service\Health\AccountHealthInspector;
 use App\Service\Mail\SendPermission;
+use App\Service\Policy\PolicyResolver;
 use App\Service\Mail\SharedMailboxPreferences;
 use App\Service\Mail\ThreadPinService;
 use App\Service\User\DevicePairingService;
@@ -76,6 +78,7 @@ final class SessionBuilder
         private readonly ?AiJobFeatureRegistry $aiFeatures = null,
         private readonly ?SharedMailboxPreferences $preferences = null,
         private readonly ?SendPermission $sendPermission = null,
+        private readonly ?PolicyResolver $policies = null,
     ) {
     }
 
@@ -231,6 +234,7 @@ final class SessionBuilder
                 Capability::ACCOUNT => new \stdClass(),
                 // Empty at the top level: the rights are per shared account.
                 Capability::SHARED_MAILBOX => new \stdClass(),
+                Capability::POLICIES => $this->policiesCapabilities($user),
                 Capability::CONTACTS => $this->contactsCapabilities($base),
                 Capability::TEMPLATES => $this->templatesCapabilities(),
                 Capability::KEYS => $this->keysCapabilities(),
@@ -546,6 +550,40 @@ final class SessionBuilder
             // lists the same ones.
             'addresses' => null === $this->sendPermission ? [] : $this->sendPermission->addressesFor($user, $account),
             'senderName' => $this->preferences?->of($user, $account)->senderName,
+        ];
+    }
+
+    /**
+     * What an administrator allows this person (#1069), added up over their
+     * groups: each feature switch, and the rules for adding mailboxes.
+     *
+     * @return array<string,mixed>
+     */
+    private function policiesCapabilities(User $user): array
+    {
+        if (null === $this->policies) {
+            return [];
+        }
+
+        $policies = $this->policies->for($user);
+        $features = [];
+
+        foreach (PolicyKey::listed() as $key) {
+            if ($key->isFeature()) {
+                $features[$key->value] = $policies->allows($key);
+            }
+        }
+
+        return [
+            'features'  => $features,
+            'mailboxes' => [
+                // yes, domains (only those below) or no
+                'add'                   => $policies->value(PolicyKey::OwnMailboxes),
+                'domains'               => $policies->mailboxDomains(),
+                'max'                   => $policies->maxMailboxes(),
+                'oauth'                 => $policies->allows(PolicyKey::OAuth),
+                'managedServerSettings' => $policies->allows(PolicyKey::ManagedServerSettings),
+            ],
         ];
     }
 

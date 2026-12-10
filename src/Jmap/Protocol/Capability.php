@@ -239,6 +239,16 @@ final class Capability
     public const string SHARED_MAILBOX = 'urn:plmail:params:jmap:shared-mailbox';
 
     /**
+     * Vendor extension: what an administrator allows this person (#1069) —
+     * the feature switches and the rules about adding mailboxes, after their
+     * groups and their own settings are added up. At the top of the Session,
+     * as they are per person. So an app can hide what would be refused; the
+     * methods of a feature that is off are refused regardless (`forbidden`).
+     * Everything allowed while team features are off.
+     */
+    public const string POLICIES = 'urn:plmail:params:jmap:policies';
+
+    /**
      * Capabilities a client is currently allowed to declare in "using".
      * Grow this list as new object types come online.
      *
@@ -277,5 +287,6 @@ final class Capability
         self::ACCOUNT,
         self::AI,
         self::SHARED_MAILBOX,
+        self::POLICIES,
     ];
 }
