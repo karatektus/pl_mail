@@ -1593,6 +1593,13 @@ attachment:
         failed: This PDF could not be opened. You can still download it.
         loading: Opening…
         media_failed: This file could not be shown here. You can still download it.
+        password:
+            cancel: "Cancel"
+            declined: "This PDF is protected with a password. You can still download it."
+            label: "Password"
+            open: "Open"
+            prompt: "This PDF is protected with a password — enter it to read it here."
+            wrong: "That password did not open it. Try again."
         untitled: Attachment
         zoom_in: Zoom in
         zoom_out: Zoom out

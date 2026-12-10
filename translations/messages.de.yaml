@@ -1604,6 +1604,13 @@ attachment:
         failed: Dieses PDF konnte nicht geöffnet werden. Du kannst es trotzdem herunterladen.
         loading: Wird geöffnet…
         media_failed: Diese Datei kann hier nicht angezeigt werden. Du kannst sie trotzdem herunterladen.
+        password:
+            cancel: "Abbrechen"
+            declined: "Dieses PDF ist mit einem Passwort geschützt. Du kannst es trotzdem herunterladen."
+            label: "Passwort"
+            open: "Öffnen"
+            prompt: "Dieses PDF ist mit einem Passwort geschützt — gib es ein, um es hier zu lesen."
+            wrong: "Mit diesem Passwort ließ es sich nicht öffnen. Versuch es noch einmal."
         untitled: Anhang
         zoom_in: Vergrößern
         zoom_out: Verkleinern

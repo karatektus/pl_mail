@@ -1510,6 +1510,13 @@ attachment:
         failed: This scroll would not unroll. Ye can still haul it aboard.
         loading: Unrollin'…
         media_failed: This cargo won't show itself here. Ye can still haul it aboard.
+        password:
+            cancel: "Belay that"
+            declined: "This scroll be sealed with a password. Ye can still haul it aboard."
+            label: "Password"
+            open: "Unseal"
+            prompt: "This scroll be sealed with a password — speak it to read it here."
+            wrong: "That password didn't break the seal. Try again, matey."
         untitled: Cargo
         zoom_in: Closer
         zoom_out: Further off

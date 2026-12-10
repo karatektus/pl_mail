@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:52f0dfff813ca44198fafccfb93d2e7abde63302 -->
+<!-- translated-from: features/mail.md sha1:b6dbf8e312e80a680ec72544bdb4136d157e59b8 -->
 
 # Mail
 
@@ -1421,6 +1421,13 @@ Download-Knopf bleibt in der Werkzeugleiste. Gezeichnet wird das Dokument von pl
 in deinem Browser, nicht vom PDF-Plugin des Browsers; genau das hält die Regel oben aufrecht: die
 Datei wird weiterhin als Anhang ausgeliefert, und nichts darin darf auf plMails Herkunft laufen.
 Dafür wird nichts irgendwohin geschickt — gelesen wird auf deinem Rechner.
+
+**Ein PDF mit Passwort fragt danach.** Gehaltsabrechnungen und Kontoauszüge kommen oft verschlossen
+an; der Leser zeigt dann ein Passwortfeld, wo die Seiten wären, und **Öffnen** zeichnet sie. Ein
+falsches Passwort sagt das und fragt noch einmal; **Abbrechen** lässt das Dokument zu, der
+Download-Knopf bleibt da. Das Passwort öffnet die Datei in deinem Browser und geht nirgendwohin —
+es wird nicht an den Server geschickt und nicht gemerkt, also fragt dasselbe PDF beim nächsten Öffnen
+wieder. Ein PDF, das nur Drucken oder Kopieren verbietet, öffnet sich ohne Frage.
 
 ### Ein PDF unterschreiben
 

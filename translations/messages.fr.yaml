@@ -1602,6 +1602,13 @@ attachment:
         failed: Ce PDF n’a pas pu être ouvert. Vous pouvez toujours le télécharger.
         loading: Ouverture…
         media_failed: Ce fichier ne peut pas être affiché ici. Vous pouvez toujours le télécharger.
+        password:
+            cancel: "Annuler"
+            declined: "Ce PDF est protégé par un mot de passe. Vous pouvez toujours le télécharger."
+            label: "Mot de passe"
+            open: "Ouvrir"
+            prompt: "Ce PDF est protégé par un mot de passe — saisissez-le pour le lire ici."
+            wrong: "Ce mot de passe ne l’a pas ouvert. Réessayez."
         untitled: Pièce jointe
         zoom_in: Zoom avant
         zoom_out: Zoom arrière
