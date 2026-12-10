@@ -6,6 +6,7 @@ namespace App\Jmap\Controller;
 
 use App\Domain\Helper\InlineDisposition;
 use App\Entity\User\User;
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Blob\BlobId;
 use App\Jmap\Blob\BlobResolver;
@@ -56,7 +57,7 @@ final class JmapDownloadController extends AbstractController
         #[CurrentUser] User $user,
     ): Response {
         try {
-            $account = $this->accountResolver->resolve($user, $accountId);
+            $account = $this->accountResolver->resolve($user, $accountId, AccountNeed::Read);
         } catch (MethodException) {
             return $this->problem('accountNotFound', 'No such account.', Response::HTTP_NOT_FOUND);
         }

@@ -17,6 +17,7 @@ use App\Domain\Enum\Theme\LogoMotif;
 use App\Domain\Enum\Theme\LogoStyle;
 use App\Domain\Enum\Theme\Theme;
 use App\Domain\Enum\Theme\UnreadEmphasis;
+use App\Domain\DTO\Mail\MailboxRights;
 use App\Entity\Embeddable\Appearance;
 use App\Entity\Embeddable\MessageList;
 use App\Entity\Mail\Account;
@@ -35,6 +36,8 @@ use App\Service\Crypto\DecryptedMail;
 use App\Service\Crypto\DecryptedMailPolicy;
 use App\Service\Crypto\RecipientKeys;
 use App\Service\Health\AccountHealthInspector;
+use App\Service\Mail\SendPermission;
+use App\Service\Mail\SharedMailboxPreferences;
 use App\Service\Mail\ThreadPinService;
 use App\Service\User\DevicePairingService;
 use App\Twig\SenderAvatarExtension;
@@ -71,6 +74,8 @@ final class SessionBuilder
         private readonly ?DecryptedMailPolicy $decryptedMail = null,
         private readonly ?ThreadPinService $pins = null,
         private readonly ?AiJobFeatureRegistry $aiFeatures = null,
+        private readonly ?SharedMailboxPreferences $preferences = null,
+        private readonly ?SendPermission $sendPermission = null,
     ) {
     }
 
@@ -128,6 +133,36 @@ final class SessionBuilder
                 'isPersonal' => true,
                 'isReadOnly' => false,
                 'accountCapabilities' => $accountCapabilities + (null === $held ? [] : $this->collectionCapabilities($held)),
+            ];
+        }
+
+        // Mailboxes shared with this person (#1068), each an account of its
+        // own after theirs. Not personal, and read-only for someone who may
+        // only read: they can neither file, mark nor write in it. The user's
+        // tabs, unified inboxes and address book are answered by their own
+        // accounts, so they are not repeated here.
+        foreach ($this->jmapAccounts->sharedMailAccounts($user) as $entry) {
+            $account   = $entry['account'];
+            $rights    = $entry['rights'];
+            $accountId = (string) $account->id;
+
+            $accountCapabilities = [
+                Capability::MAIL => ['mayCreateTopLevelMailbox' => $rights->mayOrganize()] + $this->mailAccountCapabilities(),
+                Capability::SYNC => $this->syncAccountCapabilities($account),
+                Capability::KEYS => ['keepsDecryptedMail' => true === $this->decryptedMail?->keeps($account)],
+                Capability::ACCOUNT => $this->sharedAppearance($user, $account),
+                Capability::SHARED_MAILBOX => $this->sharedMailboxCapability($user, $account, $rights),
+            ];
+
+            if ($rights->maySend()) {
+                $accountCapabilities[Capability::SUBMISSION] = $this->submissionCapabilities();
+            }
+
+            $accounts[$accountId] = [
+                'name' => (string) ($this->preferences?->of($user, $account)->nickname ?? $account->label ?? $account->email),
+                'isPersonal' => false,
+                'isReadOnly' => false === $rights->mayFlag() && false === $rights->mayDraft(),
+                'accountCapabilities' => $accountCapabilities,
             ];
         }
 
@@ -194,6 +229,8 @@ final class SessionBuilder
                 // account's entry under the same URN.
                 Capability::SYNC => new \stdClass(),
                 Capability::ACCOUNT => new \stdClass(),
+                // Empty at the top level: the rights are per shared account.
+                Capability::SHARED_MAILBOX => new \stdClass(),
                 Capability::CONTACTS => $this->contactsCapabilities($base),
                 Capability::TEMPLATES => $this->templatesCapabilities(),
                 Capability::KEYS => $this->keysCapabilities(),
@@ -463,6 +500,52 @@ final class SessionBuilder
             'darkColor' => $shades['dark'],
             'managed'   => $account->managed,
             'hidden'    => $account->hidden,
+        ];
+    }
+
+    /**
+     * How a shared mailbox is drawn for this member: its colour, or the one
+     * they picked for it, and whether they put it away (#1068). Never
+     * managed from their side: only the owner or an administrator removes it.
+     *
+     * @return array<string,mixed>
+     */
+    private function sharedAppearance(User $user, Account $account): array
+    {
+        $appearance = $this->accountAppearance($account);
+        $preference = $this->preferences?->of($user, $account);
+
+        $appearance['managed'] = true;
+        $appearance['hidden']  = true === $preference?->hidden;
+
+        return $appearance;
+    }
+
+    /**
+     * What this person may do in a shared mailbox (#1068), the rights the web
+     * checks, spelled out so an app offers only what will be accepted.
+     *
+     * @return array<string,mixed>
+     */
+    private function sharedMailboxCapability(User $user, Account $account, MailboxRights $rights): array
+    {
+        $owner = $account->usr;
+
+        return [
+            'owner'     => null === $owner ? null : [
+                'name'  => trim(sprintf('%s %s', $owner->nameFirst ?? '', $owner->nameLast ?? '')),
+                'email' => $owner->email,
+            ],
+            'mail'      => null !== $rights->mail ? $rights->mail->value : ($rights->manage ? 'organize' : null),
+            'send'      => $rights->sendMode()->value,
+            'manage'    => $rights->mayManage(),
+            'mayFlag'   => $rights->mayFlag(),
+            'mayDraft'  => $rights->mayDraft(),
+            'maySend'   => $rights->maySend(),
+            // The mailbox's addresses this person may write from; Identity/get
+            // lists the same ones.
+            'addresses' => null === $this->sendPermission ? [] : $this->sendPermission->addressesFor($user, $account),
+            'senderName' => $this->preferences?->of($user, $account)->senderName,
         ];
     }
 

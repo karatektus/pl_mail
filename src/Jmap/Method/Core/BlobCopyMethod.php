@@ -6,6 +6,7 @@ namespace App\Jmap\Method\Core;
 
 use App\Domain\Helper\UploadStorage;
 use App\Entity\Mail\UploadedBlob;
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Blob\BlobId;
 use App\Jmap\Blob\BlobResolver;
@@ -47,8 +48,8 @@ final class BlobCopyMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $from = $this->accountResolver->resolve($context->user, $arguments['fromAccountId'] ?? null);
-        $to   = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $from = $this->accountResolver->resolve($context->user, $arguments['fromAccountId'] ?? null, AccountNeed::Read);
+        $to   = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null, AccountNeed::Draft);
 
         $blobIds = $arguments['blobIds'] ?? null;
 

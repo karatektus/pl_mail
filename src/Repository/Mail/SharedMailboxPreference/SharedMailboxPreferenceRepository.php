@@ -88,4 +88,35 @@ class SharedMailboxPreferenceRepository extends ServiceEntityRepository
 
         return $byAccount;
     }
+
+    /**
+     * Who put which of these mailboxes away (#1068): mailbox id => member
+     * ids, for push to leave them out.
+     *
+     * @param list<int> $accountIds
+     *
+     * @return array<int, list<int>>
+     */
+    public function findHiddenMemberIds(array $accountIds): array
+    {
+        if ([] === $accountIds) {
+            return [];
+        }
+
+        $rows = $this->createQueryBuilder('p')
+            ->select('IDENTITY(p.account) AS account', 'IDENTITY(p.usr) AS member')
+            ->where('p.hidden = true')
+            ->andWhere('p.account IN (:accounts)')
+            ->setParameter('accounts', $accountIds)
+            ->getQuery()
+            ->getArrayResult();
+
+        $hidden = [];
+
+        foreach ($rows as $row) {
+            $hidden[(int) $row['account']][] = (int) $row['member'];
+        }
+
+        return $hidden;
+    }
 }

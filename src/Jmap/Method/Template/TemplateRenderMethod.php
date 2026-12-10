@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jmap\Method\Template;
 
 use App\Domain\Enum\Policy\PolicyKey;
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Mail\IdentityResolver;
 use App\Jmap\Method\JmapMethod;
@@ -76,7 +77,7 @@ final class TemplateRenderMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
+        $account = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null, AccountNeed::Draft);
 
         $id       = $context->resolveId((string) ($arguments['id'] ?? '')) ?? (string) ($arguments['id'] ?? '');
         $template = 1 === preg_match('/^\d{1,9}$/', $id) ? $this->templates->find((int) $id) : null;

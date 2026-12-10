@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:32010397dcdab54eb5174f1853c949c770cb8067 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:00d295e83ed9cf653a9498b29f138f4dc4f39c86 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -1505,6 +1505,63 @@ Von-Auswahlfeld, das sonst nichts ändert, muss trotzdem speichern.
   `"draftIdentity": true` in der `urn:ietf:params:jmap:mail`-Capability des Kontos. Einer, der sie
   nicht kennt, lehnt den ganzen Update-Patch als `invalidPatch` ab, weil er eine Eigenschaft nennt,
   die er nicht ändern kann — lass den Schlüssel dort also weg.
+
+### Geteilte Postfächer: `urn:plmail:params:jmap:shared-mailbox`
+
+Mit eingeschalteten **Team-Funktionen** ist ein Postfach, das jemand mit der Person geteilt hat, ein
+eigenes JMAP-Konto in der Session, nach den eigenen Konten. Es hat `"isPersonal": false`, und
+`"isReadOnly": true`, wenn die Person es nur lesen darf. Seine `accountCapabilities` tragen
+`urn:plmail:params:jmap:shared-mailbox` mit dem, was die Person dort darf. Das sind dieselben Rechte,
+die das Web prüft:
+
+```json
+"urn:plmail:params:jmap:shared-mailbox": {
+  "owner": {"name": "Sam Owner", "email": "sam@example.com"},
+  "mail": "organize",
+  "send": "on_behalf",
+  "manage": false,
+  "mayFlag": true,
+  "mayDraft": true,
+  "maySend": true,
+  "addresses": ["support@example.com"],
+  "senderName": "Chris vom Support"
+}
+```
+
+- `mail` ist `read` oder `organize`. `send` ist `none`, `draft` (nur Entwürfe), `on_behalf` oder
+  `as`. `manage` schließt alles ein.
+- `addresses` sind die Adressen des Postfachs, von denen die Person schreiben darf. `Identity/get`
+  auf dem Konto listet dieselben.
+- `urn:ietf:params:jmap:submission` steht nur da, wenn die Person senden darf.
+  `mayCreateTopLevelMailbox` ist ohne `organize` false.
+- `urn:plmail:params:jmap:account` liefert die Farbe, `managed: true` und `hidden`, wenn die Person
+  das Postfach weggeräumt hat. Lass ein verstecktes Postfach weg, wie das Web es tut.
+
+Jede Methode auf dem Konto prüft das Recht, das sie braucht:
+
+| Braucht | Methoden |
+|---|---|
+| Lesen | jedes `/get`, `/query` und `/changes`, `SearchSnippet/get`, Downloads, `Identity/get` |
+| ein Senderecht oder Organisieren | `Email/set`-Änderungen nur an `keywords` (gelesen, markiert, beantwortet) |
+| ein Entwurfsrecht | `Email/set` create und Änderungen an allem außer `keywords` und `mailboxIds` |
+| Organisieren | `Email/set` `mailboxIds`, Löschen einer Nicht-Entwurfs-Mail, `Mailbox/set`, `Thread/set`, `Email/import` |
+| Senden | `EmailSubmission/set` |
+| Verwalten | `Identity/set` |
+
+Ein Aufruf ohne das Recht bekommt `forbidden`: bei `Email/set` pro Eintrag in `notCreated`,
+`notUpdated` oder `notDestroyed`, bei den anderen als Methodenfehler. Wird die Freigabe entzogen
+oder werden die Team-Funktionen ausgeschaltet, ist das Konto weg. Ein Aufruf, der es nennt, bekommt
+`accountNotFound`, und der Session-Zustand ändert sich, also lies die Session neu. Der
+Session-Zustand ändert sich auch, wenn sich die Rechte der Person ändern.
+
+Eine Submission aus einem geteilten Postfach ist an die `addresses` der Person gebunden; jedes
+andere From ist `forbiddenFrom`. Die Person wird als Schreibende festgehalten. Mit `on_behalf` geht
+die Mail mit dem Postfach in `From:` und der Person in `Sender:` hinaus. Ein zurückgehaltener oder
+geplanter Versand prüft das Recht erneut, wenn er fällig ist, und wird abgelehnt, wenn das Recht
+bis dahin weg ist.
+
+Push schickt die Zustandsänderungen eines geteilten Postfachs an jedes Mitglied, außer an Mitglieder,
+die es versteckt haben.
 
 ### Absenderbilder
 

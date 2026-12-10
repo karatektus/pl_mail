@@ -6,6 +6,7 @@ namespace App\Jmap\Method\Mail;
 
 use App\Entity\Mail\Account;
 use App\Entity\Mail\Message;
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Mail\IdentityResolver;
 use App\Jmap\Mapper\EmailMapper;
@@ -100,7 +101,7 @@ final class EmailGetMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null, AccountNeed::Read);
         $accountId = $account->id;
 
         $requestedIds = $arguments['ids'] ?? null;

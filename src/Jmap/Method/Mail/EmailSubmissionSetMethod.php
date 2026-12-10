@@ -7,9 +7,11 @@ namespace App\Jmap\Method\Mail;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\Message;
 use App\Infrastructure\Messaging\Message\SendMessageMessage;
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Mail\EmailPatchApplier;
 use App\Jmap\Mail\IdentityResolver;
+use App\Service\Mail\SendPermission;
 use App\Jmap\Mail\QueuedSubmission;
 use App\Jmap\Mail\SubmissionEnvelope;
 use App\Jmap\Method\JmapMethod;
@@ -77,7 +79,8 @@ final class EmailSubmissionSetMethod implements JmapMethod
         private readonly EmailPatchApplier $patchApplier,
         private readonly StateManager $stateManager,
         private readonly EntityManagerInterface $entityManager,
-        private readonly MessageBusInterface $bus
+        private readonly MessageBusInterface $bus,
+        private readonly ?SendPermission $permission = null,
     ) {
     }
 
@@ -88,7 +91,7 @@ final class EmailSubmissionSetMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null, AccountNeed::Send);
         $accountId = $account->id;
 
         $oldState = $this->stateManager->stateFor($accountId, JmapObjectType::EmailSubmission);
@@ -230,6 +233,19 @@ final class EmailSubmissionSetMethod implements JmapMethod
         }
 
         $mailFrom = $this->applyIdentity($account, $message, $properties['identityId'] ?? null);
+
+        // A shared mailbox (#1068): the member is held to the addresses their
+        // access allows, as in the web's From picker, and recorded as the
+        // writer — which is what MessageSendService reads to put them in
+        // `Sender:` on behalf, to read their right again when a held or
+        // scheduled send comes due, and to log the send.
+        if ($account->usr !== $context->user) {
+            if (null !== $this->permission && false === $this->permission->mayUse($context->user, $account, $mailFrom)) {
+                throw new MethodException('forbiddenFrom', sprintf('You may not send from "%s" in this shared mailbox.', $mailFrom));
+            }
+
+            $message->sentBy = $context->user;
+        }
 
         $envelope = SubmissionEnvelope::parse($properties['envelope'] ?? null, $mailFrom, $recipients, $now);
 

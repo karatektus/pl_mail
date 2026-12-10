@@ -6,6 +6,7 @@ namespace App\Jmap\Method\Ai;
 
 use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\AiJobRefused;
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\JmapContext;
@@ -47,7 +48,7 @@ final class AiJobSetMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null, AccountNeed::Read);
 
         $created      = [];
         $notCreated   = [];

@@ -7,6 +7,7 @@ namespace App\Jmap\Method\Integration;
 use App\Controller\Integration\FilePickerController;
 use App\Domain\Enum\Integration\Capability as IntegrationCapability;
 use App\Domain\Enum\Policy\PolicyKey;
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Blob\BlobId;
 use App\Jmap\Method\JmapMethod;
@@ -59,7 +60,7 @@ final class IntegrationUploadMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null, AccountNeed::Draft);
 
         $integrationId = $arguments['integrationId'] ?? null;
 

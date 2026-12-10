@@ -1373,6 +1373,60 @@ that a draft has unsaved changes — a From menu that changes nothing else must 
   in the account's `urn:ietf:params:jmap:mail` capability. One that does not refuses the whole
   update patch as `invalidPatch` for naming a property it cannot change, so leave the key out there.
 
+### Shared mailboxes: `urn:plmail:params:jmap:shared-mailbox`
+
+With **Team features** on, a mailbox somebody shared with the user is a JMAP account of its own in
+the session, after the user's own accounts. It has `"isPersonal": false`, and `"isReadOnly": true`
+when the user may only read it. Its `accountCapabilities` carry `urn:plmail:params:jmap:shared-mailbox`
+with what the user may do there. These are the same rights the web checks:
+
+```json
+"urn:plmail:params:jmap:shared-mailbox": {
+  "owner": {"name": "Sam Owner", "email": "sam@example.com"},
+  "mail": "organize",
+  "send": "on_behalf",
+  "manage": false,
+  "mayFlag": true,
+  "mayDraft": true,
+  "maySend": true,
+  "addresses": ["support@example.com"],
+  "senderName": "Chris from Support"
+}
+```
+
+- `mail` is `read` or `organize`. `send` is `none`, `draft` (drafts only), `on_behalf` or `as`.
+  `manage` includes everything.
+- `addresses` are the mailbox's addresses the user may write from. `Identity/get` on the account
+  lists the same ones.
+- `urn:ietf:params:jmap:submission` is listed only when the user may send.
+  `mayCreateTopLevelMailbox` is false without `organize`.
+- `urn:plmail:params:jmap:account` gives the colour, `managed: true`, and `hidden` when the user put
+  the mailbox away. Leave a hidden mailbox out of what you show, as the web does.
+
+Every method on the account checks the right it needs:
+
+| Needs | Methods |
+|---|---|
+| read | every `/get`, `/query` and `/changes`, `SearchSnippet/get`, downloads, `Identity/get` |
+| a send right or organize | `Email/set` updates that change only `keywords` (read, flagged, answered) |
+| a draft right | `Email/set` create, and updates to anything but `keywords` and `mailboxIds` |
+| organize | `Email/set` `mailboxIds`, destroying a non-draft, `Mailbox/set`, `Thread/set`, `Email/import` |
+| send | `EmailSubmission/set` |
+| manage | `Identity/set` |
+
+A call without the right is answered `forbidden`: for `Email/set`, per item in `notCreated`,
+`notUpdated` or `notDestroyed`; for the others, as a method error. When the share is taken away,
+or team features are switched off, the account is gone. A call naming it gets `accountNotFound`,
+and the session state changes, so read the session again. The session state also changes when
+the user's rights change.
+
+A submission from a shared mailbox is held to the user's `addresses`; any other From is
+`forbiddenFrom`. The user is recorded as the writer. With `on_behalf` the mail goes out with the
+mailbox in `From:` and the user in `Sender:`. A held or scheduled send checks the right again
+when it is due, and is refused if the right has gone by then.
+
+Push sends a shared mailbox's state changes to every member, except members who hid it.
+
 ### Sender pictures
 
 `senderPicture` is a second plMail property of `Email/get`: the picture the web shows beside the

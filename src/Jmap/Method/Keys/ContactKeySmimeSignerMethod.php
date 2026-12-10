@@ -6,6 +6,7 @@ namespace App\Jmap\Method\Keys;
 
 use App\Domain\Enum\Crypto\MessageCrypto;
 use App\Domain\Enum\Policy\PolicyKey;
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
@@ -60,7 +61,7 @@ final class ContactKeySmimeSignerMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account     = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
+        $account     = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null, AccountNeed::Read);
         $emailId     = $context->resolveId((string) ($arguments['emailId'] ?? '')) ?? (string) ($arguments['emailId'] ?? '');
         $certificate = $arguments['certificate'] ?? null;
         $chain       = $arguments['chain'] ?? '';
