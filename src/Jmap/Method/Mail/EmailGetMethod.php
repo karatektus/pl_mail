@@ -81,6 +81,14 @@ final class EmailGetMethod implements JmapMethod
     /** The property name; see the class docblock. */
     private const string SENDER_PICTURE = 'senderPicture';
 
+    /**
+     * Who wrote a shared mailbox's mail from plMail (#1050, #1070): who
+     * started the draft, who saved or sent it last, and whether that went out
+     * on behalf (them in `Sender:`). User ids as the session's shared-mailbox
+     * `people` lists them; null for mail that came in. Asked for by name.
+     */
+    private const string WRITERS = 'writers';
+
     public function __construct(
         private readonly AccountResolver $accountResolver,
         private readonly MessageJmapRepository $messageJmapRepository,
@@ -149,6 +157,7 @@ final class EmailGetMethod implements JmapMethod
 
         $withReplyFrom = null !== $properties && true === in_array(self::REPLY_FROM, $properties, true);
         $withPicture   = null !== $properties && true === in_array(self::SENDER_PICTURE, $properties, true);
+        $withWriters   = null !== $properties && true === in_array(self::WRITERS, $properties, true);
 
         if (true === $withPicture) {
             $this->senderPictures->preload(array_map(static fn (Message $message): ?string => $message->fromAddress, $messages));
@@ -178,6 +187,14 @@ final class EmailGetMethod implements JmapMethod
                 $email[self::SENDER_PICTURE] = null === $picture
                     ? null
                     : $this->urls->generate('app_jmap_sender_picture', ['reference' => $picture->reference]);
+            }
+
+            if (true === $withWriters) {
+                $email[self::WRITERS] = null === $message->startedBy && null === $message->sentBy ? null : [
+                    'startedBy' => null === $message->startedBy ? null : (string) $message->startedBy->id,
+                    'sentBy'    => null === $message->sentBy ? null : (string) $message->sentBy->id,
+                    'onBehalf'  => $message->sentOnBehalf,
+                ];
             }
 
             $list[] = $email;

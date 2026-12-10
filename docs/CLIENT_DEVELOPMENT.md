@@ -1427,6 +1427,27 @@ when it is due, and is refused if the right has gone by then.
 
 Push sends a shared mailbox's state changes to every member, except members who hid it.
 
+**Working together.** The capability's `people` lists everyone on the mailbox: the owner first,
+then the members, each with `id`, `name` and `mayBeAssigned`. Use it for the names in what
+follows.
+
+- **Assigning.** `Thread.assigneeId` is the user id the conversation was given to, or `null`.
+  Anyone with a send right sets it with `Thread/set`, to someone whose `mayBeAssigned` is true or
+  to `null`. Anyone else gets `invalidProperties`. The change is logged in the mailbox's activity,
+  as on the web.
+- **Who has it open.** While a conversation of a shared mailbox is open, send
+  `Thread/set {"presence": "reading"}` every 10 seconds. Send `"replying"` while the user writes a
+  reply, and `null` when they leave. `Thread.presence` lists the others on it now, as
+  `[{"userId", "name", "state"}]`, never the user themselves. A beat holds for 25 seconds.
+  Presence is not part of the Thread state, so read it again with `Thread/get` at the same beat.
+  On a mailbox that is not shared, the beat is accepted and does nothing.
+- **Who wrote it.** Ask `Email/get` for `writers` by name. It returns
+  `{"startedBy", "sentBy", "onBehalf"}` for mail written in plMail: who started the draft, who
+  saved or sent it last, and whether it went out on behalf. It is `null` for mail that came in.
+
+On a shared mailbox, `Thread/set` needs read for `isNew` and `presence`, a send right for
+`assigneeId`, and organize for `snoozedUntil`, `moveTo` and `inboxTab`.
+
 ### Policies: `urn:plmail:params:jmap:policies`
 
 What an administrator allows the user, after adding up the user's groups and their own settings.
@@ -1493,6 +1514,14 @@ account an object is filed under, or `null` for the top level.
 | `htmlBody` | Sanitised HTML with the variables in it as `{{tokens}}`. |
 | `accountId` | A Session account id, or `null`. |
 | `folderId` | A `TemplateFolder` id, or `null`. |
+| `organisation` | `null` for the user's own. For a template the organisation wrote for them: `{"everyone": true, "group": null}` or `{"everyone": false, "group": "Support"}`. **Read-only**, and so is the whole template. |
+
+**Organisation templates.** `Template/get` also lists the templates an administrator wrote for
+everyone or for one of the user's groups (team features). Offer them for insertion and render
+them with `Template/render` like the user's own. Don't offer to edit or delete them, since
+`Template/set` changes only the user's own. When the Templates policy is off for the user, their
+own templates are left out and `Template/set` is refused. Organisation templates are still listed
+and rendered. `Template/get` is refused (`forbidden`) only when there are none.
 
 | `TemplateFolder` | |
 |---|---|

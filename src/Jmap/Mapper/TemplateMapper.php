@@ -26,7 +26,7 @@ use App\Entity\Template\TemplateFolder;
 final class TemplateMapper
 {
     /** Every property of a Template, in the order they are documented. */
-    public const array TEMPLATE_PROPERTIES = ['id', 'name', 'subject', 'htmlBody', 'accountId', 'folderId'];
+    public const array TEMPLATE_PROPERTIES = ['id', 'name', 'subject', 'htmlBody', 'accountId', 'folderId', 'organisation'];
 
     /** Every property of a TemplateFolder. */
     public const array FOLDER_PROPERTIES = ['id', 'name', 'accountId', 'parentId'];
@@ -43,7 +43,21 @@ final class TemplateMapper
             'htmlBody'  => $template->body,
             'accountId' => null === $template->account ? null : (string) $template->account->id,
             'folderId'  => null === $template->folder ? null : (string) $template->folder->id,
+            // An organisation template (#1059, #1070): who it was written
+            // for, `{"everyone": true}` or `{"group": "Support"}`. Read-only:
+            // Template/set finds only the user's own. Null for the user's own.
+            'organisation' => self::organisation($template),
         ];
+    }
+
+    /** @return array{everyone: bool, group: string|null}|null */
+    private static function organisation(MailTemplate $template): ?array
+    {
+        if (false === $template->isOrganisation) {
+            return null;
+        }
+
+        return ['everyone' => $template->everyone, 'group' => $template->group?->name];
     }
 
     /**

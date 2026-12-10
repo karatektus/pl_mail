@@ -37,6 +37,8 @@ use App\Service\Crypto\DecryptedMail;
 use App\Service\Crypto\DecryptedMailPolicy;
 use App\Service\Crypto\RecipientKeys;
 use App\Service\Health\AccountHealthInspector;
+use App\Repository\User\User\UserRepository;
+use App\Service\Mail\MailboxAccess;
 use App\Service\Mail\SendPermission;
 use App\Service\Policy\PolicyResolver;
 use App\Service\Mail\SharedMailboxPreferences;
@@ -79,6 +81,8 @@ final class SessionBuilder
         private readonly ?SharedMailboxPreferences $preferences = null,
         private readonly ?SendPermission $sendPermission = null,
         private readonly ?PolicyResolver $policies = null,
+        private readonly ?MailboxAccess $access = null,
+        private readonly ?UserRepository $users = null,
     ) {
     }
 
@@ -537,7 +541,8 @@ final class SessionBuilder
 
         return [
             'owner'     => null === $owner ? null : [
-                'name'  => trim(sprintf('%s %s', $owner->nameFirst ?? '', $owner->nameLast ?? '')),
+                'id'    => (string) $owner->id,
+                'name'  => self::nameOf($owner),
                 'email' => $owner->email,
             ],
             'mail'      => null !== $rights->mail ? $rights->mail->value : ($rights->manage ? 'organize' : null),
@@ -550,7 +555,44 @@ final class SessionBuilder
             // lists the same ones.
             'addresses' => null === $this->sendPermission ? [] : $this->sendPermission->addressesFor($user, $account),
             'senderName' => $this->preferences?->of($user, $account)->senderName,
+            // Everyone on the mailbox (#1070), for the names on presence and
+            // assignment: the owner first, then the members. `mayBeAssigned`
+            // is who Thread/set `assigneeId` accepts.
+            'people'     => $this->peopleOf($account),
         ];
+    }
+
+    /** @return list<array{id: string, name: string, mayBeAssigned: bool}> */
+    private function peopleOf(Account $account): array
+    {
+        if (null === $this->access || null === $this->users) {
+            return [];
+        }
+
+        $members = $this->access->membersOf($account);
+        $people  = [];
+        $owner   = $account->usr;
+
+        if (null !== $owner) {
+            $people[] = ['id' => (string) $owner->id, 'name' => self::nameOf($owner), 'mayBeAssigned' => true];
+        }
+
+        foreach ($this->users->findBy(['id' => array_keys($members)], ['nameFirst' => 'ASC', 'id' => 'ASC']) as $member) {
+            if (null !== $member->deletedAt) {
+                continue;
+            }
+
+            $people[] = ['id' => (string) $member->id, 'name' => self::nameOf($member), 'mayBeAssigned' => $members[$member->id]->maySend()];
+        }
+
+        return $people;
+    }
+
+    private static function nameOf(User $user): string
+    {
+        $name = trim(sprintf('%s %s', $user->nameFirst ?? '', $user->nameLast ?? ''));
+
+        return '' === $name ? (string) $user->email : $name;
     }
 
     /**
