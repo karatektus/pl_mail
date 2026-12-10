@@ -1,0 +1,24 @@
+{#
+Presence in an open shared-mailbox conversation (#1052): the beat that tells
+the mailbox's other people this one is reading or replying, and the bar that
+says who else is. Nothing on a mailbox that is not shared.
+
+Needs: thread.
+#}
+{% if mailbox_shared(thread.account) %}
+    <div data-controller="mail--presence-beat"
+         data-mail--presence-beat-url-value="{{ path('app_thread_presence', { id: thread.id }) }}"
+         data-mail--presence-beat-thread-value="{{ thread.id }}"
+         data-mail--presence-beat-interval-value="{{ constant('App\\Service\\Mail\\ConversationPresence::BEAT') * 1000 }}">
+        <div data-thread-presence-slot="{{ thread.id }}" role="status">
+            {% for present in thread_presence(thread) %}
+                <div data-presence="{{ present.user }}" data-presence-state="{{ present.state }}"
+                     data-presence-name="{{ present.name }}" data-presence-until="{{ present.until }}"
+                     class="flex items-center gap-2.5 mb-5 px-3 py-2.5 rounded-lg bg-success/10 text-sm text-success">
+                    <span class="w-2 h-2 rounded-full bg-current motion-safe:animate-pulse" aria-hidden="true"></span>
+                    <span>{{ ('shared_team.presence.' ~ present.state ~ '_bar')|trans({ '%name%': present.name }) }}</span>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}

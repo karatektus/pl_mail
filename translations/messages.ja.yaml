@@ -3437,6 +3437,11 @@ shared_team:
         chip_title: '%name% に割り当て'
         lost_short: '%name% に割り当て（アクセスなし）'
         lost: '%name% に割り当てられていますが、%mailbox% へのアクセスがなくなりました。放置されないよう、別の人に割り当ててください。'
+    presence:
+        reading_chip: '%name% が閲覧中'
+        replying_chip: '%name% が返信中'
+        reading_bar: '%name% がこの会話を閲覧しています。'
+        replying_bar: '%name% が今返信を書いています。返信する前に確認してください。'
 mailbox_activity:
     action:
         sent: '%what% を %from% として送信しました'

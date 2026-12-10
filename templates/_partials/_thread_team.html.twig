@@ -1,6 +1,6 @@
 {#
 What the members of a shared mailbox see of each other on a conversation row
-(#980): whom it is given to (#1051), who answered it last, and who started
+(#980): who is reading or replying now (#1052), whom it is given to (#1051), who answered it last, and who started
 the draft in it (#1050).
 Included only for a mailbox that is shared, the owner's view included; never
 for somebody's own mailbox. `row` is the ThreadRow, `thread` the
@@ -8,6 +8,7 @@ conversation, `draftMessage` its newest draft.
 #}
 {% set chip = 'shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap' %}
 <span data-row-team class="contents">
+    {% include '_partials/_thread_presence_chips.html.twig' with { thread: thread } only %}
     {% include '_partials/_thread_assignee_chip.html.twig' with { thread: thread } only %}
     {% set starter = draftMessage ? team_member(draftMessage.startedById) : null %}
     {% if starter %}
