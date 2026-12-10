@@ -7027,6 +7027,10 @@ contacts:
         use_as: 'Utiliser comme…'
         you_placed: 'Placée par vous'
 tasks:
+    shared:
+        section: 'Des boîtes partagées'
+        from_mailbox: 'De la boîte partagée %mailbox%'
+        read_only: 'Vous pouvez voir cette liste partagée, mais pas la modifier.'
     pane:
         scope_label: "Quelles listes"
         scope_workspace_hint: "Seulement les listes de cet espace de travail"

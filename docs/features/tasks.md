@@ -149,6 +149,27 @@ your own lists, and press **Transfer**.
 - plMail first fetches the latest changes from the server. If the server cannot be reached, nothing
   moves, and **Transfer anyway** moves what plMail has from its last sync.
 
+## Task lists of shared mailboxes
+
+A shared mailbox's task lists are shared with it: the lists its owner keeps on that account, such as
+its Microsoft To Do lists. They follow your access to the mailbox (see
+[Shared mailboxes](mail.md#shared-mailboxes)):
+
+| Access | What you can do |
+|---|---|
+| Mail: **Read** | Open the list and its tasks, read-only: a lock on it, no quick add, no ticking, no **Save**. |
+| Mail: **Organize** | Also add, edit, tick, reopen and delete its tasks, with their steps and files. |
+
+They sit below your own lists, under **From shared mailboxes**, each with the mailbox's name.
+Open one to see its tasks: they stay out of **My Day** and of all your lists, which remain yours.
+Renaming, reordering, deleting and moving the lists stay with the owner.
+
+A task you add to a shared mailbox's list belongs to the mailbox like every other task on it, so it
+syncs where the list syncs and stays when your access ends. It stays on that list: the editor does
+not move it to one of your own, or one of yours onto it.
+
+Turning team features off takes them away with the mailbox. Their tasks are untouched.
+
 ## Commands
 
 `app:tasks:sync` queues a sync of connected lists, and `app:tasks:alerts` sends the reminders that have

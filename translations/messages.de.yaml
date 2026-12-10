@@ -6997,6 +6997,10 @@ contacts:
         use_as: 'Verwenden als …'
         you_placed: 'Von dir zugeordnet'
 tasks:
+    shared:
+        section: 'Aus geteilten Postfächern'
+        from_mailbox: 'Aus dem geteilten Postfach %mailbox%'
+        read_only: 'Du kannst diese geteilte Liste ansehen, aber nicht ändern.'
     pane:
         scope_label: "Welche Listen"
         scope_workspace_hint: "Nur die Aufgabenlisten dieses Arbeitsbereichs"
