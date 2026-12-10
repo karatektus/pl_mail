@@ -1,4 +1,4 @@
-<!-- translated-from: features/workspaces.md sha1:800d5ef38b0ac3ec6c5f7ac77964877b12f397f7 -->
+<!-- translated-from: features/workspaces.md sha1:c2696c6130b18003625ee8d641427ecfb8305f24 -->
 
 # Arbeitsbereiche
 
@@ -99,6 +99,26 @@ anderen.
 Ein Arbeitsbereich ohne Bereich **Nachricht** öffnet eine Unterhaltung an der Stelle der Liste, mit
 einem Zurück-Pfeil zur Liste, wie plMail es auf dem Telefon immer gemacht hat. Mit ihm öffnet sich die
 Unterhaltung neben der Liste, und die Liste bleibt, wo sie ist.
+
+## Unterhaltungen über einem anderen Bereich öffnen
+
+Eine Unterhaltung kann sich auch über einem Bereich **Kalender**, **Kontakte** oder **Aufgaben**
+öffnen statt über der Liste: Der Kalender füllt den Platz, bis du eine Mail öffnest, und kommt
+zurück, wenn du sie schließt. Wähl dafür **Unterhaltungen hier öffnen** im **⋯**-Menü des Bereichs,
+oder hak es im Bearbeitungsmodus auf der Karte des Bereichs an. Ein Arbeitsbereich hat höchstens
+einen solchen Bereich und keinen Bereich Nachricht: Wählst du einen, fällt der Bereich Nachricht
+heraus, und fügst du später einen Bereich Nachricht hinzu, öffnen sich Unterhaltungen wieder dort.
+
+Solange eine Unterhaltung offen ist, bleibt der Bereich darunter, wie er war, und zeigt sich als
+Leiste über der Unterhaltung. Klick auf die Leiste oder schließ die Unterhaltung, um den Bereich
+zurückzuholen; die Zeile der Unterhaltung bleibt in der Liste markiert, ein Klick öffnet sie wieder.
+Wählst du in der Seitenleiste einen Kalender oder eine Aufgabenliste, kommt der Bereich genauso
+zurück. Soll die Unterhaltung den ganzen Bereich einnehmen, nimm im Bearbeitungsmodus auf der Karte
+des Bereichs den Haken bei **Leiste zeigen, während eine Unterhaltung offen ist** heraus; dann holt
+ihr Zurück-Pfeil den Bereich zurück.
+
+Mit der Liste in voller Breite und in Fenstern unter 1024 Pixeln öffnen sich Unterhaltungen wie
+bisher an der Stelle der Liste.
 
 ## Arbeitsbereiche
 
