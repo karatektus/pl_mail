@@ -1,0 +1,54 @@
+{#
+The signature presets (#1060): "Preview for" a person, which preset that
+person signs with, and every audience with its preset filled in for them.
+
+  presetAudiences  list<OrganisationTemplateGroup>  everyone, then every group
+  filled           array<string, string>  audience key => filled-in HTML
+  users            list<User>
+  person           User      whose profile fills the previews
+  applies          string|null  the audience key of the person's preset
+  fixed            bool      the person may not change it
+#}
+<form method="get" action="{{ path('app_admin_templates_index') }}"
+      data-controller="ui--auto-submit"
+      class="flex flex-wrap items-center gap-2 px-4 py-3 border-b border-line text-sm">
+    <label for="preset-person" class="text-ink-soft">{{ 'admin.templates.presets.preview_for'|trans }}</label>
+    <select id="preset-person" name="person"
+            data-action="change->ui--auto-submit#submit"
+            class="h-8 px-2 rounded-lg text-sm bg-field border border-field-border text-ink">
+        {% for user in users %}
+            <option value="{{ user.id }}" {{ user.id == person.id ? 'selected' }}>{{ user.name }} · {{ user.email }}</option>
+        {% endfor %}
+    </select>
+    <span class="text-xs text-ink-faint" data-preset-applies="{{ applies }}">
+        {% if applies is null %}
+            {{ 'admin.templates.presets.applies_none'|trans({ '%name%': person.name }) }}
+        {% else %}
+            {% set audienceName = applies == 'everyone' ? 'admin.templates.everyone'|trans : (presetAudiences|filter(a => a.key == applies)|first).group.name %}
+            {{ (fixed ? 'admin.templates.presets.applies_fixed' : 'admin.templates.presets.applies')|trans({ '%name%': person.name, '%audience%': audienceName }) }}
+        {% endif %}
+    </span>
+</form>
+
+{% for audience in presetAudiences %}
+    {% set html = filled[audience.key] ?? null %}
+    <div class="px-4 py-3 border-b border-line last:border-b-0" data-preset-audience="{{ audience.key }}">
+        <div class="flex items-center gap-3">
+            <i class="fa-solid {{ audience.group ? 'fa-user-group' : 'fa-building' }} w-4 text-center text-ink-faint" aria-hidden="true"></i>
+            <span class="flex-1 min-w-0 text-sm font-medium text-ink truncate">
+                {{ audience.group ? audience.group.name : 'admin.templates.everyone'|trans }}
+            </span>
+            <a href="{{ path('app_admin_templates_preset_edit', { audience: audience.key }) }}"
+               data-turbo-frame="signature-preset-editor"
+               class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-xs font-medium text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors">
+                <i class="fa-solid {{ html is null ? 'fa-plus' : 'fa-pen' }} text-[10px]" aria-hidden="true"></i>
+                {{ (html is null ? 'admin.templates.presets.set' : 'admin.templates.presets.edit')|trans }}
+            </a>
+        </div>
+        {% if html is not null %}
+            <div class="mt-2 ml-7 px-3 py-2 rounded-lg border border-line bg-surface text-sm text-ink" data-preset-preview>{{ html|raw }}</div>
+        {% else %}
+            <p class="mt-1 ml-7 text-xs text-ink-faint">{{ 'admin.templates.presets.none'|trans }}</p>
+        {% endif %}
+    </div>
+{% endfor %}

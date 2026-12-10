@@ -374,6 +374,8 @@ final readonly class ConfigBackupUserRestorer
         $user->email     = $email;
         $user->nameFirst = $this->text($document, 'nameFirst');
         $user->nameLast  = $this->text($document, 'nameLast');
+        $user->jobTitle  = $this->text($document, 'jobTitle');
+        $user->phone     = $this->text($document, 'phone');
         // The hash exactly as it was stored. Portable by construction — it
         // names its own algorithm and cost — and the only thing that lets a
         // restored user sign in with the password they already know. The

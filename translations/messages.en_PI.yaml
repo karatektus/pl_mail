@@ -1550,6 +1550,21 @@ admin:
     templates:
         add: 'New template'
         everyone: 'All hands'
+        presets:
+            applies: '%name% signs with the one for %audience% where they set none.'
+            applies_fixed: '%name% always signs with the one for %audience%: Change yer mark be off for them.'
+            applies_none: 'No preset applies to %name%.'
+            edit: 'Edit'
+            editor_heading: 'Signature for %audience%'
+            heading: 'Signature presets'
+            hint: 'One signature for a whole crew, or for all hands, filled from each sailor''s papers: %placeholders%. Hands with no signature of their own sign with it; where the article Change yer mark be off, none can change it.'
+            none: 'No preset.'
+            preview_for: 'Preview for'
+            remove: 'Remove'
+            remove_confirm: 'Strike the signature for %audience%?'
+            removed: 'Signature preset struck.'
+            saved: 'Signature preset stowed.'
+            set: 'Set signature'
         for: 'For'
         heading: 'Templates & signatures'
         lead: 'Give the crews the same answers to the usual questions. Templates written here turn up in the template chest of every hand they be for, beside their own, and only the captains can change them.'
@@ -1684,6 +1699,8 @@ admin:
             is_admin_help: 'Reaches this cabin, signs on hands and sets up friendly ports. Reads nobody else''s post.'
             name_first: Given name
             name_last: Family name
+            job_title: 'Rank aboard'
+            phone: 'Speaking tube'
             password: First secret word
             invite: "Invite 'em instead o' settin' a secret word"
             invite_help: "They get a link to choose their own password, valid for 7 days: mailed when system mail is set up, otherwise copied from their page."
@@ -2690,6 +2707,7 @@ compose:
     send_options: Castin'-off orders
     sending: "Castin' off…"
     signature: Make yer mark
+    signature_fixed: 'Signature set by the captain'
     signature_none: "This name bears no mark yet"
     subject_label: Head
     subject_placeholder: Headin'
@@ -4075,6 +4093,8 @@ profile:
         avatar_remove: Strike the current likeness
         name_first: First name
         name_last: Family name
+        job_title: 'Rank aboard'
+        phone: 'Speaking tube'
 
 # The reading pane beside the message list (Settings → Reading & writing → Reading turns it on).
 # `handle` is what a screen reader calls the divider between the two; the

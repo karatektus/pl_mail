@@ -1638,6 +1638,21 @@ admin:
     templates:
         add: 'Nouveau modèle'
         everyone: 'Tout le monde'
+        presets:
+            applies: '%name% signe avec celle de %audience% là où aucune signature n’est définie.'
+            applies_fixed: '%name% signe toujours avec celle de %audience% : Modifier la signature est désactivé pour cette personne.'
+            applies_none: 'Aucune signature prédéfinie ne s’applique à %name%.'
+            edit: 'Modifier'
+            editor_heading: 'Signature pour %audience%'
+            heading: 'Signatures prédéfinies'
+            hint: 'Une signature pour tout un groupe, ou pour tout le monde, remplie à partir du profil de chaque personne : %placeholders%. Les personnes sans signature à elles signent avec ; là où la règle Modifier la signature est désactivée, personne ne peut la changer.'
+            none: 'Aucune signature prédéfinie.'
+            preview_for: 'Aperçu pour'
+            remove: 'Supprimer'
+            remove_confirm: 'Supprimer la signature pour %audience% ?'
+            removed: 'Signature prédéfinie supprimée.'
+            saved: 'Signature prédéfinie enregistrée.'
+            set: 'Définir la signature'
         for: 'Pour'
         heading: 'Modèles et signatures'
         lead: 'Donnez aux équipes les mêmes réponses aux questions courantes. Les modèles écrits ici apparaissent dans le sélecteur de modèles de chaque personne concernée, à côté des siens, et seule l’administration peut les modifier.'
@@ -1772,6 +1787,8 @@ admin:
             is_admin_help: 'Peut accéder à ce panneau, gérer les utilisateurs et configurer les fournisseurs. Ne peut pas lire le courrier des autres.'
             name_first: Prénom
             name_last: Nom
+            job_title: 'Fonction'
+            phone: 'Téléphone'
             password: Mot de passe initial
             invite: "Inviter au lieu de définir un mot de passe"
             invite_help: "La personne reçoit un lien pour choisir son mot de passe, valable 7 jours : par courriel si le courriel système est configuré, sinon copié depuis sa page."
@@ -2812,6 +2829,7 @@ compose:
     send_options: Options d’envoi
     sending: "Envoi…"
     signature: Insérer la signature
+    signature_fixed: 'Signature définie par l’administration'
     signature_none: Aucune signature définie pour cette adresse
     subject_label: Objet
     subject_placeholder: Objet
@@ -4231,6 +4249,8 @@ profile:
         avatar_remove: Supprimer l’image actuelle
         name_first: Prénom
         name_last: Nom
+        job_title: 'Fonction'
+        phone: 'Téléphone'
 
 # The reading pane beside the message list (Settings → Reading & writing → Reading turns it on).
 # `handle` is what a screen reader calls the divider between the two; the

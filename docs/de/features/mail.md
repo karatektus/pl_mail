@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:000b1ba79c95f1eb587053164b08ca25f9117ee7 -->
+<!-- translated-from: features/mail.md sha1:8ff2e37773a5c090d37667dcb4de52a5421033f3 -->
 
 # Mail
 
@@ -1837,6 +1837,13 @@ Die letzten beiden sind beide „eine eigene Signatur“; der Unterschied ist, o
 deshalb wird ein leeres Feld nicht als „erben“ gelesen — eine private Adresse, die ohne Signatur
 sendet, auf einem dienstlichen Postfach, das mit einem Block unterschreibt, ist der ganze Grund für
 diese Einstellung.
+
+**Die Signatur deiner Organisation.** Sind die Team-Funktionen an, kann die Administration eine
+Signaturvorlage für alle oder für eine Gruppe festlegen, in der du bist, ausgefüllt mit deinem
+Namen, der Absendeadresse und Position und Telefonnummer aus **Einstellungen → Profil**. Wo du keine
+eigene Signatur gesetzt hast, unterschreibst du mit ihr. Ist die Richtlinie **Signatur bearbeiten**
+für dich aus, unterschreibst du immer mit ihr, und das Schreibfenster zeigt **Signatur von der
+Administration festgelegt**. Siehe [Admin](admin.md#vorlagen--signaturen).
 
 Im Schreibfenster wird die Signatur für dich eingesetzt, oberhalb des zitierten Textes, bei einer
 neuen Nachricht ebenso wie bei einer Antwort, mit einem leeren Absatz davor — damit der Cursor im

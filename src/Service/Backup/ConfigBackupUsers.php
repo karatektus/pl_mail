@@ -523,6 +523,8 @@ final readonly class ConfigBackupUsers
         return [
             'nameFirst' => $user->nameFirst,
             'nameLast'  => $user->nameLast,
+            'jobTitle'  => $user->jobTitle,
+            'phone'     => $user->phone,
             // The explicit list, not getRoles(): ROLE_USER is implied on the
             // way out of the entity and re-implied on the way in, and storing
             // the implication would make a restored user's row differ from an

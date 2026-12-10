@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:c59766de495670bc2e2dcb67b3307efc83ddf7ad -->
+<!-- translated-from: features/admin.md sha1:ce1170f736a35cd15b927cdc4539add4cc53e4ee -->
 
 # Administration
 
@@ -1300,12 +1300,30 @@ Eine **Signatur**-Variable in einer Vorlage der Organisation unterschreibt mit d
 der Person, die sie einfügt, nie mit deiner: Die Signatur einer Person für alle auszuwählen, gibt
 es nicht.
 
+**Signaturvorlagen** sind eine Signatur für alle und höchstens eine pro Gruppe, mit Platzhaltern,
+die aus dem Profil jeder Person ausgefüllt werden: `{name}`, `{email}` (die Adresse, von der die
+Mail ausgeht), `{title}` und `{phone}`. Position und Telefonnummer stehen im Profil — jede Person
+trägt sie unter **Einstellungen → Profil** ein, oder du auf ihrer Seite unter **Benutzer**.
+**Signatur festlegen** öffnet den Signatur-Editor; **Entfernen** nimmt die Vorlage weg. **Vorschau
+für** zeigt jede Signaturvorlage ausgefüllt für die Person, die du wählst, und sagt, mit welcher sie
+unterschreibt: Die Vorlage einer Gruppe geht der für alle vor, und von mehreren Gruppen die erste
+nach Namen.
+
+Was eine Signaturvorlage tut, hängt von der Richtlinie **Signatur bearbeiten** ab:
+
+- **An:** Sie ist eine Vorgabe. Wer für das Konto oder die Adresse keine eigene Signatur gesetzt
+  hat, unterschreibt mit ihr; die eigene geht weiter vor. Eine Adresse, die bewusst ohne Signatur
+  sendet, bleibt ohne.
+- **Aus:** Sie ist fest. Die Person unterschreibt mit ihr, egal was sie gespeichert hatte, und das
+  Schreibfenster zeigt **Signatur von der Administration festgelegt**.
+
 ### Solange die Team-Funktionen aus sind
 
-Die Seite öffnet sich nicht, und niemandem werden die Vorlagen angeboten. Sie bleiben erhalten und
-sind wieder da, wenn die Team-Funktionen wieder eingeschaltet werden. Wird eine Gruppe gelöscht,
-verschwinden ihre Vorlagen. Die Konfigurationssicherung nimmt sie mit, nach dem Namen der Gruppe und
-dem der Vorlage.
+Die Seite öffnet sich nicht, niemandem werden die Vorlagen angeboten, und niemand unterschreibt mit
+einer Signaturvorlage. Beides bleibt erhalten und ist wieder da, wenn die Team-Funktionen wieder
+eingeschaltet werden. Wird eine Gruppe gelöscht, verschwinden ihre Vorlagen und ihre
+Signaturvorlage. Die Konfigurationssicherung nimmt sie mit, nach dem Namen der Gruppe (und dem der
+Vorlage), und Position und Telefonnummer jeder Person mit dem übrigen Profil.
 
 ## Sicherung
 

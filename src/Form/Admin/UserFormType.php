@@ -12,12 +12,14 @@ use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
+use Symfony\Component\Form\Extension\Core\Type\TelType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Callback;
 use Symfony\Component\Validator\Constraints\Email;
+use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
@@ -65,6 +67,18 @@ final class UserFormType extends AbstractType
             ->add('nameLast', TextType::class, [
                 'label'       => 'admin.users.field.name_last',
                 'constraints' => [new NotBlank()],
+                'attr'        => ['autocomplete' => 'off'],
+            ])
+            ->add('jobTitle', TextType::class, [
+                'label'       => 'admin.users.field.job_title',
+                'required'    => false,
+                'constraints' => [new Length(max: 100)],
+                'attr'        => ['autocomplete' => 'off'],
+            ])
+            ->add('phone', TelType::class, [
+                'label'       => 'admin.users.field.phone',
+                'required'    => false,
+                'constraints' => [new Length(max: 50)],
                 'attr'        => ['autocomplete' => 'off'],
             ]);
 

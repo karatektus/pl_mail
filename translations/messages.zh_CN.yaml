@@ -1503,6 +1503,21 @@ admin:
     templates:
         add: '新建模板'
         everyone: '所有人'
+        presets:
+            applies: '%name% 在没有自己的签名时使用 %audience% 的签名。'
+            applies_fixed: '%name% 始终使用 %audience% 的签名：其“编辑签名”已关闭。'
+            applies_none: '没有适用于 %name% 的签名预设。'
+            edit: '编辑'
+            editor_heading: '%audience% 的签名'
+            heading: '签名预设'
+            hint: '整个群组或所有人共用的签名，根据每个人的资料填写：%placeholders%。没有设置自己签名的人会使用它；在“编辑签名”策略关闭的地方，任何人都无法更改。'
+            none: '没有预设。'
+            preview_for: '预览对象'
+            remove: '删除'
+            remove_confirm: '删除 %audience% 的签名？'
+            removed: '签名预设已删除。'
+            saved: '签名预设已保存。'
+            set: '设置签名'
         for: '适用于'
         heading: '模板和签名'
         lead: '让团队用同样的回复回答常见问题。在这里写的模板会出现在适用人员的模板选择器中，与他们自己的模板并列，只有管理员可以修改。'
@@ -1628,6 +1643,8 @@ admin:
             is_admin_help: 可以访问此面板、管理用户及配置服务商，但不能读取其他人的邮件。
             name_first: 名
             name_last: 姓
+            job_title: '职位'
+            phone: '电话'
             password: 初始密码
             invite: "邀请，而不是设置密码"
             invite_help: "对方会收到一个自行设置密码的链接，7 天内有效：已设置系统邮件时通过邮件发送，否则在其页面中复制。"
@@ -2545,6 +2562,7 @@ compose:
     send_options: 发送选项
     sending: 正在发送…
     signature: 插入签名
+    signature_fixed: '签名由管理员设置'
     signature_none: 尚未为此地址设置签名
     subject_label: 主题
     subject_placeholder: 主题
@@ -3846,6 +3864,8 @@ profile:
         avatar_remove: '移除当前头像'
         name_first: '名'
         name_last: '姓'
+        job_title: '职位'
+        phone: '电话'
 reading_pane:
     placeholder: '选择会话，在此阅读'
 request_error:

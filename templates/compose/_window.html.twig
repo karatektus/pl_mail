@@ -724,6 +724,16 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                             empty:before:content-[attr(data-placeholder)]
                             empty:before:text-ink-faint
                             empty:before:pointer-events-none">{{ form.bodyHtml.vars.value|raw ?: '' }}</div>
+
+                {# The organisation's signature, fixed by policy (#1060): said
+                   here, under the message, since the signature itself is part
+                   of the body and anything drawn in it would be sent. #}
+                {% if signature_fixed() %}
+                    <p data-signature-fixed class="inline-flex items-center gap-1.5 mt-2 px-2 py-0.5 rounded-full bg-sunken text-[11px] text-ink-muted">
+                        <i class="fa-solid fa-lock text-[10px]" aria-hidden="true"></i>
+                        {{ 'compose.signature_fixed'|trans }}
+                    </p>
+                {% endif %}
             </div>
 
             </div>{# end scroller #}

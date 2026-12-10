@@ -8,6 +8,7 @@ list — the one Settings → Templates opens its own in, so a saved template
 answers with the same stream shape.
 
   audiences  list<OrganisationTemplateGroup>, everyone first, every group
+  and what admin/template/_presets.html.twig takes, for the presets above
 #}
 {# Layout classes belong on the placeholder in admin/index.html.twig — see
    tests/Infrastructure/Templating/TurboFrameClassesTest.php. #}
@@ -18,6 +19,19 @@ answers with the same stream shape.
         </h3>
         <p class="text-sm text-ink-muted max-w-prose">{{ 'admin.templates.lead'|trans }}</p>
     </div>
+
+    <section class="rounded-pane border border-line bg-pane-soft overflow-hidden">
+        <div class="px-4 py-3 border-b border-line">
+            <h4 class="text-sm font-semibold text-ink">{{ 'admin.templates.presets.heading'|trans }}</h4>
+            <p class="text-xs text-ink-faint mt-0.5">{{ 'admin.templates.presets.hint'|trans({ '%placeholders%': '{name} {email} {title} {phone}' }) }}</p>
+        </div>
+
+        {% include 'admin/template/_preset_editor_empty.html.twig' %}
+
+        <div id="admin-signature-presets">
+            {% include 'admin/template/_presets.html.twig' %}
+        </div>
+    </section>
 
     <section class="rounded-pane border border-line bg-pane-soft overflow-hidden">
         <div class="px-4 py-3 border-b border-line">

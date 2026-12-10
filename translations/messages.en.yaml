@@ -1629,6 +1629,21 @@ admin:
     templates:
         add: 'New template'
         everyone: 'Everyone'
+        presets:
+            applies: '%name% signs with the one for %audience% where they set none.'
+            applies_fixed: '%name% always signs with the one for %audience%: Edit signature is off for them.'
+            applies_none: 'No preset applies to %name%.'
+            edit: 'Edit'
+            editor_heading: 'Signature for %audience%'
+            heading: 'Signature presets'
+            hint: 'One signature for a whole group, or for everyone, filled from each person''s profile: %placeholders%. People who set no signature of their own sign with it; where the policy Edit signature is off, nobody can change it.'
+            none: 'No preset.'
+            preview_for: 'Preview for'
+            remove: 'Remove'
+            remove_confirm: 'Remove the signature for %audience%?'
+            removed: 'Signature preset removed.'
+            saved: 'Signature preset saved.'
+            set: 'Set signature'
         for: 'For'
         heading: 'Templates & signatures'
         lead: 'Give teams the same answers for common questions. Templates written here appear in the template picker of everyone they are for, beside their own, and only administrators can change them.'
@@ -1763,6 +1778,8 @@ admin:
             is_admin_help: 'Can reach this panel, manage users and configure providers. Cannot read anyone else''s mail.'
             name_first: First name
             name_last: Last name
+            job_title: 'Job title'
+            phone: 'Phone'
             password: Initial password
             invite: "Invite instead of setting a password"
             invite_help: "They get a link to choose their own password, valid for 7 days: mailed when system mail is set up, otherwise copied from their page."
@@ -2799,6 +2816,7 @@ compose:
     send_options: Send options
     sending: "Sending…"
     signature: Insert signature
+    signature_fixed: 'Signature set by your admin'
     signature_none: No signature set for this address
     subject_label: Subj
     subject_placeholder: Subject
@@ -4212,6 +4230,8 @@ profile:
         avatar_remove: Remove the current picture
         name_first: First name
         name_last: Last name
+        job_title: 'Job title'
+        phone: 'Phone'
 
 # The reading pane beside the message list (Settings → Reading & writing → Reading turns it on).
 # `handle` is what a screen reader calls the divider between the two; the
