@@ -1795,6 +1795,29 @@ the **inner MIME message whole**, and hand it over with `DecryptedMail/store`
 (`{accountId, emails: {emailId: blobId}}` → `stored`, `notStored`). The server parses and sanitises
 it itself; search, parcels, dates and rules then work on it.
 
+**Shared mailboxes.** A shared mailbox can have a key of its own (team features). The shared
+account's `urn:plmail:params:jmap:keys` capability carries `mailboxKey: {fingerprint, held}`, or
+`null` when the mailbox has no key of its own and mail to it is encrypted to the owner's address key.
+`held: false` means the user is still waiting for the key: an administrator's browser hands a copy
+over. Say "Waiting for the key" rather than failing to decrypt. A copy is opened in three steps:
+
+1. **Receiving key.** `Keyring/get` returns `receivingKeys: [{id, userKeyId, fingerprint,
+   publicKey, privateKey, token}]`. Open `token` with user key `userKeyId`
+   (`purposes.receivingKeyToken`). It is the passphrase of the armored `privateKey`.
+2. **Copy.** `mailboxKeys: [{id, accountId, fingerprint, publicKey, privateKey, status, expiresAt,
+   receivingKeyId, wrapped, keepDecrypted}]` holds one entry per mailbox the user holds a key for.
+   `wrapped` is an OpenPGP message encrypted to receiving key `receivingKeyId`. Decrypting it gives
+   the token.
+3. **Mailbox key.** The token is the passphrase of the copy's `privateKey`. Decrypt the shared
+   account's mail with it.
+
+When writing from the shared mailbox, pass its `accountId` to `ContactKey/lookup`. `sender` then
+names the mailbox key (`fingerprint`, and `mailbox` set to the account id). Sign with that key
+and encrypt the sent copy to it, as the web does. `DecryptedMail/pending` and `DecryptedMail/store`
+work on the shared account for anyone who may read it, when `keepDecrypted` is true. The keyring
+stays read-only here: the receiving key is made, and copies are handed over, in a browser.
+`mailboxKeyRequests` are for the owner's browser; an app ignores them.
+
 **Do not** send decrypted text anywhere else, cache it unencrypted on disk, or show an encrypted
 message's text in a notification ("Encrypted message" is the whole of it unless
 `decryptedOnServer`). When the app password answers 401, delete the keys with it.

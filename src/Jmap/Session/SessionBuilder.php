@@ -35,6 +35,9 @@ use App\Service\Calendar\RecurrenceMaterialiser;
 use App\Jmap\Push\FcmSettings;
 use App\Service\Crypto\DecryptedMail;
 use App\Service\Crypto\DecryptedMailPolicy;
+use App\Entity\Crypto\MailboxKeyCopy;
+use App\Service\Crypto\MailboxKeys;
+use App\Service\Crypto\SendingKey;
 use App\Service\Crypto\RecipientKeys;
 use App\Service\Health\AccountHealthInspector;
 use App\Repository\User\User\UserRepository;
@@ -83,6 +86,8 @@ final class SessionBuilder
         private readonly ?PolicyResolver $policies = null,
         private readonly ?MailboxAccess $access = null,
         private readonly ?UserRepository $users = null,
+        private readonly ?SendingKey $sendingKeys = null,
+        private readonly ?MailboxKeys $mailboxKeys = null,
     ) {
     }
 
@@ -156,7 +161,7 @@ final class SessionBuilder
             $accountCapabilities = [
                 Capability::MAIL => ['mayCreateTopLevelMailbox' => $rights->mayOrganize()] + $this->mailAccountCapabilities(),
                 Capability::SYNC => $this->syncAccountCapabilities($account),
-                Capability::KEYS => ['keepsDecryptedMail' => true === $this->decryptedMail?->keeps($account)],
+                Capability::KEYS => ['keepsDecryptedMail' => true === $this->decryptedMail?->keeps($account)] + $this->mailboxKeyOf($user, $account),
                 Capability::ACCOUNT => $this->sharedAppearance($user, $account),
                 Capability::SHARED_MAILBOX => $this->sharedMailboxCapability($user, $account, $rights),
             ];
@@ -515,6 +520,27 @@ final class SessionBuilder
     }
 
     /**
+     * A shared mailbox's own key (#983, #1077): its fingerprint, and whether
+     * this member holds a copy in their keyring (Keyring/get `mailboxKeys`).
+     * Null when the mailbox has no key of its own; held false is the web's
+     * "waiting for the key", which an administrator's browser hands over.
+     *
+     * @return array{mailboxKey: array{fingerprint: string, held: bool}|null}
+     */
+    private function mailboxKeyOf(User $user, Account $account): array
+    {
+        $key = $this->sendingKeys?->mailbox($account);
+
+        return ['mailboxKey' => null === $key ? null : [
+            'fingerprint' => $key->fingerprint,
+            'held'        => [] !== array_filter(
+                $this->mailboxKeys?->copiesFor($user) ?? [],
+                static fn (MailboxKeyCopy $copy): bool => $copy->mailboxKey === $key,
+            ),
+        ]];
+    }
+
+    /**
      * How a shared mailbox is drawn for this member: its colour, or the one
      * they picked for it, and whether they put it away (#1068). Never
      * managed from their side: only the owner or an administrator removes it.
@@ -776,6 +802,10 @@ final class SessionBuilder
                 'addressKeyToken' => 'plmail/address-key-token',
                 'pairingTransfer' => DevicePairingService::TRANSFER_PURPOSE,
                 'smimeKey'        => 'plmail/smime-key',
+                // A receiving key's token (#983, #1077): what opens the key a
+                // shared mailbox's key copies are encrypted to. As in
+                // assets/crypto/aead.js.
+                'receivingKeyToken' => 'plmail/receiving-key-token',
             ],
             'decryptedMailAllowed'    => true === $this->decryptedMail?->allowedOnInstall(),
             'maxDecryptedMailSize'    => DecryptedMail::MAX_BYTES,
