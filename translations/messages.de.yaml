@@ -1812,6 +1812,17 @@ admin:
             body: 'Du verwendest %running%. Öffne Admin → Aktualisierungen, um zu sehen, was sich geändert hat.'
     users:
         mailboxes:
+            organisation:
+                add: 'Über eine Organisations-Anmeldung'
+                title: 'Postfach über eine Anmeldung für %user%'
+                note: 'plMail erreicht dieses Postfach über die Organisations-Anmeldung, %user% braucht also kein Konto beim Anbieter. Es erscheint ohne Einrichtung bei der Person, und sie kann es nicht entfernen.'
+                sign_in: 'Organisations-Anmeldung'
+                address: 'Postfach-Adresse'
+                address_help: 'Der Workspace-Nutzer, dem diese Mail gehört. Google wird nach einem Token für diese Adresse gefragt, bevor etwas gespeichert wird.'
+                submit: 'Postfach hinzufügen'
+                refused: 'Der Anbieter hat diese Adresse abgelehnt: %error% – %message%'
+                unreachable: 'Der Anbieter war nicht erreichbar: %message%'
+                via: 'über %name%'
             back: 'Zurück'
             form_note: 'Für %user% eingerichtet. Es erscheint dort ohne Einrichtung, kann dort nicht entfernt werden, und das gespeicherte Passwort sieht niemand.'
             hidden_by_user: 'von der Person ausgeblendet'
@@ -5305,6 +5316,9 @@ settings:
                     Verifizieren; eine unverifizierte App funktioniert, sie
                     zeigt beim ersten Mal nur einen Warnhinweis.
                 title: '%account% braucht eine neue Anmeldung — und nächste Woche wieder'
+            account_organisation_sign_in_refused:
+                body: 'Für dieses Postfach kommt keine neue Mail mehr an. plMail erreicht es über die Organisations-Anmeldung „%signIn%“, und der Anbieter hat sie abgelehnt: Vielleicht ist ein geheimer Clientschlüssel abgelaufen, oder Zustimmung oder Delegierung wurden zurückgenommen. Die schon geladene Mail ist sicher. Ein Administrator behebt das unter Admin → Team → Organisations-Anmeldungen; du musst dich dafür nirgends anmelden.'
+                title: '%account% ist über seine Organisations-Anmeldung nicht erreichbar'
             account_reconnect:
                 body: >-
                     Für dieses Konto kommt keine neue Post mehr an, und mit ihr

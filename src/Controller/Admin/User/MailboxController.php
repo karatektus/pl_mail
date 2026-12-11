@@ -7,10 +7,15 @@ namespace App\Controller\Admin\User;
 use App\Controller\ChecksCsrf;
 use App\Domain\Helper\StoredSecretTarget;
 use App\Entity\Mail\Account;
+use App\Entity\Mail\OrganisationSignIn;
 use App\Entity\User\User;
 use App\Form\AccountType;
+use App\Form\Admin\OrganisationMailboxType;
+use App\Repository\Mail\OrganisationSignIn\OrganisationSignInRepository;
 use App\Service\Mail\AccountCreator;
 use App\Service\Mail\AccountRemoval;
+use App\Service\Mail\OrganisationMailboxes;
+use App\Service\OAuth\OrganisationSignInRefused;
 use App\Service\System\InstanceSwitches;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -20,6 +25,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -54,7 +60,53 @@ final class MailboxController extends AbstractController
         private readonly AccountRemoval         $accountRemoval,
         private readonly InstanceSwitches       $switches,
         private readonly TranslatorInterface    $translator,
+        private readonly OrganisationSignInRepository $signIns,
+        private readonly OrganisationMailboxes  $organisationMailboxes,
     ) {
+    }
+
+    /**
+     * A mailbox through an organisation sign-in (#1084): the provider is
+     * asked for a token as the address before anything is stored, so a
+     * delegation that does not cover it is said here, not by a sync later.
+     */
+    #[Route('/new/organisation', name: 'new_organisation', methods: ['GET', 'POST'])]
+    public function newFromOrganisation(Request $request, User $user): Response
+    {
+        $this->assertAvailable($user);
+
+        $signIns = array_values(array_filter($this->signIns->findAllOrdered(), OrganisationMailboxes::supports(...)));
+
+        if ([] === $signIns) {
+            throw $this->createNotFoundException();
+        }
+
+        $form = $this->createForm(OrganisationMailboxType::class, null, [
+            'action'   => $this->generateUrl('app_admin_user_mailbox_new_organisation', ['id' => $user->id]),
+            'sign_ins' => $signIns,
+        ]);
+        $form->handleRequest($request);
+
+        if (true === $form->isSubmitted() && true === $form->isValid()) {
+            /** @var OrganisationSignIn $signIn */
+            $signIn  = $form->get('signIn')->getData();
+            $address = (string) $form->get('address')->getData();
+
+            try {
+                $this->organisationMailboxes->add($user, $signIn, $address);
+
+                return $this->backToUser($user);
+            } catch (OrganisationSignInRefused $e) {
+                $form->get('address')->addError(new FormError($this->translator->trans('admin.users.mailboxes.organisation.refused', ['%error%' => $e->error, '%message%' => $e->getMessage()])));
+            } catch (\RuntimeException | ExceptionInterface $e) {
+                $form->addError(new FormError($this->translator->trans('admin.users.mailboxes.organisation.unreachable', ['%message%' => $e->getMessage()])));
+            }
+        }
+
+        return $this->render('admin/user/_organisation_mailbox_form.html.twig', [
+            'user' => $user,
+            'form' => $form,
+        ], new Response(null, true === $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
     #[Route('/new', name: 'new', methods: ['GET', 'POST'])]

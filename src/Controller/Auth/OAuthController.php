@@ -384,6 +384,12 @@ class OAuthController extends AbstractController
 
         $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
 
+        // Its tokens come from an organisation sign-in (#1084): a person's
+        // sign-in would replace them, and an administrator fixes the sign-in.
+        if (null !== $account->organisationSignIn) {
+            throw $this->createNotFoundException();
+        }
+
         return $account;
     }
 

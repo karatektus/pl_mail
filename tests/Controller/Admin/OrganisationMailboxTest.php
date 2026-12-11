@@ -1,0 +1,196 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Controller\Admin;
+
+use App\Domain\Enum\Account\MailProvider;
+use App\Domain\Enum\Health\HealthIssueKind;
+use App\Entity\Mail\Account;
+use App\Entity\Mail\OrganisationSignIn;
+use App\Entity\User\User;
+use App\Repository\User\User\UserRepository;
+use App\Service\Health\AccountHealthInspector;
+use App\Service\OAuth\OrganisationTokens;
+use App\Service\System\InstanceSwitches;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+
+/**
+ * A Google Workspace mailbox added for somebody through an organisation
+ * sign-in (#1084): asked for as the address first, then a managed Gmail
+ * account whose tokens come from the sign-in, with no reconnect of its own.
+ *
+ * Skips itself without the seeded admin, as the admin tests next door do.
+ */
+final class OrganisationMailboxTest extends WebTestCase
+{
+    private const string ADMIN_EMAIL = 'e2e-admin@plmail.test';
+
+    private KernelBrowser $client;
+    private EntityManagerInterface $em;
+    private User $person;
+    private OrganisationSignIn $signIn;
+
+    /** @var list<array{url: string, body: string}> */
+    private array $tokenRequests = [];
+
+    /** @var list<MockResponse> */
+    private array $tokenAnswers = [];
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->client->disableReboot();
+
+        $container = static::getContainer();
+        $this->em  = $container->get(EntityManagerInterface::class);
+
+        $admin = $container->get(UserRepository::class)->findOneBy(['email' => self::ADMIN_EMAIL]);
+
+        if (false === $admin instanceof User) {
+            self::markTestSkipped('run `app:test:seed-user --admin` first');
+        }
+
+        $this->client->loginUser($admin);
+
+        $container->set(OrganisationTokens::class, new OrganisationTokens(new MockHttpClient(function (string $method, string $url, array $options): MockResponse {
+            $this->tokenRequests[] = ['url' => $url, 'body' => (string) $options['body']];
+
+            return array_shift($this->tokenAnswers) ?? new MockResponse('{}', ['http_code' => 500]);
+        })));
+        // Send-as addresses and push: Gmail answers nothing in particular.
+        $container->set('gmail.client', new MockHttpClient(static fn (): MockResponse => new MockResponse('{}')));
+
+        $this->em->getConnection()->beginTransaction();
+        $this->em->getConnection()->executeStatement('DELETE FROM instance_features');
+        self::getContainer()->get(InstanceSwitches::class)->setTeamFeatures(true);
+
+        $this->person            = new User();
+        $this->person->email     = 'pat-' . uniqid('', true) . '@example.test';
+        $this->person->nameFirst = 'Pat';
+        $this->person->nameLast  = 'Person';
+        $this->person->roles     = ['ROLE_USER'];
+        $this->person->password  = 'x';
+        $this->em->persist($this->person);
+
+        $private = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
+        self::assertNotFalse($private);
+        openssl_pkey_export($private, $pem);
+
+        $this->signIn              = new OrganisationSignIn(MailProvider::Google, 'Workspace');
+        $this->signIn->clientId    = 'plmail@p.iam.gserviceaccount.com';
+        $this->signIn->secret      = (string) json_encode(['type' => 'service_account', 'client_email' => 'plmail@p.iam.gserviceaccount.com', 'private_key' => $pem]);
+        $this->signIn->collections = false;
+        $this->em->persist($this->signIn);
+        $this->em->flush();
+    }
+
+    protected function tearDown(): void
+    {
+        if (true === $this->em->getConnection()->isTransactionActive()) {
+            $this->em->getConnection()->rollBack();
+        }
+
+        parent::tearDown();
+    }
+
+    public function testThePersonsPageOffersItOnlyWithASignIn(): void
+    {
+        $page = $this->client->request('GET', sprintf('/admin/users/%d/edit', $this->person->id));
+        self::assertCount(1, $page->filter('[data-user-mailbox-add-organisation]'));
+
+        $this->em->getConnection()->executeStatement('DELETE FROM organisation_sign_in');
+        $page = $this->client->request('GET', sprintf('/admin/users/%d/edit', $this->person->id));
+        self::assertCount(0, $page->filter('[data-user-mailbox-add-organisation]'));
+
+        $this->client->request('GET', sprintf('/admin/users/%d/mailboxes/new/organisation', $this->person->id));
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testAMailboxIsAddedAsTheAddressAndTiedToTheSignIn(): void
+    {
+        $this->tokenAnswers = [new MockResponse((string) json_encode(['access_token' => 'ya29.token', 'expires_in' => 3600]))];
+
+        $this->submit(['address' => 'Support@Example.com'], 303);
+
+        self::assertCount(1, $this->tokenRequests, 'asked once, before anything was stored');
+        parse_str($this->tokenRequests[0]['body'], $form);
+        $claims = json_decode((string) base64_decode(strtr(explode('.', (string) $form['assertion'])[1], '-_', '+/'), false), true);
+        self::assertSame('support@example.com', $claims['sub']);
+
+        $this->em->clear();
+        $account = $this->em->getRepository(Account::class)->findOneBy(['usr' => $this->person->id, 'email' => 'support@example.com']);
+        self::assertInstanceOf(Account::class, $account);
+        self::assertSame(['oauth2', 'google', 'Workspace', true, null, 'ya29.token'], [
+            $account->authType, $account->oauthProvider, $account->organisationSignIn?->name, $account->managed, $account->oauthRefreshToken, $account->oauthAccessToken,
+        ]);
+        self::assertSame([true, true, false, false, false], [$account->mailEnabled, $account->sendEnabled, $account->calendarEnabled, $account->contactsEnabled, $account->tasksEnabled], 'no collections granted');
+
+        $page = $this->client->request('GET', sprintf('/admin/users/%d/edit', $this->person->id));
+        self::assertStringContainsString('through Workspace', $page->filter(sprintf('[data-user-mailbox="%d"]', $account->id))->text());
+
+        // Nothing of the person's to reconnect.
+        $this->client->loginUser($this->em->find(User::class, $this->person->id));
+        $this->client->request('GET', sprintf('/settings/health/reconnect/%d', $account->id));
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testARefusalIsSaidOnTheFormAndNothingIsStored(): void
+    {
+        $this->tokenAnswers = [new MockResponse((string) json_encode(['error' => 'unauthorized_client', 'error_description' => 'Client is unauthorized to retrieve access tokens using this method.']), ['http_code' => 401])];
+
+        $crawler = $this->submit(['address' => 'support@example.com'], 422);
+
+        self::assertStringContainsString('unauthorized_client', $crawler->text());
+        self::assertSame(0, $this->em->getRepository(Account::class)->count(['usr' => $this->person->id]));
+    }
+
+    public function testARefusedSignInLaterAsksForAnAdministratorNotASignIn(): void
+    {
+        $account                        = new Account();
+        $account->usr                   = $this->person;
+        $account->email                 = 'support@example.com';
+        $account->username              = 'support@example.com';
+        $account->authType              = 'oauth2';
+        $account->oauthProvider         = 'google';
+        $account->imapHost              = 'imap.gmail.com';
+        $account->organisationSignIn    = $this->signIn;
+        $this->em->persist($account);
+        $this->em->flush();
+
+        $inspector = self::getContainer()->get(AccountHealthInspector::class);
+        self::assertNull($inspector->inspectAccount($account), 'no refresh token is not a fault here');
+
+        $account->oauthLastRefreshError = 'unauthorized_client: No delegation';
+        $issue = $inspector->inspectAccount($account);
+
+        self::assertSame(HealthIssueKind::AccountOrganisationSignInRefused, $issue?->kind);
+        self::assertSame([], $issue->repairs);
+        self::assertSame('Workspace', $issue->bodyParams['%signIn%']);
+    }
+
+    /** @param array<string, string> $values */
+    private function submit(array $values, int $status): Crawler
+    {
+        $url     = sprintf('/admin/users/%d/mailboxes/new/organisation', $this->person->id);
+        $crawler = $this->client->request('GET', $url);
+        self::assertResponseIsSuccessful();
+
+        $data = $crawler->filter('form[name="organisation_mailbox"]')->form()->getPhpValues();
+        $data['organisation_mailbox']['signIn'] = (string) $this->signIn->id;
+
+        foreach ($values as $field => $value) {
+            $data['organisation_mailbox'][$field] = $value;
+        }
+
+        $result = $this->client->request('POST', $url, $data);
+        self::assertResponseStatusCodeSame($status, substr((string) $this->client->getResponse()->getContent(), 0, 2000));
+
+        return $result;
+    }
+}

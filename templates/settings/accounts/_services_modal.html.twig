@@ -45,7 +45,7 @@ and never from the server.
                                title="{{ 'settings.accounts.services.setup_explained'|trans({ '%service%': serviceName }) }}">
                                 {{ 'settings.accounts.services.setup'|trans }}
                             </a>
-                        {% elseif account_service_needs_consent(account, service) %}
+                        {% elseif account_service_needs_consent(account, service) and not account.organisationSignIn %}
                             <a href="{{ path('app_oauth_connect', { provider: account.oauthProvider, reconnect: account.id, services: account_services_with(account, service) }) }}"
                                data-turbo="false"
                                class="shrink-0 h-8 px-3 inline-flex items-center rounded-lg text-sm font-medium text-accent hover:bg-hover transition-colors"

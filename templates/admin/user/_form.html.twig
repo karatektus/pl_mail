@@ -16,6 +16,7 @@ install where that box is not shown, the note says where a password is changed.
         ssoGroups: ssoGroups|default([]),
         policies: policies|default(null),
         mailboxes: mailboxes ?? null,
+        organisationMailboxes: organisationMailboxes ?? false,
         user: user,
         signInLink: signInLink ?? null,
         linkSent: linkSent ?? null,
@@ -116,6 +117,7 @@ install where that box is not shown, the note says where a password is changed.
                             <i class="fa-solid fa-inbox mr-1 text-ink-faint" aria-hidden="true"></i>
                             {{ 'admin.users.mailboxes.title'|trans }}
                         </h3>
+                        <div class="flex items-center gap-1">
                         <a href="{{ path('app_admin_user_mailbox_new', { id: user.id }) }}"
                            data-turbo-frame="modal"
                            class="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-lg text-xs font-medium text-accent hover:bg-hover transition-colors"
@@ -123,6 +125,16 @@ install where that box is not shown, the note says where a password is changed.
                             <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
                             {{ 'admin.users.mailboxes.add'|trans }}
                         </a>
+                        {% if organisationMailboxes ?? false %}
+                            <a href="{{ path('app_admin_user_mailbox_new_organisation', { id: user.id }) }}"
+                               data-turbo-frame="modal"
+                               class="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-lg text-xs font-medium text-accent hover:bg-hover transition-colors"
+                               data-user-mailbox-add-organisation>
+                                <i class="fa-solid fa-building-shield text-[10px]" aria-hidden="true"></i>
+                                {{ 'admin.users.mailboxes.organisation.add'|trans }}
+                            </a>
+                        {% endif %}
+                        </div>
                     </header>
                     {% if managedBoxes is not empty %}
                         <ul class="divide-y divide-line border-t border-line">
@@ -130,7 +142,7 @@ install where that box is not shown, the note says where a password is changed.
                                 <li class="flex items-center gap-2 px-3 py-2" data-user-mailbox="{{ box.id }}">
                                     <div class="min-w-0 flex-1">
                                         <p class="truncate text-sm text-ink">{{ box.displayAddress }}</p>
-                                        <p class="truncate text-xs text-ink-faint">{{ box.imapHost ?: box.smtpHost }}{{ box.hidden ? ' · ' ~ 'admin.users.mailboxes.hidden_by_user'|trans : '' }}</p>
+                                        <p class="truncate text-xs text-ink-faint">{{ box.organisationSignIn ? 'admin.users.mailboxes.organisation.via'|trans({ '%name%': box.organisationSignIn.name }) : (box.imapHost ?: box.smtpHost) }}{{ box.hidden ? ' · ' ~ 'admin.users.mailboxes.hidden_by_user'|trans : '' }}</p>
                                     </div>
                                     {% if box.authType == 'password' %}
                                         <a href="{{ path('app_admin_user_mailbox_edit', { id: user.id, account: box.id }) }}"

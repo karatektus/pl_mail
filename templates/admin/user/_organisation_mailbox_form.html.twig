@@ -1,0 +1,51 @@
+{#
+admin/user/_organisation_mailbox_form.html.twig — a managed mailbox through
+an organisation sign-in (#1084), from a person's page. Back and Save return
+to the person's page, as on the other mailbox form.
+#}
+{% extends '_layout/app.html.twig' %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        <template data-ui--modal-frame-title>{{ 'admin.users.mailboxes.organisation.title'|trans({ '%user%': user.email }) }}</template>
+
+        {{ form_start(form, {
+            attr: {
+                'data-turbo-frame': 'modal',
+                'data-ui--modal-keep-open': '',
+                class: 'flex-1 min-h-0 flex flex-col',
+            }
+        }) }}
+
+        <div class="flex-1 min-h-0 overflow-y-auto px-6 pb-6 space-y-5">
+            <p class="flex items-start gap-2 rounded-lg alert-info px-3.5 py-3 text-sm text-accent" data-managed-note>
+                <i class="fa-solid fa-building-shield mt-0.5 shrink-0" aria-hidden="true"></i>
+                <span>{{ 'admin.users.mailboxes.organisation.note'|trans({ '%user%': user.email }) }}</span>
+            </p>
+
+            {% if form.vars.errors|length %}
+                <div role="alert" class="flex items-start gap-2.5 rounded-lg alert-danger px-3.5 py-3 text-sm text-danger">
+                    <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <div class="space-y-0.5">
+                        {% for error in form.vars.errors %}<p class="leading-snug">{{ error.message }}</p>{% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            {{ form_widget(form) }}
+        </div>
+
+        <div class="flex items-center justify-end gap-2 px-5 py-3.5">
+            <a href="{{ path('app_admin_user_default_form_edit', { id: user.id }) }}" data-turbo-frame="modal"
+               class="px-3 h-9 inline-flex items-center rounded-lg text-sm font-medium text-ink-soft hover:bg-hover transition-colors">
+                {{ 'admin.users.mailboxes.back'|trans }}
+            </a>
+            <button type="submit"
+                    class="px-4 h-9 rounded-lg text-sm font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer">
+                {{ 'admin.users.mailboxes.organisation.submit'|trans }}
+            </button>
+        </div>
+
+        {{ form_end(form) }}
+    </turbo-frame>
+{% endblock %}

@@ -100,7 +100,7 @@
         {# Reconnect, always on an OAuth account and not only once something
            is known to be broken: the way to grant a permission declined
            before. Google is sent prompt=consent. #}
-        {% if not isPassword and account.oauthProvider %}
+        {% if not isPassword and account.oauthProvider and not account.organisationSignIn %}
             <a href="{{ path('app_oauth_connect', { provider: account.oauthProvider, reconnect: account.id }) }}"
                data-turbo="false" role="menuitem" class="{{ itemClass }}"
                title="{{ 'settings.accounts.reconnect_explained'|trans({ '%account%': account.displayAddress }) }}">
