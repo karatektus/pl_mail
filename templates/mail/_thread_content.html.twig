@@ -113,7 +113,7 @@ self-contained: no {% extends %}, no block dependencies.
            away. A controller of its own inside this one: see _spam_menu. #}
         {# The spam menu reports a conversation; one email goes to Spam by
            Move to (#615). #}
-        {% if placement not in ['trash', 'spam'] and email is null and rights.owner %}
+        {% if placement not in ['trash', 'spam'] and email is null and (rights.owner or may_report_spam(thread.account)) %}
             {% include '_partials/_spam_menu.html.twig' with { threadId: thread.id, variant: 'toolbar' } only %}
         {% endif %}
 

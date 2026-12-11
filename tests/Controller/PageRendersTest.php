@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Repository\User\User\UserRepository;
+use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -28,6 +30,34 @@ use Symfony\Component\DomCrawler\Crawler;
 final class PageRendersTest extends WebTestCase
 {
     private const string ADMIN_EMAIL = 'e2e-admin@plmail.test';
+
+    /**
+     * Each page is rendered inside a transaction that is rolled back: some
+     * write as they render — the enrolment panel saves a fresh TOTP secret
+     * on the seeded admin — and a committed one leaked into every later test
+     * that signs that admin in or reads its encrypted columns.
+     */
+    private function client(): KernelBrowser
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        static::getContainer()->get(Connection::class)->beginTransaction();
+
+        return $client;
+    }
+
+    protected function tearDown(): void
+    {
+        if (true === static::$booted) {
+            $connection = static::getContainer()->get(Connection::class);
+
+            while (true === $connection->isTransactionActive()) {
+                $connection->rollBack();
+            }
+        }
+
+        parent::tearDown();
+    }
 
     /** @return iterable<string, array{string}> */
     public static function pages(): iterable
@@ -134,7 +164,7 @@ final class PageRendersTest extends WebTestCase
     #[DataProvider('pages')]
     public function testPageRenders(string $path): void
     {
-        $client = static::createClient();
+        $client = $this->client();
 
         $user = static::getContainer()->get(UserRepository::class)
             ->findOneBy(['email' => self::ADMIN_EMAIL]);
@@ -172,7 +202,7 @@ final class PageRendersTest extends WebTestCase
     #[DataProvider('pagesWithATopbar')]
     public function testTheBackgroundWorkIndicatorIsMountedWhereverThereIsATopbar(string $path): void
     {
-        $client = static::createClient();
+        $client = $this->client();
 
         $user = static::getContainer()->get(UserRepository::class)
             ->findOneBy(['email' => self::ADMIN_EMAIL]);
@@ -207,7 +237,7 @@ final class PageRendersTest extends WebTestCase
     #[DataProvider('pages')]
     public function testEverySelectIsEnhanced(string $path): void
     {
-        $client = static::createClient();
+        $client = $this->client();
 
         $user = static::getContainer()->get(UserRepository::class)
             ->findOneBy(['email' => self::ADMIN_EMAIL]);

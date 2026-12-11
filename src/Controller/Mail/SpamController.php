@@ -9,7 +9,8 @@ use App\Controller\RendersTurboStreams;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
-use App\Security\Voter\OwnershipVoter;
+use App\Security\Voter\MailboxVoter;
+use App\Service\Mail\MailboxAccess;
 use App\Service\Mail\MoveToService;
 use App\Service\Mail\SpamSenderResolver;
 use App\Service\Mail\StatusUndoService;
@@ -54,6 +55,7 @@ final class SpamController extends AbstractController
         private readonly MoveToService           $moveTo,
         private readonly StatusUndoService       $undo,
         private readonly TranslatorInterface     $translator,
+        private readonly MailboxAccess           $access,
     ) {
     }
 
@@ -62,10 +64,15 @@ final class SpamController extends AbstractController
     public function menu(int $id): Response
     {
         /** @var User $user */
-        $user = $this->getUser();
+        $user   = $this->getUser();
+        $thread = $this->thread($id, $user);
+
+        // Without the filter, the menu is the move alone: a member of an
+        // organisation mailbox who may organize but not manage it (#1096).
+        $mayFilter = null !== $thread->account && $this->access->mayFilterSpam($user, $thread->account);
 
         return $this->render('mail/_spam_menu_panel.html.twig', [
-            'sender' => $this->senders->of($this->thread($id), $user),
+            'sender' => true === $mayFilter ? $this->senders->of($thread, $user) : null,
         ]);
     }
 
@@ -76,7 +83,7 @@ final class SpamController extends AbstractController
 
         /** @var User $user */
         $user   = $this->getUser();
-        $thread = $this->thread($id);
+        $thread = $this->thread($id, $user);
 
         $body = json_decode($request->getContent(), true);
         $body = is_array($body) ? $body : [];
@@ -90,13 +97,22 @@ final class SpamController extends AbstractController
             throw new BadRequestHttpException('Unknown filter.');
         }
 
+        if (self::NO_FILTER !== $filter && (null === $thread->account || false === $this->access->mayFilterSpam($user, $thread->account))) {
+            throw $this->createAccessDeniedException('Only somebody who manages the mailbox writes its filter.');
+        }
+
         $sender = self::NO_FILTER === $filter ? null : $this->senders->of($thread, $user);
 
         if (self::NO_FILTER !== $filter && null === $sender) {
             throw new BadRequestHttpException('This conversation has no sender to filter.');
         }
 
-        $target = $this->moveTo->systemTarget($user, 'spam');
+        // The mailbox owner's Spam and lists, as the whole-view job plans it
+        // (RunBulkStatusHandler): its mail wears the owner's system labels,
+        // and in an organisation mailbox (#1096) that is the mailbox's own
+        // Spam, the one every member sees — never the reporter's.
+        $owner  = $thread->account->usr ?? $user;
+        $target = $this->moveTo->systemTarget($owner, 'spam');
 
         if (null === $target) {
             throw $this->createAccessDeniedException('No spam label.');
@@ -104,7 +120,7 @@ final class SpamController extends AbstractController
 
         $scope = (string) ($body['scope'] ?? '');
         $value = (string) ($body['value'] ?? '');
-        $move  = $this->moveTo->plan($user, $target, $scope, $value);
+        $move  = $this->moveTo->plan($owner, $target, $scope, $value);
 
         // Pressed on mail that is already in Spam, from the Spam list. The
         // button is not drawn there; the honest answer to a caller that posts
@@ -146,7 +162,12 @@ final class SpamController extends AbstractController
         ]);
     }
 
-    private function thread(int $id): MessageThread
+    /**
+     * The conversation, for its owner or — in an organisation mailbox — a
+     * member who may organize it (#1096). Somebody who cannot read it gets the
+     * voter's answer; a reader who may not report it is refused as well.
+     */
+    private function thread(int $id, User $user): MessageThread
     {
         $thread = $this->threads->find($id);
 
@@ -154,7 +175,11 @@ final class SpamController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $thread);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $thread);
+
+        if (null === $thread->account || false === $this->access->mayReportSpam($user, $thread->account)) {
+            throw $this->createAccessDeniedException('Only the owner reports this mailbox\'s mail as spam.');
+        }
 
         return $thread;
     }

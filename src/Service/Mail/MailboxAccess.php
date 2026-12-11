@@ -126,6 +126,33 @@ final class MailboxAccess implements ResetInterface
         return isset($this->ownShared[$reader->id][$account->id]);
     }
 
+    /**
+     * Whether this person may report a conversation in the mailbox as spam
+     * (#1096): its owner, or in an organisation mailbox anyone who may
+     * organize its mail — they can move it to Spam by hand already. In a
+     * mailbox somebody owns, Spam and the filter are the owner's.
+     */
+    public function mayReportSpam(User $user, Account $account): bool
+    {
+        $rights = $this->rightsFor($user, $account);
+
+        return true === $rights->owner
+            || (true === $account->isOrganisation && true === $rights->mayOrganize());
+    }
+
+    /**
+     * Whether reporting may also write the filter that catches the sender's
+     * next mail (#1096): the owner's own filter, or in an organisation
+     * mailbox the mailbox's rule, which only Manage changes.
+     */
+    public function mayFilterSpam(User $user, Account $account): bool
+    {
+        $rights = $this->rightsFor($user, $account);
+
+        return true === $rights->owner
+            || (true === $account->isOrganisation && true === $rights->mayManage());
+    }
+
     public function rightsFor(User $user, Account $account): MailboxRights
     {
         if (null !== $account->usr && $account->usr === $user) {

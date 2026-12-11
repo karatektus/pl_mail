@@ -168,12 +168,19 @@ A conversation in a shared mailbox says so above it — **Shared · read only** 
 shows only the actions you may take. Read state, stars, pins and snoozes belong to the mailbox, so
 everyone who shares it sees the same.
 
-**Report spam** and inbox tabs stay with the mailbox's owner.
+**Report spam** and inbox tabs stay with the mailbox's owner, except in an organisation mailbox.
 
 An **organisation mailbox** belongs to nobody (see [Organisation mailboxes](admin.md#organisation-mailboxes)).
 It says *Organisation mailbox* where another names its owner. If you have **Manage** on one, the
 person button beside it under **Settings → Accounts → Shared with you** opens its access list, and
 you can give and take away access as an administrator can.
+
+In an organisation mailbox, **Report spam** is there for everybody with **Organize**: it moves the
+conversation to the mailbox's Spam, which every member sees. The filter that catches the sender's
+next mail is offered only with **Manage**, and it is the mailbox's own filter, not yours. With
+**Manage**, a broken sign-in or a sync that keeps failing is a card on your
+[health page](health.md) too, with **Sign in again** where the mailbox was
+connected by signing in to Google or Microsoft.
 
 Its calendars, task lists and address books are shared with it: see
 [Calendars of shared mailboxes](calendar.md#calendars-of-shared-mailboxes),

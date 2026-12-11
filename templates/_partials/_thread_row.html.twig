@@ -64,6 +64,9 @@ the account view passes false.
 {% set mayOrganize = rowRights is null or rowRights.mayOrganize %}
 {% set mayFlag = rowRights is null or rowRights.mayFlag %}
 {% set ownRow = rowRights is null or rowRights.owner %}
+{# Except in an organisation mailbox (#1096), where Organize reports into the
+   mailbox's Spam and Manage writes its filter. #}
+{% set mayReportSpam = ownRow or may_report_spam(rowAccount) %}
 {# A shared mailbox's row in a unified list always says whose it is (#1000),
    even beside a single account of the reader's own. #}
 {% set showAccountDot = unified and rowAccount is not null and (accounts|length > 1 or not ownRow) %}
@@ -1045,7 +1048,7 @@ be a worse regression than the one this feature fixes.
                 {# The spam button, with its menu. Threads only: the menu's
                    routes take a conversation, and a row that is a single
                    message (a search hit, a draft) has Move to for this. #}
-                {% if false == draft and type == 'thread' and placement not in ['trash', 'spam'] and ownRow %}
+                {% if false == draft and type == 'thread' and placement not in ['trash', 'spam'] and mayReportSpam %}
                     {# The button only. The menu is the list's one shared spam
                        menu (_partials/_row_menus.html.twig, #496), opened for
                        this conversation from the two URLs it is handed here. #}
