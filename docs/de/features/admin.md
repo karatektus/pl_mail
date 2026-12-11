@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:665f405e23b1a74e509b5e26f5223bb0e1eb4475 -->
+<!-- translated-from: features/admin.md sha1:f2763332b293a5979150e1d1374d1b6b69b28066 -->
 
 # Administration
 
@@ -1041,13 +1041,16 @@ Person besitzt es wie jedes andere Postfach; es ist als **verwaltet** markiert, 
 - Spitzname, Farbe, Absendername und Signatur ändert sie weiter selbst.
 
 **Über eine Organisations-Anmeldung**, daneben, sobald es unter
-[Organisations-Anmeldungen](#organisations-anmeldungen) eine Google-Workspace-Anmeldung gibt, richtet
-ein Workspace-Postfach ohne Passwort ein: Anmeldung wählen, Adresse eingeben. plMail fragt Google
-nach einem Token für diese Adresse, bevor etwas gespeichert wird; eine Delegierung, die sie nicht
-abdeckt, steht also gleich im Formular. Das Postfach wird wie ein Gmail-Konto verbunden – Push,
-Absenderadressen –, Kalender und Kontakte nur, wenn die Anmeldung sagt, dass sie gewährt wurden, und
-die Karte zeigt, über welche Anmeldung es läuft. Weder du noch die Person meldet sich dafür bei
-Google an, und der Person wird kein **Neu verbinden** angeboten.
+[Organisations-Anmeldungen](#organisations-anmeldungen) eine Anmeldung gibt, richtet ein
+Microsoft-365- oder Google-Workspace-Postfach ohne Passwort ein: Anmeldung wählen, Adresse eingeben.
+Bevor etwas gespeichert wird, fragt plMail Google nach einem Token für diese Adresse oder liest den
+Posteingang des Microsoft-Postfachs; eine Delegierung oder Zugriffsrichtlinie, die es nicht abdeckt,
+steht also gleich im Formular. Das Postfach wird wie ein Gmail- oder Microsoft-Konto verbunden (Push,
+Ordner, Senden). Kalender und Kontakte kommen nur, wenn sie gewährt wurden: bei Google so, wie die
+Anmeldung es sagt, bei Microsoft so, wie die Berechtigungen der App im Token es sagen. Aufgaben
+(Microsoft To Do, Google Tasks) gehören einer Person und werden nicht angeboten. Die Karte zeigt, über
+welche Anmeldung das Postfach läuft. Weder du noch die Person meldet sich dafür beim Anbieter an, und
+der Person wird kein **Neu verbinden** und kein **Über SMTP senden** angeboten.
 
 Ein verwaltetes Postfach zählt nicht zur **Höchstzahl an Postfächern**, und **Eigene Postfächer
 hinzufügen** auf **Nein** hält dich nicht davon ab, eines einzurichten. Die Karte listet die
@@ -1356,7 +1359,6 @@ persönliche Anmeldung von niemandem ist beteiligt.
   Workspace-Nutzer sein.
 
 Postfächer fügst du auf der Seite einer Person hinzu: siehe [Postfächer für eine Person](#postfächer-für-eine-person).
-Microsoft-365-Postfächer folgen in einer späteren Version; Google-Workspace-Postfächer gehen schon jetzt.
 
 Geheimnisse werden verschlüsselt gespeichert und nie wieder angezeigt: Wer eine Anmeldung bearbeitet
 und das Geheimnis leer lässt, behält das gespeicherte. **Testen** fragt den Anbieter nach einem

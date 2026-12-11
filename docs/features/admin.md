@@ -952,13 +952,16 @@ up a mailbox for them with the same form as **Settings → Accounts → Add acco
   mailboxes** is on (it is off until you change it),
 - its nickname, colour, sender name and signature stay theirs to change.
 
-**From an organisation sign-in**, beside it once there is a Google Workspace sign-in under
-[Organisation sign-ins](#organisation-sign-ins), sets up a Workspace mailbox without any password:
-pick the sign-in and enter the address. plMail asks Google for a token as that address before
-anything is saved, so a delegation that doesn't cover it is said on the form. The mailbox is
-connected like a Gmail account — push, send-as addresses — with calendars and contacts only if the
-sign-in says they were granted, and the card shows which sign-in it goes through. Neither you nor
-the person signs in to Google for it, and the person is offered no **Reconnect**.
+**From an organisation sign-in**, beside it once there is a sign-in under
+[Organisation sign-ins](#organisation-sign-ins), sets up a Microsoft 365 or Google Workspace mailbox
+without any password: pick the sign-in and enter the address. Before anything is saved, plMail asks
+Google for a token as that address, or reads the Microsoft mailbox's inbox, so a delegation or
+access policy that doesn't cover it is said on the form. The mailbox is connected like a Gmail or
+Microsoft account (push, folders, sending). Calendars and contacts come only if they were granted:
+for Google, as the sign-in says; for Microsoft, as the app's permissions in the token say. Tasks
+(Microsoft To Do, Google Tasks) belong to a person and are not offered. The card shows which sign-in
+the mailbox goes through. Neither you nor the person signs in to the provider for it, and the person
+is offered no **Reconnect** and no **Send over SMTP**.
 
 A managed mailbox does not count against **Maximum mailboxes**, and **Add own mailboxes** set to
 **No** does not stop you giving one. The card lists the managed mailboxes, with the pencil to change
@@ -1237,7 +1240,6 @@ involved.
   that asks for more. The mailbox must be a Workspace user.
 
 Mailboxes are added on a person's page: see [Mailboxes for a person](#mailboxes-for-a-person).
-Microsoft 365 mailboxes follow in a later release; Google Workspace ones can be added now.
 
 Secrets are stored encrypted and never shown again: editing a sign-in with the secret left empty
 keeps the stored one. **Test** asks the provider for a token, for Google as the mailbox address you

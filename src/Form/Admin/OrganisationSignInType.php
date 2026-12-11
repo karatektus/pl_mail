@@ -69,11 +69,15 @@ final class OrganisationSignInType extends AbstractType
             ]);
         }
 
-        $builder->add('collections', CheckboxType::class, [
-            'label'    => 'admin.sign_ins.field.collections',
-            'help'     => MailProvider::Google === $provider ? 'admin.sign_ins.field.collections_help_google' : 'admin.sign_ins.field.collections_help_microsoft',
-            'required' => false,
-        ]);
+        // Google only: a Microsoft token says itself which permissions the
+        // app holds (OrganisationTokens::microsoftRoles()).
+        if (MailProvider::Google === $provider) {
+            $builder->add('collections', CheckboxType::class, [
+                'label'    => 'admin.sign_ins.field.collections',
+                'help'     => 'admin.sign_ins.field.collections_help_google',
+                'required' => false,
+            ]);
+        }
     }
 
     public function configureOptions(OptionsResolver $resolver): void

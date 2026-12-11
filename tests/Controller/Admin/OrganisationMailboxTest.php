@@ -42,12 +42,25 @@ final class OrganisationMailboxTest extends WebTestCase
     /** @var list<MockResponse> */
     private array $tokenAnswers = [];
 
+    /** @var list<string> Graph URLs asked for */
+    private array $graph = [];
+
     protected function setUp(): void
     {
         $this->client = static::createClient();
         $this->client->disableReboot();
 
         $container = static::getContainer();
+
+        // Graph, before anything builds it: a mailbox the app may not read
+        // is refused, anything else answers.
+        $container->set('graph.client', new MockHttpClient(function (string $method, string $url): MockResponse {
+            $this->graph[] = $url;
+
+            return str_contains($url, 'nobody%40contoso.com')
+                ? new MockResponse((string) json_encode(['error' => ['code' => 'ErrorAccessDenied', 'message' => 'Access to OData is disabled.']]), ['http_code' => 403])
+                : new MockResponse((string) json_encode(['id' => 'inbox', 'value' => []]));
+        }));
         $this->em  = $container->get(EntityManagerInterface::class);
 
         $admin = $container->get(UserRepository::class)->findOneBy(['email' => self::ADMIN_EMAIL]);
@@ -172,6 +185,37 @@ final class OrganisationMailboxTest extends WebTestCase
         self::assertSame(HealthIssueKind::AccountOrganisationSignInRefused, $issue?->kind);
         self::assertSame([], $issue->repairs);
         self::assertSame('Workspace', $issue->bodyParams['%signIn%']);
+    }
+
+    public function testAMicrosoftSharedMailboxIsReadBeforeItIsAdded(): void
+    {
+        $microsoft           = new OrganisationSignIn(MailProvider::Microsoft, 'Contoso');
+        $microsoft->tenant   = 'contoso.onmicrosoft.com';
+        $microsoft->clientId = 'app-id';
+        $microsoft->secret   = 's3cret';
+        $this->em->persist($microsoft);
+        $this->em->flush();
+
+        $jwt = 'h.' . rtrim(strtr(base64_encode((string) json_encode(['roles' => ['Mail.ReadWrite', 'Mail.Send', 'Calendars.ReadWrite']])), '+/', '-_'), '=') . '.s';
+        $this->tokenAnswers = [
+            new MockResponse((string) json_encode(['access_token' => $jwt, 'expires_in' => 3600])),
+            new MockResponse((string) json_encode(['access_token' => $jwt, 'expires_in' => 3600])),
+        ];
+
+
+        $refused = $this->submit(['signIn' => (string) $microsoft->id, 'address' => 'nobody@contoso.com'], 422);
+        self::assertStringContainsString('ErrorAccessDenied', $refused->text());
+
+        $this->submit(['signIn' => (string) $microsoft->id, 'address' => 'support@contoso.com'], 303);
+        self::assertContains('https://graph.microsoft.com/v1.0/users/support%40contoso.com/mailFolders/inbox?$select=id', $this->graph, implode(' ', $this->graph));
+        self::assertSame([], array_values(array_filter($this->graph, static fn (string $url): bool => str_contains($url, '/me/') || str_ends_with($url, '/me'))), 'nothing asks for /me');
+
+        $this->em->clear();
+        $account = $this->em->getRepository(Account::class)->findOneBy(['usr' => $this->person->id, 'email' => 'support@contoso.com']);
+        self::assertInstanceOf(Account::class, $account);
+        self::assertSame(['microsoft', 'Contoso', null], [$account->oauthProvider, $account->organisationSignIn?->name, $account->imapHost ?: null]);
+        self::assertSame([true, true, true, false], [$account->mailEnabled, $account->sendEnabled, $account->calendarEnabled, $account->contactsEnabled], 'calendars from the app\'s roles');
+        self::assertFalse($account->offers(\App\Domain\Enum\Account\AccountService::Tasks), 'To Do is a person\'s');
     }
 
     /** @param array<string, string> $values */

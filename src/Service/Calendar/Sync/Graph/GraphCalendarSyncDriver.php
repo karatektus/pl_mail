@@ -23,6 +23,7 @@ use App\Entity\Calendar\CalendarEvent;
 use App\Entity\Mail\Account;
 use App\Service\Calendar\RecurrenceMaterialiser;
 use App\Service\OAuth\OAuthTokenManager;
+use App\Service\Graph\GraphRoot;
 use DateTimeImmutable;
 use DateTimeZone;
 use Psr\Log\LoggerInterface;
@@ -138,7 +139,6 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
  */
 final readonly class GraphCalendarSyncDriver implements CalendarSyncDriverInterface
 {
-    private const string ME = 'https://graph.microsoft.com/v1.0/me';
 
     /**
      * Graph error codes that mean the grant, not the request, is the problem.
@@ -196,7 +196,7 @@ final readonly class GraphCalendarSyncDriver implements CalendarSyncDriverInterf
 
         $calendars = [];
 
-        foreach ($this->collect($account, self::ME . '/calendars', [], 'listing the calendars')['items'] as $calendar) {
+        foreach ($this->collect($account, GraphRoot::url($account) . '/calendars', [], 'listing the calendars')['items'] as $calendar) {
             $remoteId = trim((string) ($calendar['id'] ?? ''));
 
             if ('' === $remoteId) {
@@ -239,7 +239,7 @@ final readonly class GraphCalendarSyncDriver implements CalendarSyncDriverInterf
             $url   = (string) $syncToken;
             $query = [];
         } else {
-            $url   = sprintf('%s/calendars/%s/calendarView/delta', self::ME, rawurlencode($remoteId));
+            $url   = sprintf('%s/calendars/%s/calendarView/delta', GraphRoot::url($account), rawurlencode($remoteId));
             $query = $this->window();
         }
 
@@ -262,7 +262,7 @@ final readonly class GraphCalendarSyncDriver implements CalendarSyncDriverInterf
             $created = $this->call(
                 $account,
                 'POST',
-                sprintf('%s/calendars/%s/events', self::ME, rawurlencode($this->remoteIdOf($calendar))),
+                sprintf('%s/calendars/%s/events', GraphRoot::url($account), rawurlencode($this->remoteIdOf($calendar))),
                 ['json' => $body],
                 'creating an event',
             );
@@ -288,7 +288,7 @@ final readonly class GraphCalendarSyncDriver implements CalendarSyncDriverInterf
         $updated = $this->call(
             $account,
             'PATCH',
-            sprintf('%s/events/%s', self::ME, rawurlencode($event->remoteId)),
+            sprintf('%s/events/%s', GraphRoot::url($account), rawurlencode($event->remoteId)),
             $options,
             'updating an event',
         );
@@ -314,7 +314,7 @@ final readonly class GraphCalendarSyncDriver implements CalendarSyncDriverInterf
         $this->call(
             $this->accountOfCalendar($calendar),
             'DELETE',
-            sprintf('%s/events/%s', self::ME, rawurlencode($remoteId)),
+            sprintf('%s/events/%s', GraphRoot::url($this->accountOfCalendar($calendar)), rawurlencode($remoteId)),
             [],
             'deleting an event',
             [404, 410],
@@ -541,7 +541,7 @@ final readonly class GraphCalendarSyncDriver implements CalendarSyncDriverInterf
         $body = $this->call(
             $account,
             'GET',
-            sprintf('%s/events/%s', self::ME, rawurlencode($masterId)),
+            sprintf('%s/events/%s', GraphRoot::url($account), rawurlencode($masterId)),
             [],
             'reading a recurring event',
             [404, 410],
@@ -579,7 +579,7 @@ final readonly class GraphCalendarSyncDriver implements CalendarSyncDriverInterf
             $settings = $this->call(
                 $account,
                 'GET',
-                self::ME . '/mailboxSettings/timeZone',
+                GraphRoot::url($account) . '/mailboxSettings/timeZone',
                 [],
                 'reading the mailbox time zone',
             );
@@ -736,7 +736,7 @@ final readonly class GraphCalendarSyncDriver implements CalendarSyncDriverInterf
         InstanceOverride $override,
         array            $tolerate,
     ): void {
-        $url = sprintf('%s/events/%s', self::ME, rawurlencode($instanceId));
+        $url = sprintf('%s/events/%s', GraphRoot::url($account), rawurlencode($instanceId));
 
         if (true === $override->isExcluded) {
             $this->call($account, 'DELETE', $url, [], 'cancelling an instance of a series', $tolerate);
@@ -790,7 +790,7 @@ final readonly class GraphCalendarSyncDriver implements CalendarSyncDriverInterf
     {
         $page = $this->collect(
             $account,
-            sprintf('%s/events/%s/instances', self::ME, rawurlencode($seriesRemoteId)),
+            sprintf('%s/events/%s/instances', GraphRoot::url($account), rawurlencode($seriesRemoteId)),
             [
                 'startDateTime' => $override->originalStart->modify('-1 day')->format('Y-m-d\TH:i:s\Z'),
                 'endDateTime'   => $override->originalStart->modify('+1 day')->format('Y-m-d\TH:i:s\Z'),

@@ -167,7 +167,7 @@ final class OrganisationSignInController extends AbstractController
      */
     private function apply(FormInterface $form, OrganisationSignIn $signIn): bool
     {
-        /** @var array{name: string, tenant?: string|null, clientId?: string|null, secret?: string|null, collections: bool} $data */
+        /** @var array{name: string, tenant?: string|null, clientId?: string|null, secret?: string|null, collections?: bool} $data */
         $data = $form->getData();
         $name = trim($data['name']);
 
@@ -205,7 +205,7 @@ final class OrganisationSignInController extends AbstractController
         }
 
         $signIn->name        = $name;
-        $signIn->collections = $data['collections'];
+        $signIn->collections = MailProvider::Google === $signIn->provider && true === ($data['collections'] ?? false);
 
         if ('' !== $secret) {
             $signIn->secret = $secret;

@@ -75,7 +75,7 @@ final class MailboxController extends AbstractController
     {
         $this->assertAvailable($user);
 
-        $signIns = array_values(array_filter($this->signIns->findAllOrdered(), OrganisationMailboxes::supports(...)));
+        $signIns = $this->signIns->findAllOrdered();
 
         if ([] === $signIns) {
             throw $this->createNotFoundException();

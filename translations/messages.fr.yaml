@@ -893,7 +893,6 @@ admin:
             keep_help: 'Laisser vide pour garder celui enregistré.'
             collections: 'Aussi les agendas et contacts'
             collections_help_google: 'Cochez seulement si la délégation au niveau du domaine accorde aussi les scopes agenda et contacts : Google refuse un jeton qui demande plus que ce qui a été accordé.'
-            collections_help_microsoft: 'Cochez si l’application a aussi Calendars.ReadWrite et Contacts.ReadWrite.'
         error:
             name_taken: 'Une connexion porte déjà ce nom.'
             key: 'Ce n’est pas une clé JSON de compte de service.'

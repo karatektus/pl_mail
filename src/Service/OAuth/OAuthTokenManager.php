@@ -261,7 +261,7 @@ class OAuthTokenManager
 
         $account->oauthAccessToken      = $token->accessToken;
         $account->oauthTokenExpiry      = $token->expiresAt;
-        $account->oauthGrantedScopes    = implode(' ', OrganisationTokens::scopesOf($signIn));
+        $account->oauthGrantedScopes    = implode(' ', [] !== $token->scopes ? $token->scopes : OrganisationTokens::scopesOf($signIn));
         $account->oauthLastRefreshAt    = new DateTimeImmutable();
         $account->oauthLastRefreshError = null;
         $this->em->flush();

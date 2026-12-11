@@ -888,7 +888,6 @@ admin:
             keep_help: 'Leave empty to keep the stored one.'
             collections: 'Calendars and contacts too'
             collections_help_google: 'Tick only if the domain-wide delegation also grants the calendar and contacts scopes: Google refuses a token that asks for more than was granted.'
-            collections_help_microsoft: 'Tick if the app also has Calendars.ReadWrite and Contacts.ReadWrite.'
         error:
             name_taken: 'There is already a sign-in with this name.'
             key: 'This is not a service account JSON key.'
