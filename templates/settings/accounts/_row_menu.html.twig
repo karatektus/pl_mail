@@ -68,6 +68,21 @@
             <span class="text-xs text-ink-faint tabular-nums">{{ 'settings.accounts.sync_interval.every'|trans({ '%minutes%': account.syncIntervalMinutes }) }}</span>
         </button>
 
+        {# Sharing it with somebody on this plMail (#1094): the owner's own
+           mailbox, never a managed one, as the policy allows. Its rows stay
+           listed while the policy is off, so they can still be taken away. #}
+        {% if not account.managed and (may_share_own_mailbox(account) or mailbox_shared(account)) %}
+            <button type="button" role="menuitem"
+                    data-controller="ui--modal"
+                    data-action="click->ui--modal#open click->ui--dropdown#close"
+                    data-ui--modal-title-value="{{ 'settings.accounts.share.title'|trans({ '%account%': account.displayAddress }) }}"
+                    data-ui--modal-src-value="{{ path('app_account_share_access', { id: account.id }) }}"
+                    class="{{ itemClass }}" data-account-share>
+                <i class="fa-solid fa-user-plus {{ iconClass }}" aria-hidden="true"></i>
+                {{ 'settings.accounts.share.open'|trans }}…
+            </button>
+        {% endif %}
+
         {# Server settings and password: password accounts, and on a managed
            mailbox only where the policy lets its owner (#988). #}
         {% if serverEditable %}

@@ -1394,6 +1394,7 @@ admin:
         heading: 'Policies'
         hint:
             managed_server_settings: 'Whether people may change the server, user name and password of a mailbox an administrator set up for them.'
+            share_own_mailboxes: 'Whether people may share a mailbox they added themselves with somebody on this plMail. Turning it off stops new shares; existing ones stay until their owner takes them away.'
             ai: 'Summaries, writing help and search by meaning.'
             encryption: 'Creating and publishing keys and sending encrypted. Encrypted mail still opens.'
             groupware: 'The calendar, contacts and tasks, on the web, over JMAP and over DAV.'
@@ -1407,6 +1408,7 @@ admin:
             templates: 'Templates a person writes for themselves.'
         key:
             managed_server_settings: 'Change server settings of managed mailboxes'
+            share_own_mailboxes: 'Share own mailboxes'
             ai: 'AI assistant'
             encryption: 'Encryption (PGP)'
             groupware: 'Calendar, contacts and tasks'
@@ -4508,6 +4510,12 @@ settings:
             follow_language: 'The language of plMail (%language%)'
             label: 'Translate into'
     accounts:
+        share:
+            open: 'Share'
+            title: 'Share %account%'
+            intro: 'Only you share this mailbox, and only with people on this plMail. You can change or take away any of these at any time; nobody you share it with can share it on.'
+            manage_help: 'its filters, labels and activity; never who it is shared with'
+            not_allowed: 'Your administrator does not let you share your mailboxes. You can still change or take away the shares below.'
         more: 'More for %account%'
         show: 'Show %account% again'
         hide: 'Hide %account%'

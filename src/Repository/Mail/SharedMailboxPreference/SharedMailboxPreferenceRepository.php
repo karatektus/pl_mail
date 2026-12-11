@@ -36,7 +36,8 @@ class SharedMailboxPreferenceRepository extends ServiceEntityRepository
     {
         return sprintf(
             'SELECT IDENTITY(sp.account) FROM %s sp WHERE sp.usr = :user AND sp.inbox IS NOT NULL AND sp.hidden = false'
-            . ' AND EXISTS (SELECT sf.id FROM %s sf WHERE sf.teamFeatures = true)'
+            . ' AND (EXISTS (SELECT sf.id FROM %s sf WHERE sf.teamFeatures = true)'
+            . ' OR EXISTS (SELECT sa.id FROM App\\Entity\\Mail\\Account sa WHERE sa.id = IDENTITY(sp.account) AND sa.managed = false))'
             . ' AND EXISTS (SELECT sx.id FROM %s sx WHERE sx.account = sp.account'
             . ' AND (sx.usr = :user OR EXISTS (SELECT sm.id FROM %s sm WHERE sm.group = sx.grp AND sm.usr = :user)))',
             SharedMailboxPreference::class,

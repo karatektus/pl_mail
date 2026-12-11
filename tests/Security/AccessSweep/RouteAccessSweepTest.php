@@ -295,6 +295,7 @@ final class RouteAccessSweepTest extends WebTestCase
     private const array OWNER_MAY_NOT_SEE = [
         'app_contacts_photo_show' => 'readableContact() is its first line; the 404 after it is the fixture having no photo file',
         'app_shared_mailbox_edit' => 'a member\'s own form for a mailbox shared with them; its owner has Settings → Accounts',
+        'app_account_share_access' => 'sharing one\'s own mailbox (#1094); Alice\'s is managed, which an administrator shares instead',
         'app_mailbox_access'      => 'the access editor of an organisation mailbox (#1092), for those who manage it; Alice\'s is hers, and only an administrator edits its list',
     ];
 

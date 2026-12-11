@@ -1281,6 +1281,7 @@ admin:
         heading: 'ポリシー'
         hint:
             managed_server_settings: '管理者が設定したメールボックスのサーバー、ユーザー名、パスワードを本人が変更できるかどうか。'
+            share_own_mailboxes: '自分で追加したメールボックスを、この plMail の他のユーザーと共有できるかどうか。オフにすると新しい共有はできなくなりますが、既存の共有は所有者が削除するまで残ります。'
             ai: '要約、文章作成の支援、意味による検索。'
             encryption: '鍵の作成と公開、暗号化しての送信。暗号化されたメールは引き続き開けます。'
             groupware: 'カレンダー、連絡先、タスク(Web、JMAP、DAV)。'
@@ -1294,6 +1295,7 @@ admin:
             templates: '自分用に作るテンプレート。'
         key:
             managed_server_settings: '管理対象メールボックスのサーバー設定の変更'
+            share_own_mailboxes: '自分のメールボックスを共有'
             ai: 'AI アシスタント'
             encryption: '暗号化(PGP)'
             groupware: 'カレンダー、連絡先、タスク'
@@ -4142,6 +4144,12 @@ settings:
             follow_language: 'plMailの言語（%language%）'
             label: '翻訳先'
     accounts:
+        share:
+            open: '共有'
+            title: '%account% を共有'
+            intro: 'このメールボックスを共有できるのはあなただけで、共有先はこの plMail のユーザーに限られます。いつでも変更・削除できます。共有された人がさらに共有することはできません。'
+            manage_help: 'フィルター、ラベル、アクティビティ。共有先の変更は含みません'
+            not_allowed: '管理者により、メールボックスの共有は許可されていません。以下の共有の変更や削除は引き続きできます。'
         more: '%account% のその他の操作'
         show: '%account% を再び表示する'
         hide: '%account% を非表示にする'

@@ -1293,6 +1293,7 @@ admin:
         heading: '策略'
         hint:
             managed_server_settings: '用户是否可以更改管理员为其设置的邮箱的服务器、用户名和密码。'
+            share_own_mailboxes: '用户是否可以将自己添加的邮箱共享给此 plMail 上的其他人。关闭后无法新建共享；已有共享会保留，直到所有者将其移除。'
             ai: '摘要、写作帮助和按含义搜索。'
             encryption: '创建和发布密钥以及加密发送。加密邮件仍可打开。'
             groupware: '日历、联系人和任务(网页、JMAP 和 DAV)。'
@@ -1306,6 +1307,7 @@ admin:
             templates: '个人为自己编写的模板。'
         key:
             managed_server_settings: '更改受管理邮箱的服务器设置'
+            share_own_mailboxes: '共享自己的邮箱'
             ai: 'AI 助手'
             encryption: '加密(PGP)'
             groupware: '日历、联系人和任务'
@@ -4114,6 +4116,12 @@ settings:
             follow_language: 'plMail 的界面语言（%language%）'
             label: '翻译为'
     accounts:
+        share:
+            open: '共享'
+            title: '共享 %account%'
+            intro: '只有你可以共享此邮箱，且只能共享给此 plMail 上的用户。你可以随时更改或移除这些共享；被共享的人无法再转共享。'
+            manage_help: '它的过滤器、标签和活动；不包括与谁共享'
+            not_allowed: '管理员不允许你共享邮箱。你仍可以更改或移除下面的共享。'
         more: '%account% 的更多操作'
         show: '重新显示 %account%'
         hide: '隐藏 %account%'

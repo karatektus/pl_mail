@@ -40,7 +40,7 @@ final readonly class EffectiveValue
             PolicyKey::OwnMailboxes   => PolicyKey::OWN_NO === $this->value,
             PolicyKey::MaxMailboxes   => '' !== $this->value,
             PolicyKey::MailboxDomains => false,
-            PolicyKey::OAuth, PolicyKey::ManagedServerSettings, PolicyKey::Ai, PolicyKey::Rules, PolicyKey::Templates, PolicyKey::Labels,
+            PolicyKey::OAuth, PolicyKey::ManagedServerSettings, PolicyKey::ShareOwnMailboxes, PolicyKey::Ai, PolicyKey::Rules, PolicyKey::Templates, PolicyKey::Labels,
             PolicyKey::Encryption, PolicyKey::Integrations, PolicyKey::Groupware,
             PolicyKey::Signature      => PolicyKey::OFF === $this->value,
         };

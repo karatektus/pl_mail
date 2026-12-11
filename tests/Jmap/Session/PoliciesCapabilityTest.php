@@ -30,7 +30,7 @@ final class PoliciesCapabilityTest extends JmapTestCase
             array_keys($policies['features']),
         );
         self::assertNotContains(false, $policies['features']);
-        self::assertSame(['add' => 'yes', 'domains' => [], 'max' => null, 'oauth' => true, 'managedServerSettings' => false], $policies['mailboxes']);
+        self::assertSame(['add' => 'yes', 'domains' => [], 'max' => null, 'oauth' => true, 'managedServerSettings' => false, 'shareOwn' => true], $policies['mailboxes']);
     }
 
     public function testASwitchedOffFeatureAndALimitAreReported(): void

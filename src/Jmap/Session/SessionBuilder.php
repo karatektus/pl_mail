@@ -663,6 +663,8 @@ final class SessionBuilder
                 'max'                   => $policies->maxMailboxes(),
                 'oauth'                 => $policies->allows(PolicyKey::OAuth),
                 'managedServerSettings' => $policies->allows(PolicyKey::ManagedServerSettings),
+                // Whether this person may share their own mailboxes (#1094).
+                'shareOwn'              => $policies->allows(PolicyKey::ShareOwnMailboxes),
             ],
         ];
     }

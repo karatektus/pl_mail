@@ -24,6 +24,7 @@ enum PolicyKey: string
     case OAuth          = 'oauth';
     case MaxMailboxes   = 'max_mailboxes';
     case ManagedServerSettings = 'managed_server_settings';
+    case ShareOwnMailboxes = 'share_own_mailboxes';
     case Ai             = 'ai';
     case Rules          = 'rules';
     case Templates      = 'templates';
@@ -57,6 +58,7 @@ enum PolicyKey: string
             self::OAuth,
             self::MaxMailboxes,
             self::ManagedServerSettings,
+            self::ShareOwnMailboxes,
             self::Ai,
             self::Rules,
             self::Templates,
@@ -75,7 +77,7 @@ enum PolicyKey: string
             self::Ai, self::Rules, self::Templates, self::Labels, self::Encryption,
             self::Integrations, self::Groupware, self::Signature => true,
             self::OwnMailboxes, self::OAuth, self::MaxMailboxes, self::ManagedServerSettings,
-            self::MailboxDomains => false,
+            self::ShareOwnMailboxes, self::MailboxDomains => false,
         };
     }
 
@@ -97,7 +99,7 @@ enum PolicyKey: string
             self::OwnMailboxes => self::OWN_YES,
             self::ManagedServerSettings => self::OFF,
             self::MaxMailboxes, self::MailboxDomains => '',
-            self::OAuth, self::Ai, self::Rules, self::Templates, self::Labels, self::Encryption,
+            self::OAuth, self::ShareOwnMailboxes, self::Ai, self::Rules, self::Templates, self::Labels, self::Encryption,
             self::Integrations, self::Groupware, self::Signature => self::ON,
         };
     }
@@ -113,7 +115,7 @@ enum PolicyKey: string
             self::OwnMailboxes   => [self::OWN_YES, self::OWN_DOMAINS, self::OWN_NO],
             self::MaxMailboxes   => self::MAX_CHOICES,
             self::MailboxDomains => [],
-            self::OAuth, self::ManagedServerSettings, self::Ai, self::Rules, self::Templates, self::Labels,
+            self::OAuth, self::ManagedServerSettings, self::ShareOwnMailboxes, self::Ai, self::Rules, self::Templates, self::Labels,
             self::Encryption, self::Integrations, self::Groupware, self::Signature => [self::ON, self::OFF],
         };
     }

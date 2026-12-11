@@ -240,6 +240,33 @@ The eye is also on any mailbox that is hidden, so one that was hidden while it w
 always come back. When your administrator has team features off, a managed mailbox is an ordinary
 one and can be edited and removed.
 
+### Sharing your own mailbox
+
+**⋯ → Share** on a mailbox you added yourself shares it with somebody on this plMail, for example
+your partner. Pick the person and what they may do, with the same rights an administrator gives:
+
+| Setting | Values |
+|---|---|
+| **Mail** | **Read** · **Organize** (also flag, move, archive, delete and label) |
+| **Sending** | **No sending** · **Draft only** · **On behalf** · **Send as** |
+| **Manage** | its filters, labels and activity log; never who it is shared with |
+
+Only you share it, and only with people, not groups. Everybody you share it with gets it under
+**Shared mailboxes**, with their own name, colour and inbox for it (see
+[Shared mailboxes](mail.md#shared-mailboxes)), and nobody can share it on: **Manage** doesn't open
+this list. You change or take away any of them in the same dialog, whenever you like. Removing the
+mailbox, or your account, ends every share.
+
+The first share makes the mailbox's labels and filters its own, as for any shared mailbox (see
+[Labels in a shared mailbox](mail.md#labels-in-a-shared-mailbox)). If the mailbox has an encryption
+key, you hand it to the people you share it with yourself, as you are asked to; your administrator
+holds no copy.
+
+This works whether or not your administrator has team features on, and your administrator doesn't
+see your shares. They can switch **Share own mailboxes** off for you: then **Share** is gone for
+mailboxes you haven't shared yet, and on the ones you have, it still lets you change and remove
+the shares that are there. A managed mailbox is shared by your administrator, not from here.
+
 ### Nickname
 
 An account can have a **nickname**, such as "Alerts", "Non-profit" or "Personal", which plMail shows

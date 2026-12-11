@@ -6,7 +6,6 @@ namespace App\Repository\Mail\AccountAccess;
 
 use App\Entity\Mail\Account;
 use App\Entity\Mail\AccountAccess;
-use App\Entity\System\InstanceFeatures;
 use App\Entity\User\Group;
 use App\Entity\User\GroupMember;
 use App\Entity\User\User;
@@ -22,8 +21,8 @@ class AccountAccessRepository extends ServiceEntityRepository
     /**
      * The ids of the mailboxes shared with `:userId` (#597), as SQL for a
      * statement written in SQL — the search's. The same rows findAllReachingOrOwned()
-     * reads: their own or their groups', never their own mailbox, nothing
-     * while team features are off. A subquery rather than ids read first, so
+     * reads: their own or their groups', never their own mailbox, and while
+     * team features are off only a person's own shares (#1094). A subquery rather than ids read first, so
      * searching costs no query more for having shares.
      *
      * Without the ones the person hid (#1000), unless an administrator made
@@ -32,11 +31,21 @@ class AccountAccessRepository extends ServiceEntityRepository
     public const string SHARED_ACCOUNT_IDS_SQL = 'SELECT x.account_id FROM account_access x'
         . ' JOIN account o ON o.id = x.account_id'
         . ' WHERE o.usr_id <> :userId'
-        . ' AND EXISTS (SELECT 1 FROM instance_features f WHERE f.team_features = true)'
+        . ' AND (o.managed = false OR EXISTS (SELECT 1 FROM instance_features f WHERE f.team_features = true))'
         . ' AND (x.usr_id = :userId OR EXISTS (SELECT 1 FROM user_group_member gm WHERE gm.grp_id = x.grp_id AND gm.usr_id = :userId))'
         . ' AND (NOT EXISTS (SELECT 1 FROM shared_mailbox_preference hp WHERE hp.account_id = x.account_id AND hp.usr_id = :userId AND hp.hidden = true)'
         . ' OR EXISTS (SELECT 1 FROM account_access v WHERE v.account_id = x.account_id AND v.always_visible = true'
         . ' AND (v.usr_id = :userId OR EXISTS (SELECT 1 FROM user_group_member vm WHERE vm.grp_id = v.grp_id AND vm.usr_id = :userId))))';
+
+    /**
+     * Whether row `x` counts: every row while team features are on, and
+     * while they are off only those on a mailbox that is its owner's own
+     * (#1094). An administrator shares managed mailboxes and a person shares
+     * their own, so the account's flag says which kind of share a row is:
+     * team features pause the administrators' and never a person's.
+     */
+    private const string LIVE = '(EXISTS (SELECT f.id FROM App\\Entity\\System\\InstanceFeatures f WHERE f.teamFeatures = true)'
+        . ' OR EXISTS (SELECT la.id FROM App\\Entity\\Mail\\Account la WHERE la.id = IDENTITY(x.account) AND la.managed = false))';
 
     public function __construct(ManagerRegistry $registry)
     {
@@ -87,7 +96,7 @@ class AccountAccessRepository extends ServiceEntityRepository
 
         foreach ([$direct, $grouped] as $qb) {
             $qb->andWhere('x.account = :account')
-                ->andWhere(sprintf('EXISTS (SELECT f.id FROM %s f WHERE f.teamFeatures = true)', InstanceFeatures::class))
+                ->andWhere(self::LIVE)
                 ->setParameter('account', $account);
 
             /** @var list<array{0: AccountAccess, member: int|string}> $result */
@@ -103,7 +112,7 @@ class AccountAccessRepository extends ServiceEntityRepository
 
     /**
      * The rows that reach one person on one mailbox: their own and their
-     * groups'. None while team features are off.
+     * groups'. None while team features are off, but for a person's own shares (#1094).
      *
      * @return list<AccountAccess>
      */
@@ -124,7 +133,7 @@ class AccountAccessRepository extends ServiceEntityRepository
      * the account, for the list of what is shared with them — and every row on
      * the mailboxes they own, which say which of those are shared (#980). The
      * caller tells the two apart by the account's owner. None while team
-     * features are off.
+     * features are off, but for a person's own shares (#1094).
      *
      * One statement whatever the person's groups: the sidebar asks on every
      * page, so the team switch and the group membership are folded in rather
@@ -138,7 +147,7 @@ class AccountAccessRepository extends ServiceEntityRepository
         /** @var list<AccountAccess> */
         return $this->createQueryBuilder('x')
             ->join('x.account', 'a')->addSelect('a')
-            ->where(sprintf('EXISTS (SELECT f.id FROM %s f WHERE f.teamFeatures = true)', InstanceFeatures::class))
+            ->where(self::LIVE)
             ->andWhere(sprintf(
                 'a.usr = :user OR x.usr = :user OR EXISTS (SELECT m.id FROM %s m WHERE m.group = x.grp AND m.usr = :user)',
                 GroupMember::class,
@@ -252,7 +261,7 @@ class AccountAccessRepository extends ServiceEntityRepository
         $members = [];
 
         foreach ([$direct, $grouped] as $qb) {
-            $qb->andWhere(sprintf('EXISTS (SELECT f.id FROM %s f WHERE f.teamFeatures = true)', InstanceFeatures::class));
+            $qb->andWhere(self::LIVE);
 
             if (null !== $accountIds) {
                 $qb->andWhere('x.account IN (:accounts)')->setParameter('accounts', $accountIds);
@@ -283,7 +292,7 @@ class AccountAccessRepository extends ServiceEntityRepository
         $rows = $this->createQueryBuilder('x')
             ->select('DISTINCT IDENTITY(x.account) AS account')
             ->where('x.account IN (:accounts)')
-            ->andWhere(sprintf('EXISTS (SELECT f.id FROM %s f WHERE f.teamFeatures = true)', InstanceFeatures::class))
+            ->andWhere(self::LIVE)
             ->setParameter('accounts', $accountIds)
             ->getQuery()
             ->getSingleColumnResult();
@@ -293,7 +302,7 @@ class AccountAccessRepository extends ServiceEntityRepository
 
     private function reaching(QueryBuilder $qb, User $user): void
     {
-        $qb->andWhere(sprintf('EXISTS (SELECT f.id FROM %s f WHERE f.teamFeatures = true)', InstanceFeatures::class))
+        $qb->andWhere(self::LIVE)
             ->andWhere(sprintf(
                 'x.usr = :user OR EXISTS (SELECT m.id FROM %s m WHERE m.group = x.grp AND m.usr = :user)',
                 GroupMember::class,

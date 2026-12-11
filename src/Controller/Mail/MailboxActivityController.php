@@ -34,7 +34,8 @@ final class MailboxActivityController extends AbstractController
     #[Route('/mailbox/{id}/activity', name: 'app_mailbox_activity', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function index(Request $request, Account $account): Response
     {
-        if (false === $this->switches->teamFeatures()) {
+        // A person's own shares (#1094) are not paused with team features.
+        if (true === $account->managed && false === $this->switches->teamFeatures()) {
             throw $this->createNotFoundException('Team features are off.');
         }
 

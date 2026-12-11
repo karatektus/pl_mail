@@ -9,8 +9,10 @@ use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
 use App\Repository\User\User\UserRepository;
 use App\Domain\DTO\Health\HealthIssue;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Service\Health\AccountHealthInspector;
 use App\Service\Mail\ConversationPresence;
+use App\Service\Policy\PolicyResolver;
 use App\Service\Mail\MailboxAccess;
 use Symfony\Bundle\SecurityBundle\Security;
 use Twig\Extension\AbstractExtension;
@@ -33,6 +35,7 @@ final class MailboxTeamExtension extends AbstractExtension
         private readonly Security       $security,
         private readonly ConversationPresence $presence,
         private readonly AccountHealthInspector $health,
+        private readonly PolicyResolver $policies,
     ) {
     }
 
@@ -45,6 +48,7 @@ final class MailboxTeamExtension extends AbstractExtension
             new TwigFunction('assignee_has_access', $this->assigneeHasAccess(...)),
             new TwigFunction('thread_presence', $this->presence(...)),
             new TwigFunction('mailbox_connection_issue', $this->connectionIssue(...)),
+            new TwigFunction('may_share_own_mailbox', $this->mayShareOwn(...)),
         ];
     }
 
@@ -60,6 +64,21 @@ final class MailboxTeamExtension extends AbstractExtension
         }
 
         return $this->health->inspectMailboxes([$account])[(int) $account->id] ?? null;
+    }
+
+    /**
+     * Whether the signed-in person may share this mailbox themselves (#1094):
+     * it is theirs, they added it, and the policy lets them. A managed one
+     * is an administrator's to share.
+     */
+    public function mayShareOwn(Account $account): bool
+    {
+        $user = $this->security->getUser();
+
+        return $user instanceof User
+            && $account->usr === $user
+            && false === $account->managed
+            && $this->policies->allows($user, PolicyKey::ShareOwnMailboxes);
     }
 
     public function shared(?Account $account): bool

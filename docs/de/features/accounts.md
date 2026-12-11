@@ -1,4 +1,4 @@
-<!-- translated-from: features/accounts.md sha1:84658a63f85b7cf5dafb338ac5a7fcb7cfdc2170 -->
+<!-- translated-from: features/accounts.md sha1:da39bac7c02b1c63edb366fa9353737d8ca62044 -->
 
 # Konten und Aliase
 
@@ -268,6 +268,34 @@ markiert, und dasselbe Symbol blendet es wieder ein.
 Das Auge ist auch bei jedem ausgeblendeten Postfach da, so kann eines, das als verwaltetes
 ausgeblendet wurde, immer zurückkommen. Hat deine Administration die Team-Funktionen aus, ist ein
 verwaltetes Postfach ein gewöhnliches und lässt sich bearbeiten und entfernen.
+
+### Das eigene Postfach teilen
+
+**⋯ → Teilen** an einem Postfach, das du selbst hinzugefügt hast, teilt es mit jemandem auf diesem
+plMail, zum Beispiel mit deinem Partner oder deiner Partnerin. Wähle die Person und was sie darf, mit
+denselben Rechten, die die Administration vergibt:
+
+| Einstellung | Werte |
+|---|---|
+| **Mail** | **Lesen** · **Organisieren** (auch markieren, verschieben, archivieren, löschen und labeln) |
+| **Senden** | **Kein Senden** · **Nur Entwürfe** · **Im Auftrag** · **Senden als** |
+| **Verwalten** | seine Filter, Labels und Aktivität; nie, mit wem es geteilt ist |
+
+Nur du teilst es, und nur mit Personen, nicht mit Gruppen. Alle, mit denen du es teilst, finden es
+unter **Geteilte Postfächer**, mit eigenem Namen, eigener Farbe und eigenem Posteingang dafür (siehe
+[Geteilte Postfächer](mail.md#geteilte-postfächer)), und niemand kann es weiterteilen: **Verwalten**
+öffnet diese Liste nicht. Du änderst oder entfernst jede Freigabe im selben Dialog, wann immer du
+willst. Entfernst du das Postfach oder dein Konto, enden alle Freigaben.
+
+Die erste Freigabe macht die Labels und Filter des Postfachs zu seinen eigenen, wie bei jedem
+geteilten Postfach (siehe [Labels in einem geteilten Postfach](mail.md#labels-in-einem-geteilten-postfach)).
+Hat das Postfach einen Schlüssel, gibst du ihn selbst an die Personen weiter, mit denen du es teilst,
+wenn du darum gebeten wirst; deine Administration hält keine Kopie.
+
+Das funktioniert, ob die Team-Funktionen an sind oder nicht, und deine Administration sieht deine
+Freigaben nicht. Sie kann **Eigene Postfächer teilen** für dich ausschalten: Dann fehlt **Teilen** an
+Postfächern, die du noch nicht geteilt hast, und an den anderen kannst du die bestehenden Freigaben
+weiter ändern und entfernen. Ein verwaltetes Postfach teilt deine Administration, nicht du.
 
 ### Spitzname
 

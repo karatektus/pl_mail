@@ -16,7 +16,8 @@ by members who manage it: then `routes` names the /mailbox/ routes and
 `admin` is false, which leaves the key out.
 
 Accepts: account, rows, people, groups, mailRights, sendRights, notice,
-routes, admin, key
+routes, admin, personal (a person sharing their own mailbox, #1094: no
+groups, no Always visible, no key), mayAdd, key
 (MailboxKeys::overview()), pending, adminHolds, handOver, publishing
 (KeyPublishing::mailboxView()), wkd (WkdDirectory::mailboxEntries())
 #}
@@ -31,7 +32,9 @@ routes, admin, key
 
         <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4" data-mailbox-access-editor>
             <p class="text-sm text-ink-muted">
-                {% if account.isOrganisation %}
+                {% if personal ?? false %}
+                    {{ 'settings.accounts.share.intro'|trans }}
+                {% elseif account.isOrganisation %}
                     {{ 'admin.mailboxes.access.intro_organisation'|trans }}
                 {% else %}
                     {{ 'admin.mailboxes.access.intro'|trans({ '%owner%': account.usr.name }) }}
@@ -88,13 +91,15 @@ routes, admin, key
                                 <input type="checkbox" name="manage" value="1" {{ row.manage ? 'checked' : '' }}
                                        data-action="change->ui--auto-submit#submit" class="size-4 rounded border-field-border bg-field accent-accent focus:ring-2 focus:ring-accent cursor-pointer">
                                 {{ 'admin.mailboxes.access.manage'|trans }}
-                                <span class="text-xs text-ink-faint">— {{ 'admin.mailboxes.access.manage_help'|trans }}</span>
+                                <span class="text-xs text-ink-faint">— {{ ((personal ?? false) ? 'settings.accounts.share.manage_help' : 'admin.mailboxes.access.manage_help')|trans }}</span>
                             </label>
+                            {% if not (personal ?? false) %}
                             <label class="col-span-2 flex items-center gap-2 text-sm text-ink">
                                 <input type="checkbox" name="always_visible" value="1" {{ row.alwaysVisible ? 'checked' : '' }}
                                        data-action="change->ui--auto-submit#submit" class="size-4 rounded border-field-border bg-field accent-accent focus:ring-2 focus:ring-accent cursor-pointer">
                                 {{ 'admin.mailboxes.access.always_visible'|trans }}
                             </label>
+                            {% endif %}
                         </form>
                     </li>
                 {% else %}
@@ -102,7 +107,7 @@ routes, admin, key
                 {% endfor %}
             </ul>
 
-            {% if people is not empty or groups is not empty %}
+            {% if (mayAdd ?? true) and (people is not empty or groups is not empty) %}
                 <form method="post" action="{{ path(routes ~ 'access_add', { id: account.id }) }}"
                       data-turbo-frame="modal" data-ui--modal-keep-open
                       class="flex items-end gap-2" data-mailbox-access-add>
