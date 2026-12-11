@@ -30,7 +30,12 @@ groups, no Always visible, no key), mayAdd, key
 
         {% set token = csrf_token('admin-mailbox-access-' ~ account.id) %}
 
-        <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4" data-mailbox-access-editor>
+        {# Focus lands on the editor itself, not on its first control: that is
+           the first row's remove ×, which would open ringed and with its
+           tooltip up, one Enter away from taking somebody's access. Tab
+           still starts at the first control. #}
+        <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4 focus:outline-none" data-mailbox-access-editor
+             tabindex="-1" autofocus>
             <p class="text-sm text-ink-muted text-pretty">
                 {% if personal ?? false %}
                     {{ 'settings.accounts.share.intro'|trans }}
