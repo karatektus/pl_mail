@@ -18,6 +18,7 @@ use App\Entity\Contacts\Contact;
 use App\Entity\Mail\Account;
 use App\Service\Contacts\ContactPhoto;
 use App\Service\Contacts\ContactPhotoStore;
+use App\Service\Graph\GraphRoot;
 
 /**
  * A Microsoft account's Outlook contacts, through Graph, behind the
@@ -71,7 +72,7 @@ final readonly class GraphContactsDriver implements AddressBookDriverInterface
             return [];
         }
 
-        $folders = $this->client->collect($source->account, GraphContactsClient::ME . '/contactFolders', ['$select' => 'id,displayName'], 'listing the contact folders');
+        $folders = $this->client->collect($source->account, GraphRoot::url($source->account) . '/contactFolders', ['$select' => 'id,displayName'], 'listing the contact folders');
         $books   = [];
 
         foreach ($folders['items'] as $folder) {
@@ -118,7 +119,7 @@ final readonly class GraphContactsDriver implements AddressBookDriverInterface
             $written = $this->client->call($account, 'POST', $this->folderUrl($book) . '/contacts', ['json' => $body], 'adding a contact');
         } else {
             $headers = null === $contact->etag ? [] : ['If-Match' => $contact->etag];
-            $written = $this->client->call($account, 'PATCH', GraphContactsClient::ME . '/contacts/' . rawurlencode($contact->href), [
+            $written = $this->client->call($account, 'PATCH', GraphRoot::url($account) . '/contacts/' . rawurlencode($contact->href), [
                 'json'    => $body,
                 'headers' => $headers,
             ], 'saving a contact');
@@ -139,7 +140,7 @@ final readonly class GraphContactsDriver implements AddressBookDriverInterface
         // one after it, or the next PATCH would be refused as a conflict.
         if (null !== $photo) {
             $this->client->putPhoto($account, $id, $photo);
-            $after = $this->client->call($account, 'GET', GraphContactsClient::ME . '/contacts/' . rawurlencode($id), ['query' => ['$select' => 'id']], 'reading a contact');
+            $after = $this->client->call($account, 'GET', GraphRoot::url($account) . '/contacts/' . rawurlencode($id), ['query' => ['$select' => 'id']], 'reading a contact');
             $etag  = $this->mapper->etagOf($after) ?? $etag;
         }
 
@@ -157,12 +158,12 @@ final readonly class GraphContactsDriver implements AddressBookDriverInterface
             return;
         }
 
-        $this->client->call($this->accountOf($book), 'DELETE', GraphContactsClient::ME . '/contacts/' . rawurlencode($href), [], 'deleting a contact', [404]);
+        $this->client->call($this->accountOf($book), 'DELETE', GraphRoot::url($this->accountOf($book)) . '/contacts/' . rawurlencode($href), [], 'deleting a contact', [404]);
     }
 
     private function folderUrl(AddressBook $book): string
     {
-        return GraphContactsClient::ME . '/contactFolders/' . rawurlencode($book->remoteId);
+        return GraphRoot::url($this->accountOf($book)) . '/contactFolders/' . rawurlencode($book->remoteId);
     }
 
     private function accountOf(AddressBook $book): Account

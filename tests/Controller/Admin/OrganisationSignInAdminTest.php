@@ -104,11 +104,11 @@ final class OrganisationSignInAdminTest extends WebTestCase
             'tenant'      => 'contoso.onmicrosoft.com',
             'clientId'    => 'app-id',
             'secret'      => '',
-            'collections' => '1',
         ]);
 
         $signIn = $this->named('Contoso 365');
-        self::assertSame(['s3cret', true], [$signIn->secret, $signIn->collections]);
+        self::assertSame(['s3cret', false], [$signIn->secret, $signIn->collections], 'kept; a Microsoft token says its own permissions');
+        self::assertCount(0, $edit->filter('input[name="organisation_sign_in[collections]"]'));
 
         $list = $this->client->request('GET', '/admin/sign-ins');
         self::assertStringContainsString('0 mailboxes', $list->filter('[data-sign-in="Contoso 365"]')->text());

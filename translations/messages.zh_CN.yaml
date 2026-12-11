@@ -813,7 +813,6 @@ admin:
             keep_help: '留空则保留已保存的。'
             collections: '也包括日历和联系人'
             collections_help_google: '仅当全网域委派也授予了日历和联系人范围时才勾选：请求超出授权范围的令牌会被 Google 拒绝。'
-            collections_help_microsoft: '如果应用也有 Calendars.ReadWrite 和 Contacts.ReadWrite，请勾选。'
         error:
             name_taken: '已有同名的登录。'
             key: '这不是服务账号的 JSON 密钥。'

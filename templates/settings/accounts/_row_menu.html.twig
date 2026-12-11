@@ -116,7 +116,11 @@
         {% endif %}
         {% if account.microsoft %}
             {{ include('settings/accounts/_categories_control.html.twig', {account: account}) }}
-            {{ include('settings/accounts/_smtp_send_control.html.twig', {account: account}) }}
+            {# Needs the person's own consent for SMTP.Send, which an
+               account on an organisation sign-in (#1085) has none of. #}
+            {% if not account.organisationSignIn %}
+                {{ include('settings/accounts/_smtp_send_control.html.twig', {account: account}) }}
+            {% endif %}
         {% endif %}
         {% if account.gmail %}
             {{ include('settings/accounts/_gmail_move_control.html.twig', {account: account}) }}

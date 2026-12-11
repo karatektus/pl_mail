@@ -56,6 +56,31 @@ class OrganisationTokens
         };
     }
 
+    /**
+     * The application permissions an app-only Microsoft token carries, from
+     * its `roles` claim, spelled as the delegated scopes plMail checks for:
+     * `.default` names none of them, so without this every permission would
+     * read as missing (#1085). An unreadable token reads as no roles.
+     *
+     * @return list<string>
+     */
+    public static function microsoftRoles(string $accessToken): array
+    {
+        $parts = explode('.', $accessToken);
+
+        if (3 !== count($parts)) {
+            return [];
+        }
+
+        $claims = json_decode((string) base64_decode(strtr($parts[1], '-_', '+/'), false), true);
+        $roles  = is_array($claims) && is_array($claims['roles'] ?? null) ? $claims['roles'] : [];
+
+        return array_values(array_map(
+            static fn (string $role): string => 'https://graph.microsoft.com/' . $role,
+            array_filter($roles, static fn (mixed $role): bool => is_string($role) && 1 === preg_match('/^[A-Za-z.]+$/', $role)),
+        ));
+    }
+
     /** @return list<string> */
     public static function scopesOf(OrganisationSignIn $signIn): array
     {
@@ -76,12 +101,14 @@ class OrganisationTokens
             throw new OrganisationSignInRefused('invalid_request', 'The tenant is missing or not a tenant ID or domain.');
         }
 
-        return $this->exchange(sprintf('https://login.microsoftonline.com/%s/oauth2/v2.0/token', $tenant), [
+        $token = $this->exchange(sprintf('https://login.microsoftonline.com/%s/oauth2/v2.0/token', $tenant), [
             'grant_type'    => 'client_credentials',
             'client_id'     => $signIn->clientId,
             'client_secret' => $signIn->secret,
             'scope'         => self::MICROSOFT_SCOPE,
         ]);
+
+        return new OrganisationToken($token->accessToken, $token->expiresAt, self::microsoftRoles($token->accessToken));
     }
 
     private function google(OrganisationSignIn $signIn, string $address): OrganisationToken
@@ -102,10 +129,12 @@ class OrganisationTokens
             'exp'   => $now + self::LIFETIME_SECONDS,
         ], $key['privateKey']);
 
-        return $this->exchange($key['tokenUri'], [
+        $token = $this->exchange($key['tokenUri'], [
             'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
             'assertion'  => $assertion,
         ]);
+
+        return new OrganisationToken($token->accessToken, $token->expiresAt, self::scopesOf($signIn));
     }
 
     /**

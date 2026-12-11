@@ -801,7 +801,6 @@ admin:
             keep_help: '保存済みのものを使う場合は空欄のままにします。'
             collections: 'カレンダーと連絡先も'
             collections_help_google: 'ドメイン全体の委任でカレンダーと連絡先のスコープも許可している場合にのみチェックしてください。許可された範囲を超えるトークン要求は Google に拒否されます。'
-            collections_help_microsoft: 'アプリに Calendars.ReadWrite と Contacts.ReadWrite もある場合にチェックします。'
         error:
             name_taken: 'この名前のサインインは既にあります。'
             key: 'これはサービスアカウントの JSON キーではありません。'

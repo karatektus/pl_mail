@@ -899,7 +899,6 @@ admin:
             keep_help: 'Leer lassen, um den gespeicherten zu behalten.'
             collections: 'Auch Kalender und Kontakte'
             collections_help_google: 'Nur ankreuzen, wenn die domainweite Delegierung auch die Kalender- und Kontakt-Scopes gewährt: Google verweigert ein Token, das mehr verlangt als gewährt wurde.'
-            collections_help_microsoft: 'Ankreuzen, wenn die App auch Calendars.ReadWrite und Contacts.ReadWrite hat.'
         error:
             name_taken: 'Es gibt schon eine Anmeldung mit diesem Namen.'
             key: 'Das ist kein JSON-Schlüssel eines Dienstkontos.'

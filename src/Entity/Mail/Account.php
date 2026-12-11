@@ -450,8 +450,10 @@ class Account extends AccountModel
      */
     public function offers(AccountService $service): bool
     {
+        // Not through an organisation sign-in (#1085): To Do is a person's,
+        // and an app-only token is nobody.
         return AccountService::Tasks !== $service
-            || (AuthType::OAuth2->value === $this->authType && MailProvider::Microsoft->value === $this->oauthProvider);
+            || (AuthType::OAuth2->value === $this->authType && MailProvider::Microsoft->value === $this->oauthProvider && null === $this->organisationSignIn);
     }
 
     /**
