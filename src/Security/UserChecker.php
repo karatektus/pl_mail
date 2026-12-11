@@ -73,6 +73,12 @@ final class UserChecker implements UserCheckerInterface
             throw new CustomUserMessageAccountStatusException('account.removed');
         }
 
+        // An organisation mailbox's holder (#1092) is nobody: no door lets it
+        // in, whatever it is asked with.
+        if (true === $user->mailboxHolder) {
+            throw new CustomUserMessageAccountStatusException('account.removed');
+        }
+
         if (true === $user->isDeactivated) {
             throw new CustomUserMessageAccountStatusException('account.deactivated');
         }

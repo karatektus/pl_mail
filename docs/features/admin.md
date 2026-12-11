@@ -1097,10 +1097,12 @@ group name and email address.
 
 ## Mailboxes
 
-Under **Team**, while team features are on. Every mailbox an administrator set up for somebody
-(see [Mailboxes for a person](#mailboxes-for-a-person)), with its owner and how many people and
-groups it is shared with. Only these can be shared: a mailbox somebody added themselves is theirs,
-and not yours to hand out.
+Under **Team**, while team features are on. Every mailbox an administrator set up: for somebody
+(see [Mailboxes for a person](#mailboxes-for-a-person)), with its owner, or for nobody in
+particular (see [Organisation mailboxes](#organisation-mailboxes)), and how many people and groups
+each is shared with. Only these can be shared: a mailbox somebody added themselves is theirs, and
+not yours to hand out. A line with a problem says what it is under its name, for example a sign-in
+that stopped working or a sync that keeps failing.
 
 **Access** on a mailbox lists who besides its owner may reach it, and **Give access to** adds a
 person or a group. Each of them gets:
@@ -1124,6 +1126,34 @@ inbox. See [Shared mailboxes](mail.md#shared-mailboxes).
 The first access you give makes the mailbox's labels its own rather than its owner's, and they stay
 its own if the access is taken away again. See
 [Labels in a shared mailbox](mail.md#labels-in-a-shared-mailbox).
+
+### Organisation mailboxes
+
+An organisation mailbox belongs to nobody: a team inbox like `support@` or `office@`. Everybody who
+reaches it, you included, does so through a row in its **Access** list, and nobody owns it.
+
+- **New mailbox** at the top of the list sets one up, with the same form as **Add account**, or,
+  once there is one under [Organisation sign-ins](#organisation-sign-ins), **Through an
+  organisation sign-in instead**. It is listed as *Organisation mailbox: nobody owns it*; give
+  people or groups access to it next.
+- **The building button** on a mailbox you set up for a person makes it an organisation mailbox.
+  The person stops owning it and keeps it with every right, **Manage** included. Its labels and
+  filters become the mailbox's, as when it is first shared, and its calendars, task lists and
+  address books go with it. This can't be undone from here.
+- **The pencil** changes its server settings; **the bin** removes it for everybody at once. Its
+  mail is deleted here, not on the server.
+
+Whoever has **Manage** on an organisation mailbox edits its **Access** list too, from **Settings →
+Accounts → Shared with you**, with the same rows and rights as here. Anybody with **Manage** can
+give or take away **Manage**, their own included. Nothing passes on: the list is the whole answer,
+however a row got there. The mailbox's encryption key stays with administrators. On a person's own
+mailbox, **Manage** never opens its access list: only you do that.
+
+An organisation mailbox has no **Report spam** and no inbox tabs yet, as for members of any shared
+mailbox; its mail still goes to its **Spam** folder through **Move to**. Its connection problems
+show on this list rather than on anybody's health page. Nobody signs in as it: plMail keeps an account for it that can't sign in by any door (web,
+app, JMAP, CalDAV/CardDAV, single sign-on) and isn't listed or counted among people anywhere. The
+config backup carries it with its mailbox.
 
 ### Activity
 

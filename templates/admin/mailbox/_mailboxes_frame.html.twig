@@ -2,9 +2,10 @@
 admin/mailbox/_mailboxes_frame.html.twig — Admin → Team → Mailboxes (#597).
 
 Every mailbox an administrator set up (#988), with its owner and how many
-people and groups it is shared with. Access opens the editor; mailboxes are
-added on the person's own page, where they belong to someone. Laid out like
-the group list, so the Team pages read as one.
+people and groups it is shared with. Access opens the editor. A mailbox for
+one person is added on their page; New mailbox here adds one nobody owns, an
+organisation mailbox (#1092), and a person's mailbox can be made one. Laid
+out like the group list, so the Team pages read as one.
 #}
 {# Layout classes belong on the placeholder in admin/index.html.twig — see
    tests/Infrastructure/Templating/TurboFrameClassesTest.php. #}
@@ -14,6 +15,18 @@ the group list, so the Team pages read as one.
         <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-faint">
             {{ 'admin.mailboxes.heading'|trans }}
         </h3>
+
+        <button type="button"
+                data-controller="ui--modal"
+                data-ui--modal-src-value="{{ path('app_admin_mailbox_organisation_new') }}"
+                data-ui--modal-title-value="{{ 'admin.mailboxes.organisation.add_title'|trans }}"
+                data-action="click->ui--modal#open"
+                data-admin-mailbox-new
+                class="ml-auto inline-flex items-center gap-2 h-8 px-3.5 rounded-lg text-sm font-medium
+                       text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors">
+            <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
+            {{ 'admin.mailboxes.organisation.add'|trans }}
+        </button>
     </div>
 
     <div class="space-y-2">
@@ -21,14 +34,25 @@ the group list, so the Team pages read as one.
             {% set shares = counts[account.id] ?? 0 %}
             <div class="flex items-center gap-3 px-4 min-h-14 py-2 rounded-pane border border-line bg-pane-soft"
                  data-admin-mailbox="{{ account.id }}">
-                <i class="fa-solid fa-inbox text-ink-faint text-base w-5 text-center" aria-hidden="true"></i>
+                {% set organisation = account.isOrganisation %}
+                {% set token = csrf_token('admin-organisation-mailbox-' ~ account.id) %}
+                <i class="fa-solid {{ organisation ? 'fa-building' : 'fa-inbox' }} text-ink-faint text-base w-5 text-center" aria-hidden="true"></i>
 
                 <div class="min-w-0 flex-1">
                     <div class="text-sm font-semibold text-ink truncate">{{ account.label }}</div>
-                    <div class="text-xs text-ink-faint truncate">
-                        {{ 'admin.mailboxes.owner'|trans({ '%name%': account.usr.name }) }}
+                    <div class="text-xs text-ink-faint truncate" {{ organisation ? 'data-admin-mailbox-organisation' : '' }}>
+                        {{ organisation ? 'admin.mailboxes.organisation.owner'|trans : 'admin.mailboxes.owner'|trans({ '%name%': account.usr.name }) }}
                         · {{ shares > 0 ? 'admin.mailboxes.shared_with'|trans({ '%count%': shares }) : 'admin.mailboxes.not_shared'|trans }}
                     </div>
+                    {# What is wrong with its connection: an organisation
+                       mailbox has no owner whose health page says so. #}
+                    {% set issue = (issues ?? {})[account.id] ?? null %}
+                    {% if issue %}
+                        <div class="mt-0.5 flex items-center gap-1.5 text-xs text-warning truncate" data-admin-mailbox-issue="{{ issue.kind.value }}">
+                            <i class="fa-solid fa-triangle-exclamation text-[10px]" aria-hidden="true"></i>
+                            {{ issue.kind.titleKey|trans(issue.titleParams) }}
+                        </div>
+                    {% endif %}
                 </div>
 
                 <button type="button"
@@ -56,6 +80,43 @@ the group list, so the Team pages read as one.
                     <i class="fa-solid fa-user-plus text-xs" aria-hidden="true"></i>
                     {{ 'admin.mailboxes.access.open'|trans }}
                 </button>
+
+                {% if organisation %}
+                    {% set editLabel = 'admin.mailboxes.organisation.edit'|trans({ '%mailbox%': account.displayAddress }) %}
+                    {% if account.authType == 'password' %}
+                        <button type="button"
+                                data-controller="ui--modal"
+                                data-ui--modal-src-value="{{ path('app_admin_mailbox_organisation_edit', { id: account.id }) }}"
+                                data-ui--modal-title-value="{{ editLabel }}"
+                                data-action="click->ui--modal#open"
+                                data-admin-mailbox-edit
+                                aria-label="{{ editLabel }}" title="{{ editLabel }}"
+                                class="shrink-0 h-8 w-8 flex items-center justify-center rounded-lg text-ink-faint hover:bg-hover hover:text-ink transition-colors cursor-pointer">
+                            <i class="fa-solid fa-pen text-sm" aria-hidden="true"></i>
+                        </button>
+                    {% endif %}
+                    {% set removeLabel = 'admin.mailboxes.organisation.remove'|trans({ '%mailbox%': account.displayAddress }) %}
+                    <form method="post" action="{{ path('app_admin_mailbox_organisation_remove', { id: account.id }) }}"
+                          data-turbo-confirm="{{ 'admin.mailboxes.organisation.remove_confirm'|trans({ '%mailbox%': account.displayAddress }) }}">
+                        <input type="hidden" name="_token" value="{{ token }}">
+                        <button type="submit" data-admin-mailbox-remove
+                                aria-label="{{ removeLabel }}" title="{{ removeLabel }}"
+                                class="shrink-0 h-8 w-8 flex items-center justify-center rounded-lg text-ink-faint hover:bg-hover hover:text-danger transition-colors cursor-pointer">
+                            <i class="fa-solid fa-trash-can text-sm" aria-hidden="true"></i>
+                        </button>
+                    </form>
+                {% else %}
+                    {% set convertLabel = 'admin.mailboxes.organisation.convert'|trans({ '%mailbox%': account.displayAddress }) %}
+                    <form method="post" action="{{ path('app_admin_mailbox_organisation_convert', { id: account.id }) }}"
+                          data-turbo-confirm="{{ 'admin.mailboxes.organisation.convert_confirm'|trans({ '%mailbox%': account.displayAddress, '%name%': account.usr.name }) }}">
+                        <input type="hidden" name="_token" value="{{ token }}">
+                        <button type="submit" data-admin-mailbox-convert
+                                aria-label="{{ convertLabel }}" title="{{ convertLabel }}"
+                                class="shrink-0 h-8 w-8 flex items-center justify-center rounded-lg text-ink-faint hover:bg-hover hover:text-ink transition-colors cursor-pointer">
+                            <i class="fa-solid fa-building text-sm" aria-hidden="true"></i>
+                        </button>
+                    </form>
+                {% endif %}
             </div>
         {% else %}
             <p class="px-4 py-8 text-center text-sm text-ink-faint">

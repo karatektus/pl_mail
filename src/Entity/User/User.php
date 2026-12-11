@@ -440,6 +440,24 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     }
 
     /**
+     * The row that holds an organisation mailbox (#1092), not a person.
+     *
+     * Every mailbox has an owner, and everything a mailbox carries (its
+     * calendars, task lists, address books, labels) hangs off that owner. A
+     * mailbox the organisation owns gets a row of its own to hang them off,
+     * so the code that reads an owner keeps working, and no person is the
+     * owner: everybody, the administrator who set it up included, reaches it
+     * through an access row.
+     *
+     * What makes that true is not this column but the places that read it:
+     * App\Security\UserChecker and UserProvider::refreshUser() refuse it, so
+     * it never signs in by any door, and UserRepository leaves it out of
+     * every list of people, so it is never offered, counted or shown as one.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    public bool $mailboxHolder = false;
+
+    /**
      * The OpenID Connect identity this account signs in as, if it has one.
      *
      * Issuer and subject together, because that pair is the only thing OIDC

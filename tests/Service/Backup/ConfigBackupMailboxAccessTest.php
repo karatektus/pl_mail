@@ -14,6 +14,8 @@ use App\Entity\User\User;
 use App\Repository\Mail\AccountAccess\AccountAccessRepository;
 use App\Repository\Mail\SharedMailboxPreference\SharedMailboxPreferenceRepository;
 use App\Service\Backup\ConfigBackupDatabase;
+use App\Service\Backup\ConfigBackupUsers;
+use App\Service\Mail\MailboxHolders;
 use App\Service\Backup\ConfigBackupImporter;
 use App\Service\Mail\UnifiedInboxes;
 use Doctrine\ORM\EntityManagerInterface;
@@ -174,6 +176,38 @@ final class ConfigBackupMailboxAccessTest extends KernelTestCase
         self::assertSame($inboxes[1]->id, $rows[0]->inbox?->id);
         self::assertSame('Alex from Support', $rows[0]->senderName);
         self::assertSame('<p>Alex, Support desk</p>', $rows[0]->signature);
+    }
+
+    /**
+     * An organisation mailbox (#1092): its holder goes out with the users,
+     * marked, so it comes back unable to sign in; and its rows come back,
+     * found by the holder's address like any owner's.
+     */
+    public function testAnOrganisationMailboxTravelsWithItsHolder(): void
+    {
+        $holder  = self::getContainer()->get(MailboxHolders::class)->holder('Support');
+        $this->em->flush();
+        $mailbox = $this->mailbox($holder);
+        $alex    = $this->user('alex');
+
+        $users = self::getContainer()->get(ConfigBackupUsers::class)->export();
+        self::assertArrayHasKey((string) $holder->email, $users, 'the holder, and with it its mailboxes, was left out');
+        self::assertTrue($users[(string) $holder->email]['mailboxHolder']);
+        self::assertFalse($users[(string) $alex->email]['mailboxHolder']);
+
+        self::getContainer()->get(ConfigBackupImporter::class)->apply([
+            'database' => [
+                ConfigBackupDatabase::MAILBOX_ACCESS => [
+                    $holder->email . '|' . $mailbox->email . '|user:' . $alex->email => ['mail' => 'organize', 'send' => 'as', 'manage' => true],
+                ],
+            ],
+        ]);
+        $this->em->clear();
+
+        $row = self::getContainer()->get(AccountAccessRepository::class)->findOneBy(['account' => $mailbox->id]);
+        self::assertInstanceOf(AccountAccess::class, $row);
+        self::assertSame($alex->id, $row->usr?->id);
+        self::assertTrue($row->manage);
     }
 
     private function mailbox(User $owner): Account

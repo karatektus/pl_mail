@@ -11,7 +11,12 @@ Below them, the mailbox's key (#1032): who holds a copy, who is waiting, and
 the buttons the admin's browser acts on (admin--mailbox-key). After a grant
 (handOver) the waiting copies are handed over straight away.
 
-Accepts: account, rows, people, groups, mailRights, sendRights, notice, key
+An organisation mailbox (#1092) has no owner, and its editor is also opened
+by members who manage it: then `routes` names the /mailbox/ routes and
+`admin` is false, which leaves the key out.
+
+Accepts: account, rows, people, groups, mailRights, sendRights, notice,
+routes, admin, key
 (MailboxKeys::overview()), pending, adminHolds, handOver, publishing
 (KeyPublishing::mailboxView()), wkd (WkdDirectory::mailboxEntries())
 #}
@@ -26,7 +31,11 @@ Accepts: account, rows, people, groups, mailRights, sendRights, notice, key
 
         <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4" data-mailbox-access-editor>
             <p class="text-sm text-ink-muted">
-                {{ 'admin.mailboxes.access.intro'|trans({ '%owner%': account.usr.name }) }}
+                {% if account.isOrganisation %}
+                    {{ 'admin.mailboxes.access.intro_organisation'|trans }}
+                {% else %}
+                    {{ 'admin.mailboxes.access.intro'|trans({ '%owner%': account.usr.name }) }}
+                {% endif %}
             </p>
 
             {% if notice %}
@@ -40,7 +49,7 @@ Accepts: account, rows, people, groups, mailRights, sendRights, notice, key
                         <div class="flex items-center gap-2">
                             <i class="fa-solid {{ row.usr ? 'fa-user' : 'fa-user-group' }} w-4 text-center text-ink-faint" aria-hidden="true"></i>
                             <span class="flex-1 min-w-0 truncate text-sm font-medium text-ink">{{ name }}{% if row.usr %} <span class="font-normal text-xs text-ink-faint">{{ row.usr.email }}</span>{% endif %}</span>
-                            <form method="post" action="{{ path('app_admin_mailbox_access_remove', { id: row.id }) }}"
+                            <form method="post" action="{{ path(routes ~ 'access_remove', { id: row.id }) }}"
                                   data-turbo-frame="modal" data-ui--modal-keep-open>
                                 <input type="hidden" name="_token" value="{{ token }}">
                                 <button type="submit"
@@ -53,7 +62,7 @@ Accepts: account, rows, people, groups, mailRights, sendRights, notice, key
                             </form>
                         </div>
 
-                        <form method="post" action="{{ path('app_admin_mailbox_access_update', { id: row.id }) }}"
+                        <form method="post" action="{{ path(routes ~ 'access_update', { id: row.id }) }}"
                               data-turbo-frame="modal" data-ui--modal-keep-open data-controller="ui--auto-submit"
                               class="grid grid-cols-2 gap-2 pl-6">
                             <input type="hidden" name="_token" value="{{ token }}">
@@ -94,7 +103,7 @@ Accepts: account, rows, people, groups, mailRights, sendRights, notice, key
             </ul>
 
             {% if people is not empty or groups is not empty %}
-                <form method="post" action="{{ path('app_admin_mailbox_access_add', { id: account.id }) }}"
+                <form method="post" action="{{ path(routes ~ 'access_add', { id: account.id }) }}"
                       data-turbo-frame="modal" data-ui--modal-keep-open
                       class="flex items-end gap-2" data-mailbox-access-add>
                     <input type="hidden" name="_token" value="{{ token }}">
@@ -124,7 +133,9 @@ Accepts: account, rows, people, groups, mailRights, sendRights, notice, key
                 </form>
             {% endif %}
 
-            {% include 'admin/mailbox/_key.html.twig' %}
+            {% if admin %}
+                {% include 'admin/mailbox/_key.html.twig' %}
+            {% endif %}
         </div>
 
         <div class="flex items-center justify-end gap-2 px-5 py-3.5">

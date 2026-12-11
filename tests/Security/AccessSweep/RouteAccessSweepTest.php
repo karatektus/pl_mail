@@ -295,6 +295,7 @@ final class RouteAccessSweepTest extends WebTestCase
     private const array OWNER_MAY_NOT_SEE = [
         'app_contacts_photo_show' => 'readableContact() is its first line; the 404 after it is the fixture having no photo file',
         'app_shared_mailbox_edit' => 'a member\'s own form for a mailbox shared with them; its owner has Settings → Accounts',
+        'app_mailbox_access'      => 'the access editor of an organisation mailbox (#1092), for those who manage it; Alice\'s is hers, and only an administrator edits its list',
     ];
 
     /**
@@ -304,7 +305,11 @@ final class RouteAccessSweepTest extends WebTestCase
      * @var array<string, string>
      */
     private const array ADMIN_MAY = [
-        'app_mailbox_activity' => 'the activity log of a managed mailbox is the admin\'s to read (#980, admin.md "Activity")',
+        'app_mailbox_activity'      => 'the activity log of a managed mailbox is the admin\'s to read (#980, admin.md "Activity")',
+        'app_mailbox_access'        => 'the access editor of a managed mailbox, which an administrator shares from Admin → Mailboxes (#597); the same editor at /mailbox/ for organisation mailboxes (#1092)',
+        'app_mailbox_access_add'    => 'the access editor of a managed mailbox, which an administrator shares from Admin → Mailboxes (#597); the same editor at /mailbox/ for organisation mailboxes (#1092)',
+        'app_mailbox_access_update' => 'the access editor of a managed mailbox, which an administrator shares from Admin → Mailboxes (#597); the same editor at /mailbox/ for organisation mailboxes (#1092)',
+        'app_mailbox_access_remove' => 'the access editor of a managed mailbox, which an administrator shares from Admin → Mailboxes (#597); the same editor at /mailbox/ for organisation mailboxes (#1092)',
     ];
 
 

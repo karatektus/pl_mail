@@ -169,6 +169,11 @@ everyone who shares it sees the same.
 
 **Report spam** and inbox tabs stay with the mailbox's owner.
 
+An **organisation mailbox** belongs to nobody (see [Organisation mailboxes](admin.md#organisation-mailboxes)).
+It says *Organisation mailbox* where another names its owner. If you have **Manage** on one, the
+person button beside it under **Settings → Accounts → Shared with you** opens its access list, and
+you can give and take away access as an administrator can.
+
 Its calendars, task lists and address books are shared with it: see
 [Calendars of shared mailboxes](calendar.md#calendars-of-shared-mailboxes),
 [Task lists of shared mailboxes](tasks.md#task-lists-of-shared-mailboxes) and

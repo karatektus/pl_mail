@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin\User;
 
+use App\Controller\Admin\EditsManagedMailbox;
 use App\Controller\ChecksCsrf;
-use App\Domain\Helper\StoredSecretTarget;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\OrganisationSignIn;
 use App\Entity\User\User;
@@ -53,6 +53,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class MailboxController extends AbstractController
 {
     use ChecksCsrf;
+    use EditsManagedMailbox;
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -144,42 +145,15 @@ final class MailboxController extends AbstractController
         $this->assertAvailable($user);
         $this->assertManagedOf($account, $user);
 
-        $existingPassword = $account->password;
-        $existingTarget   = StoredSecretTarget::of($account);
+        [$form, $saved] = $this->editManagedMailbox(
+            $request,
+            $account,
+            $this->generateUrl('app_admin_user_mailbox_edit', ['id' => $user->id, 'account' => $account->id]),
+            $this->entityManager,
+            $this->translator,
+        );
 
-        $form = $this->createForm(AccountType::class, $account, [
-            'action'           => $this->generateUrl('app_admin_user_mailbox_edit', ['id' => $user->id, 'account' => $account->id]),
-            'require_password' => false,
-            'address_locked'   => true,
-            'for_other_user'   => true,
-        ]);
-        $form->handleRequest($request);
-
-        // A blank password keeps the stored one only for the servers it was
-        // typed for, as on the owner's own form (AccountController::edit()).
-        if (true === $form->isSubmitted() && $existingTarget !== StoredSecretTarget::of($account)) {
-            foreach (['password', 'smtpPassword'] as $field) {
-                $typed = $form->get($field)->getData();
-
-                if ('smtpPassword' === $field && true !== $form->get('separateSmtpPassword')->getData()) {
-                    continue;
-                }
-
-                if (null === $typed || '' === $typed) {
-                    $form->get($field)->addError(new FormError($this->translator->trans('account.test.result.password_for_new_server')));
-                }
-            }
-        }
-
-        if (true === $form->isSubmitted() && true === $form->isValid()) {
-            $submitted = $form->get('password')->getData();
-
-            if (null === $submitted || '' === $submitted) {
-                $account->password = $existingPassword;
-            }
-
-            $this->entityManager->flush();
-
+        if (true === $saved) {
             return $this->backToUser($user);
         }
 

@@ -319,6 +319,31 @@ final readonly class AccountHealthInspector
             ?? $this->push($account);
     }
 
+    /**
+     * What is wrong with each of these mailboxes' connections, for Admin →
+     * Team → Mailboxes (#1092): an organisation mailbox has no owner whose
+     * health page would say so, so the administrators' list does. Only the
+     * mailbox's own failures, the sign-in, the sync and the server's word.
+     *
+     * @param iterable<Account> $accounts
+     *
+     * @return array<int, HealthIssue> by account id, only those with one
+     */
+    public function inspectMailboxes(iterable $accounts): array
+    {
+        $issues = [];
+
+        foreach ($accounts as $account) {
+            $issue = $this->accountGrant($account) ?? $this->mailboxSync($account) ?? $this->serverAlert($account);
+
+            if (null !== $issue) {
+                $issues[(int) $account->id] = $issue;
+            }
+        }
+
+        return $issues;
+    }
+
     private function accountGrant(Account $account): ?HealthIssue
     {
         if (AuthType::OAuth2->value !== $account->authType) {

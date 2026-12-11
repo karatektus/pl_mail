@@ -180,7 +180,7 @@ final class ConversationPresence implements ResetInterface
             }
         }
 
-        if (null !== $account->usr?->id) {
+        if (null !== $account->usr?->id && false === $account->isOrganisation) {
             $people[] = $account->usr->id;
         }
 

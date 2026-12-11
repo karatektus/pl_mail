@@ -459,6 +459,10 @@ final readonly class ConfigBackupUserRestorer
         // carries, so the two cases need no telling apart.
         $user->deactivatedAt = $this->moment($document, 'deactivatedAt');
 
+        // A holder of an organisation mailbox (#1092) stays one; absent from
+        // older documents, which held none.
+        $user->mailboxHolder = true === ($document['mailboxHolder'] ?? false);
+
         return $user;
     }
 

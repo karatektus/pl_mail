@@ -71,7 +71,8 @@ final class MailboxTeamExtension extends AbstractExtension
             $people[] = $account->usr;
         }
 
-        $people = array_values(array_filter($people, static fn (User $user): bool => null === $user->deletedAt));
+        // Not an organisation mailbox's holder (#1092), who is nobody.
+        $people = array_values(array_filter($people, static fn (User $user): bool => null === $user->deletedAt && false === $user->mailboxHolder));
         usort($people, static fn (User $a, User $b): int => strcasecmp($a->getName(), $b->getName()));
 
         return $people;

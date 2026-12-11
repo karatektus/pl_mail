@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:f2763332b293a5979150e1d1374d1b6b69b28066 -->
+<!-- translated-from: features/admin.md sha1:1aba7d072d8ea8d1df3a9d8137818d980e92fee7 -->
 
 # Administration
 
@@ -1196,11 +1196,14 @@ Konfigurationssicherung nimmt sie mit, eigene Werte nach Gruppenname und E-Mail-
 
 ## Postfächer
 
-Unter **Team**, solange die Team-Funktionen an sind. Jedes Postfach, das die Administration für
-jemanden eingerichtet hat (siehe [Postfächer für eine Person](#postfächer-für-eine-person)), mit
-der Person, der es gehört, und wie vielen Personen und Gruppen es freigegeben ist. Nur diese lassen
-sich teilen: Ein Postfach, das jemand selbst hinzugefügt hat, gehört dieser Person und ist nicht
-deins zum Weitergeben.
+Unter **Team**, solange die Team-Funktionen an sind. Jedes Postfach, das die Administration
+eingerichtet hat: für jemanden (siehe [Postfächer für eine Person](#postfächer-für-eine-person)),
+mit der Person, der es gehört, oder für niemanden im Besonderen (siehe
+[Organisationspostfächer](#organisationspostfächer)), und wie vielen Personen und Gruppen es
+jeweils freigegeben ist. Nur diese lassen sich teilen: Ein Postfach, das jemand selbst hinzugefügt
+hat, gehört dieser Person und ist nicht deins zum Weitergeben. Eine Zeile mit einem Problem nennt
+es unter ihrem Namen, etwa eine Anmeldung, die nicht mehr funktioniert, oder einen Abgleich, der
+immer wieder scheitert.
 
 **Zugriff** an einem Postfach listet, wer außer der Person, der es gehört, es erreichen darf, und
 **Zugriff geben für** fügt eine Person oder eine Gruppe hinzu. Jede davon bekommt:
@@ -1226,6 +1229,40 @@ Ordnern. In ihren gemeinsamen Posteingang wird es nicht gemischt. Siehe
 Der erste Zugriff, den du vergibst, macht die Labels des Postfachs zu seinen eigenen statt zu denen
 der Person, der es gehört, und sie bleiben seine, auch wenn der Zugriff wieder entzogen wird. Siehe
 [Labels in einem geteilten Postfach](mail.md#labels-in-einem-geteilten-postfach).
+
+### Organisationspostfächer
+
+Ein Organisationspostfach gehört niemandem: ein Team-Posteingang wie `support@` oder `buero@`. Alle,
+die es erreichen, du eingeschlossen, tun das über eine Zeile in seiner **Zugriff**-Liste, und
+niemand ist Eigentümer.
+
+- **Neues Postfach** oben in der Liste richtet eines ein, mit demselben Formular wie **Konto
+  hinzufügen**, oder, sobald es eine unter [Organisations-Anmeldungen](#organisations-anmeldungen)
+  gibt, **Stattdessen über eine Organisations-Anmeldung**. Es steht dann als
+  *Organisationspostfach: gehört niemandem* in der Liste; gib als Nächstes Personen oder Gruppen
+  Zugriff.
+- **Die Gebäude-Schaltfläche** an einem Postfach, das du für eine Person eingerichtet hast, macht es
+  zum Organisationspostfach. Die Person ist dann nicht mehr Eigentümer und behält es mit allen
+  Rechten, **Verwalten** eingeschlossen. Seine Labels und Filter werden die des Postfachs, wie beim
+  ersten Teilen, und seine Kalender, Aufgabenlisten und Adressbücher gehen mit. Das lässt sich hier
+  nicht rückgängig machen.
+- **Der Stift** ändert seine Servereinstellungen; **der Mülleimer** entfernt es für alle auf einmal.
+  Die Mails werden hier gelöscht, nicht auf dem Server.
+
+Wer **Verwalten** an einem Organisationspostfach hat, bearbeitet seine **Zugriff**-Liste ebenfalls,
+unter **Einstellungen → E-Mail-Konten → Mit dir geteilt**, mit denselben Zeilen und Rechten wie hier.
+Alle mit **Verwalten** können **Verwalten** vergeben und entziehen, auch sich selbst. Nichts wird
+weitergereicht: Die Liste ist die ganze Antwort, egal wie eine Zeile hineinkam. Der Schlüssel des
+Postfachs bleibt bei der Administration. Am eigenen Postfach einer Person öffnet **Verwalten** die
+Zugriff-Liste nie: Das tust nur du.
+
+Ein Organisationspostfach hat noch kein **Spam melden** und keine Posteingangs-Tabs, wie für
+Mitglieder jedes geteilten Postfachs; seine Mails kommen trotzdem über **Verschieben nach** in seinen
+**Spam**-Ordner. Probleme mit seiner Verbindung stehen in dieser Liste statt auf der Statusseite einer
+Person. Niemand meldet sich als das Postfach an: plMail führt dafür ein Konto,
+das sich über keinen Weg anmelden kann (Web, App, JMAP, CalDAV/CardDAV, Single Sign-on) und nirgends
+unter den Personen aufgeführt oder mitgezählt wird. Die Konfigurationssicherung trägt es mit seinem
+Postfach.
 
 ### Aktivität
 

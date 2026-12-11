@@ -464,7 +464,9 @@ final readonly class ConfigBackupUsers
     {
         $exported = [];
 
-        foreach ($this->users->createUndeletedQueryBuilder()->getQuery()->getResult() as $user) {
+        // Holders of organisation mailboxes (#1092) too: their mailboxes
+        // are carried under them.
+        foreach ($this->users->findUndeletedIncludingHolders() as $user) {
             if (false === $user instanceof User || null === $user->email) {
                 continue;
             }
@@ -583,6 +585,9 @@ final readonly class ConfigBackupUsers
             // and absent altogether from documents written before this existed,
             // which the restorer reads as the same thing.
             'deactivatedAt' => $user->deactivatedAt?->format(DateTimeInterface::ATOM),
+            // An organisation mailbox's holder (#1092) comes back as one, so
+            // it never becomes a person who could sign in.
+            'mailboxHolder' => $user->mailboxHolder,
             'twoFactor'  => [
                 // Decrypted here and re-encrypted on the way in; see the class
                 // docblock. Anyone holding this can mint valid codes forever,

@@ -448,6 +448,14 @@ class Account extends AccountModel
      * Microsoft To Do, so only a Microsoft OAuth account has them; everything else
      * every account has. A switch not offered is not drawn and not counted.
      */
+    /**
+     * A mailbox nobody owns (#1092): its owner row is a holder, not a
+     * person, and everybody reaches it through an access row.
+     */
+    public bool $isOrganisation {
+        get => true === $this->usr?->mailboxHolder;
+    }
+
     public function offers(AccountService $service): bool
     {
         // Not through an organisation sign-in (#1085): To Do is a person's,

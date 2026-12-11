@@ -87,7 +87,7 @@ class UserProvider implements UserProviderInterface, PasswordUpgraderInterface
         // clears the token, which is what "you are signed out now" means here.
         // What the person is TOLD happens on their next sign-in attempt, where
         // the checker has a message and a form to put it on.
-        if (true === $user->isDeleted() || true === $user->isDeactivated) {
+        if (true === $user->isDeleted() || true === $user->isDeactivated || true === $user->mailboxHolder) {
             throw new UserNotFoundException();
         }
 
