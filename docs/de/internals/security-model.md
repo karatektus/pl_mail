@@ -1,4 +1,4 @@
-<!-- translated-from: internals/security-model.md sha1:d88f7bed40665910ce9cd22e9c1699435bbf8f14 -->
+<!-- translated-from: internals/security-model.md sha1:836ab8103ac0e8ccc102ed10f5f5c1c3fcb3c9ea -->
 # Sicherheitsmodell
 
 Verschlüsselung ruhender Daten und die Prüfung, die den Start ohne brauchbaren Schlüssel
@@ -814,6 +814,36 @@ etwas preisgibt, die Suite scheitern lässt.
 die gesamte Sicherheitsgeschichte von `/install`. Er wirft eine `NotFoundHttpException`, statt
 auf die Anmeldeseite umzuleiten, denn **eine Umleitung bestätigt, dass der Endpunkt existiert und
 lediglich geschlossen ist**.
+
+### Jeder Weg hinein wird abgesucht
+
+`tests/Security/AccessSweep` fragt jede Route und jede JMAP-Methode nach den Dingen von jemand
+anderem. Alice besitzt von allem eines, was eine Person besitzen kann: ein geteiltes Postfach mit
+Mail, einem Ordner, Labels und einem Anhang, eine Alias-Adresse, einen Kalender, Aufgaben, Vorlagen,
+Regeln, Kontakte, Schlüssel, Geräte und Links. Drei Personen fragen dann nach jedem per ID: eine
+Fremde, ein Administrator und ein Mitglied mit nur Lesen.
+
+- **`RouteAccessSweepTest`** liest die Routen aus dem Router, also ist eine neue Route abgedeckt
+  oder lässt den Test scheitern, bis gesagt ist, was ihre Parameter benennen. Die Fremde und der
+  Administrator müssen außerhalb der Admin-Seiten überall 403 oder 404 bekommen. Das Mitglied muss
+  von jeder Route abgewiesen werden, die etwas ändert. Der Test öffnet außerdem jede Seite, die
+  listet, sucht, zählt, Seitenleisten, Exporte oder Vorschläge liefert, als Fremde und als
+  Administrator, und keine darf Alices Mail zeigen.
+- **`JmapAccessSweepTest`** nennt in jeder Methode Alices Konto, als alle drei Personen. Danach
+  fragt die Fremde unter ihrem eigenen Konto nach Alices eigenen IDs, mit `/get` und `/set`
+  destroy. Danach versucht das Mitglied, ihre Dinge in ihrem Konto zu löschen und zu markieren.
+
+Jeder Test scheitert, bis eine Ausnahme aufgeschrieben ist, und jede Ausnahme ist ein Listeneintrag,
+der sagt, warum. Beispiele: Eine Token-Route erreicht, wer das Token hat; ein Mitglied darf ein
+geteiltes Postfach für sich umbenennen; eine Schlüsselbund-Suche ist auf die Fragende beschränkt.
+Drei Prüfungen sorgen dafür, dass ein Bestehen etwas bedeutet:
+
+- **CSRF:** Jedes Token wird angenommen, in einem Container, der nur für die Suche gebaut wird
+  (`SweepKernel`). Sonst würde ein fehlendes Token jeden POST abweisen und verbergen, was seine
+  Prüfung tut.
+- **Alice selbst:** Wo die Fremde ein 404 bekam, muss Alice das Ding erreichen. Sonst kann das 404
+  aus dem Testaufbau stammen und nicht aus der Zugriffsprüfung.
+- **Nichts geändert:** Alices Zeilen werden vor und nach der Suche vollständig verglichen.
 
 ## Zwei-Faktor-Authentifizierung
 

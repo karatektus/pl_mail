@@ -742,6 +742,33 @@ asserts that shape, so an addition that leaks something fails the suite.
 whole security story of `/install`. It throws `NotFoundHttpException` rather than redirecting
 to the login page, because **a redirect confirms the endpoint exists and is merely closed**.
 
+### Every way in is swept
+
+`tests/Security/AccessSweep` asks every route and every JMAP method for somebody else's things.
+Alice owns one of everything a person can own: a shared mailbox with mail, a folder, labels and an
+attachment, an alias, a calendar, tasks, templates, rules, contacts, keys, devices and links. Three
+people then ask for each by id: a stranger, an administrator, and a member with Read only.
+
+- **`RouteAccessSweepTest`** reads the routes from the router, so a new route is covered or fails
+  the test until its parameters are said to name something. The stranger and the administrator must
+  get 403 or 404 everywhere outside the admin pages. The member must be refused by every route that
+  changes something. The test also opens every list, search, count, sidebar, export and suggestion
+  page as the stranger and the administrator, and none may show Alice's mail.
+- **`JmapAccessSweepTest`** names Alice's account in every method, as all three people. Then the
+  stranger asks for Alice's own ids under their own account, with `/get` and `/set` destroy. Then
+  the member tries to destroy and flag her things in her account.
+
+Each test fails until an exception is written down, and each exception is a list entry that says
+why. Examples: a token route is reached by whoever holds the token; a member may rename a shared
+mailbox for themselves; a keyring lookup is scoped to the caller. Three checks make a pass mean
+something:
+
+- **CSRF:** every token is accepted, in a container compiled for the sweep alone (`SweepKernel`).
+  Otherwise a missing token would refuse each POST and hide whatever its guard does.
+- **Alice herself:** where the stranger got a 404, Alice must reach the thing. Otherwise the 404
+  may come from the fixture, not the access check.
+- **Nothing changed:** Alice's rows are compared whole before and after the sweep.
+
 ## Two-factor authentication
 
 TOTP through `scheb/2fa`, on the `main` firewall only. `/jmap` is deliberately not covered:

@@ -135,18 +135,20 @@ final class ContactFromMailController extends AbstractController
 
         $this->assertCsrf($request, 'contacts_from_mail');
 
-        $address = AddressHelper::email((string) $request->request->get('address'));
-
-        if (false === AddressHelper::isValidEmail($address)) {
-            return new Response('', Response::HTTP_UNPROCESSABLE_ENTITY);
-        }
-
+        // Whose contact first (#1091): somebody else's is a 404 whatever the
+        // address says.
         $contact = $this->contacts->findOneBy(['id' => $id, 'usr' => $user, 'trashedAt' => null])
             ?? throw $this->createNotFoundException();
 
         // The dialog never offers these; a hand-made request is refused.
         if (false === $contact->isEditable()) {
             throw $this->createAccessDeniedException();
+        }
+
+        $address = AddressHelper::email((string) $request->request->get('address'));
+
+        if (false === AddressHelper::isValidEmail($address)) {
+            return new Response('', Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $contactId = $this->addressBook->contactId($address);

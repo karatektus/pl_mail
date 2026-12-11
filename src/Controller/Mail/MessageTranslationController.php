@@ -59,13 +59,14 @@ final class MessageTranslationController extends AbstractController
     {
         $this->assertCsrf($request, 'message_translation');
 
+        // Whose message first (#1091), then whether translation is on.
+        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+
         $user = $this->getUser();
 
         if (false === $user instanceof User || false === $this->translator->isAvailableFor($user)) {
             return new JsonResponse(['error' => 'disabled'], Response::HTTP_CONFLICT);
         }
-
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
 
         if (false === $this->translator->isAvailableForMessage($user, $message)) {
             return new JsonResponse(['error' => 'encrypted'], Response::HTTP_CONFLICT);
