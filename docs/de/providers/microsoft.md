@@ -1,4 +1,4 @@
-<!-- translated-from: providers/microsoft.md sha1:c6c621a3a640fd70114601407f78a1dddd7df731 -->
+<!-- translated-from: providers/microsoft.md sha1:31f3a37c2f51b7159e1f2c4dbc031acee56437ef -->
 
 # Microsoft
 
@@ -219,7 +219,8 @@ für jedes Postfach verlässlich ist. Seit Ende 2026 nimmt Microsoft jeden Versa
 privaten outlook.com-Konto an, legt ihn unter „Gesendete Elemente“ ab und stellt ihn nie zu, ohne
 Unzustellbarkeitsnachricht, während Webmail und SMTP weiter zustellen
 ([#1045](https://github.com/karatektus/pl_mail/issues/1045)). Wenn Mail von einem Outlook-Konto unter
-„Gesendet“ auftaucht, aber nie ankommt, schalte ihn ein.
+„Gesendet“ auftaucht, aber nie ankommt, schalte ihn ein. plMail weist darauf hin, wenn ein
+Microsoft-Konto hinzugefügt wird, und schlägt eine Testmail vor.
 
 - **Die Berechtigung.** Senden über SMTP braucht die delegierte Berechtigung `SMTP.Send`, und die ist
   keine Microsoft-Graph-Berechtigung: In der App-Registrierung steht sie unter **API-Berechtigungen →

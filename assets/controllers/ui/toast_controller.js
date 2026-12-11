@@ -27,6 +27,9 @@ export default class extends Controller {
     static targets = ['countdown']
 
     connect() {
+        // 0: stays until it is closed, for a warning that asks for something.
+        if (this.durationValue <= 0) return
+
         this._remaining = Math.round(this.durationValue / 1000)
         this._updateCountdown()
 

@@ -72,6 +72,7 @@ account:
         google: 'Googleで続行'
         info: 'プロバイダーでログインします。パスワードは保存されません。'
         microsoft: 'Microsoftで続行'
+        microsoft_graph_send: '%account% を接続しました。確認してほしいことがあります：Microsoft は現在、plMail が標準で使う Microsoft Graph から送信された一部のメールを受け付けて送信済みに保存しながら、配信せず、エラーも返しません。Outlook 以外のアドレスにテストメールを送ってください。届かない場合は、設定 → アカウントでこのアカウントの「SMTPで送信」をオンにしてください。'
         services:
             help: '次の画面では、チェックした項目についてのみ許可を求めます。あとから「設定 → アカウント」で変更できます。'
             legend: 'このアカウントの用途'

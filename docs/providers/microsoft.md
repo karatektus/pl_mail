@@ -199,7 +199,8 @@ to Outlook's SMTP server instead: **Send over SMTP** in the account's ⋯ menu u
 mailbox. Since late 2026, Microsoft accepts every Graph send from a personal outlook.com account,
 files it in Sent Items and never delivers it, with no bounce, while webmail and SMTP still deliver
 ([#1045](https://github.com/karatektus/pl_mail/issues/1045)). If mail from an Outlook account shows
-up in Sent but never reaches anyone, switch it on.
+up in Sent but never reaches anyone, switch it on. plMail says this when a Microsoft account is added,
+and suggests sending a test mail.
 
 - **The permission.** Sending over SMTP needs the delegated permission `SMTP.Send`, which is not a
   Microsoft Graph permission: in the app registration, under **API permissions → Add a permission**,
