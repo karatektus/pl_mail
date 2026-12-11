@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jmap\Calendar;
 
+use App\Jmap\Mapper\CalendarEventMapper;
 use App\Jmap\Protocol\Exception\MethodException;
 
 /**
@@ -54,7 +55,7 @@ final class IetfCalendarShape
     private const array SERVER_SET = [
         'id', 'created', 'updated', 'sequence', 'isDraft', 'isOrigin', 'utcStart', 'utcEnd',
         'baseEventId', 'blobId', 'prodId', 'isRecurring', self::IS_RECURRING, 'kind', 'source',
-        'recurrenceIdTimeZone',
+        'recurrenceIdTimeZone', CalendarEventMapper::ONLINE_MEETING,
     ];
 
     /** What plMail does not store, by what it means when absent. Absent, null and these say nothing. */

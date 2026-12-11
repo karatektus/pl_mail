@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:1c54c93414830a0d2b4f134a0813e0019f4ac7fe -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:6125710084568e22193bd48ef1d2713643194a65 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -90,6 +90,16 @@ und ohne das Argument oder mit `false` hat sich an der Antwort nichts geändert.
 `CalendarEvent/set` nimmt keine Instanz-ID an und sagt das auch; `seriesId` am Objekt ist die ID,
 über die du schreibst. Die vollständige Form, samt dem, was eine expandierte Abfrage verweigert
 und warum, steht in [JMAP](internals/jmap.md).
+
+**Ein Termin mit Videoanruf trägt `plmail.org:onlineMeeting`** (#1038), die Daten, die die
+Karte „Onlinebesprechung" im Web zeichnet, auf dem Server gelesen, damit keine App Einladungen
+selbst auswertet: `{ provider, joinUrl, meetingId, passcode, conferenceId, dialIns: [{ number,
+telUri, place }], links: [{ label, url }], description }`. `provider` ist `teams`, `zoom`, `meet`,
+`webex`, `goto`, `jitsi`, `nextcloud` oder `other`; `telUri` wählt sich direkt in den Anruf ein;
+`description` ist, was der Organisator geschrieben hat, ohne den Teams-/Meet-/Zoom-Textblock —
+zeig sie anstelle der normalen `description`, die der volle Text bleibt. Ohne Anruf fehlt die
+Eigenschaft ganz (nicht null), und sie wird vom Server gesetzt: Zurückgeschickt bei einem
+Schreibvorgang ändert sie nichts.
 
 Daraus folgt: **Wenn du hier etwas Überraschendes liest, gleiche es mit dem Code ab, bevor du
 darum herum entwirfst.** `src/Jmap/` ist die maßgebliche Quelle, und sie bewegt sich.
