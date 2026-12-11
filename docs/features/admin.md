@@ -1149,8 +1149,9 @@ give or take away **Manage**, their own included. Nothing passes on: the list is
 however a row got there. The mailbox's encryption key stays with administrators. On a person's own
 mailbox, **Manage** never opens its access list: only you do that.
 
-An organisation mailbox has nobody's **Report spam** and no inbox tabs, as for members of any shared
-mailbox. Nobody signs in as it: plMail keeps an account for it that can't sign in by any door (web,
+An organisation mailbox has no **Report spam** and no inbox tabs yet, as for members of any shared
+mailbox; its mail still goes to its **Spam** folder through **Move to**. Its connection problems
+show on this list rather than on anybody's health page. Nobody signs in as it: plMail keeps an account for it that can't sign in by any door (web,
 app, JMAP, CalDAV/CardDAV, single sign-on) and isn't listed or counted among people anywhere. The
 config backup carries it with its mailbox.
 

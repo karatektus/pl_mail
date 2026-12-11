@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:a5ed9cf1edbfdf0847940f2fe04b09b4de0d3e13 -->
+<!-- translated-from: features/admin.md sha1:1aba7d072d8ea8d1df3a9d8137818d980e92fee7 -->
 
 # Administration
 
@@ -1256,8 +1256,10 @@ weitergereicht: Die Liste ist die ganze Antwort, egal wie eine Zeile hineinkam. 
 Postfachs bleibt bei der Administration. Am eigenen Postfach einer Person öffnet **Verwalten** die
 Zugriff-Liste nie: Das tust nur du.
 
-Ein Organisationspostfach hat kein **Spam melden** und keine Posteingangs-Tabs, wie für Mitglieder
-jedes geteilten Postfachs. Niemand meldet sich als das Postfach an: plMail führt dafür ein Konto,
+Ein Organisationspostfach hat noch kein **Spam melden** und keine Posteingangs-Tabs, wie für
+Mitglieder jedes geteilten Postfachs; seine Mails kommen trotzdem über **Verschieben nach** in seinen
+**Spam**-Ordner. Probleme mit seiner Verbindung stehen in dieser Liste statt auf der Statusseite einer
+Person. Niemand meldet sich als das Postfach an: plMail führt dafür ein Konto,
 das sich über keinen Weg anmelden kann (Web, App, JMAP, CalDAV/CardDAV, Single Sign-on) und nirgends
 unter den Personen aufgeführt oder mitgezählt wird. Die Konfigurationssicherung trägt es mit seinem
 Postfach.
