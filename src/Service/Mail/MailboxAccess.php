@@ -85,6 +85,11 @@ final class MailboxAccess implements ResetInterface
      */
     public function mayBeAssigned(User $user, Account $account): bool
     {
+        // An organisation mailbox's holder (#1092) is nobody to give work to.
+        if (true === $user->mailboxHolder) {
+            return false;
+        }
+
         if (null !== $user->id && $user->id === $account->usr?->id) {
             return true;
         }

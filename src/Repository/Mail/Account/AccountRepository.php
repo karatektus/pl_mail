@@ -328,4 +328,44 @@ class AccountRepository extends ServiceEntityRepository
 
         return [] === $ids ? [] : $this->findBy(['id' => $ids], ['id' => 'ASC']);
     }
+
+    /**
+     * Everything that hangs off a mailbox through its owner, given to a new
+     * owner (#1092, making it an organisation mailbox): its calendars and
+     * their events, its task lists and their tasks, its address books and
+     * their contacts, the date proposals found in its mail. And it taken out
+     * of the old owner's own inboxes, which are theirs and not the mailbox's.
+     *
+     * Bulk updates rather than entities, because a mailbox can hold years of
+     * events and contacts; the caller clears what it holds afterwards.
+     */
+    public function handOverCollections(Account $account, User $from, User $to): void
+    {
+        $em = $this->getEntityManager();
+
+        $calendars = 'SELECT c.id FROM App\\Entity\\Calendar\\Calendar c WHERE c.account = :account';
+        $books     = 'SELECT b.id FROM App\\Entity\\AddressBook\\AddressBook b WHERE b.account = :account';
+
+        foreach ([
+            'UPDATE App\\Entity\\Calendar\\Calendar x SET x.usr = :to WHERE x.usr = :from AND x.account = :account',
+            'UPDATE App\\Entity\\Calendar\\CalendarEvent x SET x.usr = :to WHERE x.usr = :from AND x.calendar IN (' . $calendars . ')',
+            'UPDATE App\\Entity\\Calendar\\CalendarEventOccurrence x SET x.usr = :to WHERE x.usr = :from AND x.calendar IN (' . $calendars . ')',
+            'UPDATE App\\Entity\\Task\\TaskList x SET x.usr = :to WHERE x.usr = :from AND x.account = :account',
+            'UPDATE App\\Entity\\Task\\Task x SET x.usr = :to WHERE x.usr = :from AND x.taskList IN (SELECT l.id FROM App\\Entity\\Task\\TaskList l WHERE l.account = :account)',
+            'UPDATE App\\Entity\\Task\\TaskAttachment x SET x.usr = :to WHERE x.usr = :from AND x.task IN (SELECT t.id FROM App\\Entity\\Task\\Task t JOIN t.taskList l WHERE l.account = :account)',
+            'UPDATE App\\Entity\\AddressBook\\AddressBook x SET x.usr = :to WHERE x.usr = :from AND x.account = :account',
+            'UPDATE App\\Entity\\Contacts\\Contact x SET x.usr = :to WHERE x.usr = :from AND x.addressBook IN (' . $books . ')',
+            'UPDATE App\\Entity\\Calendar\\EventProposal x SET x.usr = :to WHERE x.usr = :from AND x.message IN (SELECT m.id FROM App\\Entity\\Mail\\Message m WHERE m.account = :account)',
+        ] as $dql) {
+            $em->createQuery($dql)
+                ->setParameter('to', $to)
+                ->setParameter('from', $from)
+                ->setParameter('account', $account)
+                ->execute();
+        }
+
+        $em->createQuery('DELETE FROM App\\Entity\\Mail\\UnifiedInboxAccount x WHERE x.account = :account')
+            ->setParameter('account', $account)
+            ->execute();
+    }
 }

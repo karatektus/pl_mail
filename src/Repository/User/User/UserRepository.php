@@ -211,7 +211,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     /** A null criterion is Doctrine's IS NULL, so this needs no query of its own. */
     public function countUndeleted(): int
     {
-        return $this->count(['deletedAt' => null]);
+        return $this->count(['deletedAt' => null, 'mailboxHolder' => false]);
     }
 
     /**
@@ -259,8 +259,11 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
 
     public function createUndeletedQueryBuilder(): QueryBuilder
     {
+        // People only: an organisation mailbox's holder (#1092) is not one,
+        // and every list, picker, count and lookup of people starts here.
         return $this->createQueryBuilder('user')
-            ->andWhere('user.deletedAt IS NULL');
+            ->andWhere('user.deletedAt IS NULL')
+            ->andWhere('user.mailboxHolder = false');
     }
 
     /**
@@ -283,7 +286,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
             ->executeQuery(
                 // "user" quoted: it is a reserved word in Postgres, which is
                 // why the entity maps to `#[ORM\Table(name: '`user`')]`.
-                'SELECT COUNT(*) FROM "user" WHERE deleted_at IS NULL AND CAST(roles AS text) LIKE :role',
+                'SELECT COUNT(*) FROM "user" WHERE deleted_at IS NULL AND mailbox_holder = false AND CAST(roles AS text) LIKE :role',
                 ['role' => '%"ROLE_ADMIN"%'],
             )
             ->fetchOne();
@@ -310,7 +313,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         $rows = $this->getEntityManager()
             ->getConnection()
             ->executeQuery(
-                'SELECT email FROM "user" WHERE deleted_at IS NULL AND CAST(roles AS text) LIKE :role ORDER BY email',
+                'SELECT email FROM "user" WHERE deleted_at IS NULL AND mailbox_holder = false AND CAST(roles AS text) LIKE :role ORDER BY email',
                 ['role' => '%"ROLE_ADMIN"%'],
             )
             ->fetchFirstColumn();
@@ -333,7 +336,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         $ids = $this->getEntityManager()
             ->getConnection()
             ->executeQuery(
-                'SELECT id FROM "user" WHERE deleted_at IS NULL AND CAST(roles AS text) LIKE :role ORDER BY id',
+                'SELECT id FROM "user" WHERE deleted_at IS NULL AND mailbox_holder = false AND CAST(roles AS text) LIKE :role ORDER BY id',
                 ['role' => '%"ROLE_ADMIN"%'],
             )
             ->fetchFirstColumn();
@@ -381,6 +384,40 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     public function findUndeletedByEmailIgnoringCase(string $email): array
     {
         return $this->createUndeletedQueryBuilder()
+            ->andWhere('LOWER(user.email) = LOWER(:email)')
+            ->setParameter('email', $email)
+            ->setMaxResults(2)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * Every undeleted user row, organisation mailboxes' holders (#1092)
+     * included: what a config backup carries, since a holder's mailboxes go
+     * with it.
+     *
+     * @return list<User>
+     */
+    public function findUndeletedIncludingHolders(): array
+    {
+        return $this->createQueryBuilder('user')
+            ->andWhere('user.deletedAt IS NULL')
+            ->orderBy('user.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * findUndeletedByEmailIgnoringCase() for a mailbox's owner, which may be
+     * an organisation mailbox's holder (#1092): a restore finds a mailbox by
+     * its owner's address, and a holder's is as unique as anyone's.
+     *
+     * @return list<User>
+     */
+    public function findOwnersByEmailIgnoringCase(string $email): array
+    {
+        return $this->createQueryBuilder('user')
+            ->andWhere('user.deletedAt IS NULL')
             ->andWhere('LOWER(user.email) = LOWER(:email)')
             ->setParameter('email', $email)
             ->setMaxResults(2)

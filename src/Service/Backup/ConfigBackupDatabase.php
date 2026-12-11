@@ -984,7 +984,7 @@ final readonly class ConfigBackupDatabase
 
         [$ownerEmail, $mailboxEmail, $kind, $name] = $parsed;
 
-        $owners = $this->users->findUndeletedByEmailIgnoringCase($ownerEmail);
+        $owners = $this->users->findOwnersByEmailIgnoringCase($ownerEmail);
 
         if (1 !== count($owners)) {
             return;
@@ -1047,7 +1047,7 @@ final readonly class ConfigBackupDatabase
 
         [$ownerEmail, $mailboxEmail, , $memberEmail] = $parsed;
 
-        $owners  = $this->users->findUndeletedByEmailIgnoringCase($ownerEmail);
+        $owners  = $this->users->findOwnersByEmailIgnoringCase($ownerEmail);
         $members = $this->users->findUndeletedByEmailIgnoringCase($memberEmail);
 
         if (1 !== count($owners) || 1 !== count($members) || $members[0] === $owners[0]) {
@@ -1102,7 +1102,7 @@ final readonly class ConfigBackupDatabase
 
         [$ownerEmail, $mailboxEmail, $fingerprint] = $parts;
 
-        $owners     = $this->users->findUndeletedByEmailIgnoringCase($ownerEmail);
+        $owners     = $this->users->findOwnersByEmailIgnoringCase($ownerEmail);
         $origin     = MailboxKeyOrigin::tryFrom((string) ($values['origin'] ?? ''));
         $status     = MailboxKeyStatus::tryFrom((string) ($values['status'] ?? ''));
         $publicKey  = $values['publicKey'] ?? null;
@@ -1263,7 +1263,7 @@ final readonly class ConfigBackupDatabase
     public function restoreSystemMail(array $values): void
     {
         $settings = $this->systemMail->currentOrNew();
-        $owners   = $this->users->findUndeletedByEmailIgnoringCase((string) ($values['owner'] ?? ''));
+        $owners   = $this->users->findOwnersByEmailIgnoringCase((string) ($values['owner'] ?? ''));
         $account  = 1 === count($owners)
             ? $this->accounts->findOneBy(['usr' => $owners[0], 'email' => (string) ($values['mailbox'] ?? '')])
             : null;

@@ -572,9 +572,12 @@ final class SessionBuilder
      */
     private function sharedMailboxCapability(User $user, Account $account, MailboxRights $rights): array
     {
-        $owner = $account->usr;
+        // An organisation mailbox (#1092) has no owner to name: its holder
+        // is nobody.
+        $owner = true === $account->isOrganisation ? null : $account->usr;
 
         return [
+            'organisation' => $account->isOrganisation,
             'owner'     => null === $owner ? null : [
                 'id'    => (string) $owner->id,
                 'name'  => self::nameOf($owner),
@@ -606,7 +609,7 @@ final class SessionBuilder
 
         $members = $this->access->membersOf($account);
         $people  = [];
-        $owner   = $account->usr;
+        $owner   = true === $account->isOrganisation ? null : $account->usr;
 
         if (null !== $owner) {
             $people[] = ['id' => (string) $owner->id, 'name' => self::nameOf($owner), 'mayBeAssigned' => true];

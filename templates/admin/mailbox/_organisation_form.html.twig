@@ -1,0 +1,57 @@
+{#
+admin/mailbox/_organisation_form.html.twig — an organisation mailbox
+(#1092), set up or changed with a password from Admin → Team → Mailboxes.
+
+The owner's own account form, fields and connection test included. With
+organisation sign-ins set up (#1084), a new one can be added through one of
+them instead.
+#}
+{% extends '_layout/app.html.twig' %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        <template data-ui--modal-frame-title>{{ (account ? 'admin.mailboxes.organisation.edit_title' : 'admin.mailboxes.organisation.add_title')|trans }}</template>
+
+        {{ form_start(form, {
+            attr: {
+                'data-turbo': 'true',
+                'data-turbo-frame': 'modal',
+                'data-controller': 'settings--imap-preset settings--connection-test',
+                'data-settings--connection-test-url-value': path('app_account_test_connection'),
+                'data-settings--connection-test-csrf-value': csrf_token('account_test'),
+                'data-settings--connection-test-account-id-value': account ? account.id : '',
+                'data-settings--connection-test-failed-value': 'account.test.request_failed'|trans,
+                class: 'flex-1 min-h-0 flex flex-col',
+            }
+        }) }}
+
+        <div class="flex-1 min-h-0 overflow-y-auto px-6 pb-6 space-y-5">
+            <p class="flex items-start gap-2 rounded-lg alert-info px-3.5 py-3 text-sm text-accent" data-organisation-note>
+                <i class="fa-solid fa-building mt-0.5 shrink-0" aria-hidden="true"></i>
+                <span>{{ 'admin.mailboxes.organisation.note'|trans }}</span>
+            </p>
+            {% if signIns %}
+                <a href="{{ path('app_admin_mailbox_organisation_new_sign_in') }}" data-turbo-frame="modal" data-ui--modal-keep-open
+                   data-organisation-sign-in-link
+                   class="flex items-center gap-2 text-sm font-medium text-accent hover:underline">
+                    <i class="fa-solid fa-building-shield text-xs" aria-hidden="true"></i>
+                    {{ 'admin.mailboxes.organisation.through_sign_in'|trans }}
+                </a>
+            {% endif %}
+            {% include 'account/_fields.html.twig' with { form: form, mode: account ? 'edit' : 'new' } %}
+        </div>
+
+        <div class="flex items-center justify-end gap-2 px-5 py-3.5">
+            <button type="button" data-action="click->ui--modal#close"
+                    class="px-3 h-9 rounded-lg text-sm font-medium text-ink-soft hover:bg-hover transition-colors cursor-pointer">
+                {{ 'form.cancel'|trans }}
+            </button>
+            <button type="submit"
+                    class="px-4 h-9 rounded-lg text-sm font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer">
+                {{ 'form.submit'|trans }}
+            </button>
+        </div>
+
+        {{ form_end(form) }}
+    </turbo-frame>
+{% endblock %}

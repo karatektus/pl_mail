@@ -96,7 +96,9 @@ final class MailboxKeys implements ResetInterface
 
         $ids = [];
 
-        if (null !== $account->usr && null === $account->usr->deletedAt) {
+        // Not an organisation mailbox's holder (#1092): it is nobody, and
+        // has no keyring to hold anything with.
+        if (null !== $account->usr && null === $account->usr->deletedAt && false === $account->usr->mailboxHolder) {
             $ids[] = (int) $account->usr->id;
         }
 
@@ -226,7 +228,7 @@ final class MailboxKeys implements ResetInterface
         $waiting = null;
 
         if (null === $active) {
-            $waiting = null !== $account->usr && $this->ownerHasKeyFor($account->usr, $addresses) ? 'owner' : 'admin';
+            $waiting = null !== $account->usr && false === $account->isOrganisation && $this->ownerHasKeyFor($account->usr, $addresses) ? 'owner' : 'admin';
         }
 
         $holders = [];

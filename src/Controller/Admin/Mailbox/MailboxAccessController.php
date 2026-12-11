@@ -24,6 +24,8 @@ use App\Service\Crypto\WkdDirectory;
 use App\Service\Label\MailboxLabels;
 use App\Service\Mail\MailboxActivityLog;
 use App\Service\Mail\SharedMailboxReach;
+use App\Security\Voter\MailboxVoter;
+use App\Service\Health\AccountHealthInspector;
 use App\Service\System\InstanceSwitches;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -31,7 +33,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Admin → Team → Mailboxes (#597): every mailbox an administrator set up, and
@@ -41,9 +42,12 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * added themselves is theirs, and nobody else's to hand out. The access editor
  * is a modal that answers every change with itself, so an administrator can
  * add several people in a row; the list behind it is reloaded when it closes.
+ *
+ * An organisation mailbox (#1092) has no owner, so its access list is also
+ * edited by the people who hold Manage on it, through the same editor under
+ * /mailbox/: the access_control rule on /admin keeps everything below that
+ * to administrators. Its keys stay with administrators.
  */
-#[Route('/admin/mailboxes', name: 'app_admin_mailbox_')]
-#[IsGranted('ROLE_ADMIN')]
 final class MailboxAccessController extends AbstractController
 {
     use ChecksCsrf;
@@ -53,6 +57,7 @@ final class MailboxAccessController extends AbstractController
         private readonly AccountAccessRepository $access,
         private readonly UserRepository          $users,
         private readonly GroupRepository         $groups,
+        private readonly AccountHealthInspector  $health,
         private readonly InstanceSwitches        $switches,
         private readonly EntityManagerInterface  $entityManager,
         private readonly SharedMailboxReach      $reach,
@@ -64,9 +69,10 @@ final class MailboxAccessController extends AbstractController
     ) {
     }
 
-    #[Route('', name: 'index', methods: ['GET'])]
+    #[Route('/admin/mailboxes', name: 'app_admin_mailbox_index', methods: ['GET'])]
     public function index(): Response
     {
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
         $this->assertTeamFeatures();
 
         $mailboxes = $this->accounts->findManagedOrdered();
@@ -74,22 +80,25 @@ final class MailboxAccessController extends AbstractController
         return $this->render('admin/mailbox/_mailboxes_frame.html.twig', [
             'mailboxes' => $mailboxes,
             'counts'    => $this->access->countByAccount($mailboxes),
+            'issues'    => $this->health->inspectMailboxes($mailboxes),
         ]);
     }
 
-    #[Route('/{id}/access', name: 'access', requirements: ['id' => '\d+'], methods: ['GET'])]
+    #[Route('/admin/mailboxes/{id}/access', name: 'app_admin_mailbox_access', requirements: ['id' => '\d+'], methods: ['GET'])]
+    #[Route('/mailbox/{id}/access', name: 'app_mailbox_access', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function access(Account $account): Response
     {
-        $this->assertShareable($account);
+        $this->assertMayEditAccess($account);
 
         return $this->editor($account);
     }
 
     /** Give one person or one group access, with Read and no sending to start from. */
-    #[Route('/{id}/access/add', name: 'access_add', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route('/admin/mailboxes/{id}/access/add', name: 'app_admin_mailbox_access_add', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route('/mailbox/{id}/access/add', name: 'app_mailbox_access_add', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function add(Request $request, Account $account): Response
     {
-        $this->assertShareable($account);
+        $this->assertMayEditAccess($account);
         $this->assertCsrf($request, 'admin-mailbox-access-' . $account->id);
 
         $member = (string) $request->request->get('member', '');
@@ -136,10 +145,11 @@ final class MailboxAccessController extends AbstractController
         return $this->editor($account, handOver: true);
     }
 
-    #[Route('/access/{id}', name: 'access_update', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route('/admin/mailboxes/access/{id}', name: 'app_admin_mailbox_access_update', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route('/mailbox/access/{id}', name: 'app_mailbox_access_update', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function update(Request $request, AccountAccess $row): Response
     {
-        $this->assertShareable($row->account);
+        $this->assertMayEditAccess($row->account);
         $this->assertCsrf($request, 'admin-mailbox-access-' . $row->account->id);
 
         $this->apply($request, $row);
@@ -149,12 +159,13 @@ final class MailboxAccessController extends AbstractController
         return $this->editor($row->account, handOver: true);
     }
 
-    #[Route('/access/{id}/remove', name: 'access_remove', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route('/admin/mailboxes/access/{id}/remove', name: 'app_admin_mailbox_access_remove', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route('/mailbox/access/{id}/remove', name: 'app_mailbox_access_remove', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function remove(Request $request, AccountAccess $row): Response
     {
         $account = $row->account;
 
-        $this->assertShareable($account);
+        $this->assertMayEditAccess($account);
         $this->assertCsrf($request, 'admin-mailbox-access-' . $account->id);
 
         $before = $this->reach->snapshot();
@@ -172,9 +183,10 @@ final class MailboxAccessController extends AbstractController
      * The mailbox's addresses in the Web Key Directory (#1035): all of them
      * as they are now, or none. Only with a key to serve.
      */
-    #[Route('/{id}/key/wkd', name: 'key_wkd', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route('/admin/mailboxes/{id}/key/wkd', name: 'app_admin_mailbox_key_wkd', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function wkd(Request $request, Account $account): Response
     {
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
         $this->assertShareable($account);
         $this->assertCsrf($request, 'admin-mailbox-access-' . $account->id);
 
@@ -193,9 +205,10 @@ final class MailboxAccessController extends AbstractController
      * The mailbox's key to a key server, or asked again what it holds there
      * (`refresh`). The server mails its confirmation links to the mailbox.
      */
-    #[Route('/{id}/key/publish', name: 'key_publish', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route('/admin/mailboxes/{id}/key/publish', name: 'app_admin_mailbox_key_publish', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function publish(Request $request, Account $account): Response
     {
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
         $this->assertShareable($account);
         $this->assertCsrf($request, 'admin-mailbox-access-' . $account->id);
 
@@ -220,8 +233,13 @@ final class MailboxAccessController extends AbstractController
 
     private function editor(Account $account, ?string $notice = null, bool $handOver = false): Response
     {
-        $admin = $this->getUser();
-        \assert($admin instanceof User);
+        $actor = $this->getUser();
+        \assert($actor instanceof User);
+
+        // From Admin → Mailboxes, or by a member who manages an
+        // organisation mailbox (#1092): the same list, its own routes, and
+        // the key below it only for administrators.
+        $admin = $this->isGranted('ROLE_ADMIN') ? $actor : null;
 
         $rows = $this->access->findForAccount($account);
 
@@ -245,15 +263,17 @@ final class MailboxAccessController extends AbstractController
             'mailRights' => MailRight::cases(),
             'sendRights' => SendRight::cases(),
             'notice'     => $notice,
-            'key'        => $this->mailboxKeys->overview($account),
-            'pending'    => $this->mailboxKeys->pendingFor($admin, $account),
-            'adminHolds' => [] !== array_filter(
+            'routes'     => null !== $admin ? 'app_admin_mailbox_' : 'app_mailbox_',
+            'admin'      => null !== $admin,
+            'key'        => null !== $admin ? $this->mailboxKeys->overview($account) : null,
+            'pending'    => null !== $admin ? $this->mailboxKeys->pendingFor($admin, $account) : [],
+            'adminHolds' => null !== $admin && [] !== array_filter(
                 $this->mailboxKeys->copiesFor($admin),
                 static fn ($copy): bool => $copy->mailboxKey->account === $account && MailboxKeyStatus::Active === $copy->mailboxKey->status,
             ),
-            'handOver'   => $handOver,
-            'publishing' => $this->publishing->mailboxView($account),
-            'wkd'        => $this->wkd->mailboxEntries($account),
+            'handOver'   => null !== $admin && $handOver,
+            'publishing' => null !== $admin ? $this->publishing->mailboxView($account) : null,
+            'wkd'        => null !== $admin ? $this->wkd->mailboxEntries($account) : [],
         ]);
     }
 
@@ -293,6 +313,27 @@ final class MailboxAccessController extends AbstractController
     {
         if (false === $this->switches->teamFeatures()) {
             throw $this->createNotFoundException('Team features are off.');
+        }
+    }
+
+    /**
+     * Who may change who reaches a mailbox: an administrator, for any
+     * mailbox they may share; and for an organisation mailbox (#1092),
+     * which nobody owns, whoever holds Manage on it. A person's own mailbox
+     * is never edited by anyone it is shared with: no right passes on.
+     */
+    private function assertMayEditAccess(Account $account): void
+    {
+        if (true === $this->isGranted('ROLE_ADMIN')) {
+            $this->assertShareable($account);
+
+            return;
+        }
+
+        $this->assertTeamFeatures();
+
+        if (false === $account->isOrganisation || false === $this->isGranted(MailboxVoter::MANAGE, $account)) {
+            throw $this->createNotFoundException('Only those who manage an organisation mailbox edit who reaches it.');
         }
     }
 

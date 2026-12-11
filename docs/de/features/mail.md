@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:8ff2e37773a5c090d37667dcb4de52a5421033f3 -->
+<!-- translated-from: features/mail.md sha1:141019b16bdb2664afb1e775ecded84fa12e41b7 -->
 
 # Mail
 
@@ -188,6 +188,12 @@ Was du darin tun darfst, hängt vom Zugriff ab, den du bekommen hast (siehe
 Anheften und Zurückstellen gehören dem Postfach, alle, die es teilen, sehen also dasselbe.
 
 **Spam melden** und Posteingangs-Tabs bleiben der Person vorbehalten, der das Postfach gehört.
+
+Ein **Organisationspostfach** gehört niemandem (siehe
+[Organisationspostfächer](admin.md#organisationspostfächer)). Es zeigt *Organisationspostfach*, wo
+ein anderes die Person nennt, der es gehört. Hast du **Verwalten** daran, öffnet die
+Personen-Schaltfläche daneben unter **Einstellungen → E-Mail-Konten → Mit dir geteilt** seine
+Zugriff-Liste, und du kannst Zugriff vergeben und entziehen wie die Administration.
 
 Seine Kalender, Aufgabenlisten und Adressbücher werden mit ihm geteilt: siehe
 [Kalender geteilter Postfächer](calendar.md#kalender-geteilter-postfächer),
