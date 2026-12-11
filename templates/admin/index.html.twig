@@ -334,6 +334,19 @@
                                             </div>
                                         </turbo-frame>
 
+                                    {% elseif section == 'sign-ins' %}
+
+                                        {# No auto-refresh, for the user list's
+                                           reason: the modal open on top. #}
+                                        <turbo-frame id="admin-sign-ins"
+                                                     class="block space-y-3"
+                                                     src="{{ path('app_admin_sign_in_index') }}"
+                                                     loading="lazy">
+                                            <div class="py-10 text-center text-sm text-ink-faint">
+                                                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                            </div>
+                                        </turbo-frame>
+
                                     {% elseif section == 'policies' %}
 
                                         {# No auto-refresh: a select changed and

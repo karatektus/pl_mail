@@ -17,6 +17,7 @@ use App\Domain\Enum\System\UpdateChannel;
 use App\Entity\Ai\AiSettings;
 use App\Entity\Integration\IntegrationProviderConfig;
 use App\Entity\Integration\MailProviderConfig;
+use App\Entity\Mail\OrganisationSignIn;
 use App\Entity\Integration\TrustedHost;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\AccountAccess;
@@ -29,6 +30,7 @@ use App\Entity\User\Group;
 use App\Repository\Ai\AiSettings\AiSettingsRepository;
 use App\Repository\Integration\IntegrationProviderConfig\IntegrationProviderConfigRepository;
 use App\Repository\Integration\MailProviderConfig\MailProviderConfigRepository;
+use App\Repository\Mail\OrganisationSignIn\OrganisationSignInRepository;
 use App\Repository\Integration\TrustedHost\TrustedHostRepository;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\Mail\AccountAccess\AccountAccessRepository;
@@ -225,6 +227,13 @@ final readonly class ConfigBackupDatabase
     public const string MAILBOX_KEYS = 'mailboxKeys';
 
     /**
+     * Organisation sign-ins — Admin → Team → Organisation sign-ins (#1083),
+     * keyed by name, secrets included as every other credential here is.
+     * Restored before the users, whose accounts name them.
+     */
+    public const string ORGANISATION_SIGN_INS = 'organisationSignIns';
+
+    /**
      * Every key the section carries.
      *
      * Exists so {@see \App\Tests\Service\Backup\ConfigBackupCompletenessTest}
@@ -253,6 +262,7 @@ final readonly class ConfigBackupDatabase
         self::MAILBOX_ACCESS,
         self::SHARED_MAILBOX_PREFERENCES,
         self::MAILBOX_KEYS,
+        self::ORGANISATION_SIGN_INS,
     ];
 
     public function __construct(
@@ -284,6 +294,7 @@ final readonly class ConfigBackupDatabase
         private MailBodySanitizer                   $sanitizer,
         private SignaturePresetRepository           $signaturePresets,
         private SignaturePresets                    $presetEditor,
+        private OrganisationSignInRepository        $organisationSignIns,
     ) {
     }
 
@@ -312,6 +323,7 @@ final readonly class ConfigBackupDatabase
             self::MAILBOX_ACCESS        => $this->exportMailboxAccess(),
             self::SHARED_MAILBOX_PREFERENCES => $this->exportSharedMailboxPreferences(),
             self::MAILBOX_KEYS          => $this->exportMailboxKeys(),
+            self::ORGANISATION_SIGN_INS => $this->exportOrganisationSignIns(),
         ];
     }
 
@@ -1283,6 +1295,59 @@ final readonly class ConfigBackupDatabase
      * Sorted members, so that the same group read twice compares equal on the
      * review page.
      *
+     * @return array<string, array<string, mixed>>
+     */
+    private function exportOrganisationSignIns(): array
+    {
+        $rows = [];
+
+        foreach ($this->organisationSignIns->findAllOrdered() as $signIn) {
+            $rows[$signIn->name] = [
+                'provider'    => $signIn->provider->value,
+                'tenant'      => $signIn->tenant,
+                'clientId'    => $signIn->clientId,
+                'secret'      => $signIn->secret,
+                'collections' => $signIn->collections,
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * One organisation sign-in (#1083). Flushed at once, because the accounts
+     * restored after it find it by a query. A provider this build does not
+     * know, or a sign-in under the name for another provider, is skipped.
+     *
+     * @param array<string, mixed> $values
+     */
+    public function restoreOrganisationSignIn(string $name, array $values): void
+    {
+        $provider = MailProvider::tryFrom((string) ($values['provider'] ?? ''));
+        $secret   = $this->string($values, 'secret');
+
+        if (null === $provider || null === $secret) {
+            return;
+        }
+
+        $signIn = $this->organisationSignIns->findOneByName($name);
+
+        if (null === $signIn) {
+            $signIn = new OrganisationSignIn($provider, $name);
+            $this->entityManager->persist($signIn);
+        } elseif ($provider !== $signIn->provider) {
+            return;
+        }
+
+        $signIn->tenant      = $this->string($values, 'tenant');
+        $signIn->clientId    = (string) $this->string($values, 'clientId');
+        $signIn->secret      = $secret;
+        $signIn->collections = true === ($values['collections'] ?? false);
+
+        $this->entityManager->flush();
+    }
+
+    /**
      * @return array<string, array<string, mixed>>
      */
     private function exportGroups(): array

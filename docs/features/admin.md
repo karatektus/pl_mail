@@ -19,7 +19,8 @@ provider configuration, and nothing else — no route in this area touches an ac
 
 - **Team features** decides whether the install works as a team. Off, which is how every install
   starts, plMail is what it has always been: people who each have their own mail. On lists
-  [**Groups**](#groups), [**Policies**](#policies) and [**Mailboxes**](#mailboxes) under this heading.
+  [**Groups**](#groups), [**Policies**](#policies), [**Mailboxes**](#mailboxes) and
+  [**Organisation sign-ins**](#organisation-sign-ins) under this heading.
   **Users** offers the same switch at the bottom of its page. Turning it off
   asks first, because it pauses every share, group and policy at once. Paused is not deleted: nobody
   can reach a mailbox that is not their own while the switch is off, and turning it back on brings
@@ -1207,6 +1208,35 @@ The page does not open, nobody is offered the templates, and nobody signs with a
 kept and come back when team features are turned on again. Deleting a group deletes its templates
 and its preset. The config backup carries them, keyed by the group's name (and the template's
 name), and each person's job title and phone number with the rest of their profile.
+
+## Organisation sign-ins
+
+**Admin → Team → Organisation sign-ins** holds the credentials plMail reaches a Microsoft 365 or
+Google Workspace organisation's mailboxes with. The people who use those mailboxes sign in to plMail
+only: they need no Microsoft or Google account of their own, and nobody's personal sign-in is
+involved.
+
+- **Add Microsoft 365** takes an Entra app registration: the tenant (its ID or a verified domain),
+  the application ID and a client secret. The app needs the Microsoft Graph *application*
+  permissions `Mail.ReadWrite` and `Mail.Send`, plus `Calendars.ReadWrite` and
+  `Contacts.ReadWrite` for calendars and contacts, with admin consent. Application permissions reach
+  every mailbox in the tenant, so limit the app to the shared mailboxes in Exchange Online, with an
+  application access policy or RBAC for applications.
+- **Add Google Workspace** takes a service account's JSON key, pasted whole. In the Workspace admin
+  console, under **Security → API controls → Domain-wide delegation**, give the service account's
+  client ID the scope `https://mail.google.com/`, and the calendar and contacts scopes if you tick
+  **Calendars and contacts too**. Tick it only if the delegation grants them: Google refuses a token
+  that asks for more. The mailbox must be a Workspace user.
+
+Secrets are stored encrypted and never shown again: editing a sign-in with the secret left empty
+keeps the stored one. **Test** asks the provider for a token, for Google as the mailbox address you
+give, since delegation is checked per user, and shows what the provider answered. Each row shows
+how many mailboxes use the sign-in, and one in use can't be deleted.
+
+### While team features are off
+
+The page does not open. The sign-ins are kept. The config backup carries them, secrets included,
+keyed by name, and each mailbox's account names the sign-in it uses.
 
 ## Backup
 

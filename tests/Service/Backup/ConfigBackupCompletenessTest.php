@@ -221,6 +221,7 @@ final class ConfigBackupCompletenessTest extends TestCase
         yield 'who may reach a shared mailbox (Admin → Team → Mailboxes)' => [ConfigBackupDatabase::MAILBOX_ACCESS];
         yield "each member's own settings for a shared mailbox (Settings → Accounts)" => [ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES];
         yield "a shared mailbox's key and who holds it (Admin → Team → Mailboxes)" => [ConfigBackupDatabase::MAILBOX_KEYS];
+        yield 'the organisation sign-ins (Admin → Team → Organisation sign-ins)' => [ConfigBackupDatabase::ORGANISATION_SIGN_INS];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('adminConfiguredTables')]

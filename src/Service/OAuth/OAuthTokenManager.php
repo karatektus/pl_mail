@@ -31,6 +31,7 @@ class OAuthTokenManager
     public function __construct(
         private readonly OAuthProviderFactory   $providerFactory,
         private readonly EntityManagerInterface $em,
+        private readonly OrganisationTokens     $organisationTokens,
     )
     {
     }
@@ -99,6 +100,10 @@ class OAuthTokenManager
      */
     private function refresh(Account $account): string
     {
+        if (null !== $account->organisationSignIn) {
+            return $this->fromOrganisation($account);
+        }
+
         $refreshToken = $account->oauthRefreshToken;
 
         if (null === $refreshToken) {
@@ -225,6 +230,43 @@ class OAuthTokenManager
         $this->em->flush();
 
         return $newToken->getToken();
+    }
+
+    /**
+     * A new token from the organisation sign-in the account is tied to
+     * (#1083). Nothing to refresh: the stored credentials are asked again.
+     *
+     * A refusal is permanent until an administrator fixes the sign-in, so it
+     * is raised as OAuthGrantRevokedException and recorded on the account for
+     * its health, as a dead personal grant is. An endpoint that failed on its
+     * side is left to Messenger's retries.
+     */
+    private function fromOrganisation(Account $account): string
+    {
+        $signIn = $account->organisationSignIn;
+        \assert(null !== $signIn);
+
+        try {
+            $token = $this->organisationTokens->token($signIn, (string) $account->username);
+        } catch (OrganisationSignInRefused $e) {
+            $account->oauthLastRefreshError = mb_substr(sprintf('%s: %s', $e->error, $e->getMessage()), 0, 500);
+            $this->em->flush();
+
+            throw new OAuthGrantRevokedException(
+                sprintf('The organisation sign-in "%s" was refused for account %d.', $signIn->name, $account->id),
+                0,
+                $e,
+            );
+        }
+
+        $account->oauthAccessToken      = $token->accessToken;
+        $account->oauthTokenExpiry      = $token->expiresAt;
+        $account->oauthGrantedScopes    = implode(' ', OrganisationTokens::scopesOf($signIn));
+        $account->oauthLastRefreshAt    = new DateTimeImmutable();
+        $account->oauthLastRefreshError = null;
+        $this->em->flush();
+
+        return $token->accessToken;
     }
 
     private function providerFor(Account $account): MailProvider

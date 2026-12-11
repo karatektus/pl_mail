@@ -64,7 +64,8 @@ final class AdminNavigation
      * or repairs, and it deletes.
      *
      * Team fills as its pages arrive: Groups (#979), Policies (#596),
-     * Mailboxes (#597), Templates & signatures (#981).
+     * Mailboxes (#597), Templates & signatures (#981), Organisation sign-ins
+     * (#1083).
      */
     private const array TABLE = [
         self::GROUP_ADMIN => [null, [
@@ -85,6 +86,7 @@ final class AdminNavigation
             'policies'        => ['fa-solid fa-shield-halved', 'admin.search.keywords.policies'],
             'mailboxes'       => ['fa-solid fa-inbox', 'admin.search.keywords.mailboxes'],
             'templates'       => ['fa-solid fa-pen-nib', 'admin.search.keywords.templates'],
+            'sign-ins'        => ['fa-solid fa-building-shield', 'admin.search.keywords.sign_ins'],
         ]],
         self::GROUP_DEVELOPER => [AdminSwitch::DeveloperTools, [
             'performance'     => ['fa-solid fa-stopwatch', 'admin.search.keywords.performance'],

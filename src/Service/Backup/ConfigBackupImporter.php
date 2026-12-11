@@ -14,6 +14,7 @@ use App\Domain\Enum\Integration\Provider;
 use App\Domain\Exception\ConfigBackupException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use App\Infrastructure\Backup\ConfigBackupCipher;
+use App\Entity\Mail\OrganisationSignIn;
 use App\Entity\User\Group;
 use App\Service\Integration\TrustedHostList;
 use DateTimeImmutable;
@@ -343,7 +344,7 @@ final readonly class ConfigBackupImporter
         // understands instead of failing whole. It is skipped SILENTLY only
         // because the review lists what will happen — an unlisted provider is
         // visibly not in the plan.
-        foreach ([ConfigBackupDatabase::MAIL_PROVIDERS, ConfigBackupDatabase::INTEGRATION_PROVIDERS, ConfigBackupDatabase::TRUSTED_HOSTS, ConfigBackupDatabase::GROUPS, ConfigBackupDatabase::POLICIES, ConfigBackupDatabase::ORGANISATION_TEMPLATES, ConfigBackupDatabase::SIGNATURE_PRESETS, ConfigBackupDatabase::MAILBOX_ACCESS, ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES, ConfigBackupDatabase::MAILBOX_KEYS] as $table) {
+        foreach ([ConfigBackupDatabase::MAIL_PROVIDERS, ConfigBackupDatabase::INTEGRATION_PROVIDERS, ConfigBackupDatabase::TRUSTED_HOSTS, ConfigBackupDatabase::GROUPS, ConfigBackupDatabase::POLICIES, ConfigBackupDatabase::ORGANISATION_TEMPLATES, ConfigBackupDatabase::SIGNATURE_PRESETS, ConfigBackupDatabase::MAILBOX_ACCESS, ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES, ConfigBackupDatabase::MAILBOX_KEYS, ConfigBackupDatabase::ORGANISATION_SIGN_INS] as $table) {
             $live = $this->providerNames($current, $table);
 
             foreach ($this->providerNames($database, $table) as $key => $values) {
@@ -480,6 +481,10 @@ final readonly class ConfigBackupImporter
 
             if (ConfigBackupDatabase::TRUSTED_HOSTS === $table && null !== $host = TrustedHostList::normalise((string) $key)) {
                 $this->database->restoreTrustedHost($host, $values);
+            }
+
+            if (ConfigBackupDatabase::ORGANISATION_SIGN_INS === $table) {
+                $this->database->restoreOrganisationSignIn((string) $key, $values);
             }
         }
     }
@@ -764,6 +769,7 @@ final readonly class ConfigBackupImporter
             ConfigBackupDatabase::SIGNATURE_PRESETS     => 'everyone' === $key || (str_starts_with($key, 'group:') && '' !== trim(substr($key, 6))),
             ConfigBackupDatabase::MAILBOX_ACCESS        => null !== ConfigBackupDatabase::parseMailboxAccessEntry($key),
             ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES => 'user' === (ConfigBackupDatabase::parseMailboxAccessEntry($key)[2] ?? null),
+            ConfigBackupDatabase::ORGANISATION_SIGN_INS => '' !== trim($key) && mb_strlen($key) <= OrganisationSignIn::NAME_MAX_LENGTH,
             ConfigBackupDatabase::MAILBOX_KEYS          => 3 === count(explode('|', $key)) && 1 === preg_match('/^[0-9a-f]{40,64}$/i', explode('|', $key)[2]),
             default                                     => false,
         };
