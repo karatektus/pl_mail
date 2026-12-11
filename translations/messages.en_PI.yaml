@@ -4989,7 +4989,7 @@ settings:
             name: Name
             name_help: 'Only ye see it, to tell two moorings apart.'
             permissions:
-                immich: 'asset.read — sight yer pictures and moving pictures|asset.download — haul the original aboard|asset.view — show previews in th'' dialog|asset.upload — stow cargo into Immich|album.read — list and browse yer albums|albumAsset.create — file stowed cargo under an album'
+                immich: 'asset.read — sight yer pictures and moving pictures|asset.download — haul the original aboard|asset.view — show previews in th'' dialog|asset.upload — stow cargo into Immich|album.read — list and browse yer albums|albumAsset.create — file stowed cargo under an album|user.read — know which hand be connected to Immich'
             permissions_heading: 'Papers this key needs'
             permissions_note: 'A key with all papers works too, and be simpler than tickin'' boxes.'
             secret:

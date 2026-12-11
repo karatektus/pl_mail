@@ -4552,7 +4552,7 @@ settings:
             name: '名称'
             name_help: '仅你可见，用于区分不同连接。'
             permissions:
-                immich: 'asset.read — 查看照片和视频|asset.download — 附加原始文件|asset.view — 在选择器中显示预览|asset.upload — 将附件保存到 Immich|album.read — 列出并浏览相册|albumAsset.create — 将已保存的附件归入相册'
+                immich: 'asset.read — 查看照片和视频|asset.download — 附加原始文件|asset.view — 在选择器中显示预览|asset.upload — 将附件保存到 Immich|album.read — 列出并浏览相册|albumAsset.create — 将已保存的附件归入相册|user.read — 识别已连接的 Immich 用户'
             permissions_heading: '此密钥所需的权限'
             permissions_note: '也可以授予密钥所有权限；如果不想逐项勾选，这样更简单。'
             secret:
