@@ -11,12 +11,14 @@ use App\Entity\Label\Label;
 use App\Entity\Label\LabelBinding;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\AccountAccess;
+use App\Entity\Mail\InboxCategory;
 use App\Entity\Mail\Message;
 use App\Entity\Rule\MailRule;
 use App\Entity\User\User;
 use App\Infrastructure\Messaging\Handler\ApplyMailRuleHandler;
 use App\Infrastructure\Messaging\Message\ApplyMailRuleMessage;
 use App\Service\Label\MailboxLabels;
+use App\Service\Mail\MailboxHolders;
 use App\Service\Rule\MailRuleEngine;
 use App\Service\System\InstanceSwitches;
 use App\Tests\Support\Mail\SeedsMarkerFixtures;
@@ -271,6 +273,89 @@ final class SharedMailboxRulesTest extends WebTestCase
         $this->em->flush();
 
         return $rule;
+    }
+
+    /**
+     * An organisation mailbox's own tabs (#1112): its Manage members file
+     * into them, a built-in or the mailbox's own, never a tab of theirs; and
+     * the rule files the mailbox's mail there.
+     */
+    public function testAnOrganisationMailboxsRuleFilesIntoItsOwnTabs(): void
+    {
+        $holder = static::getContainer()->get(MailboxHolders::class)->convert($this->em->find(Account::class, $this->account->id));
+        $this->em->flush();
+
+        $invoices       = new InboxCategory();
+        $invoices->usr  = $holder;
+        $invoices->name = 'Invoices';
+        $this->em->persist($invoices);
+
+        $manager   = $this->person('manager');
+        $this->share($manager, MailRight::Organize, manage: true);
+        $mine       = new InboxCategory();
+        $mine->usr  = $manager;
+        $mine->name = 'Mine';
+        $this->em->persist($mine);
+        $this->em->flush();
+
+        $this->client->loginUser($manager);
+        $editor = $this->client->request('GET', '/settings/filters/new?mailbox=' . $this->account->id);
+        self::assertResponseIsSuccessful();
+        $offered = (string) $editor->filter('[data-rules--rule-builder-categories-value]')->attr('data-rules--rule-builder-categories-value');
+        self::assertStringContainsString('Invoices', $offered);
+        self::assertStringNotContainsString('Mine', $offered);
+        self::assertStringContainsString('fileInCategory', $editor->html());
+
+        $this->client->request('POST', '/settings/filters/save', [
+            '_token'     => $this->csrf('mail_rule_save'),
+            'name'       => 'Team invoices',
+            'account'    => (string) $this->account->id,
+            'conditions' => json_encode(self::FROM_SENDER),
+            'actions'    => json_encode([
+                ['type' => 'fileInCategory', 'categoryId' => $mine->id],
+                ['type' => 'fileInCategory', 'categoryId' => $invoices->id],
+            ]),
+        ]);
+        self::assertResponseIsSuccessful();
+
+        $rule = $this->em->getRepository(MailRule::class)->findOneBy(['name' => 'Team invoices']);
+        self::assertInstanceOf(MailRule::class, $rule);
+        self::assertSame([['type' => 'fileInCategory', 'categoryId' => $invoices->id]], $rule->actions);
+
+        // The requests above left the fixture's entities detached.
+        $this->account = $this->em->find(Account::class, $this->account->id) ?? $this->account;
+        $this->inbox   = $this->em->find(Label::class, $this->inbox->id) ?? $this->inbox;
+
+        $message = $this->message();
+        $this->runRules($message);
+        self::assertSame($invoices->id, $this->em->find(Message::class, $message->id)?->ruleCategory?->id);
+    }
+
+    /** A person's shared mailbox's tabs stay its owner's: a member cannot file into them. */
+    public function testAPersonsSharedMailboxsTabsStayTheOwners(): void
+    {
+        $this->adopt();
+
+        $theirs       = new InboxCategory();
+        $theirs->usr  = $this->em->find(User::class, $this->user->id);
+        $theirs->name = 'Invoices';
+        $this->em->persist($theirs);
+        $manager = $this->person('manager');
+        $this->share($manager, MailRight::Organize, manage: true);
+        $this->em->flush();
+
+        $this->client->loginUser($manager);
+        $this->client->request('POST', '/settings/filters/save', [
+            '_token'     => $this->csrf('mail_rule_save'),
+            'name'       => 'Not mine to file',
+            'account'    => (string) $this->account->id,
+            'conditions' => json_encode(self::FROM_SENDER),
+            'actions'    => json_encode([['type' => 'fileInCategory', 'categoryId' => $theirs->id], ['type' => 'star']]),
+        ]);
+
+        $rule = $this->em->getRepository(MailRule::class)->findOneBy(['name' => 'Not mine to file']);
+        self::assertInstanceOf(MailRule::class, $rule);
+        self::assertSame([['type' => 'star']], $rule->actions);
     }
 
     private function adopt(): void

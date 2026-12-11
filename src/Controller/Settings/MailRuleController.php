@@ -386,8 +386,16 @@ final class MailRuleController extends AbstractController
         // A shared mailbox's own rule (#1016) names the mailbox's labels, and
         // its owner's categories and connections, which only the owner may
         // add (the inbox tabs stay theirs).
-        $personal   = null === $mailbox || $mailbox->usr === $user;
-        $categories = true === $personal ? $this->categoryRepository->findForUserOrdered($user) : [];
+        //
+        // An organisation mailbox's tabs are the mailbox's (#1112): those who
+        // may edit its rules file into them, the built-ins and its own.
+        $personal     = null === $mailbox || $mailbox->usr === $user;
+        $organisation = null !== $mailbox && null !== $mailbox->usr && true === $mailbox->isOrganisation;
+        $categories   = match (true) {
+            $personal     => $this->categoryRepository->findForUserOrdered($user),
+            $organisation => $this->categoryRepository->findForUserOrdered($mailbox->usr),
+            default       => [],
+        };
         $sorting    = (null !== $mailbox && null !== $mailbox->usr ? $mailbox->usr : $user)->categorySorting;
 
         return $this->render('settings/filters/_editor.html.twig', [
@@ -408,7 +416,7 @@ final class MailRuleController extends AbstractController
                 $this->accountRepository->findForUserOrdered($user),
                 static fn (Account $account): bool => false === $account->ownsLabels,
             )),
-            'actionTypes' => $this->offeredActionTypes($rule, $categories, $sorting->tabs, $personal),
+            'actionTypes' => $this->offeredActionTypes($rule, $categories, $sorting->tabs, $personal, $organisation),
             // The built-in tabs "File in category" can file into, keyed the way
             // InboxTab keys them and named by the template through `tabs.*`.
             // All five, each saying whether the reader switched it off: the
@@ -450,7 +458,7 @@ final class MailRuleController extends AbstractController
      *
      * @return list<string>
      */
-    private function offeredActionTypes(MailRule $rule, array $categories, bool $tabs, bool $personal = true): array
+    private function offeredActionTypes(MailRule $rule, array $categories, bool $tabs, bool $personal = true, bool $organisation = false): array
     {
         $carriesOne = [] !== array_filter(
             $rule->actions,
@@ -461,12 +469,18 @@ final class MailRuleController extends AbstractController
         // A member editing a mailbox's rule (#1016): the owner's categories
         // and connections are not theirs to add, but one the rule carries
         // stays listed, for the reason below.
+        //
+        // An organisation mailbox's tabs are its own (#1112), so filing into
+        // them is offered there; connections still are nobody's to add.
         if (false === $personal) {
             $carried = array_map(static fn (mixed $action): mixed => is_array($action) ? ($action['type'] ?? null) : null, $rule->actions);
+            $closed  = true === $organisation && (true === $tabs || [] !== $categories)
+                ? [RuleActionExecutor::SAVE_TO_INTEGRATION]
+                : [RuleActionExecutor::FILE_IN_CATEGORY, RuleActionExecutor::SAVE_TO_INTEGRATION];
 
             return array_values(array_filter(
                 RuleActionExecutor::TYPES,
-                static fn (string $type): bool => false === in_array($type, [RuleActionExecutor::FILE_IN_CATEGORY, RuleActionExecutor::SAVE_TO_INTEGRATION], true)
+                static fn (string $type): bool => false === in_array($type, $closed, true)
                     || true === in_array($type, $carried, true),
             ));
         }
@@ -689,6 +703,22 @@ final class MailRuleController extends AbstractController
 
         if ($mailbox->usr === $this->getUser()) {
             return $this->sanitizeActions([$action])[0] ?? null;
+        }
+
+        // An organisation mailbox's own tabs (#1112): a built-in, or one of
+        // its holder's categories, never anybody else's.
+        if (RuleActionExecutor::FILE_IN_CATEGORY === $type && true === $mailbox->isOrganisation) {
+            if (is_string($action['builtIn'] ?? null)) {
+                $builtIn = MessageCategory::tryFrom($action['builtIn']);
+
+                return null === $builtIn ? null : ['type' => $type, 'builtIn' => $builtIn->value];
+            }
+
+            $category = is_int($action['categoryId'] ?? null) ? $this->categoryRepository->find($action['categoryId']) : null;
+
+            return null === $category || null === $mailbox->usr || $category->usr !== $mailbox->usr
+                ? null
+                : ['type' => $type, 'categoryId' => $category->id];
         }
 
         foreach (null === $rule ? [] : $rule->actions as $carried) {
