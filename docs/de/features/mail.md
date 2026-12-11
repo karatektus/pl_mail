@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:f10fbb959276c6064945dabd05fdd2080684b744 -->
+<!-- translated-from: features/mail.md sha1:574b60c294cc70cd724ac104c35a997ea8e9ab36 -->
 
 # Mail
 
@@ -188,13 +188,21 @@ Was du darin tun darfst, hängt vom Zugriff ab, den du bekommen hast (siehe
 **Geteilt** —, und sie zeigt nur die Aktionen, die du ausführen darfst. Gelesen, Markierungen,
 Anheften und Zurückstellen gehören dem Postfach, alle, die es teilen, sehen also dasselbe.
 
-**Spam melden** und Posteingangs-Tabs bleiben der Person vorbehalten, der das Postfach gehört.
+**Spam melden** und Posteingangs-Tabs bleiben der Person vorbehalten, der das Postfach gehört, außer
+in einem Organisationspostfach.
 
 Ein **Organisationspostfach** gehört niemandem (siehe
 [Organisationspostfächer](admin.md#organisationspostfächer)). Es zeigt *Organisationspostfach*, wo
 ein anderes die Person nennt, der es gehört. Hast du **Verwalten** daran, öffnet die
 Personen-Schaltfläche daneben unter **Einstellungen → E-Mail-Konten → Mit dir geteilt** seine
 Zugriff-Liste, und du kannst Zugriff vergeben und entziehen wie die Administration.
+
+In einem Organisationspostfach gibt es **Spam melden** für alle mit **Organisieren**: Es verschiebt
+die Unterhaltung in den Spam des Postfachs, den alle sehen, die es teilen. Den Filter, der die
+nächste Mail des Absenders abfängt, gibt es nur mit **Verwalten**, und er ist der Filter des
+Postfachs, nicht deiner. Mit **Verwalten** steht eine abgelaufene Anmeldung oder eine Synchronisierung,
+die immer wieder scheitert, auch als Karte auf deiner [Zustandsseite](health.md), mit
+**Neu anmelden**, wo das Postfach per Anmeldung bei Google oder Microsoft verbunden wurde.
 
 Seine Kalender, Aufgabenlisten und Adressbücher werden mit ihm geteilt: siehe
 [Kalender geteilter Postfächer](calendar.md#kalender-geteilter-postfächer),

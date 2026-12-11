@@ -49,6 +49,7 @@ final class MailboxTeamExtension extends AbstractExtension
             new TwigFunction('thread_presence', $this->presence(...)),
             new TwigFunction('mailbox_connection_issue', $this->connectionIssue(...)),
             new TwigFunction('may_share_own_mailbox', $this->mayShareOwn(...)),
+            new TwigFunction('may_report_spam', $this->mayReportSpam(...)),
         ];
     }
 
@@ -79,6 +80,14 @@ final class MailboxTeamExtension extends AbstractExtension
             && $account->usr === $user
             && false === $account->managed
             && $this->policies->allows($user, PolicyKey::ShareOwnMailboxes);
+    }
+
+    /** Whether the spam button is drawn for this mailbox's mail (#1096). Drawing only: SpamController checks again. */
+    public function mayReportSpam(?Account $account): bool
+    {
+        $user = $this->security->getUser();
+
+        return null !== $account && $user instanceof User && $this->access->mayReportSpam($user, $account);
     }
 
     public function shared(?Account $account): bool

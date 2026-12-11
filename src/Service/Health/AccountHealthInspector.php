@@ -8,6 +8,7 @@ use App\Domain\DTO\Health\HealthFact;
 use App\Domain\DTO\Health\HealthIssue;
 use App\Domain\DTO\Health\HealthReport;
 use App\Domain\DTO\Health\HealthRepair;
+use App\Service\Mail\MailboxAccess;
 use App\Domain\Enum\Account\AuthType;
 use App\Domain\Enum\Account\MailProvider;
 use App\Domain\Enum\Calendar\CalendarRole;
@@ -105,6 +106,7 @@ final readonly class AccountHealthInspector
         private PushSubscriptionRegistry $pushRegistry,
         private QueueMonitor             $queueMonitor,
         private PushRenewalRecord        $renewals,
+        private MailboxAccess            $access,
     ) {
     }
 
@@ -190,6 +192,18 @@ final readonly class AccountHealthInspector
 
             if (null !== $expiring) {
                 $issues[] = $expiring;
+            }
+        }
+
+        // The organisation mailboxes this person manages (#1096): nobody owns
+        // them, so nobody else's page would say they broke. The same three
+        // questions the administrators' list asks of them; their calendars
+        // are the holder's, and nobody's page lists those.
+        foreach ($this->managedOrganisationMailboxes($user) as $account) {
+            $issue = $this->accountGrant($account) ?? $this->mailboxSync($account) ?? $this->serverAlert($account);
+
+            if (null !== $issue) {
+                $issues[] = $issue;
             }
         }
 
@@ -342,6 +356,25 @@ final readonly class AccountHealthInspector
         }
 
         return $issues;
+    }
+
+    /**
+     * Read off MailboxAccess's memo of what is shared with the person, which
+     * the sidebar on the same page has already filled: no query of its own.
+     *
+     * @return list<Account>
+     */
+    private function managedOrganisationMailboxes(User $user): array
+    {
+        $managed = [];
+
+        foreach ($this->access->sharedWith($user) as $entry) {
+            if (true === $entry['account']->isOrganisation && true === $entry['rights']->mayManage()) {
+                $managed[] = $entry['account'];
+            }
+        }
+
+        return $managed;
     }
 
     private function accountGrant(Account $account): ?HealthIssue

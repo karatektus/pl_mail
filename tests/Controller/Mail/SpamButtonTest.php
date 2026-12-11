@@ -5,6 +5,12 @@ declare(strict_types=1);
 namespace App\Tests\Controller\Mail;
 
 use App\Domain\Enum\Mail\LabelRole;
+use App\Domain\Enum\Mail\MailRight;
+use App\Entity\Mail\Account;
+use App\Entity\Mail\AccountAccess;
+use App\Entity\User\User;
+use App\Service\Mail\MailboxHolders;
+use App\Service\System\InstanceSwitches;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
 use App\Entity\Rule\MailRule;
@@ -291,6 +297,64 @@ final class SpamButtonTest extends WebTestCase
         self::assertSame(['Inbox'], $this->labelNames($thread));
     }
 
+    // ── an organisation mailbox (#1096) ──────────────────────────────────────
+
+    /**
+     * Organize reports into the mailbox's Spam, which every member sees; the
+     * filter is the mailbox's rule, and only Manage writes it.
+     */
+    public function testInAnOrganisationMailboxOrganizeReportsAndManageFilters(): void
+    {
+        $thread  = $this->threadFrom('news@shop-deals.example');
+        $thread2 = $this->threadFrom('promo@other-deals.example');
+        $this->organisation();
+
+        $organizer = $this->member(MailRight::Organize, false);
+        $this->client->loginUser($organizer);
+
+        $menu = $this->client->request('GET', sprintf('/status/thread/%d/spam-menu', $thread->id));
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $menu->filter('[data-spam-filter="none"]'));
+        self::assertCount(0, $menu->filter('[data-spam-filter="sender"]'), 'no filter without Manage');
+
+        $this->report($thread, ['filter' => 'sender', 'scope' => 'inbox']);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame(['Inbox'], $this->labelNames($thread));
+
+        $this->report($thread, ['filter' => 'none', 'scope' => 'inbox']);
+        self::assertResponseIsSuccessful();
+        $holder = $this->connection->fetchOne('SELECT usr_id FROM account WHERE id = ?', [$this->account->id]);
+        self::assertSame([[(int) $holder, null]], $this->spamLabelsOf($thread), 'the mailbox\'s Spam (its holder\'s), not the reporter\'s');
+        self::assertNotContains('Inbox', $this->labelNames($thread), 'out of the mailbox\'s inbox');
+
+        $manager = $this->member(MailRight::Read, true);
+        $this->client->loginUser($manager);
+        $this->report($thread2, ['filter' => 'sender', 'scope' => 'inbox']);
+        self::assertResponseIsSuccessful();
+
+        $this->em->clear();
+        $rules = $this->em->getRepository(MailRule::class)->findBy(['account' => $this->account->id]);
+        self::assertCount(1, $rules);
+        self::assertNull($rules[0]->usr, 'the mailbox\'s rule');
+    }
+
+    /** A reader without Organize, and any member of a mailbox somebody owns, gets no spam button. */
+    public function testReadOnlyAndAPersonsSharedMailboxStayTheOwners(): void
+    {
+        $thread = $this->threadFrom('news@shop-deals.example');
+
+        $member = $this->member(MailRight::Organize, true);
+        $this->client->loginUser($member);
+        $this->client->request('GET', sprintf('/status/thread/%d/spam-menu', $thread->id));
+        self::assertResponseStatusCodeSame(403, 'a person\'s mailbox: Spam is the owner\'s');
+
+        $this->organisation();
+        $reader = $this->member(MailRight::Read, false);
+        $this->client->loginUser($reader);
+        $this->report($thread, ['filter' => 'none', 'scope' => 'inbox']);
+        self::assertResponseStatusCodeSame(403);
+    }
+
     // ── where the button is ──────────────────────────────────────────────────
 
     public function testTheButtonIsInTheRowTheToolbarAndTheReadingPane(): void
@@ -355,6 +419,49 @@ final class SpamButtonTest extends WebTestCase
 
         $this->em->persist($message);
         $this->em->flush();
+    }
+
+    private function organisation(): void
+    {
+        static::getContainer()->get(InstanceSwitches::class)->setTeamFeatures(true);
+        static::getContainer()->get(MailboxHolders::class)->convert($this->account);
+        $this->em->flush();
+    }
+
+    private function member(MailRight $mail, bool $manage): User
+    {
+        $user           = new User();
+        $user->email    = 'member-' . uniqid('', true) . '@example.test';
+        $user->nameFirst = 'Member';
+        $user->nameLast  = 'Test';
+        $user->roles    = ['ROLE_USER'];
+        $user->password = 'x';
+        $this->em->persist($user);
+
+        $row            = AccountAccess::forUser($this->em->find(Account::class, $this->account->id) ?? $this->account, $user);
+        $row->mailRight = $mail;
+        $row->manage    = $manage;
+        $this->em->persist($row);
+        $this->em->flush();
+
+        return $user;
+    }
+
+    /** @return list<array{?int, ?int}> each Spam label the thread wears: [its person, its mailbox] */
+    private function spamLabelsOf(MessageThread $thread): array
+    {
+        $this->em->clear();
+        $found = [];
+
+        foreach ($this->em->find(MessageThread::class, $thread->id)->messages ?? [] as $message) {
+            foreach ($message->labels as $label) {
+                if (LabelRole::Spam === $label->role) {
+                    $found[(int) $label->id] = [null === $label->usr ? null : (int) $label->usr->id, null === $label->account ? null : (int) $label->account->id];
+                }
+            }
+        }
+
+        return array_values($found);
     }
 
     /** @return list<MailRule> */
