@@ -1,0 +1,28 @@
+{#
+After a switch or a purge in the services modal (#1065): the toast and both
+account lists, as every account mutation sends them, and the modal redrawn with
+the account as it now stands instead of emptied.
+
+account/_mutation.stream.html.twig empties the modal, which is right after the
+account form or a removal and wrong here: the switches belong together (#575,
+#628), and closing after each one made turning two of them off a round trip per
+switch.
+
+`update` and not `replace`, for the reason calendar/_event_modal.stream.html.twig
+gives: the frame in _partials/_modal.html.twig carries the classes that lay the
+dialog out.
+
+Accepts:
+  account        Account                    the account the modal is about
+  toastMessage   string                     translation key of the toast
+  removals, manageableAccounts              for account/_lists.stream.html.twig
+#}
+<turbo-stream action="update" target="modal">
+    <template>
+        {{ include('settings/accounts/_services_modal_body.html.twig', { account: account }, with_context = false) }}
+    </template>
+</turbo-stream>
+
+{% include '_partials/_toast.stream.html.twig' with { message: toastMessage|trans, type: 'success' } only %}
+
+{% include 'account/_lists.stream.html.twig' %}
