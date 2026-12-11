@@ -1,4 +1,4 @@
-<!-- translated-from: features/filters.md sha1:f5be64e3c28c9790554e6f208dc9767d018655e7 -->
+<!-- translated-from: features/filters.md sha1:abcc46e9dab2d8a02a8e18a43fbc5fe24d878d12 -->
 
 # Filter
 
@@ -177,7 +177,10 @@ Ein geteiltes Postfach hat eigene Filter (siehe
 deine persönlichen nicht, auch nicht für die Person, der es gehört, und ein persönlicher Filter
 lässt sich nicht darauf beschränken. Darfst du das Postfach **Verwalten**, stehen seine Filter unter
 deinen, mit eigener Reihenfolge und eigenem **Neuer Filter**. Ihre Labels sind die des Postfachs,
-und die Zahl neben dem Editor zählt seine Mails.
+und die Zahl neben dem Editor zählt seine Mails. **In Kategorie ablegen** legt in die eigenen Tabs
+eines Organisationspostfachs (siehe [Geteilte Postfächer](mail.md#geteilte-postfächer)) und in seine
+eingebauten ab; in einem geteilten Postfach einer Person fügt das nur die Person hinzu, der es
+gehört, weil die Tabs ihre sind.
 
 ## Wann Filter laufen
 

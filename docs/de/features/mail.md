@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:c8ecab9f93e577628782739f18b7162098ed10d7 -->
+<!-- translated-from: features/mail.md sha1:111759fbf170ee3c2c06eb534d2191333b866183 -->
 
 # Mail
 
@@ -209,7 +209,8 @@ Ein Organisationspostfach hat **eigene Posteingangs-Tabs**: Alle, die es öffnen
 Leiste, egal was ihre eigenen Einstellungen sagen. Wer **Verwalten** hat, stellt sie mit der
 Tab-Schaltfläche daneben unter **Einstellungen → E-Mail-Konten → Mit dir geteilt** ein: ob es Tabs
 hat, wie seine Mail sortiert wird, welche eingebauten Tabs an sind, ihre Reihenfolge und die eigenen
-Tabs des Postfachs. Wer **Organisieren** hat, verschiebt seine Konversationen zwischen seinen Tabs;
+Tabs des Postfachs, in die seine eigenen
+[Filter](filters.md#die-filter-eines-geteilten-postfachs) ablegen. Wer **Organisieren** hat, verschiebt seine Konversationen zwischen seinen Tabs;
 eine auf einen deiner Tabs zu ziehen legt sie in den gleichnamigen Tab des Postfachs, und das wird
 abgelehnt, wenn das Postfach keinen hat. Wird das Postfach einer Person zum Organisationspostfach,
 nimmt es seine Tabs mit: die Tab-Einstellungen der Person und ihre Tabs, in denen seine Mail lag.

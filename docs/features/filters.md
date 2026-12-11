@@ -161,7 +161,9 @@ A shared mailbox has filters of its own (see [Shared mailboxes](mail.md#rules-in
 Only they run on its mail; your personal filters don't, even for its owner, and a personal filter
 can't be limited to it. If you may **Manage** the mailbox, its filters are listed below yours, with
 their own order and their own **New filter**. Their labels are the mailbox's, and the count beside
-the editor is over its mail.
+the editor is over its mail. **File in category** files into an organisation mailbox's own tabs
+(see [Shared mailboxes](mail.md#shared-mailboxes)) and its built-in ones; in a person's shared
+mailbox only its owner adds it, since the tabs are theirs.
 
 ## When filters run
 

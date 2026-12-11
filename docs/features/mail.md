@@ -186,7 +186,8 @@ connected by signing in to Google or Microsoft.
 An organisation mailbox has **inbox tabs of its own**: everybody who opens it sees the same strip,
 whatever their own settings say. Those with **Manage** set them with the tabs button beside it under
 **Settings → Accounts → Shared with you**: whether it has tabs, how its mail is sorted, which
-built-in tabs are on, their order, and the mailbox's own tabs. Those with **Organize** move its
+built-in tabs are on, their order, and the mailbox's own tabs, which its own
+[filters](filters.md#a-shared-mailboxs-filters) file into. Those with **Organize** move its
 conversations between its tabs; dropping one on a tab of yours files it into the mailbox's tab of
 that name, and is refused when the mailbox has none. A person's mailbox that becomes an organisation
 mailbox takes its tabs along: the person's tab settings, and their tabs its mail was in.
