@@ -1673,9 +1673,6 @@ admin:
     users:
         mailboxes:
             organisation:
-                add: '組織サインインから'
-                title: '%user% のサインイン経由のメールボックス'
-                note: 'plMail は組織サインインでこのメールボックスにアクセスするため、%user% はプロバイダーのアカウントを必要としません。設定なしで表示され、本人は削除できません。'
                 sign_in: '組織サインイン'
                 address: 'メールボックスのアドレス'
                 address_help: 'このメールの持ち主である Workspace ユーザー。保存する前に、このアドレスとして Google にトークンを要求します。'

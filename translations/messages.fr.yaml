@@ -1829,9 +1829,6 @@ admin:
     users:
         mailboxes:
             organisation:
-                add: 'Via une connexion d’organisation'
-                title: 'Boîte via une connexion pour %user%'
-                note: 'plMail atteint cette boîte avec la connexion d’organisation : %user% n’a besoin d’aucun compte chez le fournisseur. Elle apparaît sans configuration, et la personne ne peut pas la retirer.'
                 sign_in: 'Connexion d’organisation'
                 address: 'Adresse de la boîte'
                 address_help: 'L’utilisateur Workspace dont c’est le courrier. Google est sollicité pour un jeton au nom de cette adresse avant tout enregistrement.'

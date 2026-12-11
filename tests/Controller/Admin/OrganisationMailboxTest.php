@@ -112,16 +112,28 @@ final class OrganisationMailboxTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testThePersonsPageOffersItOnlyWithASignIn(): void
+    /**
+     * A mailbox through an organisation sign-in belongs to the organisation:
+     * it is set up under Team → Mailboxes, never for one person, and only
+     * while team features are on and there is a sign-in to go through.
+     */
+    public function testItIsOfferedUnderTeamOnlyAndNeverForAPerson(): void
     {
         $page = $this->client->request('GET', sprintf('/admin/users/%d/edit', $this->person->id));
-        self::assertCount(1, $page->filter('[data-user-mailbox-add-organisation]'));
+        self::assertCount(0, $page->filter('[data-user-mailbox-add-organisation]'));
+        $this->client->request('GET', sprintf('/admin/users/%d/mailboxes/new/organisation', $this->person->id));
+        self::assertResponseStatusCodeSame(404);
+
+        $this->client->request('GET', '/admin/mailboxes/new/sign-in');
+        self::assertResponseIsSuccessful();
+
+        self::getContainer()->get(InstanceSwitches::class)->setTeamFeatures(false);
+        $this->client->request('GET', '/admin/mailboxes/new/sign-in');
+        self::assertResponseStatusCodeSame(404);
+        self::getContainer()->get(InstanceSwitches::class)->setTeamFeatures(true);
 
         $this->em->getConnection()->executeStatement('DELETE FROM organisation_sign_in');
-        $page = $this->client->request('GET', sprintf('/admin/users/%d/edit', $this->person->id));
-        self::assertCount(0, $page->filter('[data-user-mailbox-add-organisation]'));
-
-        $this->client->request('GET', sprintf('/admin/users/%d/mailboxes/new/organisation', $this->person->id));
+        $this->client->request('GET', '/admin/mailboxes/new/sign-in');
         self::assertResponseStatusCodeSame(404);
     }
 
@@ -129,7 +141,7 @@ final class OrganisationMailboxTest extends WebTestCase
     {
         $this->tokenAnswers = [new MockResponse((string) json_encode(['access_token' => 'ya29.token', 'expires_in' => 3600]))];
 
-        $this->submit(['address' => 'Support@Example.com'], 303);
+        $this->submit(['address' => 'Support@Example.com'], 200);
 
         self::assertCount(1, $this->tokenRequests, 'asked once, before anything was stored');
         parse_str($this->tokenRequests[0]['body'], $form);
@@ -137,20 +149,16 @@ final class OrganisationMailboxTest extends WebTestCase
         self::assertSame('support@example.com', $claims['sub']);
 
         $this->em->clear();
-        $account = $this->em->getRepository(Account::class)->findOneBy(['usr' => $this->person->id, 'email' => 'support@example.com']);
+        $account = $this->em->getRepository(Account::class)->findOneBy(['email' => 'support@example.com', 'organisationSignIn' => $this->signIn->id]);
         self::assertInstanceOf(Account::class, $account);
+        self::assertTrue($account->isOrganisation, 'nobody owns it');
         self::assertSame(['oauth2', 'google', 'Workspace', true, null, 'ya29.token'], [
             $account->authType, $account->oauthProvider, $account->organisationSignIn?->name, $account->managed, $account->oauthRefreshToken, $account->oauthAccessToken,
         ]);
         self::assertSame([true, true, false, false, false], [$account->mailEnabled, $account->sendEnabled, $account->calendarEnabled, $account->contactsEnabled, $account->tasksEnabled], 'no collections granted');
 
-        $page = $this->client->request('GET', sprintf('/admin/users/%d/edit', $this->person->id));
-        self::assertStringContainsString('through Workspace', $page->filter(sprintf('[data-user-mailbox="%d"]', $account->id))->text());
-
-        // Nothing of the person's to reconnect.
-        $this->client->loginUser($this->em->find(User::class, $this->person->id));
-        $this->client->request('GET', sprintf('/settings/health/reconnect/%d', $account->id));
-        self::assertResponseStatusCodeSame(404);
+        $page = $this->client->request('GET', '/admin/mailboxes');
+        self::assertCount(1, $page->filter(sprintf('[data-admin-mailbox="%d"]', $account->id)));
     }
 
     public function testARefusalIsSaidOnTheFormAndNothingIsStored(): void
@@ -160,7 +168,8 @@ final class OrganisationMailboxTest extends WebTestCase
         $crawler = $this->submit(['address' => 'support@example.com'], 422);
 
         self::assertStringContainsString('unauthorized_client', $crawler->text());
-        self::assertSame(0, $this->em->getRepository(Account::class)->count(['usr' => $this->person->id]));
+        self::assertSame(0, $this->em->getRepository(Account::class)->count(['email' => 'support@example.com']));
+        self::assertSame(0, $this->em->getRepository(User::class)->count(['mailboxHolder' => true, 'nameFirst' => 'support@example.com']), 'no holder left behind');
     }
 
     public function testARefusedSignInLaterAsksForAnAdministratorNotASignIn(): void
@@ -206,12 +215,12 @@ final class OrganisationMailboxTest extends WebTestCase
         $refused = $this->submit(['signIn' => (string) $microsoft->id, 'address' => 'nobody@contoso.com'], 422);
         self::assertStringContainsString('ErrorAccessDenied', $refused->text());
 
-        $this->submit(['signIn' => (string) $microsoft->id, 'address' => 'support@contoso.com'], 303);
+        $this->submit(['signIn' => (string) $microsoft->id, 'address' => 'support@contoso.com'], 200);
         self::assertContains('https://graph.microsoft.com/v1.0/users/support%40contoso.com/mailFolders/inbox?$select=id', $this->graph, implode(' ', $this->graph));
         self::assertSame([], array_values(array_filter($this->graph, static fn (string $url): bool => str_contains($url, '/me/') || str_ends_with($url, '/me'))), 'nothing asks for /me');
 
         $this->em->clear();
-        $account = $this->em->getRepository(Account::class)->findOneBy(['usr' => $this->person->id, 'email' => 'support@contoso.com']);
+        $account = $this->em->getRepository(Account::class)->findOneBy(['email' => 'support@contoso.com']);
         self::assertInstanceOf(Account::class, $account);
         self::assertSame(['microsoft', 'Contoso', null], [$account->oauthProvider, $account->organisationSignIn?->name, $account->imapHost ?: null]);
         self::assertSame([true, true, true, false], [$account->mailEnabled, $account->sendEnabled, $account->calendarEnabled, $account->contactsEnabled], 'calendars from the app\'s roles');
@@ -221,7 +230,7 @@ final class OrganisationMailboxTest extends WebTestCase
     /** @param array<string, string> $values */
     private function submit(array $values, int $status): Crawler
     {
-        $url     = sprintf('/admin/users/%d/mailboxes/new/organisation', $this->person->id);
+        $url     = '/admin/mailboxes/new/sign-in';
         $crawler = $this->client->request('GET', $url);
         self::assertResponseIsSuccessful();
 
