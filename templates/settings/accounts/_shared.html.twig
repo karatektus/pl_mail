@@ -56,6 +56,23 @@ The wrapper's id is the stream's target, re-emitted by every replacement.
                     <p class="truncate text-xs text-ink-faint">
                         {{ account.displayAddress }} · {{ account.isOrganisation ? 'settings.shared_mailboxes.organisation'|trans : 'settings.shared_mailboxes.owner'|trans({ '%owner%': account.usr.email }) }}
                     </p>
+                    {# An organisation mailbox's connection (#1093): nobody's
+                       health page covers it, so its members are told here,
+                       and those who manage it may sign it in again. #}
+                    {% set issue = mailbox_connection_issue(account) %}
+                    {% if issue %}
+                        <p class="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-warning" data-shared-connection-issue="{{ issue.kind.value }}">
+                            <i class="fa-solid fa-triangle-exclamation text-[10px]" aria-hidden="true"></i>
+                            {{ issue.kind.titleKey|trans(issue.titleParams) }}
+                            {% if rights.manage and account.authType == 'oauth2' and account.organisationSignIn is null %}
+                                · <a href="{{ path('app_oauth_connect', { provider: account.oauthProvider, reconnect: account.id }) }}"
+                                     data-turbo="false" data-shared-reconnect
+                                     class="font-medium underline hover:text-ink">{{ 'admin.mailboxes.organisation.reconnect'|trans }}</a>
+                            {% else %}
+                                · {{ 'settings.shared_mailboxes.reconnect_by_manager'|trans }}
+                            {% endif %}
+                        </p>
+                    {% endif %}
                     {# Which of the reader's own inboxes lists its mail as
                        well. A hidden mailbox is in none, so it offers none. #}
                     {% if not entry.hidden %}

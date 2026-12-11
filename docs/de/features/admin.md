@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:1aba7d072d8ea8d1df3a9d8137818d980e92fee7 -->
+<!-- translated-from: features/admin.md sha1:76cb11639dfff10460593783f3cf33d53c8b1d7c -->
 
 # Administration
 
@@ -1241,6 +1241,13 @@ niemand ist Eigentümer.
   gibt, **Stattdessen über eine Organisations-Anmeldung**. Es steht dann als
   *Organisationspostfach: gehört niemandem* in der Liste; gib als Nächstes Personen oder Gruppen
   Zugriff.
+- **Mit Google als das Postfach anmelden** und **Mit Microsoft als das Postfach anmelden** im selben
+  Formular sind für eine Adresse bei gmail.com oder outlook.com oder jedes Google- oder
+  Microsoft-Postfach, dessen Passwort du hast. Du meldest dich einmal als das Postfach an, auf der
+  Seite von Google oder Microsoft; plMail fragt nach Mail, Senden, Kalendern und Kontakten. Es gehört
+  niemandem, auch dir nicht, und niemand, mit dem es geteilt ist, meldet sich je bei Google oder
+  Microsoft an. Eine Adresse, die schon ein Organisationspostfach ist, wird abgelehnt: Melde jenes
+  stattdessen neu an.
 - **Die Gebäude-Schaltfläche** an einem Postfach, das du für eine Person eingerichtet hast, macht es
   zum Organisationspostfach. Die Person ist dann nicht mehr Eigentümer und behält es mit allen
   Rechten, **Verwalten** eingeschlossen. Seine Labels und Filter werden die des Postfachs, wie beim
@@ -1248,6 +1255,14 @@ niemand ist Eigentümer.
   nicht rückgängig machen.
 - **Der Stift** ändert seine Servereinstellungen; **der Mülleimer** entfernt es für alle auf einmal.
   Die Mails werden hier gelöscht, nicht auf dem Server.
+
+Eine Anmeldung bei Google oder Microsoft gehört zu diesem Google- oder Microsoft-Konto: Ändert sich
+dort das Passwort oder entzieht jemand plMail den Zugriff, gleicht es nicht mehr ab. Seine Zeile hier
+sagt das dann, mit **Neu anmelden**, und seine Mitglieder sehen dasselbe unter **Einstellungen →
+E-Mail-Konten → Mit dir geteilt**, wo auch alle mit **Verwalten** es neu anmelden können. Die anderen
+erfahren, dass die Administration oder jemand, der es verwaltet, das tun muss. Eine
+[Organisations-Anmeldung](#organisations-anmeldungen) hat kein solches Passwort, das sich ändern
+könnte; für Postfächer in Microsoft 365 und Google Workspace ist sie deshalb die beständigere Wahl.
 
 Wer **Verwalten** an einem Organisationspostfach hat, bearbeitet seine **Zugriff**-Liste ebenfalls,
 unter **Einstellungen → E-Mail-Konten → Mit dir geteilt**, mit denselben Zeilen und Rechten wie hier.

@@ -227,6 +227,12 @@ admin:
             remove_confirm: '为所有能访问的人移除 %mailbox%？其邮件会在此处删除，服务器上的不受影响。'
             convert: '将 %mailbox% 设为组织邮箱'
             convert_confirm: '将 %mailbox% 设为组织邮箱？%name% 将不再是所有者，但保留包括“管理”在内的全部权限。其日历、任务列表和通讯录会一并转移。此操作无法在此撤销。'
+            oauth_google: '以该邮箱身份使用 Google 登录'
+            oauth_microsoft: '以该邮箱身份使用 Microsoft 登录'
+            oauth_help: '适用于 gmail.com、outlook.com 或其他 Google、Microsoft 地址：在 Google 或 Microsoft 的页面上以该邮箱身份登录一次。如果那里的密码更改或访问被撤销，同步会停止，直到管理员或管理它的人重新登录。'
+            reconnect: '重新登录'
+            signed_in: '%mailbox% 已设为组织邮箱。接下来请为用户授予访问权限。'
+            already: '%mailbox% 已经是组织邮箱。请改为在它那一行重新登录。'
         heading: '由管理员设置的邮箱'
     accounts:
         account: 账户
@@ -5305,6 +5311,7 @@ settings:
         website: '网站图标'
         website_hint: '发件人网站为自己声明的图标。不会用于 Gmail 等邮件服务商的地址，因为它们的图标与个人无关。'
     shared_mailboxes:
+        reconnect_by_manager: '需要管理员或管理它的人重新登录。'
         organisation: '组织邮箱'
         access: '谁可以访问 %account%'
         always_visible: '管理员让此邮箱始终显示在你的侧边栏中'

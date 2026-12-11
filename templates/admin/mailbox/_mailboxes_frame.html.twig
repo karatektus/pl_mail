@@ -51,6 +51,13 @@ out like the group list, so the Team pages read as one.
                         <div class="mt-0.5 flex items-center gap-1.5 text-xs text-warning truncate" data-admin-mailbox-issue="{{ issue.kind.value }}">
                             <i class="fa-solid fa-triangle-exclamation text-[10px]" aria-hidden="true"></i>
                             {{ issue.kind.titleKey|trans(issue.titleParams) }}
+                            {# Signed in with Google or Microsoft (#1093): you
+                               sign in again, as the mailbox. #}
+                            {% if organisation and account.authType == 'oauth2' and account.organisationSignIn is null %}
+                                · <a href="{{ path('app_oauth_connect', { provider: account.oauthProvider, reconnect: account.id }) }}"
+                                     data-turbo="false" data-admin-mailbox-reconnect
+                                     class="font-medium underline hover:text-ink">{{ 'admin.mailboxes.organisation.reconnect'|trans }}</a>
+                            {% endif %}
                         </div>
                     {% endif %}
                 </div>

@@ -228,6 +228,12 @@ admin:
             remove_confirm: 'Scuttle %mailbox% for every hand that reaches it? Its bottles are sunk here, not on the server.'
             convert: 'Make %mailbox% a crew chest'
             convert_confirm: 'Make %mailbox% a crew chest? %name% stops owning it and keeps it with every right, Manage included. Its calendars, task lists and address books sail with it. No undoing it here.'
+            oauth_google: 'Sign in with Google as the chest'
+            oauth_microsoft: 'Sign in with Microsoft as the chest'
+            oauth_help: 'For a gmail.com, outlook.com or other Google or Microsoft address: ye sign in once, as the chest, on Google''s or Microsoft''s page. If its password changes there or the access be revoked, it stops syncin'' till the captain or a hand who manages it signs in again.'
+            reconnect: 'Sign in again'
+            signed_in: '%mailbox% be rigged as a crew chest. Let hands in next.'
+            already: '%mailbox% be a crew chest already. Sign it in again from its line instead.'
         heading: 'Bottle chests rigged by the captain'
     accounts:
         account: 'Crew member'
@@ -5791,6 +5797,7 @@ settings:
         website: 'Port icons'
         website_hint: 'The icon a sender''s port hoists fer itself. Never fer addresses at great harbours like Gmail, whose icon says naught o'' the sailor.'
     shared_mailboxes:
+        reconnect_by_manager: 'The captain or a hand who manages it has to sign it in again.'
         organisation: 'Crew chest'
         access: 'Who reaches %account%'
         always_visible: 'A quartermaster keeps this chest on yer chart'

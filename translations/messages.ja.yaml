@@ -228,6 +228,12 @@ admin:
             remove_confirm: 'アクセスできる全員から %mailbox% を削除しますか？メールはここで削除され、サーバー上には残ります。'
             convert: '%mailbox% を組織メールボックスにする'
             convert_confirm: '%mailbox% を組織メールボックスにしますか？%name% は所有者ではなくなり、管理を含むすべての権限で引き続き利用できます。カレンダー、タスクリスト、アドレス帳も一緒に移ります。ここでは元に戻せません。'
+            oauth_google: 'メールボックスとして Google でサインイン'
+            oauth_microsoft: 'メールボックスとして Microsoft でサインイン'
+            oauth_help: 'gmail.com、outlook.com など Google または Microsoft のアドレス向けです。Google または Microsoft のページで、メールボックスとして一度だけサインインします。そちらでパスワードが変わったりアクセスが取り消されたりすると、管理者または管理権限を持つ人が再度サインインするまで同期が止まります。'
+            reconnect: '再度サインイン'
+            signed_in: '%mailbox% を組織メールボックスとして設定しました。次にユーザーにアクセスを付与してください。'
+            already: '%mailbox% はすでに組織メールボックスです。その行から再度サインインしてください。'
         heading: '管理者が設定したメールボックス'
     accounts:
         account: 'アカウント'
@@ -5333,6 +5339,7 @@ settings:
         website: 'Webサイトのアイコン'
         website_hint: '差出人のWebサイトが自身のものとして宣言しているアイコン。Gmailのようなメールプロバイダーのアドレスには使用しません。そのアイコンは本人について何も示さないためです。'
     shared_mailboxes:
+        reconnect_by_manager: '管理者または管理権限を持つ人が再度サインインする必要があります。'
         organisation: '組織メールボックス'
         access: '%account% にアクセスできる人'
         always_visible: '管理者がこのメールボックスをサイドバーに常に表示しています'
