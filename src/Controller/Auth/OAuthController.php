@@ -11,8 +11,11 @@ use App\Domain\Exception\MailboxRefused;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Repository\Mail\Account\AccountRepository;
-use App\Security\Voter\OwnershipVoter;
+use App\Security\Voter\MailboxVoter;
+use App\Service\Mail\MailboxHolders;
 use App\Service\Mail\UnifiedInboxes;
+use App\Service\System\InstanceSwitches;
+use Doctrine\ORM\EntityManagerInterface;
 use App\Service\OAuth\MicrosoftOAuthErrorTranslator;
 use App\Service\OAuth\OAuthAccountLinker;
 use App\Service\OAuth\OAuthProviderFactory;
@@ -47,7 +50,18 @@ class OAuthController extends AbstractController
         private readonly LoggerInterface $logger,
         private readonly AccountRepository $accounts,
         private readonly UnifiedInboxes $unifiedInboxes,
+        private readonly MailboxHolders $holders,
+        private readonly InstanceSwitches $switches,
+        private readonly EntityManagerInterface $entityManager,
     ) {}
+
+    /**
+     * "This handshake sets up an organisation mailbox" (#1093): an
+     * administrator signs in once as the mailbox, and it is linked to a
+     * holder of its own rather than to them. Kept beside the state for the
+     * reconnect id's reason, and asked for again in the callback.
+     */
+    private const string SESSION_ORGANISATION = 'oauth2_organisation_mailbox';
 
     /**
      * The session key holding "this handshake is a repair, not a new account".
@@ -136,6 +150,13 @@ class OAuthController extends AbstractController
         $session = $request->getSession();
         $session->remove(self::SESSION_RECONNECT);
         $session->remove(self::SESSION_SMTP);
+        $session->remove(self::SESSION_ORGANISATION);
+
+        // A new organisation mailbox (#1093), from Admin → Team → Mailboxes.
+        if (null === $reconnecting && true === $request->query->getBoolean('organisation')) {
+            $this->assertMayAddOrganisationMailbox();
+            $session->set(self::SESSION_ORGANISATION, true);
+        }
 
         if (null !== $reconnecting) {
             $session->set(self::SESSION_RECONNECT, (int) $reconnecting->id);
@@ -237,8 +258,9 @@ class OAuthController extends AbstractController
             return $this->finishSmtpConsent($smtpFor, $email, $token);
         }
 
-        $reconnect = $session->get(self::SESSION_RECONNECT);
-        $services  = AccountService::fromList((array) $session->get(self::SESSION_SERVICES, []));
+        $reconnect    = $session->get(self::SESSION_RECONNECT);
+        $services     = AccountService::fromList((array) $session->get(self::SESSION_SERVICES, []));
+        $organisation = true === $session->get(self::SESSION_ORGANISATION);
 
         // Single-use, like the state itself: a repair intent left in the
         // session would be picked up by the next ordinary "add an account"
@@ -248,6 +270,11 @@ class OAuthController extends AbstractController
         $session->remove(self::SESSION_RECONNECT);
         $session->remove(self::SESSION_SERVICES);
         $session->remove(self::SESSION_GROUPS);
+        $session->remove(self::SESSION_ORGANISATION);
+
+        if (false === is_int($reconnect) && true === $organisation) {
+            return $this->linkOrganisationMailbox($mailProvider, $email, $token, $services);
+        }
 
         if (false === is_int($reconnect)) {
             try {
@@ -270,9 +297,17 @@ class OAuthController extends AbstractController
 
         $account = $this->accounts->find($reconnect);
 
-        if (null === $account || $account->usr !== $user) {
+        if (null === $account || false === $this->mayReconnect($account, $user)) {
             throw $this->createAccessDeniedException();
         }
+
+        // Where whoever repaired an organisation mailbox came from (#1093):
+        // it is on nobody's health page.
+        $back = true === $account->isOrganisation
+            ? (true === $this->isGranted('ROLE_ADMIN')
+                ? $this->redirectToRoute('app_admin_dashboard', ['section' => 'mailboxes'])
+                : $this->redirectToRoute('app_settings_page', ['page' => 'accounts']))
+            : $this->redirectToRoute('app_settings_page', ['page' => 'health']);
 
         try {
             $this->accountLinker->relink($account, $mailProvider, $email, $token, $services);
@@ -291,7 +326,7 @@ class OAuthController extends AbstractController
                 '%actual%'   => $e->actual,
             ]));
 
-            return $this->redirectToRoute('app_settings_page', ['page' => 'health']);
+            return $back;
         }
 
         $this->addFlash('success', $this->translator->trans('settings.health.reconnect.done', [
@@ -300,7 +335,66 @@ class OAuthController extends AbstractController
 
         $this->warnIfCalendarWasDeclined($mailProvider, $token, $services);
 
-        return $this->redirectToRoute('app_settings_page', ['page' => 'health']);
+        return $back;
+    }
+
+    /**
+     * The organisation mailbox an administrator just signed in as (#1093):
+     * a holder of its own, the account linked to it, managed and owning its
+     * labels. Nobody has access yet; the administrator gives it next.
+     *
+     * @param list<AccountService> $services
+     */
+    private function linkOrganisationMailbox(MailProvider $mailProvider, string $email, AccessTokenInterface $token, array $services): Response
+    {
+        $this->assertMayAddOrganisationMailbox();
+
+        // The same mailbox twice would be two lists of the same mail: one
+        // already here is signed in again from its line instead.
+        foreach ($this->accounts->findBy(['email' => $email, 'managed' => true]) as $existing) {
+            if (true === $existing->isOrganisation) {
+                $this->addFlash('error', $this->translator->trans('admin.mailboxes.organisation.already', ['%mailbox%' => $email]));
+
+                return $this->redirectToRoute('app_admin_dashboard', ['section' => 'mailboxes']);
+            }
+        }
+
+        $holder = $this->holders->holder($email);
+        $this->entityManager->flush();
+
+        $this->accountLinker->link($holder, $mailProvider, $email, $token, $services);
+
+        $this->addFlash('success', $this->translator->trans('admin.mailboxes.organisation.signed_in', ['%mailbox%' => $email]));
+        $this->warnIfCalendarWasDeclined($mailProvider, $token, $services);
+
+        return $this->redirectToRoute('app_admin_dashboard', ['section' => 'mailboxes']);
+    }
+
+    private function assertMayAddOrganisationMailbox(): void
+    {
+        $this->denyAccessUnlessGranted('ROLE_ADMIN');
+
+        if (false === $this->switches->teamFeatures()) {
+            throw $this->createNotFoundException('Team features are off.');
+        }
+    }
+
+    /**
+     * Who may sign a mailbox in again: its owner; and for an organisation
+     * mailbox (#1093), which has none, an administrator or whoever has
+     * Manage on it, while team features are on.
+     */
+    private function mayReconnect(Account $account, User $user): bool
+    {
+        if (false === $account->isOrganisation) {
+            return $account->usr === $user;
+        }
+
+        if (false === $this->switches->teamFeatures()) {
+            return false;
+        }
+
+        return $this->isGranted('ROLE_ADMIN') || $this->isGranted(MailboxVoter::MANAGE, $account);
     }
 
     // ── Private ───────────────────────────────────────────────────────────────
@@ -382,7 +476,11 @@ class OAuthController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+        $user = $this->getUser();
+
+        if (false === $user instanceof User || false === $this->mayReconnect($account, $user)) {
+            throw $this->createAccessDeniedException();
+        }
 
         // Its tokens come from an organisation sign-in (#1084): a person's
         // sign-in would replace them, and an administrator fixes the sign-in.

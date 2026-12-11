@@ -8,6 +8,8 @@ use App\Entity\Mail\Account;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
 use App\Repository\User\User\UserRepository;
+use App\Domain\DTO\Health\HealthIssue;
+use App\Service\Health\AccountHealthInspector;
 use App\Service\Mail\ConversationPresence;
 use App\Service\Mail\MailboxAccess;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -30,6 +32,7 @@ final class MailboxTeamExtension extends AbstractExtension
         private readonly UserRepository $users,
         private readonly Security       $security,
         private readonly ConversationPresence $presence,
+        private readonly AccountHealthInspector $health,
     ) {
     }
 
@@ -41,7 +44,22 @@ final class MailboxTeamExtension extends AbstractExtension
             new TwigFunction('thread_assignables', $this->assignables(...)),
             new TwigFunction('assignee_has_access', $this->assigneeHasAccess(...)),
             new TwigFunction('thread_presence', $this->presence(...)),
+            new TwigFunction('mailbox_connection_issue', $this->connectionIssue(...)),
         ];
+    }
+
+    /**
+     * What is wrong with an organisation mailbox's connection (#1093), for
+     * the members who see it under Shared with you: nobody's health page
+     * covers it. Null for any other mailbox, whose owner's page does.
+     */
+    public function connectionIssue(Account $account): ?HealthIssue
+    {
+        if (false === $account->isOrganisation) {
+            return null;
+        }
+
+        return $this->health->inspectMailboxes([$account])[(int) $account->id] ?? null;
     }
 
     public function shared(?Account $account): bool

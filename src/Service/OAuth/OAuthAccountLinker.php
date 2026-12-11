@@ -346,7 +346,9 @@ final readonly class OAuthAccountLinker
             // Only a mailbox that is new to the person is asked about (#596):
             // the same one connected again is a reconnect, which a policy that
             // came later must not turn into a way to lose it.
-            if (null === $signIn) {
+            // Nor one an administrator sets up for the organisation (#1093):
+            // the policies limit what a person adds, and a holder is nobody.
+            if (null === $signIn && false === $user->mailboxHolder) {
                 $this->guard->assertMayAdd($user, $email, true);
             }
 
@@ -385,6 +387,13 @@ final readonly class OAuthAccountLinker
             $account->imapHost = $imapHost;
             $account->imapPort = $provider->imapPort();
             $account->imapEncryption = $provider->imapEncryption();
+        }
+
+        // An organisation mailbox (#1093) is managed, and shared by nature,
+        // so its labels are its own from the start.
+        if (true === $user->mailboxHolder) {
+            $account->managed    = true;
+            $account->ownsLabels = true;
         }
 
         if (null !== $signIn) {

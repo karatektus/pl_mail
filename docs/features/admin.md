@@ -1136,12 +1136,25 @@ reaches it, you included, does so through a row in its **Access** list, and nobo
   once there is one under [Organisation sign-ins](#organisation-sign-ins), **Through an
   organisation sign-in instead**. It is listed as *Organisation mailbox: nobody owns it*; give
   people or groups access to it next.
+- **Sign in with Google as the mailbox** and **Sign in with Microsoft as the mailbox**, on the same
+  form, are for a gmail.com or outlook.com address, or any Google or Microsoft mailbox you have the
+  password of. You sign in once, as the mailbox, on Google's or Microsoft's own page; plMail asks for
+  mail, sending, calendars and contacts. It is linked to nobody, you included, and nobody it is
+  shared with ever signs in to Google or Microsoft. An address that is already an organisation
+  mailbox is refused: sign that one in again instead.
 - **The building button** on a mailbox you set up for a person makes it an organisation mailbox.
   The person stops owning it and keeps it with every right, **Manage** included. Its labels and
   filters become the mailbox's, as when it is first shared, and its calendars, task lists and
   address books go with it. This can't be undone from here.
 - **The pencil** changes its server settings; **the bin** removes it for everybody at once. Its
   mail is deleted here, not on the server.
+
+A Google or Microsoft sign-in belongs to that Google or Microsoft account: if its password changes
+there, or somebody revokes plMail's access, it stops syncing. Its line here then says so, with
+**Sign in again**, and its members see the same under **Settings → Accounts → Shared with you**,
+where whoever has **Manage** can sign it in again too. The others are told that an administrator or
+somebody who manages it has to. An [organisation sign-in](#organisation-sign-ins) has no such
+password to change, so for Microsoft 365 and Google Workspace mailboxes it is the steadier choice.
 
 Whoever has **Manage** on an organisation mailbox edits its **Access** list too, from **Settings →
 Accounts → Shared with you**, with the same rows and rights as here. Anybody with **Manage** can

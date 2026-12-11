@@ -30,6 +30,21 @@ them instead.
                 <i class="fa-solid fa-building mt-0.5 shrink-0" aria-hidden="true"></i>
                 <span>{{ 'admin.mailboxes.organisation.note'|trans }}</span>
             </p>
+            {# Google or Microsoft (#1093): you sign in once, as the mailbox,
+               on the provider's page; it is linked to nobody. #}
+            {% if account is null %}
+                <div class="space-y-2" data-organisation-oauth>
+                    {% for provider in [{ key: 'google', icon: 'fa-brands fa-google', label: 'admin.mailboxes.organisation.oauth_google' }, { key: 'microsoft', icon: 'fa-brands fa-microsoft', label: 'admin.mailboxes.organisation.oauth_microsoft' }] %}
+                        <a href="{{ path('app_oauth_connect', { provider: provider.key, organisation: 1, services: ['mail', 'send', 'calendar', 'contacts'] }) }}"
+                           data-turbo="false" data-organisation-oauth-provider="{{ provider.key }}"
+                           class="flex items-center gap-3 w-full px-4 py-2.5 rounded-xl border border-line text-sm font-medium text-ink-soft hover:bg-hover transition-colors">
+                            <i class="{{ provider.icon }} shrink-0" aria-hidden="true"></i>
+                            {{ provider.label|trans }}
+                        </a>
+                    {% endfor %}
+                    <p class="text-xs text-ink-faint">{{ 'admin.mailboxes.organisation.oauth_help'|trans }}</p>
+                </div>
+            {% endif %}
             {% if signIns %}
                 <a href="{{ path('app_admin_mailbox_organisation_new_sign_in') }}" data-turbo-frame="modal" data-ui--modal-keep-open
                    data-organisation-sign-in-link

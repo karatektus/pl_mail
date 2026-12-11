@@ -228,6 +228,12 @@ admin:
             remove_confirm: 'Supprimer %mailbox% pour tous ceux qui y ont accès ? Ses messages sont supprimés ici, pas sur le serveur.'
             convert: 'Faire de %mailbox% une boîte d''organisation'
             convert_confirm: 'Faire de %mailbox% une boîte d''organisation ? %name% n''en est plus propriétaire et la garde avec tous les droits, Gérer compris. Ses agendas, listes de tâches et carnets d''adresses la suivent. Impossible d''annuler ici.'
+            oauth_google: 'Se connecter avec Google en tant que la boîte'
+            oauth_microsoft: 'Se connecter avec Microsoft en tant que la boîte'
+            oauth_help: 'Pour une adresse gmail.com, outlook.com ou une autre adresse Google ou Microsoft : vous vous connectez une fois, en tant que la boîte, sur la page de Google ou de Microsoft. Si son mot de passe y change ou si l''accès est révoqué, la synchronisation s''arrête jusqu''à ce qu''un administrateur ou une personne qui la gère se reconnecte.'
+            reconnect: 'Se reconnecter'
+            signed_in: '%mailbox% est configurée comme boîte d''organisation. Donnez-y maintenant accès à des personnes.'
+            already: '%mailbox% est déjà une boîte d''organisation. Reconnectez-la plutôt depuis sa ligne.'
         heading: 'Boîtes configurées par un administrateur'
     accounts:
         account: 'Compte'
@@ -6044,6 +6050,7 @@ settings:
         website: 'Icônes de site web'
         website_hint: 'L''icône que le site web d''un expéditeur déclare. Jamais pour les adresses chez des fournisseurs comme Gmail, dont l''icône ne dirait rien de la personne.'
     shared_mailboxes:
+        reconnect_by_manager: 'Un administrateur ou une personne qui la gère doit la reconnecter.'
         organisation: 'Boîte d''organisation'
         access: 'Qui a accès à %account%'
         always_visible: 'Un administrateur garde cette boîte dans votre barre latérale'

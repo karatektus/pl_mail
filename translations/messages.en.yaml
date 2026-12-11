@@ -228,6 +228,12 @@ admin:
             remove_confirm: 'Remove %mailbox% for everybody who can reach it? Its mail is deleted here, not on the server.'
             convert: 'Make %mailbox% an organisation mailbox'
             convert_confirm: 'Make %mailbox% an organisation mailbox? %name% stops owning it and keeps it with every right, Manage included. Its calendars, task lists and address books go with it. This can''t be undone here.'
+            oauth_google: 'Sign in with Google as the mailbox'
+            oauth_microsoft: 'Sign in with Microsoft as the mailbox'
+            oauth_help: 'For a gmail.com, outlook.com or other Google or Microsoft address: you sign in once, as the mailbox, on Google''s or Microsoft''s page. If its password changes there or the access is revoked, it stops syncing until an administrator or somebody who manages it signs in again.'
+            reconnect: 'Sign in again'
+            signed_in: '%mailbox% is set up as an organisation mailbox. Give people access to it next.'
+            already: '%mailbox% is already an organisation mailbox. Sign it in again from its line instead.'
         heading: 'Mailboxes set up by an administrator'
     accounts:
         account: 'Account'
@@ -5982,6 +5988,7 @@ settings:
         website: 'Website icons'
         website_hint: 'The icon a sender''s website declares for itself. Never for addresses at mail providers such as Gmail, whose icon would say nothing about the person.'
     shared_mailboxes:
+        reconnect_by_manager: 'An administrator or somebody who manages it has to sign it in again.'
         organisation: 'Organisation mailbox'
         access: 'Who has access to %account%'
         always_visible: 'An administrator keeps this mailbox in your sidebar'
