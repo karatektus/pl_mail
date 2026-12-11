@@ -32,19 +32,24 @@ class SharedMailboxPreferenceRepository extends ServiceEntityRepository
      * share was taken away, or paused with team features, drops out of the
      * inbox in the same statement that would have listed it.
      */
-    public static function placedDql(): string
+    /**
+     * @param string $alias prefix for the subquery's own aliases, so it can be
+     *                      used twice in one statement: DQL wants every alias
+     *                      unique across the whole query (#1096)
+     */
+    public static function placedDql(string $alias = 's'): string
     {
-        return sprintf(
-            'SELECT IDENTITY(sp.account) FROM %s sp WHERE sp.usr = :user AND sp.inbox IS NOT NULL AND sp.hidden = false'
-            . ' AND (EXISTS (SELECT sf.id FROM %s sf WHERE sf.teamFeatures = true)'
-            . ' OR EXISTS (SELECT sa.id FROM App\\Entity\\Mail\\Account sa WHERE sa.id = IDENTITY(sp.account) AND sa.managed = false))'
-            . ' AND EXISTS (SELECT sx.id FROM %s sx WHERE sx.account = sp.account'
-            . ' AND (sx.usr = :user OR EXISTS (SELECT sm.id FROM %s sm WHERE sm.group = sx.grp AND sm.usr = :user)))',
+        return strtr(sprintf(
+            'SELECT IDENTITY(_p.account) FROM %s _p WHERE _p.usr = :user AND _p.inbox IS NOT NULL AND _p.hidden = false'
+            . ' AND (EXISTS (SELECT _f.id FROM %s _f WHERE _f.teamFeatures = true)'
+            . ' OR EXISTS (SELECT _a.id FROM App\\Entity\\Mail\\Account _a WHERE _a.id = IDENTITY(_p.account) AND _a.managed = false))'
+            . ' AND EXISTS (SELECT _x.id FROM %s _x WHERE _x.account = _p.account'
+            . ' AND (_x.usr = :user OR EXISTS (SELECT _m.id FROM %s _m WHERE _m.group = _x.grp AND _m.usr = :user)))',
             SharedMailboxPreference::class,
             InstanceFeatures::class,
             AccountAccess::class,
             GroupMember::class,
-        );
+        ), ['_p' => $alias . 'p', '_f' => $alias . 'f', '_a' => $alias . 'a', '_x' => $alias . 'x', '_m' => $alias . 'm']);
     }
 
     /**

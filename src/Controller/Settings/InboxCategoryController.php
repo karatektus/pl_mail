@@ -176,6 +176,43 @@ final class InboxCategoryController extends AbstractController
         return $this->back();
     }
 
+    /**
+     * "Add to my tabs" on a shared mailbox's tab in a unified inbox (#1096):
+     * a tab of the reader's own by the same name, which their filters can
+     * file their own mail into. The shared mailbox's mail stays in it, since
+     * tabs of one name are one tab there, and the reader lands on it.
+     */
+    #[Route('/adopt/{key}', name: 'adopt', methods: ['POST'])]
+    public function adopt(Request $request, string $key): Response
+    {
+        $this->assertCsrf($request, self::CSRF);
+
+        /** @var User $user */
+        $user = $this->getUser();
+        $tab  = $this->tabs->resolve($user, $key);
+
+        if (null === $tab || false === $tab->shared) {
+            throw $this->createNotFoundException();
+        }
+
+        try {
+            $category = $this->manager->create($user, (string) $tab->name);
+        } catch (InvalidInboxCategoryException $e) {
+            $this->addFlash('error', $this->translator->trans($e->translationKey));
+
+            return $this->redirectToRoute('app_mail_inbox');
+        }
+
+        $this->addFlash('success', $this->translator->trans('settings.categories.created', ['%name%' => $category->name]));
+
+        $inbox = $request->request->getInt('inbox');
+
+        return $this->redirectToRoute('app_mail_inbox', array_filter([
+            'tab'   => $category->tabKey(),
+            'inbox' => $inbox > 0 ? $inbox : null,
+        ]));
+    }
+
     #[Route('/{id}/rename', name: 'rename', methods: ['POST'], requirements: ['id' => '\d+'])]
     public function rename(Request $request, InboxCategory $category): Response
     {
