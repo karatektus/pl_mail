@@ -12,6 +12,7 @@ use App\Domain\Enum\User\ClockFormat;
 use App\Domain\Enum\User\ClockPlacement;
 use App\Domain\Helper\TimezoneHelper;
 use App\Entity\Ai\AiFeature;
+use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Form\ApiTokenType;
 use App\Form\Factory\AliasAddFormFactory;
@@ -227,6 +228,17 @@ final class SettingsController extends AbstractController
             // "Create a filter from this message" lands here with the message
             // it came from, and the editor frame opens on that draft. Only an
             // id: MailRuleController::new() checks it belongs to the reader.
+            // A link to one mailbox's share editor (#1105): an app, or
+            // AccountShareController::access() reached as a page. Only one of
+            // the reader's own accounts; the template opens it only where the
+            // account's menu offers Share, so an id of anything else opens
+            // nothing.
+            'shareAccount'       => 'accounts' === $section && $request->query->getInt('share') > 0
+                ? array_values(array_filter(
+                    $manageableAccounts,
+                    static fn (Account $account): bool => $account->id === $request->query->getInt('share'),
+                ))[0] ?? null
+                : null,
             'filterFromMessage'  => 'filters' === $section && $request->query->getInt('from_message') > 0
                 ? $request->query->getInt('from_message')
                 : null,

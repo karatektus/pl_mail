@@ -30,7 +30,7 @@ final class AccountColourCapabilityTest extends JmapTestCase
         $this->account->customColor = null;
 
         self::assertSame(
-            ['color' => '#1d4ed8', 'darkColor' => '#60a5fa', 'managed' => false, 'hidden' => false],
+            ['color' => '#1d4ed8', 'darkColor' => '#60a5fa', 'managed' => false, 'hidden' => false, 'shared' => false],
             $this->appearance(),
         );
     }
@@ -40,7 +40,7 @@ final class AccountColourCapabilityTest extends JmapTestCase
         $this->account->customColor = '#FF8800';
 
         self::assertSame(
-            ['color' => '#ff8800', 'darkColor' => '#ff8800', 'managed' => false, 'hidden' => false],
+            ['color' => '#ff8800', 'darkColor' => '#ff8800', 'managed' => false, 'hidden' => false, 'shared' => false],
             $this->appearance(),
         );
     }

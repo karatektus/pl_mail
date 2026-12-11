@@ -135,7 +135,7 @@ final class SessionBuilder
                 // the corner mark on its rows, which an app draws itself and
                 // so has to be told (pl_mail_android#132). See
                 // Capability::ACCOUNT.
-                Capability::ACCOUNT => $this->accountAppearance($account),
+                Capability::ACCOUNT => $this->accountAppearance($account) + $this->sharedOwn($user, $account),
             ];
 
             $held = $holdings[$accountId] ?? null;
@@ -517,6 +517,26 @@ final class SessionBuilder
             'managed'   => $account->managed,
             'hidden'    => $account->hidden,
         ];
+    }
+
+    /**
+     * Whether the person's own mailbox is shared with anybody right now
+     * (#1105), the web's `mailbox_shared()` for the account menu.
+     *
+     * An app needs it for the one case the policy alone gets wrong: with
+     * "Share own mailboxes" switched off, the web still offers Share… on a
+     * mailbox that already has shares, so the owner can take them away
+     * (AccountShareController::remove() is allowed whatever the policy says).
+     * Without this an app would hide the way out with the way in.
+     *
+     * One read for all of the person's accounts: MailboxAccess::isSharedFor()
+     * answers their own from sharedWith(), which loads them together.
+     *
+     * @return array{shared: bool}
+     */
+    private function sharedOwn(User $user, Account $account): array
+    {
+        return ['shared' => true === $this->access?->isSharedFor($user, $account)];
     }
 
     /**

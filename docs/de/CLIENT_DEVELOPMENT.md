@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:b091de520a985c4146b518d3ef53029d39f92583 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:1c54c93414830a0d2b4f134a0813e0019f4ac7fe -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -1637,7 +1637,7 @@ zusammengerechnet sind. Es steht oben in der Session, weil es pro Person gilt:
   "features": {"ai": true, "rules": true, "templates": false, "labels": true,
                "encryption": true, "integrations": true, "groupware": true, "signature": true},
   "mailboxes": {"add": "domains", "domains": ["example.com"], "max": 3,
-                "oauth": true, "managedServerSettings": false}
+                "oauth": true, "managedServerSettings": false, "shareOwn": true}
 }
 ```
 
@@ -1648,10 +1648,31 @@ zusammengerechnet sind. Es steht oben in der Session, weil es pro Person gilt:
   liefert diese Signatur bereits.
 - `mailboxes.add` ist `yes`, `domains` (nur Adressen unter `domains`) oder `no`. `max` ist die
   höchste Zahl an Postfächern, die die Person haben darf, oder `null` für keine Grenze.
+- `mailboxes.shareOwn` sagt, ob die Person ihre eigenen Postfächer mit anderen auf diesem Server
+  teilen darf. Das geht auch bei ausgeschalteten Team-Funktionen.
 - Bei ausgeschalteten Team-Funktionen ist alles erlaubt.
 
 Die Werte können sich ändern, während die App offen ist. Lies die Session neu, wenn eine Methode
 `forbidden` für eine Funktion antwortet, die du angezeigt hattest.
+
+#### Das eigene Postfach teilen
+
+Für das Teilen gibt es keine JMAP-Methode; es passiert im Web. Verlinke auf
+`/settings/accounts?share={accountId}`. Die Seite öffnet den Teilen-Dialog für das Postfach. Ein
+Server älter als v0.6.0 übergeht `share` und zeigt die Kontenliste.
+
+Biete den Link bei einem eigenen Konto der Person an (`isPersonal: true`, kein
+`urn:plmail:params:jmap:shared-mailbox`), dessen Eintrag `urn:plmail:params:jmap:account`
+`managed: false` hat, wenn eins von beiden gilt:
+
+- `mailboxes.shareOwn` ist true, oder
+- derselbe Eintrag hat `shared: true`. Das Postfach ist schon geteilt, und die Person kann diese
+  Freigaben auch bei ausgeschalteter Richtlinie wieder entfernen.
+
+```json
+"urn:plmail:params:jmap:account": {"color": "#1d4ed8", "darkColor": "#60a5fa",
+                                   "managed": false, "hidden": false, "shared": true}
+```
 
 ### Absenderbilder
 

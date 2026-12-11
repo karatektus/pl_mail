@@ -927,6 +927,22 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                                 <div id="settings-account-list">
                                                     {% include 'settings/_accounts.html.twig' with { manageableAccounts: manageableAccounts } %}
                                                 </div>
+                                                {# A link straight to one mailbox's share editor (#1105),
+                                                   from an app or from the editor's URL opened as a page:
+                                                   the modal opens on it by itself. Only where the row's
+                                                   menu would offer Share (_row_menu.html.twig), so any
+                                                   other id opens nothing. #}
+                                                {% if shareAccount is defined and shareAccount
+                                                      and not shareAccount.managed
+                                                      and (may_share_own_mailbox(shareAccount) or mailbox_shared(shareAccount)) %}
+                                                    <span hidden
+                                                          data-controller="ui--modal"
+                                                          data-ui--modal-auto-open-value="true"
+                                                          data-ui--modal-auto-open-param-value="share"
+                                                          data-ui--modal-title-value="{{ 'settings.accounts.share.title'|trans({ '%account%': shareAccount.displayAddress }) }}"
+                                                          data-ui--modal-src-value="{{ path('app_account_share_access', { id: shareAccount.id }) }}"
+                                                          data-account-share-opener></span>
+                                                {% endif %}
                                             {% endblock %}
                                         {% endembed %}
 
