@@ -7,9 +7,9 @@ namespace App\Form\Admin;
 use App\Domain\Enum\Account\MailProvider;
 use App\Entity\Mail\OrganisationSignIn;
 use App\Form\PasswordManagerIgnore;
+use App\Form\SecretType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
-use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -52,7 +52,7 @@ final class OrganisationSignInType extends AbstractType
                     'constraints' => [new NotBlank(), new Length(max: 255)],
                     'attr'        => $quiet,
                 ])
-                ->add('secret', PasswordType::class, [
+                ->add('secret', SecretType::class, [
                     'label'       => 'admin.sign_ins.field.secret',
                     'help'        => true === $isNew ? null : 'admin.sign_ins.field.keep_help',
                     'required'    => $isNew,
