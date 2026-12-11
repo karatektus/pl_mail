@@ -45,6 +45,7 @@ use App\Domain\Enum\Mail\UnifiedInboxIcon;
 use App\Entity\Rule\MailRule;
 use App\Entity\User\ApiToken;
 use App\Entity\User\User;
+use App\Repository\Mail\OrganisationSignIn\OrganisationSignInRepository;
 use App\Repository\User\User\UserRepository;
 use App\Service\Mail\AccountCreator;
 use App\Service\Mail\DefaultBccProvider;
@@ -124,6 +125,7 @@ final readonly class ConfigBackupUserRestorer
         private UserRepository         $users,
         private EntityManagerInterface $entityManager,
         private AccountCreator         $accountCreator,
+        private OrganisationSignInRepository $signIns,
     ) {
     }
 
@@ -533,6 +535,10 @@ final readonly class ConfigBackupUserRestorer
             $account->oauthAccessToken  = $this->text($row, 'oauthAccessToken');
             $account->oauthRefreshToken = $this->text($row, 'oauthRefreshToken');
             $account->oauthTokenExpiry  = $this->moment($row, 'oauthTokenExpiry');
+            // The organisation sign-in its tokens come from (#1083), restored
+            // with the database section before the users.
+            $signInName                  = $this->text($row, 'organisationSignIn');
+            $account->organisationSignIn = null === $signInName ? null : $this->signIns->findOneByName($signInName);
             $account->oauthGrantedScopes = $this->text($row, 'oauthGrantedScopes');
             // A file made before #575 has only `isActive`, which paused mail
             // and contacts together and never touched the calendars — read as

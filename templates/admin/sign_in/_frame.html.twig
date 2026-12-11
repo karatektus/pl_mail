@@ -1,0 +1,124 @@
+{#
+admin/sign_in/_frame.html.twig — Admin → Team → Organisation sign-ins (#1083).
+
+The Microsoft 365 app registrations and Google Workspace service accounts the
+installation reaches an organisation's mailboxes with, how many mailboxes use
+each, and how to set one up.
+#}
+{# Layout classes belong on the placeholder in admin/index.html.twig — see
+   tests/Infrastructure/Templating/TurboFrameClassesTest.php. #}
+<turbo-frame id="admin-sign-ins">
+    <div class="flex flex-wrap items-center gap-3 px-4">
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-faint">
+            {{ 'admin.sign_ins.heading'|trans }}
+        </h3>
+
+        <div class="ml-auto flex flex-wrap gap-2">
+            {% for provider in ['microsoft', 'google'] %}
+                <button type="button"
+                        data-controller="ui--modal"
+                        data-ui--modal-src-value="{{ path('app_admin_sign_in_form_create', { provider: provider }) }}"
+                        data-ui--modal-title-value="{{ ('admin.sign_ins.add_' ~ provider)|trans }}"
+                        data-action="click->ui--modal#open"
+                        class="inline-flex items-center gap-2 h-8 px-3.5 rounded-lg text-sm font-medium
+                               text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors">
+                    <i class="fa-brands {{ provider == 'google' ? 'fa-google' : 'fa-microsoft' }} text-xs" aria-hidden="true"></i>
+                    {{ ('admin.sign_ins.add_' ~ provider)|trans }}
+                </button>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% if error %}
+        <div role="alert" class="mx-4 flex items-start gap-2.5 rounded-lg alert-danger px-3.5 py-3 text-sm text-danger">
+            <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+            <p class="leading-snug">{{ error }}</p>
+        </div>
+    {% endif %}
+
+    <div class="space-y-2">
+        {% for signIn in signIns %}
+            {% set used = counts[signIn.id] ?? 0 %}
+            <div class="flex items-center gap-3 px-4 min-h-14 py-2 rounded-pane border border-line bg-pane-soft"
+                 data-sign-in="{{ signIn.name }}">
+                <i class="fa-brands {{ signIn.provider.value == 'google' ? 'fa-google' : 'fa-microsoft' }} text-ink-faint text-base w-5 text-center" aria-hidden="true"></i>
+
+                <div class="min-w-0 flex-1">
+                    <div class="text-sm font-semibold text-ink truncate">{{ signIn.name }}</div>
+                    <div class="text-xs text-ink-faint truncate">
+                        {{ ('admin.sign_ins.kind_' ~ signIn.provider.value)|trans }}
+                        · {% if signIn.provider.value == 'microsoft' %}{{ signIn.tenant }}{% else %}{{ signIn.clientId }}{% endif %}
+                        · {{ 'admin.sign_ins.mailbox_count'|trans({'%count%': used}) }}
+                        {% if signIn.collections %}· {{ 'admin.sign_ins.with_collections'|trans }}{% endif %}
+                    </div>
+                </div>
+
+                <button type="button"
+                        data-controller="ui--modal"
+                        data-ui--modal-src-value="{{ path('app_admin_sign_in_test', { id: signIn.id }) }}"
+                        data-ui--modal-title-value="{{ 'admin.sign_ins.test.title'|trans({'%name%': signIn.name}) }}"
+                        data-action="click->ui--modal#open"
+                        class="shrink-0 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-medium text-ink-soft
+                               bg-field border border-field-border hover:bg-hover transition-colors">
+                    <i class="fa-solid fa-plug-circle-check" aria-hidden="true"></i>{{ 'admin.sign_ins.test.button'|trans }}
+                </button>
+
+                <button type="button"
+                        data-controller="ui--modal"
+                        data-ui--modal-src-value="{{ path('app_admin_sign_in_form_edit', { id: signIn.id }) }}"
+                        data-ui--modal-title-value="{{ signIn.name }}"
+                        data-action="click->ui--modal#open"
+                        class="shrink-0 h-8 w-8 flex items-center justify-center rounded-lg text-ink-soft
+                               bg-field border border-field-border hover:bg-hover transition-colors"
+                        aria-label="{{ 'admin.sign_ins.edit'|trans }}">
+                    <i class="fa-solid fa-pen text-xs" aria-hidden="true"></i>
+                </button>
+
+                <form method="post"
+                      action="{{ path('app_admin_sign_in_delete', { id: signIn.id }) }}"
+                      data-turbo-frame="_top"
+                      data-turbo-confirm="{{ 'admin.sign_ins.delete_confirm'|trans({'%name%': signIn.name}) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('admin-sign-in-delete-' ~ signIn.id) }}">
+                    <button type="submit"
+                            class="shrink-0 h-8 w-8 flex items-center justify-center rounded-lg text-ink-faint
+                                   bg-field border border-field-border hover:bg-hover hover:text-danger transition-colors"
+                            aria-label="{{ 'admin.sign_ins.delete'|trans }}">
+                        <i class="fa-solid fa-trash text-xs" aria-hidden="true"></i>
+                    </button>
+                </form>
+            </div>
+        {% else %}
+            <p class="px-4 py-8 text-center text-sm text-ink-faint">
+                {{ 'admin.sign_ins.none'|trans }}
+            </p>
+        {% endfor %}
+    </div>
+
+    <div class="px-4 space-y-2 text-xs text-ink-faint">
+        <details>
+            <summary class="cursor-pointer font-medium text-ink-soft">
+                <i class="fa-brands fa-microsoft mr-1" aria-hidden="true"></i>{{ 'admin.sign_ins.setup.microsoft_title'|trans }}
+            </summary>
+            <ol class="mt-2 ml-5 list-decimal space-y-1">
+                <li>{{ 'admin.sign_ins.setup.microsoft_1'|trans }}</li>
+                <li>{{ 'admin.sign_ins.setup.microsoft_2'|trans }}</li>
+                <li>{{ 'admin.sign_ins.setup.microsoft_3'|trans }}</li>
+                <li>{{ 'admin.sign_ins.setup.microsoft_4'|trans }}</li>
+            </ol>
+        </details>
+        <details>
+            <summary class="cursor-pointer font-medium text-ink-soft">
+                <i class="fa-brands fa-google mr-1" aria-hidden="true"></i>{{ 'admin.sign_ins.setup.google_title'|trans }}
+            </summary>
+            <ol class="mt-2 ml-5 list-decimal space-y-1">
+                <li>{{ 'admin.sign_ins.setup.google_1'|trans }}</li>
+                <li>{{ 'admin.sign_ins.setup.google_2'|trans }}</li>
+                <li>{{ 'admin.sign_ins.setup.google_3'|trans({'%scopes%': 'https://mail.google.com/'}) }}</li>
+            </ol>
+        </details>
+        <p>
+            <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+            {{ 'admin.sign_ins.note'|trans }}
+        </p>
+    </div>
+</turbo-frame>

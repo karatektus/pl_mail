@@ -8,11 +8,13 @@ use App\Domain\Enum\Account\AuthType;
 use App\Entity\Mail\Account;
 use App\Service\OAuth\OAuthProviderFactory;
 use App\Service\OAuth\OAuthTokenManager;
+use App\Service\OAuth\OrganisationTokens;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use League\OAuth2\Client\Provider\AbstractProvider;
 use League\OAuth2\Client\Token\AccessToken;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpClient\MockHttpClient;
 
 /**
  * A token the provider has refused is replaced, though its expiry says it is
@@ -74,7 +76,7 @@ final class OAuthTokenManagerRejectedTokenTest extends TestCase
         $factory = $this->createStub(OAuthProviderFactory::class);
         $factory->method('create')->willReturn($provider);
 
-        return new OAuthTokenManager($factory, $em);
+        return new OAuthTokenManager($factory, $em, new OrganisationTokens(new MockHttpClient()));
     }
 
     private function account(string $token): Account

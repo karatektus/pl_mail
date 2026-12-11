@@ -262,6 +262,16 @@ class Account extends AccountModel
     public ?DateTimeImmutable $oauthTokenExpiry = null;
 
     /**
+     * The organisation sign-in this account's tokens come from (#1083), in
+     * place of a person's: no refresh token, and OAuthTokenManager asks the
+     * sign-in again when the token runs out. Deleting a sign-in in use is
+     * refused, so the link cannot dangle.
+     */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true)]
+    public ?OrganisationSignIn $organisationSignIn = null;
+
+    /**
      * The scopes the provider actually GRANTED, as it spelled them.
      *
      * Not the scopes we asked for — those are a constant and live on

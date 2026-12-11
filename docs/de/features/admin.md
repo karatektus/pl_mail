@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:ce1170f736a35cd15b927cdc4539add4cc53e4ee -->
+<!-- translated-from: features/admin.md sha1:0fa9ef829557b2b6662cdd1699803bbc5b17f8ae -->
 
 # Administration
 
@@ -22,8 +22,8 @@ fasst ein Konto oder eine Nachricht an.
 
 - **Team-Funktionen** entscheidet, ob die Instanz als Team arbeitet. Aus – so beginnt jede
   Instanz – ist plMail, was es immer war: Leute, die jeweils ihre eigene Mail haben. An zeigt
-  unter dieser Überschrift [**Gruppen**](#gruppen), [**Richtlinien**](#richtlinien) und
-  [**Postfächer**](#postfächer). **Benutzer** bietet denselben Schalter unten auf
+  unter dieser Überschrift [**Gruppen**](#gruppen), [**Richtlinien**](#richtlinien),
+  [**Postfächer**](#postfächer) und [**Organisations-Anmeldungen**](#organisations-anmeldungen). **Benutzer** bietet denselben Schalter unten auf
   der Seite an. Beim Ausschalten fragt plMail nach, weil das jede Freigabe, jede Gruppe und jede
   Richtlinie auf einmal pausiert. Pausiert heißt nicht gelöscht: Solange der Schalter aus ist,
   erreicht niemand ein Postfach, das nicht das eigene ist, und wieder eingeschaltet ist alles da,
@@ -1324,6 +1324,39 @@ einer Signaturvorlage. Beides bleibt erhalten und ist wieder da, wenn die Team-F
 eingeschaltet werden. Wird eine Gruppe gelöscht, verschwinden ihre Vorlagen und ihre
 Signaturvorlage. Die Konfigurationssicherung nimmt sie mit, nach dem Namen der Gruppe (und dem der
 Vorlage), und Position und Telefonnummer jeder Person mit dem übrigen Profil.
+
+## Organisations-Anmeldungen
+
+**Admin → Team → Organisations-Anmeldungen** hält die Zugangsdaten, mit denen plMail die Postfächer
+einer Microsoft-365- oder Google-Workspace-Organisation erreicht. Wer diese Postfächer nutzt,
+meldet sich nur bei plMail an: Ein eigenes Microsoft- oder Google-Konto ist nicht nötig, und die
+persönliche Anmeldung von niemandem ist beteiligt.
+
+- **Microsoft 365 hinzufügen** nimmt eine Entra-App-Registrierung: den Mandanten (seine ID oder
+  eine bestätigte Domain), die Anwendungs-ID und einen geheimen Clientschlüssel. Die App braucht die
+  Microsoft-Graph-*Anwendungs*berechtigungen `Mail.ReadWrite` und `Mail.Send`, für Kalender und
+  Kontakte dazu `Calendars.ReadWrite` und `Contacts.ReadWrite`, mit Administratorzustimmung.
+  Anwendungsberechtigungen erreichen jedes Postfach im Mandanten; beschränke die App deshalb in
+  Exchange Online auf die geteilten Postfächer, mit einer Anwendungszugriffsrichtlinie oder RBAC für
+  Anwendungen.
+- **Google Workspace hinzufügen** nimmt den JSON-Schlüssel eines Dienstkontos, vollständig
+  eingefügt. Gib in der Workspace-Admin-Konsole unter **Sicherheit → API-Steuerung → Domainweite
+  Delegierung** der Client-ID des Dienstkontos den Scope `https://mail.google.com/`, und die Kalender-
+  und Kontakt-Scopes, wenn du **Auch Kalender und Kontakte** ankreuzt. Kreuze es nur an, wenn die
+  Delegierung sie gewährt: Google verweigert ein Token, das mehr verlangt. Das Postfach muss ein
+  Workspace-Nutzer sein.
+
+Geheimnisse werden verschlüsselt gespeichert und nie wieder angezeigt: Wer eine Anmeldung bearbeitet
+und das Geheimnis leer lässt, behält das gespeicherte. **Testen** fragt den Anbieter nach einem
+Token, bei Google für die angegebene Postfach-Adresse, weil die Delegierung pro Nutzer geprüft wird,
+und zeigt die Antwort des Anbieters. Jede Zeile zeigt, wie viele Postfächer die Anmeldung nutzen;
+eine genutzte lässt sich nicht löschen.
+
+### Solange die Team-Funktionen aus sind
+
+Die Seite öffnet sich nicht. Die Anmeldungen bleiben erhalten. Die Konfigurationssicherung nimmt sie
+mit, Geheimnisse eingeschlossen, nach Namen, und das Konto jedes Postfachs nennt die Anmeldung, die
+es nutzt.
 
 ## Sicherung
 
