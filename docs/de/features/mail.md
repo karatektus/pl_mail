@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:574b60c294cc70cd724ac104c35a997ea8e9ab36 -->
+<!-- translated-from: features/mail.md sha1:05fc1bb5dec94b90ce012a0eaed414ae9333318c -->
 
 # Mail
 
@@ -188,8 +188,9 @@ Was du darin tun darfst, hängt vom Zugriff ab, den du bekommen hast (siehe
 **Geteilt** —, und sie zeigt nur die Aktionen, die du ausführen darfst. Gelesen, Markierungen,
 Anheften und Zurückstellen gehören dem Postfach, alle, die es teilen, sehen also dasselbe.
 
-**Spam melden** und Posteingangs-Tabs bleiben der Person vorbehalten, der das Postfach gehört, außer
-in einem Organisationspostfach.
+**Spam melden** bleibt der Person vorbehalten, der das Postfach gehört, außer in einem
+Organisationspostfach. Seine eigenen Tabs erscheinen in deinem Posteingang, sobald du es in einen
+legst: siehe [Tabs geteilter Postfächer](#tabs-geteilter-postfächer).
 
 Ein **Organisationspostfach** gehört niemandem (siehe
 [Organisationspostfächer](admin.md#organisationspostfächer)). Es zeigt *Organisationspostfach*, wo
@@ -459,7 +460,19 @@ und verschiebt Mail zwischen ihnen. Andere Mail-Apps, die sich per JMAP verbinde
 immer gesehen haben: die fünf eingebauten Kategorien, eine Konversation aus deinem Sendungen-Tab in
 dem eingebauten Tab, in dem sie sonst läge. Gmail selbst weiß nichts von deinen Tabs.
 
-### plMail sagen, dass es danebenlag
+### Tabs geteilter Postfächer
+
+Ein geteiltes Postfach, das du in einen deiner Posteingänge gelegt hast (siehe
+[Geteilte Postfächer](#geteilte-postfächer)), bringt seine Tabs mit: Seine Mail liegt in dem Tab, in
+den die Filter der Person, der es gehört, sie abgelegt haben, und dieser Tab steht in deiner Leiste,
+solange er Mail enthält, hinter deinen eigenen. Ein eigener Tab mit demselben Namen ist dort derselbe
+Tab: Deine **Rechnungen** enthalten deine Rechnungen und die des geteilten Postfachs.
+
+Deine eigenen Filter können nicht in den Tab eines geteilten Postfachs ablegen, und deine eigene Mail
+kannst du nicht darauf ziehen. Das **+** neben seinem Namen, **Zu meinen Tabs hinzufügen**, legt mit
+einem Klick einen eigenen Tab mit diesem Namen an und öffnet ihn; ab dann ist es ein Tab, und deine
+Filter können hineinablegen.
+
 
 Öffne bei einer Nachricht das **an …**-Klappmenü: Die unterste Zeile fragt, ob sie im falschen Tab
 liegt. Wähl aus, wohin sie gehört, und drück **Melden**. Es verschiebt sich nichts — das hier ist

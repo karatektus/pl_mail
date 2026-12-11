@@ -282,7 +282,10 @@ final class BulkStatusController extends AbstractController
             // the kind answer. This is a write, and "filed it under Primary
             // because I did not recognise what you asked for" is not something
             // an interface should do quietly.
-            if (null === $category) {
+            // A shared mailbox's tab (#1096) is shown, not filed into: it is
+            // its owner's category, and the reader's own mail cannot wear it.
+            // "Add to my tabs" makes one of theirs by the same name.
+            if (null === $category || true === $category->shared) {
                 throw $this->createAccessDeniedException('Unknown inbox category.');
             }
         }

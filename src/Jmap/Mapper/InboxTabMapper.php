@@ -8,6 +8,7 @@ use App\Domain\DTO\Mail\InboxTab;
 use App\Domain\Enum\Mail\MessageCategory;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
+use App\Service\Mail\InboxTabs;
 
 /**
  * InboxTab objects, and the tab a conversation is shown in.
@@ -37,6 +38,10 @@ use App\Entity\User\User;
  */
 final class InboxTabMapper
 {
+    public function __construct(private readonly InboxTabs $tabs)
+    {
+    }
+
     /**
      * @return array{id: string, name: ?string, builtIn: ?string, isEnabled: bool, sortOrder: int}
      */
@@ -53,8 +58,12 @@ final class InboxTabMapper
 
     public function tabOf(MessageThread $thread, User $user): ?string
     {
+        // The reader's tab for it, which for a shared mailbox's conversation
+        // is their own of the same name or the shared one (#1096).
         if (null !== $thread->userCategory) {
-            return $thread->userCategory->tabKey();
+            $tab = $this->tabs->resolve($user, $thread->userCategory->tabKey());
+
+            return null !== $tab ? $tab->value : $thread->userCategory->tabKey();
         }
 
         if (null === $thread->category) {

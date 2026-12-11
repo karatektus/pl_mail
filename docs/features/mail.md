@@ -168,7 +168,8 @@ A conversation in a shared mailbox says so above it — **Shared · read only** 
 shows only the actions you may take. Read state, stars, pins and snoozes belong to the mailbox, so
 everyone who shares it sees the same.
 
-**Report spam** and inbox tabs stay with the mailbox's owner, except in an organisation mailbox.
+**Report spam** stays with the mailbox's owner, except in an organisation mailbox. Its own tabs
+show in your inbox once you put it in one: see [Tabs of shared mailboxes](#tabs-of-shared-mailboxes).
 
 An **organisation mailbox** belongs to nobody (see [Organisation mailboxes](admin.md#organisation-mailboxes)).
 It says *Organisation mailbox* where another names its owner. If you have **Manage** on one, the
@@ -412,7 +413,17 @@ off — and moves mail between them. Other mail apps that connect over JMAP see 
 the five built-in categories, with a conversation in your Shipping tab under the built-in tab it
 would otherwise be in. Gmail itself knows nothing of your tabs.
 
-### Telling plMail it got one wrong
+### Tabs of shared mailboxes
+
+A shared mailbox you put in one of your inboxes (see [Shared mailboxes](#shared-mailboxes)) brings
+its tabs along: its mail sits in the tab its owner's filters filed it into, and that tab is on your
+strip while it holds mail, after your own. A tab you have yourself by the same name is the same tab
+there: your **Invoices** holds your invoices and the shared mailbox's.
+
+Your own filters cannot file into a shared mailbox's tab, and you cannot drag your own mail onto it.
+The **+** beside its name, **Add to my tabs**, makes a tab of your own by that name in one click and
+opens it; from then on it is one tab, and your filters can file into it.
+
 
 Open a message's **to …** dropdown and the bottom row asks whether it is in the wrong tab. Pick where
 it belongs and press **Report**. Nothing moves — this is not a way to file a message by hand, which

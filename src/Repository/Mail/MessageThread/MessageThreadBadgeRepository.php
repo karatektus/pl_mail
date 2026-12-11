@@ -506,6 +506,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
         $this->restrictToNew($qb, $now);
         MessageThreadListCriteria::excludeTrashed($qb);
         MessageThreadListCriteria::narrowToAccounts($qb, $accountIds);
+        MessageThreadListCriteria::selectTabCategory($qb);
 
         return MessageThreadListCriteria::foldByTab($qb->getQuery()->getResult(), 'newCount', MessageThreadListCriteria::switchedOffBy($user));
     }
@@ -560,6 +561,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
         $this->restrictToNew($qb, $now);
         MessageThreadListCriteria::excludeTrashed($qb);
         MessageThreadListCriteria::narrowToAccounts($qb, $accountIds);
+        MessageThreadListCriteria::selectTabCategory($qb, grouped: false);
 
         // Newest message per thread. COALESCE hydrates as a "Y-m-d H:i:s"
         // string, which orders chronologically as a plain string compare.
@@ -581,7 +583,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
             }
 
             $threads[$id] = [
-                'category'  => MessageThreadListCriteria::tabKeyOf($row['category'], $row['userCategory'] ?? null, $absorbed),
+                'category'  => MessageThreadListCriteria::tabKeyOf($row['category'], MessageThreadListCriteria::tabCategoryOf($row), $absorbed),
                 'arrivedAt' => $row['arrivedAt'],
                 'name'      => $name,
                 'at'        => $at,

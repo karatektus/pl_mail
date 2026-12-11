@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository\Mail\MessageThread;
 
+use App\Entity\Mail\InboxCategory;
 use App\Domain\DTO\Mail\InboxTab;
 use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\ListLevel;
@@ -286,16 +287,18 @@ final readonly class MailListQuery
      */
     public function countEmailTabs(QueryBuilder $qb, UserInterface $user): array
     {
-        $rows = $qb->select(
+        $qb->select(
             't.category AS category',
             'IDENTITY(t.userCategory) AS userCategory',
             'COUNT(m.id) AS threadCount',
             'SUM(CASE WHEN m.seenAt IS NULL THEN 1 ELSE 0 END) AS unreadCount',
         )
             ->groupBy('t.category')
-            ->addGroupBy('t.userCategory')
-            ->getQuery()
-            ->getResult();
+            ->addGroupBy('t.userCategory');
+
+        MessageThreadListCriteria::selectTabCategory($qb);
+
+        $rows = $qb->getQuery()->getResult();
 
         $absorbed = MessageThreadListCriteria::switchedOffBy($user);
 
@@ -538,9 +541,14 @@ final readonly class MailListQuery
         // has left it for one of the reader's — otherwise a carrier's notice is
         // listed in Promotions AND in Shipping, and the tab counts stop adding
         // up to the inbox.
+        // By name rather than id (#1096): a shared mailbox's mail wears its
+        // owner's category, and the reader's tab of the same name — or the
+        // shared one InboxTabs draws for it — holds it too. Safe across
+        // owners: the list only reads mailboxes the reader may read, and a
+        // conversation only wears its mailbox owner's categories.
         if (true === $tab->isCustom()) {
-            $qb->andWhere('IDENTITY(t.userCategory) = :userCategory')
-                ->setParameter('userCategory', $tab->categoryId);
+            $qb->andWhere(sprintf('IDENTITY(t.userCategory) IN (SELECT tcn.id FROM %s tcn WHERE LOWER(tcn.name) = LOWER(:userCategoryName))', InboxCategory::class))
+                ->setParameter('userCategoryName', (string) $tab->name);
 
             return;
         }

@@ -163,6 +163,7 @@ class MessageThreadRepository extends ServiceEntityRepository
 
         MessageThreadListCriteria::excludeTrashed($qb);
         MessageThreadListCriteria::narrowToAccounts($qb, $accountIds);
+        MessageThreadListCriteria::selectTabCategory($qb);
 
         $rows     = $qb->getQuery()->getResult();
         $absorbed = MessageThreadListCriteria::switchedOffBy($user);
@@ -205,6 +206,7 @@ class MessageThreadRepository extends ServiceEntityRepository
 
         MessageThreadListCriteria::excludeTrashed($qb);
         MessageThreadListCriteria::narrowToAccounts($qb, $accountIds);
+        MessageThreadListCriteria::selectTabCategory($qb);
 
         return MessageThreadListCriteria::foldByTab($qb->getQuery()->getResult(), 'threadCount', MessageThreadListCriteria::switchedOffBy($user));
     }

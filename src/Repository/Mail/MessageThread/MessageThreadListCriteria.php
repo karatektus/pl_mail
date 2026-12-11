@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository\Mail\MessageThread;
 
+use App\Entity\Mail\InboxCategory;
 use App\Domain\DTO\Mail\InboxTab;
 use App\Domain\Enum\Mail\MessageCategory;
 use App\Entity\Mail\Account;
@@ -81,12 +82,54 @@ final class MessageThreadListCriteria
         $counts = [];
 
         foreach ($rows as $row) {
-            $key = self::tabKeyOf($row['category'], $row['userCategory'] ?? null, $absorbed);
+            $key = self::tabKeyOf($row['category'], self::tabCategoryOf($row), $absorbed);
 
             $counts[$key] = ($counts[$key] ?? 0) + (int) $row[$countField];
         }
 
         return $counts;
+    }
+
+    /**
+     * The reader's tab for a conversation filed in somebody else's custom tab
+     * (#1096): mail of a shared mailbox in the reader's unified inbox wears
+     * its owner's category. Under the reader's own tab of the same name when
+     * they have one, else under the lowest-numbered same-named category of
+     * the owners of the mailboxes they placed in an inbox — the tab
+     * InboxTabs draws for it. Selected beside IDENTITY(t.userCategory) as
+     * `ownCategory` and `sharedCategory`; tabCategoryOf() picks.
+     *
+     * Only where the query names its reader (`:user`); a query about one
+     * account keeps the category as it is.
+     */
+    public static function selectTabCategory(QueryBuilder $qb, string $thread = 't', bool $grouped = true): void
+    {
+        if (null === $qb->getParameter('user')) {
+            return;
+        }
+
+        $qb->leftJoin($thread . '.userCategory', 'tuc')
+            ->addSelect(sprintf(
+                '(SELECT MIN(toc.id) FROM %s toc WHERE toc.usr = :user AND LOWER(toc.name) = LOWER(tuc.name)) AS ownCategory',
+                InboxCategory::class,
+            ))
+            ->addSelect(sprintf(
+                '(SELECT MIN(tsc.id) FROM %1$s tsc WHERE LOWER(tsc.name) = LOWER(tuc.name)'
+                . ' AND tsc.usr IN (SELECT IDENTITY(tpa.usr) FROM %2$s tpa WHERE tpa.id IN (%3$s))) AS sharedCategory',
+                InboxCategory::class,
+                Account::class,
+                SharedMailboxPreferenceRepository::placedDql('tq'),
+            ));
+
+        if (true === $grouped) {
+            $qb->addGroupBy('tuc.id');
+        }
+    }
+
+    /** @param array<string, mixed> $row */
+    public static function tabCategoryOf(array $row): mixed
+    {
+        return $row['ownCategory'] ?? $row['sharedCategory'] ?? $row['userCategory'] ?? null;
     }
 
     /** No-op when no account was asked for, so callers need no branch. */

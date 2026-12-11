@@ -5982,6 +5982,9 @@ tabs:
     new_count: '新着%count%件'
     primary: 'メイン'
     promotions: 'プロモーション'
+    shared:
+        adopt: '「%name%」を自分のタブに追加して、自分のフィルターでメールを振り分けられるようにする'
+        hint: '共有メールボックスから'
     social: 'ソーシャル'
     updates: 'アップデート'
 
