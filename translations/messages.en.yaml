@@ -6022,6 +6022,9 @@ settings:
         signature_help: 'Used when you write from this mailbox. Empty uses the mailbox''s signature.'
         signature_placeholder: 'The mailbox''s signature'
         subheading: 'Mailboxes other people share with you. What you choose here is only for you.'
+        tabs:
+            intro: 'Everybody who opens this mailbox sees the tabs set here. Its conversations go into them by the mailbox''s own sorting and filters.'
+            title: 'Inbox tabs of %mailbox%'
     swipe_actions:
         heading: Swipe actions
         hint: >-

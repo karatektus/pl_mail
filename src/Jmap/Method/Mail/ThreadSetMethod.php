@@ -391,8 +391,16 @@ final class ThreadSetMethod implements JmapMethod
     {
         $tab = is_string($key) ? $this->inboxTabs->resolve($user, $key) : null;
 
-        // A shared mailbox's tab is not one to file into (#1096).
-        if (null === $tab || true === $tab->shared) {
+        // An organisation mailbox's conversation goes into the mailbox's tab
+        // of that name, its holder's (#1096); anybody else's into the
+        // reader's own, never into a shared mailbox's tab.
+        $holder = true === $thread->account?->isOrganisation ? $thread->account->usr : null;
+
+        if (null !== $tab) {
+            $tab = null !== $holder ? $this->inboxTabs->counterpart($holder, $tab) : ($tab->shared ? null : $tab);
+        }
+
+        if (null === $tab) {
             throw new MethodException(
                 'invalidProperties',
                 sprintf('"%s" is not one of your inbox tabs. InboxTab/get lists them.', is_string($key) ? $key : get_debug_type($key)),

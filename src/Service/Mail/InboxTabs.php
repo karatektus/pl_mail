@@ -140,6 +140,27 @@ final class InboxTabs implements ResetInterface
     }
 
     /**
+     * The tab of another owner's that stands where $tab does: the same
+     * built-in, or their own category by the same name. How a tab the reader
+     * picked becomes an organisation mailbox's (#1096), whose tabs are its
+     * holder's. Null when they have no such tab.
+     */
+    public function counterpart(UserInterface $owner, InboxTab $tab): ?InboxTab
+    {
+        if (null !== $tab->builtIn) {
+            return $this->resolve($owner, $tab->value);
+        }
+
+        foreach ($this->customFor($owner) as $theirs) {
+            if (false === $theirs->shared && mb_strtolower((string) $theirs->name) === mb_strtolower((string) $tab->name)) {
+                return $theirs;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * The tab a key names for this reader, or null when it names none of theirs.
      */
     public function resolve(UserInterface $user, string $key): ?InboxTab

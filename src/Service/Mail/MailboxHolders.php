@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Service\Mail;
 
+use App\Domain\DTO\Mail\InboxTab;
 use App\Domain\Enum\Mail\MailboxActivityAction;
 use App\Domain\Enum\Mail\MailRight;
 use App\Domain\Enum\Mail\SendRight;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\AccountAccess;
+use App\Entity\Mail\InboxCategory;
 use App\Entity\User\User;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\Mail\AccountAccess\AccountAccessRepository;
+use App\Repository\Mail\InboxCategory\InboxCategoryRepository;
 use App\Service\Label\MailboxLabels;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -39,7 +42,42 @@ final readonly class MailboxHolders
         private AccountAccessRepository $access,
         private MailboxLabels           $labels,
         private MailboxActivityLog      $activity,
+        private InboxCategoryRepository $categories,
     ) {
+    }
+
+    /**
+     * The mailbox's inbox tabs go with it (#1096): the person's sorting
+     * settings become the mailbox's, and every tab of theirs its mail is
+     * filed under becomes one of the holder's, mail and all. Otherwise the
+     * mailbox would open on the default strip with that mail in no tab. The
+     * person keeps their tabs, now empty of this mailbox's mail.
+     */
+    private function handOverTabs(Account $account, User $from, User $holder): void
+    {
+        $keys = [];
+
+        foreach ($this->categories->findUsedByAccount($account) as $category) {
+            if ($category->usr !== $from) {
+                continue;
+            }
+
+            $copy       = new InboxCategory();
+            $copy->usr  = $holder;
+            $copy->name = $category->name;
+            $this->em->persist($copy);
+            $this->em->flush();
+
+            $this->categories->refileAccount($account, $category, $copy);
+            $keys[$category->tabKey()] = $copy->tabKey();
+        }
+
+        $sorting             = $from->categorySorting->toArray();
+        $sorting['tabOrder'] = array_values(array_filter(array_map(
+            static fn (string $key): ?string => InboxTab::looksCustom($key) ? ($keys[$key] ?? null) : $key,
+            $from->categorySorting->tabOrder,
+        )));
+        $holder->categorySorting->applyArray($sorting);
     }
 
     /** A new holder, named like the mailbox it will hold. Persisted, not flushed. */
@@ -98,6 +136,7 @@ final readonly class MailboxHolders
         $this->em->flush();
 
         $this->accounts->handOverCollections($account, $from, $holder);
+        $this->handOverTabs($account, $from, $holder);
 
         $wasPrimary          = $account->isPrimary;
         $account->usr        = $holder;

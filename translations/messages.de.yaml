@@ -6046,6 +6046,9 @@ settings:
         signature_help: 'Gilt, wenn du aus diesem Postfach schreibst. Leer nimmt die Signatur des Postfachs.'
         signature_placeholder: 'Die Signatur des Postfachs'
         subheading: 'Postfächer, die andere mit dir teilen. Was du hier wählst, gilt nur für dich.'
+        tabs:
+            intro: 'Alle, die dieses Postfach öffnen, sehen die Tabs, die hier eingestellt sind. Seine Konversationen landen darin durch die eigene Sortierung und die Filter des Postfachs.'
+            title: 'Posteingangs-Tabs von %mailbox%'
     swipe_actions:
         heading: Wischgesten
         hint: >-

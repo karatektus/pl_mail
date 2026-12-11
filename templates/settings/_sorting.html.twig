@@ -16,11 +16,14 @@ Accepts:
   tabs              bool — whether the inbox is shown in tabs at all
   accountTabs       bool — whether an account's own inbox has them too (#55)
   assistantOffered  bool — whether categorisation is available to this person
+  mailbox           Account|null — an organisation mailbox whose settings these are (#1096)
                     at all. The choice is still SHOWN when it is not, because
                     hiding a setting is how somebody concludes the feature does
                     not exist; it is disabled and says why instead.
 #}
 {% import '_partials/_segmented.html.twig' as seg %}
+{# An organisation mailbox's settings (#1096): the same endpoints, told which. #}
+{% set _scope = (mailbox ?? null) ? { mailbox: mailbox.id } : {} %}
 
 <div class="px-4 py-3">
 
@@ -31,7 +34,7 @@ Accepts:
    that is what makes switching back instant — so what files it is still a
    real setting, and greying it out would say otherwise. A third form for the
    reason there were two: each control posts only its own key. #}
-<form method="post" action="{{ path('app_settings_sorting_update') }}" class="mb-4 pb-4 border-b border-line" data-controller="ui--auto-submit">
+<form method="post" action="{{ path('app_settings_sorting_update', _scope) }}" class="mb-4 pb-4 border-b border-line" data-controller="ui--auto-submit">
     <input type="hidden" name="_token" value="{{ csrf_token('settings-sorting') }}">
 
     <div class="flex items-start justify-between gap-3">
@@ -71,8 +74,10 @@ Accepts:
    anywhere, and a switch that cannot do anything is a question with no
    answer; switching the tabs back on brings it back as it was left. Its own
    form, like the rest of this card, so it posts only its own key. #}
-{% if tabs %}
-<form method="post" action="{{ path('app_settings_sorting_update') }}" class="mb-4 pb-4 border-b border-line" data-controller="ui--auto-submit">
+{# The account-page switch is the reader's own way of looking; a mailbox's
+   tabs show on its page whenever they are on. #}
+{% if tabs and not (mailbox ?? null) %}
+<form method="post" action="{{ path('app_settings_sorting_update', _scope) }}" class="mb-4 pb-4 border-b border-line" data-controller="ui--auto-submit">
     <input type="hidden" name="_token" value="{{ csrf_token('settings-sorting') }}">
 
     <div class="flex items-start justify-between gap-3">
@@ -92,7 +97,7 @@ Accepts:
 </form>
 {% endif %}
 
-<form method="post" action="{{ path('app_settings_sorting_update') }}" data-controller="ui--auto-submit">
+<form method="post" action="{{ path('app_settings_sorting_update', _scope) }}" data-controller="ui--auto-submit">
     <input type="hidden" name="_token" value="{{ csrf_token('settings-sorting') }}">
 
     <div class="flex items-start justify-between gap-3">
@@ -121,7 +126,7 @@ Accepts:
     {% endif %}
 </form>
 
-<form method="post" action="{{ path('app_settings_sorting_update') }}" class="mt-4" data-controller="ui--auto-submit">
+<form method="post" action="{{ path('app_settings_sorting_update', _scope) }}" class="mt-4" data-controller="ui--auto-submit">
     <input type="hidden" name="_token" value="{{ csrf_token('settings-sorting') }}">
 
     <div class="flex items-start justify-between gap-3">
@@ -152,7 +157,7 @@ Accepts:
    there is no verdict to refresh and the button would be an offer that does
    nothing. #}
 {% if assistantOffered %}
-    <form method="post" action="{{ path('app_settings_sorting_again') }}" class="mt-4 pt-3 border-t border-line">
+    <form method="post" action="{{ path('app_settings_sorting_again', _scope) }}" class="mt-4 pt-3 border-t border-line">
         <input type="hidden" name="_token" value="{{ csrf_token('settings-sorting') }}">
 
         <div class="flex items-start justify-between gap-3">

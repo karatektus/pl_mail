@@ -70,7 +70,13 @@ final class InboxTabMapper
             return null;
         }
 
-        return true === $user->categorySorting->isSwitchedOff($thread->category)
+        // An organisation mailbox's built-ins are switched on and off by
+        // the mailbox, through its holder (#1096).
+        $sorting = true === $thread->account?->isOrganisation && null !== $thread->account->usr
+            ? $thread->account->usr->categorySorting
+            : $user->categorySorting;
+
+        return true === $sorting->isSwitchedOff($thread->category)
             ? MessageCategory::Primary->value
             : $thread->category->value;
     }

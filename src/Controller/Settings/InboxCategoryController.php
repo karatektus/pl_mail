@@ -7,6 +7,7 @@ namespace App\Controller\Settings;
 use App\Controller\ChecksCsrf;
 use App\Domain\Enum\Mail\MessageCategory;
 use App\Domain\Exception\InvalidInboxCategoryException;
+use App\Entity\Mail\Account;
 use App\Entity\Mail\InboxCategory;
 use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\ResortMailboxMessage;
@@ -14,6 +15,7 @@ use App\Repository\Mail\MessageThread\MessageThreadCategoryRepository;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Mail\InboxCategoryManager;
 use App\Service\Mail\InboxTabs;
+use App\Service\Mail\MailboxTabSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -52,7 +54,8 @@ final class InboxCategoryController extends AbstractController
         private readonly MessageThreadCategoryRepository $messageThreadCategoryRepository,
         private readonly EntityManagerInterface $em,
         private readonly MessageBusInterface $bus,
-        private readonly \App\Service\Mail\InboxTabChanges $tabChanges
+        private readonly \App\Service\Mail\InboxTabChanges $tabChanges,
+        private readonly MailboxTabSettings $tabSettings,
     ) {
     }
 
@@ -75,14 +78,13 @@ final class InboxCategoryController extends AbstractController
     {
         $this->assertCsrf($request, self::CSRF);
 
-        /** @var User $user */
-        $user     = $this->getUser();
-        $category = MessageCategory::tryFrom((string) $request->request->get('key', ''));
+        [$user, $mailbox] = $this->owner($request);
+        $category         = MessageCategory::tryFrom((string) $request->request->get('key', ''));
 
         // Primary is refused rather than ignored silently: the page never
         // offers it, so a request for it is not one the page made.
         if (null === $category || MessageCategory::Primary === $category) {
-            return $this->back();
+            return $this->back($mailbox);
         }
 
         $on  = '1' === (string) $request->request->get('on', '');
@@ -96,7 +98,7 @@ final class InboxCategoryController extends AbstractController
         }
 
         if ($off === $user->categorySorting->switchedOff()) {
-            return $this->back();
+            return $this->back($mailbox);
         }
 
         if (false === $on) {
@@ -110,7 +112,7 @@ final class InboxCategoryController extends AbstractController
         // After the flush, so the worker reads the new setting.
         $this->bus->dispatch(new ResortMailboxMessage((int) $user->id));
 
-        return $this->back();
+        return $this->back($mailbox);
     }
 
     /**
@@ -133,9 +135,8 @@ final class InboxCategoryController extends AbstractController
             return $this->json(['ok' => false], Response::HTTP_BAD_REQUEST);
         }
 
-        /** @var User $user */
-        $user  = $this->getUser();
-        $known = array_map(static fn ($tab): string => $tab->value, $this->tabs->managedFor($user));
+        [$user] = $this->owner($request);
+        $known  = array_map(static fn ($tab): string => $tab->value, $this->tabs->managedFor($user));
         $was   = $user->categorySorting->tabOrder;
 
         $user->categorySorting->arrange(array_values(array_filter(
@@ -160,20 +161,19 @@ final class InboxCategoryController extends AbstractController
     {
         $this->assertCsrf($request, self::CSRF);
 
-        /** @var User $user */
-        $user = $this->getUser();
+        [$user, $mailbox] = $this->owner($request);
 
         try {
             $category = $this->manager->create($user, (string) $request->request->get('name', ''));
         } catch (InvalidInboxCategoryException $e) {
             $this->addFlash('error', $this->translator->trans($e->translationKey));
 
-            return $this->back();
+            return $this->back($mailbox);
         }
 
         $this->addFlash('success', $this->translator->trans('settings.categories.created', ['%name%' => $category->name]));
 
-        return $this->back();
+        return $this->back($mailbox);
     }
 
     /**
@@ -216,7 +216,7 @@ final class InboxCategoryController extends AbstractController
     #[Route('/{id}/rename', name: 'rename', methods: ['POST'], requirements: ['id' => '\d+'])]
     public function rename(Request $request, InboxCategory $category): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $category);
+        $mailbox = $this->assertOwns($request, $category);
         $this->assertCsrf($request, self::CSRF);
 
         try {
@@ -224,18 +224,18 @@ final class InboxCategoryController extends AbstractController
         } catch (InvalidInboxCategoryException $e) {
             $this->addFlash('error', $this->translator->trans($e->translationKey));
 
-            return $this->back();
+            return $this->back($mailbox);
         }
 
         $this->addFlash('success', $this->translator->trans('settings.categories.renamed', ['%name%' => $category->name]));
 
-        return $this->back();
+        return $this->back($mailbox);
     }
 
     #[Route('/{id}/delete', name: 'delete', methods: ['POST'], requirements: ['id' => '\d+'])]
     public function delete(Request $request, InboxCategory $category): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $category);
+        $mailbox = $this->assertOwns($request, $category);
         $this->assertCsrf($request, self::CSRF);
 
         $name = $category->name;
@@ -249,11 +249,45 @@ final class InboxCategoryController extends AbstractController
             ['%name%' => $name],
         ));
 
-        return $this->back();
+        return $this->back($mailbox);
     }
 
-    private function back(): Response
+    /**
+     * Back to where the change was made: the reader's Categories page, or
+     * the Inbox tabs editor of the organisation mailbox it was made for.
+     */
+    private function back(?Account $mailbox = null): Response
     {
-        return $this->redirectToRoute('app_settings_page', ['page' => 'categories']);
+        return null !== $mailbox
+            ? $this->redirectToRoute('app_mailbox_tabs', ['id' => $mailbox->id])
+            : $this->redirectToRoute('app_settings_page', ['page' => 'categories']);
+    }
+
+    /**
+     * Whose tabs: the reader's, or an organisation mailbox's they manage
+     * (`?mailbox=`, #1096). See MailboxTabSettings.
+     *
+     * @return array{0: User, 1: ?Account}
+     */
+    private function owner(Request $request): array
+    {
+        /** @var User $user */
+        $user = $this->getUser();
+
+        return $this->tabSettings->ownerFor($request, $user);
+    }
+
+    /** The category is the reader's own, or the managed mailbox's; that mailbox when it is. */
+    private function assertOwns(Request $request, InboxCategory $category): ?Account
+    {
+        [$owner, $mailbox] = $this->owner($request);
+
+        if (null === $mailbox) {
+            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $category);
+        } elseif ($category->usr !== $owner) {
+            throw $this->createAccessDeniedException();
+        }
+
+        return $mailbox;
     }
 }

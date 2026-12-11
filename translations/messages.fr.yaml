@@ -6084,6 +6084,9 @@ settings:
         signature_help: 'Utilisée quand vous écrivez depuis cette boîte. Vide utilise la signature de la boîte.'
         signature_placeholder: 'La signature de la boîte'
         subheading: 'Les boîtes que d''autres partagent avec vous. Vos choix ici ne valent que pour vous.'
+        tabs:
+            intro: 'Toute personne qui ouvre cette boîte voit les onglets réglés ici. Ses conversations y sont classées par le tri et les filtres propres à la boîte.'
+            title: 'Onglets de la boîte de réception de %mailbox%'
     swipe_actions:
         heading: Balayage des lignes
         hint: >-
