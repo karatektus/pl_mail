@@ -1498,7 +1498,7 @@ It sits at the top level of the session, because it is per person:
   "features": {"ai": true, "rules": true, "templates": false, "labels": true,
                "encryption": true, "integrations": true, "groupware": true, "signature": true},
   "mailboxes": {"add": "domains", "domains": ["example.com"], "max": 3,
-                "oauth": true, "managedServerSettings": false}
+                "oauth": true, "managedServerSettings": false, "shareOwn": true}
 }
 ```
 
@@ -1509,10 +1509,31 @@ It sits at the top level of the session, because it is per person:
   returns that signature.
 - `mailboxes.add` is `yes`, `domains` (only addresses at `domains`) or `no`. `max` is the most
   mailboxes the user may have, or `null` for no limit.
+- `mailboxes.shareOwn` says whether the user may share their own mailboxes with other people on
+  this server. It works with team features off too.
 - With team features off, everything is allowed.
 
 The values can change while the app is open. Read the session again when a method answers
 `forbidden` for a feature you had shown.
+
+#### Sharing the user's own mailbox
+
+There is no JMAP method for sharing; it happens on the web. Link to
+`/settings/accounts?share={accountId}`. That page opens the share editor for the mailbox. A server
+older than v0.6.0 ignores `share` and shows the accounts list.
+
+Offer the link on an account of the user's own (`isPersonal: true`, no
+`urn:plmail:params:jmap:shared-mailbox`) whose `urn:plmail:params:jmap:account` entry has
+`managed: false`, when either holds:
+
+- `mailboxes.shareOwn` is true, or
+- the same entry has `shared: true`. The mailbox already has shares, and the user can still take
+  them away while the policy is off.
+
+```json
+"urn:plmail:params:jmap:account": {"color": "#1d4ed8", "darkColor": "#60a5fa",
+                                   "managed": false, "hidden": false, "shared": true}
+```
 
 ### Sender pictures
 

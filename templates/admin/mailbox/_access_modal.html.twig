@@ -30,8 +30,13 @@ groups, no Always visible, no key), mayAdd, key
 
         {% set token = csrf_token('admin-mailbox-access-' ~ account.id) %}
 
-        <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4" data-mailbox-access-editor>
-            <p class="text-sm text-ink-muted">
+        {# Focus lands on the editor itself, not on its first control: that is
+           the first row's remove ×, which would open ringed and with its
+           tooltip up, one Enter away from taking somebody's access. Tab
+           still starts at the first control. #}
+        <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4 focus:outline-none" data-mailbox-access-editor
+             tabindex="-1" autofocus>
+            <p class="text-sm text-ink-muted text-pretty">
                 {% if personal ?? false %}
                     {{ 'settings.accounts.share.intro'|trans }}
                 {% elseif account.isOrganisation %}
@@ -87,18 +92,10 @@ groups, no Always visible, no key), mayAdd, key
                                     {% endfor %}
                                 </select>
                             </label>
-                            <label class="col-span-2 flex items-center gap-2 text-sm text-ink">
-                                <input type="checkbox" name="manage" value="1" {{ row.manage ? 'checked' : '' }}
-                                       data-action="change->ui--auto-submit#submit" class="size-4 rounded border-field-border bg-field accent-accent focus:ring-2 focus:ring-accent cursor-pointer">
-                                {{ 'admin.mailboxes.access.manage'|trans }}
-                                <span class="text-xs text-ink-faint">— {{ ((personal ?? false) ? 'settings.accounts.share.manage_help' : 'admin.mailboxes.access.manage_help')|trans }}</span>
-                            </label>
+                            {{ _self.switch('manage', row.manage, 'admin.mailboxes.access.manage'|trans,
+                                ((personal ?? false) ? 'settings.accounts.share.manage_help' : 'admin.mailboxes.access.manage_help')|trans) }}
                             {% if not (personal ?? false) %}
-                            <label class="col-span-2 flex items-center gap-2 text-sm text-ink">
-                                <input type="checkbox" name="always_visible" value="1" {{ row.alwaysVisible ? 'checked' : '' }}
-                                       data-action="change->ui--auto-submit#submit" class="size-4 rounded border-field-border bg-field accent-accent focus:ring-2 focus:ring-accent cursor-pointer">
-                                {{ 'admin.mailboxes.access.always_visible'|trans }}
-                            </label>
+                                {{ _self.switch('always_visible', row.alwaysVisible, 'admin.mailboxes.access.always_visible'|trans, null) }}
                             {% endif %}
                         </form>
                     </li>
@@ -143,11 +140,28 @@ groups, no Always visible, no key), mayAdd, key
             {% endif %}
         </div>
 
-        <div class="flex items-center justify-end gap-2 px-5 py-3.5">
-            <button type="button" data-action="click->ui--modal#close"
-                    class="px-3 h-9 rounded-lg text-sm font-medium text-ink-soft hover:bg-hover transition-colors cursor-pointer">
-                {{ 'admin.mailboxes.access.close'|trans }}
-            </button>
-        </div>
+        {# No Close button: every change saves on the spot, so there is
+           nothing to confirm, and the dialog's own × closes it. #}
     </turbo-frame>
 {% endblock %}
+
+{#
+A right that is on or off, as a row: what it is, what it means underneath, and
+the app's toggle on the right, as on Settings → Accounts → Services. A real
+checkbox under the icon, because the row's form posts itself on change
+(ui--auto-submit) and sends `name=1` only while it is on.
+#}
+{% macro switch(name, on, label, help) %}
+    <label class="col-span-2 flex items-center gap-3 rounded-lg -mx-2 px-2 py-1.5 hover:bg-hover transition-colors cursor-pointer">
+        <span class="flex-1 min-w-0">
+            <span class="block text-sm text-ink">{{ label }}</span>
+            {% if help %}<span class="block text-xs text-ink-faint text-pretty">{{ help }}</span>{% endif %}
+        </span>
+        <input type="checkbox" name="{{ name }}" value="1" {{ on ? 'checked' : '' }} role="switch"
+               data-action="change->ui--auto-submit#submit" class="peer sr-only">
+        {# The spans carry the showing and hiding: on the icons themselves,
+           Font Awesome's own display wins over `hidden`. #}
+        <span class="peer-checked:hidden rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="fa-solid fa-toggle-off text-xl text-ink-faint"></i></span>
+        <span class="hidden peer-checked:inline rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="fa-solid fa-toggle-on text-xl text-success"></i></span>
+    </label>
+{% endmacro %}

@@ -74,7 +74,7 @@ final class ShareOwnMailboxTest extends WebTestCase
         $page = $this->client->request('GET', '/settings/accounts');
         self::assertCount(1, $page->filter('[data-account-share]'));
 
-        $editor = $this->client->request('GET', sprintf('/account/%d/share', $this->account->id));
+        $editor = $this->client->request('GET', sprintf('/account/%d/share', $this->account->id), server: ['HTTP_TURBO_FRAME' => 'modal']);
         self::assertResponseIsSuccessful();
         self::assertCount(0, $editor->filter('optgroup[label] option[value^="group:"]'));
         self::assertCount(0, $editor->filter('input[name="always_visible"]'));
@@ -173,6 +173,52 @@ final class ShareOwnMailboxTest extends WebTestCase
         $this->client->request('POST', sprintf('/account/share/%d/remove', $row->id), ['_token' => $token]);
         self::assertResponseIsSuccessful();
         self::assertCount(0, $this->rows()->findBy(['account' => $this->account->id]));
+    }
+
+    /**
+     * #1105: the editor's URL opened as a page goes to the accounts list,
+     * which opens it in its modal; that is also the link an app uses.
+     */
+    public function testTheEditorOpenedAsAPageOpensInTheAccountsList(): void
+    {
+        $this->client->loginUser($this->user);
+
+        $this->client->request('GET', sprintf('/account/%d/share', $this->account->id));
+        self::assertResponseRedirects(sprintf('/settings/accounts?share=%d', $this->account->id));
+
+        $page   = $this->client->request('GET', sprintf('/settings/accounts?share=%d', $this->account->id));
+        $opener = $page->filter('[data-account-share-opener]');
+        self::assertCount(1, $opener);
+        self::assertSame('true', $opener->attr('data-ui--modal-auto-open-value'));
+        self::assertSame(sprintf('/account/%d/share', $this->account->id), $opener->attr('data-ui--modal-src-value'));
+
+        // Without `share`, or naming a mailbox that is not the reader's, nothing opens.
+        self::assertCount(0, $this->client->request('GET', '/settings/accounts')->filter('[data-account-share-opener]'));
+
+        $this->client->loginUser($this->person('stranger'));
+        $other = $this->client->request('GET', sprintf('/settings/accounts?share=%d', $this->account->id));
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $other->filter('[data-account-share-opener]'));
+    }
+
+    /**
+     * As the account's menu does: with the policy off, the editor opens only
+     * for a mailbox that has shares to take away.
+     */
+    public function testWithThePolicyOffItOpensOnlyWhereThereAreSharesToEnd(): void
+    {
+        static::getContainer()->get(InstanceSwitches::class)->setTeamFeatures(true);
+        $this->em->persist(PolicySetting::forEveryone(PolicyKey::ShareOwnMailboxes, PolicyKey::OFF));
+        $this->em->flush();
+        static::getContainer()->get(PolicyResolver::class)->reset();
+
+        $url = sprintf('/settings/accounts?share=%d', $this->account->id);
+
+        $this->client->loginUser($this->user);
+        self::assertCount(0, $this->client->request('GET', $url)->filter('[data-account-share-opener]'));
+
+        $this->share($this->person('old'), false);
+        self::assertCount(1, $this->client->request('GET', $url)->filter('[data-account-share-opener]'));
     }
 
     private function share(User $member, bool $manage): void

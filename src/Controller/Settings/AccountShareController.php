@@ -58,10 +58,27 @@ final class AccountShareController extends AbstractController
     ) {
     }
 
+    /**
+     * The editor, for the modal that asks for it.
+     *
+     * Opened as a page instead — a link from an app (#1105), a bookmark, a
+     * middle-click — it would be the modal's fragment, unstyled and with no
+     * way back. That request is sent to the accounts list with `share`, which
+     * opens this same URL into its modal, the way a compose URL reached as a
+     * page is sent to the mailbox's dock (ComposeController). The modal's own
+     * fetch carries the Turbo-Frame header and gets the fragment.
+     *
+     * After the ownership check, so the redirect says nothing about a mailbox
+     * that is not the person's to share.
+     */
     #[Route('/{id}/share', name: 'access', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function access(Account $account): Response
+    public function access(Request $request, Account $account): Response
     {
         $this->assertOwnShareable($account);
+
+        if (false === $request->headers->has('Turbo-Frame')) {
+            return $this->redirectToRoute('app_settings_page', ['page' => 'accounts', 'share' => $account->id]);
+        }
 
         return $this->editor($account);
     }
