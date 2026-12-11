@@ -77,6 +77,15 @@ absent or false nothing about the response changed. `CalendarEvent/set` does not
 occurrence id and says so; the object's `seriesId` is the id you write through. Full shape,
 including what an expanded query refuses and why, in [JMAP](internals/jmap.md).
 
+**An event with a video call carries `plmail.org:onlineMeeting`** (#1038), the data the web's
+Online meeting card draws, read on the server so no app parses invitations itself:
+`{ provider, joinUrl, meetingId, passcode, conferenceId, dialIns: [{ number, telUri, place }],
+links: [{ label, url }], description }`. `provider` is `teams`, `zoom`, `meet`, `webex`, `goto`,
+`jitsi`, `nextcloud` or `other`; `telUri` dials straight into the call; `description` is what the
+organiser wrote, without the Teams/Meet/Zoom boilerplate, so show it in place of the standard
+`description`, which stays the full text. The property is absent, not null, on an event without a
+call, and server-set: echoing it back on a write changes nothing.
+
 The corollary: **when you read something surprising here, check it against the code before designing
 around it.** `src/Jmap/` is the authority, and it moves.
 

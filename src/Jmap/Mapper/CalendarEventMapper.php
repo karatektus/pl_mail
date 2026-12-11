@@ -9,7 +9,11 @@ use App\Entity\Calendar\CalendarEvent;
 use App\Entity\Calendar\CalendarEventOccurrence;
 use App\Jmap\Calendar\OccurrenceId;
 use App\Jmap\Protocol\Exception\MethodException;
+use App\Domain\DTO\Calendar\MeetingDialIn;
+use App\Domain\DTO\Calendar\MeetingLink;
+use App\Domain\DTO\Calendar\OnlineMeeting;
 use App\Service\Calendar\CalendarEventWriter;
+use App\Service\Calendar\OnlineMeetingReader;
 use App\Service\Calendar\RecurrenceMaterialiser;
 use App\Service\Calendar\RecurrenceRuleConverter;
 
@@ -64,10 +68,14 @@ final class CalendarEventMapper
      */
     private const string LOCAL_DATE_TIME = 'Y-m-d\TH:i:s';
 
+    /** Server-set: the online meeting card's data, see withMeeting(). */
+    public const string ONLINE_MEETING = 'plmail.org:onlineMeeting';
+
     public function __construct(
         private readonly RecurrenceMaterialiser $materialiser,
         private readonly RecurrenceRuleConverter $recurrence,
         private readonly CalendarEventWriter $writer,
+        private readonly OnlineMeetingReader $meetings,
     ) {
     }
 
@@ -78,7 +86,7 @@ final class CalendarEventMapper
      */
     public function toJmap(CalendarEvent $event, ?array $properties = null): array
     {
-        return $this->select($this->full($event), $properties);
+        return $this->select($this->withMeeting($this->full($event), $event), $properties);
     }
 
     /**
@@ -151,7 +159,7 @@ final class CalendarEventMapper
             $instance['status'] = EventStatus::Cancelled->value;
         }
 
-        return $this->select($instance, $properties);
+        return $this->select($this->withMeeting($instance, $event), $properties);
     }
 
     /**
@@ -229,6 +237,53 @@ final class CalendarEventMapper
         $jscalendar['source'] = $event->source->value;
 
         return $jscalendar;
+    }
+
+    /**
+     * The online meeting card's data (#1038), read by the same reader the web
+     * card uses so the parsing stays in one place. Absent, not null, when the
+     * event has no call. `description` inside it is the body without the
+     * meeting block; the standard `description` stays the full text, so a
+     * write round trip changes nothing.
+     *
+     * @param array<string,mixed> $object
+     *
+     * @return array<string,mixed>
+     */
+    private function withMeeting(array $object, CalendarEvent $event): array
+    {
+        $description = $object['description'] ?? '';
+        $read        = $this->meetings->read(\is_string($description) ? $description : '', $object, $event->location);
+
+        if (null !== $read->meeting) {
+            $object[self::ONLINE_MEETING] = $this->meeting($read->meeting, $read->body);
+        }
+
+        return $object;
+    }
+
+    /**
+     * @return array<string,mixed>
+     */
+    private function meeting(OnlineMeeting $meeting, string $body): array
+    {
+        return [
+            'provider'     => $meeting->provider->value,
+            'joinUrl'      => $meeting->joinUrl,
+            'meetingId'    => $meeting->meetingId,
+            'passcode'     => $meeting->passcode,
+            'conferenceId' => $meeting->conferenceId,
+            'dialIns'      => array_map(static fn (MeetingDialIn $dialIn): array => [
+                'number' => $dialIn->number,
+                'telUri' => $dialIn->telUri,
+                'place'  => $dialIn->place,
+            ], $meeting->dialIns),
+            'links'        => array_map(static fn (MeetingLink $link): array => [
+                'label' => $link->label,
+                'url'   => $link->url,
+            ], $meeting->links),
+            'description'  => $body,
+        ];
     }
 
     private function utcOrNull(?\DateTimeImmutable $date): ?string
