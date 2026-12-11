@@ -158,9 +158,7 @@ class ContactAutocompleteField extends AbstractType
             'autocomplete'         => true,
             'allow_options_create' => true,
             'searchable_fields'    => ['email', 'displayName'],
-            'choice_label'         => fn(Contact $c) => $c->displayName
-                ? sprintf('%s <%s>', $c->displayName, $c->email)
-                : $c->email,
+            'choice_label'         => static fn(Contact $c): string => self::label($c),
 
             'tom_select_options' => [
                 'plugins'          => ['remove_button'],
@@ -189,6 +187,20 @@ class ContactAutocompleteField extends AbstractType
                 // a string, and Tom Select never runs it.
             ],
         ]);
+    }
+
+    /**
+     * What a chip reads: `Name <address>`, or the bare address. $name, when
+     * given, is the name this address goes by on the message being edited,
+     * which wins over the contact's (see DraftAddressFields::storedNames()).
+     */
+    public static function label(Contact $contact, ?string $name = null): string
+    {
+        $name = null !== $name && '' !== $name ? $name : $contact->displayName;
+
+        return null !== $name && '' !== $name
+            ? sprintf('%s <%s>', $name, $contact->email)
+            : (string) $contact->email;
     }
 
     public function getParent(): string

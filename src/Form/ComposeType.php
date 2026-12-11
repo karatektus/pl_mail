@@ -7,14 +7,17 @@ namespace App\Form;
 use App\Domain\Enum\Mail\MessagePriority;
 use App\Domain\Helper\AddressHelper;
 use App\Entity\Mail\Account;
+use App\Entity\Mail\Contact;
 use App\Entity\Mail\Message;
 use App\Repository\Mail\Account\AccountRepository;
+use App\Service\Mail\DraftAddressFields;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -84,7 +87,8 @@ class ComposeType extends AbstractType
             // it. The rule sits on To so the refusal shows where the user looks
             // first.
             ->add('toAddresses', ContactAutocompleteField::class, [
-                'mapped'      => false,
+                'mapped'       => false,
+                'choice_label' => $this->recipientLabel($draft),
                 'constraints' => [
                     new Callback(
                         callback: self::requireARecipient(...),
@@ -94,13 +98,22 @@ class ComposeType extends AbstractType
             ])
 
             ->add('ccAddresses', ContactAutocompleteField::class, [
-                'required' => false,
-                'mapped' => false,
+                'required'     => false,
+                'mapped'       => false,
+                'choice_label' => $this->recipientLabel($draft),
             ])
 
             ->add('bccAddresses', ContactAutocompleteField::class, [
+                'required'     => false,
+                'mapped'       => false,
+                'choice_label' => $this->recipientLabel($draft),
+            ])
+
+            // Each recipient's name as the message has it, across the round
+            // trip: see DraftAddressFields::carryNames().
+            ->add(DraftAddressFields::NAMES_FIELD, HiddenType::class, [
+                'mapped'   => false,
                 'required' => false,
-                'mapped' => false,
             ])
 
             ->add('subject', TextType::class, [
@@ -373,6 +386,22 @@ class ComposeType extends AbstractType
         }
 
         $context->buildViolation('compose.recipient_required')->addViolation();
+    }
+
+    /**
+     * A chip names the recipient as the message does, not as the contact row
+     * does: a reply to a help desk is to the name its Reply-To gave, whoever
+     * else has written from that address since.
+     *
+     * Read when the view is built, not now: by then apply() has written the
+     * names onto the message a POST bound to.
+     */
+    private function recipientLabel(?Message $draft): \Closure
+    {
+        return static fn(Contact $contact): string => ContactAutocompleteField::label(
+            $contact,
+            null === $draft ? null : (DraftAddressFields::storedNames($draft)[mb_strtolower((string) $contact->email)] ?? null),
+        );
     }
 
     public function configureOptions(OptionsResolver $resolver): void
