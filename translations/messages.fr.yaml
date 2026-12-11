@@ -6714,6 +6714,9 @@ tabs:
     new_count: '%count% nouveaux'
     primary: Principal
     promotions: Promotions
+    shared:
+        adopt: 'Ajouter « %name% » à mes onglets, pour que mes propres filtres puissent y classer du courrier'
+        hint: 'D''une boîte partagée'
     social: Réseaux sociaux
     updates: Notifications
 

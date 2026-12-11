@@ -6708,6 +6708,9 @@ tabs:
     new_count: '%count% neu'
     primary: Allgemein
     promotions: Werbung
+    shared:
+        adopt: '„%name%“ zu meinen Tabs hinzufügen, damit meine eigenen Filter Mail dort ablegen können'
+        hint: 'Aus einem geteilten Postfach'
     social: Soziale Netzwerke
     updates: Benachrichtigungen
 

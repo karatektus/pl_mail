@@ -158,6 +158,7 @@ final class RouteAccessSweepTest extends WebTestCase
         'app_compose_defaults_read_receipt_alias'=> ['aliasId' => 'alias'],
         'app_signature_alias'                    => ['aliasId' => 'alias'],
         'app_account_service'                    => ['service' => '=mail'],
+        'app_settings_categories_adopt'          => ['key' => '=c1'],
         'app_admin_insight_reports_delete'       => ['kind' => '=category', 'id' => '=1'],
         'app_admin_insight_reports_handled'      => ['kind' => '=category', 'id' => '=1'],
         'app_admin_templates_delete'             => ['id' => 'template'],
@@ -295,6 +296,7 @@ final class RouteAccessSweepTest extends WebTestCase
     private const array OWNER_MAY_NOT_SEE = [
         'app_contacts_photo_show' => 'readableContact() is its first line; the 404 after it is the fixture having no photo file',
         'app_shared_mailbox_edit' => 'a member\'s own form for a mailbox shared with them; its owner has Settings → Accounts',
+        'app_settings_categories_adopt' => 'a shared mailbox\'s tab made one\'s own (#1096); nothing is shared with Alice, so she has no such tab',
         'app_account_share_access' => 'sharing one\'s own mailbox (#1094); Alice\'s is managed, which an administrator shares instead',
         'app_mailbox_access'      => 'the access editor of an organisation mailbox (#1092), for those who manage it; Alice\'s is hers, and only an administrator edits its list',
     ];

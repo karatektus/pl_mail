@@ -5947,6 +5947,9 @@ tabs:
     new_count: '%count% 封新邮件'
     primary: '主要'
     promotions: '推广'
+    shared:
+        adopt: '将“%name%”添加到我的标签页，以便我自己的过滤器可以将邮件归入其中'
+        hint: '来自共享邮箱'
     social: '社交'
     updates: '动态'
 thread:

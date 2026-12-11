@@ -388,7 +388,7 @@ final class MailController extends AbstractController
 
         $dropTabs = false === $tabbed ? [] : array_values(array_filter(
             $allTabs,
-            static fn (InboxTab $case): bool => false === in_array($case->value, $shownKeys, true),
+            static fn (InboxTab $case): bool => false === $case->shared && false === in_array($case->value, $shownKeys, true),
         ));
 
         $this->preloadRows($threads);

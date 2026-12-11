@@ -193,7 +193,8 @@
                    always did. See _tab_unread_count.html.twig. #}
                 <div
                     data-category-tab="{{ tabCase.value }}"
-                    {% if false == isActive %}data-dnd-category="{{ tabCase.value }}"{% endif %}
+                    {% if false == isActive and not tabCase.shared %}data-dnd-category="{{ tabCase.value }}"{% endif %}
+                    {% if tabCase.shared %}data-shared-tab title="{{ 'tabs.shared.hint'|trans }}"{% endif %}
                     {% if isActive %}data-ui--scroll-active-target="current"{% endif %}
                     class="relative flex items-center gap-2.5 px-3 @xl:px-5 py-1.5 min-h-14 font-medium border-b-2 -mb-px transition-colors shrink-0 {{ isActive ? 'text-accent border-accent' : 'text-ink-muted hover:text-gray-700 border-transparent hover:border-gray-300' }}"
                 >
@@ -218,6 +219,24 @@
                                {% if isActive %}aria-current="page"{% endif %}
                                class="{{ tabLinks.tab_link_classes() }}"
                             >{{ tabName }}</a>
+
+                            {# A shared mailbox's tab (#1096): its mail is here, and
+                               the reader's own filters cannot file into it until
+                               they have a tab of that name themselves. One click
+                               makes it. Above the stretched tab link. #}
+                            {% if tabCase.shared %}
+                                <form method="post" action="{{ path('app_settings_categories_adopt', { key: tabCase.value }) }}"
+                                      data-turbo-frame="_top" class="relative z-10 ml-1.5">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('settings-categories') }}">
+                                    <input type="hidden" name="inbox" value="{{ unified_inbox.id }}">
+                                    <button type="submit" data-adopt-tab
+                                            title="{{ 'tabs.shared.adopt'|trans({ '%name%': tabName }) }}"
+                                            aria-label="{{ 'tabs.shared.adopt'|trans({ '%name%': tabName }) }}"
+                                            class="h-5 w-5 inline-flex items-center justify-center rounded text-ink-faint hover:text-accent hover:bg-hover">
+                                        <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
+                                    </button>
+                                </form>
+                            {% endif %}
 
                             {# How many conversations here hold unread mail —
                                the number the sidebar's Inbox badge adds up,

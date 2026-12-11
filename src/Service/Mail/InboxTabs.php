@@ -45,17 +45,22 @@ use Symfony\Contracts\Service\ResetInterface;
  */
 final class InboxTabs implements ResetInterface
 {
-    /** @var array<string, list<InboxTab>> user identifier => their own tabs */
+    /** @var array<string, list<InboxTab>> user identifier => their own tabs, then the shared ones */
     private array $custom = [];
+
+    /** @var array<string, array<int, InboxTab>> user identifier => every category id the tabs stand for */
+    private array $byId = [];
 
     public function __construct(
         private readonly InboxCategoryRepository $categories,
+        private readonly MailboxAccess           $access,
     ) {
     }
 
     public function reset(): void
     {
         $this->custom = [];
+        $this->byId   = [];
     }
 
     /**
@@ -78,10 +83,14 @@ final class InboxTabs implements ResetInterface
     {
         $off = self::sorting($user)->switchedOff();
 
-        return array_values(array_filter(
+        // The shared mailboxes' tabs (#1096) come last, oldest first: they are
+        // not the reader's to arrange, and only listed while they hold mail.
+        $shared = array_values(array_filter($this->customFor($user), static fn (InboxTab $tab): bool => $tab->shared));
+
+        return [...array_values(array_filter(
             $this->managedFor($user),
             static fn (InboxTab $tab): bool => null === $tab->builtIn || false === in_array($tab->builtIn, $off, true),
-        ));
+        )), ...$shared];
     }
 
     /**
@@ -98,8 +107,12 @@ final class InboxTabs implements ResetInterface
             $byKey[$category->value] = InboxTab::builtIn($category);
         }
 
+        // The reader's own only: a shared mailbox's tab is not theirs to
+        // order or switch off (#1096).
         foreach ($this->customFor($user) as $tab) {
-            $byKey[$tab->value] = $tab;
+            if (false === $tab->shared) {
+                $byKey[$tab->value] = $tab;
+            }
         }
 
         $ordered = [MessageCategory::Primary->value => $byKey[MessageCategory::Primary->value]];
@@ -143,13 +156,11 @@ final class InboxTabs implements ResetInterface
             return null;
         }
 
-        $names = [];
+        // Any id the tab stands for (#1096): a shared mailbox owner's
+        // category by the reader's own tab's name opens the reader's tab.
+        $this->customFor($user);
 
-        foreach ($this->customFor($user) as $tab) {
-            $names[(int) $tab->categoryId] = (string) $tab->name;
-        }
-
-        return InboxTab::parse($key, $names);
+        return $this->byId[$user->getUserIdentifier()][(int) substr($key, strlen(InboxTab::CUSTOM_PREFIX))] ?? null;
     }
 
     /** The reader's sorting choices; the shipped ones for anything not a User. */
@@ -163,11 +174,38 @@ final class InboxTabs implements ResetInterface
      */
     private function read(UserInterface $user): array
     {
-        $tabs = [];
+        $tabs   = [];
+        $byName = [];
+        $byId   = [];
 
         foreach ($this->categories->findForUserOrdered($user) as $category) {
-            $tabs[] = InboxTab::custom((int) $category->id, (string) $category->name);
+            $tab    = InboxTab::custom((int) $category->id, (string) $category->name);
+            $tabs[] = $tab;
+
+            $byName[mb_strtolower($category->name)] = $tab;
+            $byId[(int) $category->id]             = $tab;
         }
+
+        // The tabs of the shared mailboxes placed in an inbox (#1096), after
+        // the reader's own: one per name, the reader's own when they have it,
+        // else the oldest category of that name. MessageThreadListCriteria::
+        // selectTabCategory() counts by the same rule.
+        // Nothing is asked for somebody nobody shares a mailbox with: the
+        // list MailboxAccess keeps is the sidebar's, read already.
+        if ($user instanceof User && [] !== $this->access->sharedWith($user)) {
+            foreach ($this->categories->findOfMailboxesPlacedBy($user) as $category) {
+                $name = mb_strtolower($category->name);
+
+                if (false === isset($byName[$name])) {
+                    $byName[$name] = InboxTab::shared((int) $category->id, (string) $category->name);
+                    $tabs[]        = $byName[$name];
+                }
+
+                $byId[(int) $category->id] = $byName[$name];
+            }
+        }
+
+        $this->byId[$user->getUserIdentifier()] = $byId;
 
         return $tabs;
     }

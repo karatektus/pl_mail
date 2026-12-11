@@ -6475,6 +6475,9 @@ tabs:
     new_count: '%count% fresh'
     primary: Main deck
     promotions: Peddlers
+    shared:
+        adopt: 'Add “%name%” to me own tabs, so me filters can stow mail there'
+        hint: 'From a shared chest'
     social: Shipmates
     updates: Dispatches
 

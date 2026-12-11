@@ -17,6 +17,7 @@ use App\Repository\Mail\MessageThread\MessageThreadSearchRepository;
 use App\Service\Mail\UnifiedInboxes;
 use App\Service\Mail\AllMailView;
 use App\Service\Mail\InboxTabs;
+use App\Service\Mail\MailboxAccess;
 use App\Service\Mail\ListViewResolver;
 use App\Service\Search\SearchQueryParser;
 use App\Tests\Support\Mail\SeedsMarkerFixtures;
@@ -53,7 +54,7 @@ final class ListViewResolverCustomTabTest extends KernelTestCase
             $container->get(MessageThreadRepository::class),
             $container->get(MessageListRepository::class),
             $container->get(LabelRepository::class),
-            new InboxTabs($container->get(InboxCategoryRepository::class)),
+            new InboxTabs($container->get(InboxCategoryRepository::class), $container->get(MailboxAccess::class)),
             new AllMailView($container->get(AccountRepository::class)),
             $container->get(UnifiedInboxes::class),
             $container->get(SearchQueryParser::class),

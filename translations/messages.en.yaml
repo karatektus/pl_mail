@@ -6676,6 +6676,9 @@ tabs:
     new_count: '%count% new'
     primary: Primary
     promotions: Promotions
+    shared:
+        adopt: 'Add “%name%” to my tabs, so my own filters can file mail there'
+        hint: 'From a shared mailbox'
     social: Social
     updates: Updates
 
