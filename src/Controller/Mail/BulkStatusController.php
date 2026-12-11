@@ -6,10 +6,13 @@ namespace App\Controller\Mail;
 
 use App\Controller\ChecksCsrf;
 use App\Controller\RendersTurboStreams;
+use App\Domain\DTO\Mail\InboxTab;
 use App\Domain\Enum\Job\JobKind;
 use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\ListLevel;
+use App\Domain\Enum\Mail\MessageCategory;
 use App\Entity\Job\BackgroundJob;
+use App\Entity\Mail\InboxCategory;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
@@ -82,6 +85,32 @@ final class BulkStatusController extends AbstractController
      * @var list<string>
      */
     private const array EXPLICIT_ONLY = ['move', 'category', 'star', 'pin'];
+
+    /**
+     * What filing $thread under the reader's $tab writes: the entity for a
+     * custom tab, the enum for a built-in one (setCategory() takes either).
+     *
+     * An organisation mailbox's conversation goes into the mailbox's tab of
+     * the same name, its holder's (#1096); refused when it has none. Anybody
+     * else's into the reader's own, never into a shared mailbox's tab,
+     * which is shown in their inbox but is not theirs to file into.
+     */
+    private function tabTarget(MessageThread $thread, InboxTab $tab, User $user): InboxCategory|MessageCategory
+    {
+        $holder = true === $thread->account?->isOrganisation ? $thread->account->usr : null;
+        $tab    = null !== $holder ? $this->inboxTabs->counterpart($holder, $tab) : ($tab->shared ? null : $tab);
+        $target = match (true) {
+            null === $tab        => null,
+            $tab->isCustom()     => $this->inboxCategories->find((int) $tab->categoryId),
+            default              => $tab->builtIn,
+        };
+
+        if (null === $target) {
+            throw $this->createAccessDeniedException('Unknown inbox category.');
+        }
+
+        return $target;
+    }
 
     /**
      * The views a delete for good may take whole.
@@ -282,10 +311,9 @@ final class BulkStatusController extends AbstractController
             // the kind answer. This is a write, and "filed it under Primary
             // because I did not recognise what you asked for" is not something
             // an interface should do quietly.
-            // A shared mailbox's tab (#1096) is shown, not filed into: it is
-            // its owner's category, and the reader's own mail cannot wear it.
-            // "Add to my tabs" makes one of theirs by the same name.
-            if (null === $category || true === $category->shared) {
+            // A shared mailbox's tab (#1096) is filed into only for that
+            // mailbox's own conversations: see tabTargets().
+            if (null === $category) {
                 throw $this->createAccessDeniedException('Unknown inbox category.');
             }
         }
@@ -362,6 +390,8 @@ final class BulkStatusController extends AbstractController
         // stays the owner's: tabs are the reader's own. Moving and labelling
         // are organizing, with a label that fits each row's mailbox (#1014),
         // checked below once the rows are grouped.
+        // An organisation mailbox's tabs are the mailbox's (#1096), so filing
+        // one of its conversations is organizing it.
         $right = match ($action) {
             'read'     => MailboxVoter::FLAG,
             'category' => OwnershipVoter::OWN,
@@ -371,7 +401,10 @@ final class BulkStatusController extends AbstractController
         foreach ($rows as $row) {
             // Every row, not just the first: the ids arrive from a browser
             // and a selection can be edited before it is posted.
-            $this->denyAccessUnlessGranted($right, $row);
+            $this->denyAccessUnlessGranted(
+                'category' === $action && true === $row->account?->isOrganisation ? MailboxVoter::ORGANIZE : $right,
+                $row,
+            );
 
             $among    = $row instanceof MessageThread ? $row->messages : [$row];
             $messages = match (true) {
@@ -593,17 +626,14 @@ final class BulkStatusController extends AbstractController
         // strip counts — so this one is applied to the threads directly and
         // returns before the grouping it has no use for.
         if ('category' === $action) {
-            // The entity for one of the reader's own tabs, the enum for a
-            // built-in one: setCategory() writes whichever column it names.
-            $target = true === $category->isCustom()
-                ? $this->inboxCategories->find((int) $category->categoryId)
-                : $category->builtIn;
-
-            if (null === $target) {
-                throw $this->createAccessDeniedException('Unknown inbox category.');
-            }
+            // Every target first, so a refusal writes nothing.
+            $targets = [];
 
             foreach ($threads as $thread) {
+                $targets[] = [$thread, $this->tabTarget($thread, $category, $user)];
+            }
+
+            foreach ($targets as [$thread, $target]) {
                 $this->status->setCategory($thread, $target);
             }
 

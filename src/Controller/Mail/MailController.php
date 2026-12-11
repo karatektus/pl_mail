@@ -631,10 +631,23 @@ final class MailController extends AbstractController
         // this page always showed, and a `?tab=` link from somebody who has
         // since switched it off opens that too rather than a narrowed list
         // with no strip to leave it by.
-        $user   = $this->getUser();
-        $tab    = $user instanceof User && true === $user->accountInboxTabs
-            ? $this->requestedTab($request)
-            : null;
+        //
+        // An organisation mailbox has tabs of its own (#1096): its holder's
+        // settings, which its Manage members change, and everybody who opens
+        // it sees the same strip whatever their own switches say.
+        $user     = $this->getUser();
+        $tabOwner = $account->isOrganisation ? $account->usr : $user;
+
+        if (true === $account->isOrganisation) {
+            $tab = $tabOwner instanceof User && true === $tabOwner->categorySorting->tabs
+                ? ($this->inboxTabs->resolve($tabOwner, (string) $request->query->get('tab', '')) ?? InboxTab::builtIn(MessageCategory::Primary))
+                : null;
+        } else {
+            $tab = $user instanceof User && true === $user->accountInboxTabs
+                ? $this->requestedTab($request)
+                : null;
+        }
+
         $tabbed = null !== $tab;
 
         // `?unread=1` is what a tab's unread count opens (#670), and the
@@ -664,7 +677,7 @@ final class MailController extends AbstractController
         // unread NUMBERS are this account's own (#670) and carry no key the
         // sidebar controller patches; the strip is re-rendered with the list.
         $tabs = $this->visibleTabs(
-            $tabbed && $user instanceof User ? $this->inboxTabs->allFor($user) : [],
+            $tabbed && $tabOwner instanceof User ? $this->inboxTabs->allFor($tabOwner) : [],
             $tab,
             $tabCounts['threads'] ?? [],
         );

@@ -5345,6 +5345,9 @@ settings:
         signature_help: '从此邮箱写信时使用。留空则使用邮箱的签名。'
         signature_placeholder: '邮箱的签名'
         subheading: '其他人与你共享的邮箱。这里的设置只对你生效。'
+        tabs:
+            intro: '打开此邮箱的每个人都会看到这里设置的标签页。其会话按邮箱自己的分类和过滤器归入这些标签页。'
+            title: '%mailbox% 的收件箱标签页'
     swipe_actions:
         heading: "滑动操作"
         hint: "拖动足够远或快速轻扫时触发操作。再次滑动可撤销已读状态和星标操作，归档和删除后也可选择撤销。删除会将会话移至废纸篓，不会永久删除。"

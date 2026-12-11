@@ -122,6 +122,22 @@ The wrapper's id is the stream's target, re-emitted by every replacement.
                         </button>
                     {% endif %}
 
+                    {# Its inbox tabs (#1096): the mailbox's own, which everybody
+                       who opens it sees, set by those who manage it. #}
+                    {% if rights.manage and account.isOrganisation %}
+                        {% set tabsLabel = 'settings.shared_mailboxes.tabs.title'|trans({ '%mailbox%': name }) %}
+                        <button type="button"
+                                data-controller="ui--modal"
+                                data-action="click->ui--modal#open"
+                                data-ui--modal-title-value="{{ tabsLabel }}"
+                                data-ui--modal-src-value="{{ path('app_mailbox_tabs', { id: account.id }) }}"
+                                data-shared-tabs-editor
+                                class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer"
+                                aria-label="{{ tabsLabel }}" title="{{ tabsLabel }}">
+                            <i class="fa-solid fa-layer-group text-sm" aria-hidden="true"></i>
+                        </button>
+                    {% endif %}
+
                     {# Who did what in it (#1010), for those who manage it. #}
                     {% if rights.manage %}
                         {% set activityLabel = 'mailbox_activity.title'|trans({ '%mailbox%': name }) %}

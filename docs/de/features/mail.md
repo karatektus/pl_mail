@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:05fc1bb5dec94b90ce012a0eaed414ae9333318c -->
+<!-- translated-from: features/mail.md sha1:c8ecab9f93e577628782739f18b7162098ed10d7 -->
 
 # Mail
 
@@ -204,6 +204,15 @@ nächste Mail des Absenders abfängt, gibt es nur mit **Verwalten**, und er ist 
 Postfachs, nicht deiner. Mit **Verwalten** steht eine abgelaufene Anmeldung oder eine Synchronisierung,
 die immer wieder scheitert, auch als Karte auf deiner [Zustandsseite](health.md), mit
 **Neu anmelden**, wo das Postfach per Anmeldung bei Google oder Microsoft verbunden wurde.
+
+Ein Organisationspostfach hat **eigene Posteingangs-Tabs**: Alle, die es öffnen, sehen dieselbe
+Leiste, egal was ihre eigenen Einstellungen sagen. Wer **Verwalten** hat, stellt sie mit der
+Tab-Schaltfläche daneben unter **Einstellungen → E-Mail-Konten → Mit dir geteilt** ein: ob es Tabs
+hat, wie seine Mail sortiert wird, welche eingebauten Tabs an sind, ihre Reihenfolge und die eigenen
+Tabs des Postfachs. Wer **Organisieren** hat, verschiebt seine Konversationen zwischen seinen Tabs;
+eine auf einen deiner Tabs zu ziehen legt sie in den gleichnamigen Tab des Postfachs, und das wird
+abgelehnt, wenn das Postfach keinen hat. Wird das Postfach einer Person zum Organisationspostfach,
+nimmt es seine Tabs mit: die Tab-Einstellungen der Person und ihre Tabs, in denen seine Mail lag.
 
 Seine Kalender, Aufgabenlisten und Adressbücher werden mit ihm geteilt: siehe
 [Kalender geteilter Postfächer](calendar.md#kalender-geteilter-postfächer),
