@@ -107,7 +107,7 @@ Variables:
                     <i class="{{ account.isGmail ? 'fa-brands fa-google' : 'fa-brands fa-microsoft' }} w-4 text-center text-xs text-ink-faint" aria-hidden="true"></i>
                     <span class="flex-1 min-w-0 truncate text-sm text-ink">{{ account.email }}</span>
 
-                    {% if granted is same as(false) %}
+                    {% if granted is same as(false) and not account.organisationSignIn %}
                         {# Connected before plMail asked for contacts: one
                            reconnect, through the same repair the health page
                            offers, grants it. #}
@@ -132,7 +132,7 @@ Variables:
                     {% endif %}
                 </div>
 
-                {% if granted is same as(false) %}
+                {% if granted is same as(false) and not account.organisationSignIn %}
                     <p class="pl-6 text-xs text-ink-faint">{{ 'settings.contacts.allow_contacts_hint'|trans }}</p>
                     {% if account.isMicrosoft %}
                         {# In an organisation that approves apps for its users,

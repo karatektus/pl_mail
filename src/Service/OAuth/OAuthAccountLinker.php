@@ -10,6 +10,7 @@ use App\Domain\Enum\Account\MailProvider;
 use App\Domain\Exception\AccountIdentityMismatch;
 use App\Domain\Exception\MailboxRefused;
 use App\Entity\Mail\Account;
+use App\Entity\Mail\OrganisationSignIn;
 use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\SubscribeAccountContactsMessage;
 use App\Repository\Mail\Account\AccountRepository;
@@ -62,6 +63,10 @@ final readonly class OAuthAccountLinker
      * what each one means (push handed back, a sync asked for) happens too.
      * Push and aliases are mail's, and only set up when mail is wanted.
      *
+     * With $signIn, an administrator adds a managed mailbox reached through
+     * an organisation sign-in (#1084): the person's own-mailbox policy is not
+     * asked, the account is managed, and its tokens come from the sign-in.
+     *
      * @param list<AccountService> $services
      *
      * @throws MailboxRefused when the person's policy does not allow a new mailbox (#596)
@@ -72,9 +77,10 @@ final readonly class OAuthAccountLinker
         string               $email,
         AccessTokenInterface $token,
         array                $services = [],
+        ?OrganisationSignIn  $signIn = null,
     ): Account {
         $services = [] === $services ? AccountService::cases() : $services;
-        $account  = $this->upsert($user, $provider, $email, $token, $services);
+        $account  = $this->upsert($user, $provider, $email, $token, $services, $signIn);
 
         foreach (AccountService::cases() as $service) {
             $this->switch->set($account, $service, true === in_array($service, $services, true));
@@ -320,6 +326,7 @@ final readonly class OAuthAccountLinker
         string               $email,
         AccessTokenInterface $token,
         array                $services = [],
+        ?OrganisationSignIn  $signIn = null,
     ): Account {
         $services = [] === $services ? AccountService::cases() : $services;
 
@@ -339,7 +346,9 @@ final readonly class OAuthAccountLinker
             // Only a mailbox that is new to the person is asked about (#596):
             // the same one connected again is a reconnect, which a policy that
             // came later must not turn into a way to lose it.
-            $this->guard->assertMayAdd($user, $email, true);
+            if (null === $signIn) {
+                $this->guard->assertMayAdd($user, $email, true);
+            }
 
             $duplicate = $this->accounts->count(['usr' => $user, 'email' => $email]) > 0;
 
@@ -376,6 +385,13 @@ final readonly class OAuthAccountLinker
             $account->imapHost = $imapHost;
             $account->imapPort = $provider->imapPort();
             $account->imapEncryption = $provider->imapEncryption();
+        }
+
+        if (null !== $signIn) {
+            $account->organisationSignIn = $signIn;
+            $account->managed            = true;
+            $account->oauthRefreshToken  = null;
+            $account->oauthLastRefreshError = null;
         }
 
         $refreshToken = $token->getRefreshToken();

@@ -1662,6 +1662,17 @@ admin:
             body: '当前运行版本为 %running%。打开“管理 → 更新”查看更改内容。'
     users:
         mailboxes:
+            organisation:
+                add: '通过组织登录'
+                title: '为 %user% 通过登录添加邮箱'
+                note: 'plMail 通过组织登录访问此邮箱，因此 %user% 无需在提供商处拥有账号。它无需设置即会出现，且对方无法移除。'
+                sign_in: '组织登录'
+                address: '邮箱地址'
+                address_help: '此邮件所属的 Workspace 用户。保存之前会以此地址向 Google 请求令牌。'
+                submit: '添加邮箱'
+                refused: '提供商拒绝了此地址：%error% — %message%'
+                unreachable: '无法连接提供商：%message%'
+                via: '通过 %name%'
             back: '返回'
             form_note: '为 %user% 设置。无需设置即会显示，用户不能删除，任何人都看不到保存的密码。'
             hidden_by_user: '已被用户隐藏'
@@ -4816,6 +4827,9 @@ settings:
             body: '你的账户均已登录，日历正在同步，没有需要你处理的问题。如果邮件停止到达，“账户健康状况”会重新出现在设置列表中，此页面会说明原因。'
             title: '一切正常'
         issue:
+            account_organisation_sign_in_refused:
+                body: '此邮箱不再收到新邮件。plMail 通过组织登录“%signIn%”访问它，但提供商拒绝了：可能是客户端密码已过期，或同意、委派已被撤销。已下载的邮件是安全的。管理员可在“管理 → 团队 → 组织登录”中修复；你无需登录任何地方。'
+                title: '无法通过组织登录访问 %account%'
             account_reconnect:
                 body: '此账户已停止接收新邮件，依赖它的功能也已停止，包括日历同步、收信时运行的过滤器，以及从此地址发送邮件。已下载的邮件安全保留在此处。修改密码、启用双重验证，或在服务商的安全页面撤销登录后，可能出现这种情况。'
                 title: '%account% 需要重新登录'

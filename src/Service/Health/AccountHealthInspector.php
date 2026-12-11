@@ -326,6 +326,23 @@ final readonly class AccountHealthInspector
         }
 
         $stored  = $account->oauthLastRefreshError;
+
+        // Tokens from an organisation sign-in (#1083): no refresh token to
+        // miss, and nothing the person can sign in to — an administrator
+        // fixes the sign-in.
+        if (null !== $account->organisationSignIn) {
+            return null === $stored ? null : new HealthIssue(
+                id: 'account-' . $account->id,
+                kind: HealthIssueKind::AccountOrganisationSignInRefused,
+                severity: HealthSeverity::Critical,
+                subject: $account->email,
+                titleParams: ['%account%' => $account->email],
+                bodyParams: ['%account%' => $account->email, '%signIn%' => $account->organisationSignIn->name],
+                repairs: [],
+                detail: $stored,
+            );
+        }
+
         $missing = null === $account->oauthRefreshToken;
 
         if (null === $stored && false === $missing) {

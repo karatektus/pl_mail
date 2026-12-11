@@ -1806,6 +1806,17 @@ admin:
             body: 'Vous utilisez %running%. Ouvrez Administration → Mises à jour pour voir ce qui a changé.'
     users:
         mailboxes:
+            organisation:
+                add: 'Via une connexion d’organisation'
+                title: 'Boîte via une connexion pour %user%'
+                note: 'plMail atteint cette boîte avec la connexion d’organisation : %user% n’a besoin d’aucun compte chez le fournisseur. Elle apparaît sans configuration, et la personne ne peut pas la retirer.'
+                sign_in: 'Connexion d’organisation'
+                address: 'Adresse de la boîte'
+                address_help: 'L’utilisateur Workspace dont c’est le courrier. Google est sollicité pour un jeton au nom de cette adresse avant tout enregistrement.'
+                submit: 'Ajouter la boîte'
+                refused: 'Le fournisseur a refusé cette adresse : %error% — %message%'
+                unreachable: 'Le fournisseur est injoignable : %message%'
+                via: 'via %name%'
             back: 'Retour'
             form_note: 'Configurée pour %user%. Elle apparaît sans configuration, ne peut pas être supprimée par la personne, et personne ne voit le mot de passe enregistré.'
             hidden_by_user: 'masquée par la personne'
@@ -5324,6 +5335,9 @@ settings:
                 revient dans la liste des réglages et cette page en donne la raison.
             title: 'Tout fonctionne'
         issue:
+            account_organisation_sign_in_refused:
+                body: 'Plus aucun nouveau message n’arrive pour cette boîte. plMail l’atteint avec la connexion d’organisation « %signIn% », et le fournisseur l’a refusée : un secret client a peut-être expiré, ou le consentement ou la délégation a été retiré. Les messages déjà téléchargés sont en sécurité. Un administrateur corrige cela sous Admin → Équipe → Connexions d’organisation ; vous n’avez à vous connecter nulle part.'
+                title: '%account% est injoignable par sa connexion d’organisation'
             account_reconnect:
                 body: >-
                     Le nouveau courrier n’arrive plus pour ce compte, pas plus que

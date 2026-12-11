@@ -69,7 +69,9 @@ final class AccountHealthController extends AbstractController
 
         $provider = $account->oauthProvider;
 
-        if (null === $provider) {
+        if (null === $provider || null !== $account->organisationSignIn) {
+            // An account on an organisation sign-in (#1084) has nothing of
+            // the person's to re-consent to either.
             // A password account has nothing to re-consent to; its repair is
             // the ordinary edit form. Reaching this by hand is not worth a
             // friendly page.

@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:0fa9ef829557b2b6662cdd1699803bbc5b17f8ae -->
+<!-- translated-from: features/admin.md sha1:665f405e23b1a74e509b5e26f5223bb0e1eb4475 -->
 
 # Administration
 
@@ -1040,6 +1040,15 @@ Person besitzt es wie jedes andere Postfach; es ist als **verwaltet** markiert, 
   Postfächer ändern** an ist (sie ist aus, bis du sie änderst),
 - Spitzname, Farbe, Absendername und Signatur ändert sie weiter selbst.
 
+**Über eine Organisations-Anmeldung**, daneben, sobald es unter
+[Organisations-Anmeldungen](#organisations-anmeldungen) eine Google-Workspace-Anmeldung gibt, richtet
+ein Workspace-Postfach ohne Passwort ein: Anmeldung wählen, Adresse eingeben. plMail fragt Google
+nach einem Token für diese Adresse, bevor etwas gespeichert wird; eine Delegierung, die sie nicht
+abdeckt, steht also gleich im Formular. Das Postfach wird wie ein Gmail-Konto verbunden – Push,
+Absenderadressen –, Kalender und Kontakte nur, wenn die Anmeldung sagt, dass sie gewährt wurden, und
+die Karte zeigt, über welche Anmeldung es läuft. Weder du noch die Person meldet sich dafür bei
+Google an, und der Person wird kein **Neu verbinden** angeboten.
+
 Ein verwaltetes Postfach zählt nicht zur **Höchstzahl an Postfächern**, und **Eigene Postfächer
 hinzufügen** auf **Nein** hält dich nicht davon ab, eines einzurichten. Die Karte listet die
 verwalteten Postfächer, mit dem Stift für die Servereinstellungen und dem Papierkorb zum Entfernen;
@@ -1345,6 +1354,9 @@ persönliche Anmeldung von niemandem ist beteiligt.
   und Kontakt-Scopes, wenn du **Auch Kalender und Kontakte** ankreuzt. Kreuze es nur an, wenn die
   Delegierung sie gewährt: Google verweigert ein Token, das mehr verlangt. Das Postfach muss ein
   Workspace-Nutzer sein.
+
+Postfächer fügst du auf der Seite einer Person hinzu: siehe [Postfächer für eine Person](#postfächer-für-eine-person).
+Microsoft-365-Postfächer folgen in einer späteren Version; Google-Workspace-Postfächer gehen schon jetzt.
 
 Geheimnisse werden verschlüsselt gespeichert und nie wieder angezeigt: Wer eine Anmeldung bearbeitet
 und das Geheimnis leer lässt, behält das gespeicherte. **Testen** fragt den Anbieter nach einem

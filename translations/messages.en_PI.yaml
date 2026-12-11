@@ -1718,6 +1718,17 @@ admin:
             body: "Ye be sailin' %running%. Open Admin → New sails to see what changed."
     users:
         mailboxes:
+            organisation:
+                add: 'From a fleet sign-in'
+                title: 'Mailbox through a sign-in for %user%'
+                note: 'plMail boards this mailbox with the fleet sign-in, so %user% needs no berth at the provider. It shows up for them without any riggin'', and they cannot cast it off.'
+                sign_in: 'Fleet sign-in'
+                address: 'Mailbox address'
+                address_help: 'The Workspace hand whose mail this be. Google be asked for a token as this address before anythin'' be stowed.'
+                submit: 'Hoist mailbox'
+                refused: 'The provider refused this address: %error% — %message%'
+                unreachable: 'The provider could not be hailed: %message%'
+                via: 'through %name%'
             back: 'Back'
             form_note: 'Rigged fer %user%. It shows up fer them with no riggin'', they can''t scuttle it, an'' no soul sees the stored password.'
             hidden_by_user: 'stowed by them'
@@ -5136,6 +5147,9 @@ settings:
                     console — set th' consent screen's publishin' status to In
                     production.
                 title: "%account% wants signin' on again — an' will again in a week"
+            account_organisation_sign_in_refused:
+                body: 'No new mail be reachin'' this mailbox. plMail boards it with the fleet sign-in “%signIn%”, and the provider turned it away: a client secret may have run out, or consent or delegation was taken back. The mail already aboard be safe. A captain fixes it under Admin → Team → Fleet sign-ins; nothin'' here needs ye to sign in.'
+                title: '%account% can''t be boarded through its fleet sign-in'
             account_reconnect:
                 body: >-
                     No fresh post be comin'' in fer this one, an'' neither be
