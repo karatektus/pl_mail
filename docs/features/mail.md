@@ -147,7 +147,8 @@ only here.
 
 ## Shared mailboxes
 
-A mailbox your administrator shared with you is listed under **Shared mailboxes** in the sidebar,
+A mailbox your administrator, or its owner (see [Sharing your own mailbox](accounts.md#sharing-your-own-mailbox)),
+shared with you is listed under **Shared mailboxes** in the sidebar,
 under your own accounts. It is an inbox of its own: pressing it opens that mailbox's inbox, and its
 chevron opens its folders, as on your own accounts. Its row shows how many conversations in its inbox
 hold unread mail. Search finds its mail along with yours. It is not part of your unified **Inbox**

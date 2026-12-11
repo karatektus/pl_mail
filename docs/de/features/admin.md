@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:76cb11639dfff10460593783f3cf33d53c8b1d7c -->
+<!-- translated-from: features/admin.md sha1:00d67a9a76ffc74b016c836fc54e162711946af8 -->
 
 # Administration
 
@@ -1162,11 +1162,16 @@ bekommen kann:
 | **Postfächer mit Google oder Microsoft hinzufügen** | An · Aus |
 | **Höchstzahl an Postfächern** | Keine Grenze oder 1 bis 25 |
 | **Servereinstellungen verwalteter Postfächer ändern** | An · Aus |
+| **Eigene Postfächer teilen** | An · Aus |
 | **KI-Assistent**, **Regeln und Filter**, **Eigene Vorlagen**, **Labels anlegen und bearbeiten**, **Verschlüsselung (PGP)**, **Integrationen**, **Kalender, Kontakte und Aufgaben**, **Signatur bearbeiten** | An · Aus |
 
 Alles ist an und ohne Grenze, bis du es änderst — außer **Servereinstellungen verwalteter Postfächer
 ändern**, das aus ist: Ein Postfach, das du für jemanden einrichtest, behält die Server, die du ihm
-gegeben hast (siehe [Postfächer für eine Person](#postfächer-für-eine-person)). Bei **Nur diese Domains** nimmt das Feld
+gegeben hast (siehe [Postfächer für eine Person](#postfächer-für-eine-person)). **Eigene Postfächer
+teilen** entscheidet, wer ein selbst hinzugefügtes Postfach teilen darf (siehe
+[Das eigene Postfach teilen](accounts.md#das-eigene-postfach-teilen)); ausgeschaltet verhindert es
+neue Freigaben, und die bestehenden bleiben, bis die Person, der das Postfach gehört, sie entfernt.
+Solange die Team-Funktionen aus sind, ist es wie jede Richtlinie für alle an. Bei **Nur diese Domains** nimmt das Feld
 **Erlaubte Domains** darunter die Domains, unter denen Postfächer hinzugefügt werden dürfen, durch Kommas getrennt.
 
 Zuerst kommt der Wert für alle, dann die Gruppen der Person, dann ein Wert für die Person allein;
@@ -1200,8 +1205,11 @@ Unter **Team**, solange die Team-Funktionen an sind. Jedes Postfach, das die Adm
 eingerichtet hat: für jemanden (siehe [Postfächer für eine Person](#postfächer-für-eine-person)),
 mit der Person, der es gehört, oder für niemanden im Besonderen (siehe
 [Organisationspostfächer](#organisationspostfächer)), und wie vielen Personen und Gruppen es
-jeweils freigegeben ist. Nur diese lassen sich teilen: Ein Postfach, das jemand selbst hinzugefügt
-hat, gehört dieser Person und ist nicht deins zum Weitergeben. Eine Zeile mit einem Problem nennt
+jeweils freigegeben ist. Nur diese lassen sich hier teilen: Ein Postfach, das jemand selbst
+hinzugefügt hat, gehört dieser Person und ist nicht deins zum Weitergeben. Sie kann es selbst teilen
+(siehe [Das eigene Postfach teilen](accounts.md#das-eigene-postfach-teilen)); diese Freigaben stehen
+nicht hier, du siehst und änderst sie nicht, und du hältst keine Kopie des Schlüssels eines solchen
+Postfachs. Eine Zeile mit einem Problem nennt
 es unter ihrem Namen, etwa eine Anmeldung, die nicht mehr funktioniert, oder einen Abgleich, der
 immer wieder scheitert.
 

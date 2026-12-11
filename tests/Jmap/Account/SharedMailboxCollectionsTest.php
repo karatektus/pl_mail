@@ -76,6 +76,9 @@ final class SharedMailboxCollectionsTest extends JmapTestCase
         $this->book = new AddressBook($this->user, $this->account, 'contacts/default', 'Suppliers');
         $this->em->persist($this->book);
 
+        // An administrator's share, which team features pause (#1094).
+        $this->account->managed = true;
+
         $this->access            = AccountAccess::forUser($this->account, $this->member);
         $this->access->mailRight = MailRight::Read;
         $this->access->sendRight = SendRight::None;

@@ -1332,6 +1332,7 @@ admin:
         heading: 'Ship''s articles'
         hint:
             managed_server_settings: 'Whether hands may change the server, name an'' password o'' a mailbox the captain rigged fer them.'
+            share_own_mailboxes: 'Whether hands may share a chest they rigged themselves with another hand on this plMail. Turned off, no new shares; the old ones stay till their owner takes ''em away.'
             ai: 'Summaries, writin'' help an'' searchin'' by meanin''.'
             encryption: 'Forgin'' an'' postin'' keys an'' sendin'' in secret code. Coded mail still opens.'
             groupware: 'The calendar, shipmates an'' tasks, on the web, over JMAP an'' over DAV.'
@@ -1345,6 +1346,7 @@ admin:
             templates: 'Templates a sailor writes fer themselves.'
         key:
             managed_server_settings: 'Change the rigging o'' captain''s mailboxes'
+            share_own_mailboxes: 'Share own chests'
             ai: 'The ship''s oracle'
             encryption: 'Secret code (PGP)'
             groupware: 'Calendar, shipmates an'' tasks'
@@ -4357,6 +4359,12 @@ settings:
             follow_language: "Th' tongue o' plMail (%language%)"
             label: 'Translate into'
     accounts:
+        share:
+            open: 'Share'
+            title: 'Share %account%'
+            intro: 'Only ye share this chest, an'' only with hands on this plMail. Change or take away any o'' these whenever ye like; no hand ye share it with can pass it on.'
+            manage_help: 'its filters, labels an'' log; never who it be shared with'
+            not_allowed: 'The captain won''t let ye share yer chests. Ye can still change or take away the shares below.'
         more: 'More riggin'' fer %account%'
         show: 'Bring %account% back on deck'
         hide: 'Stow %account%'

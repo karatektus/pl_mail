@@ -1065,11 +1065,15 @@ value for everyone that a group or one person can be given a value of their own 
 | **Add mailboxes with Google or Microsoft** | On · Off |
 | **Maximum mailboxes** | No limit, or 1 to 25 |
 | **Change server settings of managed mailboxes** | On · Off |
+| **Share own mailboxes** | On · Off |
 | **AI assistant**, **Rules and filters**, **Own templates**, **Create and edit labels**, **Encryption (PGP)**, **Integrations**, **Calendar, contacts and tasks**, **Edit signature** | On · Off |
 
 Everything is on, and without a limit, until you change it — except **Change server settings of
 managed mailboxes**, which is off: a mailbox you set up for somebody keeps the servers you gave it
-(see [Mailboxes for a person](#mailboxes-for-a-person)). With **Only these domains**, the
+(see [Mailboxes for a person](#mailboxes-for-a-person)). **Share own mailboxes** decides who may
+share a mailbox they added themselves (see [Sharing your own mailbox](accounts.md#sharing-your-own-mailbox));
+off, it stops new shares, and the ones already there stay until their owner takes them away. While
+team features are off it is on for everyone, like every policy. With **Only these domains**, the
 **Allowed domains** field under it takes the domains people may add mailboxes at, separated by commas.
 
 The value for everyone comes first, then the person's groups, then a value set for the person
@@ -1100,8 +1104,10 @@ group name and email address.
 Under **Team**, while team features are on. Every mailbox an administrator set up: for somebody
 (see [Mailboxes for a person](#mailboxes-for-a-person)), with its owner, or for nobody in
 particular (see [Organisation mailboxes](#organisation-mailboxes)), and how many people and groups
-each is shared with. Only these can be shared: a mailbox somebody added themselves is theirs, and
-not yours to hand out. A line with a problem says what it is under its name, for example a sign-in
+each is shared with. Only these can be shared here: a mailbox somebody added themselves is theirs,
+and not yours to hand out. Its owner can share it themselves (see
+[Sharing your own mailbox](accounts.md#sharing-your-own-mailbox)); those shares aren't listed here,
+you don't see or change them, and you hold no copy of such a mailbox's key. A line with a problem says what it is under its name, for example a sign-in
 that stopped working or a sync that keeps failing.
 
 **Access** on a mailbox lists who besides its owner may reach it, and **Give access to** adds a

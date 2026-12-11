@@ -51,7 +51,7 @@ class LabelBindingRepository extends ServiceEntityRepository
             ->leftJoin('b.mailbox', 'm')
             ->where('a.usr = :user')
             ->orWhere(sprintf(
-                'a.id IN (SELECT IDENTITY(x.account) FROM %s x WHERE EXISTS (SELECT f.id FROM %s f WHERE f.teamFeatures = true)'
+                'a.id IN (SELECT IDENTITY(x.account) FROM %s x WHERE (EXISTS (SELECT f.id FROM %s f WHERE f.teamFeatures = true) OR a.managed = false)'
                 . ' AND (x.usr = :user OR x.grp IN (SELECT IDENTITY(gm.group) FROM %s gm WHERE gm.usr = :user)))',
                 AccountAccess::class,
                 InstanceFeatures::class,

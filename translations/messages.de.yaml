@@ -1406,6 +1406,7 @@ admin:
         heading: 'Richtlinien'
         hint:
             managed_server_settings: 'Ob Personen Server, Benutzername und Passwort eines Postfachs ändern dürfen, das die Administration für sie eingerichtet hat.'
+            share_own_mailboxes: 'Ob Personen ein selbst hinzugefügtes Postfach mit jemandem auf diesem plMail teilen dürfen. Ausgeschaltet verhindert es neue Freigaben; bestehende bleiben, bis die Person, der das Postfach gehört, sie entfernt.'
             ai: 'Zusammenfassungen, Schreibhilfe und Suche nach Bedeutung.'
             encryption: 'Schlüssel anlegen und veröffentlichen und verschlüsselt senden. Verschlüsselte Mail öffnet sich weiter.'
             groupware: 'Kalender, Kontakte und Aufgaben, im Web, über JMAP und über DAV.'
@@ -1419,6 +1420,7 @@ admin:
             templates: 'Vorlagen, die eine Person für sich selbst schreibt.'
         key:
             managed_server_settings: 'Servereinstellungen verwalteter Postfächer ändern'
+            share_own_mailboxes: 'Eigene Postfächer teilen'
             ai: 'KI-Assistent'
             encryption: 'Verschlüsselung (PGP)'
             groupware: 'Kalender, Kontakte und Aufgaben'
@@ -4493,6 +4495,12 @@ settings:
             follow_language: 'Die Sprache von plMail (%language%)'
             label: 'Übersetzen in'
     accounts:
+        share:
+            open: 'Teilen'
+            title: '%account% teilen'
+            intro: 'Nur du teilst dieses Postfach, und nur mit Personen auf diesem plMail. Du kannst jede Freigabe jederzeit ändern oder entfernen; niemand, mit dem du es teilst, kann es weiterteilen.'
+            manage_help: 'seine Filter, Labels und Aktivität; nie, mit wem es geteilt ist'
+            not_allowed: 'Deine Administration erlaubt dir nicht, deine Postfächer zu teilen. Die Freigaben unten kannst du weiterhin ändern oder entfernen.'
         more: 'Mehr zu %account%'
         show: '%account% wieder einblenden'
         hide: '%account% ausblenden'

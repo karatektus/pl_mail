@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:141019b16bdb2664afb1e775ecded84fa12e41b7 -->
+<!-- translated-from: features/mail.md sha1:f10fbb959276c6064945dabd05fdd2080684b744 -->
 
 # Mail
 
@@ -165,7 +165,8 @@ können sie über JMAP lesen (`UnifiedInbox/get`); angeordnet werden sie nur hie
 
 ## Geteilte Postfächer
 
-Ein Postfach, das deine Administration für dich freigegeben hat, steht in der Seitenleiste unter
+Ein Postfach, das deine Administration oder die Person, der es gehört (siehe
+[Das eigene Postfach teilen](accounts.md#das-eigene-postfach-teilen)), für dich freigegeben hat, steht in der Seitenleiste unter
 **Geteilte Postfächer**, unter deinen eigenen Konten. Es ist ein eigener Posteingang: Ein Druck darauf
 öffnet den Posteingang dieses Postfachs, und sein Pfeil klappt seine Ordner auf, wie bei deinen
 eigenen Konten. Seine Zeile zeigt, wie viele Unterhaltungen in seinem Posteingang Ungelesenes

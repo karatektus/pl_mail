@@ -1402,6 +1402,7 @@ admin:
         heading: 'Règles d’usage'
         hint:
             managed_server_settings: 'Si les personnes peuvent modifier le serveur, l’identifiant et le mot de passe d’une boîte qu’un administrateur a configurée pour elles.'
+            share_own_mailboxes: 'Si les personnes peuvent partager une boîte qu''elles ont ajoutée elles-mêmes avec quelqu''un sur ce plMail. Désactivé, cela empêche les nouveaux partages ; les partages existants restent jusqu''à ce que la propriétaire les retire.'
             ai: 'Résumés, aide à la rédaction et recherche par le sens.'
             encryption: 'Créer et publier des clés et envoyer chiffré. Le courrier chiffré s’ouvre toujours.'
             groupware: 'L’agenda, les contacts et les tâches, sur le web, via JMAP et via DAV.'
@@ -1415,6 +1416,7 @@ admin:
             templates: 'Les modèles qu’une personne écrit pour elle-même.'
         key:
             managed_server_settings: 'Modifier les paramètres serveur des boîtes gérées'
+            share_own_mailboxes: 'Partager ses propres boîtes'
             ai: 'Assistant IA'
             encryption: 'Chiffrement (PGP)'
             groupware: 'Agenda, contacts et tâches'
@@ -4529,6 +4531,12 @@ settings:
             follow_language: 'La langue de plMail (%language%)'
             label: 'Traduire en'
     accounts:
+        share:
+            open: 'Partager'
+            title: 'Partager %account%'
+            intro: 'Vous seul partagez cette boîte, et seulement avec des personnes sur ce plMail. Vous pouvez modifier ou retirer chacun de ces partages à tout moment ; personne avec qui vous la partagez ne peut la repartager.'
+            manage_help: 'ses filtres, libellés et activité ; jamais avec qui elle est partagée'
+            not_allowed: 'Votre administrateur ne vous permet pas de partager vos boîtes. Vous pouvez toujours modifier ou retirer les partages ci-dessous.'
         more: 'Plus pour %account%'
         show: 'Afficher de nouveau %account%'
         hide: 'Masquer %account%'

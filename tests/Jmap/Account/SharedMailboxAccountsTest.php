@@ -56,6 +56,9 @@ final class SharedMailboxAccountsTest extends JmapTestCase
         $this->member->password  = 'x';
         $this->em->persist($this->member);
 
+        // An administrator's share, which team features pause (#1094).
+        $this->account->managed = true;
+
         $this->access            = AccountAccess::forUser($this->account, $this->member);
         $this->access->mailRight = MailRight::Read;
         $this->access->sendRight = SendRight::None;

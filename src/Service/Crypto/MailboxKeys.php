@@ -82,7 +82,7 @@ final class MailboxKeys implements ResetInterface
 
     /**
      * Ids of the people who should hold this mailbox's key: its owner, every
-     * admin, and every member while team features are on.
+     * admin for a managed one, and every member its shares reach.
      *
      * @return list<int>
      */
@@ -102,8 +102,13 @@ final class MailboxKeys implements ResetInterface
             $ids[] = (int) $account->usr->id;
         }
 
-        foreach ($this->users->findAdmins() as $admin) {
-            $ids[] = (int) $admin->id;
+        // Administrators hold the keys of the mailboxes they set up; a
+        // mailbox a person shares themselves (#1094) is theirs and their
+        // members' alone.
+        if (true === $account->managed) {
+            foreach ($this->users->findAdmins() as $admin) {
+                $ids[] = (int) $admin->id;
+            }
         }
 
         foreach ($this->access->findMemberIds([$id])[$id] ?? [] as $member) {
@@ -156,14 +161,12 @@ final class MailboxKeys implements ResetInterface
      */
     public function requestsFor(User $owner): array
     {
-        if (false === $this->switches->teamFeatures()) {
-            return [];
-        }
-
         $owned = [];
 
+        // Managed ones while team features are on, and the ones they share
+        // themselves (#1094) always: findSharedAmong() says which are shared.
         foreach ($this->accounts->findForUserOrdered($owner) as $account) {
-            if (true === $account->managed && null !== $account->id) {
+            if (null !== $account->id) {
                 $owned[(int) $account->id] = $account;
             }
         }
@@ -286,7 +289,9 @@ final class MailboxKeys implements ResetInterface
 
     public function mayManageKeys(User $actor, Account $account): bool
     {
-        return $this->isAdmin($actor) || $actor === $account->usr;
+        // A mailbox a person shares themselves (#1094) is not an
+        // administrator's to touch.
+        return ($this->isAdmin($actor) && true === $account->managed) || $actor === $account->usr;
     }
 
     // ── Writes ──────────────────────────────────────────────────────────────
