@@ -16,7 +16,6 @@ install where that box is not shown, the note says where a password is changed.
         ssoGroups: ssoGroups|default([]),
         policies: policies|default(null),
         mailboxes: mailboxes ?? null,
-        organisationMailboxes: organisationMailboxes ?? false,
         user: user,
         signInLink: signInLink ?? null,
         linkSent: linkSent ?? null,
@@ -125,15 +124,6 @@ install where that box is not shown, the note says where a password is changed.
                             <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
                             {{ 'admin.users.mailboxes.add'|trans }}
                         </a>
-                        {% if organisationMailboxes ?? false %}
-                            <a href="{{ path('app_admin_user_mailbox_new_organisation', { id: user.id }) }}"
-                               data-turbo-frame="modal"
-                               class="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-lg text-xs font-medium text-accent hover:bg-hover transition-colors"
-                               data-user-mailbox-add-organisation>
-                                <i class="fa-solid fa-building-shield text-[10px]" aria-hidden="true"></i>
-                                {{ 'admin.users.mailboxes.organisation.add'|trans }}
-                            </a>
-                        {% endif %}
                         </div>
                     </header>
                     {% if managedBoxes is not empty %}

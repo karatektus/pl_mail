@@ -115,7 +115,10 @@ final class OrganisationMailboxController extends AbstractController
             $signIn  = $form->get('signIn')->getData();
             $address = (string) $form->get('address')->getData();
 
+            // The holder is written first: linking looks the mailbox up by
+            // its owner, which needs an id.
             $holder = $this->holders->holder($address);
+            $this->entityManager->flush();
 
             try {
                 $account             = $this->organisationMailboxes->add($holder, $signIn, $address);
@@ -129,11 +132,9 @@ final class OrganisationMailboxController extends AbstractController
                 $form->addError(new FormError($this->translator->trans('admin.users.mailboxes.organisation.unreachable', ['%message%' => $e->getMessage()])));
             }
 
-            // Nothing was linked: the holder goes again before anything
-            // else is written.
-            if ($this->entityManager->contains($holder)) {
-                $this->entityManager->detach($holder);
-            }
+            // Nothing was linked: the holder goes again.
+            $this->entityManager->remove($holder);
+            $this->entityManager->flush();
         }
 
         return $this->render('admin/mailbox/_organisation_sign_in_form.html.twig', [

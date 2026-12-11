@@ -1741,9 +1741,6 @@ admin:
     users:
         mailboxes:
             organisation:
-                add: 'From a fleet sign-in'
-                title: 'Mailbox through a sign-in for %user%'
-                note: 'plMail boards this mailbox with the fleet sign-in, so %user% needs no berth at the provider. It shows up for them without any riggin'', and they cannot cast it off.'
                 sign_in: 'Fleet sign-in'
                 address: 'Mailbox address'
                 address_help: 'The Workspace hand whose mail this be. Google be asked for a token as this address before anythin'' be stowed.'

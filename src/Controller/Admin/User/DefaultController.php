@@ -8,7 +8,6 @@ use App\Controller\ChecksCsrf;
 use App\Entity\User\Group;
 use App\Entity\User\User;
 use App\Form\Admin\UserFormType;
-use App\Repository\Mail\OrganisationSignIn\OrganisationSignInRepository;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\Mail\AccountAccess\AccountAccessRepository;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
@@ -103,7 +102,6 @@ final class DefaultController extends AbstractController
         private readonly SystemMailer                $systemMail,
         private readonly MailboxKeys                 $mailboxKeys,
         private readonly MessageThreadRepository     $threads,
-        private readonly OrganisationSignInRepository $organisationSignIns,
     ) {}
 
     /**
@@ -474,7 +472,6 @@ final class DefaultController extends AbstractController
             // themselves are counted, not listed.
             'mailboxes' => true === $teamOn && false === $isNew ? $this->accounts->findForUserOrdered($user) : null,
             // Whether a mailbox can come through an organisation sign-in (#1084).
-            'organisationMailboxes' => true === $teamOn && [] !== $this->organisationSignIns->findAllOrdered(),
             // One-time links (#97): not for a new person yet, nor for the
             // administrator themselves, whose password is in their own Settings.
             'signInLink' => false === $isNew && $admin instanceof User && $admin->id !== $user->id

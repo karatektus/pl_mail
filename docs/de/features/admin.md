@@ -1,4 +1,4 @@
-<!-- translated-from: features/admin.md sha1:00d67a9a76ffc74b016c836fc54e162711946af8 -->
+<!-- translated-from: features/admin.md sha1:5229418b6b8d224764f04e41ca04b5588f2cb536 -->
 
 # Administration
 
@@ -1040,17 +1040,11 @@ Person besitzt es wie jedes andere Postfach; es ist als **verwaltet** markiert, 
   Postfächer ändern** an ist (sie ist aus, bis du sie änderst),
 - Spitzname, Farbe, Absendername und Signatur ändert sie weiter selbst.
 
-**Über eine Organisations-Anmeldung**, daneben, sobald es unter
-[Organisations-Anmeldungen](#organisations-anmeldungen) eine Anmeldung gibt, richtet ein
-Microsoft-365- oder Google-Workspace-Postfach ohne Passwort ein: Anmeldung wählen, Adresse eingeben.
-Bevor etwas gespeichert wird, fragt plMail Google nach einem Token für diese Adresse oder liest den
-Posteingang des Microsoft-Postfachs; eine Delegierung oder Zugriffsrichtlinie, die es nicht abdeckt,
-steht also gleich im Formular. Das Postfach wird wie ein Gmail- oder Microsoft-Konto verbunden (Push,
-Ordner, Senden). Kalender und Kontakte kommen nur, wenn sie gewährt wurden: bei Google so, wie die
-Anmeldung es sagt, bei Microsoft so, wie die Berechtigungen der App im Token es sagen. Aufgaben
-(Microsoft To Do, Google Tasks) gehören einer Person und werden nicht angeboten. Die Karte zeigt, über
-welche Anmeldung das Postfach läuft. Weder du noch die Person meldet sich dafür beim Anbieter an, und
-der Person wird kein **Neu verbinden** und kein **Über SMTP senden** angeboten.
+Ein Postfach über eine [Organisations-Anmeldung](#organisations-anmeldungen) wird nie für eine
+Person eingerichtet: Es gehört der Organisation, ist also ein
+[Organisationspostfach](#organisationspostfächer) und wird unter **Team → Postfächer** eingerichtet.
+Eines, das vorher für eine Person hinzugefügt wurde, bleibt ihres; die Schaltfläche *… zum
+Organisationspostfach machen* in seiner Zeile unter [Postfächer](#postfächer) verschiebt es.
 
 Ein verwaltetes Postfach zählt nicht zur **Höchstzahl an Postfächern**, und **Eigene Postfächer
 hinzufügen** auf **Nein** hält dich nicht davon ab, eines einzurichten. Die Karte listet die
@@ -1249,6 +1243,16 @@ niemand ist Eigentümer.
   gibt, **Stattdessen über eine Organisations-Anmeldung**. Es steht dann als
   *Organisationspostfach: gehört niemandem* in der Liste; gib als Nächstes Personen oder Gruppen
   Zugriff.
+- **Stattdessen über eine Organisations-Anmeldung** richtet ein Microsoft-365- oder
+  Google-Workspace-Postfach ohne Passwort ein: Anmeldung wählen, Adresse eingeben. Bevor etwas
+  gespeichert wird, fragt plMail Google nach einem Token für diese Adresse oder liest den Posteingang
+  des Microsoft-Postfachs; eine Delegierung oder Zugriffsrichtlinie, die es nicht abdeckt, steht also
+  gleich im Formular. Es wird wie ein Gmail- oder Microsoft-Konto verbunden (Push, Ordner, Senden).
+  Kalender und Kontakte kommen nur, wenn sie gewährt wurden: bei Google so, wie die Anmeldung es
+  sagt, bei Microsoft so, wie die Berechtigungen der App im Token es sagen. Aufgaben (Microsoft To Do,
+  Google Tasks) gehören einer Person und werden nicht angeboten. Niemand meldet sich dafür beim
+  Anbieter an, und niemandem wird daran **Neu anmelden** oder **Über SMTP senden** angeboten. Nur
+  hier lässt sich ein Postfach über eine Organisations-Anmeldung hinzufügen.
 - **Mit Google als das Postfach anmelden** und **Mit Microsoft als das Postfach anmelden** im selben
   Formular sind für eine Adresse bei gmail.com oder outlook.com oder jedes Google- oder
   Microsoft-Postfach, dessen Passwort du hast. Du meldest dich einmal als das Postfach an, auf der

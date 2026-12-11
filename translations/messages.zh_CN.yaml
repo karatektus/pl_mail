@@ -1685,9 +1685,6 @@ admin:
     users:
         mailboxes:
             organisation:
-                add: '通过组织登录'
-                title: '为 %user% 通过登录添加邮箱'
-                note: 'plMail 通过组织登录访问此邮箱，因此 %user% 无需在提供商处拥有账号。它无需设置即会出现，且对方无法移除。'
                 sign_in: '组织登录'
                 address: '邮箱地址'
                 address_help: '此邮件所属的 Workspace 用户。保存之前会以此地址向 Google 请求令牌。'

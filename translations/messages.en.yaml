@@ -1820,9 +1820,6 @@ admin:
     users:
         mailboxes:
             organisation:
-                add: 'From an organisation sign-in'
-                title: 'Mailbox through a sign-in for %user%'
-                note: 'plMail reaches this mailbox with the organisation sign-in, so %user% needs no account at the provider. It shows up for them without any setup, and they cannot remove it.'
                 sign_in: 'Organisation sign-in'
                 address: 'Mailbox address'
                 address_help: 'The Workspace user whose mail this is. Google is asked for a token as this address before anything is saved.'

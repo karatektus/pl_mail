@@ -1835,9 +1835,6 @@ admin:
     users:
         mailboxes:
             organisation:
-                add: 'Über eine Organisations-Anmeldung'
-                title: 'Postfach über eine Anmeldung für %user%'
-                note: 'plMail erreicht dieses Postfach über die Organisations-Anmeldung, %user% braucht also kein Konto beim Anbieter. Es erscheint ohne Einrichtung bei der Person, und sie kann es nicht entfernen.'
                 sign_in: 'Organisations-Anmeldung'
                 address: 'Postfach-Adresse'
                 address_help: 'Der Workspace-Nutzer, dem diese Mail gehört. Google wird nach einem Token für diese Adresse gefragt, bevor etwas gespeichert wird.'
