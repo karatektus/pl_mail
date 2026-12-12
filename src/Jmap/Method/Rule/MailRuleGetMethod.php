@@ -10,15 +10,17 @@ use App\Jmap\Mapper\MailRuleMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Method\Template\TemplateMethodSupport;
 use App\Jmap\Protocol\JmapContext;
-use App\Repository\Rule\MailRule\MailRuleRepository;
 use App\Security\Policy\RequiresFeature;
 
 /**
  * "MailRule/get" — plMail extension, `urn:plmail:params:jmap:rules` (#1121).
  *
- * The person's own filters in the order they are tried. A shared mailbox's own
- * filters (#1016) are not listed: they stay on the web for now. `ids: null`
- * returns all of them; there is no MailRule/query, a person has a few dozen.
+ * The filters a person edits: their own in the order they are tried, then the
+ * own filters of each shared mailbox they manage (#1016). `ids: null` returns
+ * all of them; there is no MailRule/query, a person has a few dozen.
+ *
+ * Beside `list`, `mailboxes` names the accounts whose own filters the person
+ * edits, so an app can offer "new filter" for a mailbox that has none yet.
  */
 #[RequiresFeature(PolicyKey::Rules)]
 final class MailRuleGetMethod implements JmapMethod
@@ -26,8 +28,8 @@ final class MailRuleGetMethod implements JmapMethod
     use TemplateMethodSupport;
 
     public function __construct(
-        private readonly MailRuleRepository $rules,
-        private readonly MailRuleMapper     $mapper,
+        private readonly MailRuleScope  $scope,
+        private readonly MailRuleMapper $mapper,
     ) {
     }
 
@@ -42,13 +44,14 @@ final class MailRuleGetMethod implements JmapMethod
 
         $properties = $this->requestedProperties($arguments['properties'] ?? null, MailRuleMapper::PROPERTIES, 'MailRule');
         $ids        = $this->requestedIds($arguments['ids'] ?? null, $context);
-        $labels     = $this->mapper->labels($context->user);
 
         $objects = array_map(
-            fn (MailRule $rule): array => $this->mapper->toJmap($rule, $labels),
-            $this->rules->findForUserOrdered($context->user),
+            fn (MailRule $rule): array => $this->mapper->toJmap($rule),
+            $this->scope->all($context->user),
         );
 
-        return ['state' => $this->mapper->state($objects)] + $this->select($objects, $ids, $properties);
+        return ['state' => $this->mapper->state($objects)]
+            + $this->select($objects, $ids, $properties)
+            + ['mailboxes' => $this->scope->mailboxIds($context->user)];
     }
 }

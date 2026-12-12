@@ -55,6 +55,7 @@ final class JmapAccessSweepTest extends KernelTestCase
         'MailRule/get'             => 'per user; refuses an accountId',
         'MailRule/set'             => 'per user; refuses an accountId',
         'MailRule/run'             => 'per user; refuses an accountId',
+        'MailRule/preview'         => 'per user; refuses an accountId',
         'TrustedImageSender/get'   => 'per user; refuses an accountId',
         'TrustedImageSender/set'   => 'per user; refuses an accountId',
         'Integration/get'          => 'per user; refuses an accountId',

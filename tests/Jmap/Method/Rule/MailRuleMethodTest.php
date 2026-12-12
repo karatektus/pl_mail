@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Jmap\Method\Rule;
 
+use App\Entity\Label\Label;
 use App\Entity\Rule\MailRule;
 use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\ApplyMailRuleMessage;
 use App\Jmap\Method\Rule\MailRuleGetMethod;
+use App\Jmap\Method\Rule\MailRulePreviewMethod;
 use App\Jmap\Method\Rule\MailRuleRunMethod;
 use App\Jmap\Method\Rule\MailRuleSetMethod;
 use App\Jmap\Protocol\Capability;
@@ -20,23 +22,25 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
  * MailRule/get, /set and /run (#1121): a person's filters for the apps.
  *
  * The claims: a rule written here is the one the settings page then shows,
- * with labels named by Mailbox id on the wire and by Label id in storage; a
+ * labels named by their id as Mailbox.labelId gives it; a
  * condition or action the page would not store is refused by name, not
- * dropped; other people's rules and accounts are out of reach; run queues
- * what the page's Run queues.
+ * dropped; other people's rules and accounts are out of reach; a shared
+ * mailbox's own rules are reached by those who manage it; preview answers
+ * with the server's validation and count; run queues what the page's Run
+ * queues.
  */
 final class MailRuleMethodTest extends JmapTestCase
 {
     public function testARuleWrittenHereIsStoredAsThePageStoresIt(): void
     {
-        $label     = $this->customLabel('Receipts');
-        $mailboxId = $this->bindingIdOf($label->id);
+        $label   = $this->customLabel('Receipts');
+        $labelId = (string) $label->id;
 
         $result = $this->set(['create' => ['r' => [
             'name'       => '  Receipts ',
             'accountId'  => $this->accountId(),
-            'conditions' => ['operator' => 'AND', 'conditions' => [['fromDomain' => 'shop.example'], ['notLabel' => $mailboxId]]],
-            'actions'    => [['type' => 'applyLabel', 'mailboxId' => $mailboxId], ['type' => 'fileInCategory', 'inboxTabId' => 'updates'], ['type' => 'markRead']],
+            'conditions' => ['operator' => 'AND', 'conditions' => [['fromDomain' => 'shop.example'], ['notLabel' => $labelId]]],
+            'actions'    => [['type' => 'applyLabel', 'labelId' => $labelId], ['type' => 'fileInCategory', 'inboxTabId' => 'updates'], ['type' => 'markRead']],
         ]]]);
 
         $created = $result['created']['r'];
@@ -52,8 +56,9 @@ final class MailRuleMethodTest extends JmapTestCase
         self::assertSame([['type' => 'applyLabel', 'labelId' => $label->id], ['type' => 'fileInCategory', 'builtIn' => 'updates'], ['type' => 'markRead']], $rule->actions);
 
         $listed = $this->get()['list'][0];
-        self::assertSame($mailboxId, $listed['actions'][0]['mailboxId']);
-        self::assertSame($mailboxId, $listed['conditions']['conditions'][1]['notLabel']);
+        self::assertSame($labelId, $listed['actions'][0]['labelId']);
+        self::assertSame($labelId, $listed['conditions']['conditions'][1]['notLabel']);
+        self::assertFalse($listed['ofMailbox']);
     }
 
     public function testWhatThePageWouldNotStoreIsRefusedByName(): void
@@ -61,7 +66,7 @@ final class MailRuleMethodTest extends JmapTestCase
         $result = $this->set(['create' => [
             'condition' => ['name' => 'x', 'conditions' => ['nonsense' => 'y'], 'actions' => [['type' => 'star']]],
             'mailbox'   => ['name' => 'x', 'conditions' => ['hasLabel' => '999999'], 'actions' => [['type' => 'star']]],
-            'action'    => ['name' => 'x', 'conditions' => [], 'actions' => [['type' => 'star'], ['type' => 'applyLabel', 'mailboxId' => '999999']]],
+            'action'    => ['name' => 'x', 'conditions' => [], 'actions' => [['type' => 'star'], ['type' => 'applyLabel', 'labelId' => '999999']]],
             'none'      => ['name' => 'x', 'conditions' => [], 'actions' => []],
             'nameless'  => ['name' => ' ', 'conditions' => [], 'actions' => [['type' => 'star']]],
         ]]);
@@ -139,6 +144,59 @@ final class MailRuleMethodTest extends JmapTestCase
         self::assertCount(1, $sent);
     }
 
+    public function testAMailboxsOwnRulesAreReachedByThoseWhoManageIt(): void
+    {
+        $mailbox             = $this->secondAccount();
+        $mailbox->ownsLabels = true;
+        $this->em->flush();
+
+        $label          = new Label();
+        $label->account = $mailbox;
+        $label->name    = 'Support queue';
+        $this->em->persist($label);
+        $this->em->flush();
+
+        $own = $this->customLabel('Mine');
+
+        self::assertContains((string) $mailbox->id, $this->get()['mailboxes']);
+
+        $result = $this->set(['create' => [
+            'ok'      => ['name' => 'Queue', 'ofMailbox' => true, 'accountId' => (string) $mailbox->id, 'actions' => [['type' => 'applyLabel', 'labelId' => (string) $label->id]]],
+            'foreign' => ['name' => 'Mine', 'ofMailbox' => true, 'accountId' => (string) $mailbox->id, 'actions' => [['type' => 'applyLabel', 'labelId' => (string) $own->id]]],
+            'nowhere' => ['name' => 'X', 'ofMailbox' => true, 'actions' => [['type' => 'star']]],
+        ]]);
+
+        self::assertTrue($result['created']['ok']['ofMailbox']);
+        self::assertSame('invalidProperties', $result['notCreated']['foreign']['type'], 'a personal label on the mailbox\'s rule');
+        self::assertSame('invalidProperties', $result['notCreated']['nowhere']['type'], 'a mailbox rule names its mailbox');
+
+        $id = $result['created']['ok']['id'];
+        self::assertSame('invalidProperties', $this->set(['update' => [$id => ['ofMailbox' => false]]])['notUpdated'][$id]['type'], 'set on create only');
+
+        $this->em->clear();
+        $rule = $this->em->find(MailRule::class, (int) $id);
+        self::assertInstanceOf(MailRule::class, $rule);
+        self::assertNull($rule->usr, 'the mailbox\'s, not the person\'s');
+        self::assertSame($mailbox->id, $rule->account?->id);
+
+    }
+
+    public function testPreviewAnswersWithTheServersValidationAndCount(): void
+    {
+        $this->receivedMessage();
+
+        $valid = $this->preview(['conditions' => []]);
+        self::assertTrue($valid['valid']);
+        self::assertGreaterThanOrEqual(1, $valid['count']);
+        self::assertFalse($valid['capped']);
+
+        $invalid = $this->preview(['conditions' => ['minSize' => 'big']]);
+        self::assertFalse($invalid['valid']);
+        self::assertStringContainsString('minSize', $invalid['error']);
+
+        self::assertFalse($this->preview(['conditions' => ['hasLabel' => '999999']])['valid']);
+    }
+
     public function testItIsTheUsersAndTheSessionCarriesTheVocabulary(): void
     {
         try {
@@ -151,16 +209,8 @@ final class MailRuleMethodTest extends JmapTestCase
         $session = self::getContainer()->get(SessionBuilder::class)->build($this->user);
         $rules   = $session['capabilities'][Capability::RULES];
         self::assertContains('fromDomain', $rules['conditions']['sender']);
-        self::assertSame(['hasLabel', 'notLabel'], $rules['conditions']['mailbox']);
+        self::assertSame(['hasLabel', 'notLabel'], $rules['conditions']['label']);
         self::assertContains('fileInCategory', $rules['actions']);
-    }
-
-    private function bindingIdOf(?int $labelId): string
-    {
-        return (string) $this->em->getConnection()->fetchOne(
-            'SELECT id FROM label_binding WHERE label_id = ? AND account_id = ?',
-            [$labelId, $this->account->id],
-        );
     }
 
     /**
@@ -194,5 +244,15 @@ final class MailRuleMethodTest extends JmapTestCase
     private function runRules(array $ids): array
     {
         return self::getContainer()->get(MailRuleRunMethod::class)->handle(['ids' => $ids], $this->context());
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     *
+     * @return array<string, mixed>
+     */
+    private function preview(array $arguments): array
+    {
+        return self::getContainer()->get(MailRulePreviewMethod::class)->handle($arguments, $this->context());
     }
 }

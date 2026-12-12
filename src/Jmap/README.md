@@ -170,12 +170,14 @@ column.
   no `accountId`.
 
 **Filters glue** (#1121)
-- `Mapper/MailRuleMapper` — a person's own rules with labels as Mailbox ids
-  both ways (a Label is one, a Mailbox per account), and the vocabulary the
-  Session advertises.
-- `Method/Rule/MailRuleGet|Set|RunMethod` — per user, no `accountId`; set goes
-  through FilterAstValidator and `Service/Rule/RuleActionSanitizer`, the same
-  as the settings page, and refuses what the page would drop.
+- `Mapper/MailRuleMapper` — rules as JMAP objects, label ids as strings, and
+  the vocabulary the Session advertises.
+- `Method/Rule/MailRuleScope` — whose rules a person reaches: their own and
+  each managed shared mailbox's (#1016), as the Filters page.
+- `Method/Rule/MailRuleGet|Set|Preview|RunMethod` — per user, no `accountId`;
+  set and preview go through FilterAstValidator and
+  `Service/Rule/RuleActionSanitizer`, the same as the settings page, so no
+  app holds a rule of its own; set refuses what the page would drop.
 
 **Contacts** — `Method/Contact/ContactAutocompleteMethod`, and nothing else.
 There is no mapper and no repository of its own: it is one call into

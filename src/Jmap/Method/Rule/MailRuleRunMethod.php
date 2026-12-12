@@ -11,7 +11,6 @@ use App\Jmap\Method\JmapMethod;
 use App\Jmap\Method\Template\TemplateMethodSupport;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
-use App\Repository\Rule\MailRule\MailRuleRepository;
 use App\Security\Policy\RequiresFeature;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -33,7 +32,7 @@ final class MailRuleRunMethod implements JmapMethod
     use TemplateMethodSupport;
 
     public function __construct(
-        private readonly MailRuleRepository     $rules,
+        private readonly MailRuleScope          $scope,
         private readonly EntityManagerInterface $em,
         private readonly MessageBusInterface    $bus,
     ) {
@@ -57,9 +56,9 @@ final class MailRuleRunMethod implements JmapMethod
         $queued = $notQueued = [];
 
         foreach ($ids as $id) {
-            $rule = 1 === preg_match('/^\d{1,9}$/', $id) ? $this->rules->find((int) $id) : null;
+            $rule = $this->scope->editable($id, $context->user);
 
-            if (null === $rule || $rule->usr?->id !== $context->user->id) {
+            if (null === $rule) {
                 $notQueued[$id] = ['type' => 'notFound', 'description' => 'No such MailRule.'];
 
                 continue;
