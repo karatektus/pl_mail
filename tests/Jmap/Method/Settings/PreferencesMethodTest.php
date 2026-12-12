@@ -86,6 +86,47 @@ final class PreferencesMethodTest extends JmapTestCase
         }
     }
 
+    public function testTheAssistantsSettingsAreThePagesWithItsRefusals(): void
+    {
+        $this->em->getConnection()->executeStatement('DELETE FROM ai_settings');
+        $settings                        = new \App\Entity\Ai\AiSettings();
+        $settings->isEnabled             = true;
+        $settings->baseUrl               = 'http://model-host.invalid:11434';
+        $settings->chatModel             = 'llama3.1:8b';
+        $settings->embeddingModel        = 'nomic-embed-text';
+        $settings->searchEnabled         = true;
+        $settings->writingHelpEnabled    = true;
+        $settings->summaryEnabled        = false;
+        $this->em->persist($settings);
+        $this->em->flush();
+
+        $result = $this->set([
+            'assistantFeatures'      => ['search' => false],
+            'assistantAboutMe'       => '  I run a bakery.  ',
+            'assistantReplyContext'  => 'thread',
+            'assistantTranslateInto' => 'de',
+        ]);
+        self::assertSame(['assistantAboutMe' => 'I run a bakery.'], $result['updated']['singleton'], 'trimmed, and said so');
+
+        $object = $this->get()['list'][0];
+        self::assertFalse($object['assistantFeatures']['search']);
+        self::assertTrue($object['assistantFeatures']['writing_help']);
+        self::assertSame('thread', $object['assistantReplyContext']);
+        self::assertSame('de', $object['assistantTranslateInto']);
+        self::assertFalse($this->user->aiPreferences->allows(\App\Entity\Ai\AiFeature::Search), 'what the web reads');
+
+        $refused = static fn (array $result): string => $result['notUpdated']['singleton']['type'] ?? 'accepted';
+        self::assertSame('invalidProperties', $refused($this->set(['assistantFeatures' => ['summary' => true]])), 'not offered here');
+        self::assertSame('invalidProperties', $refused($this->set(['assistantFeatures' => ['nonsense' => false]])));
+        self::assertSame('invalidProperties', $refused($this->set(['assistantInstructions' => str_repeat('x', 601)])), 'refused, not cut');
+        self::assertSame('invalidProperties', $refused($this->set(['assistantTranslateInto' => 'xx'])));
+
+        $capability = self::getContainer()->get(SessionBuilder::class)->build($this->user)['capabilities'][Capability::PREFERENCES];
+        self::assertContains('search', $capability['assistantFeatures']);
+        self::assertNotContains('summary', $capability['assistantFeatures']);
+        self::assertSame(['none', 'message', 'thread'], $capability['assistantReplyContexts']);
+    }
+
     public function testANewSortingSourceReFilesTheMailbox(): void
     {
         $this->set(['inboxTabs' => false]);

@@ -91,8 +91,16 @@ final class PreferencesSetMethod implements JmapMethod
             $changed = [];
 
             foreach ($patch as $property => $value) {
-                if ('id' !== $property && ($stored[$property] ?? null) !== $value) {
-                    $changed[$property] = $stored[$property] ?? null;
+                $now = $stored[$property] ?? null;
+
+                // An object patch (assistantFeatures) names only the keys it
+                // changes; the rest of the stored object was not sent.
+                if (is_array($value) && is_array($now)) {
+                    $now = array_intersect_key($now, $value);
+                }
+
+                if ('id' !== $property && $now !== $value) {
+                    $changed[$property] = $now;
                 }
             }
 

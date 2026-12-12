@@ -515,7 +515,11 @@ so a change in your app shows on the web and the other way round.
   `lookUpKeyServers`, `publishLibravatar`, and the sorting card: `inboxTabs` (draw tabs at all),
   `tabSorting` (`rules` or `assistant`: what files mail into the tabs) and
   `tabSortingOverridesProvider` (whether that outranks the mail provider's own answer). A change to
-  either of the last two re-sorts the mailbox on a worker.
+  either of the last two re-sorts the mailbox on a worker. And Settings → Assistant:
+  `assistantFeatures` (`{ search, categorise, writing_help, summary, contact_help, translation }`,
+  the person's own switch for each; a patch may name any of them), `assistantAboutMe`,
+  `assistantInstructions`, `assistantReplyContext` and `assistantTranslateInto` (`null` for the
+  person's language). Switching on a feature the installation does not offer is refused.
 - **`Preferences/set`** `update: { "singleton": { ... } }` with any of them. A patch is checked whole:
   a value out of range is `invalidProperties`, naming the property, and nothing in that patch is
   written. Values are refused, never clamped. `updated` reports what the server changed (a trimmed
@@ -526,6 +530,9 @@ so a change in your app shows on the web and the other way round.
   `markReadMaxSeconds`, `pinDurationMaxDays`, `pinReminderMax`, `tabSortings`, and
   `tabSortingAssistant`: whether `assistant` may be chosen. The web offers it greyed out when not;
   setting it anyway is accepted, and mail the assistant has not judged is sorted by the rules.
+  For the assistant: `assistantFeatures` (the features the installation offers; show the others as
+  switched off by the administrator), `assistantReplyContexts`, `translationLanguages`,
+  `assistantAboutMeMax` and `assistantInstructionsMax`. A longer text is refused, not cut.
 
 ### Filters (`urn:plmail:params:jmap:rules`)
 

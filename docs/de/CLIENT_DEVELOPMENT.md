@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:74983adf4c6c7276ba9a40d9ed754bcf7aee4936 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:70bd4c8e134a02ed81b32c9b7899c3e5de52893e -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -565,7 +565,12 @@ ist derselbe Wert, den das Web liest; eine Änderung in deiner App erscheint im 
   `blockPartialEncryption`, `lookUpKeyServers`, `publishLibravatar`, und die Sortierkarte:
   `inboxTabs` (überhaupt Tabs zeichnen), `tabSorting` (`rules` oder `assistant`: was Mail in die Tabs
   einsortiert) und `tabSortingOverridesProvider` (ob das Vorrang vor der Antwort des Mailanbieters
-  hat). Eine Änderung an einer der letzten beiden sortiert das Postfach auf einem Worker neu.
+  hat). Eine Änderung an einer der letzten beiden sortiert das Postfach auf einem Worker neu. Dazu
+  Einstellungen → Assistent: `assistantFeatures` (`{ search, categorise, writing_help, summary,
+  contact_help, translation }`, der eigene Schalter für jede Funktion; ein Patch darf beliebige davon
+  nennen), `assistantAboutMe`, `assistantInstructions`, `assistantReplyContext` und
+  `assistantTranslateInto` (`null` für die Sprache der Person). Eine Funktion einzuschalten, die die
+  Installation nicht anbietet, wird abgelehnt.
 - **`Preferences/set`** `update: { "singleton": { ... } }` mit beliebigen davon. Ein Patch wird
   als Ganzes geprüft: Ein Wert außerhalb des Bereichs ist `invalidProperties` mit dem Namen der
   Eigenschaft, und nichts aus diesem Patch wird geschrieben. Werte werden abgelehnt, nie
@@ -576,7 +581,10 @@ ist derselbe Wert, den das Web liest; eine Änderung in deiner App erscheint im 
   `searchSorts`, `markReadMaxSeconds`, `pinDurationMaxDays`, `pinReminderMax`, `tabSortings` und
   `tabSortingAssistant`: ob `assistant` gewählt werden kann. Das Web bietet es sonst ausgegraut an;
   wird es trotzdem gesetzt, gilt es, und Mail, die der Assistent nicht beurteilt hat, wird nach den
-  Regeln sortiert.
+  Regeln sortiert. Für den Assistenten: `assistantFeatures` (die Funktionen, die die Installation
+  anbietet; zeig die anderen als von der Administration ausgeschaltet), `assistantReplyContexts`,
+  `translationLanguages`, `assistantAboutMeMax` und `assistantInstructionsMax`. Ein längerer Text
+  wird abgelehnt, nicht gekürzt.
 
 ### Filter (`urn:plmail:params:jmap:rules`)
 

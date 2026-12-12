@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace App\Jmap\Mapper;
 
 use App\Domain\Enum\AppLocale;
+use App\Domain\Enum\Ai\ReplyContext;
+use App\Domain\Enum\Ai\TranslationLanguage;
+use App\Entity\Embeddable\AiPreferences;
+use App\Service\Ai\AiAssistant;
 use App\Entity\Ai\AiFeature;
 use App\Service\Ai\AiPermissions;
 use App\Domain\Enum\Mail\CategorySource;
@@ -26,6 +30,16 @@ use App\Jmap\Protocol\Exception\MethodException;
  */
 final class PreferencesMapper
 {
+    /**
+     * The installation's switches, for what the assistant may be asked to do
+     * at all (#1126). Optional so the mapper can be built bare, as the
+     * Session builder's fallback does; without it no feature can be switched
+     * on, which is the safe reading.
+     */
+    public function __construct(private readonly ?AiAssistant $ai = null)
+    {
+    }
+
     public const string SINGLETON_ID = 'singleton';
 
     public const array PROPERTIES = [
@@ -39,6 +53,8 @@ final class PreferencesMapper
         'lookUpKeyServers',
         'publishLibravatar',
         'inboxTabs', 'tabSorting', 'tabSortingOverridesProvider',
+        'assistantFeatures', 'assistantAboutMe', 'assistantInstructions',
+        'assistantReplyContext', 'assistantTranslateInto',
     ];
 
     private const array BOOLEANS = [
@@ -83,6 +99,13 @@ final class PreferencesMapper
             'inboxTabs'                   => $user->categorySorting->tabs,
             'tabSorting'                  => CategorySource::from_($user->categorySorting->source)->value,
             'tabSortingOverridesProvider' => $user->categorySorting->overrideProvider,
+            // Settings → Assistant (#1126): the person's own switch per
+            // feature, and what they told the assistant.
+            'assistantFeatures'      => $this->assistantFeatures($user),
+            'assistantAboutMe'       => $user->aiPreferences->aboutMe,
+            'assistantInstructions'  => $user->aiPreferences->systemPrompt,
+            'assistantReplyContext'  => $user->aiPreferences->replyContext->value,
+            'assistantTranslateInto' => $user->aiPreferences->translateInto,
         ];
 
         foreach (self::BOOLEANS as $property => $field) {
@@ -116,6 +139,17 @@ final class PreferencesMapper
             // Whether the assistant may be chosen to sort: the page offers it
             // greyed out otherwise, and says why.
             'tabSortingAssistant' => null !== $user && null !== $ai && $ai->allows($user, AiFeature::Categorise),
+            // What the installation offers: a feature not listed cannot be
+            // switched on, and the web shows "switched off by your
+            // administrator" beside it.
+            'assistantFeatures'        => array_values(array_map(
+                static fn (AiFeature $feature): string => $feature->value,
+                array_filter(AiFeature::cases(), fn (AiFeature $feature): bool => true === $this->ai?->isEnabledFor($feature)),
+            )),
+            'assistantReplyContexts'   => array_map(static fn (ReplyContext $context): string => $context->value, ReplyContext::cases()),
+            'translationLanguages'     => array_map(static fn (TranslationLanguage $language): string => $language->value, TranslationLanguage::cases()),
+            'assistantAboutMeMax'      => AiPreferences::MAX_ABOUT_ME,
+            'assistantInstructionsMax' => AiPreferences::MAX_SYSTEM_PROMPT,
         ];
     }
 
@@ -173,6 +207,11 @@ final class PreferencesMapper
                 'inboxTabs'       => $user->categorySorting->tabs = $value,
                 'tabSorting'      => $user->categorySorting->source = CategorySource::from($value)->value,
                 'tabSortingOverridesProvider' => $user->categorySorting->overrideProvider = $value,
+                'assistantFeatures'      => $this->applyFeatures($user, $value),
+                'assistantAboutMe'       => $user->aiPreferences->aboutMe = $value,
+                'assistantInstructions'  => $user->aiPreferences->systemPrompt = $value,
+                'assistantReplyContext'  => $user->aiPreferences->replyContext = ReplyContext::from($value),
+                'assistantTranslateInto' => $user->aiPreferences->translateInto = $value,
                 default           => null,
             };
         }
@@ -204,11 +243,68 @@ final class PreferencesMapper
             'pinReminderAt'         => is_int($value) && $value >= 0 && $value <= User::PIN_REMINDER_MAX,
             'inboxTabs', 'tabSortingOverridesProvider' => is_bool($value),
             'tabSorting'            => is_string($value) && null !== CategorySource::tryFrom($value),
+            'assistantFeatures'     => $this->validFeatures($value),
+            'assistantAboutMe'      => is_string($value) && mb_strlen(trim($value)) <= AiPreferences::MAX_ABOUT_ME,
+            'assistantInstructions' => is_string($value) && mb_strlen(trim($value)) <= AiPreferences::MAX_SYSTEM_PROMPT,
+            'assistantReplyContext' => is_string($value) && null !== ReplyContext::tryFrom($value),
+            'assistantTranslateInto' => null === $value || (is_string($value) && null !== TranslationLanguage::tryFrom($value)),
             default                 => false,
         };
 
         if (false === $valid) {
             throw $this->refuse(sprintf('"%s" has a value this server does not accept; see the preferences capability for the ranges.', $property));
+        }
+    }
+
+    /**
+     * Every feature with the person's own switch: true unless they switched
+     * it off. Whether the installation offers it is the capability's.
+     *
+     * @return array<string, bool>
+     */
+    private function assistantFeatures(User $user): array
+    {
+        $features = [];
+
+        foreach (AiFeature::cases() as $feature) {
+            $features[$feature->value] = $user->aiPreferences->allows($feature);
+        }
+
+        return $features;
+    }
+
+    /**
+     * Any subset of the features, each true or false; on only for one the
+     * installation offers, as the page refuses it (409) otherwise.
+     */
+    private function validFeatures(mixed $value): bool
+    {
+        if (false === is_array($value) || ([] !== $value && true === array_is_list($value))) {
+            return false;
+        }
+
+        foreach ($value as $key => $on) {
+            $feature = AiFeature::tryFrom((string) $key);
+
+            if (null === $feature || false === is_bool($on)) {
+                return false;
+            }
+
+            if (true === $on && true !== $this->ai?->isEnabledFor($feature)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @param array<string, bool> $value
+     */
+    private function applyFeatures(User $user, array $value): void
+    {
+        foreach ($value as $key => $on) {
+            $user->aiPreferences->switch(AiFeature::from((string) $key), $on);
         }
     }
 

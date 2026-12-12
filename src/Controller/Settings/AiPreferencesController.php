@@ -98,16 +98,7 @@ final class AiPreferencesController extends AbstractController
 
         // Stored as OFF, so the column can never say yes to something the
         // installation says no to. See AiPreferences.
-        $off = false === $enabled;
-
-        match ($feature) {
-            AiFeature::Search      => $user->aiPreferences->searchOff = $off,
-            AiFeature::Categorise  => $user->aiPreferences->categoriseOff = $off,
-            AiFeature::WritingHelp => $user->aiPreferences->writingHelpOff = $off,
-            AiFeature::Summary     => $user->aiPreferences->summaryOff = $off,
-            AiFeature::ContactHelp => $user->aiPreferences->contactHelpOff = $off,
-            AiFeature::Translation => $user->aiPreferences->translationOff = $off,
-        };
+        $user->aiPreferences->switch($feature, $enabled);
 
         $this->entityManager->flush();
 
