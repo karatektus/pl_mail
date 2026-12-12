@@ -5112,6 +5112,15 @@ settings:
             scale: Taille du texte
             scaleHint: S’applique à toute l’interface. La fenêtre de rédaction garde sa propre police et sa propre taille — celles-ci partent avec le message.
             subheading: La police et la taille dans lesquelles l’interface est dessinée.
+    catalogue:
+        server_default: 'Par défaut du serveur'
+        refused:
+            boolean: 'Choisissez activé ou désactivé.'
+            choice: 'Choisissez l’une des options.'
+            number: 'Saisissez un nombre entier de %min% à %max%.'
+            too_long: '%max% caractères au maximum.'
+            value: 'Cette valeur n’est pas acceptée.'
+            link: 'Cela se modifie sur un écran à part.'
     compose_defaults:
         bcc:
             chips:

@@ -32,6 +32,8 @@ use App\Jmap\Mapper\MailRuleMapper;
 use App\Jmap\Mapper\PreferencesMapper;
 use App\Jmap\Method\Contact\ContactAutocompleteMethod;
 use App\Jmap\Protocol\Capability;
+use App\Service\Settings\Catalogue\SettingType;
+use App\Service\System\AppVersion;
 use App\Service\Ai\AiPermissions;
 use App\Service\Ai\Job\AiJobFeatureRegistry;
 use App\Service\Calendar\RecurrenceMaterialiser;
@@ -93,6 +95,7 @@ final class SessionBuilder
         private readonly ?MailboxKeys $mailboxKeys = null,
         private readonly ?PreferencesMapper $preferencesMapper = null,
         private readonly ?AiPermissions $aiPermissions = null,
+        private readonly ?AppVersion $appVersion = null,
     ) {
     }
 
@@ -319,6 +322,13 @@ final class SessionBuilder
                 // The filter vocabulary (#1121), so an app builds its editor
                 // from what this server's rules accept.
                 Capability::RULES => MailRuleMapper::capability(),
+                // The settings catalogue (#1030): which kinds of control it
+                // uses, so an app can tell a new one from a broken answer, and
+                // the server's version as the web's footer shows it.
+                Capability::USER_SETTINGS => [
+                    'types'         => array_map(static fn (SettingType $type): string => $type->value, SettingType::cases()),
+                    'serverVersion' => $this->appVersion?->label(),
+                ],
             ],
             'accounts' => $accountsValue,
             'primaryAccounts' => $primaryAccountsValue,

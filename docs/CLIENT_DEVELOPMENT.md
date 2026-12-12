@@ -541,6 +541,34 @@ so a change in your app shows on the web and the other way round.
   `messageList` maps each list key to its choices (the switches as `[true, false]`), and
   `sendFeedbacks` lists the send feedback choices.
 
+### Settings for an app's settings screens (`urn:ietf:params:jmap:usersettings`)
+
+Every user setting of the web, described so an app can draw its settings screens from the server
+instead of copying the web's cards. A setting the web gains reaches your app without a release.
+
+- **`UserSettings/get`** (no `accountId`; `ids` may name settings, `null` for all) returns `list`,
+  one object per setting, and `tree`: the areas, pages and cards in the web's order, each with
+  `id` and `label`, and `visible` on a page. A setting carries `id`, `area`, `page`, `card`,
+  `type`, `label`, `hint`, `keywords` (for your search, from the web's ⌘K index), `visible` and
+  `url` (the card on the web). Text is in the person's language. Hidden settings stay listed, so
+  search still finds them; draw them only when `visible`.
+- `type` is `boolean`, `choice` (`options`: `value`, `label`, `hint`), `number` (`min`, `max`,
+  `step`, `unit`), `text` (`maxLength`, `multiline`) or `link`. Every type but `link` has `value`,
+  `default`, `enabled` with `disabledReason` (an administrator's switch, say), and `nullable`
+  with `nullLabel`: `null` is a value of its own there ("Never", "Server default").
+- A `link` is anything that needs a screen of its own. `screen` names it (`filters`,
+  `inboxTabs`, `unifiedInboxes`, `labels`, `templates`, `accounts`, …) for an app that has an
+  editor for it; open `url` otherwise, and for a `null` screen, which is the web's alone. A `type`
+  your app does not know is drawn as a link too.
+- **`UserSettings/set`** `update: { "<id>": { "value": … } }`. Each setting stands on its own, as
+  a row of the web's cards does: a refused value is that setting's `notUpdated`, with a
+  `description` in the person's language to show under the row, and the others are written.
+  `updated` carries `{ "value": … }` where the server stored something else (a trimmed name).
+  Setting a `link` is refused.
+- The state is a hash of every value; there is no `/changes`.
+- The Session's capability carries `types` and `serverVersion`, the version the web's footer
+  shows, for "Server … · App …" beside the account.
+
 ### Filters (`urn:plmail:params:jmap:rules`)
 
 The filters a person edits, as Settings → Filters on the web keeps them: their own, and the own

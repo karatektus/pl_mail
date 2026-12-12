@@ -4660,6 +4660,15 @@ settings:
             scale: '文字サイズ'
             scaleHint: 'インターフェース全体に適用されます。作成ウィンドウには独自のフォントとサイズがあり、メールとともに送信されます。'
             subheading: 'インターフェースで使用する書体とサイズ。'
+    catalogue:
+        server_default: 'サーバーの既定'
+        refused:
+            boolean: 'オンかオフを選んでください。'
+            choice: 'いずれかの選択肢を選んでください。'
+            number: '%min% から %max% までの整数を入力してください。'
+            too_long: '%max% 文字以内にしてください。'
+            value: 'この値は受け付けられません。'
+            link: 'これは専用の画面で変更します。'
     compose_defaults:
         bcc:
             chips:

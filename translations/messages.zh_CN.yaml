@@ -4632,6 +4632,15 @@ settings:
             scale: '文字大小'
             scaleHint: '应用于整个界面。撰写窗口使用独立的字体和字号，它们会随邮件一起发送。'
             subheading: '界面使用的字体和字号。'
+    catalogue:
+        server_default: '服务器默认'
+        refused:
+            boolean: '请选择开或关。'
+            choice: '请选择其中一个选项。'
+            number: '请输入 %min% 到 %max% 之间的整数。'
+            too_long: '最多 %max% 个字符。'
+            value: '不接受此值。'
+            link: '请在其专用页面中更改。'
     compose_defaults:
         bcc:
             chips:

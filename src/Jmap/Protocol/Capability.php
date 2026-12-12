@@ -172,6 +172,15 @@ final class Capability
     public const string RULES = 'urn:plmail:params:jmap:rules';
 
     /**
+     * UserSettings/get and UserSettings/set (#1030): every user setting the
+     * web has, described so an app draws its settings screens from the server
+     * instead of a copy of the web's cards. IETF-style, as decided for tasks
+     * in #870. Per user, so at the top level of the Session only; carries the
+     * server's version for "Server x · App y" beside the account.
+     */
+    public const string USER_SETTINGS = 'urn:ietf:params:jmap:usersettings';
+
+    /**
      * Vendor extension: the reader's unified inboxes (#265) — name, icon,
      * order, and which accounts each one lists. UnifiedInbox/get and
      * UnifiedInbox/changes. On every account for the reason INBOX_TABS is:
@@ -297,6 +306,7 @@ final class Capability
         self::NOTIFICATIONS,
         self::PREFERENCES,
         self::RULES,
+        self::USER_SETTINGS,
         self::UNIFIED_INBOXES,
         self::PINS,
         self::LIST_VIEW,

@@ -4909,6 +4909,15 @@ settings:
             scale: Text size
             scaleHint: Applies to the whole ship. The writin' desk keeps its own hand an' size — those sail out with the message.
             subheading: The hand an' the size the ship be lettered in.
+    catalogue:
+        server_default: 'What the ship''s server says'
+        refused:
+            boolean: 'Pick aye or nay.'
+            choice: 'Pick one o'' the choices, matey.'
+            number: 'Give a whole number from %min% to %max%.'
+            too_long: 'No more than %max% letters, savvy.'
+            value: 'That be not accepted.'
+            link: 'That be changed on its own deck.'
     compose_defaults:
         bcc:
             chips:

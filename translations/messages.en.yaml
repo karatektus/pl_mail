@@ -5061,6 +5061,15 @@ settings:
             scale: Text size
             scaleHint: Applies to the whole interface. The compose window keeps its own font and size — those go out with the message.
             subheading: The typeface and size the interface is drawn in.
+    catalogue:
+        server_default: 'Server default'
+        refused:
+            boolean: 'Choose on or off.'
+            choice: 'Choose one of the options.'
+            number: 'Enter a whole number from %min% to %max%.'
+            too_long: 'At most %max% characters.'
+            value: 'This value isn''t accepted.'
+            link: 'This is changed on its own screen.'
     compose_defaults:
         bcc:
             chips:
