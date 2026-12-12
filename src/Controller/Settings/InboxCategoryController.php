@@ -10,18 +10,15 @@ use App\Domain\Exception\InvalidInboxCategoryException;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\InboxCategory;
 use App\Entity\User\User;
-use App\Infrastructure\Messaging\Message\ResortMailboxMessage;
-use App\Repository\Mail\MessageThread\MessageThreadCategoryRepository;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Mail\InboxCategoryManager;
+use App\Service\Mail\InboxTabSettings;
 use App\Service\Mail\InboxTabs;
 use App\Service\Mail\MailboxTabSettings;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -51,11 +48,8 @@ final class InboxCategoryController extends AbstractController
         private readonly InboxCategoryManager $manager,
         private readonly TranslatorInterface $translator,
         private readonly InboxTabs $tabs,
-        private readonly MessageThreadCategoryRepository $messageThreadCategoryRepository,
-        private readonly EntityManagerInterface $em,
-        private readonly MessageBusInterface $bus,
-        private readonly \App\Service\Mail\InboxTabChanges $tabChanges,
         private readonly MailboxTabSettings $tabSettings,
+        private readonly InboxTabSettings $tabSettingsService,
     ) {
     }
 
@@ -87,30 +81,7 @@ final class InboxCategoryController extends AbstractController
             return $this->back($mailbox);
         }
 
-        $on  = '1' === (string) $request->request->get('on', '');
-        $off = array_values(array_filter(
-            $user->categorySorting->switchedOff(),
-            static fn (MessageCategory $switched): bool => $switched !== $category,
-        ));
-
-        if (false === $on) {
-            $off[] = $category;
-        }
-
-        if ($off === $user->categorySorting->switchedOff()) {
-            return $this->back($mailbox);
-        }
-
-        if (false === $on) {
-            $this->messageThreadCategoryRepository->unpinFromCategory($user, $category);
-        }
-
-        $user->categorySorting->switchOff($off);
-        $this->tabChanges->updated($user, [$category->value]);
-        $this->em->flush();
-
-        // After the flush, so the worker reads the new setting.
-        $this->bus->dispatch(new ResortMailboxMessage((int) $user->id));
+        $this->tabSettingsService->switch($user, $category, '1' === (string) $request->request->get('on', ''));
 
         return $this->back($mailbox);
     }
@@ -136,22 +107,7 @@ final class InboxCategoryController extends AbstractController
         }
 
         [$user] = $this->owner($request);
-        $known  = array_map(static fn ($tab): string => $tab->value, $this->tabs->managedFor($user));
-        $was   = $user->categorySorting->tabOrder;
-
-        $user->categorySorting->arrange(array_values(array_filter(
-            array_map(static fn (mixed $key): string => is_string($key) ? $key : '', $keys),
-            static fn (string $key): bool => true === in_array($key, $known, true),
-        )));
-
-        // Every tab, because every sortOrder may have moved. Not for a request
-        // that changed nothing: the page writes after each move, including a
-        // move straight back.
-        if ($was !== $user->categorySorting->tabOrder) {
-            $this->tabChanges->updated($user, $known);
-        }
-
-        $this->em->flush();
+        $this->tabSettingsService->arrange($user, $keys);
 
         return $this->json(['ok' => true]);
     }

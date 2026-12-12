@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Jmap\Mapper;
 
 use App\Domain\Enum\AppLocale;
+use App\Entity\Ai\AiFeature;
+use App\Service\Ai\AiPermissions;
+use App\Domain\Enum\Mail\CategorySource;
 use App\Domain\Enum\Mail\SearchSortOrder;
 use App\Domain\Enum\Mail\SwipeAction;
 use App\Domain\Helper\TimezoneHelper;
@@ -35,6 +38,7 @@ final class PreferencesMapper
         'protectSubject', 'autocryptHeader', 'attachPublicKey', 'signPlainMail', 'blockPartialEncryption',
         'lookUpKeyServers',
         'publishLibravatar',
+        'inboxTabs', 'tabSorting', 'tabSortingOverridesProvider',
     ];
 
     private const array BOOLEANS = [
@@ -74,6 +78,11 @@ final class PreferencesMapper
             'searchSort'      => $user->searchSortOrder->value,
             'pinDurationDays' => $user->pinDurationDays,
             'pinReminderAt'   => $user->pinReminderAt,
+            // The sorting card (#1124): tabs at all, what files mail into
+            // them, and whether that outranks the provider's own answer.
+            'inboxTabs'                   => $user->categorySorting->tabs,
+            'tabSorting'                  => CategorySource::from_($user->categorySorting->source)->value,
+            'tabSortingOverridesProvider' => $user->categorySorting->overrideProvider,
         ];
 
         foreach (self::BOOLEANS as $property => $field) {
@@ -94,7 +103,7 @@ final class PreferencesMapper
      *
      * @return array<string,mixed>
      */
-    public function capability(): array
+    public function capability(?User $user = null, ?AiPermissions $ai = null): array
     {
         return [
             'locales'            => AppLocale::values(),
@@ -103,6 +112,10 @@ final class PreferencesMapper
             'markReadMaxSeconds' => User::MARK_READ_MAX_SECONDS,
             'pinDurationMaxDays' => User::PIN_DURATION_MAX_DAYS,
             'pinReminderMax'     => User::PIN_REMINDER_MAX,
+            'tabSortings'        => array_map(static fn (CategorySource $source): string => $source->value, CategorySource::cases()),
+            // Whether the assistant may be chosen to sort: the page offers it
+            // greyed out otherwise, and says why.
+            'tabSortingAssistant' => null !== $user && null !== $ai && $ai->allows($user, AiFeature::Categorise),
         ];
     }
 
@@ -157,6 +170,9 @@ final class PreferencesMapper
                 'searchSort'      => $user->searchSortOrder = SearchSortOrder::from($value),
                 'pinDurationDays' => $user->pinDurationDays = $value,
                 'pinReminderAt'   => $user->pinReminderAt = $value,
+                'inboxTabs'       => $user->categorySorting->tabs = $value,
+                'tabSorting'      => $user->categorySorting->source = CategorySource::from($value)->value,
+                'tabSortingOverridesProvider' => $user->categorySorting->overrideProvider = $value,
                 default           => null,
             };
         }
@@ -186,6 +202,8 @@ final class PreferencesMapper
             'searchSort'            => is_string($value) && null !== SearchSortOrder::tryFrom($value),
             'pinDurationDays'       => null === $value || (is_int($value) && $value >= 1 && $value <= User::PIN_DURATION_MAX_DAYS),
             'pinReminderAt'         => is_int($value) && $value >= 0 && $value <= User::PIN_REMINDER_MAX,
+            'inboxTabs', 'tabSortingOverridesProvider' => is_bool($value),
+            'tabSorting'            => is_string($value) && null !== CategorySource::tryFrom($value),
             default                 => false,
         };
 

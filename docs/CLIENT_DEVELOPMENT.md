@@ -248,8 +248,17 @@ account; every account answers with the same list.
 - **`Thread/set` `{ "inboxTab": "<key>" }`** moves the conversation into a tab, pinned, as a drag on
   the web does. A tab the user does not have comes back in `notUpdated` with `invalidProperties`.
 
-Creating, renaming, switching and ordering tabs is done on the web today. `Thread.category` and
-`threadCategory` are unchanged, and `inboxTabs` above still says whether to draw tabs at all.
+- **`InboxTab/set`** (`accountId` required, any account) is Settings → Categories. `create` takes a
+  `name` and makes a tab of the user's own. `update` sets `name` of one of their own, `isEnabled` of
+  a built-in (off moves its mail to Primary and re-sorts the mailbox on a worker, as the web's
+  switch does) and `sortOrder` of any tab but Primary, which stays first and on; a moved tab lands
+  at that place and the others keep their order around it. `destroy` removes one of the user's own
+  and re-sorts its mail; a built-in is `forbidden`. A refusal the web shows as a message (an empty
+  or taken name) comes back as `invalidProperties` with that message as the `description`, in the
+  user's language: show it as it is.
+
+`Thread.category` and `threadCategory` are unchanged, and `inboxTabs` in
+[Preferences](#preferences-urnplmailparamsjmappreferences) says whether to draw tabs at all.
 
 ### Unified inboxes (`urn:plmail:params:jmap:unifiedinboxes`)
 
@@ -270,7 +279,14 @@ every account answers with the same list.
   `UnifiedInbox` state. An account added or removed changes which inbox lists it without a change
   here: fetch the inboxes again when the Session's accounts change.
 
-Creating, naming and ordering inboxes, and moving an account between them, is done on the web today.
+- **`UnifiedInbox/set`** (`accountId` required, any account) is Settings → Inboxes. `create` takes
+  `name`, `icon` and optionally `accountIds` and `sortOrder`. `update` sets any of those; Other
+  keeps no name, and its `accountIds` cannot be set: an account leaves Other by being put in an
+  inbox of the user's own, and goes there when taken out of its last one. An account that was in no
+  inbox counts as being in the first, and stays there when it is added to another. An icon not in
+  `icons` is stored as the inbox tray and reported back in `created` or `updated`. `destroy` sends
+  the inbox's accounts to Other; Other and the user's last own inbox are `forbidden`. Refusals carry
+  the web's message as the `description`, in the user's language.
 
 ### Pins (`urn:plmail:params:jmap:pins`)
 
@@ -496,7 +512,10 @@ so a change in your app shows on the web and the other way round.
   `accountInboxTabs`, `labelsByAccount`, `foldersInLabels`, `pinDurationDays` (`null` until
   unpinned), `pinKeepOnMove`, `pinReminderAt`, `notificationContent`, `protectSubject`,
   `autocryptHeader`, `attachPublicKey`, `signPlainMail`, `blockPartialEncryption`,
-  `lookUpKeyServers`, `publishLibravatar`.
+  `lookUpKeyServers`, `publishLibravatar`, and the sorting card: `inboxTabs` (draw tabs at all),
+  `tabSorting` (`rules` or `assistant`: what files mail into the tabs) and
+  `tabSortingOverridesProvider` (whether that outranks the mail provider's own answer). A change to
+  either of the last two re-sorts the mailbox on a worker.
 - **`Preferences/set`** `update: { "singleton": { ... } }` with any of them. A patch is checked whole:
   a value out of range is `invalidProperties`, naming the property, and nothing in that patch is
   written. Values are refused, never clamped. `updated` reports what the server changed (a trimmed
@@ -504,7 +523,9 @@ so a change in your app shows on the web and the other way round.
   `singleton`.
 - The state is a hash of the object; there is no `/changes`.
 - The Session's capability carries the choices and ranges: `locales`, `swipeActions`, `searchSorts`,
-  `markReadMaxSeconds`, `pinDurationMaxDays`, `pinReminderMax`.
+  `markReadMaxSeconds`, `pinDurationMaxDays`, `pinReminderMax`, `tabSortings`, and
+  `tabSortingAssistant`: whether `assistant` may be chosen. The web offers it greyed out when not;
+  setting it anyway is accepted, and mail the assistant has not judged is sorted by the rules.
 
 ### Filters (`urn:plmail:params:jmap:rules`)
 
@@ -1001,8 +1022,8 @@ Everything registered in [`src/Jmap/Method/`](../src/Jmap/Method/):
 | `Email/get` / `Email/query` / `Email/changes` / `Email/set` | `/get` carries two plMail extensions, each only when asked for by name: `replyFrom` and `senderPicture`. |
 | `Thread/get` / `Thread/changes` | `/get` carries four plMail extensions: `snoozedUntil`, `category`, `inboxTab`, `isNew`. |
 | `Thread/set` | plMail extension. `snoozedUntil`, `isNew`, `inboxTab`, and the instruction `moveTo` — see [Moving](#moving-threadset-moveto) and §4. |
-| `InboxTab/get` / `InboxTab/changes` | `urn:plmail:params:jmap:inboxtabs`. The user's tabs, the same on every account. See [Inbox tabs](#inbox-tabs-urnplmailparamsjmapinboxtabs). |
-| `UnifiedInbox/get` / `UnifiedInbox/changes` | `urn:plmail:params:jmap:unifiedinboxes`. The user's unified inboxes and their accounts, the same on every account. See [Unified inboxes](#unified-inboxes-urnplmailparamsjmapunifiedinboxes). |
+| `InboxTab/get` / `InboxTab/changes` / `InboxTab/set` | `urn:plmail:params:jmap:inboxtabs`. The user's tabs, the same on every account. See [Inbox tabs](#inbox-tabs-urnplmailparamsjmapinboxtabs). |
+| `UnifiedInbox/get` / `UnifiedInbox/changes` / `UnifiedInbox/set` | `urn:plmail:params:jmap:unifiedinboxes`. The user's unified inboxes and their accounts, the same on every account. See [Unified inboxes](#unified-inboxes-urnplmailparamsjmapunifiedinboxes). |
 | `SearchSnippet/get` | |
 | `Calendar/get` | `urn:ietf:params:jmap:calendars`, in the draft's shape. Each calendar is in its owner's account: a mail account, a connection (`c<id>`) or `local`. |
 | `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` | An id is the series, not an occurrence; `/query` requires a date window, and `expandRecurrences: true` makes it answer per occurrence. |

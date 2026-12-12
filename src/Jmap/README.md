@@ -309,6 +309,17 @@ Get these wrong and things fail quietly rather than loudly.
   each one it moved as a Thread change, so `Thread/changes` tells a phone; it
   used to rewrite the column and tell nobody.
 
+  Writing them (#1124) goes through the services the settings pages use:
+  `InboxTab/set` through `InboxCategoryManager` and `InboxTabSettings` (the
+  switch, with its unpin and re-sort, and the order), `UnifiedInbox/set`
+  through `UnifiedInboxes`, and the sorting source in `Preferences/set`
+  through `CategorySortingSettings`, which re-sorts only when the source or
+  its precedence changed. The page and JMAP cannot disagree about what a
+  switch does because neither of them does it. The services refuse with a
+  translation key; JMAP translates it into the reader's language and sends
+  the sentence as the SetError's `description`, so an app shows what the web
+  would.
+
 - **A JMAP CalendarEvent id is a `calendar_event` id — the series.** The query
   that finds events is a `tsrange &&` overlap over `calendar_event_occurrence`,
   so the ids the database hands back are *occurrence* ids and

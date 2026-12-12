@@ -89,6 +89,8 @@ final class JmapAccessSweepTest extends KernelTestCase
         // browser made, which everybody then reads, searches and filters, and
         // which the server cannot check against the ciphertext. Read is
         // enough today, on the web too (POST /mail/message/{id}/plaintext).
+        'InboxTab/set'           => 'the caller\'s own tabs; the account only names whose change log the state is',
+        'UnifiedInbox/set'       => 'the caller\'s own inboxes and accounts; the account only names whose change log the state is',
         'DecryptedMail/store'    => 'Read today, on the web as well; whether it should need Organize is open',
     ];
 

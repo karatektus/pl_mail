@@ -86,6 +86,20 @@ final class PreferencesMethodTest extends JmapTestCase
         }
     }
 
+    public function testANewSortingSourceReFilesTheMailbox(): void
+    {
+        $this->set(['inboxTabs' => false]);
+        $transport = self::getContainer()->get('messenger.transport.maintenance');
+        self::assertInstanceOf(\Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport::class, $transport);
+        $resorts = static fn (): int => count(array_filter($transport->getSent(), static fn ($envelope): bool => $envelope->getMessage() instanceof \App\Infrastructure\Messaging\Message\ResortMailboxMessage));
+        self::assertSame(0, $resorts(), 'showing tabs moves no mail');
+
+        $this->set(['tabSortingOverridesProvider' => true]);
+        self::assertSame(1, $resorts());
+        self::assertTrue($this->get()['list'][0]['tabSortingOverridesProvider']);
+        self::assertFalse($this->get()['list'][0]['inboxTabs']);
+    }
+
     public function testItIsTheUsersNotAnAccounts(): void
     {
         $this->expectException(MethodException::class);
