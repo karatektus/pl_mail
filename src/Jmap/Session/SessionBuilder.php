@@ -32,6 +32,7 @@ use App\Jmap\Mapper\MailRuleMapper;
 use App\Jmap\Mapper\PreferencesMapper;
 use App\Jmap\Method\Contact\ContactAutocompleteMethod;
 use App\Jmap\Protocol\Capability;
+use App\Service\Ai\AiPermissions;
 use App\Service\Ai\Job\AiJobFeatureRegistry;
 use App\Service\Calendar\RecurrenceMaterialiser;
 use App\Jmap\Push\FcmSettings;
@@ -91,6 +92,7 @@ final class SessionBuilder
         private readonly ?SendingKey $sendingKeys = null,
         private readonly ?MailboxKeys $mailboxKeys = null,
         private readonly ?PreferencesMapper $preferencesMapper = null,
+        private readonly ?AiPermissions $aiPermissions = null,
     ) {
     }
 
@@ -313,7 +315,7 @@ final class SessionBuilder
                 ],
                 // The choices and ranges each Preferences property accepts
                 // (#1119), so an app bounds its controls before the first get.
-                Capability::PREFERENCES => ($this->preferencesMapper ?? new PreferencesMapper())->capability(),
+                Capability::PREFERENCES => ($this->preferencesMapper ?? new PreferencesMapper())->capability($user, $this->aiPermissions),
                 // The filter vocabulary (#1121), so an app builds its editor
                 // from what this server's rules accept.
                 Capability::RULES => MailRuleMapper::capability(),

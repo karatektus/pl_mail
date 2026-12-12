@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jmap\Method\Settings;
 
 use App\Jmap\Mapper\PreferencesMapper;
+use App\Service\Mail\CategorySortingSettings;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
@@ -23,6 +24,7 @@ final class PreferencesSetMethod implements JmapMethod
     public function __construct(
         private readonly PreferencesMapper $mapper,
         private readonly EntityManagerInterface $entityManager,
+        private readonly CategorySortingSettings $sorting,
     ) {
     }
 
@@ -41,6 +43,7 @@ final class PreferencesSetMethod implements JmapMethod
         }
 
         $user      = $context->user;
+        $sortingBefore = null;
         $oldState  = $this->mapper->state($user);
         $ifInState = $arguments['ifInState'] ?? null;
 
@@ -79,6 +82,7 @@ final class PreferencesSetMethod implements JmapMethod
                 continue;
             }
 
+            $sortingBefore = $this->sorting->before($user);
             $this->mapper->apply($user, $patch);
 
             // What the server changed (RFC 8620 §5.3): trimmed names and an
@@ -96,6 +100,12 @@ final class PreferencesSetMethod implements JmapMethod
         }
 
         $this->entityManager->flush();
+
+        // A new sorting source or precedence re-files the mailbox, as the
+        // sorting card does (#1124); after the flush, for the worker.
+        if (null !== $sortingBefore) {
+            $this->sorting->afterFlush($user, $sortingBefore);
+        }
 
         return [
             'oldState'     => $oldState,

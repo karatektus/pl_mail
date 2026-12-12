@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:be47fe80434d4ce0579658f2b149f99c687f5c08 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:74983adf4c6c7276ba9a40d9ed754bcf7aee4936 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -276,8 +276,18 @@ Konto; jedes Konto antwortet mit derselben Liste.
   Drag im Web. Ein Tab, den die Nutzerin nicht hat, kommt in `notUpdated` mit `invalidProperties`
   zurück.
 
-Tabs anlegen, umbenennen, schalten und anordnen geht heute im Web. `Thread.category` und
-`threadCategory` sind unverändert, und `inboxTabs` oben sagt weiterhin, ob überhaupt Tabs gezeichnet
+- **`InboxTab/set`** (`accountId` nötig, jedes Konto) ist Einstellungen → Kategorien. `create`
+  nimmt einen `name` und legt einen eigenen Tab an. `update` setzt `name` eines eigenen, `isEnabled`
+  eines eingebauten (aus verschiebt seine Mail nach Primary und sortiert das Postfach auf einem
+  Worker neu, wie der Schalter im Web) und `sortOrder` jedes Tabs außer Primary, der zuerst und an
+  bleibt; ein verschobener Tab landet an dieser Stelle, die anderen behalten ihre Reihenfolge um ihn
+  herum. `destroy` entfernt einen eigenen und sortiert seine Mail neu; ein eingebauter ist
+  `forbidden`. Eine Ablehnung, die das Web als Meldung zeigt (ein leerer oder vergebener Name), kommt
+  als `invalidProperties` mit dieser Meldung als `description` zurück, in der Sprache der Nutzerin:
+  Zeig sie so, wie sie ist.
+
+`Thread.category` und `threadCategory` sind unverändert, und `inboxTabs` in den
+[Einstellungen](#einstellungen-urnplmailparamsjmappreferences) sagt, ob überhaupt Tabs gezeichnet
 werden.
 
 ### Sammel-Posteingänge (`urn:plmail:params:jmap:unifiedinboxes`)
@@ -302,7 +312,15 @@ Posteingang tragen kann), und an jedem Konto; jedes Konto antwortet mit derselbe
   `UnifiedInbox`-State. Ein hinzugefügtes oder entferntes Konto ändert, welcher Posteingang es listet,
   ohne Änderung hier: Hol die Posteingänge neu, wenn sich die Konten der Session ändern.
 
-Posteingänge anlegen, benennen, anordnen und Konten zwischen ihnen verschieben geht heute im Web.
+- **`UnifiedInbox/set`** (`accountId` nötig, jedes Konto) ist Einstellungen → Posteingänge. `create`
+  nimmt `name`, `icon` und wahlweise `accountIds` und `sortOrder`. `update` setzt jedes davon; Other
+  behält keinen Namen, und seine `accountIds` lassen sich nicht setzen: Ein Konto verlässt Other,
+  indem es in einen eigenen Posteingang kommt, und landet dort, wenn es aus seinem letzten genommen
+  wird. Ein Konto, das in keinem Posteingang war, gilt als im ersten und bleibt dort, wenn es einem
+  weiteren hinzugefügt wird. Ein Icon außerhalb von `icons` wird als Posteingangsablage gespeichert
+  und in `created` oder `updated` zurückgemeldet. `destroy` schickt die Konten des Posteingangs nach
+  Other; Other und der letzte eigene Posteingang sind `forbidden`. Ablehnungen tragen die Meldung des
+  Webs als `description`, in der Sprache der Nutzerin.
 
 ### Anheftungen (`urn:plmail:params:jmap:pins`)
 
@@ -544,7 +562,10 @@ ist derselbe Wert, den das Web liest; eine Änderung in deiner App erscheint im 
   `deleteNowButtons`, `searchSort`, `accountInboxTabs`, `labelsByAccount`, `foldersInLabels`,
   `pinDurationDays` (`null` bis zum Lösen), `pinKeepOnMove`, `pinReminderAt`,
   `notificationContent`, `protectSubject`, `autocryptHeader`, `attachPublicKey`, `signPlainMail`,
-  `blockPartialEncryption`, `lookUpKeyServers`, `publishLibravatar`.
+  `blockPartialEncryption`, `lookUpKeyServers`, `publishLibravatar`, und die Sortierkarte:
+  `inboxTabs` (überhaupt Tabs zeichnen), `tabSorting` (`rules` oder `assistant`: was Mail in die Tabs
+  einsortiert) und `tabSortingOverridesProvider` (ob das Vorrang vor der Antwort des Mailanbieters
+  hat). Eine Änderung an einer der letzten beiden sortiert das Postfach auf einem Worker neu.
 - **`Preferences/set`** `update: { "singleton": { ... } }` mit beliebigen davon. Ein Patch wird
   als Ganzes geprüft: Ein Wert außerhalb des Bereichs ist `invalidProperties` mit dem Namen der
   Eigenschaft, und nichts aus diesem Patch wird geschrieben. Werte werden abgelehnt, nie
@@ -552,7 +573,10 @@ ist derselbe Wert, den das Web liest; eine Änderung in deiner App erscheint im 
   optionales Feld kommt als `null` zurück). `create` und `destroy` werden mit `singleton` abgelehnt.
 - Der State ist ein Hash des Objekts; es gibt kein `/changes`.
 - Die Capability in der Session trägt die Auswahl und die Bereiche: `locales`, `swipeActions`,
-  `searchSorts`, `markReadMaxSeconds`, `pinDurationMaxDays`, `pinReminderMax`.
+  `searchSorts`, `markReadMaxSeconds`, `pinDurationMaxDays`, `pinReminderMax`, `tabSortings` und
+  `tabSortingAssistant`: ob `assistant` gewählt werden kann. Das Web bietet es sonst ausgegraut an;
+  wird es trotzdem gesetzt, gilt es, und Mail, die der Assistent nicht beurteilt hat, wird nach den
+  Regeln sortiert.
 
 ### Filter (`urn:plmail:params:jmap:rules`)
 
@@ -1095,8 +1119,8 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 | `Email/get` / `Email/query` / `Email/changes` / `Email/set` | `/get` hat zwei plMail-Erweiterungen, jede nur, wenn sie mit Namen abgefragt wird: `replyFrom` und `senderPicture`. |
 | `Thread/get` / `Thread/changes` | `/get` trägt vier plMail-Erweiterungen: `snoozedUntil`, `category`, `inboxTab`, `isNew`. |
 | `Thread/set` | plMail-Erweiterung. `snoozedUntil`, `isNew`, `inboxTab` und die Anweisung `moveTo` — siehe [Verschieben](#verschieben-threadset-moveto) und §4. |
-| `InboxTab/get` / `InboxTab/changes` | `urn:plmail:params:jmap:inboxtabs`. Die Tabs der Nutzerin, an jedem Konto dieselben. Siehe [Posteingangs-Tabs](#posteingangs-tabs-urnplmailparamsjmapinboxtabs). |
-| `UnifiedInbox/get` / `UnifiedInbox/changes` | `urn:plmail:params:jmap:unifiedinboxes`. Die Sammel-Posteingänge der Nutzerin und ihre Konten, an jedem Konto dieselben. Siehe [Sammel-Posteingänge](#sammel-posteingänge-urnplmailparamsjmapunifiedinboxes). |
+| `InboxTab/get` / `InboxTab/changes` / `InboxTab/set` | `urn:plmail:params:jmap:inboxtabs`. Die Tabs der Nutzerin, an jedem Konto dieselben. Siehe [Posteingangs-Tabs](#posteingangs-tabs-urnplmailparamsjmapinboxtabs). |
+| `UnifiedInbox/get` / `UnifiedInbox/changes` / `UnifiedInbox/set` | `urn:plmail:params:jmap:unifiedinboxes`. Die Sammel-Posteingänge der Nutzerin und ihre Konten, an jedem Konto dieselben. Siehe [Sammel-Posteingänge](#sammel-posteingänge-urnplmailparamsjmapunifiedinboxes). |
 | `SearchSnippet/get` | |
 | `Calendar/get` | `urn:ietf:params:jmap:calendars`, in der Form des Entwurfs. Jeder Kalender liegt im Konto seines Eigentümers: einem Mail-Konto, einer Verbindung (`c<id>`) oder `local`. |
 | `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` | Eine ID ist die Serie, nicht eine Termininstanz; `/query` verlangt einen Zeitraum, und `expandRecurrences: true` lässt sie je Termininstanz antworten. |

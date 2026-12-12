@@ -9,7 +9,7 @@ use App\Domain\Enum\Mail\CategorySource;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\ReclassifyRecentMessage;
-use App\Infrastructure\Messaging\Message\ResortMailboxMessage;
+use App\Service\Mail\CategorySortingSettings;
 use App\Service\Mail\MailboxTabSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -72,6 +72,7 @@ final class CategorySortingController extends AbstractController
     public function __construct(
         private readonly MessageBusInterface $bus,
         private readonly MailboxTabSettings $tabSettings,
+        private readonly CategorySortingSettings $sorting,
     ) {
     }
 
@@ -94,7 +95,7 @@ final class CategorySortingController extends AbstractController
         // The card submits on change and the browser will happily post the
         // option that is already selected — re-filing a mailbox for that would
         // be minutes of a worker spent writing the answers back unchanged.
-        $before = [$user->categorySorting->source, $user->categorySorting->overrideProvider];
+        $before = $this->sorting->before($user);
 
         if (true === $request->request->has('source')) {
             // from_() rather than from(), so a hand-edited request sorts mail
@@ -121,23 +122,10 @@ final class CategorySortingController extends AbstractController
 
         $em->flush();
 
-        if ($before !== [$user->categorySorting->source, $user->categorySorting->overrideProvider]) {
-            // RE-FILED HERE, RATHER THAN LEFT FOR AN ADMINISTRATOR TO RE-FILE.
-            //
-            // This card used to say "changing this decides how mail arriving
-            // from now on is sorted", which leaves a mailbox sorted two
-            // different ways depending on when each message landed — an
-            // incoherent state nobody chose, produced by a setting they did.
-            //
-            // It is affordable because MessageCategorizer reads only persisted
-            // data: no IMAP, no model, no network at all. A re-sort is a scan
-            // and a column write, which is worker-shaped work rather than
-            // request-shaped — hence a dispatch and not a loop.
-            //
-            // AFTER the flush, so the worker cannot read the row before the new
-            // setting is on it.
-            $this->bus->dispatch(new ResortMailboxMessage((int) $user->id));
-        }
+        // RE-FILED HERE, RATHER THAN LEFT FOR AN ADMINISTRATOR TO RE-FILE:
+        // a mailbox sorted two ways depending on when each message landed is
+        // a state nobody chose. See CategorySortingSettings.
+        $this->sorting->afterFlush($user, $before);
 
         return $this->back($mailbox);
     }
