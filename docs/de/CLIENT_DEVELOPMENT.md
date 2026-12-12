@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:e6ff6b268a641ee1c693436799d936835a32d55f -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:7058cdd5e184cb7eca7071010c8ae4999ad23882 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -607,7 +607,9 @@ erreicht deine App ohne neue Version.
   Sprache der Person. Ausgeblendete Einstellungen bleiben in der Liste, damit die Suche sie findet;
   zeichne sie nur, wenn `visible`.
 - `type` ist `boolean`, `choice` (`options`: `value`, `label`, `hint`), `number` (`min`, `max`,
-  `step`, `unit`), `text` (`maxLength`, `multiline`) oder `link`. Jeder Typ außer `link` hat
+  `step`, `unit`; ein Bruch, wo `step` einer ist, wie bei den Glas-Reglern, sonst eine ganze
+  Zahl), `text` (`maxLength`, `multiline`), `color` (`"#rrggbb"`) oder `link`. Jeder Typ außer
+  `link` hat
   `value`, `default`, `enabled` mit `disabledReason` (etwa ein Schalter der Administration) und
   `nullable` mit `nullLabel`: `null` ist dort ein eigener Wert („Nie“, „Standard des Servers“).
 - Ein `link` ist alles, was eine eigene Seite braucht. `screen` benennt sie (`filters`,

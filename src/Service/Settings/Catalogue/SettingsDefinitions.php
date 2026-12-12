@@ -5,6 +5,17 @@ declare(strict_types=1);
 namespace App\Service\Settings\Catalogue;
 
 use App\Domain\Enum\AppLocale;
+use App\Domain\Enum\Mail\SenderPictureKind;
+use App\Domain\Enum\Mail\SidebarRow;
+use App\Domain\Enum\Theme\BackgroundKind;
+use App\Domain\Enum\Theme\BackgroundPreset;
+use App\Domain\Enum\Theme\Density;
+use App\Domain\Enum\Theme\FontFamily;
+use App\Domain\Enum\Theme\MotionLevel;
+use App\Domain\Enum\Theme\Theme;
+use App\Domain\Enum\User\ClockFormat;
+use App\Domain\Enum\User\ClockPlacement;
+use App\Entity\Embeddable\Appearance;
 use App\Domain\Helper\TimezoneHelper;
 use App\Entity\Ai\AiFeature;
 use App\Entity\User\User;
@@ -65,23 +76,74 @@ final class SettingsDefinitions
                 options: array_map(static fn (string $zone): SettingOption => new SettingOption($zone, literal: $zone), TimezoneHelper::identifiers()),
                 nullLabelKey: 'settings.timezone.follow_default',
             ),
-            self::link('clock', 'card-clock', 'settings.clock.heading', 'clock'),
-            self::link('theme', 'card-theme', 'settings.appearance.theme.heading', 'appearance'),
-            self::link('darkReading', 'card-dark-reading', 'settings.appearance.dark_reading.heading', 'appearance'),
-            self::link('accent', 'card-accent', 'settings.appearance.accent.heading', 'appearance'),
-            self::link('background', 'card-background', 'settings.appearance.background.heading', 'appearance'),
-            self::link('glass', 'card-glass', 'settings.appearance.glass.heading', 'appearance'),
-            self::link('density', 'card-density', 'settings.appearance.density.heading', 'appearance'),
-            self::link('typography', 'card-typography', 'settings.appearance.typography.heading', 'appearance'),
-            self::link('motion', 'card-motion', 'settings.appearance.motion.heading', 'appearance'),
+            new Setting(
+                id: 'clock', card: 'card-clock', type: SettingType::Choice,
+                labelKey: 'settings.clock.label', source: 'user:clock',
+                options: self::clockOptions(), nullLabelKey: 'settings.clock.follow_language',
+            ),
+            self::choice('clockPlacement', 'card-clock', 'settings.clock.placement.label', 'user:clockPlacement', array_values(array_map(
+                static fn (ClockPlacement $placement): SettingOption => new SettingOption($placement->value, $placement->transKey()),
+                array_filter(ClockPlacement::cases(), static fn (ClockPlacement $placement): bool => ClockPlacement::Sidebar !== $placement),
+            ))),
+            // Named as the theme picker names them: a theme with a mark of
+            // its own by that mark's name.
+            self::choice('theme', 'card-theme', 'settings.appearance.theme.heading', 'appearance:theme', array_map(
+                static fn (Theme $theme): SettingOption => new SettingOption($theme->value, null !== $theme->logoStyle()
+                    ? sprintf('settings.appearance.logo.style.%s', $theme->value)
+                    : sprintf('settings.appearance.theme.%s', $theme->value)),
+                Theme::cases(),
+            )),
+            self::choice('darkReading', 'card-dark-reading', 'settings.appearance.dark_reading.heading', 'appearance:darkReading', [
+                new SettingOption(true, 'settings.appearance.dark_reading.follow'),
+                new SettingOption(false, 'settings.appearance.dark_reading.light'),
+            ], 'settings.appearance.dark_reading.hint'),
+            new Setting(id: 'accent', card: 'card-accent', type: SettingType::Color, labelKey: 'settings.appearance.accent.heading', source: 'appearance:accent'),
+            self::choice('backgroundKind', 'card-background', 'settings.appearance.background.heading', 'appearance:backgroundKind', [
+                new SettingOption(BackgroundKind::Theme->value, 'settings.appearance.background.theme'),
+                new SettingOption(BackgroundKind::Preset->value, 'settings.appearance.background.preset'),
+                new SettingOption(BackgroundKind::Solid->value, 'settings.appearance.background.solid'),
+                new SettingOption(BackgroundKind::Custom->value, 'settings.appearance.background.upload'),
+            ]),
+            new Setting(
+                id: 'backgroundPreset', card: 'card-background', type: SettingType::Choice,
+                labelKey: 'settings.appearance.background.preset', source: 'appearance:backgroundPreset',
+                options: array_map(static fn (BackgroundPreset $preset): SettingOption => new SettingOption($preset->value, literal: ucfirst($preset->value)), BackgroundPreset::cases()),
+                nullLabelKey: 'settings.appearance.background.theme',
+            ),
+            new Setting(
+                id: 'backgroundSolid', card: 'card-background', type: SettingType::Color,
+                labelKey: 'settings.appearance.background.solid', source: 'appearance:backgroundSolid',
+                nullLabelKey: 'settings.appearance.background.theme',
+            ),
+            self::slider('paneAlpha', Appearance::RANGE_PANE_ALPHA, 0.01, true),
+            self::slider('popoverAlpha', Appearance::RANGE_POPOVER_ALPHA, 0.01, true),
+            self::slider('paneBlur', Appearance::RANGE_PANE_BLUR, 1, false),
+            self::slider('radius', Appearance::RANGE_RADIUS, 0.125, false),
+            self::slider('scrimAlpha', Appearance::RANGE_SCRIM_ALPHA, 0.05, false),
+            self::enumChoice('density', 'card-density', 'settings.appearance.density.heading', Density::cases(), 'settings.appearance.density'),
+            self::surfaceDensity('sidebar'),
+            self::surfaceDensity('list'),
+            self::surfaceDensity('reading'),
+            self::enumChoice('fontFamily', 'card-typography', 'settings.appearance.typography.family', FontFamily::cases(), 'settings.appearance.typography.font'),
+            new Setting(
+                id: 'fontScale', card: 'card-typography', type: SettingType::Number,
+                labelKey: 'settings.appearance.typography.scale', source: 'appearance:fontScale',
+                min: Appearance::RANGE_FONT_SCALE['min'], max: Appearance::RANGE_FONT_SCALE['max'], step: 0.025,
+            ),
+            self::enumChoice('motion', 'card-motion', 'settings.appearance.motion.heading', MotionLevel::cases(), 'settings.appearance.motion'),
+            // The mark is painted: a grid of motifs, colours and an upload.
             self::link('logo', 'card-logo', 'settings.appearance.logo.heading', 'appearance'),
-            self::link('sidebar', 'card-sidebar', 'settings.sidebar.heading', null),
+            self::bool('sidebarPeek', 'card-sidebar', 'settings.sidebar.peek.title', 'user:sidebarPeek', 'settings.sidebar.peek.hint'),
+            self::bool('sidebarAccountDots', 'card-sidebar', 'settings.sidebar.account_dots.title', 'user:sidebarAccountDots', 'settings.sidebar.account_dots.hint'),
+            ...self::sidebarMore(),
             self::choice('swipeRight', 'card-swipe-actions', 'settings.swipe_actions.right.label', 'pref:swipeRight', self::swipeOptions(), 'settings.swipe_actions.hint'),
             self::choice('swipeLeft', 'card-swipe-actions', 'settings.swipe_actions.left.label', 'pref:swipeLeft', self::swipeOptions()),
             self::link('shortcuts', 'card-shortcuts', 'settings.shortcuts.heading', null),
             self::link('browserNotifications', 'card-notifications', 'settings.notifications.heading', null),
             self::bool('notificationContent', 'card-notification-rules', 'settings.notifications.show_content', 'pref:notificationContent', 'settings.notifications.show_content_hint'),
-            self::link('notificationRules', 'card-notification-rules', 'settings.notifications.rules_heading', 'notificationRules'),
+            self::bool('notifySkipRead', 'card-notification-rules', 'settings.notifications.skip_read', 'user:notifySkipRead', 'settings.notifications.skip_read_hint'),
+            // Which tabs and labels ring: a list of the person's own.
+            self::link('notificationRules', 'card-notification-rules', 'settings.notifications.notify_for', 'notificationRules'),
             self::link('tabIcon', 'card-tab-icon', 'settings.notifications.tab_icon_heading', null),
             self::link('whatsNew', 'card-whats-new', 'settings.whats_new.heading', null),
 
@@ -151,8 +213,14 @@ final class SettingsDefinitions
             self::feature(AiFeature::Search, 'card-search-meaning'),
 
             // ── Reading & writing ─────────────────────────────────────
-            self::link('remoteImages', 'card-images', 'settings.images.heading', 'remoteImages'),
-            self::link('senderPictures', 'card-sender-pictures', 'settings.sender_pictures.heading', 'senderPictures'),
+            self::bool('alwaysShowImages', 'card-images', 'settings.images.always_show', 'user:alwaysShowImages', 'settings.images.always_show_hint'),
+            // The senders whose images always load: a list to add to and prune.
+            self::link('remoteImages', 'card-images', 'settings.images.senders.heading', 'remoteImages'),
+            ...array_map(static fn (SenderPictureKind $kind): Setting => self::bool(
+                sprintf('senderPicture.%s', $kind->value), 'card-sender-pictures',
+                sprintf('settings.sender_pictures.%s', $kind->value), sprintf('user:senderPicture.%s', $kind->value),
+                sprintf('settings.sender_pictures.%s_hint', $kind->value),
+            ), SenderPictureKind::lookups()),
             new Setting(
                 id: 'markReadAfter', card: 'card-mark-read', type: SettingType::Number,
                 labelKey: 'settings.mark_read.label', hintKey: 'settings.mark_read.seconds_hint', source: 'pref:markReadAfter',
@@ -212,6 +280,83 @@ final class SettingsDefinitions
             // ── Integrations ──────────────────────────────────────────
             self::link('integrations', 'card-integrations', 'settings.integrations.heading', 'integrations'),
         ];
+    }
+
+    /**
+     * A choice over an Appearance enum, each case labelled "<prefix>.<value>".
+     *
+     * @param list<\BackedEnum> $cases
+     */
+    private static function enumChoice(string $id, string $card, string $label, array $cases, string $prefix): Setting
+    {
+        return self::choice($id, $card, $label, sprintf('appearance:%s', $id), array_map(
+            static fn (\BackedEnum $case): SettingOption => new SettingOption($case->value, sprintf('%s.%s', $prefix, $case->value)),
+            $cases,
+        ));
+    }
+
+    /**
+     * One slider of the glass card, with the range Appearance clamps to.
+     *
+     * @param array{min: int|float, max: int|float} $range
+     */
+    private static function slider(string $field, array $range, int|float $step, bool $hinted): Setting
+    {
+        return new Setting(
+            id: $field, card: 'card-glass', type: SettingType::Number,
+            labelKey: sprintf('settings.appearance.glass.%s', $field),
+            hintKey: $hinted ? sprintf('settings.appearance.glass.%sHint', $field) : null,
+            source: sprintf('appearance:%s', $field),
+            min: $range['min'], max: $range['max'], step: $step,
+        );
+    }
+
+    /** One surface's density, or null to follow the density above. */
+    private static function surfaceDensity(string $surface): Setting
+    {
+        return new Setting(
+            id: sprintf('%sDensity', $surface), card: 'card-density', type: SettingType::Choice,
+            labelKey: sprintf('settings.appearance.density.surface.%s', $surface), source: sprintf('appearance:%sDensity', $surface),
+            options: array_map(static fn (Density $density): SettingOption => new SettingOption($density->value, sprintf('settings.appearance.density.%s', $density->value)), Density::cases()),
+            nullLabelKey: 'settings.appearance.density.follow',
+        );
+    }
+
+    /**
+     * One switch per row the sidebar can put behind More; Inbox is pinned.
+     *
+     * @return list<Setting>
+     */
+    private static function sidebarMore(): array
+    {
+        $rows = array_filter(SidebarRow::cases(), static fn (SidebarRow $row): bool => false === $row->isPinned());
+
+        return array_values(array_map(static fn (SidebarRow $row): Setting => new Setting(
+            id: sprintf('sidebarMore.%s', $row->value), card: 'card-sidebar', type: SettingType::Boolean,
+            labelKey: sprintf('sidebar.nav.%s', $row->value), hintKey: 'settings.sidebar.label',
+            source: sprintf('user:sidebarMore.%s', $row->value),
+        ), $rows));
+    }
+
+    /**
+     * The formats, each with a sample time as the page shows one. A fixed
+     * time rather than the current one, so the catalogue's text does not
+     * change by the minute.
+     *
+     * @return list<SettingOption>
+     */
+    private static function clockOptions(): array
+    {
+        return array_map(
+            static fn (ClockFormat $format): SettingOption => new SettingOption($format->value, sprintf('settings.clock.option.%s', $format->value), parameters: ['%sample%' => self::clockSample($format)]),
+            ClockFormat::cases(),
+        );
+    }
+
+    /** 14:30 in a format: the sample beside each choice of clock. */
+    public static function clockSample(ClockFormat $format): string
+    {
+        return (new \DateTimeImmutable('2000-01-01 14:30'))->format($format->time());
     }
 
     private static function bool(string $id, string $card, string $label, string $source, ?string $hint = null): Setting

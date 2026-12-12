@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Service\Settings\Catalogue;
 
+use App\Domain\Enum\AppLocale;
+use App\Domain\Enum\User\ClockFormat;
+
 use App\Entity\User\User;
 use App\Service\Ai\AiPermissions;
 use App\Service\Policy\PolicyResolver;
@@ -150,7 +153,7 @@ final class SettingsCatalogue
             'enabled'        => null === $reason,
             'disabledReason' => null === $reason ? null : $this->trans($user, $reason),
             'nullable'       => $setting->isNullable(),
-            'nullLabel'      => null === $setting->nullLabelKey ? null : $this->trans($user, $setting->nullLabelKey, $this->nullParameters($setting)),
+            'nullLabel'      => null === $setting->nullLabelKey ? null : $this->trans($user, $setting->nullLabelKey, $this->nullParameters($user, $setting)),
         ];
 
         return $described + match ($setting->type) {
@@ -233,6 +236,25 @@ final class SettingsCatalogue
         return $backend->read($user, $path);
     }
 
+    /**
+     * A whole number, or for a setting whose step is a fraction (the glass
+     * and type sliders) any number, within its limits.
+     */
+    private function numberRefusal(User $user, Setting $setting, mixed $value): ?string
+    {
+        $fractional = null !== $setting->step && floor((float) $setting->step) !== (float) $setting->step;
+        $isNumber   = is_int($value) || ($fractional && is_float($value));
+
+        if ($isNumber && (null === $setting->min || $value >= $setting->min) && (null === $setting->max || $value <= $setting->max)) {
+            return null;
+        }
+
+        return $this->trans($user, $fractional ? 'settings.catalogue.refused.decimal' : 'settings.catalogue.refused.number', [
+            '%min%' => (string) $setting->min,
+            '%max%' => (string) $setting->max,
+        ]);
+    }
+
     private function typeRefusal(User $user, Setting $setting, mixed $value): ?string
     {
         if (null === $value && $setting->isNullable()) {
@@ -244,9 +266,10 @@ final class SettingsCatalogue
             SettingType::Choice  => in_array($value, array_map(static fn (SettingOption $option): mixed => $option->value, $setting->options), true)
                 ? null
                 : $this->trans($user, 'settings.catalogue.refused.choice'),
-            SettingType::Number  => is_int($value) && (null === $setting->min || $value >= $setting->min) && (null === $setting->max || $value <= $setting->max)
+            SettingType::Number  => $this->numberRefusal($user, $setting, $value),
+            SettingType::Color   => is_string($value) && 1 === preg_match('/^#[0-9a-f]{6}$/i', $value)
                 ? null
-                : $this->trans($user, 'settings.catalogue.refused.number', ['%min%' => (string) $setting->min, '%max%' => (string) $setting->max]),
+                : $this->trans($user, 'settings.catalogue.refused.color'),
             SettingType::Text    => match (true) {
                 false === is_string($value) => $this->trans($user, 'settings.catalogue.refused.value'),
                 null !== $setting->maxLength && mb_strlen(trim($value)) > $setting->maxLength => $this->trans($user, 'settings.catalogue.refused.too_long', ['%max%' => (string) $setting->maxLength]),
@@ -313,9 +336,14 @@ final class SettingsCatalogue
     /**
      * @return array<string, string>
      */
-    private function nullParameters(Setting $setting): array
+    private function nullParameters(User $user, Setting $setting): array
     {
-        return 'timeZone' === $setting->id ? ['%timezone%' => $this->timezones->defaultZone()->getName()] : [];
+        return match ($setting->id) {
+            'timeZone' => ['%timezone%' => $this->timezones->defaultZone()->getName()],
+            // "Follow your language (2:30 pm)": the language's own format.
+            'clock' => ['%sample%' => SettingsDefinitions::clockSample(ClockFormat::forLocale(AppLocale::tryFrom((string) $user->locale)))],
+            default => [],
+        };
     }
 
     private function optionLabel(User $user, SettingOption $option): string

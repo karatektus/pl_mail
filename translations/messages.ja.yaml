@@ -4510,6 +4510,7 @@ settings:
             heading: 'アクセントカラー'
         background:
             heading: '背景'
+            preset: '画像'
             solid: '単色'
             theme: 'テーマのデフォルト'
             upload: '画像をアップロード'
@@ -4663,8 +4664,10 @@ settings:
     catalogue:
         server_default: 'サーバーの既定'
         refused:
+            color: '色を #rrggbb の形式で選んでください。'
             boolean: 'オンかオフを選んでください。'
             choice: 'いずれかの選択肢を選んでください。'
+            decimal: '%min% から %max% までの数値を入力してください。'
             number: '%min% から %max% までの整数を入力してください。'
             too_long: '%max% 文字以内にしてください。'
             value: 'この値は受け付けられません。'

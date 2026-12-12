@@ -553,7 +553,9 @@ instead of copying the web's cards. A setting the web gains reaches your app wit
   `url` (the card on the web). Text is in the person's language. Hidden settings stay listed, so
   search still finds them; draw them only when `visible`.
 - `type` is `boolean`, `choice` (`options`: `value`, `label`, `hint`), `number` (`min`, `max`,
-  `step`, `unit`), `text` (`maxLength`, `multiline`) or `link`. Every type but `link` has `value`,
+  `step`, `unit`; a fraction where `step` is one, as for the glass sliders, a whole number
+  otherwise), `text` (`maxLength`, `multiline`), `color` (`"#rrggbb"`) or `link`. Every type but
+  `link` has `value`,
   `default`, `enabled` with `disabledReason` (an administrator's switch, say), and `nullable`
   with `nullLabel`: `null` is a value of its own there ("Never", "Server default").
 - A `link` is anything that needs a screen of its own. `screen` names it (`filters`,
