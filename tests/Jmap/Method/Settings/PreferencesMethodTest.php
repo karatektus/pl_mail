@@ -127,6 +127,37 @@ final class PreferencesMethodTest extends JmapTestCase
         self::assertSame(['none', 'message', 'thread'], $capability['assistantReplyContexts']);
     }
 
+    public function testTheListsLookAndComposingAreThePagesValues(): void
+    {
+        $result = $this->set([
+            'messageList'        => ['preview' => 'none', 'avatars' => false],
+            'forwardQuoteFolded' => false,
+            'sendFeedback'       => 'hold',
+        ]);
+        self::assertNull($result['updated']['singleton'], 'stored as sent');
+
+        $object = $this->get()['list'][0];
+        self::assertSame('none', $object['messageList']['preview']);
+        self::assertFalse($object['messageList']['avatars']);
+        self::assertTrue($object['messageList']['tabUnreadCount'], 'untouched keys keep theirs');
+        self::assertFalse($object['forwardQuoteFolded']);
+        self::assertSame('hold', $object['sendFeedback']);
+        self::assertSame('none', $this->user->messageList->preview->value, 'what the web reads');
+
+        $refused = static fn (array $result): string => $result['notUpdated']['singleton']['type'] ?? 'accepted';
+        self::assertSame('invalidProperties', $refused($this->set(['messageList' => ['preview' => 'seven']])));
+        self::assertSame('invalidProperties', $refused($this->set(['messageList' => ['nonsense' => true]])));
+        self::assertSame('invalidProperties', $refused($this->set(['sendFeedback' => 'later'])));
+
+        $this->set(['forwardQuoteFolded' => true, 'sendFeedback' => 'optimistic']);
+        self::assertTrue($this->get()['list'][0]['forwardQuoteFolded']);
+        self::assertSame('optimistic', $this->get()['list'][0]['sendFeedback']);
+
+        $capability = self::getContainer()->get(SessionBuilder::class)->build($this->user)['capabilities'][Capability::PREFERENCES];
+        self::assertContains('none', $capability['messageList']['preview']);
+        self::assertSame([true, false], $capability['messageList']['avatars']);
+    }
+
     public function testANewSortingSourceReFilesTheMailbox(): void
     {
         $this->set(['inboxTabs' => false]);

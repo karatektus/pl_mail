@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:70bd4c8e134a02ed81b32c9b7899c3e5de52893e -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:1d0f16d4387fbef9d85af75c81840cb88988eae6 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -570,7 +570,12 @@ ist derselbe Wert, den das Web liest; eine Änderung in deiner App erscheint im 
   contact_help, translation }`, der eigene Schalter für jede Funktion; ein Patch darf beliebige davon
   nennen), `assistantAboutMe`, `assistantInstructions`, `assistantReplyContext` und
   `assistantTranslateInto` (`null` für die Sprache der Person). Eine Funktion einzuschalten, die die
-  Installation nicht anbietet, wird abgelehnt.
+  Installation nicht anbietet, wird abgelehnt. Dazu der Rest von Lesen und Schreiben: `messageList`
+  (das Aussehen der Liste: `layout`, `preview`, `attachments`, `labels`, `sender`, `date`,
+  `messageCount`, `replied`, `star`, `avatars`, `accountCorner`, `unreadEmphasis`, `tabUnreadCount`;
+  ein Patch darf beliebige davon nennen; zeichne deine Zeilen danach, soweit dein Design es zulässt),
+  `forwardQuoteFolded` und `sendFeedback` (`optimistic` gibt den Bildschirm sofort zurück, `hold`
+  wartet, bis der Server die Nachricht hat).
 - **`Preferences/set`** `update: { "singleton": { ... } }` mit beliebigen davon. Ein Patch wird
   als Ganzes geprüft: Ein Wert außerhalb des Bereichs ist `invalidProperties` mit dem Namen der
   Eigenschaft, und nichts aus diesem Patch wird geschrieben. Werte werden abgelehnt, nie
@@ -584,7 +589,9 @@ ist derselbe Wert, den das Web liest; eine Änderung in deiner App erscheint im 
   Regeln sortiert. Für den Assistenten: `assistantFeatures` (die Funktionen, die die Installation
   anbietet; zeig die anderen als von der Administration ausgeschaltet), `assistantReplyContexts`,
   `translationLanguages`, `assistantAboutMeMax` und `assistantInstructionsMax`. Ein längerer Text
-  wird abgelehnt, nicht gekürzt.
+  wird abgelehnt, nicht gekürzt. `messageList` ordnet jedem Listenschlüssel seine Auswahl zu (die
+  Schalter als `[true, false]`), und `sendFeedbacks` listet die Auswahl für die Rückmeldung beim
+  Senden.
 
 ### Filter (`urn:plmail:params:jmap:rules`)
 

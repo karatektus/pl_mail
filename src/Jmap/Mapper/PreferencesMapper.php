@@ -5,6 +5,14 @@ declare(strict_types=1);
 namespace App\Jmap\Mapper;
 
 use App\Domain\Enum\AppLocale;
+use App\Domain\Enum\MessageList\AttachmentDisplay;
+use App\Domain\Enum\MessageList\DateDisplay;
+use App\Domain\Enum\MessageList\LabelDisplay;
+use App\Domain\Enum\MessageList\RowLayout;
+use App\Domain\Enum\MessageList\RowPreview;
+use App\Domain\Enum\MessageList\RowReveal;
+use App\Domain\Enum\MessageList\SenderDisplay;
+use App\Domain\Enum\Theme\UnreadEmphasis;
 use App\Domain\Enum\Ai\ReplyContext;
 use App\Domain\Enum\Ai\TranslationLanguage;
 use App\Entity\Embeddable\AiPreferences;
@@ -55,7 +63,26 @@ final class PreferencesMapper
         'inboxTabs', 'tabSorting', 'tabSortingOverridesProvider',
         'assistantFeatures', 'assistantAboutMe', 'assistantInstructions',
         'assistantReplyContext', 'assistantTranslateInto',
+        'messageList', 'forwardQuoteFolded', 'sendFeedback',
     ];
+
+    /**
+     * The message list card's choices (#1128), by key: an enum's values, or
+     * true and false for a switch. MessageList::applyArray() ignores a value
+     * outside them; here it is refused, so an app learns rather than guesses.
+     */
+    private const array LIST_ENUMS = [
+        'layout'         => RowLayout::class,
+        'preview'        => RowPreview::class,
+        'attachments'    => AttachmentDisplay::class,
+        'labels'         => LabelDisplay::class,
+        'sender'         => SenderDisplay::class,
+        'date'           => DateDisplay::class,
+        'star'           => RowReveal::class,
+        'unreadEmphasis' => UnreadEmphasis::class,
+    ];
+
+    private const array LIST_SWITCHES = ['messageCount', 'replied', 'avatars', 'accountCorner', 'tabUnreadCount'];
 
     private const array BOOLEANS = [
         'conversationView'       => 'conversationView',
@@ -106,6 +133,12 @@ final class PreferencesMapper
             'assistantInstructions'  => $user->aiPreferences->systemPrompt,
             'assistantReplyContext'  => $user->aiPreferences->replyContext->value,
             'assistantTranslateInto' => $user->aiPreferences->translateInto,
+            // Reading and writing (#1128): the list's look, and composing.
+            'messageList'            => $user->messageList->toArray(),
+            'forwardQuoteFolded'     => false !== $user->getSetting(User::SETTING_COMPOSE_FORWARD_QUOTE_COLLAPSED, true),
+            'sendFeedback'           => User::SEND_FEEDBACK_HOLD === $user->getSetting(User::SETTING_COMPOSE_SEND_FEEDBACK)
+                ? User::SEND_FEEDBACK_HOLD
+                : User::SEND_FEEDBACK_OPTIMISTIC,
         ];
 
         foreach (self::BOOLEANS as $property => $field) {
@@ -150,6 +183,8 @@ final class PreferencesMapper
             'translationLanguages'     => array_map(static fn (TranslationLanguage $language): string => $language->value, TranslationLanguage::cases()),
             'assistantAboutMeMax'      => AiPreferences::MAX_ABOUT_ME,
             'assistantInstructionsMax' => AiPreferences::MAX_SYSTEM_PROMPT,
+            'messageList'              => self::listChoices(),
+            'sendFeedbacks'            => [User::SEND_FEEDBACK_OPTIMISTIC, User::SEND_FEEDBACK_HOLD],
         ];
     }
 
@@ -212,6 +247,10 @@ final class PreferencesMapper
                 'assistantInstructions'  => $user->aiPreferences->systemPrompt = $value,
                 'assistantReplyContext'  => $user->aiPreferences->replyContext = ReplyContext::from($value),
                 'assistantTranslateInto' => $user->aiPreferences->translateInto = $value,
+                'messageList'            => $user->messageList->applyArray($value),
+                // Stored as the page stores them: the default is no value.
+                'forwardQuoteFolded'     => $user->setSetting(User::SETTING_COMPOSE_FORWARD_QUOTE_COLLAPSED, true === $value ? null : false),
+                'sendFeedback'           => $user->setSetting(User::SETTING_COMPOSE_SEND_FEEDBACK, User::SEND_FEEDBACK_HOLD === $value ? $value : null),
                 default           => null,
             };
         }
@@ -248,6 +287,9 @@ final class PreferencesMapper
             'assistantInstructions' => is_string($value) && mb_strlen(trim($value)) <= AiPreferences::MAX_SYSTEM_PROMPT,
             'assistantReplyContext' => is_string($value) && null !== ReplyContext::tryFrom($value),
             'assistantTranslateInto' => null === $value || (is_string($value) && null !== TranslationLanguage::tryFrom($value)),
+            'messageList'           => $this->validList($value),
+            'forwardQuoteFolded'    => is_bool($value),
+            'sendFeedback'          => in_array($value, [User::SEND_FEEDBACK_OPTIMISTIC, User::SEND_FEEDBACK_HOLD], true),
             default                 => false,
         };
 
@@ -306,6 +348,50 @@ final class PreferencesMapper
         foreach ($value as $key => $on) {
             $user->aiPreferences->switch(AiFeature::from((string) $key), $on);
         }
+    }
+
+    /**
+     * Each key's choices, the switches as [true, false].
+     *
+     * @return array<string, list<string|bool>>
+     */
+    private static function listChoices(): array
+    {
+        $choices = [];
+
+        foreach (self::LIST_ENUMS as $key => $enum) {
+            $choices[$key] = array_map(static fn (\BackedEnum $case): string => (string) $case->value, $enum::cases());
+        }
+
+        foreach (self::LIST_SWITCHES as $key) {
+            $choices[$key] = [true, false];
+        }
+
+        return $choices;
+    }
+
+    /** Any subset of the card's keys, each one of its choices. */
+    private function validList(mixed $value): bool
+    {
+        if (false === is_array($value) || ([] !== $value && true === array_is_list($value))) {
+            return false;
+        }
+
+        foreach ($value as $key => $choice) {
+            $key = (string) $key;
+
+            $valid = match (true) {
+                isset(self::LIST_ENUMS[$key])                      => is_string($choice) && null !== self::LIST_ENUMS[$key]::tryFrom($choice),
+                in_array($key, self::LIST_SWITCHES, true)          => is_bool($choice),
+                default                                            => false,
+            };
+
+            if (false === $valid) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function optional(?string $value): ?string
