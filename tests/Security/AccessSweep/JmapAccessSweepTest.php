@@ -50,6 +50,8 @@ final class JmapAccessSweepTest extends KernelTestCase
         'Appearance/set'           => 'per user; refuses an accountId',
         'NotificationSettings/get' => 'per user; refuses an accountId',
         'NotificationSettings/set' => 'per user; refuses an accountId',
+        'Preferences/get'          => 'per user; refuses an accountId',
+        'Preferences/set'          => 'per user; refuses an accountId',
         'TrustedImageSender/get'   => 'per user; refuses an accountId',
         'TrustedImageSender/set'   => 'per user; refuses an accountId',
         'Integration/get'          => 'per user; refuses an accountId',

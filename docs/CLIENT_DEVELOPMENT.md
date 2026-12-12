@@ -483,6 +483,29 @@ Which scopes one message falls under: the tab the web shows it in when it is in 
 `label:<id>` for each label without a role. Where the inbox has no tabs the Inbox label also counts.
 Sent mail and drafts fall under nothing.
 
+### Preferences (`urn:plmail:params:jmap:preferences`)
+
+The rest of what a person sets under Settings on the web: profile, reading, the list, the sidebar,
+pins, notification content, encryption and Libravatar. Each property is the same value the web reads,
+so a change in your app shows on the web and the other way round.
+
+- **`Preferences/get`** (no `accountId`; the singleton id is `"singleton"`) returns every property:
+  `firstName`, `lastName`, `jobTitle`, `phone`, `timeZone` (IANA, `null` for the server's default),
+  `locale` (`null` for the server's default), `markReadAfter` (seconds, `0` at once, `null` never),
+  `conversationView`, `newestFirst`, `swipeLeft`, `swipeRight`, `deleteNowButtons`, `searchSort`,
+  `accountInboxTabs`, `labelsByAccount`, `foldersInLabels`, `pinDurationDays` (`null` until
+  unpinned), `pinKeepOnMove`, `pinReminderAt`, `notificationContent`, `protectSubject`,
+  `autocryptHeader`, `attachPublicKey`, `signPlainMail`, `blockPartialEncryption`,
+  `lookUpKeyServers`, `publishLibravatar`.
+- **`Preferences/set`** `update: { "singleton": { ... } }` with any of them. A patch is checked whole:
+  a value out of range is `invalidProperties`, naming the property, and nothing in that patch is
+  written. Values are refused, never clamped. `updated` reports what the server changed (a trimmed
+  name, an emptied optional field read back as `null`). `create` and `destroy` are refused with
+  `singleton`.
+- The state is a hash of the object; there is no `/changes`.
+- The Session's capability carries the choices and ranges: `locales`, `swipeActions`, `searchSorts`,
+  `markReadMaxSeconds`, `pinDurationMaxDays`, `pinReminderMax`.
+
 > **This IS reachable over JMAP.** `Appearance/get` and `Appearance/set` serve the singleton object
 > (id `"singleton"`, no `accountId` — it hangs off the `User`), and the Session's appearance
 > capability publishes the vocabularies and ranges: `themes`, `logoStyles`, `logoMotifs`, `layouts`, `densities`,
