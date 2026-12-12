@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:1d0f16d4387fbef9d85af75c81840cb88988eae6 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:e6ff6b268a641ee1c693436799d936835a32d55f -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -592,6 +592,36 @@ ist derselbe Wert, den das Web liest; eine Änderung in deiner App erscheint im 
   wird abgelehnt, nicht gekürzt. `messageList` ordnet jedem Listenschlüssel seine Auswahl zu (die
   Schalter als `[true, false]`), und `sendFeedbacks` listet die Auswahl für die Rückmeldung beim
   Senden.
+
+### Einstellungen für die Einstellungsseiten einer App (`urn:ietf:params:jmap:usersettings`)
+
+Jede Benutzereinstellung des Webs, so beschrieben, dass eine App ihre Einstellungsseiten vom Server
+aufbauen kann, statt die Karten des Webs nachzubauen. Eine Einstellung, die das Web dazubekommt,
+erreicht deine App ohne neue Version.
+
+- **`UserSettings/get`** (ohne `accountId`; `ids` kann Einstellungen nennen, `null` für alle)
+  liefert `list`, ein Objekt je Einstellung, und `tree`: die Bereiche, Seiten und Karten in der
+  Reihenfolge des Webs, jeweils mit `id` und `label`, und `visible` an einer Seite. Eine
+  Einstellung trägt `id`, `area`, `page`, `card`, `type`, `label`, `hint`, `keywords` (für deine
+  Suche, aus dem ⌘K-Index des Webs), `visible` und `url` (die Karte im Web). Texte sind in der
+  Sprache der Person. Ausgeblendete Einstellungen bleiben in der Liste, damit die Suche sie findet;
+  zeichne sie nur, wenn `visible`.
+- `type` ist `boolean`, `choice` (`options`: `value`, `label`, `hint`), `number` (`min`, `max`,
+  `step`, `unit`), `text` (`maxLength`, `multiline`) oder `link`. Jeder Typ außer `link` hat
+  `value`, `default`, `enabled` mit `disabledReason` (etwa ein Schalter der Administration) und
+  `nullable` mit `nullLabel`: `null` ist dort ein eigener Wert („Nie“, „Standard des Servers“).
+- Ein `link` ist alles, was eine eigene Seite braucht. `screen` benennt sie (`filters`,
+  `inboxTabs`, `unifiedInboxes`, `labels`, `templates`, `accounts`, …) für eine App, die dafür
+  einen Editor hat; sonst öffne `url`, ebenso bei `screen` `null`, das nur das Web hat. Einen
+  `type`, den deine App nicht kennt, zeichnest du ebenfalls als Link.
+- **`UserSettings/set`** `update: { "<id>": { "value": … } }`. Jede Einstellung steht für sich,
+  wie eine Zeile der Karten im Web: ein abgelehnter Wert ist das `notUpdated` dieser Einstellung,
+  mit einer `description` in der Sprache der Person für unter der Zeile, und die anderen werden
+  geschrieben. `updated` trägt `{ "value": … }`, wo der Server etwas anderes gespeichert hat (ein
+  getrimmter Name). Einen `link` zu setzen wird abgelehnt.
+- Der State ist ein Hash aller Werte; `/changes` gibt es nicht.
+- Die Capability der Session trägt `types` und `serverVersion`, die Version aus der Fußzeile des
+  Webs, für „Server … · App …“ neben dem Konto.
 
 ### Filter (`urn:plmail:params:jmap:rules`)
 

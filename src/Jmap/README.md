@@ -169,6 +169,11 @@ column.
 - `Method/Settings/PreferencesGet|SetMethod` — the singleton pair, per user,
   no `accountId`.
 
+**Settings catalogue glue** (#1030)
+- `Method/Settings/UserSettingsGet|SetMethod` — every user setting of the web,
+  described for drawing; the definitions, backends and text live in
+  `Service/Settings/Catalogue` (SettingsDefinitions lists them card by card).
+
 **Filters glue** (#1121)
 - `Mapper/MailRuleMapper` — rules as JMAP objects, label ids as strings, and
   the vocabulary the Session advertises.

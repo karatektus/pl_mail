@@ -5058,6 +5058,15 @@ settings:
             scale: Textgröße
             scaleHint: Gilt für die gesamte Oberfläche. Das Verfassen-Fenster behält seine eigene Schrift und Größe — die gehen mit der Nachricht hinaus.
             subheading: Schriftart und Größe, in der die Oberfläche gezeichnet wird.
+    catalogue:
+        server_default: 'Standard des Servers'
+        refused:
+            boolean: 'Wähle an oder aus.'
+            choice: 'Wähle eine der Möglichkeiten.'
+            number: 'Gib eine ganze Zahl von %min% bis %max% ein.'
+            too_long: 'Höchstens %max% Zeichen.'
+            value: 'Dieser Wert wird nicht angenommen.'
+            link: 'Das wird auf einer eigenen Seite geändert.'
     compose_defaults:
         bcc:
             chips:
