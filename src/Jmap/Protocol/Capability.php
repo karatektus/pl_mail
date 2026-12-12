@@ -158,6 +158,13 @@ final class Capability
     public const string NOTIFICATIONS = 'urn:plmail:params:jmap:notifications';
 
     /**
+     * Vendor extension: Preferences/get and Preferences/set — the rest of
+     * Settings for the apps (#1119): profile, reading, list, sidebar, pins,
+     * encryption. Per user, so at the top level of the Session only.
+     */
+    public const string PREFERENCES = 'urn:plmail:params:jmap:preferences';
+
+    /**
      * Vendor extension: the reader's unified inboxes (#265) — name, icon,
      * order, and which accounts each one lists. UnifiedInbox/get and
      * UnifiedInbox/changes. On every account for the reason INBOX_TABS is:
@@ -281,6 +288,7 @@ final class Capability
         self::KEYS,
         self::INBOX_TABS,
         self::NOTIFICATIONS,
+        self::PREFERENCES,
         self::UNIFIED_INBOXES,
         self::PINS,
         self::LIST_VIEW,

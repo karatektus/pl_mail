@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:6125710084568e22193bd48ef1d2713643194a65 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:1bb0fb1cb7939ba1202a42cab68bf63b6a5c8663 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -530,6 +530,29 @@ Unter welche Scopes eine Nachricht fällt: der Tab, in dem das Web sie zeigt, we
 liegt (`Thread.inboxTab`; `category:primary` für alles im Posteingang, wenn `inboxTabs` false ist),
 dazu `label:<id>` für jedes Label ohne Rolle. Wo der Posteingang keine Tabs hat, zählt auch das
 Posteingangs-Label. Gesendete Mail und Entwürfe fallen unter nichts.
+
+### Einstellungen (`urn:plmail:params:jmap:preferences`)
+
+Der Rest dessen, was man im Web unter Einstellungen festlegt: Profil, Lesen, die Liste, die
+Seitenleiste, Pins, Inhalt von Benachrichtigungen, Verschlüsselung und Libravatar. Jede Eigenschaft
+ist derselbe Wert, den das Web liest; eine Änderung in deiner App erscheint im Web und umgekehrt.
+
+- **`Preferences/get`** (ohne `accountId`; die Singleton-Id ist `"singleton"`) liefert jede
+  Eigenschaft: `firstName`, `lastName`, `jobTitle`, `phone`, `timeZone` (IANA, `null` für die
+  Vorgabe des Servers), `locale` (`null` für die Vorgabe des Servers), `markReadAfter` (Sekunden,
+  `0` sofort, `null` nie), `conversationView`, `newestFirst`, `swipeLeft`, `swipeRight`,
+  `deleteNowButtons`, `searchSort`, `accountInboxTabs`, `labelsByAccount`, `foldersInLabels`,
+  `pinDurationDays` (`null` bis zum Lösen), `pinKeepOnMove`, `pinReminderAt`,
+  `notificationContent`, `protectSubject`, `autocryptHeader`, `attachPublicKey`, `signPlainMail`,
+  `blockPartialEncryption`, `lookUpKeyServers`, `publishLibravatar`.
+- **`Preferences/set`** `update: { "singleton": { ... } }` mit beliebigen davon. Ein Patch wird
+  als Ganzes geprüft: Ein Wert außerhalb des Bereichs ist `invalidProperties` mit dem Namen der
+  Eigenschaft, und nichts aus diesem Patch wird geschrieben. Werte werden abgelehnt, nie
+  zurechtgestutzt. `updated` meldet, was der Server geändert hat (ein getrimmter Name, ein geleertes
+  optionales Feld kommt als `null` zurück). `create` und `destroy` werden mit `singleton` abgelehnt.
+- Der State ist ein Hash des Objekts; es gibt kein `/changes`.
+- Die Capability in der Session trägt die Auswahl und die Bereiche: `locales`, `swipeActions`,
+  `searchSorts`, `markReadMaxSeconds`, `pinDurationMaxDays`, `pinReminderMax`.
 
 > **Das ist über JMAP erreichbar.** `Appearance/get` und `Appearance/set` liefern das
 > Singleton-Objekt (Id `"singleton"`, kein `accountId` — es hängt an der `User`-Entität), und die

@@ -28,6 +28,7 @@ use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Account\Owner;
 use App\Jmap\Mail\SubmissionEnvelope;
 use App\Jmap\Mapper\AppearanceMapper;
+use App\Jmap\Mapper\PreferencesMapper;
 use App\Jmap\Method\Contact\ContactAutocompleteMethod;
 use App\Jmap\Protocol\Capability;
 use App\Service\Ai\Job\AiJobFeatureRegistry;
@@ -88,6 +89,7 @@ final class SessionBuilder
         private readonly ?UserRepository $users = null,
         private readonly ?SendingKey $sendingKeys = null,
         private readonly ?MailboxKeys $mailboxKeys = null,
+        private readonly ?PreferencesMapper $preferencesMapper = null,
     ) {
     }
 
@@ -308,6 +310,9 @@ final class SessionBuilder
                     'scopePrefixes' => [NotifyScope::CATEGORY_PREFIX, NotifyScope::TAB_PREFIX, NotifyScope::LABEL_PREFIX],
                     'defaultScopes' => [NotifyScope::PRIMARY],
                 ],
+                // The choices and ranges each Preferences property accepts
+                // (#1119), so an app bounds its controls before the first get.
+                Capability::PREFERENCES => ($this->preferencesMapper ?? new PreferencesMapper())->capability(),
             ],
             'accounts' => $accountsValue,
             'primaryAccounts' => $primaryAccountsValue,

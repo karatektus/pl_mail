@@ -162,6 +162,13 @@ column.
 - `Method/Settings/NotificationSettingsGet|SetMethod` — the singleton pair,
   per user, no `accountId`.
 
+**Preferences glue** (#1119)
+- `Mapper/PreferencesMapper` — the rest of Settings for the apps: each property
+  is a typed property on `User`, checked whole and refused (never clamped)
+  out of range; also the Session capability's choices and ranges.
+- `Method/Settings/PreferencesGet|SetMethod` — the singleton pair, per user,
+  no `accountId`.
+
 **Contacts** — `Method/Contact/ContactAutocompleteMethod`, and nothing else.
 There is no mapper and no repository of its own: it is one call into
 `App\Repository\Mail\Contact\ContactRepository::findForAutocomplete()`, the same query
