@@ -165,6 +165,13 @@ final class Capability
     public const string PREFERENCES = 'urn:plmail:params:jmap:preferences';
 
     /**
+     * Vendor extension: MailRule/get, /set and /run — the person's own
+     * filters (#1121). Per user, so at the top level of the Session only,
+     * carrying the condition and action vocabulary an editor is built from.
+     */
+    public const string RULES = 'urn:plmail:params:jmap:rules';
+
+    /**
      * Vendor extension: the reader's unified inboxes (#265) — name, icon,
      * order, and which accounts each one lists. UnifiedInbox/get and
      * UnifiedInbox/changes. On every account for the reason INBOX_TABS is:
@@ -289,6 +296,7 @@ final class Capability
         self::INBOX_TABS,
         self::NOTIFICATIONS,
         self::PREFERENCES,
+        self::RULES,
         self::UNIFIED_INBOXES,
         self::PINS,
         self::LIST_VIEW,
