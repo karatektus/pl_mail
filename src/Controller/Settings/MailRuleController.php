@@ -24,11 +24,11 @@ use App\Repository\Mail\Message\MessageFilterRepository;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Rule\MailRule\MailRuleRepository;
 use App\Security\Policy\RequiresFeature;
-use App\Security\Voter\LabelVoter;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Rule\FilterDescriber;
 use App\Service\Rule\MailboxRuleScopes;
 use App\Service\Rule\RuleActionExecutor;
+use App\Service\Rule\RuleActionSanitizer;
 use App\Service\Rule\RuleBuiltinTabReleaser;
 use App\Service\Rule\RuleDraftFromMessage;
 use Doctrine\ORM\EntityManagerInterface;
@@ -76,6 +76,7 @@ final class MailRuleController extends AbstractController
         private readonly RuleDraftFromMessage   $draftFromMessage,
         private readonly RuleBuiltinTabReleaser $builtinTabs,
         private readonly MailboxRuleScopes      $mailboxes,
+        private readonly RuleActionSanitizer    $sanitizer,
     ) {}
 
     /**
@@ -521,10 +522,8 @@ final class MailRuleController extends AbstractController
     }
 
     /**
-     * Keep only well-formed actions of a known type. Unlike conditions — which
-     * are rejected loudly, because a dropped condition silently widens a rule —
-     * a malformed action can only ever be a client bug, and dropping it is the
-     * conservative outcome.
+     * Keep only well-formed actions of a known type; see RuleActionSanitizer,
+     * which MailRule/set goes through too (#1121).
      *
      * @param array<mixed> $actions
      *
@@ -532,103 +531,25 @@ final class MailRuleController extends AbstractController
      */
     private function sanitizeActions(array $actions, ?Account $mailbox = null, ?MailRule $rule = null): array
     {
+        // A mailbox's own rule (#1016) is checked against the mailbox.
+        if (null === $mailbox) {
+            return $this->sanitizer->personal($actions, $this->user());
+        }
+
         $clean = [];
 
         foreach ($actions as $action) {
-            if (false === is_array($action)) {
-                continue;
-            }
-
-            $type = (string) ($action['type'] ?? '');
+            $type = is_array($action) ? (string) ($action['type'] ?? '') : '';
 
             if (false === in_array($type, RuleActionExecutor::TYPES, true)) {
                 continue;
             }
 
-            // A mailbox's own rule (#1016) is checked against the mailbox.
-            if (null !== $mailbox) {
-                $entry = $this->mailboxAction($action, $type, $mailbox, $rule);
+            $entry = $this->mailboxAction($action, $type, $mailbox, $rule);
 
-                if (null !== $entry) {
-                    $clean[] = $entry;
-                }
-
-                continue;
+            if (null !== $entry) {
+                $clean[] = $entry;
             }
-
-            $entry = ['type' => $type];
-
-            if (true === in_array($type, [RuleActionExecutor::APPLY_LABEL, RuleActionExecutor::REMOVE_LABEL, RuleActionExecutor::MOVE_TO_FOLDER], true)) {
-                $labelId = $action['labelId'] ?? null;
-
-                if (false === is_int($labelId)) {
-                    continue;
-                }
-
-                $label = $this->labelRepository->find($labelId);
-
-                if (null === $label || false === $this->isGranted(LabelVoter::SEE, $label)) {
-                    continue;
-                }
-
-                $entry['labelId'] = $labelId;
-            }
-
-            if (RuleActionExecutor::FILE_IN_CATEGORY === $type && true === is_string($action['builtIn'] ?? null)) {
-                // One of the five built-in tabs: nothing to own, only a name
-                // to recognise.
-                $builtIn = MessageCategory::tryFrom($action['builtIn']);
-
-                if (null === $builtIn) {
-                    continue;
-                }
-
-                $entry['builtIn'] = $builtIn->value;
-            } elseif (RuleActionExecutor::FILE_IN_CATEGORY === $type) {
-                $categoryId = $action['categoryId'] ?? null;
-
-                if (false === is_int($categoryId)) {
-                    continue;
-                }
-
-                // Same ownership check as labels and integrations: an id from
-                // another person's categories must not be storable, although
-                // RuleCategoryFiler checks it again at run time.
-                $category = $this->categoryRepository->find($categoryId);
-
-                if (null === $category || false === $this->isGranted(OwnershipVoter::OWN, $category)) {
-                    continue;
-                }
-
-                $entry['categoryId'] = $categoryId;
-            }
-
-            if (RuleActionExecutor::SAVE_TO_INTEGRATION === $type) {
-                $integrationId = $action['integrationId'] ?? null;
-
-                if (false === is_int($integrationId)) {
-                    continue;
-                }
-
-                // Same ownership check as labels — an action is user input, and
-                // an id from another user's account must not be storable even
-                // though the executor re-checks it again at run time.
-                $integration = $this->integrationRepository->find($integrationId);
-
-                if (null === $integration || false === $this->isGranted(OwnershipVoter::OWN, $integration)) {
-                    continue;
-                }
-
-                $entry['integrationId'] = $integrationId;
-
-                $folder = $action['folder'] ?? null;
-
-                if (true === is_string($folder) && '' !== trim($folder)) {
-                    $entry['folder'] = trim($folder);
-                }
-            }
-
-            $clean[] = $entry;
         }
 
         return $clean;

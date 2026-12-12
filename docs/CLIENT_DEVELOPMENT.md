@@ -506,6 +506,30 @@ so a change in your app shows on the web and the other way round.
 - The Session's capability carries the choices and ranges: `locales`, `swipeActions`, `searchSorts`,
   `markReadMaxSeconds`, `pinDurationMaxDays`, `pinReminderMax`.
 
+### Filters (`urn:plmail:params:jmap:rules`)
+
+The person's own filters, as Settings → Filters on the web keeps them. A shared mailbox's own
+filters stay on the web for now.
+
+- **`MailRule/get`** (no `accountId`) returns the filters in the order they are tried: `name`,
+  `accountId` (`null` for every account), `conditions`, `actions`, `isEnabled`, `stopProcessing`,
+  `sortOrder`, and read-only `runState` (`idle`, `queued`, `running`, `completed`, `failed`) and
+  `runProcessed`.
+- `conditions` is the same tree `Email/query` takes as its filter, `{}` for every message, limited
+  to the vocabulary the Session's capability lists. `hasLabel` and `notLabel` name a Mailbox id; any
+  of a label's Mailboxes names it, and the server reads back the one in the filter's account.
+- `actions` is a list of `{type, …}`: `applyLabel`, `removeLabel` and `moveToFolder` carry
+  `mailboxId`; `fileInCategory` carries `inboxTabId` (an InboxTab id); `saveToIntegration` carries
+  `integrationId` and may carry `folder`; `markRead`, `star`, `archive`, `trash` and `markSpam` carry
+  nothing else.
+- **`MailRule/set`** creates, updates and destroys, with `ifInState`. The checks are the web's: a
+  condition or action it would not store is `invalidProperties`, naming it. A create reports every
+  property it was not sent.
+- **`MailRule/run`** `{ids}` applies filters to the mail already there, as the web's Run does:
+  queued, and `runState` tells how far it got. `notQueued` gives `notFound` or `alreadyRunning`.
+- The Session's capability carries `conditions` (by kind), `keywords`, `operators`, `actions`,
+  `maxConditions` and `maxDepth`.
+
 > **This IS reachable over JMAP.** `Appearance/get` and `Appearance/set` serve the singleton object
 > (id `"singleton"`, no `accountId` — it hangs off the `User`), and the Session's appearance
 > capability publishes the vocabularies and ranges: `themes`, `logoStyles`, `logoMotifs`, `layouts`, `densities`,

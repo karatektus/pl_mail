@@ -169,6 +169,14 @@ column.
 - `Method/Settings/PreferencesGet|SetMethod` — the singleton pair, per user,
   no `accountId`.
 
+**Filters glue** (#1121)
+- `Mapper/MailRuleMapper` — a person's own rules with labels as Mailbox ids
+  both ways (a Label is one, a Mailbox per account), and the vocabulary the
+  Session advertises.
+- `Method/Rule/MailRuleGet|Set|RunMethod` — per user, no `accountId`; set goes
+  through FilterAstValidator and `Service/Rule/RuleActionSanitizer`, the same
+  as the settings page, and refuses what the page would drop.
+
 **Contacts** — `Method/Contact/ContactAutocompleteMethod`, and nothing else.
 There is no mapper and no repository of its own: it is one call into
 `App\Repository\Mail\Contact\ContactRepository::findForAutocomplete()`, the same query

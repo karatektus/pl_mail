@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:1bb0fb1cb7939ba1202a42cab68bf63b6a5c8663 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:a7ace9fa055e87ab4670929254e757d2bc31f3fc -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -553,6 +553,32 @@ ist derselbe Wert, den das Web liest; eine Änderung in deiner App erscheint im 
 - Der State ist ein Hash des Objekts; es gibt kein `/changes`.
 - Die Capability in der Session trägt die Auswahl und die Bereiche: `locales`, `swipeActions`,
   `searchSorts`, `markReadMaxSeconds`, `pinDurationMaxDays`, `pinReminderMax`.
+
+### Filter (`urn:plmail:params:jmap:rules`)
+
+Die eigenen Filter, so wie Einstellungen → Filter im Web sie führt. Die eigenen Filter eines
+geteilten Postfachs bleiben vorerst im Web.
+
+- **`MailRule/get`** (ohne `accountId`) liefert die Filter in der Reihenfolge, in der sie geprüft
+  werden: `name`, `accountId` (`null` für jedes Konto), `conditions`, `actions`, `isEnabled`,
+  `stopProcessing`, `sortOrder` und, nur lesbar, `runState` (`idle`, `queued`, `running`,
+  `completed`, `failed`) und `runProcessed`.
+- `conditions` ist derselbe Baum, den `Email/query` als Filter nimmt, `{}` für jede Nachricht,
+  beschränkt auf das Vokabular, das die Capability der Session nennt. `hasLabel` und `notLabel`
+  nennen eine Mailbox-Id; jede Mailbox eines Labels nennt es, und der Server liest die im Konto des
+  Filters zurück.
+- `actions` ist eine Liste von `{type, …}`: `applyLabel`, `removeLabel` und `moveToFolder` tragen
+  `mailboxId`; `fileInCategory` trägt `inboxTabId` (eine InboxTab-Id); `saveToIntegration` trägt
+  `integrationId` und kann `folder` tragen; `markRead`, `star`, `archive`, `trash` und `markSpam`
+  tragen nichts weiter.
+- **`MailRule/set`** legt an, ändert und löscht, mit `ifInState`. Geprüft wird wie im Web: Eine
+  Bedingung oder Aktion, die das Web nicht speichern würde, ist `invalidProperties` mit ihrem Namen.
+  Ein Anlegen meldet jede Eigenschaft, die nicht mitgeschickt wurde.
+- **`MailRule/run`** `{ids}` wendet Filter auf die schon vorhandene Mail an, wie „Ausführen“ im Web:
+  in die Warteschlange, und `runState` sagt, wie weit es ist. `notQueued` nennt `notFound` oder
+  `alreadyRunning`.
+- Die Capability in der Session trägt `conditions` (nach Art), `keywords`, `operators`, `actions`,
+  `maxConditions` und `maxDepth`.
 
 > **Das ist über JMAP erreichbar.** `Appearance/get` und `Appearance/set` liefern das
 > Singleton-Objekt (Id `"singleton"`, kein `accountId` — es hängt an der `User`-Entität), und die
