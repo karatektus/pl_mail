@@ -4482,6 +4482,7 @@ settings:
             heading: '强调色'
         background:
             heading: '背景'
+            preset: '图片'
             solid: '纯色'
             theme: '主题默认'
             upload: '上传图片'
@@ -4635,8 +4636,10 @@ settings:
     catalogue:
         server_default: '服务器默认'
         refused:
+            color: '请以 #rrggbb 格式选择颜色。'
             boolean: '请选择开或关。'
             choice: '请选择其中一个选项。'
+            decimal: '请输入 %min% 到 %max% 之间的数字。'
             number: '请输入 %min% 到 %max% 之间的整数。'
             too_long: '最多 %max% 个字符。'
             value: '不接受此值。'

@@ -4962,6 +4962,7 @@ settings:
             heading: Couleur d’accent
         background:
             heading: Arrière-plan
+            preset: 'Image'
             solid: Couleur unie
             theme: Défaut du thème
             upload: Envoyer une image
@@ -5115,8 +5116,10 @@ settings:
     catalogue:
         server_default: 'Par défaut du serveur'
         refused:
+            color: 'Choisis une couleur au format #rrggbb.'
             boolean: 'Choisissez activé ou désactivé.'
             choice: 'Choisissez l’une des options.'
+            decimal: 'Saisis un nombre de %min% à %max%.'
             number: 'Saisissez un nombre entier de %min% à %max%.'
             too_long: '%max% caractères au maximum.'
             value: 'Cette valeur n’est pas acceptée.'

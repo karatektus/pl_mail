@@ -4911,6 +4911,7 @@ settings:
             heading: Accent colour
         background:
             heading: Background
+            preset: 'Picture'
             solid: Solid colour
             theme: Theme default
             upload: Upload image
@@ -5064,8 +5065,10 @@ settings:
     catalogue:
         server_default: 'Server default'
         refused:
+            color: 'Choose a colour as #rrggbb.'
             boolean: 'Choose on or off.'
             choice: 'Choose one of the options.'
+            decimal: 'Enter a number from %min% to %max%.'
             number: 'Enter a whole number from %min% to %max%.'
             too_long: 'At most %max% characters.'
             value: 'This value isn''t accepted.'

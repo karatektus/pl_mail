@@ -4759,6 +4759,7 @@ settings:
             heading: Accent colour
         background:
             heading: Backdrop
+            preset: 'Paintin'''
             solid: One flat hue
             theme: Theme default
             upload: Hoist an image
@@ -4912,8 +4913,10 @@ settings:
     catalogue:
         server_default: 'What the ship''s server says'
         refused:
+            color: 'Pick a colour as #rrggbb, arr.'
             boolean: 'Pick aye or nay.'
             choice: 'Pick one o'' the choices, matey.'
+            decimal: 'Give a number from %min% to %max%, matey.'
             number: 'Give a whole number from %min% to %max%.'
             too_long: 'No more than %max% letters, savvy.'
             value: 'That be not accepted.'

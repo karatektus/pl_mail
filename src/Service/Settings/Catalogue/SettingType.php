@@ -14,6 +14,8 @@ enum SettingType: string
     case Choice  = 'choice';
     case Number  = 'number';
     case Text    = 'text';
+    /** A colour as "#rrggbb". */
+    case Color   = 'color';
     /** Anything that needs a screen of its own: an editor, a list, a flow. */
     case Link    = 'link';
 }

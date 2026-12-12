@@ -107,6 +107,90 @@ final class UserSettingsMethodTest extends JmapTestCase
         self::assertNotSame('Mark as read', $label);
     }
 
+    /**
+     * The cards that stay links (#1132): each needs a screen of its own — an
+     * editor, a list, a sign-in or upload flow, or a preview with nothing to
+     * set. A card turned into a link must be added here with that reason.
+     */
+    public function testOnlyCardsThatNeedAScreenOfTheirOwnAreLinks(): void
+    {
+        $links = [];
+
+        foreach (self::getContainer()->get(SettingsCatalogue::class)->settings() as $setting) {
+            if (SettingType::Link === $setting->type) {
+                $links[] = $setting->card;
+            }
+        }
+
+        $allowed = [
+            'card-profile', 'card-handwriting', 'card-password', 'card-two-factor', 'card-app-passwords', 'card-app-setup',
+            'card-encryption-status', 'card-encryption-keys', 'card-smime', 'card-contact-keys', 'card-decrypted-mail', 'card-wkd',
+            'card-logo', 'card-shortcuts', 'card-notifications', 'card-notification-rules', 'card-tab-icon', 'card-whats-new',
+            'card-accounts', 'card-shared-mailboxes', 'card-aliases', 'card-health', 'card-unified-inboxes', 'card-list-preview',
+            'card-inbox-tabs', 'card-labels', 'card-filters', 'card-search-scope', 'card-images', 'card-read-receipts',
+            'card-signature', 'card-templates', 'card-calendars', 'card-sharing', 'card-contacts', 'card-insights', 'card-integrations',
+        ];
+
+        self::assertSame([], array_values(array_diff(array_unique($links), $allowed)), 'A card that is a link without needing a screen of its own.');
+    }
+
+    public function testAppearanceTheClockTheSidebarAndPicturesAreSetInPlace(): void
+    {
+        $result = $this->set([
+            'theme'                 => 'nord',
+            'accent'                => '#336699',
+            'paneAlpha'             => 0.5,
+            'listDensity'           => 'compact',
+            'clock'                 => '24',
+            'clockPlacement'        => 'brand',
+            'sidebarMore.spam'      => false,
+            'alwaysShowImages'      => true,
+            'notifySkipRead'        => true,
+            'senderPicture.website' => false,
+        ]);
+
+        self::assertEquals(new \stdClass(), $result['notUpdated'], 'nothing refused');
+
+        $this->em->clear();
+        $user = $this->em->find(User::class, $this->user->id);
+        self::assertInstanceOf(User::class, $user);
+        self::assertSame('nord', $user->appearance->theme->value);
+        self::assertSame('#336699', $user->appearance->accent);
+        self::assertSame(0.5, $user->appearance->paneAlpha);
+        self::assertSame('compact', $user->appearance->listDensity?->value);
+        self::assertSame('24', $user->getSetting(User::SETTING_CLOCK));
+        self::assertSame('brand', $user->clockPlacement->value);
+        self::assertNotContains(\App\Domain\Enum\Mail\SidebarRow::Spam, $user->sidebarMoreRows);
+        self::assertTrue($user->alwaysShowImages);
+        self::assertTrue($user->notifySkipsRead);
+        self::assertFalse($user->allowsSenderPicture(\App\Domain\Enum\Mail\SenderPictureKind::Website));
+
+        $clock = $this->get(['clock'])['list'][0];
+        self::assertSame('24', $clock['value']);
+        self::assertTrue($clock['nullable'], '"follow your language" is a value of its own');
+    }
+
+    public function testWhatTheWebsControlsCannotSendIsRefused(): void
+    {
+        $result = $this->set([
+            'theme'          => 'midnight-blue-ish',
+            'accent'         => 'blue',
+            'paneAlpha'      => 2.5,
+            'paneBlur'       => 1.5,
+            'clockPlacement' => 'sidebar',
+            'sidebarMore.inbox' => true,
+        ]);
+
+        $translator = self::getContainer()->get(TranslatorInterface::class);
+
+        self::assertSame($translator->trans('settings.catalogue.refused.choice', [], null, 'en'), $result['notUpdated']['theme']['description']);
+        self::assertSame($translator->trans('settings.catalogue.refused.color', [], null, 'en'), $result['notUpdated']['accent']['description']);
+        self::assertSame($translator->trans('settings.catalogue.refused.decimal', ['%min%' => '0.15', '%max%' => '1'], null, 'en'), $result['notUpdated']['paneAlpha']['description']);
+        self::assertSame($translator->trans('settings.catalogue.refused.number', ['%min%' => '0', '%max%' => '60'], null, 'en'), $result['notUpdated']['paneBlur']['description'], 'the blur takes whole pixels');
+        self::assertArrayHasKey('clockPlacement', $result['notUpdated'], 'the retired sidebar placement');
+        self::assertArrayHasKey('sidebarMore.inbox', $result['notUpdated'], 'Inbox is pinned');
+    }
+
     public function testAValueSetIsWhatTheWebThenReads(): void
     {
         $result = $this->set([
