@@ -519,7 +519,12 @@ so a change in your app shows on the web and the other way round.
   `assistantFeatures` (`{ search, categorise, writing_help, summary, contact_help, translation }`,
   the person's own switch for each; a patch may name any of them), `assistantAboutMe`,
   `assistantInstructions`, `assistantReplyContext` and `assistantTranslateInto` (`null` for the
-  person's language). Switching on a feature the installation does not offer is refused.
+  person's language). Switching on a feature the installation does not offer is refused. And the rest
+  of Reading and writing: `messageList` (the list's look: `layout`, `preview`, `attachments`,
+  `labels`, `sender`, `date`, `messageCount`, `replied`, `star`, `avatars`, `accountCorner`,
+  `unreadEmphasis`, `tabUnreadCount`; a patch may name any of them; draw your rows by them where
+  your design allows), `forwardQuoteFolded` and `sendFeedback` (`optimistic` gives the screen back
+  at once, `hold` waits until the server has the message).
 - **`Preferences/set`** `update: { "singleton": { ... } }` with any of them. A patch is checked whole:
   a value out of range is `invalidProperties`, naming the property, and nothing in that patch is
   written. Values are refused, never clamped. `updated` reports what the server changed (a trimmed
@@ -533,6 +538,8 @@ so a change in your app shows on the web and the other way round.
   For the assistant: `assistantFeatures` (the features the installation offers; show the others as
   switched off by the administrator), `assistantReplyContexts`, `translationLanguages`,
   `assistantAboutMeMax` and `assistantInstructionsMax`. A longer text is refused, not cut.
+  `messageList` maps each list key to its choices (the switches as `[true, false]`), and
+  `sendFeedbacks` lists the send feedback choices.
 
 ### Filters (`urn:plmail:params:jmap:rules`)
 
