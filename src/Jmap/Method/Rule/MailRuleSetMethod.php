@@ -7,14 +7,12 @@ namespace App\Jmap\Method\Rule;
 use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Filter\FilterAstValidator;
 use App\Domain\Filter\InvalidFilterException;
-use App\Entity\Mail\Account;
 use App\Entity\Rule\MailRule;
 use App\Jmap\Mapper\MailRuleMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Method\Template\TemplateMethodSupport;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
-use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\Rule\MailRule\MailRuleRepository;
 use App\Security\Policy\RequiresFeature;
 use App\Service\Rule\RuleActionSanitizer;
@@ -24,13 +22,15 @@ use Doctrine\ORM\EntityManagerInterface;
 /**
  * "MailRule/set" — plMail extension, `urn:plmail:params:jmap:rules` (#1121).
  *
- * Create, update and destroy the person's own filters, held to what the
- * settings page holds them to: FilterAstValidator for the conditions and
- * RuleActionSanitizer for the actions, the one the page goes through.
+ * Create, update and destroy the filters a person edits — their own, and a
+ * shared mailbox's own (#1016) with `ofMailbox: true` on create — held to
+ * what the settings page holds them to: FilterAstValidator for the
+ * conditions and RuleActionSanitizer for the actions, the one the page goes
+ * through. No rule of this lives in an app.
  *
  * REFUSED, NOT DROPPED. The page drops an action it cannot store, because
- * only a bug of its own can send one. A client here may name a Mailbox of a
- * shared mailbox or a tab since deleted, and a filter stored with one action
+ * only a bug of its own can send one. A client here may name a label of
+ * another mailbox or a tab since deleted, and a filter stored with one action
  * fewer than asked for acts differently from what the person sees — so the
  * patch is refused, naming the action.
  *
@@ -42,11 +42,11 @@ final class MailRuleSetMethod implements JmapMethod
 {
     use TemplateMethodSupport;
 
-    private const array SETTABLE = ['name', 'accountId', 'conditions', 'actions', 'isEnabled', 'stopProcessing', 'sortOrder'];
+    private const array SETTABLE = ['name', 'accountId', 'ofMailbox', 'conditions', 'actions', 'isEnabled', 'stopProcessing', 'sortOrder'];
 
     public function __construct(
         private readonly MailRuleRepository     $rules,
-        private readonly AccountRepository      $accounts,
+        private readonly MailRuleScope          $scope,
         private readonly MailRuleMapper         $mapper,
         private readonly FilterAstValidator     $validator,
         private readonly RuleActionSanitizer    $sanitizer,
@@ -64,8 +64,7 @@ final class MailRuleSetMethod implements JmapMethod
     {
         $this->refuseAccountId($arguments, 'MailRule');
 
-        $labels    = $this->mapper->labels($context->user);
-        $oldState  = $this->state($context, $labels);
+        $oldState  = $this->state($context);
         $ifInState = $arguments['ifInState'] ?? null;
 
         if (null !== $ifInState && $ifInState !== $oldState) {
@@ -78,30 +77,41 @@ final class MailRuleSetMethod implements JmapMethod
         foreach ($this->objectMap($arguments['create'] ?? null, 'create') as $creationId => $properties) {
             $creationId = (string) $creationId;
             $rule       = new MailRule();
-            $rule->usr  = $context->user;
 
             try {
-                $this->apply($rule, $this->objectOf($properties), $context, $labels, creating: true);
+                $properties = $this->objectOf($properties);
+                $ofMailbox  = $properties['ofMailbox'] ?? false;
+
+                if (false === is_bool($ofMailbox)) {
+                    throw new MethodException('invalidProperties', '"ofMailbox" must be true or false.');
+                }
+
+                // Whose rule it is is decided once, here: a mailbox's own
+                // runs on the mailbox, and it needs the mailbox named.
+                $rule->usr     = true === $ofMailbox ? null : $context->user;
+                $rule->account = $this->scope->account($properties['accountId'] ?? null, $context->user, $ofMailbox);
+                unset($properties['ofMailbox']);
+                $this->apply($rule, $properties, $context, creating: true);
             } catch (MethodException $exception) {
                 $notCreated[$creationId] = $exception->toError();
 
                 continue;
             }
 
-            if (false === array_key_exists('sortOrder', (array) $properties)) {
-                $rule->sortOrder = $this->rules->nextSortOrder($context->user);
+            if (false === array_key_exists('sortOrder', $properties)) {
+                $rule->sortOrder = $this->rules->nextSortOrder($rule->usr ?? $rule->account ?? $context->user);
             }
 
             $this->em->persist($rule);
             $this->em->flush();
 
             $context->recordCreatedId($creationId, (string) $rule->id);
-            $created[$creationId] = $this->echoed($this->mapper->toJmap($rule, $labels), (array) $properties, creating: true);
+            $created[$creationId] = $this->echoed($this->mapper->toJmap($rule), $properties, creating: true);
         }
 
         foreach ($this->objectMap($arguments['update'] ?? null, 'update') as $id => $patch) {
             $id   = (string) $id;
-            $rule = $this->owned($context->resolveId($id) ?? $id, $context);
+            $rule = $this->scope->editable($context->resolveId($id) ?? $id, $context->user);
 
             if (null === $rule) {
                 $notUpdated[$id] = ['type' => 'notFound', 'description' => 'No such MailRule.'];
@@ -110,7 +120,17 @@ final class MailRuleSetMethod implements JmapMethod
             }
 
             try {
-                $this->apply($rule, $this->objectOf($patch), $context, $labels, creating: false);
+                $patch = $this->objectOf($patch);
+
+                if (true === array_key_exists('ofMailbox', $patch)) {
+                    throw new MethodException('invalidProperties', '"ofMailbox" is set on create only.');
+                }
+
+                if (true === array_key_exists('accountId', $patch)) {
+                    $rule->account = $this->scope->account($patch['accountId'], $context->user, $rule->ofMailbox);
+                }
+
+                $this->apply($rule, $patch, $context, creating: false);
             } catch (MethodException $exception) {
                 // Nothing of a refused patch may reach the flush below.
                 $this->em->refresh($rule);
@@ -120,7 +140,7 @@ final class MailRuleSetMethod implements JmapMethod
             }
 
             $changed[]    = $rule;
-            $echo         = $this->echoed($this->mapper->toJmap($rule, $labels), (array) $patch, creating: false);
+            $echo         = $this->echoed($this->mapper->toJmap($rule), $patch, creating: false);
             $updated[$id] = [] === $echo ? null : $echo;
         }
 
@@ -132,7 +152,7 @@ final class MailRuleSetMethod implements JmapMethod
 
         foreach ($destroy as $id) {
             $id   = (string) $id;
-            $rule = $this->owned($real = $context->resolveId($id) ?? $id, $context);
+            $rule = $this->scope->editable($real = $context->resolveId($id) ?? $id, $context->user);
 
             if (null === $rule) {
                 $notDestroyed[$id] = ['type' => 'notFound', 'description' => 'No such MailRule.'];
@@ -154,7 +174,7 @@ final class MailRuleSetMethod implements JmapMethod
 
         return [
             'oldState'     => $oldState,
-            'newState'     => $this->state($context, $this->mapper->labels($context->user)),
+            'newState'     => $this->state($context),
             'created'      => $this->map($created),
             'notCreated'   => $this->map($notCreated),
             'updated'      => $this->map($updated),
@@ -167,10 +187,12 @@ final class MailRuleSetMethod implements JmapMethod
     // ── Private ───────────────────────────────────────────────────────────────
 
     /**
-     * @param array<string, mixed>                                                          $properties
-     * @param array{byLabel: array<int, array<int, string>>, byMailbox: array<string, int>} $labels
+     * Everything but whose the rule is and where it runs, which the caller
+     * settled.
+     *
+     * @param array<string, mixed> $properties
      */
-    private function apply(MailRule $rule, array $properties, JmapContext $context, array $labels, bool $creating): void
+    private function apply(MailRule $rule, array $properties, JmapContext $context, bool $creating): void
     {
         $this->rejectUnsupported($properties, self::SETTABLE);
 
@@ -184,12 +206,9 @@ final class MailRuleSetMethod implements JmapMethod
             $rule->name = $name;
         }
 
-        if (true === array_key_exists('accountId', $properties)) {
-            $rule->account = $this->account($properties['accountId'], $context);
-        }
-
         if (true === $creating || true === array_key_exists('conditions', $properties)) {
-            $conditions = $this->mapper->conditionsFromJmap($properties['conditions'] ?? [], $labels);
+            $mailbox    = $rule->ofMailbox ? $rule->account : null;
+            $conditions = $this->mapper->conditionsFromJmap($properties['conditions'] ?? [], $this->scope->labelIds($context->user, $mailbox));
 
             try {
                 $this->validator->validate($conditions);
@@ -203,8 +222,10 @@ final class MailRuleSetMethod implements JmapMethod
         if (true === $creating || true === array_key_exists('actions', $properties)) {
             $actions = [];
 
-            foreach ($this->mapper->actionsFromJmap($properties['actions'] ?? null, $labels) as $index => $action) {
-                $clean = $this->sanitizer->personal([$action], $context->user)[0] ?? null;
+            foreach ($this->mapper->actionsFromJmap($properties['actions'] ?? null) as $index => $action) {
+                $clean = (true === $rule->ofMailbox && null !== $rule->account
+                    ? $this->sanitizer->mailbox([$action], $rule->account, $context->user, $rule)
+                    : $this->sanitizer->personal([$action], $context->user))[0] ?? null;
 
                 if (null === $clean) {
                     throw new MethodException('invalidProperties', sprintf(
@@ -237,25 +258,6 @@ final class MailRuleSetMethod implements JmapMethod
 
             $rule->sortOrder = $properties['sortOrder'];
         }
-    }
-
-    /** One of the user's own accounts, not a mailbox that keeps its own rules (#1016); null for every account. */
-    private function account(mixed $id, JmapContext $context): ?Account
-    {
-        if (null === $id) {
-            return null;
-        }
-
-        $account = is_string($id) && 1 === preg_match('/^\d{1,9}$/', $id) ? $this->accounts->find((int) $id) : null;
-
-        if (null === $account || $account->usr?->id !== $context->user->id || true === $account->ownsLabels) {
-            throw new MethodException('invalidProperties', sprintf(
-                '"accountId" must be one of your own mail accounts, or null for every account; "%s" is not.',
-                is_scalar($id) ? (string) $id : get_debug_type($id),
-            ));
-        }
-
-        return $account;
     }
 
     /**
@@ -293,25 +295,11 @@ final class MailRuleSetMethod implements JmapMethod
         return $echo;
     }
 
-    private function owned(string $id, JmapContext $context): ?MailRule
-    {
-        if (1 !== preg_match('/^\d{1,9}$/', $id)) {
-            return null;
-        }
-
-        $rule = $this->rules->find((int) $id);
-
-        return null !== $rule && $rule->usr?->id === $context->user->id ? $rule : null;
-    }
-
-    /**
-     * @param array{byLabel: array<int, array<int, string>>, byMailbox: array<string, int>} $labels
-     */
-    private function state(JmapContext $context, array $labels): string
+    private function state(JmapContext $context): string
     {
         return $this->mapper->state(array_map(
-            fn (MailRule $rule): array => $this->mapper->toJmap($rule, $labels),
-            $this->rules->findForUserOrdered($context->user),
+            fn (MailRule $rule): array => $this->mapper->toJmap($rule),
+            $this->scope->all($context->user),
         ));
     }
 

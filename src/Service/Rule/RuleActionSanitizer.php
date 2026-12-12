@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Service\Rule;
 
 use App\Domain\Enum\Mail\MessageCategory;
+use App\Entity\Mail\Account;
+use App\Entity\Rule\MailRule;
 use App\Entity\User\User;
 use App\Repository\Integration\Integration\IntegrationRepository;
 use App\Repository\Label\Label\LabelRepository;
@@ -61,6 +63,89 @@ final readonly class RuleActionSanitizer
         }
 
         return $clean;
+    }
+
+    /**
+     * The actions of a shared mailbox's own rule (#1016): a label of the
+     * mailbox's, or one of its owner's system labels; a category or connection
+     * only the owner may add, and one the rule already carries is kept as it
+     * is. An organisation mailbox's own tabs (#1112) are its holders' to file
+     * into.
+     *
+     * @param array<mixed> $actions
+     *
+     * @return list<array<string,mixed>>
+     */
+    public function mailbox(array $actions, Account $mailbox, User $user, ?MailRule $rule = null): array
+    {
+        $clean = [];
+
+        foreach ($actions as $action) {
+            $type = is_array($action) ? (string) ($action['type'] ?? '') : '';
+
+            if (false === is_array($action) || false === in_array($type, RuleActionExecutor::TYPES, true)) {
+                continue;
+            }
+
+            $entry = $this->mailboxOne($action, $type, $mailbox, $user, $rule);
+
+            if (null !== $entry) {
+                $clean[] = $entry;
+            }
+        }
+
+        return $clean;
+    }
+
+    /**
+     * @param array<mixed> $action
+     *
+     * @return array<string, mixed>|null
+     */
+    private function mailboxOne(array $action, string $type, Account $mailbox, User $user, ?MailRule $rule): ?array
+    {
+        if (true === in_array($type, [RuleActionExecutor::APPLY_LABEL, RuleActionExecutor::REMOVE_LABEL, RuleActionExecutor::MOVE_TO_FOLDER], true)) {
+            $label = is_int($action['labelId'] ?? null) ? $this->labelRepository->find($action['labelId']) : null;
+
+            if (null === $label || ($label->account !== $mailbox && (null === $label->role || $label->usr !== $mailbox->usr))) {
+                return null;
+            }
+
+            return ['type' => $type, 'labelId' => $label->id];
+        }
+
+        if (false === in_array($type, [RuleActionExecutor::FILE_IN_CATEGORY, RuleActionExecutor::SAVE_TO_INTEGRATION], true)) {
+            return ['type' => $type];
+        }
+
+        if ($mailbox->usr?->id === $user->id) {
+            return $this->one($action, $user);
+        }
+
+        if (RuleActionExecutor::FILE_IN_CATEGORY === $type && true === $mailbox->isOrganisation) {
+            if (is_string($action['builtIn'] ?? null)) {
+                $builtIn = MessageCategory::tryFrom($action['builtIn']);
+
+                return null === $builtIn ? null : ['type' => $type, 'builtIn' => $builtIn->value];
+            }
+
+            $category = is_int($action['categoryId'] ?? null) ? $this->categoryRepository->find($action['categoryId']) : null;
+
+            return null === $category || null === $mailbox->usr || $category->usr !== $mailbox->usr
+                ? null
+                : ['type' => $type, 'categoryId' => $category->id];
+        }
+
+        foreach (null === $rule ? [] : $rule->actions as $carried) {
+            if (is_array($carried) && ($carried['type'] ?? null) === $type
+                && ($carried['categoryId'] ?? null) === ($action['categoryId'] ?? null)
+                && ($carried['builtIn'] ?? null) === ($action['builtIn'] ?? null)
+                && ($carried['integrationId'] ?? null) === ($action['integrationId'] ?? null)) {
+                return $carried;
+            }
+        }
+
+        return null;
     }
 
     /**

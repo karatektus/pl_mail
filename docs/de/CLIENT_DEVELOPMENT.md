@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:a7ace9fa055e87ab4670929254e757d2bc31f3fc -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:be47fe80434d4ce0579658f2b149f99c687f5c08 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -556,24 +556,31 @@ ist derselbe Wert, den das Web liest; eine Änderung in deiner App erscheint im 
 
 ### Filter (`urn:plmail:params:jmap:rules`)
 
-Die eigenen Filter, so wie Einstellungen → Filter im Web sie führt. Die eigenen Filter eines
-geteilten Postfachs bleiben vorerst im Web.
+Die Filter, die jemand bearbeitet, so wie Einstellungen → Filter im Web sie führt: die eigenen und
+die eigenen Filter jedes geteilten Postfachs, das er oder sie verwaltet. Jede Regel darüber, was ein
+Filter sagen darf, liegt auf dem Server; eine App schickt, was gebaut wurde, und zeigt die Antwort
+des Servers.
 
 - **`MailRule/get`** (ohne `accountId`) liefert die Filter in der Reihenfolge, in der sie geprüft
-  werden: `name`, `accountId` (`null` für jedes Konto), `conditions`, `actions`, `isEnabled`,
-  `stopProcessing`, `sortOrder` und, nur lesbar, `runState` (`idle`, `queued`, `running`,
-  `completed`, `failed`) und `runProcessed`.
+  werden: `name`, `accountId` (`null` für jedes Konto; der eigene Filter eines geteilten Postfachs
+  nennt das Postfach), `ofMailbox`, `conditions`, `actions`, `isEnabled`, `stopProcessing`,
+  `sortOrder` und, nur lesbar, `runState` (`idle`, `queued`, `running`, `completed`, `failed`) und
+  `runProcessed`. Neben `list` nennt `mailboxes` die Konten, deren eigene Filter man bearbeitet.
 - `conditions` ist derselbe Baum, den `Email/query` als Filter nimmt, `{}` für jede Nachricht,
   beschränkt auf das Vokabular, das die Capability der Session nennt. `hasLabel` und `notLabel`
-  nennen eine Mailbox-Id; jede Mailbox eines Labels nennt es, und der Server liest die im Konto des
-  Filters zurück.
+  nennen eine Label-Id, wie `Mailbox.labelId` sie liefert.
 - `actions` ist eine Liste von `{type, …}`: `applyLabel`, `removeLabel` und `moveToFolder` tragen
-  `mailboxId`; `fileInCategory` trägt `inboxTabId` (eine InboxTab-Id); `saveToIntegration` trägt
+  `labelId`; `fileInCategory` trägt `inboxTabId` (eine InboxTab-Id); `saveToIntegration` trägt
   `integrationId` und kann `folder` tragen; `markRead`, `star`, `archive`, `trash` und `markSpam`
   tragen nichts weiter.
-- **`MailRule/set`** legt an, ändert und löscht, mit `ifInState`. Geprüft wird wie im Web: Eine
-  Bedingung oder Aktion, die das Web nicht speichern würde, ist `invalidProperties` mit ihrem Namen.
-  Ein Anlegen meldet jede Eigenschaft, die nicht mitgeschickt wurde.
+- **`MailRule/set`** legt an, ändert und löscht, mit `ifInState`. `ofMailbox: true` beim Anlegen
+  macht einen eigenen Filter eines geteilten Postfachs, `accountId` nennt das Postfach; das lässt
+  sich danach nicht ändern. Geprüft wird wie im Web: Eine Bedingung oder Aktion, die das Web nicht
+  speichern würde, ist `invalidProperties` mit ihrem Namen. Ein Anlegen meldet jede Eigenschaft, die
+  nicht mitgeschickt wurde.
+- **`MailRule/preview`** `{conditions, ruleAccountId, ofMailbox}` beantwortet, was das Web unter
+  seinem Editor zeigt: `valid`, dann `count` (höchstens 500) und `capped`, oder `error` mit dem,
+  was nicht stimmt. Ruf es beim Bearbeiten auf, statt in der App etwas zu prüfen.
 - **`MailRule/run`** `{ids}` wendet Filter auf die schon vorhandene Mail an, wie „Ausführen“ im Web:
   in die Warteschlange, und `runState` sagt, wie weit es ist. `notQueued` nennt `notFound` oder
   `alreadyRunning`.

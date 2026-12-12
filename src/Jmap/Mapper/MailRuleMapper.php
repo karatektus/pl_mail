@@ -11,87 +11,51 @@ use App\Domain\Filter\FilterVocabulary;
 use App\Entity\Rule\MailRule;
 use App\Entity\User\User;
 use App\Jmap\Protocol\Exception\MethodException;
-use App\Repository\Label\LabelBinding\LabelBindingRepository;
 use App\Service\Rule\RuleActionExecutor;
 
 /**
- * MailRule objects (#1121): a person's own filters, as the settings page keeps
- * them, with labels spelled the way JMAP spells them.
+ * MailRule objects (#1121): the filters a person edits, as the Filters page
+ * keeps them.
  *
  *   id              the rule's id
  *   name            what the list shows
- *   accountId       the account it runs on, or null for every account
+ *   accountId       the account it runs on; null for every account. On a
+ *                   shared mailbox's own rule, that mailbox.
+ *   ofMailbox       a shared mailbox's own rule (#1016), run on its mail
+ *                   instead of the person's. Set on create, then read only.
  *   conditions      the stored FilterOperator/FilterCondition tree, `{}` for
- *                   every message. hasLabel/notLabel name a Mailbox id.
+ *                   every message. hasLabel/notLabel name a label id, as
+ *                   Mailbox.labelId gives it.
  *   actions         a list of {type, …}: applyLabel, removeLabel and
- *                   moveToFolder carry `mailboxId`; fileInCategory carries
+ *                   moveToFolder carry `labelId`; fileInCategory carries
  *                   `inboxTabId`, an InboxTab id; saveToIntegration carries
  *                   `integrationId` and may carry `folder`.
  *   isEnabled       off is kept, not gone
  *   stopProcessing  no rule after this one is tried once it matched
- *   sortOrder       the order rules are tried in, ties by id
+ *   sortOrder       the order rules are tried in, ties by id; a mailbox's
+ *                   own rules have an order of their own
  *   runState        idle, queued, running, completed or failed: the last
  *                   "apply to existing mail" (MailRule/run). Read only.
  *   runProcessed    messages acted on by that run so far. Read only.
  *
- * A LABEL IS ONE, A MAILBOX IS PER ACCOUNT. A rule stores the user's Label; a
- * JMAP client knows the label's Mailbox in some account. Written, any of the
- * label's Mailboxes names it. Read, the Mailbox in the rule's own account,
- * else the label's first; null for a label with no Mailbox anywhere, which a
- * client shows as a label it does not know.
+ * Ids are strings on the wire, as JMAP ids are, and numbers in storage.
  */
 final class MailRuleMapper
 {
     public const array PROPERTIES = [
-        'name', 'accountId', 'conditions', 'actions', 'isEnabled', 'stopProcessing', 'sortOrder', 'runState', 'runProcessed',
+        'name', 'accountId', 'ofMailbox', 'conditions', 'actions', 'isEnabled', 'stopProcessing', 'sortOrder', 'runState', 'runProcessed',
     ];
 
     private const array LABEL_ACTIONS = [RuleActionExecutor::APPLY_LABEL, RuleActionExecutor::REMOVE_LABEL, RuleActionExecutor::MOVE_TO_FOLDER];
 
     private const array LABEL_CONDITIONS = ['hasLabel', 'notLabel'];
 
-    public function __construct(private readonly LabelBindingRepository $bindings)
-    {
-    }
-
     /**
-     * The user's own labels and their Mailboxes, both ways.
-     *
-     * @return array{byLabel: array<int, array<int, string>>, byMailbox: array<string, int>}
-     */
-    public function labels(User $user): array
-    {
-        $byLabel = $byMailbox = [];
-
-        foreach ($this->bindings->findForUser($user) as $binding) {
-            $label   = $binding->label;
-            $account = $binding->account;
-
-            // Not a shared mailbox's labels: a personal rule does not run
-            // there (#1016).
-            if (null === $label?->id || null === $account?->id || $account->usr?->id !== $user->id || true === $account->ownsLabels) {
-                continue;
-            }
-
-            $byLabel[$label->id][$account->id] = (string) $binding->id;
-            $byMailbox[(string) $binding->id]  = $label->id;
-        }
-
-        return ['byLabel' => $byLabel, 'byMailbox' => $byMailbox];
-    }
-
-    /**
-     * @param array{byLabel: array<int, array<int, string>>, byMailbox: array<string, int>} $labels
-     *
      * @return array<string, mixed>
      */
-    public function toJmap(MailRule $rule, array $labels): array
+    public function toJmap(MailRule $rule): array
     {
-        $mailboxOf = static function (mixed $labelId) use ($rule, $labels): ?string {
-            $mailboxes = is_int($labelId) ? ($labels['byLabel'][$labelId] ?? []) : [];
-
-            return $mailboxes[$rule->account->id ?? 0] ?? (array_values($mailboxes)[0] ?? null);
-        };
+        $idOf = static fn (mixed $labelId): ?string => is_int($labelId) ? (string) $labelId : null;
 
         $actions = [];
 
@@ -100,7 +64,7 @@ final class MailRuleMapper
             $entry = ['type' => $type];
 
             if (true === in_array($type, self::LABEL_ACTIONS, true)) {
-                $entry['mailboxId'] = $mailboxOf($action['labelId'] ?? null);
+                $entry['labelId'] = $idOf($action['labelId'] ?? null);
             }
 
             if (RuleActionExecutor::FILE_IN_CATEGORY === $type) {
@@ -121,7 +85,8 @@ final class MailRuleMapper
             'id'             => (string) $rule->id,
             'name'           => (string) $rule->name,
             'accountId'      => null === $rule->account?->id ? null : (string) $rule->account->id,
-            'conditions'     => (object) $this->labelsIn($rule->conditions, $mailboxOf),
+            'ofMailbox'      => $rule->ofMailbox,
+            'conditions'     => (object) $this->labelsIn($rule->conditions, $idOf),
             'actions'        => $actions,
             'isEnabled'      => $rule->isEnabled,
             'stopProcessing' => $rule->stopProcessing,
@@ -132,27 +97,27 @@ final class MailRuleMapper
     }
 
     /**
-     * A client's condition tree with its Mailbox ids made Label ids again.
-     * The tree is checked by FilterAstValidator afterwards; this only refuses
-     * a Mailbox that is not one of the user's own labels.
+     * A client's condition tree as stored: label ids as numbers. The tree is
+     * checked by FilterAstValidator afterwards; this only refuses a label the
+     * rule may not name.
      *
-     * @param array{byLabel: array<int, array<int, string>>, byMailbox: array<string, int>} $labels
+     * @param array<int, true> $labelIds the labels the rule may name
      *
      * @return array<string, mixed>
      */
-    public function conditionsFromJmap(mixed $conditions, array $labels): array
+    public function conditionsFromJmap(mixed $conditions, array $labelIds): array
     {
         if (false === is_array($conditions) || (array_is_list($conditions) && [] !== $conditions)) {
             throw new MethodException('invalidProperties', '"conditions" must be an object: a FilterOperator or a FilterCondition, {} for every message.');
         }
 
-        return $this->labelsIn($conditions, static function (mixed $mailboxId) use ($labels): int {
-            $labelId = is_string($mailboxId) ? ($labels['byMailbox'][$mailboxId] ?? null) : null;
+        return $this->labelsIn($conditions, static function (mixed $id) use ($labelIds): int {
+            $labelId = is_string($id) && 1 === preg_match('/^\d{1,9}$/', $id) ? (int) $id : null;
 
-            if (null === $labelId) {
+            if (null === $labelId || false === isset($labelIds[$labelId])) {
                 throw new MethodException('invalidProperties', sprintf(
-                    'hasLabel and notLabel take the id of one of your own Mailboxes; "%s" is not.',
-                    is_scalar($mailboxId) ? (string) $mailboxId : get_debug_type($mailboxId),
+                    'hasLabel and notLabel take the id of a label this filter may name; "%s" is not.',
+                    is_scalar($id) ? (string) $id : get_debug_type($id),
                 ));
             }
 
@@ -164,11 +129,9 @@ final class MailRuleMapper
      * A client's actions, as RuleActionSanitizer takes them: {type, labelId |
      * builtIn | categoryId | integrationId, folder}.
      *
-     * @param array{byLabel: array<int, array<int, string>>, byMailbox: array<string, int>} $labels
-     *
      * @return list<array<string, mixed>>
      */
-    public function actionsFromJmap(mixed $actions, array $labels): array
+    public function actionsFromJmap(mixed $actions): array
     {
         if (false === is_array($actions) || false === array_is_list($actions) || [] === $actions) {
             throw new MethodException('invalidProperties', '"actions" must be a list of at least one action.');
@@ -189,8 +152,8 @@ final class MailRuleMapper
             $entry = ['type' => $type];
 
             if (true === in_array($type, self::LABEL_ACTIONS, true)) {
-                $mailboxId        = $action['mailboxId'] ?? null;
-                $entry['labelId'] = is_string($mailboxId) ? ($labels['byMailbox'][$mailboxId] ?? null) : null;
+                $labelId          = (string) ($action['labelId'] ?? '');
+                $entry['labelId'] = 1 === preg_match('/^\d{1,9}$/', $labelId) ? (int) $labelId : null;
             }
 
             if (RuleActionExecutor::FILE_IN_CATEGORY === $type) {
@@ -229,7 +192,7 @@ final class MailRuleMapper
                 'pattern'  => FilterVocabulary::PATTERN_CONDITIONS,
                 'header'   => FilterVocabulary::HEADER_CONDITIONS,
                 'integer'  => array_values(array_diff(FilterVocabulary::INT_CONDITIONS, self::LABEL_CONDITIONS)),
-                'mailbox'  => self::LABEL_CONDITIONS,
+                'label'    => self::LABEL_CONDITIONS,
                 'date'     => FilterVocabulary::DATE_CONDITIONS,
                 'boolean'  => FilterVocabulary::BOOL_CONDITIONS,
                 'keyword'  => FilterVocabulary::KEYWORD_CONDITIONS,

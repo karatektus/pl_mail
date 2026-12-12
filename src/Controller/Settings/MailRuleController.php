@@ -532,27 +532,9 @@ final class MailRuleController extends AbstractController
     private function sanitizeActions(array $actions, ?Account $mailbox = null, ?MailRule $rule = null): array
     {
         // A mailbox's own rule (#1016) is checked against the mailbox.
-        if (null === $mailbox) {
-            return $this->sanitizer->personal($actions, $this->user());
-        }
-
-        $clean = [];
-
-        foreach ($actions as $action) {
-            $type = is_array($action) ? (string) ($action['type'] ?? '') : '';
-
-            if (false === in_array($type, RuleActionExecutor::TYPES, true)) {
-                continue;
-            }
-
-            $entry = $this->mailboxAction($action, $type, $mailbox, $rule);
-
-            if (null !== $entry) {
-                $clean[] = $entry;
-            }
-        }
-
-        return $clean;
+        return null === $mailbox
+            ? $this->sanitizer->personal($actions, $this->user())
+            : $this->sanitizer->mailbox($actions, $mailbox, $this->user(), $rule);
     }
 
     private function resolveAccount(mixed $id): ?Account
@@ -595,63 +577,6 @@ final class MailRuleController extends AbstractController
         }
 
         $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $rule);
-    }
-
-    /**
-     * One action of a mailbox's own rule: a label of the mailbox's, or one of
-     * its owner's system labels; a category or connection only the owner may
-     * add, and one the rule already carries is kept as it is.
-     *
-     * @param array<mixed> $action
-     *
-     * @return array<string, mixed>|null
-     */
-    private function mailboxAction(array $action, string $type, Account $mailbox, ?MailRule $rule): ?array
-    {
-        if (true === in_array($type, [RuleActionExecutor::APPLY_LABEL, RuleActionExecutor::REMOVE_LABEL, RuleActionExecutor::MOVE_TO_FOLDER], true)) {
-            $label = is_int($action['labelId'] ?? null) ? $this->labelRepository->find($action['labelId']) : null;
-
-            if (null === $label || ($label->account !== $mailbox && (null === $label->role || $label->usr !== $mailbox->usr))) {
-                return null;
-            }
-
-            return ['type' => $type, 'labelId' => $label->id];
-        }
-
-        if (false === in_array($type, [RuleActionExecutor::FILE_IN_CATEGORY, RuleActionExecutor::SAVE_TO_INTEGRATION], true)) {
-            return ['type' => $type];
-        }
-
-        if ($mailbox->usr === $this->getUser()) {
-            return $this->sanitizeActions([$action])[0] ?? null;
-        }
-
-        // An organisation mailbox's own tabs (#1112): a built-in, or one of
-        // its holder's categories, never anybody else's.
-        if (RuleActionExecutor::FILE_IN_CATEGORY === $type && true === $mailbox->isOrganisation) {
-            if (is_string($action['builtIn'] ?? null)) {
-                $builtIn = MessageCategory::tryFrom($action['builtIn']);
-
-                return null === $builtIn ? null : ['type' => $type, 'builtIn' => $builtIn->value];
-            }
-
-            $category = is_int($action['categoryId'] ?? null) ? $this->categoryRepository->find($action['categoryId']) : null;
-
-            return null === $category || null === $mailbox->usr || $category->usr !== $mailbox->usr
-                ? null
-                : ['type' => $type, 'categoryId' => $category->id];
-        }
-
-        foreach (null === $rule ? [] : $rule->actions as $carried) {
-            if (is_array($carried) && ($carried['type'] ?? null) === $type
-                && ($carried['categoryId'] ?? null) === ($action['categoryId'] ?? null)
-                && ($carried['builtIn'] ?? null) === ($action['builtIn'] ?? null)
-                && ($carried['integrationId'] ?? null) === ($action['integrationId'] ?? null)) {
-                return $carried;
-            }
-        }
-
-        return null;
     }
 
     private function user(): User
