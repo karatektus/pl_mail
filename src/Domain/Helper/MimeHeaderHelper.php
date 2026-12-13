@@ -24,6 +24,26 @@ final class MimeHeaderHelper
      */
     public static function decode(string $value): string
     {
+        $recovered = false;
+
+        return self::decodeHeader($value, $recovered);
+    }
+
+    /** Returns a decoded header only when adjacent words split a UTF-8 character. */
+    public static function recoverSplitUtf8(string $value): ?string
+    {
+        if (false === str_contains($value, '?=') || 1 !== preg_match('/\?=\s+=\?/', $value)) {
+            return null;
+        }
+
+        $recovered = false;
+        $decoded   = self::decodeHeader($value, $recovered);
+
+        return $recovered ? $decoded : null;
+    }
+
+    private static function decodeHeader(string $value, bool &$recovered): string
+    {
         // Raw 8-bit bytes are normalised BEFORE the encoded words. An encoded
         // word is ASCII by construction (RFC 2047 §2), so the guard cannot
         // reach inside one, and each word decoded below leaves CharsetHelper
@@ -51,14 +71,13 @@ final class MimeHeaderHelper
         // pieces are joined with nothing between them.
         $decoded = preg_replace_callback(
             '/=\?[^?]+\?[BbQq]\?[^?]*\?=(?:\s+=\?[^?]+\?[BbQq]\?[^?]*\?=)*/',
-            static fn (array $match): string => self::run($match[0]),
+            static function (array $match) use (&$recovered): string {
+                return self::run($match[0], $recovered);
+            },
             $value,
         );
 
-        // No second guard on the way out, and that is checked rather than
-        // assumed: every path through run() ends in CharsetHelper, which
-        // cannot return invalid UTF-8, or returns the encoded word as it found
-        // it — which is ASCII, and so already safe.
+        // run() returns validated UTF-8, CharsetHelper output or the original ASCII word.
         return null === $decoded ? $value : $decoded;
     }
 
@@ -154,10 +173,18 @@ final class MimeHeaderHelper
      * whose base64 is truncated, or whose charset nothing recognises, is not
      * worth guessing at, and the encoded form is at least readable ASCII.
      */
-    private static function run(string $run): string
+    private static function run(string $run, bool &$recovered): string
     {
         if (1 > preg_match_all('/=\?([^?]+)\?([BbQq])\?([^?]*)\?=/', $run, $words, PREG_SET_ORDER)) {
             return $run;
+        }
+
+        $joined = self::joinSplitUtf8Words($words);
+
+        if (null !== $joined) {
+            $recovered = true;
+
+            return $joined;
         }
 
         $out = '';
@@ -165,10 +192,7 @@ final class MimeHeaderHelper
         foreach ($words as $word) {
             [$whole, $charset, $encoding, $payload] = $word;
 
-            $bytes = 'b' === strtolower($encoding)
-                ? base64_decode($payload, true)
-                // RFC 2047 §4.2: underscore is a space, everywhere in the word.
-                : quoted_printable_decode(str_replace('_', ' ', $payload));
+            $bytes = self::wordBytes($encoding, $payload);
 
             if (false === $bytes) {
                 $out .= $whole;
@@ -180,5 +204,47 @@ final class MimeHeaderHelper
         }
 
         return $out;
+    }
+
+    /**
+     * RFC 2047 requires whole characters in each word. Some senders instead
+     * split at a byte boundary. Only recover a same-charset run whose joined
+     * bytes are valid UTF-8 and whose individual words prove a split.
+     *
+     * @param list<array{string, string, string, string}> $words
+     */
+    private static function joinSplitUtf8Words(array $words): ?string
+    {
+        if (count($words) < 2) {
+            return null;
+        }
+
+        $joined = '';
+        $split  = false;
+
+        foreach ($words as [, $charset, $encoding, $payload]) {
+            if (false === in_array(strtolower($charset), ['utf-8', 'utf8'], true)) {
+                return null;
+            }
+
+            $bytes = self::wordBytes($encoding, $payload);
+
+            if (false === $bytes) {
+                return null;
+            }
+
+            $split   = $split || false === mb_check_encoding($bytes, 'UTF-8');
+            $joined .= $bytes;
+        }
+
+        return $split && mb_check_encoding($joined, 'UTF-8') ? $joined : null;
+    }
+
+    private static function wordBytes(string $encoding, string $payload): string|false
+    {
+        // RFC 2047 §4.2: underscore is a space, everywhere in a Q word.
+        return 'b' === strtolower($encoding)
+            ? base64_decode($payload, true)
+            : quoted_printable_decode(str_replace('_', ' ', $payload));
     }
 }
