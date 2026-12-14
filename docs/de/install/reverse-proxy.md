@@ -1,4 +1,4 @@
-<!-- translated-from: install/reverse-proxy.md sha1:2bdb520422f4922974178786f04c8d23b06749c4 -->
+<!-- translated-from: install/reverse-proxy.md sha1:3f3a986e9cbc3dc5ac3d667958e64540e12d5bfb -->
 # Hinter einem Reverse-Proxy
 
 Alles, was von außerhalb des eigenen Netzes erreichbar ist, will ein echtes Zertifikat davor, und
@@ -282,7 +282,9 @@ Aufrufer nicht bestehen können:
 | `/mail/image-proxy`, `/mail/inline/…` | dein eigener Browser, aus einer Nachricht heraus | eine HMAC-Signatur in der URL; der Nachrichtentext wird in einem abgeschotteten Frame dargestellt, der kein Sitzungs-Cookie mitschickt — zeigen Bilder in Nachrichten hinter dem Gateway nichts an, liegt es an dieser Zeile |
 
 Für die App zählen nur die ersten drei. Lass weg, was du nicht nutzt: Ohne Gmail oder Outlook gibt es
-keine Webhooks zu empfangen.
+keine Webhooks zu empfangen. Die letzte Zeile zählt für alle, die ihre Mail im Browser durch das
+Gateway lesen; die Beispiele unten nennen die Pfade der App, also nimm die beiden Bildpfade dort
+genauso dazu.
 
 ### Pangolin
 
@@ -342,6 +344,51 @@ access_control:
         - '^/caldav([/?].*)?$'
     - domain: 'mail.example.com'
       policy: 'two_factor'
+```
+
+### Cloudflare Access
+
+Leg für denselben Hostnamen eine zweite selbst gehostete Anwendung an, die nur diese Pfade abdeckt,
+mit einer Richtlinie, deren Aktion **Bypass** ist und deren Regel **Include → Everyone**. Ein Pfad
+ist spezifischer als der bloße Hostname, und der spezifischere hat Vorrang; die Anwendung, die die
+Weboberfläche schützt, bleibt also, wie sie ist:
+
+```text
+mail.example.com/.well-known/jmap
+mail.example.com/jmap
+mail.example.com/jmap/*
+mail.example.com/device/pair
+mail.example.com/.well-known/caldav
+mail.example.com/caldav
+mail.example.com/caldav/*
+mail.example.com/mail/image-proxy
+mail.example.com/mail/inline/*
+```
+
+Anders als bei Pangolin deckt ein `/*` am Ende hier den Pfad darüber nicht ab; `/jmap` und `/jmap/*`
+sind also zwei Einträge. Ein Query-String gehört nicht zum Pfad einer Anwendung, `/mail/image-proxy`
+deckt also jede signierte Bild-URL ab. Bypass prüft keine Identität, und Access protokolliert diese
+Anfragen nicht; den Aufrufer weist die Prüfung von plMail selbst aus der Tabelle oben aus.
+
+Prüft der Tunnel das Access-Token selbst (`access: required: true` unter `originRequest` im
+Ingress von `cloudflared`), weist er auch eine durchgelassene Anfrage ab, weil sie kein Token
+mitbringt: Die Antwort ist `403` mit leerem Inhalt, und in einer Nachricht fehlt jedes Bild. Gib
+diesen Pfaden eine eigene Ingress-Regel, über der, die das Token verlangt:
+
+```yaml
+ingress:
+  - hostname: mail.example.com
+    path: ^/(\.well-known/(jmap|caldav)$|jmap(/.*)?$|device/pair$|caldav(/.*)?$|mail/image-proxy$|mail/inline/\d+$)
+    service: http://php:80
+  - hostname: mail.example.com
+    service: http://php:80
+    originRequest:
+      access:
+        required: true
+        teamName: your-team
+        audTag:
+          - <the AUD tag of the application that guards the web interface>
+  - service: http_status:404
 ```
 
 **Der typische Fehlerfall ist ein Gateway vor dem ganzen Host.** Die Weboberfläche funktioniert,
