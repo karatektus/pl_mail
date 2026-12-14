@@ -334,6 +334,7 @@ export default class extends Controller {
         // the first to finish would otherwise resume refreshing while the rest
         // are still in flight.
         this._holds = 0;
+        this._writesStarted = 0;
 
         this._onVisibility = () => {
             if (document.hidden) {
@@ -410,6 +411,7 @@ export default class extends Controller {
      */
     hold() {
         this._holds++;
+        this._writesStarted++;
     }
 
     /**
@@ -999,6 +1001,14 @@ export default class extends Controller {
         // so the list it brings back includes them. See onMailChanged().
         const covers = this._heardSequence;
 
+        // hold() keeps a refresh from STARTING during a write; this is for one
+        // that had already started (#986). Its answer was rendered before the
+        // write, so it still has the row the write removed, and swapping it in
+        // put deleted rows back for a moment. Delete five quickly and two came
+        // back. Such an answer is dropped: the write's own release() asks for
+        // a fresh one, queued behind this fetch as _refreshAgain.
+        const writesBefore = this._writesStarted;
+
         try {
             // Beside a message the page's own address is the MESSAGE's, whose
             // list frame is empty by design, so a refresh of it would be
@@ -1036,6 +1046,10 @@ export default class extends Controller {
             // back. A response that says it holds no list has nothing to swap
             // in, so it is not swapped in.
             if ("1" !== (fresh.dataset.listRendered ?? "1")) {
+                return;
+            }
+
+            if (writesBefore !== this._writesStarted) {
                 return;
             }
 

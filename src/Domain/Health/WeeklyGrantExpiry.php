@@ -84,6 +84,14 @@ final readonly class WeeklyGrantExpiry
      * imminent rather than academic. Neither alone would be worth a card:
      * without the history this would fire on every healthy Google account every
      * week, and without the age it would fire the moment somebody reconnected.
+     *
+     * And an end (#862). A grant that has lived past the longest a weekly one
+     * does, and is still being asked about because it still works, has shown
+     * the limit no longer applies — the consent screen was published, most
+     * likely. With only a lower bound the card arrived on day five and stayed
+     * for as long as the sign-in did, warning about an expiry that had stopped
+     * being coming. It does not come back at the next reconnect either: that
+     * records this grant's long life as the history, which is not weekly.
      */
     public static function isDueToExpire(
         ?DateTimeImmutable $grantedAt,
@@ -96,6 +104,8 @@ final readonly class WeeklyGrantExpiry
 
         $age = self::ageInHours($grantedAt, $now);
 
-        return null !== $age && self::WARN_AFTER_HOURS <= $age;
+        return null !== $age
+            && self::WARN_AFTER_HOURS <= $age
+            && self::LONGEST_HOURS >= $age;
     }
 }

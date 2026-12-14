@@ -286,12 +286,21 @@ final readonly class EmbeddingStore
      * keeps about seven significant digits, and rounding the text shorter would
      * quietly denormalise every vector on the way in.
      *
+     * `%.9h` and nothing after it (#971). It used to be `%.9g` with its zeros
+     * and point trimmed off, but %g has no trailing zeros to trim, so the trim
+     * only ever ate digits that mattered: `-0` became `-`, which PostgreSQL
+     * refuses and which took the whole chunk's write with it, and `1.0e-10`
+     * became `1.0e-1`, which it accepts at a billion times the value. `h` is
+     * %g with a point whatever the locale. Both zeros are written `0`, because
+     * the sign of a zero means nothing to a distance and `-0` reads like the
+     * old breakage in a log.
+     *
      * @param list<float> $vector
      */
     private static function toPostgresArray(array $vector): string
     {
         return '{' . implode(',', array_map(
-            static fn (float $c): string => rtrim(rtrim(sprintf('%.9g', $c), '0'), '.') ?: '0',
+            static fn (float $c): string => 0.0 === $c ? '0' : sprintf('%.9h', $c),
             $vector,
         )) . '}';
     }
