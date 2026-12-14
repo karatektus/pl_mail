@@ -173,6 +173,18 @@ final class MessageParserTest extends TestCase
         self::assertStringContainsString('Body.', $message->textBody);
     }
 
+    public function testSubjectFoldedInsideAUtf8Character(): void
+    {
+        $subject = '회의 일정';
+        $word    = static fn (string $bytes): string => '=?UTF-8?B?' . base64_encode($bytes) . '?=';
+        // The second syllable starts at byte 3. Its last two bytes are in the next word.
+        $folded  = $word(substr($subject, 0, 4)) . "\r\n\t" . $word(substr($subject, 4));
+        $message = MessageParser::parse("From: a@example.test\r\nSubject: Re: " . $folded . "\r\n\r\nBody.");
+
+        self::assertSame('Re: ' . $subject, $message->subject);
+        self::assertSame($message->subject, $message->headers['Subject']);
+    }
+
     /**
      * Headers keep their parameters, which is what the crypto detector reads,
      * and a repeated header keeps every value.

@@ -10,6 +10,20 @@ use PHPUnit\Framework\TestCase;
 
 final class MimeHeaderHelperTest extends TestCase
 {
+    public function testRecoverOnlyAProvenSplitAcrossUtf8Words(): void
+    {
+        // A euro sign split over Q and B words. Raw text around the run stays put.
+        $raw = 'Re: =?utf8?Q?=E2?= =?UTF-8?B?gqw=?= (2)';
+        self::assertSame('Re: € (2)', MimeHeaderHelper::recoverSplitUtf8($raw));
+        self::assertSame('Re: € (2)', MimeHeaderHelper::decode($raw));
+
+        self::assertNull(MimeHeaderHelper::recoverSplitUtf8('=?UTF-8?Q?one?= =?UTF-8?Q?_two?='));
+        self::assertNull(MimeHeaderHelper::recoverSplitUtf8('=?UTF-8?Q?=E2?= =?UTF-8?Q?=82?='));
+        self::assertNull(MimeHeaderHelper::recoverSplitUtf8('=?UTF-8?Q?=E2?= =?ISO-8859-1?Q?=82=AC?='));
+        self::assertNull(MimeHeaderHelper::recoverSplitUtf8('=?UTF-8?Q?=E2?= =?UTF-8?B?!!?='));
+        self::assertNull(MimeHeaderHelper::recoverSplitUtf8('=?UTF-8?Q?=E2?= / =?UTF-8?Q?=82=AC?='));
+    }
+
     #[DataProvider('continuationCases')]
     public function testJoinContinuations(string $raw, string $expected): void
     {
