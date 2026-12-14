@@ -293,6 +293,21 @@ final readonly class IcsEventExtractor implements EventExtractorInterface
             $jscalendar['locations'] = ['1' => ['@type' => 'Location', 'name' => $location]];
         }
 
+        // The call's address, where the invitation names it outside the
+        // description: RFC 7986's CONFERENCE, Google's X-GOOGLE-CONFERENCE,
+        // Outlook's X-MICROSOFT-SKYPETEAMSMEETINGURL. OnlineMeetingReader
+        // reads it when the description has no block of its own to parse.
+        // Only https: the value came off somebody's mail.
+        foreach (['CONFERENCE', 'X-GOOGLE-CONFERENCE', 'X-MICROSOFT-SKYPETEAMSMEETINGURL'] as $property) {
+            $conference = trim((string) ($vevent->{$property} ?? ''));
+
+            if (1 === preg_match('~^https://\S+$~i', $conference)) {
+                $jscalendar['virtualLocations'] = ['1' => ['@type' => 'VirtualLocation', 'uri' => $conference]];
+
+                break;
+            }
+        }
+
         $participants = $this->participantsOf($vevent);
 
         if ([] !== $participants) {

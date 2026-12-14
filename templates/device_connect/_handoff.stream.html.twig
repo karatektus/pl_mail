@@ -1,0 +1,29 @@
+{# Confirmed: hands the pairing code to the app (#950). device--handoff opens
+   the link at once; the button stays for a browser that will not follow a
+   custom scheme without a tap. With keys, the transfer key only this browser
+   holds still has to go into the link's fragment, so the link is finished by
+   the controller and has no href until then. #}
+<turbo-stream action="replace" target="device-connect">
+    <template>
+        <div id="device-connect" class="bg-surface rounded-pane shadow-sm border border-line p-8 text-center"
+             data-controller="device--handoff"
+             data-device--handoff-uri-value="{{ uri }}"
+             data-device--handoff-with-keys-value="{{ withKeys ? 'true' : 'false' }}">
+            <i class="fa-solid fa-circle-check text-accent text-3xl mb-4" aria-hidden="true"></i>
+            <h1 class="text-base font-semibold text-ink mb-2">{{ 'device_connect.done_title'|trans }}</h1>
+            <p class="text-sm text-ink-muted mb-6">{{ 'device_connect.done_body'|trans }}</p>
+
+            <a {% if not withKeys %}href="{{ uri }}"{% endif %} data-device--handoff-target="link"
+               data-testid="device-connect-open"
+               class="flex items-center justify-center gap-2 w-full bg-accent hover:bg-accent-strong
+                      text-accent-ink text-sm font-medium py-2 rounded-lg transition-colors">
+                <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                {{ 'device_connect.open_app'|trans }}
+            </a>
+
+            <p class="text-xs text-danger mt-4" data-device--handoff-target="lost" hidden>
+                {{ 'device_connect.keys_lost'|trans }}
+            </p>
+        </div>
+    </template>
+</turbo-stream>

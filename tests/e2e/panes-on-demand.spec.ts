@@ -165,13 +165,13 @@ test.describe("panes minimised, hidden and on demand", () => {
         };
 
         await edit();
-        await box.click();
+        await card.locator("label:has([data-edit-demand])").click();
         await expect(box, "the box sprang back").toBeChecked();
 
         // The label ticks and unticks it too: a click on it reaches the box.
-        await card.locator(".layout-edit-demand").click();
+        await card.locator("label:has([data-edit-demand])").click();
         await expect(box).not.toBeChecked();
-        await card.locator(".layout-edit-demand").click();
+        await card.locator("label:has([data-edit-demand])").click();
         await expect(box).toBeChecked();
 
         await save();
@@ -184,7 +184,7 @@ test.describe("panes minimised, hidden and on demand", () => {
 
         await edit();
         await expect(box, "the card reads the saved flag").toBeChecked();
-        await box.click();
+        await card.locator("label:has([data-edit-demand])").click();
         await expect(box).not.toBeChecked();
         await save();
 

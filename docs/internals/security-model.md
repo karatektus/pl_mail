@@ -835,6 +835,15 @@ shorter than a deploy.
 `CODE_BYTES` is 32, and that is why `/device/pair` needs no lockout of its own: there is
 nothing to brute-force.
 
+**The browser sign-in hands a code to a custom scheme, so it carries a challenge (#950).**
+`App\Controller\Auth\DeviceConnectController` serves `/device/connect` behind the ordinary
+login; confirming there (a POST with a CSRF token, so a link alone mints nothing) issues a code and
+sends the browser to `plmail://pair`. Any app can register that scheme, so the code is bound to a
+PKCE-style S256 challenge the app made before it opened the page, and `/device/pair` wants the
+verifier too. A wrong or missing verifier spends the code all the same: whoever caught it gets
+nothing, and the app it was meant for never had it. A crafted link that sends someone to the page
+with an attacker's challenge only hands the code to the victim's own device.
+
 The same pattern runs the other way for an integration (#235).
 `App\Service\Integration\BrowserLogin\BrowserLoginService` lets a person connect Nextcloud by
 approving in their own browser instead of pasting an app password. The service's poll token is as

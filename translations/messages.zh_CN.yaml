@@ -70,6 +70,7 @@ account:
         google: '使用 Google 继续'
         info: 通过服务商登录，无需保存密码。
         microsoft: '使用 Microsoft 继续'
+        microsoft_graph_send: '%account% 已连接。有一点需要检查：Microsoft 目前会接受部分通过 Microsoft Graph（plMail 默认使用）发送的邮件，将其放入已发送，却从不投递，也没有退信。请给 Outlook 之外的地址发一封测试邮件。如果没有收到，请在 设置 → 账户 中为此账户开启“通过 SMTP 发送”。'
         services:
             help: '下一页只会请求你勾选的权限。之后可在“设置 → 账户”中更改。'
             legend: '此账户用于'
@@ -1449,6 +1450,13 @@ attachment:
         failed: '无法打开此 PDF。你仍可下载它。'
         loading: 正在打开…
         media_failed: "无法在此显示该文件。你仍可下载它。"
+        password:
+            cancel: "取消"
+            declined: "此 PDF 受密码保护。你仍可下载它。"
+            label: "密码"
+            open: "打开"
+            prompt: "此 PDF 受密码保护——输入密码即可在此阅读。"
+            wrong: "此密码无法打开它，请重试。"
         untitled: 附件
         zoom_in: 放大
         zoom_out: 缩小
@@ -1565,6 +1573,24 @@ calendar:
         description: 描述
         edit: 编辑
         extracted_hint: '此日程由 plMail 从邮件中提取，并非手动输入。'
+        meeting:
+            conference_id: '电话会议 ID'
+            copy: '复制'
+            dial_in: '电话接入'
+            full_text: '完整邀请文本'
+            heading: '在线会议'
+            join:
+                goto: '加入 GoTo 会议'
+                jitsi: '加入 Jitsi 会议'
+                meet: '加入 Google Meet'
+                nextcloud: '加入 Nextcloud Talk 通话'
+                other: '加入在线会议'
+                teams: '加入 Teams 会议'
+                webex: '加入 Webex 会议'
+                zoom: '加入 Zoom 会议'
+            meeting_id: '会议 ID'
+            more_numbers: '另有 %count% 个号码见完整文本'
+            passcode: '密码'
         participants: 参与者
         provenance: 来自此邮件
         recurring: 重复日程
@@ -2373,6 +2399,20 @@ demo:
         privacy: '访问演示会创建一个不含个人数据的临时账户。你输入的所有内容都会随账户删除。服务器日志会出于常规运维需要记录 IP 地址，并轮替保存。'
         source_title: 源代码
         source: 'plMail 是自由软件，采用 AGPL-3.0 许可协议：'
+device_connect:
+    page_title: "连接设备"
+    question: "将此设备连接到 plMail？"
+    question_named: "将 %device% 连接到 plMail？"
+    signed_in_as: "已登录为 %email%"
+    explanation: "应用会获得一个专属的应用密码，你可以在 设置 → 应用密码 中随时撤销。"
+    confirm: "连接"
+    not_you: "如果这不是你从 plMail 应用发起的，请关闭此页面。"
+    done_title: "已连接"
+    done_body: "返回应用完成设置。"
+    open_app: "打开 plMail 应用"
+    keys_lost: "页面已重新加载，加密邮件的密钥已丢失。请从应用重新开始。"
+    invalid_title: "此链接并非来自应用"
+    invalid_body: "请从 plMail 应用开始登录：应用会带上所需信息打开此页面。"
 dnd:
     dragging: '%count% 个会话'
     dragging_emails: '%count% 封邮件'
@@ -2911,6 +2951,9 @@ layout:
         grip: "拖动以移动此窗格"
         hint: "点击窗格以选中它。拖动手柄移动它，或从托盘把窗格拖到边缘。"
         kind: "此窗格显示的内容"
+        message_bar: "打开会话时保留一个横条"
+        message_bar_help: "关闭：会话占据整个窗格，点返回箭头即可回到该窗格"
+        message_in_help: "会话在此窗格上打开，而不是覆盖列表；关闭会话后窗格恢复"
         name: "工作区名称"
         on_demand_help: "隐藏，直到顶栏中的按钮将其显示"
         percent_high: "高 %n%%"
@@ -2929,6 +2972,7 @@ layout:
         label: "窗格菜单"
         layout: "布局"
         layout_title: "工作区和布局（⌥L）"
+        message_in: "在此打开会话"
         minimise: "最小化"
         move: "移动"
         move_down: "向下"
@@ -3032,6 +3076,7 @@ layout:
         deleted: "已删除“%name%”。"
         edit_first: "请先保存或取消正在编辑的工作区。"
         last_shown: "这是屏幕上的最后一个面板。请保持打开，或先显示另一个面板。"
+        message_in: "会话现在在%pane%上打开。关闭会话即可回到%pane%。"
         no_list: "此工作区没有邮件列表，因此以全宽显示。"
         no_room: "%pane% 旁空间不足。请先把它调大，或关闭一个窗格。"
         on_demand: "%pane%现在按需显示：顶栏中的按钮可隐藏并重新显示它。"
@@ -3145,6 +3190,9 @@ message:
         signer: "签名者：%signer%"
         smime_unreadable: "此邮件使用 S/MIME 加密，但 plMail 没有对应证书。请在“设置 → 加密”中导入证书，或使用持有该证书的邮件客户端打开。"
         smime_unsupported: "此邮件使用了 plMail 无法解密的算法，目前仅支持 AES。"
+    dark_reading:
+        show_as_sent: '按发送样式显示'
+        show_dark: '以深色显示'
     filter_check:
         button: '用此邮件测试我的过滤器'
         hide: '隐藏过滤器测试'
@@ -3741,6 +3789,11 @@ settings:
             turn_off: '关闭 %account% 的%service%'
             turn_on: '开启 %account% 的%service%'
             used_for: '用于：%services%'
+        smtp_send:
+            allowed: '%account% 现在通过 SMTP 发送。'
+            off_hint: '关闭：此账户通过 Microsoft Graph 发送。开启时会向 Microsoft 请求通过 SMTP 发送的权限。'
+            on_hint: '开启：此账户通过 Outlook 的 SMTP 服务器发送，而不是 Microsoft Graph。'
+            title: '通过 SMTP 发送'
         status:
             active: '已启用'
             disabled: '已停用'
@@ -3950,6 +4003,11 @@ settings:
             icons: '图标'
             label: '操作按钮'
             text: '文字'
+        dark_reading:
+            follow: '跟随主题'
+            heading: '深色阅读窗格'
+            hint: '使用深色主题时，邮件也在深色背景上阅读，并逐封适配。邮件上方的“按发送样式显示”可按发送时的样子显示。'
+            light: '始终浅色'
         density:
             comfortable: '宽松'
             compact: '紧凑'
@@ -4733,6 +4791,13 @@ settings:
         seconds: '打开秒数'
         seconds_hint: '在此之前关闭邮件或打开另一封，邮件将保持未读。'
         subheading: '打开邮件后何时算作已读。'
+    conversation_order:
+        heading: '会话顺序'
+        hint: '选择“最新在前”时，回复、回复全部和转发会移到邮件上方。'
+        label: '显示'
+        newest: '最新在前'
+        oldest: '最早在前'
+        subheading: '打开的会话中哪封邮件排在最前。'
     search_meaning:
         heading: "按含义搜索"
         subheading: "除了输入的词语，还会找到与你的意思相关的邮件。是否可用由管理员决定。"
@@ -4867,6 +4932,7 @@ settings:
             compose_behaviour: "mailto 邮件链接 默认邮件程序 转发 引用 发送"
             contacts: "carddav 通讯录"
             conversation_view: '会话 线程 单封邮件 分组 平铺列表'
+            dark_reading: '深色 暗色 夜间 模式 邮件 阅读 反转 原始 白色'
             disposal: "删除 回收站 彻底 清空"
             encryption: "pgp openpgp gpg 密钥"
             filters: "规则 sieve 自动 移动 转发"
@@ -4883,6 +4949,7 @@ settings:
             list_layout: '行 单行 紧凑 预览 摘要 分行 宽度'
             list_markers: '星标 悬停 头像 圆圈 账户 角标 未读 粗体'
             mark_read: '已读 未读 标记 打开 延迟 自动 read unread'
+            conversation_order: '会话 顺序 最新 最早 在前 上 下 conversation order newest oldest'
             notification_rules: "通知 推送 发件人 主题 未读 标签页 标签 锁屏"
             notifications: "推送 浏览器 手机 声音 提醒 设备"
             password: "密码 登录"

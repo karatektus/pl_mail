@@ -2845,7 +2845,11 @@ export default class extends Controller {
         }
     }
 
-    /** Append the row for a freshly created draft to the open conversation. */
+    /**
+     * Add the row for a freshly created draft to the open conversation, at
+     * its newest end: the foot, or the top where the reader draws it newest
+     * first (#976, `data-newest-first` on the list).
+     */
     async _insertDraftRow(id) {
         const list = this.hasThreadValue
             ? document.getElementById(`thread_messages_${this.threadValue}`)
@@ -2858,7 +2862,7 @@ export default class extends Controller {
         const html = await this._fetchRow(id);
 
         if (null !== html) {
-            list.insertAdjacentHTML('beforeend', html);
+            list.insertAdjacentHTML(undefined === list.dataset.newestFirst ? 'beforeend' : 'afterbegin', html);
         }
     }
 
