@@ -320,6 +320,9 @@ final readonly class ConfigBackupUsers
      */
     public const array ACCOUNT_SETTINGS = [
         Account::SETTING_CALENDAR_TARGET,
+        // Whether a Microsoft account sends over Outlook SMTP instead of Graph
+        // (#1067): the owner's standing choice about the same provider.
+        Account::SETTING_OUTLOOK_SMTP_SEND,
         // Added late, and the reason they were missing for months is the whole
         // argument for the completeness test that now guards this list: an
         // allowlist silently stops carrying anything that ships after it.

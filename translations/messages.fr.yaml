@@ -70,6 +70,7 @@ account:
         google: Continuer avec Google
         info: Connectez-vous chez votre fournisseur — aucun mot de passe n’est stocké.
         microsoft: Continuer avec Microsoft
+        microsoft_graph_send: '%account% est connecté. Un point à vérifier : Microsoft accepte actuellement certains messages envoyés par Microsoft Graph, que plMail utilise par défaut, les range dans Envoyés et ne les distribue jamais, sans message d''erreur. Envoyez-vous un message de test vers une adresse hors d''Outlook. S''il n''arrive pas, activez Envoyer via SMTP pour ce compte dans Réglages → Comptes.'
         services:
             help: 'L’écran suivant ne demande que ce que vous cochez. Vous pourrez le changer plus tard dans Paramètres → Comptes.'
             legend: 'Utiliser ce compte pour'
@@ -1602,6 +1603,13 @@ attachment:
         failed: Ce PDF n’a pas pu être ouvert. Vous pouvez toujours le télécharger.
         loading: Ouverture…
         media_failed: Ce fichier ne peut pas être affiché ici. Vous pouvez toujours le télécharger.
+        password:
+            cancel: "Annuler"
+            declined: "Ce PDF est protégé par un mot de passe. Vous pouvez toujours le télécharger."
+            label: "Mot de passe"
+            open: "Ouvrir"
+            prompt: "Ce PDF est protégé par un mot de passe — saisissez-le pour le lire ici."
+            wrong: "Ce mot de passe ne l’a pas ouvert. Réessayez."
         untitled: Pièce jointe
         zoom_in: Zoom avant
         zoom_out: Zoom arrière
@@ -1730,6 +1738,24 @@ calendar:
         description: Description
         edit: Modifier
         extracted_hint: plMail a tiré cet événement de ce message. Personne ne l’a saisi.
+        meeting:
+            conference_id: 'ID de conférence'
+            copy: 'Copier'
+            dial_in: 'Par téléphone'
+            full_text: 'Texte complet de l’invitation'
+            heading: 'Réunion en ligne'
+            join:
+                goto: 'Rejoindre la réunion GoTo'
+                jitsi: 'Rejoindre la réunion Jitsi'
+                meet: 'Rejoindre Google Meet'
+                nextcloud: 'Rejoindre l’appel Nextcloud Talk'
+                other: 'Rejoindre la réunion en ligne'
+                teams: 'Rejoindre la réunion Teams'
+                webex: 'Rejoindre la réunion Webex'
+                zoom: 'Rejoindre la réunion Zoom'
+            meeting_id: 'ID de réunion'
+            more_numbers: '+%count% autres numéros dans le texte complet'
+            passcode: 'Code secret'
         participants: Participants
         provenance: Depuis cet e-mail
         recurring: Événement récurrent
@@ -3257,6 +3283,9 @@ layout:
         grip: "Faites glisser pour déplacer ce volet"
         hint: "Cliquez sur un volet pour le sélectionner. Faites glisser sa poignée pour le déplacer, ou déposez un volet du plateau sur un bord."
         kind: "Ce que montre ce volet"
+        message_bar: "Garder une barre pendant qu’une conversation est ouverte"
+        message_bar_help: "Désactivé : la conversation occupe tout le panneau, et sa flèche de retour le fait revenir"
+        message_in_help: "Les conversations s’ouvrent sur ce panneau au lieu de la liste, et il revient quand elles sont fermées"
         name: "Nom de l'espace de travail"
         on_demand_help: "Masqué jusqu’à ce que son bouton dans la barre du haut l’affiche"
         percent_high: "%n% % de haut"
@@ -3275,6 +3304,7 @@ layout:
         label: "Menu du volet"
         layout: "Disposition"
         layout_title: "Espaces de travail et dispositions (⌥L)"
+        message_in: "Ouvrir les conversations ici"
         minimise: "Réduire"
         move: "Déplacer"
         move_down: "Vers le bas"
@@ -3378,6 +3408,7 @@ layout:
         deleted: "« %name% » supprimé."
         edit_first: "Enregistrez ou annulez d'abord l'espace de travail en cours de modification."
         last_shown: "C’est le dernier volet à l’écran. Laissez-le ouvert, ou affichez-en un autre d’abord."
+        message_in: "Les conversations s’ouvrent désormais sur %pane%. En fermer une fait revenir %pane%."
         no_list: "Cet espace de travail n'a pas de liste des messages, elle est donc affichée en pleine largeur."
         no_room: "Pas assez de place à côté de %pane%. Agrandissez-le d'abord ou fermez un volet."
         on_demand: "%pane% s’affiche désormais à la demande : son bouton dans la barre du haut le masque et le fait revenir."
@@ -4202,6 +4233,11 @@ settings:
             turn_off: 'Désactiver %service% pour %account%'
             turn_on: 'Activer %service% pour %account%'
             used_for: 'Utilisé pour %services%'
+        smtp_send:
+            allowed: '%account% envoie désormais via SMTP.'
+            off_hint: 'Désactivé : ce compte envoie par Microsoft Graph. L''activer demande à Microsoft l''autorisation d''envoyer via SMTP.'
+            on_hint: 'Activé : ce compte envoie par le serveur SMTP d''Outlook au lieu de Microsoft Graph.'
+            title: 'Envoyer via SMTP'
         status:
             active: Actif
             disabled: Désactivé

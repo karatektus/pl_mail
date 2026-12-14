@@ -70,6 +70,7 @@ account:
         google: '使用 Google 继续'
         info: 通过服务商登录，无需保存密码。
         microsoft: '使用 Microsoft 继续'
+        microsoft_graph_send: '%account% 已连接。有一点需要检查：Microsoft 目前会接受部分通过 Microsoft Graph（plMail 默认使用）发送的邮件，将其放入已发送，却从不投递，也没有退信。请给 Outlook 之外的地址发一封测试邮件。如果没有收到，请在 设置 → 账户 中为此账户开启“通过 SMTP 发送”。'
         services:
             help: '下一页只会请求你勾选的权限。之后可在“设置 → 账户”中更改。'
             legend: '此账户用于'
@@ -1449,6 +1450,13 @@ attachment:
         failed: '无法打开此 PDF。你仍可下载它。'
         loading: 正在打开…
         media_failed: "无法在此显示该文件。你仍可下载它。"
+        password:
+            cancel: "取消"
+            declined: "此 PDF 受密码保护。你仍可下载它。"
+            label: "密码"
+            open: "打开"
+            prompt: "此 PDF 受密码保护——输入密码即可在此阅读。"
+            wrong: "此密码无法打开它，请重试。"
         untitled: 附件
         zoom_in: 放大
         zoom_out: 缩小
@@ -1565,6 +1573,24 @@ calendar:
         description: 描述
         edit: 编辑
         extracted_hint: '此日程由 plMail 从邮件中提取，并非手动输入。'
+        meeting:
+            conference_id: '电话会议 ID'
+            copy: '复制'
+            dial_in: '电话接入'
+            full_text: '完整邀请文本'
+            heading: '在线会议'
+            join:
+                goto: '加入 GoTo 会议'
+                jitsi: '加入 Jitsi 会议'
+                meet: '加入 Google Meet'
+                nextcloud: '加入 Nextcloud Talk 通话'
+                other: '加入在线会议'
+                teams: '加入 Teams 会议'
+                webex: '加入 Webex 会议'
+                zoom: '加入 Zoom 会议'
+            meeting_id: '会议 ID'
+            more_numbers: '另有 %count% 个号码见完整文本'
+            passcode: '密码'
         participants: 参与者
         provenance: 来自此邮件
         recurring: 重复日程
@@ -2925,6 +2951,9 @@ layout:
         grip: "拖动以移动此窗格"
         hint: "点击窗格以选中它。拖动手柄移动它，或从托盘把窗格拖到边缘。"
         kind: "此窗格显示的内容"
+        message_bar: "打开会话时保留一个横条"
+        message_bar_help: "关闭：会话占据整个窗格，点返回箭头即可回到该窗格"
+        message_in_help: "会话在此窗格上打开，而不是覆盖列表；关闭会话后窗格恢复"
         name: "工作区名称"
         on_demand_help: "隐藏，直到顶栏中的按钮将其显示"
         percent_high: "高 %n%%"
@@ -2943,6 +2972,7 @@ layout:
         label: "窗格菜单"
         layout: "布局"
         layout_title: "工作区和布局（⌥L）"
+        message_in: "在此打开会话"
         minimise: "最小化"
         move: "移动"
         move_down: "向下"
@@ -3046,6 +3076,7 @@ layout:
         deleted: "已删除“%name%”。"
         edit_first: "请先保存或取消正在编辑的工作区。"
         last_shown: "这是屏幕上的最后一个面板。请保持打开，或先显示另一个面板。"
+        message_in: "会话现在在%pane%上打开。关闭会话即可回到%pane%。"
         no_list: "此工作区没有邮件列表，因此以全宽显示。"
         no_room: "%pane% 旁空间不足。请先把它调大，或关闭一个窗格。"
         on_demand: "%pane%现在按需显示：顶栏中的按钮可隐藏并重新显示它。"
@@ -3758,6 +3789,11 @@ settings:
             turn_off: '关闭 %account% 的%service%'
             turn_on: '开启 %account% 的%service%'
             used_for: '用于：%services%'
+        smtp_send:
+            allowed: '%account% 现在通过 SMTP 发送。'
+            off_hint: '关闭：此账户通过 Microsoft Graph 发送。开启时会向 Microsoft 请求通过 SMTP 发送的权限。'
+            on_hint: '开启：此账户通过 Outlook 的 SMTP 服务器发送，而不是 Microsoft Graph。'
+            title: '通过 SMTP 发送'
         status:
             active: '已启用'
             disabled: '已停用'

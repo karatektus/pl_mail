@@ -28,7 +28,16 @@ and pdf-sign.spec are separate for the same reason.
 The signature is VISUAL: a picture of a name, stamped on a page. It is not
 PAdES, it carries no certificate, and nothing on this screen may suggest it
 proves the document is unaltered.
+
+A PASSWORD-PROTECTED DOCUMENT
+─────────────────────────────
+The unlock form is a real <form> so Enter submits it, and the controller stops
+the submit: inside the modal frame Turbo would otherwise send it and replace
+the reader. The password field has no name on purpose, so that even a submit
+that got through would carry nothing — the password goes to pdf.js and
+nowhere else.
 #}
+{% import '_partials/_field_classes.html.twig' as fields %}
 {% set assets  = pdfjs_assets() %}
 {% set message = part.message %}
 
@@ -50,7 +59,8 @@ proves the document is unaltered.
          data-mail--pdf-sign-saved-url-value="{{ app.user.signature ? path('app_settings_profile_signature', { filename: app.user.signature }) : '' }}"
          data-mail--pdf-viewer-src-value="{{ path('app_mail_attachment', { id: part.id }) }}"
          data-mail--pdf-viewer-assets-value="{{ assets|json_encode }}"
-         data-mail--pdf-viewer-failed-text-value="{{ 'attachment.preview.failed'|trans }}">
+         data-mail--pdf-viewer-failed-text-value="{{ 'attachment.preview.failed'|trans }}"
+         data-mail--pdf-viewer-locked-text-value="{{ 'attachment.preview.password.declined'|trans }}">
 
         {# ── Toolbar ─────────────────────────────────────────────────────── #}
         <div class="shrink-0 flex items-center gap-3 border-b border-line px-4 py-2">
@@ -149,6 +159,44 @@ proves the document is unaltered.
                 <i class="fa-solid fa-circle-notch fa-spin text-2xl" aria-hidden="true"></i>
                 <p class="text-sm">{{ 'attachment.preview.loading'|trans }}</p>
             </div>
+
+            {# autocomplete="off": this is the document's password, not the
+               account's, and a password manager offering to save it against
+               plMail would file it under the wrong thing. #}
+            <form data-mail--pdf-viewer-target="unlock"
+                  data-action="submit->mail--pdf-viewer#unlock"
+                  hidden
+                  class="mx-auto flex max-w-sm flex-col gap-3 py-12"
+                  aria-labelledby="pdf-unlock-heading">
+                <div class="flex flex-col items-center gap-2 text-center text-ink-soft">
+                    <i class="fa-solid fa-lock text-2xl text-ink-faint" aria-hidden="true"></i>
+                    <p id="pdf-unlock-heading" class="text-sm">{{ 'attachment.preview.password.prompt'|trans }}</p>
+                </div>
+
+                <label for="pdf-unlock-password" class="{{ fields.label() }}">{{ 'attachment.preview.password.label'|trans }}</label>
+                <input type="password" id="pdf-unlock-password" autocomplete="off"
+                       data-mail--pdf-viewer-target="password"
+                       class="{{ fields.input() }}">
+
+                <p data-mail--pdf-viewer-target="wrong" hidden role="alert" class="text-xs text-danger">
+                    {{ 'attachment.preview.password.wrong'|trans }}
+                </p>
+
+                <div class="flex justify-end gap-2">
+                    <button type="button"
+                            data-action="mail--pdf-viewer#decline"
+                            class="rounded-lg px-3 py-1.5 text-xs text-ink-muted hover:bg-hover
+                                   hover:text-ink transition-colors cursor-pointer">
+                        {{ 'attachment.preview.password.cancel'|trans }}
+                    </button>
+
+                    <button type="submit"
+                            class="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent
+                                   hover:bg-accent-strong transition-colors cursor-pointer">
+                        {{ 'attachment.preview.password.open'|trans }}
+                    </button>
+                </div>
+            </form>
         </div>
 
         {# ── Why it cannot be signed ─────────────────────────────────────── #}

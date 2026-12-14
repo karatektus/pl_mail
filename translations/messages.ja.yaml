@@ -70,6 +70,7 @@ account:
         google: 'Googleで続行'
         info: 'プロバイダーでログインします。パスワードは保存されません。'
         microsoft: 'Microsoftで続行'
+        microsoft_graph_send: '%account% を接続しました。確認してほしいことがあります：Microsoft は現在、plMail が標準で使う Microsoft Graph から送信された一部のメールを受け付けて送信済みに保存しながら、配信せず、エラーも返しません。Outlook 以外のアドレスにテストメールを送ってください。届かない場合は、設定 → アカウントでこのアカウントの「SMTPで送信」をオンにしてください。'
         services:
             help: '次の画面では、チェックした項目についてのみ許可を求めます。あとから「設定 → アカウント」で変更できます。'
             legend: 'このアカウントの用途'
@@ -1441,6 +1442,13 @@ attachment:
         failed: 'このPDFを開けませんでした。ダウンロードは引き続きできます。'
         loading: '開いています…'
         media_failed: 'このファイルは、ここでは表示できません。ダウンロードは引き続きできます。'
+        password:
+            cancel: "キャンセル"
+            declined: "このPDFはパスワードで保護されています。ダウンロードは引き続きできます。"
+            label: "パスワード"
+            open: "開く"
+            prompt: "このPDFはパスワードで保護されています。ここで読むにはパスワードを入力してください。"
+            wrong: "このパスワードでは開けませんでした。もう一度お試しください。"
         untitled: '添付ファイル'
         zoom_in: '拡大'
         zoom_out: '縮小'
@@ -1558,6 +1566,24 @@ calendar:
         description: '説明'
         edit: '編集'
         extracted_hint: 'plMailがそのメールからこの予定を読み取りました。手入力されたものではありません。'
+        meeting:
+            conference_id: '会議 ID'
+            copy: 'コピー'
+            dial_in: '電話で参加'
+            full_text: '招待の全文'
+            heading: 'オンライン会議'
+            join:
+                goto: 'GoTo 会議に参加'
+                jitsi: 'Jitsi 会議に参加'
+                meet: 'Google Meet に参加'
+                nextcloud: 'Nextcloud Talk の通話に参加'
+                other: 'オンライン会議に参加'
+                teams: 'Teams 会議に参加'
+                webex: 'Webex 会議に参加'
+                zoom: 'Zoom ミーティングに参加'
+            meeting_id: '会議 ID'
+            more_numbers: '他 %count% 件の番号は全文にあります'
+            passcode: 'パスコード'
         participants: '参加者'
         provenance: 'このメールから'
         recurring: '繰り返しの予定'
@@ -2936,6 +2962,9 @@ layout:
         grip: 'ドラッグしてこのパネルを移動'
         hint: 'パネルをクリックして選択します。つかむ部分をドラッグして移動するか、トレイからパネルを端にドロップしてください。'
         kind: 'このパネルの表示内容'
+        message_bar: "会話を開いている間もバーを表示"
+        message_bar_help: "オフ: 会話がペイン全体に表示され、戻る矢印でペインに戻ります"
+        message_in_help: "会話はリストの代わりにこのペインの上に開き、閉じるとペインが戻ります"
         name: 'ワークスペース名'
         on_demand_help: 'トップバーのボタンで表示するまで非表示になります'
         percent_high: '高さ%n%%'
@@ -2954,6 +2983,7 @@ layout:
         label: 'パネルメニュー'
         layout: 'レイアウト'
         layout_title: 'ワークスペースとレイアウト（⌥L）'
+        message_in: "ここで会話を開く"
         minimise: '最小化'
         move: '移動'
         move_down: '下へ'
@@ -3057,6 +3087,7 @@ layout:
         deleted: '「%name%」を削除しました。'
         edit_first: '編集中のワークスペースを先に保存するか、キャンセルしてください。'
         last_shown: '画面に表示されている最後のパネルです。開いたままにするか、先に別のパネルを表示してください。'
+        message_in: "会話は %pane% の上に開くようになりました。閉じると %pane% に戻ります。"
         no_list: 'このワークスペースにはメール一覧がないため、一覧を全幅で表示します。'
         no_room: '%pane%の隣に十分なスペースがありません。先に大きくするか、パネルを閉じてください。'
         on_demand: '%pane%は必要なときだけ表示されるようになりました。トップバーのボタンで非表示にしたり、再表示したりできます。'
@@ -3786,6 +3817,11 @@ settings:
             turn_off: '%account%の%service%をオフにする'
             turn_on: '%account%の%service%をオンにする'
             used_for: '用途: %services%'
+        smtp_send:
+            allowed: '%account% は SMTP で送信するようになりました。'
+            off_hint: 'オフ：このアカウントは Microsoft Graph で送信します。オンにすると、SMTP で送信する許可を Microsoft に求めます。'
+            on_hint: 'オン：このアカウントは Microsoft Graph ではなく Outlook の SMTP サーバーで送信します。'
+            title: 'SMTPで送信'
         status:
             active: '有効'
             disabled: '無効'

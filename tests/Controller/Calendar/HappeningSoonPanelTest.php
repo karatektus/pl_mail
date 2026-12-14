@@ -147,6 +147,28 @@ final class HappeningSoonPanelTest extends WebTestCase
         self::assertStringNotContainsString('conic-gradient', $html);
     }
 
+    /**
+     * A meeting with a video call is joined from the list, and one without
+     * gets no button — a "Join" on the dentist would be a lie.
+     */
+    public function testAnOnlineMeetingCanBeJoinedFromItsRow(): void
+    {
+        $client = $this->signIn();
+
+        $call = $this->copy('Stand-up', $this->accountCalendar, uniqid('call-', true) . '@plmail.test');
+        $call->jscalendar['description'] = "Daily.\n" . str_repeat('_', 80)
+            . "\nMicrosoft Teams meeting\nJoin: https://teams.microsoft.com/meet/123456789?p=abc\nMeeting ID: 123 456 789\n"
+            . str_repeat('_', 80);
+        $this->copy('Dentist', $this->accountCalendar, uniqid('lone-', true) . '@plmail.test');
+        $this->em->flush();
+
+        $crawler = $client->request('GET', '/calendar/soon');
+
+        $join = $crawler->filter('a[data-happening-soon-join]');
+        self::assertCount(1, $join, 'the call has a join button, the dentist does not');
+        self::assertSame('https://teams.microsoft.com/meet/123456789?p=abc', $join->attr('href'));
+    }
+
     // ── Fixtures ──────────────────────────────────────────────────────────
 
     /**
