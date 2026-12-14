@@ -29,7 +29,18 @@ final class MimeHeaderHelper
         return self::decodeHeader($value, $recovered);
     }
 
-    /** Returns a decoded header only when adjacent words split a UTF-8 character. */
+    /**
+     * The header decoded here, but only when that decode had to join encoded
+     * words that split a UTF-8 character between them (#1138); null otherwise.
+     *
+     * For the one header MessageParser takes from the MIME library rather
+     * than from decode(): the subject. The library decodes each word on its
+     * own, as RFC 2047 says it may, and a sender that folded a Korean subject
+     * in the middle of a syllable came out garbled. Null rather than the
+     * decoded value when nothing was split, so every subject this does not
+     * need to rescue stays exactly as the library read it — a change to how
+     * every subject is decoded would be a much bigger change than this fix.
+     */
     public static function recoverSplitUtf8(string $value): ?string
     {
         if (false === str_contains($value, '?=') || 1 !== preg_match('/\?=\s+=\?/', $value)) {
@@ -77,7 +88,11 @@ final class MimeHeaderHelper
             $value,
         );
 
-        // run() returns validated UTF-8, CharsetHelper output or the original ASCII word.
+        // No second guard on the way out, and that is checked rather than
+        // assumed: every path through run() ends in CharsetHelper, which
+        // cannot return invalid UTF-8; in a joined run whose bytes were
+        // checked to be valid UTF-8 (joinSplitUtf8Words); or returns the
+        // encoded word as it found it — which is ASCII, and so already safe.
         return null === $decoded ? $value : $decoded;
     }
 
@@ -211,11 +226,17 @@ final class MimeHeaderHelper
      * split at a byte boundary. Only recover a same-charset run whose joined
      * bytes are valid UTF-8 and whose individual words prove a split.
      *
+     * Every condition is there to leave alone what was right before: words
+     * that are each valid are decoded one by one as always, so text that only
+     * happens to be adjacent is never run together differently; a run that
+     * mixes charsets is not UTF-8 to join; and bytes that are invalid even
+     * joined are a broken word, which the per-word path already handles.
+     *
      * @param list<array{string, string, string, string}> $words
      */
     private static function joinSplitUtf8Words(array $words): ?string
     {
-        if (count($words) < 2) {
+        if (2 > count($words)) {
             return null;
         }
 
