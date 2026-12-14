@@ -249,6 +249,27 @@ class LabelRepository extends ServiceEntityRepository
     }
 
     /**
+     * The visible labels, and the system labels whether visible or not, in
+     * findVisibleForUser()'s order — the one read the sidebar needs for both
+     * its rows and its system rows (#1142, SidebarCounts::loadLabels()).
+     *
+     * @return list<Label>
+     */
+    public function findSidebarLabelsForUser(UserInterface $user): array
+    {
+        return $this->createQueryBuilder('label')
+            ->addSelect('LOWER(label.name) AS HIDDEN sortName')
+            ->where('label.usr = :usr')
+            ->andWhere('label.isVisible = :isVisible OR label.role IS NOT NULL')
+            ->setParameter('usr', $user)
+            ->setParameter('isVisible', true)
+            ->orderBy('label.sortOrder', 'ASC')
+            ->addOrderBy('sortName', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Visible labels of a user — the sidebar query.
      *
      * QueryBuilder for the same reason as findForUser(): the case-insensitive

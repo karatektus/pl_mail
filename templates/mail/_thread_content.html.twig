@@ -20,6 +20,13 @@ self-contained: no {% extends %}, no block dependencies.
    the mailbox's own labels (#1014); Spam stays the owner's, as it trains their
    filters. #}
 {% set rights = mailbox_rights(thread.account) %}
+{# When this comes back, if it is snoozed (#1142): the email's own wake time
+   when the pane shows one email snoozed on its own (#615), else the
+   conversation's. Null when nothing is snoozed or the time has passed and the
+   sweep has not reached it yet — it is back then, whatever the column says. #}
+{% set snoozedUntil = email and email.snoozedUntil is not null and email.snoozedUntil > date()
+    ? email.snoozedUntil
+    : (thread.isSnoozed ? thread.snoozedUntil : null) %}
 
 {% set threadLabelIds = [] %}
 {# The same, without the system labels — what the Move to picker leaves out.
@@ -154,13 +161,18 @@ self-contained: no {% extends %}, no block dependencies.
            one attribute the macro has no room for. #}
         {% if placement == 'normal' and rights.mayOrganize %}
             <div class="relative" data-controller="ui--dropdown">
+                {# Pressed while the conversation is snoozed (#1142), the way the
+                   pin is: the note under the subject says until when, and
+                   this is where the time is changed. In the info colour, as
+                   the note is — see _snooze_note. #}
                 <button type="button"
                         data-action="click->ui--dropdown#toggle"
                         data-shortcut="snooze"
+                        {% if snoozedUntil %}data-snoozed{% endif %}
                         aria-label="{{ 'toolbar.actions.snooze'|trans }}"
                         title="{{ 'toolbar.actions.snooze'|trans }}"
                         class="action-btn flex items-center justify-center h-8 rounded-lg
-                               text-ink-muted hover:text-ink hover:bg-hover
+                               {{ snoozedUntil ? 'text-info bg-info/10' : 'text-ink-muted' }} hover:text-ink hover:bg-hover
                                transition-colors duration-100 cursor-pointer">
                     <i class="fa-solid fa-clock text-[15px]" aria-hidden="true"></i>
                     <span class="action-btn-label">{{ 'toolbar.actions.snooze'|trans }}</span>
@@ -169,7 +181,7 @@ self-contained: no {% extends %}, no block dependencies.
                 {% include '_partials/_snooze_menu.html.twig' with {
                     controller: 'mail--message-actions',
                     method:     'snooze',
-                    snoozed:    email ? ((email.snoozedUntil is not null and email.snoozedUntil > date()) or thread.isSnoozed) : thread.isSnoozed,
+                    snoozed:    snoozedUntil is not null,
                     align:      'left',
                 } only %}
             </div>
@@ -280,6 +292,7 @@ self-contained: no {% extends %}, no block dependencies.
             {{ thread_summary.trigger(thread, summary|default(null)) }}
         </div>
 
+        {% include 'mail/_snooze_note.html.twig' with { until: snoozedUntil, mayChange: mail_placement(subject) == 'normal' and rights.mayOrganize } only %}
         {% include 'mail/_thread_assignee_warning.html.twig' with { thread: thread } only %}
         {% include 'mail/_thread_presence.html.twig' with { thread: thread } only %}
 

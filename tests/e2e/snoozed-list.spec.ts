@@ -164,3 +164,57 @@ test("a snoozed conversation shows its wake time and can be woken", async ({ pag
         "waking it did not put it back in the inbox",
     ).toBeVisible({ timeout: 10_000 });
 });
+
+/**
+ * The first snooze brings the Snoozed row, and the open conversation says
+ * until when (#1142).
+ *
+ * The sidebar draws no Snoozed row while nothing is snoozed, and before #1142
+ * it decided that once, when the page was drawn: the snooze patched a count
+ * onto a row that was not there, and the only way to reach the snoozed mail
+ * was a reload. Asserted without one, with More open, which the redraw has to
+ * leave open: the Snoozed row is behind it for everybody who has not moved it.
+ */
+test("snoozing the first conversation adds the Snoozed row without a reload", async ({ page }) => {
+    test.slow();
+
+    await page.goto("/mail/inbox");
+
+    const snoozedRow = page.locator('#sidebar a[href="/mail/snoozed"]');
+    await expect(snoozedRow, "the seed already has something snoozed").toHaveCount(0);
+
+    // More opened by hand first: the redraw has to leave it open, since the
+    // row it is redrawn for is behind it. It came back shut at first.
+    const more = page.locator("#sidebar [data-sidebar-more]");
+    await more.locator("summary").click();
+    await expect(more).toHaveAttribute("open", "");
+
+    const menu = await openSnoozeMenu(page, INBOX_SUBJECTS.read);
+    const snoozed = page.waitForResponse(
+        (response) => response.url().includes("/snooze") && response.request().method() === "POST",
+    );
+
+    await menu.locator("[data-snooze-key]:not([hidden])").first().click();
+    expect((await snoozed).status(), "the snooze was refused").toBe(200);
+
+    await expect(snoozedRow, "the Snoozed row only appears after a reload").toHaveCount(1, { timeout: 10_000 });
+    await expect(snoozedRow, "the redraw shut More, hiding the row it was redrawn for").toBeVisible();
+
+    // Through the row that just appeared, not a fresh visit, and then the
+    // conversation: it says it is snoozed.
+    await snoozedRow.click();
+    await mailRow(page, INBOX_SUBJECTS.read).click();
+
+    const note = page.locator("[data-snooze-note]");
+    await expect(note, "the open snoozed conversation says nothing about it").toBeVisible();
+    await expect(note).toContainText(/snoozed until/i);
+
+    // And Unsnooze on the note wakes it, and the note goes.
+    const woken = page.waitForResponse(
+        (response) => response.url().includes("/snooze") && response.request().method() === "POST",
+    );
+
+    await note.getByRole("button", { name: /unsnooze/i }).click();
+    expect((await woken).status(), "the wake was refused").toBe(200);
+    await expect(note, "the note stayed after the conversation was woken").toHaveCount(0);
+});

@@ -63,6 +63,13 @@ final class MailController extends AbstractController
      */
     public const string COUNTS_SEQUENCE_KEY = 'state:sequence';
 
+    /**
+     * The key the counts payload carries the sidebar's shape under (#1142):
+     * which rows it has, as SidebarCounts::shape() hashes them. In the same
+     * "state:" namespace as the sequence, for the same reason.
+     */
+    public const string COUNTS_SHAPE_KEY = 'state:shape';
+
     use ChecksCsrf;
 
     public function __construct(
@@ -1128,6 +1135,26 @@ final class MailController extends AbstractController
     }
 
     /**
+     * Both sidebars, as the turbo-stream that replaces them (#1142).
+     *
+     * For a tab whose counts answer said the sidebar's shape changed — the
+     * first snooze, a label made on the phone, a mailbox shared with the
+     * reader. Read-only, and answered to the asking tab alone: every tab
+     * heard the same nudge and asks for itself, so publishing the markup from
+     * here would redraw every tab once per tab (see LabelController::lists()).
+     */
+    #[Route('/sidebar/stream', name: 'sidebar_stream', methods: ['GET'])]
+    public function sidebarStream(): Response
+    {
+        $this->denyAccessUnlessGranted('ROLE_USER');
+
+        return new Response(
+            $this->renderView('_partials/_sidebar.stream.html.twig'),
+            headers: ['Content-Type' => 'text/vnd.turbo-stream.html'],
+        );
+    }
+
+    /**
      * Unread badge counts for the sidebar, keyed the same way the badges are
      * (see the unread_badge macro in _partials/_sidebar.html.twig).
      *
@@ -1146,6 +1173,10 @@ final class MailController extends AbstractController
         // SidebarCounts::changeSequence().
         $payload = [
             self::COUNTS_SEQUENCE_KEY     => $counts->changeSequence(),
+            // Which rows the sidebar has (#1142). A tab whose sidebar was drawn
+            // with another shape asks for the sidebar again rather than
+            // patching numbers onto rows that are not there.
+            self::COUNTS_SHAPE_KEY        => $counts->shape(),
             'starred'                     => $counts->forStarred(),
             'unread'                      => $counts->forUnread(),
             NewMailMarkers::STARRED_KEY   => $newMail->forStarred(),
@@ -1258,7 +1289,7 @@ final class MailController extends AbstractController
 
         // One key per label now that the sidebar renders labels directly —
         // this used to also emit "node:<path>" keys for the merged tree.
-        $labels = $this->labelRepository->findVisibleForUser($this->getUser());
+        $labels = $counts->visibleLabels();
 
         foreach ($labels as $label) {
             $payload['label:' . $label->id]            = $counts->forLabel($label);
@@ -1290,7 +1321,13 @@ final class MailController extends AbstractController
         /** @var User $user */
         $user = $this->getUser();
 
-        foreach ($this->accountRepository->findBy(['id' => $user->expandedAccountIds, 'usr' => $user]) as $account) {
+        // Nobody expanded: no read at all, rather than one that asks for
+        // `id IN ()` and is rendered `1=0` (#1142).
+        $expanded = [] === $user->expandedAccountIds
+            ? []
+            : $this->accountRepository->findBy(['id' => $user->expandedAccountIds, 'usr' => $user]);
+
+        foreach ($expanded as $account) {
             foreach ($labels as $label) {
                 $payload['label:' . $label->id . ':account:' . $account->id]
                     = $counts->forLabelInAccount($label, $account);

@@ -1421,6 +1421,14 @@ in the conversation list snoozes every email of it. **Unsnooze** takes off every
 email away, so an email that is snoozed because its whole conversation is brings the whole
 conversation back.
 
+An open snoozed conversation says so under its subject: **Snoozed until** and the day and time it
+comes back, with **Change**, which opens the snooze menu, and **Unsnooze**. The clock button in its
+toolbar is shown pressed. An email snoozed on its own shows its own wake time.
+
+The **Snoozed** row in the sidebar appears with the first snooze and goes when the last one wakes,
+in every open tab and without a reload — whether the snooze was made here, in another tab or on
+the phone, and whether it is a whole conversation or one email.
+
 The Snoozed list is ordered by the conversation's last message, like every other list, rather than
 by wake time.
 

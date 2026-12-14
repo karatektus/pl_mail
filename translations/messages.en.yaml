@@ -6680,7 +6680,9 @@ snooze:
     until: Snooze until
 
 snoozed:
+    change: 'Change'
     empty: Nothing is snoozed.
+    note: 'Snoozed until %when%'
 
 starred:
     empty: No starred messages.

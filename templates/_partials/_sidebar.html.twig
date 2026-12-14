@@ -653,6 +653,13 @@ controller instead — the scroll position and which trees are open.
           that has just been rendered does not re-read numbers it was sent a
           moment ago. See SidebarCounts::changeSequence(). #}
        data-ui--sidebar-sequence-value="{{ sidebarCounts.changeSequence }}"
+       {# Which rows are drawn below (#1142). A counts answer with another
+          shape means a row came or went — the first snooze, a label made on
+          the phone — and the controller fetches the sidebar again from
+          stream-url rather than patching numbers onto rows that are not
+          there. See SidebarCounts::shape(). #}
+       data-ui--sidebar-shape-value="{{ sidebarCounts.shape }}"
+       data-ui--sidebar-stream-url-value="{{ path('app_mail_sidebar_stream') }}"
        data-ui--sidebar-collapse-url-value="{{ path('app_mail_sidebar_section_collapsed') }}"
        {# The badge names are patched on every sync alongside the numbers, so
           the strings have to reach the controller rather than being written in
