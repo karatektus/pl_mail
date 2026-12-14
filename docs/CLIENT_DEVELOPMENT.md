@@ -1545,6 +1545,17 @@ with the transfer key (`purposes.pairingTransfer`) to get JSON
 `{"v": 1, "userKeys": [{"id": 3, "key": "<base64, 32 bytes>"}]}`. Store the user keys under a
 Keystore key of your own. A QR code without `#k=` pairs without keys.
 
+**Signing in through the browser (#950).** Instead of a QR code, an app can open
+`/device/connect?name=<device>&challenge=<S256>` in a browser tab (a Custom Tab on Android). The
+page is behind the web login, so password, two-factor and single sign-on all work there. Make the
+challenge as OAuth's PKCE does: a random verifier (32 bytes, base64url), and
+`challenge = base64url(SHA-256(verifier))` without padding, 43 characters; a page opened without one
+refuses. Once the person confirms, the browser opens the same `plmail://pair?host=…&code=…` link a
+QR code carries, with `#k=` when that browser had the keyring open. Redeem it with
+`{"code": …, "deviceName": …, "verifier": …}`: a code from this page is refused without the matching
+verifier, and spent by the attempt, so a code another app caught on its way is worth nothing.
+Codes from a QR code have no challenge and ignore a verifier.
+
 **Fallback — the keyring's secret, once.** `Keyring/get` (no `accountId`, one object with id
 `singleton`) returns `root`, `rootKdf: {salt, iterations}` and `userKeys: [{id, wrapped, status}]`.
 `root` says which secret the keyring hangs off, and so what to ask the person for:

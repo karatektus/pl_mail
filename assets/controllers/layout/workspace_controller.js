@@ -50,6 +50,16 @@ import { askConfirm } from "../../confirm.js";
  * sidebar row, or anything that opens a pane by name. The device keeps only
  * what differs from that default, in the cookie's `p` (#state).
  *
+ * ── A pane a conversation opens over (#997) ──────────────────────────────
+ *
+ * A workspace without a Message pane may name a calendar, the address book or
+ * the tasks (`messageIn`, a pane key; Workspace::$messageIn): a conversation
+ * then opens over that pane instead of over the list, and the pane comes back
+ * when it is closed. Its bar stands above the conversation unless the
+ * workspace's `messageBar` is false. The two never meet a Message pane: one
+ * added drops the host (#settleMessageIn), and choosing a host takes the
+ * Message pane out (#setMessageIn).
+ *
  * ── Below lg ─────────────────────────────────────────────────────────────
  *
  * The tree is still the same tree; the stylesheet flattens it, and one pane at
@@ -138,6 +148,9 @@ export default class extends Controller {
     /** Matches the stylesheet's lg: below it the panes are tabs. */
     static NARROW = "(max-width: 1023px)";
 
+    /** The panes a conversation may open over (#997, Workspace::MESSAGE_HOSTS). */
+    static MESSAGE_HOSTS = ["calendar", "contacts", "tasks"];
+
     /** The order a split or the tray offers new panes in, when it has to pick. */
     static OFFER = ["message", "calendar", "contacts", "tasks", "list", "insights"];
 
@@ -213,6 +226,18 @@ export default class extends Controller {
         this.narrow = window.matchMedia(this.constructor.NARROW);
         this._onNarrow = () => this.#arrange();
         this.narrow.addEventListener("change", this._onNarrow);
+
+        // A conversation opened (mail--mail-pane, on <body>, so heard on the
+        // document): a pane it opens over that this device has hidden or
+        // minimised is opened, or the conversation would open out of sight.
+        this._onMessageOpened = () => {
+            const host = this.#hostOnScreen();
+
+            if (null !== host && "open" !== this.#state(host)) {
+                this.#setState(host, "open");
+            }
+        };
+        document.addEventListener("mail-pane:opened", this._onMessageOpened);
 
         // A pane whose content decides whether it is shown (Happening soon,
         // insight--pane) has changed its mind: its tab comes or goes below lg.
@@ -343,6 +368,7 @@ export default class extends Controller {
         this.element.removeEventListener("click", this._onViewPick, true);
         this.narrow.removeEventListener("change", this._onNarrow);
         this.element.removeEventListener("layout:pane-content", this._onPaneContent);
+        document.removeEventListener("mail-pane:opened", this._onMessageOpened);
         this.rootTarget.removeEventListener("pointerdown", this._onFocus, true);
         this.rootTarget.removeEventListener("focusin", this._onFocus);
         this.rootTarget.removeEventListener("pointermove", this._onHover);
@@ -414,6 +440,11 @@ export default class extends Controller {
         demand.hidden = false === placed;
         demand.setAttribute("aria-checked", true === this.#paneNode(kind)?.demand ? "true" : "false");
         demand.classList.toggle("is-current", true === this.#paneNode(kind)?.demand);
+        const here = menu.querySelector("[data-menu-message-in]");
+        const hosting = this.#workspace().messageIn === kind;
+        here.hidden = false === placed || false === this.constructor.MESSAGE_HOSTS.includes(kindOf(kind));
+        here.setAttribute("aria-checked", hosting ? "true" : "false");
+        here.classList.toggle("is-current", hosting);
         menu.querySelectorAll(".layout-menu-sub:not([data-split-direction]):not([data-menu-move])").forEach((sub) => { sub.hidden = onPage; });
         menu.querySelectorAll("hr").forEach((rule) => { rule.hidden = onPage; });
 
@@ -510,6 +541,13 @@ export default class extends Controller {
         this.#setDemand(this.menuKind, true !== this.#paneNode(this.menuKind)?.demand);
     }
 
+    /** "Open conversations here" (#997), on or off for the pane the menu is on. */
+    messageInFromMenu() {
+        this.#closePopover();
+        this.#setMessageIn(this.menuKind, this.#workspace().messageIn !== this.menuKind);
+        this.#commit();
+    }
+
     // ── Open, minimised, hidden ───────────────────────────────────────────
 
     /** A button in the top bar: the pane it names, shown or hidden. */
@@ -526,9 +564,19 @@ export default class extends Controller {
         }
     }
 
-    /** A minimised pane's bar, clicked. */
+    /**
+     * A minimised pane's bar, clicked — or the bar a pane shows above the
+     * conversation open over it (#997), which gives the pane its place back.
+     */
     unminimise(event) {
         const key = event.currentTarget.closest("[data-layout-pane]")?.dataset.layoutPane;
+
+        if (key && "open" === this.#state(key) && this.#covered(key)) {
+            this.#uncover(key);
+            this.focusKind = key;
+
+            return;
+        }
 
         if (key) {
             this.#setState(key, "open");
@@ -572,6 +620,33 @@ export default class extends Controller {
 
         this.#markDemand(node, key, event.currentTarget.checked);
         this.#drawToggles();
+    }
+
+    /** The card's "Open conversations here" in edit mode (#997): part of the draft. */
+    messageInEdit(event) {
+        const key = event.currentTarget.closest("[data-layout-pane]")?.dataset.layoutPane;
+
+        if (!key || null === this.editing) {
+            return;
+        }
+
+        this.#setMessageIn(key, event.currentTarget.checked);
+        this.#render();
+    }
+
+    /** The card's "Keep a bar while a conversation is open" in edit mode (#997). */
+    messageBarInEdit(event) {
+        if (null === this.editing) {
+            return;
+        }
+
+        if (event.currentTarget.checked) {
+            delete this.#workspace().messageBar;
+        } else {
+            this.#workspace().messageBar = false;
+        }
+
+        this.#arrange();
     }
 
     /** The ↙ in a pane at full width. */
@@ -1696,11 +1771,103 @@ export default class extends Controller {
             && false === this.#isEmpty(other));
     }
 
-    /** Asked for by name: a hidden or minimised pane of the layout opens. */
+    /**
+     * Asked for by name: a hidden or minimised pane of the layout opens, and
+     * one a conversation is open over (#997) comes out from under it.
+     */
     #reveal(key) {
         if (key && null !== this.#paneNode(key) && "open" !== this.#state(key)) {
             this.#setState(key, "open");
         }
+
+        if (key && this.#covered(key)) {
+            this.#uncover(key);
+        }
+    }
+
+    /**
+     * Make the pane of `key` the one conversations open over (#997), or stop.
+     * A pane can host only where the conversation has no pane of its own, so
+     * choosing one takes the Message pane out of the workspace — the two are
+     * one choice, where the conversation goes — and says so. The caller draws.
+     */
+    #setMessageIn(key, on) {
+        const workspace = this.#workspace();
+
+        if (false === on) {
+            if (workspace.messageIn === key) {
+                delete workspace.messageIn;
+            }
+
+            return;
+        }
+
+        if (false === this.constructor.MESSAGE_HOSTS.includes(kindOf(key))) {
+            return;
+        }
+
+        if (leaves(workspace.layout).includes("message")) {
+            this.#remove("message");
+
+            if ("message" === this.maxKind) {
+                this.maxKind = null;
+                this.#rememberMax();
+            }
+
+            this.focusKind = this.focusKind === "message" ? key : this.focusKind;
+        }
+
+        workspace.messageIn = key;
+        this.#toast(this.stringsValue.messageIn.replaceAll("%pane%", this.#name(key)));
+    }
+
+    /**
+     * Drop a host that no longer holds (#997): its pane left the workspace,
+     * or a Message pane came in — added from a menu, the tray, a shape — and
+     * the conversation has a pane of its own again. Run before every draw, so
+     * no change has to remember it; the server reads it the same way
+     * (Workspace::parseMessageIn).
+     */
+    #settleMessageIn(workspace) {
+        const key = workspace.messageIn;
+
+        if (undefined === key) {
+            return;
+        }
+
+        const panes = leaves(workspace.layout);
+
+        if (false === panes.includes(key) || panes.includes("message") || false === this.constructor.MESSAGE_HOSTS.includes(kindOf(key))) {
+            delete workspace.messageIn;
+            delete workspace.messageBar;
+        }
+    }
+
+    /**
+     * The pane the open conversation goes over right now (#997), or null: the
+     * workspace's host, from lg up, unless the list has the whole width (then
+     * the message opens over the list, as it would without a host) or this is
+     * a pane's own page.
+     */
+    #hostOnScreen() {
+        const key = this.#workspace().messageIn;
+
+        if (undefined === key || "" !== this.pageValue || this.narrow.matches || "list" === this.maxKind || false === this.#kinds().includes(key)) {
+            return null;
+        }
+
+        return key;
+    }
+
+    /** Whether a conversation is open over the pane of `key` (#997). */
+    #covered(key) {
+        return key === this.#hostOnScreen()
+            && true === this.slots.get(key)?.querySelector(":scope > .layout-card")?.hasAttribute("data-reading-open");
+    }
+
+    /** Give the pane of `key` its place back: the conversation over it closes, its row stays marked. */
+    #uncover(key) {
+        document.dispatchEvent(new CustomEvent("mail-pane:uncover", { detail: { key } }));
     }
 
     /**
@@ -2770,6 +2937,8 @@ export default class extends Controller {
      * then hold no panes.
      */
     #render() {
+        this.#settleMessageIn(this.#workspace());
+
         const layout = this.#workspace().layout;
         const old = [...this.bodyTarget.children];
         const built = this.#build(layout);
@@ -2887,7 +3056,7 @@ export default class extends Controller {
         this.slots.forEach((slot, kind) => slot.toggleAttribute("data-tab-current", kind === current));
         this.#drawPaneTabs(tabs, current);
 
-        this.#placeReading(present.includes("message") && false === narrow && "list" !== this.maxKind);
+        this.#placeReading(present.includes("message") && false === narrow && "list" !== this.maxKind, this.#hostOnScreen());
 
         // A pane that has just come on screen fetches what it shows: the
         // server parks an empty lazy frame for every pane it did not draw. A
@@ -3034,15 +3203,21 @@ export default class extends Controller {
 
     /**
      * The open message's element goes where the message is read: its own pane
-     * beside the list, or the list's card, where it takes the list's place.
-     * `data-reading-open` follows it, because mail--mail-pane keeps it on
-     * whichever card holds the message (its _setOpen()).
+     * beside the list, the pane it opens over (#997), or the list's card,
+     * where it takes the list's place. `data-reading-open` follows it, because
+     * mail--mail-pane keeps it on whichever card holds the message (its
+     * _setOpen()). `data-message-beside` says the list stays on screen —
+     * mail--mail-pane asks it (_besideList) — which it does in both of the
+     * first two.
      */
-    #placeReading(beside) {
+    #placeReading(beside, host = null) {
         const reading = this.element.querySelector("[data-mail--mail-pane-target='reading']");
-        const card = (beside ? this.slots.get("message") : this.slots.get("list"))?.querySelector(":scope > .layout-card");
+        const at = beside ? "message" : (host ?? "list");
+        const card = this.slots.get(at)?.querySelector(":scope > .layout-card");
 
-        this.rootTarget.toggleAttribute("data-message-beside", beside);
+        this.rootTarget.toggleAttribute("data-message-beside", "list" !== at);
+        this.rootTarget.toggleAttribute("data-message-bare", null !== host && false === this.#workspace().messageBar);
+        this.slots.forEach((slot, key) => slot.toggleAttribute("data-message-host", key === host && false === beside));
 
         if (null === reading || undefined === card || null === card || reading.parentElement === card) {
             return;
@@ -3051,10 +3226,10 @@ export default class extends Controller {
         const open = reading.parentElement.hasAttribute("data-reading-open");
         reading.parentElement.removeAttribute("data-reading-open");
 
-        if (beside) {
-            card.prepend(reading);
-        } else {
+        if ("list" === at) {
             card.append(reading);
+        } else {
+            card.prepend(reading);
         }
 
         card.toggleAttribute("data-reading-open", open);
@@ -3438,6 +3613,11 @@ export default class extends Controller {
             card.querySelector("[data-edit-icon]")?.replaceWith(icon);
             card.querySelector("[data-edit-name]").textContent = this.#name(kind);
             card.querySelector("[data-edit-demand]").checked = true === this.#paneNode(kind)?.demand;
+            const hosting = this.#workspace().messageIn === kind;
+            card.querySelector("[data-edit-message-in-row]").toggleAttribute("data-switch-off", false === this.constructor.MESSAGE_HOSTS.includes(kindOf(kind)));
+            card.querySelector("[data-edit-message-in]").checked = hosting;
+            card.querySelector("[data-edit-message-bar-row]").toggleAttribute("data-switch-off", false === hosting);
+            card.querySelector("[data-edit-message-bar]").checked = false !== this.#workspace().messageBar;
             slot.toggleAttribute("data-edit-selected", kind === this.editing.selected);
         });
 

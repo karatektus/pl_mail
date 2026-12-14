@@ -8,6 +8,7 @@ import { Controller } from "@hotwired/stimulus";
  * | src     | the attachment route the bytes are fetched from              |
  * | assets  | {lib, worker, cMaps, fonts, wasm} — see App\Twig\PdfJsExtension |
  * | failedText | what to say when the document will not open, translated  |
+ * | lockedText | what to say when the reader declined to give a password   |
  *
  * | Targets        |                                                       |
  * |----------------|-------------------------------------------------------|
@@ -15,6 +16,9 @@ import { Controller } from "@hotwired/stimulus";
  * | pages          | the "3 / 12" position readout                         |
  * | scroller       | the scroll box, watched to know which page is showing |
  * | status         | the spinner, and where a failure is explained         |
+ * | unlock         | the password form, for a document that needs one      |
+ * | password       | its field                                             |
+ * | wrong          | the line that says the last password did not open it  |
  *
  * WHY THE LIBRARY IS IMPORTED FROM A VARIABLE
  *
@@ -42,10 +46,27 @@ import { Controller } from "@hotwired/stimulus";
  * controller constructs that worker itself and hands it over as
  * GlobalWorkerOptions.workerPort, so that closing the reader can terminate it
  * outright rather than asking it to stand down. See disconnect().
+ *
+ * A DOCUMENT THAT NEEDS A PASSWORD
+ *
+ * pdf.js asks for it through the loading task's onPassword and waits: the load
+ * promise neither resolves nor rejects until it is answered. Without a handler
+ * it rejects with a PasswordException instead, which is what this reader used
+ * to show as "could not be opened" — true, and no help to somebody holding the
+ * password their bank sent them in the same mail.
+ *
+ * The password goes to pdf.js and nowhere else. It is not posted, not stored,
+ * and the field is emptied as soon as it has been handed over: the decrypting
+ * is done in the worker, on bytes that are already in this page.
+ *
+ * Signing a protected document stays refused. The bytes mail--pdf-sign is
+ * given are the encrypted original, pdf-lib refuses those, and that controller
+ * already says why. Writing on one would mean decrypting and re-saving, which
+ * strips the protection the sender put on it.
  */
 export default class extends Controller {
-    static targets = ["stack", "pages", "scroller", "status"];
-    static values = { src: String, assets: Object, failedText: String };
+    static targets = ["stack", "pages", "scroller", "status", "unlock", "password", "wrong"];
+    static values = { src: String, assets: Object, failedText: String, lockedText: String };
 
     async connect() {
         this._doc = null;
@@ -55,11 +76,20 @@ export default class extends Controller {
         this._closed = false;
         this._port = null;
         this._task = null;
+        this._answer = null;
+        this._declined = false;
 
         try {
             await this.#load();
         } catch (error) {
-            this.#fail(error);
+            // Declining is answered by rejecting pdf.js's request, and the load
+            // fails with that — which is the reader's choice, not a fault, and
+            // gets its own wording rather than "could not be opened".
+            if (true === this._declined) {
+                this.#fail(null, this.lockedTextValue, "fa-lock");
+            } else if (false === this._closed) {
+                this.#fail(error);
+            }
         }
     }
 
@@ -98,6 +128,43 @@ export default class extends Controller {
             this._port.terminate();
             this._port = null;
         }
+    }
+
+    /** Hand the typed password to pdf.js, which answers by loading or asking again. */
+    unlock(event) {
+        event.preventDefault();
+
+        if (null === this._answer) {
+            return;
+        }
+
+        const answer = this._answer;
+        const password = this.passwordTarget.value;
+
+        this._answer = null;
+        this.passwordTarget.value = "";
+        this.unlockTarget.hidden = true;
+        this.statusTarget.hidden = false;
+
+        answer(password);
+    }
+
+    /** Give up on the password; the download link is still there. */
+    decline(event) {
+        event?.preventDefault();
+
+        if (null === this._answer) {
+            return;
+        }
+
+        const answer = this._answer;
+
+        this._answer = null;
+        this._declined = true;
+        this.passwordTarget.value = "";
+        this.unlockTarget.hidden = true;
+
+        answer(new Error("password declined"));
     }
 
     zoomIn() {
@@ -186,6 +253,8 @@ export default class extends Controller {
             // Nothing in a mail attachment gets to run its own JavaScript.
             enableScripting: false,
         });
+
+        this._task.onPassword = (answer, reason) => this.#askPassword(answer, reason);
 
         this._doc = await this._task.promise;
 
@@ -337,19 +406,38 @@ export default class extends Controller {
         this.pagesTarget.textContent = `${number} / ${this._doc.numPages}`;
     }
 
-    #fail(error) {
-        console.error("[pdf-viewer]", error);
+    /**
+     * Show the password form, saying so when the last attempt was wrong.
+     *
+     * Called once with NEED_PASSWORD and then again with INCORRECT_PASSWORD
+     * for every miss; pdf.js keeps the load waiting in between, so there is
+     * nothing to retry here, only the next answer to give.
+     */
+    #askPassword(answer, reason) {
+        this._answer = answer;
+
+        this.statusTarget.hidden = true;
+        this.wrongTarget.hidden = this._pdfjs.PasswordResponses.INCORRECT_PASSWORD !== reason;
+        this.unlockTarget.hidden = false;
+        this.passwordTarget.focus();
+    }
+
+    #fail(error, message = this.failedTextValue, icon = "fa-triangle-exclamation") {
+        if (null !== error) {
+            console.error("[pdf-viewer]", error);
+        }
 
         this.statusTarget.hidden = false;
         this.statusTarget.replaceChildren();
 
-        const icon = document.createElement("i");
-        icon.className = "fa-solid fa-triangle-exclamation text-2xl";
+        const glyph = document.createElement("i");
+        glyph.className = `fa-solid ${icon} text-2xl`;
+        glyph.setAttribute("aria-hidden", "true");
 
         const text = document.createElement("p");
         text.className = "text-sm";
-        text.textContent = this.failedTextValue;
+        text.textContent = message;
 
-        this.statusTarget.append(icon, text);
+        this.statusTarget.append(glyph, text);
     }
 }

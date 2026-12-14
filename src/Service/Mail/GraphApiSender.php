@@ -35,6 +35,13 @@ use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
  * the same split as GmailApiSender: 429 and 503 (GraphThrottledException) and
  * other 5xx are tried again, 502/504 and a network failure mid-request may
  * have delivered the mail, any other 4xx is a refusal.
+ *
+ * An account whose owner switched "Send over SMTP" on leaves through Outlook's
+ * SMTP submission instead (#1067, OutlookSmtpDelivery). Graph stopped
+ * delivering for personal outlook.com accounts while still answering 202
+ * (#1045). The choice is made here, not in the delivery registry, because the
+ * rest of what this class answers — that Outlook files the Sent copy, and the
+ * Sent lookup through Graph — holds for both paths.
  */
 class GraphApiSender implements MailDeliveryInterface, SentCopyLookupInterface
 {
@@ -46,8 +53,9 @@ class GraphApiSender implements MailDeliveryInterface, SentCopyLookupInterface
     private const int MAX_MIME_BYTES = 4 * 1024 * 1024;
 
     public function __construct(
-        private readonly GraphApiClient  $apiClient,
-        private readonly LoggerInterface $logger,
+        private readonly GraphApiClient      $apiClient,
+        private readonly LoggerInterface     $logger,
+        private readonly OutlookSmtpDelivery $smtp,
     ) {
     }
 
@@ -93,6 +101,12 @@ class GraphApiSender implements MailDeliveryInterface, SentCopyLookupInterface
 
     public function deliver(Email $email, Account $account): ?string
     {
+        if (true === $account->sendsOverOutlookSmtp) {
+            $this->smtp->deliver($email, $account);
+
+            return null;
+        }
+
         // Not $email->toString(): that drops Bcc, and Graph reads the
         // recipients from the MIME. See ApiMime.
         $mime = ApiMime::toString($email);

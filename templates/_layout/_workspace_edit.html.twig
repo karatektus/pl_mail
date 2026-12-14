@@ -182,6 +182,14 @@ on their own keyboard.
             <span class="flex-1">{{ 'layout.menu.on_demand'|trans }}</span>
             <i class="fa-solid fa-check text-xs layout-menu-check" aria-hidden="true"></i>
         </button>
+        {# The pane a conversation opens over instead of the list (#997):
+           offered on a calendar, the address book and the tasks. Stored with
+           the workspace; choosing it takes a Message pane out. #}
+        <button type="button" role="menuitemcheckbox" aria-checked="false" class="layout-menu-item" data-menu-message-in data-action="layout--workspace#messageInFromMenu" title="{{ 'layout.edit.message_in_help'|trans }}">
+            <i class="fa-regular fa-envelope-open w-4 text-center text-ink-faint" aria-hidden="true"></i>
+            <span class="flex-1">{{ 'layout.menu.message_in'|trans }}</span>
+            <i class="fa-solid fa-check text-xs layout-menu-check" aria-hidden="true"></i>
+        </button>
         <hr class="layout-menu-rule">
         <button type="button" role="menuitem" class="layout-menu-item" data-menu-close data-action="layout--workspace#closeFromMenu">
             <i class="fa-solid fa-xmark w-4 text-center text-ink-faint" aria-hidden="true"></i>
@@ -292,10 +300,13 @@ on their own keyboard.
             <span class="layout-edit-icon"><i data-edit-icon aria-hidden="true"></i></span>
             <span class="layout-edit-name" data-edit-name></span>
             <span class="layout-edit-size" data-edit-size></span>
-            <label class="layout-edit-demand" title="{{ 'layout.edit.on_demand_help'|trans }}">
-                <input type="checkbox" data-edit-demand data-action="change->layout--workspace#demandInEdit">
-                {{ 'layout.menu.on_demand'|trans }}
-            </label>
+            {{ _self.cardSwitch('data-edit-demand', 'layout--workspace#demandInEdit', 'layout.menu.on_demand', 'layout.edit.on_demand_help') }}
+            {# #997: meant only on a pane that can host, and the bar's switch
+               only on the one that does — but always in the card, switched
+               off with `data-switch-off` (layout--workspace#decorate), so
+               ticking one never moves the card under the pointer. #}
+            {{ _self.cardSwitch('data-edit-message-in', 'layout--workspace#messageInEdit', 'layout.menu.message_in', 'layout.edit.message_in_help', 'data-edit-message-in-row') }}
+            {{ _self.cardSwitch('data-edit-message-bar', 'layout--workspace#messageBarInEdit', 'layout.edit.message_bar', 'layout.edit.message_bar_help', 'data-edit-message-bar-row') }}
         </div>
         <button type="button" class="layout-edge layout-edge-right" data-edge
                 data-action="layout--workspace#edgeSplit" data-layout--workspace-direction-param="row">
@@ -307,6 +318,21 @@ on their own keyboard.
         </button>
     </div>
 </template>
+
+{#
+One switch on a pane's card in edit mode: the app's toggle (a checkbox with
+role="switch" under the fa-toggle icons, as on an account's Mail and Send),
+the checkbox still the thing clicked, changed and read. The icons are in
+spans because Font Awesome's own `display` outranks `hidden` on the icon.
+#}
+{% macro cardSwitch(inputAttr, action, label, help, rowAttr = null) %}
+    <label class="layout-edit-switch" {{ rowAttr ?? '' }} title="{{ help|trans }}">
+        <input type="checkbox" class="peer sr-only" role="switch" {{ inputAttr }} data-action="change->{{ action }}">
+        <span class="hidden peer-checked:inline-flex rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="fa-solid fa-toggle-on text-success text-base"></i></span>
+        <span class="inline-flex peer-checked:hidden rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="fa-solid fa-toggle-off text-ink-faint text-base"></i></span>
+        {{ label|trans }}
+    </label>
+{% endmacro %}
 
 {# Kind icons for the script, by kind: the overlay and the tabs need them. #}
 <template data-layout--workspace-target="iconTemplate">

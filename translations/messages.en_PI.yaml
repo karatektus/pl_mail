@@ -70,6 +70,7 @@ account:
         google: Sail on with Google
         info: Sign on with yer harbourmaster — no secret word be kept aboard.
         microsoft: Sail on with Microsoft
+        microsoft_graph_send: '%account% be aboard. One thing t'' check, matey: Microsoft be takin'' some letters sent through Microsoft Graph, which plMail uses by default, stowin'' ''em in Sent an'' never deliverin'' ''em, with no word back. Send yerself a test letter t'' a port outside Outlook. If it don''t arrive, turn on Send by SMTP fer this ship under Settings → Accounts.'
         services:
             help: 'The next screen only asks for what ye tick. Ye can change it later under Settings → Accounts.'
             legend: 'Sail this ship for'
@@ -1510,6 +1511,13 @@ attachment:
         failed: This scroll would not unroll. Ye can still haul it aboard.
         loading: Unrollin'…
         media_failed: This cargo won't show itself here. Ye can still haul it aboard.
+        password:
+            cancel: "Belay that"
+            declined: "This scroll be sealed with a password. Ye can still haul it aboard."
+            label: "Password"
+            open: "Unseal"
+            prompt: "This scroll be sealed with a password — speak it to read it here."
+            wrong: "That password didn't break the seal. Try again, matey."
         untitled: Cargo
         zoom_in: Closer
         zoom_out: Further off
@@ -1637,6 +1645,24 @@ calendar:
         description: The tellin' of it
         edit: Change it
         extracted_hint: plMail read this from yonder letter. No soul wrote it in.
+        meeting:
+            conference_id: 'Parley number'
+            copy: 'Copy it'
+            dial_in: 'By the speakin'' horn'
+            full_text: 'The whole o'' the summons'
+            heading: 'Parley o''er the wire'
+            join:
+                goto: 'Board the GoTo parley'
+                jitsi: 'Board the Jitsi parley'
+                meet: 'Board the Google Meet'
+                nextcloud: 'Board the Nextcloud Talk hail'
+                other: 'Board the parley'
+                teams: 'Board the Teams parley'
+                webex: 'Board the Webex parley'
+                zoom: 'Board the Zoom parley'
+            meeting_id: 'Parley mark'
+            more_numbers: '+%count% more numbers in the whole summons'
+            passcode: 'Secret word'
         participants: All hands
         provenance: From yonder letter
         recurring: Comes round again
@@ -2558,6 +2584,20 @@ demo:
             addresses for th' usual reasons o' seamanship an' be turned over.
         source_title: Ship's plans
         source: 'plMail be free vessels, under th'' AGPL-3.0 articles:'
+device_connect:
+    page_title: "Sign on a vessel"
+    question: "Sign this vessel on with plMail?"
+    question_named: "Sign %device% on with plMail?"
+    signed_in_as: "Aboard as %email%"
+    explanation: "Th' app gets a key o' its own, which ye can take back under Settings → App passwords."
+    confirm: "Sign it on"
+    not_you: "If ye didn't start this from th' plMail app, close this page."
+    done_title: "Signed on"
+    done_body: "Back to th' app to finish rigging."
+    open_app: "Open th' plMail app"
+    keys_lost: "This page were reloaded, so th' keys for yer sealed letters be lost. Start again from th' app."
+    invalid_title: "This link didn't come from th' app"
+    invalid_body: "Start signin' on from th' plMail app: it opens this page with all it needs."
 dnd:
     dragging: '%count% parcels in tow'
     dragging_emails: '%count% letters in tow'
@@ -3108,6 +3148,9 @@ layout:
         grip: "Drag to shift this cabin"
         hint: "Click a cabin to pick it. Haul its grip to shift it, or drop a cabin from the hold onto an edge."
         kind: "What this cabin shows"
+        message_bar: "Keep a flag flyin’ while a parley be open"
+        message_bar_help: "Off: the parley takes the whole deck, an’ its back arrow brings the deck back"
+        message_in_help: "Parleys open over this deck ’stead o’ the list, an’ it comes back when ye close ’em"
         name: "Name o' the deck"
         on_demand_help: "Stowed till its button up top hails it"
         percent_high: "%n%% tall"
@@ -3126,6 +3169,7 @@ layout:
         label: "Cabin orders"
         layout: "Deck plan"
         layout_title: "Decks an' deck plans (⌥L)"
+        message_in: "Open parleys here"
         minimise: "Reef it in"
         move: "Shift"
         move_down: "Below decks"
@@ -3229,6 +3273,7 @@ layout:
         deleted: "Scuttled “%name%”."
         edit_first: "Stow or belay the deck ye be refittin' first."
         last_shown: "That be the last pane on deck. Leave it be, or hail another first."
+        message_in: "Parleys open over %pane% now, matey. Close one an’ %pane% be back."
         no_list: "This deck has no bottle rack, so it be shown full beam."
         no_room: "No room beside %pane%. Make her bigger first, or batten a cabin."
         on_demand: "%pane% comes when hailed now: its button up top stows it an' brings it back."
@@ -4014,6 +4059,11 @@ settings:
             turn_off: 'Furl %service% for %account%'
             turn_on: 'Raise %service% for %account%'
             used_for: 'Sailin’ for %services%'
+        smtp_send:
+            allowed: '%account% now sails its letters by SMTP.'
+            off_hint: 'Off: this ship''s letters sail through Microsoft Graph. Turnin'' it on asks Microsoft fer leave t'' sail by SMTP.'
+            on_hint: 'On: this ship''s letters sail through Outlook''s SMTP harbour ''stead o'' Microsoft Graph.'
+            title: 'Send by SMTP, arr'
         status:
             active: Sailin'
             disabled: Beached
