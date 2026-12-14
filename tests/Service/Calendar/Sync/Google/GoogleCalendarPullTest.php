@@ -82,6 +82,44 @@ final class GoogleCalendarPullTest extends TestCase
         self::assertArrayNotHasKey('showWithoutTime', $event->jscalendar ?? []);
     }
 
+    /**
+     * A Meet call lives in conferenceData, not the description, so it has to
+     * be read from there for the event's details to offer it at all.
+     */
+    public function testAMeetConferenceBecomesVirtualLocations(): void
+    {
+        $item = $this->timedEvent() + [
+            'hangoutLink'    => 'https://meet.google.com/abc-defg-hij',
+            'conferenceData' => ['entryPoints' => [
+                ['entryPointType' => 'more', 'uri' => 'https://tel.meet/abc-defg-hij?pin=123456789'],
+                ['entryPointType' => 'phone', 'uri' => 'tel:+1-650-449-9343', 'label' => '+1 650-449-9343', 'pin' => '123456789', 'regionCode' => 'US'],
+                ['entryPointType' => 'video', 'uri' => 'https://meet.google.com/abc-defg-hij', 'label' => 'meet.google.com/abc-defg-hij'],
+            ]],
+        ];
+
+        $fixture = new GoogleDriverFixture(GoogleDriverFixture::json(['items' => [$item], 'nextSyncToken' => 't']));
+        $event   = $fixture->driver->pull(GoogleDriverFixture::calendar(), null)->events[0];
+
+        self::assertSame([
+            '1' => ['@type' => 'VirtualLocation', 'uri' => 'https://meet.google.com/abc-defg-hij', 'features' => ['video' => true]],
+            '2' => [
+                '@type'      => 'VirtualLocation',
+                'uri'        => 'tel:+1-650-449-9343,,123456789%23',
+                'features'   => ['phone' => true],
+                'name'       => '+1 650-449-9343',
+                'description' => 'US',
+                'plmail.org:pin' => '123456789#',
+            ],
+        ], $event->jscalendar['virtualLocations'] ?? null, 'video first, then phones; the "more" page is not a way in');
+    }
+
+    public function testAnEventWithoutAConferenceHasNoVirtualLocations(): void
+    {
+        $fixture = new GoogleDriverFixture(GoogleDriverFixture::json(['items' => [$this->timedEvent()], 'nextSyncToken' => 't']));
+
+        self::assertArrayNotHasKey('virtualLocations', $fixture->driver->pull(GoogleDriverFixture::calendar(), null)->events[0]->jscalendar);
+    }
+
     public function testAnAllDayEventIsFloatingAndKeepsItsExclusiveEnd(): void
     {
         // Mapped as a timed event at midnight in some zone, a birthday lands on

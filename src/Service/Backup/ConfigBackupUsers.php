@@ -163,6 +163,8 @@ final readonly class ConfigBackupUsers
         // unread view of somebody who had chosen to go through it first;
         // whatever arrives, User::$markReadAfter clamps it on the way out.
         User::SETTING_MARK_READ,
+        // Which way round a conversation is drawn (#976): a choice, no id.
+        User::SETTING_CONVERSATION_NEWEST_FIRST,
         // How mail goes out once it can be encrypted. Choices about one's own
         // mail like the rest, and a restore that quietly turned Autocrypt
         // back on — or blocking off — would be sending mail differently.
@@ -318,6 +320,9 @@ final readonly class ConfigBackupUsers
      */
     public const array ACCOUNT_SETTINGS = [
         Account::SETTING_CALENDAR_TARGET,
+        // Whether a Microsoft account sends over Outlook SMTP instead of Graph
+        // (#1067): the owner's standing choice about the same provider.
+        Account::SETTING_OUTLOOK_SMTP_SEND,
         // Added late, and the reason they were missing for months is the whole
         // argument for the completeness test that now guards this list: an
         // allowlist silently stops carrying anything that ships after it.

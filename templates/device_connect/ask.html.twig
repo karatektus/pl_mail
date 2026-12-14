@@ -1,0 +1,65 @@
+{# The question the browser sign-in for devices asks once the person is signed
+   in (#950) — see App\Controller\Auth\DeviceConnectController. A page of its
+   own, laid out like the login it follows, because it opens in a browser tab
+   on the phone the app is on and has nothing else to show. #}
+{% extends '_layout/app.html.twig' %}
+
+{% block title %}{{ 'device_connect.page_title'|trans }} — {{ 'app.name'|trans }}{% endblock %}
+
+{# No live updates or job polling: this tab lives for one tap. #}
+{% block body_controllers %}{% endblock %}
+
+{% block body %}
+    <div class="min-h-screen flex items-center justify-center app-bg px-4">
+        <div class="w-full max-w-sm">
+            <div class="flex flex-col items-center mb-8">
+                <div class="flex items-center gap-2 mb-2">
+                    <i class="fa-solid fa-envelope text-accent text-2xl" aria-hidden="true"></i>
+                    <span class="text-xl font-semibold text-ink">{{ 'app.name'|trans }}</span>
+                </div>
+            </div>
+
+            <div id="device-connect" class="bg-surface rounded-pane shadow-sm border border-line p-8 text-center">
+                <i class="fa-solid fa-mobile-screen text-accent text-3xl mb-4" aria-hidden="true"></i>
+                <h1 class="text-base font-semibold text-ink mb-2" data-testid="device-connect-question">
+                    {% if name is not null %}
+                        {{ 'device_connect.question_named'|trans({ '%device%': name }) }}
+                    {% else %}
+                        {{ 'device_connect.question'|trans }}
+                    {% endif %}
+                </h1>
+                <p class="text-sm text-ink-muted mb-1">
+                    {{ 'device_connect.signed_in_as'|trans({ '%email%': email }) }}
+                </p>
+                <p class="text-xs text-ink-faint mb-6">{{ 'device_connect.explanation'|trans }}</p>
+
+                {# settings--device-keys seals the keyring for the new device
+                   first, when this browser has it open — the same as the
+                   "Pair a device" button in Settings. #}
+                <form method="post" action="{{ path('app_device_connect_confirm') }}" data-turbo-stream
+                      data-controller="settings--device-keys"
+                      data-action="submit->settings--device-keys#submit"
+                      data-settings--device-keys-keyring-value="{{ {
+                          stateUrl:    path('app_keyring_state'),
+                          unlockUrl:   path('app_keyring_unlock_current'),
+                          preloginUrl: path('app_login_prelogin'),
+                          csrf:        csrf_token('keyring'),
+                          userId:      app.user.id,
+                          email:       app.user.email,
+                      }|json_encode }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('device-connect') }}">
+                    <input type="hidden" name="challenge" value="{{ challenge }}">
+                    <input type="hidden" name="keys" value="" data-settings--device-keys-target="keys">
+                    <button type="submit" data-testid="device-connect-confirm"
+                            class="flex items-center justify-center gap-2 w-full bg-accent hover:bg-accent-strong
+                                   text-accent-ink text-sm font-medium py-2 rounded-lg transition-colors cursor-pointer">
+                        <i class="fa-solid fa-link" aria-hidden="true"></i>
+                        {{ 'device_connect.confirm'|trans }}
+                    </button>
+                </form>
+
+                <p class="text-xs text-ink-faint mt-4">{{ 'device_connect.not_you'|trans }}</p>
+            </div>
+        </div>
+    </div>
+{% endblock %}
