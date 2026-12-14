@@ -263,7 +263,9 @@ callers cannot pass:
 | `/mail/image-proxy`, `/mail/inline/…` | your own browser, from inside a message | an HMAC signature in the URL; the message body renders in a sandboxed frame that sends no session cookie, so if images inside messages show broken behind the gateway, this row is why |
 
 Only the first three matter for the app. Leave out the rows you do not use: without Gmail or Outlook
-there are no webhooks to receive.
+there are no webhooks to receive. The last row matters to anybody who reads mail through the gateway
+in a browser; the examples below list the app's paths, so add the two image paths to them the same
+way.
 
 ### Pangolin
 
@@ -322,6 +324,51 @@ access_control:
         - '^/caldav([/?].*)?$'
     - domain: 'mail.example.com'
       policy: 'two_factor'
+```
+
+### Cloudflare Access
+
+Add a second self-hosted application for the same hostname that covers only these paths, with one
+policy whose action is **Bypass** and whose rule is **Include → Everyone**. A path is more specific
+than the bare hostname, and the more specific one takes precedence, so the application that guards
+the web interface stays as it is:
+
+```text
+mail.example.com/.well-known/jmap
+mail.example.com/jmap
+mail.example.com/jmap/*
+mail.example.com/device/pair
+mail.example.com/.well-known/caldav
+mail.example.com/caldav
+mail.example.com/caldav/*
+mail.example.com/mail/image-proxy
+mail.example.com/mail/inline/*
+```
+
+Unlike Pangolin's, a trailing `/*` here does not cover the path above it, so `/jmap` and `/jmap/*`
+are two entries. A query string is not part of an application path, so `/mail/image-proxy` covers
+every signed image URL. Bypass checks no identity and Access does not log these requests; what
+proves the caller is plMail's own check from the table above.
+
+If the tunnel checks the Access token itself (`access: required: true` under `originRequest` in
+`cloudflared`'s ingress), it refuses a bypassed request as well, because a bypassed request carries
+no token: the answer is `403` with an empty body, and in a message every image is missing. Give
+these paths an ingress rule of their own, above the one that requires the token:
+
+```yaml
+ingress:
+  - hostname: mail.example.com
+    path: ^/(\.well-known/(jmap|caldav)$|jmap(/.*)?$|device/pair$|caldav(/.*)?$|mail/image-proxy$|mail/inline/\d+$)
+    service: http://php:80
+  - hostname: mail.example.com
+    service: http://php:80
+    originRequest:
+      access:
+        required: true
+        teamName: your-team
+        audTag:
+          - <the AUD tag of the application that guards the web interface>
+  - service: http_status:404
 ```
 
 **The failure mode is a gateway in front of the whole host.** The web interface works, because the

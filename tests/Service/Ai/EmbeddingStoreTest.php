@@ -147,6 +147,46 @@ final class EmbeddingStoreTest extends KernelTestCase
         self::assertEqualsWithDelta(0.0, $distance, 0.0001);
     }
 
+    /**
+     * #971: a negative zero was written as a bare `-`, which PostgreSQL
+     * refuses, so a model that returns one could never be stored.
+     */
+    public function testANegativeZeroComponentIsStored(): void
+    {
+        self::assertTrue($this->store->store($this->messageId, [1.0, -0.0, 0.0], 'test-model'));
+
+        self::assertSame(
+            [1.0, 0.0, 0.0],
+            $this->storedComponents(3),
+        );
+    }
+
+    /**
+     * #971: an exponent ending in zero lost that zero, so 1.0e-10 was stored as
+     * 1.0e-1 — accepted, and a billion times too big.
+     */
+    public function testAnExponentEndingInZeroKeepsItsValue(): void
+    {
+        self::assertTrue($this->store->store($this->messageId, [1.0, 1.0e-10, 2.5e-20], 'test-model'));
+
+        [$one, $small, $smaller] = $this->storedComponents(3);
+
+        self::assertEqualsWithDelta(1.0, $one, 0.0001);
+        self::assertEqualsWithDelta(1.0e-10, $small, 1.0e-15);
+        self::assertEqualsWithDelta(2.5e-20, $smaller, 1.0e-25);
+    }
+
+    /** @return list<float> */
+    private function storedComponents(int $count): array
+    {
+        $columns = implode(', ', array_map(static fn (int $i): string => "embedding[$i] AS c$i", range(1, $count)));
+
+        return array_map('floatval', array_values((array) $this->connection->fetchAssociative(
+            "SELECT $columns FROM message_embedding WHERE message_id = ?",
+            [$this->messageId],
+        )));
+    }
+
     /** Re-embedding replaces rather than colliding on the primary key. */
     public function testStoringAgainReplacesTheVector(): void
     {

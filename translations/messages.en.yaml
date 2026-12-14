@@ -3822,6 +3822,11 @@ layout:
         tabs_label: "Workspaces"
 list:
     conversation_view: 'Conversation view'
+    conversation_view_switched:
+        conversations: 'Lists now show conversations. Switch back in the sort menu.'
+        conversations_key: 'Lists now show conversations. Press t to switch back.'
+        emails: 'Lists now show single emails. Switch back in the sort menu.'
+        emails_key: 'Lists now show single emails. Press t to switch back.'
     sort:
         newest: Newest first
         oldest: Oldest first
@@ -5678,7 +5683,7 @@ settings:
             name: Name
             name_help: 'Only shown to you, so you can tell two connections apart.'
             permissions:
-                immich: 'asset.read — see your photos and videos|asset.download — attach the original file|asset.view — show previews in the picker|asset.upload — save attachments into Immich|album.read — list and browse your albums|albumAsset.create — file saved attachments into an album'
+                immich: 'asset.read — see your photos and videos|asset.download — attach the original file|asset.view — show previews in the picker|asset.upload — save attachments into Immich|album.read — list and browse your albums|albumAsset.create — file saved attachments into an album|user.read — identify the connected Immich user'
             permissions_heading: 'Permissions this key needs'
             permissions_note: 'Granting the key all permissions also works, and is simpler if you would rather not tick boxes.'
             secret:
