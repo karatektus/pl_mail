@@ -314,6 +314,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
             </button>
         {% endif %}
         {{ form_start(form, { attr: { novalidate: 'novalidate', class: 'flex flex-col flex-1 min-h-0' } }) }}
+        {{ form_widget(form.recipientNames) }}
 
         {# ── Header ───────────────────────────────────────────────── #}
         <div class="flex items-center justify-between gap-1 px-2 py-2 md:px-4 md:py-2.5

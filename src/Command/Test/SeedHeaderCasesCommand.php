@@ -13,6 +13,7 @@ use App\Entity\Mail\MessageThread;
 use App\Jmap\State\JmapObjectType;
 use App\Jmap\State\StateManager;
 use App\Repository\Mail\Account\AccountRepository;
+use App\Repository\Mail\Contact\ContactRepository;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
 use App\Repository\User\User\UserRepository;
@@ -33,6 +34,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  *                        list that hides its members. The header must say so
  *                        out loud rather than leave the line out, because an
  *                        absent line reads as a bug.
+ *   "E2E Shared Desk"  — a Reply-To on an address its contact row names after
+ *                        somebody else, as a help desk's does: whoever wrote
+ *                        from it last. A reply names it as the header does.
  *   "E2E Header Only"  — no recipient columns, but a To: header in the stored
  *                        headers bag. This is the shape every message synced
  *                        over IMAP before MessageSyncer::addressesOf() was
@@ -59,6 +63,7 @@ final class SeedHeaderCasesCommand extends Command
     private const string UNDISCLOSED_SUBJECT = 'E2E Undisclosed';
     private const string HEADER_ONLY_SUBJECT = 'E2E Header Only';
     private const string LONG_REPLY_SUBJECT  = 'E2E Long Reply-To';
+    private const string SHARED_DESK_SUBJECT = 'E2E Shared Desk';
 
     public function __construct(
         private readonly EntityManagerInterface  $entityManager,
@@ -67,6 +72,7 @@ final class SeedHeaderCasesCommand extends Command
         private readonly MessageRepository       $messageRepository,
         private readonly MessageThreadRepository $threadRepository,
         private readonly LabelResolver           $labelResolver,
+        private readonly ContactRepository       $contactRepository,
         private readonly StateManager            $stateManager,
         #[Autowire('%kernel.environment%')]
         private readonly string                  $environment,
@@ -100,7 +106,7 @@ final class SeedHeaderCasesCommand extends Command
 
         $account = $this->account($user);
 
-        foreach ([self::UNDISCLOSED_SUBJECT, self::HEADER_ONLY_SUBJECT, self::LONG_REPLY_SUBJECT] as $subject) {
+        foreach ([self::UNDISCLOSED_SUBJECT, self::HEADER_ONLY_SUBJECT, self::LONG_REPLY_SUBJECT, self::SHARED_DESK_SUBJECT] as $subject) {
             $this->removePreviousSeed($account, $subject);
         }
 
@@ -140,9 +146,19 @@ final class SeedHeaderCasesCommand extends Command
             ],
         );
 
+        // One address, two names: the header's, and the contact's, left by
+        // another person who wrote from the same desk.
+        $this->contactRepository->upsertBatch($user, [['email' => 'desk@e2e.test', 'name' => 'Alex (Example Desk)']]);
+        $this->seed(
+            $account,
+            self::SHARED_DESK_SUBJECT,
+            'Seeded message from a shared help desk address.',
+            ['reply-to' => 'Example Desk <desk@e2e.test>'],
+        );
+
         $this->entityManager->flush();
 
-        $io->success('Seeded 3 threads: undisclosed recipients, header-only recipients, and a long Reply-To.');
+        $io->success('Seeded 4 threads: undisclosed recipients, header-only recipients, a long Reply-To, and a shared desk.');
 
         return Command::SUCCESS;
     }
