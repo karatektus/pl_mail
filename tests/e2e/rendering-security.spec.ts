@@ -214,7 +214,7 @@ test.describe("K-06 · remote images", () => {
     });
 
     test("the image proxy refuses an unsigned target", async ({ page }) => {
-        // A 1×1 GIF, not a 4xx: the reason a fetch was refused is not something
+        // An empty image, not a 4xx: the reason a fetch was refused is not something
         // this route tells anybody, because "refused" versus "timed out" against
         // an internal address is itself a port scan.
         const response = await page.request.get(
@@ -222,8 +222,8 @@ test.describe("K-06 · remote images", () => {
         );
 
         expect(response.status()).toBe(200);
-        expect(response.headers()["content-type"]).toBe("image/gif");
-        // The transparent placeholder is 43 bytes; a real image would not be.
+        expect(response.headers()["content-type"]).toBe("image/svg+xml");
+        // The placeholder is 84 bytes; a real image would not be.
         expect((await response.body()).length).toBeLessThan(100);
     });
 });
