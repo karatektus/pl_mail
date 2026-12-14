@@ -37,10 +37,13 @@ test("a reply to a shared address keeps the name its Reply-To gave", async ({ pa
     await expect(chips(page, INLINE).first()).toContainText("Example Desk");
     await expect(chips(page, INLINE).first()).not.toContainText("Alex");
 
-    await page.locator(`${INLINE} [data-compose--compose-toolbar-target="editor"]`).fill("Reply to the desk");
-    await page.waitForResponse((r: Response) =>
+    // Listened for before typing: an autosave that answers quickly would
+    // otherwise be over before anything waits for it.
+    const saved = page.waitForResponse((r: Response) =>
         r.url().includes("/compose/draft") && r.request().method() === "POST"
     );
+    await page.locator(`${INLINE} [data-compose--compose-toolbar-target="editor"]`).fill("Reply to the desk");
+    expect((await saved).ok(), "the autosave failed").toBe(true);
 
     await page.goto("/mail/drafts");
     await page.locator("#message-list li").filter({ hasText: SUBJECT }).first().click();

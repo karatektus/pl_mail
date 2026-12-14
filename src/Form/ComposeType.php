@@ -89,7 +89,7 @@ class ComposeType extends AbstractType
             ->add('toAddresses', ContactAutocompleteField::class, [
                 'mapped'       => false,
                 'choice_label' => $this->recipientLabel($draft),
-                'constraints' => [
+                'constraints'  => [
                     new Callback(
                         callback: self::requireARecipient(...),
                         groups: ['send'],
