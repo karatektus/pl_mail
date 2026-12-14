@@ -101,6 +101,13 @@ final class SeedRenderingCommand extends Command
     public const string PICTURE_ALT = 'E2E Picture Render Probe';
 
     /**
+     * The banners nothing can be fetched for: one sized by CSS width alone, one
+     * by its `width` and `height` attributes. Either must take no height.
+     */
+    public const string FAILED_ALT = 'E2E Failed Banner';
+    public const string FAILED_DECLARED_ALT = 'E2E Failed Declared Banner';
+
+    /**
      * The host every remote reference in the fixtures points at.
      *
      * `.invalid` is reserved by RFC 2606 and can never be registered or
@@ -305,8 +312,9 @@ final class SeedRenderingCommand extends Command
     }
 
     /**
-     * A single remote image the proxy can genuinely fetch, so the render spec
-     * can assert real pixels reach the inside of the opaque frame. Blocked by
+     * A remote image the proxy can genuinely fetch, so the render spec can
+     * assert real pixels reach the inside of the opaque frame, and two banners
+     * it cannot, so the spec can assert a failed one takes no room. Blocked by
      * default like any other remote image; only "Show images" loads it, and only
      * that one spec does so.
      */
@@ -316,12 +324,18 @@ final class SeedRenderingCommand extends Command
             '<div style="padding: 12px;"><h2>One real image</h2>'
             . '<p><img src="%s" width="550" height="368" alt="%s"></p>'
             . '<p><picture><source srcset="%s 1x">'
-            . '<img src="https://%s/picture-fallback.jpg" width="550" height="368" alt="%s"></picture></p></div>',
+            . '<img src="https://%s/picture-fallback.jpg" width="550" height="368" alt="%s"></picture></p>'
+            . '<p><img src="https://%s/banner.png" width="600" style="width:100%%;max-width:600px" alt="%s"></p>'
+            . '<p><img src="https://%s/declared.png" width="600" height="80" alt="%s"></p></div>',
             self::FETCHABLE_URL,
             self::FETCHABLE_ALT,
             self::FETCHABLE_URL,
             self::REMOTE_HOST,
             self::PICTURE_ALT,
+            self::REMOTE_HOST,
+            self::FAILED_ALT,
+            self::REMOTE_HOST,
+            self::FAILED_DECLARED_ALT,
         );
     }
 

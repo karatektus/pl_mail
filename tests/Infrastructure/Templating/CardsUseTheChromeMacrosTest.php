@@ -63,7 +63,7 @@ use SplFileInfo;
  * run renders. This test reads the markup, so it sees every branch whether or not
  * anything rendered it.
  *
- * Two kinds of file are skipped, both for the same reason: they contain no
+ * Three kinds of file are skipped, all for the same reason: they contain no
  * cards.
  *
  *   - Anything that `{% extends %}` a layout is a whole page rather than a
@@ -73,6 +73,11 @@ use SplFileInfo;
  *     cancels it; changing it to px-4 would move the section nav, not a card.
  *     The sharing and integrations modals are pages by the same test and keep
  *     their `px-6` dialog gutter for the same reason.
+ *   - The inside of a modal, which says so by naming the dialog's title
+ *     (`data-ui--modal-frame-title`). A modal that stays open across a submit
+ *     has to be a fragment its own stream can redraw, so it cannot extend a
+ *     layout — the services modal stopped doing so for #1065, and its dialog
+ *     gutter, the same px-5 as every other modal, started counting as a card's.
  *   - Only `px-`, never `pl-`/`pr-` alone, and never the four-sided `p-`.
  *     One-sided padding is a gutter here, not an inset: the reported-mail rows
  *     use `pl-6` to line the expanded body up under its disclosure chevron,
@@ -215,7 +220,13 @@ final class CardsUseTheChromeMacrosTest extends TestCase
                     continue;
                 }
 
-                if (1 === preg_match('/\{%\s*extends\s/', (string) file_get_contents($file->getPathname()))) {
+                $contents = (string) file_get_contents($file->getPathname());
+
+                if (1 === preg_match('/\{%\s*extends\s/', $contents)) {
+                    continue;
+                }
+
+                if (str_contains($contents, 'data-ui--modal-frame-title')) {
                     continue;
                 }
 

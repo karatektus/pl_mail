@@ -19,6 +19,7 @@ import { accountMenuItem } from "./support/account-menu";
  *     back when mail is switched on again.
  *   - "Remove synced mail from plMail" is offered while mail is off, and not
  *     while it is on.
+ *   - the modal stays open after a switch and shows the new state (#1065).
  *   - an SMTP relay added with receiving switched off on the form (#628) —
  *     which folds the incoming fields away — is saved as an account that only
  *     sends, and its receive switch in Settings leads back to the form.
@@ -100,6 +101,12 @@ test.describe("account services", () => {
             // Streamed back, no reload: the row now says what it is used for.
             await expect(row.locator("[data-account-services]")).toHaveText(/Used for Send mail, Calendar, Contacts/);
 
+            // And the modal stays open, redrawn (#1065): mail shows as off and
+            // the remove-mail block that belongs to that has appeared.
+            await expect(modal.getByRole("switch", { name: /Switch on Receive mail for/ })).toHaveAttribute("aria-checked", "false");
+            await expect(modal.getByRole("button", { name: "Remove synced mail from plMail" })).toBeVisible();
+            await modal.getByRole("button", { name: "Done" }).click();
+
             // A new account holds no mail, so with mail off it has no place in
             // the mail sidebar.
             await page.goto("/mail/inbox");
@@ -112,6 +119,11 @@ test.describe("account services", () => {
             await modal.getByRole("switch", { name: /Switch on Receive mail for/ }).click();
             await expect(page.getByText("Receiving switched on")).toBeVisible();
             await expect(row.locator("[data-account-services]")).toHaveCount(0);
+
+            // Still open (#1065), with the switch where it now stands: the
+            // switches belong together, so the modal waits for Done.
+            await expect(modal.getByRole("switch", { name: /Switch off Receive mail for/ })).toHaveAttribute("aria-checked", "true");
+            await expect(modal.getByRole("button", { name: "Remove synced mail from plMail" })).toHaveCount(0);
 
             await page.goto("/mail/inbox");
             await expect(page.locator("#account-list")).toContainText(new RegExp(label, "i"));

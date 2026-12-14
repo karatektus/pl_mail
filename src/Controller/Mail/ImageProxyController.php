@@ -44,15 +44,24 @@ use Symfony\Component\Routing\Attribute\Route;
 final class ImageProxyController extends AbstractController
 {
     /**
-     * A 1×1 transparent GIF, served when the fetch fails for any reason.
+     * An image of no size, served when the fetch fails for any reason.
+     *
+     * It was a 1×1 transparent GIF, and 1×1 is a square: a banner styled
+     * `width: 100%` with no height of its own was drawn as tall as it was wide,
+     * a screenful of nothing in the middle of the mail. RemoteContentBlocker
+     * had the same bug with the same bytes. The flat viewBox is what keeps a
+     * `width="600" height="80"` from reserving its box as well: without a ratio
+     * of its own, an image takes the one those attributes declare. The ratio is
+     * on the viewBox rather than in a fractional `height`, which WebKit draws
+     * as a broken image.
      *
      * Deliberately a 200 with a picture rather than a 404. The failure reason
      * is not the reader's business and, more to the point, an error that
      * distinguishes "refused" from "timed out" hands back exactly the port-scan
      * result the fetcher's rules exist to deny.
      */
-    private const string PLACEHOLDER_GIF =
-        'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    private const string PLACEHOLDER_SVG =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" viewBox="0 0 10000 1"/>';
 
     public function __construct(
         private readonly ImageProxySigner  $signer,
@@ -68,7 +77,7 @@ final class ImageProxyController extends AbstractController
 
         if ('' === $url || false === $this->signer->isValid($url, $signature)) {
             // Without this line the refusal is completely invisible. The reader
-            // gets the same 1x1 GIF as every other failure (deliberately, see
+            // gets the same empty image as every other failure (deliberately, see
             // above), no fetch is attempted, so ImageProxyFetcher never logs
             // either -- and the only symptom is one picture in one mail that
             // quietly does not appear, with nothing anywhere to say why.
@@ -113,12 +122,13 @@ final class ImageProxyController extends AbstractController
     private function placeholder(): Response
     {
         $response = new Response(
-            (string) base64_decode(self::PLACEHOLDER_GIF, true),
+            self::PLACEHOLDER_SVG,
             Response::HTTP_OK,
             [
-                'Content-Type'           => 'image/gif',
-                'X-Content-Type-Options' => 'nosniff',
-                'Cache-Control'          => 'private, no-store',
+                'Content-Type'            => 'image/svg+xml',
+                'X-Content-Type-Options'  => 'nosniff',
+                'Content-Security-Policy' => "default-src 'none'; sandbox",
+                'Cache-Control'           => 'private, no-store',
             ],
         );
 

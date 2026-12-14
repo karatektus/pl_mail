@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:7058cdd5e184cb7eca7071010c8ae4999ad23882 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:c99ded95b8b6036654684b5a04b8801777e70ad2 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -1169,8 +1169,8 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 | `InboxTab/get` / `InboxTab/changes` / `InboxTab/set` | `urn:plmail:params:jmap:inboxtabs`. Die Tabs der Nutzerin, an jedem Konto dieselben. Siehe [Posteingangs-Tabs](#posteingangs-tabs-urnplmailparamsjmapinboxtabs). |
 | `UnifiedInbox/get` / `UnifiedInbox/changes` / `UnifiedInbox/set` | `urn:plmail:params:jmap:unifiedinboxes`. Die Sammel-Posteingänge der Nutzerin und ihre Konten, an jedem Konto dieselben. Siehe [Sammel-Posteingänge](#sammel-posteingänge-urnplmailparamsjmapunifiedinboxes). |
 | `SearchSnippet/get` | |
-| `Calendar/get` | `urn:ietf:params:jmap:calendars`, in der Form des Entwurfs. Jeder Kalender liegt im Konto seines Eigentümers: einem Mail-Konto, einer Verbindung (`c<id>`) oder `local`. |
-| `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` | Eine ID ist die Serie, nicht eine Termininstanz; `/query` verlangt einen Zeitraum, und `expandRecurrences: true` lässt sie je Termininstanz antworten. |
+| `Calendar/get` / `Calendar/changes` | `urn:ietf:params:jmap:calendars`, in der Form des Entwurfs. Jeder Kalender liegt im Konto seines Eigentümers: einem Mail-Konto, einer Verbindung (`c<id>`) oder `local`. |
+| `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` / `CalendarEvent/changes` | Eine ID ist die Serie, nicht eine Termininstanz; `/query` verlangt einen Zeitraum, und `expandRecurrences: true` lässt sie je Termininstanz antworten. |
 | `TaskList/get` / `TaskList/changes` / `TaskList/set`, `Task/get` / `Task/changes` / `Task/set` / `Task/query` / `Task/queryChanges` | `urn:ietf:params:jmap:tasks`, draft-ietf-jmap-tasks-07, jede Liste im Konto ihres Eigentümers, wie Kalender. Ein Schritt ist eine Task mit `plmail.org:parentId`; „Mein Tag“ ist eine Ansicht nach Daten. Siehe [Aufgaben](internals/jmap.md#aufgaben). |
 | `EmailSubmission/get` / `EmailSubmission/set` / `EmailSubmission/changes` | |
 | `Identity/get` / `Identity/set` | `bcc` ist die Standard-Bcc der Adresse aus den Einstellungen und schreibbar; plMail ergänzt `bccInherited`. Siehe [Identitäten](#identities-bcc). `replyTo` wird abgelehnt. |
@@ -1180,6 +1180,13 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 | `Keyring/get` / `ContactKey/get` / `ContactKey/lookup` / `ContactKey/smimeSigner` / `RecipientPolicy/set` / `DecryptedMail/pending` / `DecryptedMail/store` | `urn:plmail:params:jmap:keys`. Siehe [Ende-zu-Ende-Verschlüsselung](#ende-zu-ende-verschlüsselung-urnplmailparamsjmapkeys). |
 | `SharedMailbox/get` / `SharedMailbox/set` | `urn:plmail:params:jmap:shared-mailbox`. Die eigenen Einstellungen eines Mitglieds für jedes mit ihm geteilte Postfach; kein `accountId`-Argument. Siehe [Geteilte Postfächer](#geteilte-postfächer-urnplmailparamsjmapshared-mailbox). |
 | `AiJob/get` / `AiJob/set` | `urn:plmail:params:jmap:ai`. Schreibhilfe, Zusammenfassungen und Übersetzungen als Jobs zum Abfragen. Siehe [KI-Funktionen](#ki-funktionen-urnplmailparamsjmapai). |
+| `AddressBook/get` / `AddressBook/changes`, `ContactCard/get` / `ContactCard/changes` / `ContactCard/query` / `ContactCard/set` | `urn:ietf:params:jmap:contacts`, RFC 9610, Karten in JSContact (RFC 9553). Jedes Adressbuch liegt im Konto seines Eigentümers, wie Kalender. Das Adressbuch, auf dem du aufbauen solltest. |
+| `Contact/autocomplete` / `Contact/query` / `Contact/get` / `Contact/set` / `Contact/referenceEmails` / `Contact/duplicates` / `Contact/merge` / `Contact/mergeUndo` | `urn:plmail:params:jmap:contacts`, plMails eigene. `autocomplete` reiht Empfängervorschläge aus Adressen, die in Mails vorkamen, und aus den Adressbüchern (`inAddressBook: true`); `duplicates`, `merge` und `mergeUndo` finden und vereinen doppelte Kontakte. Ihr `get`, `query` und `set` überschneiden sich mit den IETF-Methoden darüber und sind für die heutigen Apps da; ein neuer Client nimmt `ContactCard/*`. |
+| `Appearance/get` / `Appearance/set` | `urn:plmail:params:jmap:appearance`. Kein `accountId`; pro Benutzer. Siehe [Das Erscheinungsmodell mit zwei Achsen](#das-erscheinungsmodell-mit-zwei-achsen). |
+| `NotificationSettings/get` / `NotificationSettings/set` | `urn:plmail:params:jmap:notifications`. Siehe [Benachrichtigungs-Einstellungen](#benachrichtigungs-einstellungen-urnplmailparamsjmapnotifications). |
+| `TrustedImageSender/get` / `TrustedImageSender/set` | `urn:plmail:params:jmap:remoteimages`. Siehe [Externe Bilder](#externe-bilder-urnplmailparamsjmapremoteimages). |
+| `Integration/get` / `Integration/upload` / `Integration/browse` / `Integration/fetch` | `urn:plmail:params:jmap:integrations`. Siehe [Anhänge in Integrationen speichern](#anhänge-in-integrationen-speichern-urnplmailparamsjmapintegrations). |
+| `Blob/copy` | RFC 8620 §6.3 ([#940](https://github.com/karatektus/pl_mail/issues/940)): kopiert Uploads, Anhänge (`p-`) und Nachrichten (`m-`) zwischen zwei Konten des Benutzers; jede Kopie ist ein Upload des Zielkontos, wie ihn `POST /jmap/upload` anlegen würde. Nutze es, wenn das Absender-Konto eines Entwurfs wechselt, damit seine Anhänge mitgehen, ohne durch den Client zu laufen. Ein Blob, der nicht zum Quellkonto gehört, ist `blobNotFound`. |
 
 **Heute nicht implementiert.** Nichts davon ist ein bewusster Ausschluss — es wurde bisher nur
 nicht gebraucht. Wenn dein Client etwas davon will, **frag danach, statt darum herum zu
@@ -1196,19 +1203,8 @@ konstruieren** (siehe [§0](#0-lies-das-zuerst-der-server-wird-aktiv-weiterentwi
   Anzahl sollte also `false` schicken.
 - **`VacationResponse/*`** fehlt. `SearchSnippet/get` nicht — es stand hier als fehlend, während
   `SearchSnippetGetMethod` bereits im Baum lag.
-- **`Blob/copy`** (RFC 8620 §6.3, [#940](https://github.com/karatektus/pl_mail/issues/940)) kopiert
-  Blobs zwischen zwei Konten des Benutzers: Uploads, Anhänge (`p-`) und Nachrichten (`m-`). Jede
-  Kopie ist ein Upload des Zielkontos, wie ihn `POST /jmap/upload` anlegen würde. Nutze es, wenn
-  das Absender-Konto eines Entwurfs wechselt, damit seine Anhänge mitgehen, ohne durch den Client zu
-  laufen. Ein Blob, der nicht zum Quellkonto gehört, ist `blobNotFound`.
-- **Kontakte sind nur Autovervollständigung.** `Contact/autocomplete`, unter
-  `urn:plmail:params:jmap:contacts`, liefert gereihte Empfängervorschläge; es gibt kein
-  `Contact/get`, `/query` oder `/set`. Die Vorschläge kommen aus Adressen, die aus Mail-Headern
-  geerntet werden, und aus den CardDAV-Adressbüchern des Nutzers (`inAddressBook: true`); diese
-  Bücher werden in der Web-App bearbeitet und mit ihrem Server synchronisiert, nicht über JMAP.
-  Kalender werden bedient, unter `urn:ietf:params:jmap:calendars`; es
-  gibt kein `Calendar/set` und kein `/changes` auf beiden Typen, weil Kalender keine Änderungen
-  berechnen können — siehe [JMAP](internals/jmap.md).
+- **`Calendar/set` gibt es nicht.** Kalender werden in der Web-App oder auf ihrem CalDAV-Server
+  angelegt, umbenannt und entfernt; ihre Termine schreibt `CalendarEvent/set`.
 
 ### Objektabbildung — die vier Dinge, die Menschen überraschen
 

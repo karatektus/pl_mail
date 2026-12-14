@@ -101,6 +101,30 @@ final class WeeklyGrantExpiryTest extends TestCase
         );
     }
 
+    /**
+     * #862: a grant that outlived the weekly limit and still works shows the
+     * limit is gone. The card used to stay for as long as the sign-in did —
+     * nine days into a healthy grant on the report.
+     */
+    public function testAGrantThatOutlivedTheWeekStopsBeingWarnedAbout(): void
+    {
+        $now = new DateTimeImmutable('2026-09-09 08:00:00');
+
+        self::assertTrue(
+            WeeklyGrantExpiry::isDueToExpire($now->modify('-9 days'), 168, $now),
+            'nine days is still inside the slack a weekly expiry is noticed with',
+        );
+
+        self::assertFalse(
+            WeeklyGrantExpiry::isDueToExpire($now->modify('-10 days'), 168, $now),
+            'ten days and still refreshing: no weekly limit applies any more',
+        );
+
+        self::assertFalse(
+            WeeklyGrantExpiry::isDueToExpire($now->modify('-60 days'), 168, $now),
+        );
+    }
+
     /** A null in, a null out — never a zero, which would read as "just now". */
     public function testAgeIsUnknownRatherThanZeroWhenNothingWasRecorded(): void
     {

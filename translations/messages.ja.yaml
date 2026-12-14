@@ -3519,6 +3519,11 @@ layout:
 
 list:
     conversation_view: 'スレッド表示'
+    conversation_view_switched:
+        conversations: 'リストをスレッドで表示しています。並べ替えメニューで元に戻せます。'
+        conversations_key: 'リストをスレッドで表示しています。tキーで元に戻せます。'
+        emails: 'リストを個別のメールで表示しています。並べ替えメニューで元に戻せます。'
+        emails_key: 'リストを個別のメールで表示しています。tキーで元に戻せます。'
     sort:
         newest: '新しい順'
         oldest: '古い順'
@@ -5085,7 +5090,7 @@ settings:
             name: '名前'
             name_help: '自分にだけ表示されます。2つの接続を区別するために使います。'
             permissions:
-                immich: 'asset.read — 写真と動画の表示|asset.download — 元のファイルの添付|asset.view — ピッカーでのプレビュー表示|asset.upload — 添付ファイルのImmichへの保存|album.read — アルバムの一覧表示と閲覧|albumAsset.create — 保存した添付ファイルのアルバムへの追加'
+                immich: 'asset.read — 写真と動画の表示|asset.download — 元のファイルの添付|asset.view — ピッカーでのプレビュー表示|asset.upload — 添付ファイルのImmichへの保存|album.read — アルバムの一覧表示と閲覧|albumAsset.create — 保存した添付ファイルのアルバムへの追加|user.read — 接続された Immich ユーザーの識別'
             permissions_heading: 'このキーに必要な権限'
             permissions_note: 'キーにすべての権限を付与しても動作します。チェックボックスを選びたくない場合は、そのほうが簡単です。'
             secret:
