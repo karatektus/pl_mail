@@ -733,17 +733,40 @@ export default class extends Controller {
      * them.
      */
     linkTargetConnected() {
-        // Rows that arrive after connect need the same pass, and they are
-        // precisely the ones no template could have got right: an account's
-        // folders fetched into their own frame, and the label rows a
-        // label/_lists.stream.html.twig replaces wholesale after a rename.
-        this._bindListFrame();
+        // Once per batch of rows, not once per row (#987). Stimulus calls this
+        // for every link, and each pass walks every link, so a page load did
+        // the work links² times: with 74 labels, several accounts' folders and
+        // the sidebar drawn twice, that froze the tab for seven seconds. Rows
+        // arrive together — a page, an account's frame, a stream — so a
+        // microtask is late enough to see them all and early enough that
+        // nothing is painted in between.
+        if (true === this._linksQueued) {
+            return;
+        }
 
-        this._updateActive();
+        this._linksQueued = true;
 
-        // Rows that have only just arrived are rows nothing has measured, and
-        // an account's folders are exactly the deep names the peek is for.
-        this._measureTruncation();
+        queueMicrotask(() => {
+            this._linksQueued = false;
+
+            if (false === this.element.isConnected) {
+                return;
+            }
+
+            // Rows that arrive after connect need the same pass, and they are
+            // precisely the ones no template could have got right: an
+            // account's folders fetched into their own frame, and the label
+            // rows a label/_lists.stream.html.twig replaces wholesale after a
+            // rename.
+            this._bindListFrame();
+
+            this._updateActive();
+
+            // Rows that have only just arrived are rows nothing has measured,
+            // and an account's folders are exactly the deep names the peek is
+            // for.
+            this._measureTruncation();
+        });
     }
 
     /**
