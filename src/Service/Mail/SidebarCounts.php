@@ -48,6 +48,8 @@ class SidebarCounts implements ResetInterface
     private array $treeUnread = [];
     private ?array $userLabelTree = null;
     private ?array $visibleLabels = null;
+    /** @var list<Label> the system labels, hidden ones included — see loadLabels() */
+    private array $roleLabels = [];
     /** @var array<int, list<Label>> account id => its visible labels */
     private array $accountLabels = [];
     /** @var array<int, array<int,int>> account id => (label id => unread) */
@@ -114,6 +116,7 @@ class SidebarCounts implements ResetInterface
         $this->treeUnread         = [];
         $this->userLabelTree      = null;
         $this->visibleLabels      = null;
+        $this->roleLabels         = [];
         $this->accountLabels      = [];
         $this->accountLabelCounts = [];
         $this->roleLabelIds       = [];
@@ -143,6 +146,7 @@ class SidebarCounts implements ResetInterface
         private readonly MessageListBadgeRepository $emailBadges,
         private readonly WorkspaceScope          $workspaceScope,
         private readonly MailboxAccess           $mailboxAccess,
+        private readonly BadgeTallies            $tallies,
     ) {}
 
     /**
@@ -624,7 +628,11 @@ class SidebarCounts implements ResetInterface
             if (null === $user) {
                 $this->roleCounts = [];
             } else {
-                $this->roleCounts = $this->badgeCounts($user)->countUnreadPerRole($user, $this->scope($user));
+                // In conversations, out of the read the new-mail dots share
+                // (#1142); in emails (#615), the email repository's own.
+                $this->roleCounts = $this->badgeCounts($user) instanceof MessageThreadBadgeRepository
+                    ? $this->tallies->roles($user)['unread']
+                    : $this->emailBadges->countUnreadPerRole($user, $this->scope($user));
             }
         }
 
@@ -734,7 +742,9 @@ class SidebarCounts implements ResetInterface
             if (null === $user) {
                 $this->starredCount = 0;
             } else {
-                $this->starredCount = $this->badgeCounts($user)->countUnreadForStarred($user, $this->scope($user));
+                $this->starredCount = $this->badgeCounts($user) instanceof MessageThreadBadgeRepository
+                    ? $this->tallies->starred($user)['unread']
+                    : $this->emailBadges->countUnreadForStarred($user, $this->scope($user));
             }
         }
 
@@ -909,6 +919,66 @@ class SidebarCounts implements ResetInterface
     }
 
     /**
+     * A short fingerprint of which rows the sidebar has, as opposed to the
+     * numbers on them (#1142).
+     *
+     * ── The gap this closes ─────────────────────────────────────────────────
+     * Every change reaches every open tab as `mail.changed`, and the tab
+     * re-reads /mail/sidebar/counts and patches the badges by key. That only
+     * moves numbers on rows that are already drawn. Whether a row is there at
+     * all was decided once, when the page was rendered, so the first snooze
+     * sent `role:snoozed = 1` to a Snoozed row that did not exist, and the
+     * number went nowhere until a reload. The same held for a label made on
+     * the phone or found by a sync, and for a mailbox shared with the reader:
+     * LabelNotifier redraws the sidebar, but only from the four places that
+     * remember to call it, and a list of places is never complete — the
+     * lesson MailChangeNotifier already learnt for the numbers.
+     *
+     * So the counts answer carries this, the sidebar is rendered with it, and
+     * a tab whose copy differs asks for the sidebar again (ui--sidebar). Any
+     * change to the shape, by whatever route, reaches every tab through the
+     * nudge that already exists, and an ordinary change costs nothing but the
+     * hash.
+     *
+     * ── What goes in ────────────────────────────────────────────────────────
+     * What decides which rows _sidebar.html.twig draws, read from what the
+     * counts request loads anyway: the system rows on top and behind More
+     * (Snoozed included), All mail, the visible labels with what their rows
+     * show of them, the unified inboxes and the shared mailboxes. Not the
+     * folder rows of an expanded account: those are a frame of their own,
+     * and a folder that appears is a new label, which is in here already.
+     * A label that ends up under its account rather than in LABELS still
+     * changes the hash; that costs one redraw that draws the same rows,
+     * which is cheaper than reading the bindings on every counts request to
+     * tell the two apart.
+     *
+     * Not a security boundary and not stored: twelve hex characters keep a
+     * collision between two shapes of one person's sidebar out of reach.
+     */
+    public function shape(): string
+    {
+        $user = $this->security->getUser();
+
+        if (false === $user instanceof User) {
+            return '';
+        }
+
+        $labels = array_map(
+            static fn (Label $label): array => [$label->id, $label->name, $label->parent?->id, $label->color, $label->sortOrder],
+            $this->getVisibleLabels(),
+        );
+
+        return substr(sha1(json_encode([
+            array_map(static fn (SidebarRow $row): string => $row->value, $this->topRows()),
+            array_map(static fn (SidebarRow $row): string => $row->value, $this->moreRows()),
+            $this->hasVisibleRole(LabelRole::AllMail),
+            $labels,
+            array_map(static fn (UnifiedInbox $inbox): array => [$inbox->id, $inbox->name], $this->inboxes()),
+            $this->mailboxAccess->sharedIdsFor($user),
+        ], JSON_THROW_ON_ERROR)), 0, 12);
+    }
+
+    /**
      * Whether the user switched this system row off in label settings — asked
      * by every row that is there by default: Inbox, Sent, Drafts, Snoozed,
      * Archive, Trash.
@@ -1043,7 +1113,14 @@ class SidebarCounts implements ResetInterface
             return;
         }
 
-        foreach ($this->labelRepository->findRoleLabelsForUser($user) as $label) {
+        $this->loadLabels();
+
+        $roleLabels = $this->roleLabels;
+
+        // By id, as findRoleLabelsForUser() ordered them, for the rule below.
+        usort($roleLabels, static fn (Label $a, Label $b): int => $a->id <=> $b->id);
+
+        foreach ($roleLabels as $label) {
             $role = $label->role;
 
             if (null === $role) {
@@ -1074,7 +1151,9 @@ class SidebarCounts implements ResetInterface
         if (null === $user) {
             $this->labelCounts = [];
         } else {
-            $this->labelCounts = $this->badgeCounts($user)->countUnreadPerUserLabel($user, null, $this->scope($user));
+            $this->labelCounts = $this->badgeCounts($user) instanceof MessageThreadBadgeRepository
+                ? $this->tallies->labels($user)['unread']
+                : $this->emailBadges->countUnreadPerUserLabel($user, null, $this->scope($user));
         }
     }
 
@@ -1083,17 +1162,45 @@ class SidebarCounts implements ResetInterface
      */
     private function getVisibleLabels(): array
     {
-        if (null === $this->visibleLabels) {
-            $user = $this->security->getUser();
+        $this->loadLabels();
 
-            if (null === $user) {
-                $this->visibleLabels = [];
-            } else {
-                $this->visibleLabels = $this->labelRepository->findVisibleForUser($user);
-            }
+        return $this->visibleLabels ?? [];
+    }
+
+    /**
+     * The visible labels, for the counts endpoint's label keys — the read the
+     * sidebar made already rather than the same one again (#1142).
+     *
+     * @return Label[]
+     */
+    public function visibleLabels(): array
+    {
+        return $this->getVisibleLabels();
+    }
+
+    /**
+     * The visible labels and the system ones in one read (#1142).
+     *
+     * They were two: findVisibleForUser() for the rows and the counts, and
+     * findRoleLabelsForUser() for which system row links where and which the
+     * reader switched off. The second is mostly a subset of the first — every
+     * system label that is not hidden is visible — and the rest is the hidden
+     * system labels, which is what LabelRepository::findSidebarLabelsForUser()
+     * adds. In the visible labels' order; the system labels are re-sorted by
+     * id where that order matters (loadRoleLabelIds()).
+     */
+    private function loadLabels(): void
+    {
+        if (null !== $this->visibleLabels) {
+            return;
         }
 
-        return $this->visibleLabels;
+        $user = $this->security->getUser();
+
+        $labels = null === $user ? [] : $this->labelRepository->findSidebarLabelsForUser($user);
+
+        $this->visibleLabels = array_values(array_filter($labels, static fn (Label $label): bool => true === $label->isVisible));
+        $this->roleLabels    = array_values(array_filter($labels, static fn (Label $label): bool => null !== $label->role));
     }
 
     /**

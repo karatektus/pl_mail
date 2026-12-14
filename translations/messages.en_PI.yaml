@@ -6479,7 +6479,9 @@ snooze:
     until: Let it drift till
 
 snoozed:
+    change: 'Change course'
     empty: Naught kept below deck.
+    note: 'Below deck till %when%'
 
 starred:
     empty: Naught marked with an X.

@@ -125,7 +125,12 @@ final class ThreadListQueryBudgetTest extends WebTestCase
     // their groups folded into the same statement, as the policies do
     // (AccountAccessRepository::findAllReachingOrOwned()), made once per request
     // (MailboxAccess). Not in a frame, so FRAME_BUDGET is unchanged.
-    private const int BUDGET = 38;
+    //
+    // 35 since the sidebar reads its unread badges and its new-mail dots
+    // together (#1142, BadgeTallies): role, label and Starred were each two
+    // scans of the same join, a count and the same count of what is new, and
+    // are one each now. Not per row, so FRAME_BUDGET is unchanged by it.
+    private const int BUDGET = 35;
 
     /**
      * The ceiling for the INBOX alone: one above BUDGET, and the one read that
@@ -146,7 +151,21 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      * three for #639, by the same two for #783, and by the same one for
      * #596 and for #597.
      */
-    private const int INBOX_BUDGET = 39;
+    private const int INBOX_BUDGET = 36;
+
+    /**
+     * The ceiling for /mail/sidebar/counts (#1142), the request every change
+     * sets off in every open tab — the most often made read in the app, and
+     * the one no budget guarded.
+     *
+     * Twenty, measured with the same fixtures: the user, the change sequence
+     * and the sidebar's shape (the labels in one read, the snoozed count, the
+     * inboxes and the shared mailboxes), the three combined badge-and-dot
+     * reads (BadgeTallies), the Unread view's count, the category tabs' three,
+     * and the rest one each. It was 24 before those reads were combined, and
+     * the shape added one.
+     */
+    private const int COUNTS_BUDGET = 20;
 
     /**
      * The ceiling for the same list NAVIGATED rather than visited.
@@ -404,6 +423,21 @@ final class ThreadListQueryBudgetTest extends WebTestCase
             $frame,
             sprintf('%s: the navigation (%d) has stopped being much cheaper than the visit (%d)', $uri, $frame, $page),
         );
+    }
+
+    /**
+     * The counts every change asks for, whatever the sidebar holds: a label
+     * with mail in it and a full inbox behind it cost no more than an empty
+     * one, because every number on it comes out of a grouped read.
+     */
+    public function testTheSidebarCountsStayWithinTheirQueryBudget(): void
+    {
+        $label = $this->seedLabel('Receipts');
+        $this->seedPage(MessageCategory::Primary, $label);
+
+        $queries = $this->queriesFor('/mail/sidebar/counts');
+
+        self::assertLessThanOrEqual(self::COUNTS_BUDGET, $queries, sprintf('the sidebar counts spent %d queries', $queries));
     }
 
     /**

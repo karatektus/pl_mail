@@ -6718,7 +6718,9 @@ snooze:
     until: En attente jusqu’au
 
 snoozed:
+    change: 'Modifier'
     empty: Rien n’est en attente.
+    note: 'En attente jusqu’au %when%'
 
 starred:
     empty: Aucun message suivi.

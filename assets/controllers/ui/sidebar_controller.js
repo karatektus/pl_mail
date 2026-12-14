@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus";
+import * as Turbo from "@hotwired/turbo";
 import { jsonCsrfHeaders } from "../../csrf.js";
 import { WRITE_EVENT } from "../../mail_writes.js";
 import { TAB_ICON_COUNT_KEY, renderedTabIconCount, showOnTabIcon, tabIconCountOn } from "../../tab_icon_count.js";
@@ -27,6 +28,8 @@ const SYNC_EVENTS      = ["core--mercure:mailbox-synced", "core--mercure:account
 const CHANGED_EVENT    = "core--mercure:mail-changed";
 /** The key the counts payload carries its change sequence under. */
 const SEQUENCE_KEY     = "state:sequence";
+/** The key it carries the sidebar's shape under (#1142). See SidebarCounts::shape(). */
+const SHAPE_KEY        = "state:shape";
 /** The frame the mail list lives in — see templates/_layout/_mailbox.html.twig. */
 const LIST_FRAME_ID    = "inbox-list-frame";
 /**
@@ -146,6 +149,84 @@ const CHANGED_SETTLE_MS = 400;
  * same write. Without the comparison every write would be counted twice.
  */
 let countsSequence = null;
+
+/**
+ * The sidebar redraw on its way, if any, and the shape it was asked for
+ * (#1142).
+ *
+ * Module scope for the reason `inFlight` is: the desktop rail and the drawer
+ * are two controllers reading the same counts answer, and the one stream
+ * replaces both of them. Each asking for itself would draw the sidebar twice.
+ *
+ * `redrawnFor` keeps a shape the server keeps disagreeing about from costing
+ * a redraw on every counts answer. If the sidebar it sends back still carries
+ * another shape — a workspace switch landing between the two reads, say —
+ * the redraw for that shape has happened, and asking again would get the same
+ * markup. The next change that moves the shape asks again.
+ */
+let redraw = null;
+let redrawnFor = null;
+
+/**
+ * Which sidebars had More open when a redraw was asked for, by element id
+ * (#1142). Read and cleared by the new sidebar's connect().
+ *
+ * More's open state lives in the page alone: the server opens it when the page
+ * is one of its rows, and otherwise a click opened it. The redraw is answered
+ * by /mail/sidebar/stream, which is not one of its rows and never saw the
+ * click, so every redraw shut More — and the row the redraw was for, Snoozed,
+ * sits behind it. The section and tree disclosures need none of this: they
+ * are stored, and drawn open from what is stored.
+ *
+ * @type {Map<string, boolean>}
+ */
+const moreOpen = new Map();
+
+/**
+ * Fetch both sidebars and let Turbo put them in.
+ *
+ * A stream rather than a frame reload: `_sidebar.stream.html.twig` already
+ * replaces the rail and the drawer by id, and it is what `labels.changed`
+ * applies, so the collapse state and the scroll position come back the way
+ * they do after a rename.
+ *
+ * @param {string} url
+ * @param {string} shape the shape the counts answer named
+ */
+function redrawSidebar(url, shape) {
+    if (null !== redraw || shape === redrawnFor) {
+        return;
+    }
+
+    redrawnFor = shape;
+
+    document.querySelectorAll("#sidebar, #sidebar-drawer-inner").forEach((sidebar) => {
+        moreOpen.set(sidebar.id, true === sidebar.querySelector("[data-sidebar-more]")?.open);
+    });
+
+    redraw = fetch(url, { headers: { Accept: "text/vnd.turbo-stream.html" } })
+        .then((response) => (response.ok ? response.text() : ""))
+        .then((stream) => {
+            // Not cleared after rendering: Turbo applies a stream at the next
+            // repaint, after this promise has settled, and the new sidebars
+            // read the map when they connect. Only a redraw that will not
+            // happen leaves nothing to carry the state to.
+            if ("" !== stream) {
+                Turbo.renderStreamMessage(stream);
+            } else {
+                moreOpen.clear();
+            }
+        })
+        .catch(() => {
+            moreOpen.clear();
+            // Offline, or a navigation raced it. The shape still differs, so
+            // the next counts answer asks again.
+            redrawnFor = null;
+        })
+        .finally(() => {
+            redraw = null;
+        });
+}
 
 /**
  * @param {string}  url
@@ -392,6 +473,10 @@ export default class extends Controller {
         countsUrl: String,
         collapseUrl: String,
         sequence: Number,
+        // Which rows are drawn, and where to get the sidebar again when a
+        // counts answer says that changed (#1142).
+        shape: String,
+        streamUrl: String,
         i18n: Object,
         // How far the peek may lean out: the drag's own maximum, so the sidebar
         // has one widest width however it got there. User::SIDEBAR_MAX_WIDTH.
@@ -407,6 +492,17 @@ export default class extends Controller {
         // the feature. Which sections are collapsed arrives already applied, in
         // the HTML, so there is nothing to put back after the fact.
         this._restoreScroll();
+
+        // More as it was before a redraw (#1142) — see moreOpen.
+        if (true === moreOpen.get(this.element.id)) {
+            const more = this.element.querySelector("[data-sidebar-more]");
+
+            if (null !== more) {
+                more.open = true;
+            }
+        }
+
+        moreOpen.delete(this.element.id);
 
         // Before anything a mouse could reach, because a HOVER is what starts
         // the prefetch this guards.
@@ -511,6 +607,20 @@ export default class extends Controller {
         document.addEventListener(CHANGED_EVENT, this._onChanged);
 
         this._trailing = null;
+
+        // A nudge that arrived while the tab was hidden was dropped (see
+        // refreshCounts()), and so was everything it said: before #1142 the
+        // badges then stayed as they were until some later change happened
+        // to move them, however long the tab had been away. Coming back is
+        // when somebody looks, so the owed refresh happens then.
+        this._missed = false;
+        this._onVisible = () => {
+            if (false === document.hidden && true === this._missed) {
+                this._missed = false;
+                this.refreshCounts({ immediate: true });
+            }
+        };
+        document.addEventListener("visibilitychange", this._onVisible);
 
         // The tab icon's count (#662), from the number the page was rendered
         // with: the first counts request may be a sync away. Turbo's later
@@ -792,6 +902,7 @@ export default class extends Controller {
         );
         document.removeEventListener(WRITTEN_EVENT, this._onWritten);
         document.removeEventListener(CHANGED_EVENT, this._onChanged);
+        document.removeEventListener("visibilitychange", this._onVisible);
 
         // A refresh owed to a sidebar that has gone is owed to nobody.
         clearTimeout(this._trailing);
@@ -937,6 +1048,8 @@ export default class extends Controller {
         // read off a hidden tab, so a mail-changed nudge is still counted for
         // it. Sync events are not, one per mailbox and nearly always nothing.
         if (document.hidden && !immediate && !hidden) {
+            this._missed = true;
+
             return;
         }
 
@@ -1004,6 +1117,14 @@ export default class extends Controller {
         patchTabUnread(counts);
 
         this._updateTitle(counts);
+
+        // A row came or went (#1142): the numbers above went onto the rows
+        // that are there, and the sidebar is fetched again for the rest.
+        const shape = counts[SHAPE_KEY];
+
+        if (this.hasStreamUrlValue && "string" === typeof shape && "" !== shape && shape !== this.shapeValue) {
+            redrawSidebar(this.streamUrlValue, shape);
+        }
 
         if (counts[TAB_ICON_COUNT_KEY] !== undefined) {
             showOnTabIcon(counts[TAB_ICON_COUNT_KEY]);

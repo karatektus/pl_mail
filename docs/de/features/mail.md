@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:111759fbf170ee3c2c06eb534d2191333b866183 -->
+<!-- translated-from: features/mail.md sha1:55a2991a79844f1695ee7771169a909e77010253 -->
 
 # Mail
 
@@ -1550,6 +1550,16 @@ diese eine E-Mail zurück: Sie verlässt den Posteingang mit ihrer eigenen Weckz
 Konversation bleibt. In der Konversationsliste zurückstellen stellt jede E-Mail darin zurück.
 **Zurückholen** nimmt alles zurück, was die E-Mail weggelegt hat; eine E-Mail, die zurückgestellt ist,
 weil ihre ganze Konversation es ist, holt also die ganze Konversation zurück.
+
+Eine geöffnete zurückgestellte Konversation sagt es unter ihrem Betreff: **Zurückgestellt bis**
+und Tag und Uhrzeit, an denen sie wiederkommt, dazu **Ändern**, das das Zurückstellen-Menü öffnet,
+und **Zurückholen**. Der Uhr-Knopf in ihrer Leiste ist gedrückt dargestellt. Eine einzeln
+zurückgestellte E-Mail zeigt ihre eigene Weckzeit.
+
+Die Zeile **Zurückgestellt** in der Seitenleiste erscheint mit dem ersten Zurückstellen und
+verschwindet, wenn das letzte geweckt wird — in jedem offenen Tab und ohne Neuladen, ob das
+Zurückstellen hier, in einem anderen Tab oder auf dem Handy geschah und ob es eine ganze
+Konversation oder eine einzelne E-Mail ist.
 
 Die Liste Zurückgestellt ist nach der letzten Nachricht der Konversation sortiert, wie jede
 andere Liste auch, und nicht nach der Weckzeit.

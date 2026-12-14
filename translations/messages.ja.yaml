@@ -5985,7 +5985,9 @@ snooze:
     until: 'スヌーズする日時'
 
 snoozed:
+    change: '変更'
     empty: 'スヌーズ中のメールはありません。'
+    note: '%when% までスヌーズ中'
 
 starred:
     empty: 'スター付きのメールはありません。'

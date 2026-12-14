@@ -5953,7 +5953,9 @@ snooze:
     unsnooze: '取消稍后提醒'
     until: '提醒时间'
 snoozed:
+    change: '更改'
     empty: '没有设置稍后提醒的邮件。'
+    note: '稍后提醒：%when%'
 starred:
     empty: '没有星标邮件。'
     heading: '星标邮件'
