@@ -29,9 +29,20 @@ final readonly class Workspace
     public const string MISSING_EDGE   = 'edge';
 
     /**
+     * The panes a conversation may open in, in place of what they show (#997):
+     * "a calendar that gives way to the mail I open". Not the list — with no
+     * Message pane a conversation already opens there, and that is what no
+     * host means. Not Happening soon either: it folds away while it has
+     * nothing to say, and would take the open conversation with it.
+     */
+    public const array MESSAGE_HOSTS = [PaneKind::Calendar, PaneKind::Contacts, PaneKind::Tasks];
+
+    /**
      * @param list<int>|null        $groups   the account groups it shows (#783); null is every account
      * @param string|null           $sidebar  a sidebar id, SIDEBAR_MAIL, or null for none
      * @param array<string, string> $targets  pane kind => the key of the pane its sidebar links open in
+     * @param string|null           $messageIn  the key of the pane a conversation opens over (#997), or null
+     * @param bool                  $messageBar whether that pane stays on screen as its bar above the conversation
      */
     public function __construct(
         public string     $id,
@@ -41,6 +52,8 @@ final readonly class Workspace
         public ?string    $sidebar = self::SIDEBAR_MAIL,
         public array      $targets = [],
         public string     $missing = self::MISSING_SWITCH,
+        public ?string    $messageIn = null,
+        public bool       $messageBar = true,
     ) {
     }
 
@@ -101,13 +114,48 @@ final readonly class Workspace
 
         $missing = self::MISSING_EDGE === ($data['missing'] ?? null) ? self::MISSING_EDGE : self::MISSING_SWITCH;
 
-        return new self($id, $name, $root, [] === $groups ? null : $groups, $sidebar, $targets, $missing);
+        return new self(
+            $id,
+            $name,
+            $root,
+            [] === $groups ? null : $groups,
+            $sidebar,
+            $targets,
+            $missing,
+            self::parseMessageIn($data['messageIn'] ?? null, $root),
+            false !== ($data['messageBar'] ?? true),
+        );
     }
 
-    /** @return array{id: string, name: string, layout: array<string, mixed>, groups: list<int>|null, sidebar: string|null, targets: object, missing: string} */
+    /**
+     * The pane a conversation opens over (#997), read leniently like #783's
+     * keys and for a second reason: the page drops it the moment it stops
+     * holding (layout--workspace#settleMessageIn), but a document saved
+     * between the two must not cost the user the whole workspace. A key that
+     * is not in the tree, a pane that cannot host, or a Message pane beside
+     * it — the conversation has a pane of its own then — reads as no host.
+     */
+    private static function parseMessageIn(mixed $key, LayoutNode $root): ?string
+    {
+        if (false === is_string($key) || false === in_array($key, $root->keys(), true) || in_array(PaneKind::Message, $root->kinds(), true)) {
+            return null;
+        }
+
+        $kind = PaneKind::tryFrom(explode('~', $key, 2)[0]);
+
+        return in_array($kind, self::MESSAGE_HOSTS, true) ? $key : null;
+    }
+
+    /**
+     * #997's two keys are written only when they say something, as a pane's
+     * `demand` is: a workspace without a host reads and writes exactly as it
+     * did before them.
+     *
+     * @return array{id: string, name: string, layout: array<string, mixed>, groups: list<int>|null, sidebar: string|null, targets: object, missing: string, messageIn?: string, messageBar?: false}
+     */
     public function toArray(): array
     {
-        return [
+        $array = [
             'id'       => $this->id,
             'name'     => $this->name,
             'layout'   => $this->root->toArray(),
@@ -116,12 +164,35 @@ final readonly class Workspace
             'targets'  => (object) $this->targets,
             'missing'  => $this->missing,
         ];
+
+        if (null !== $this->messageIn) {
+            $array['messageIn'] = $this->messageIn;
+
+            if (false === $this->messageBar) {
+                $array['messageBar'] = false;
+            }
+        }
+
+        return $array;
     }
 
-    /** The same workspace with another tree — the parts #783 added carried over. */
+    /**
+     * The same workspace with another tree — the parts #783 and #997 added
+     * carried over. The host goes if the new tree no longer has room for it.
+     */
     public function withRoot(LayoutNode $root): self
     {
-        return new self($this->id, $this->name, $root, $this->groups, $this->sidebar, $this->targets, $this->missing);
+        return new self(
+            $this->id,
+            $this->name,
+            $root,
+            $this->groups,
+            $this->sidebar,
+            $this->targets,
+            $this->missing,
+            self::parseMessageIn($this->messageIn, $root),
+            $this->messageBar,
+        );
     }
 
     /** Whether this workspace has the pane of that key (LayoutPane::key()). */

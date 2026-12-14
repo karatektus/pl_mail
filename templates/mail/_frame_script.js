@@ -79,6 +79,69 @@
     window.addEventListener("resize", resized);
     if (window.ResizeObserver) { new ResizeObserver(changed).observe(document.documentElement); }
 
+    // ── Dark reading (#230) ─────────────────────────────────────────────
+    // Whether the sheet is dark, which message this is in colour terms, and
+    // so how it is drawn — the stylesheet above draws each answer, keyed on
+    // data-plmail-render on the root. The phone apps' decision
+    // (MessageColorProfile), made here rather than on the server because an
+    // encrypted message's body only ever exists in the browser.
+    //
+    // The sheet's darkness starts as the server rendered it, so a dark theme
+    // does not flash white, and the parent's theme message has the last word.
+    var root = document.documentElement;
+    var dark = root.getAttribute("data-plmail-dark") === "on"
+        || (root.getAttribute("data-plmail-dark") === "auto"
+            && !!window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    var original = false;
+    var lastReport = "";
+
+    // Whether the mail brought colours of its own: any element that paints a
+    // text colour, a background colour or a background picture, read from
+    // the elements themselves. The phones read the markup as text; here the
+    // DOM is to hand, so `border-left-color` on a quoted reply's hairline, or
+    // a mail ABOUT css, cannot be mistaken for a palette.
+    //
+    // No third, "has its own dark mode" answer as on the phones: the
+    // sanitizer flattens a mail's <style> into inline styles and drops the
+    // rest, so a `prefers-color-scheme` rule never reaches this frame.
+    //
+    // The page colour (#858) and the "show quoted text" pill are the server's
+    // own markup, not the sender's palette. A blocked background picture
+    // waits in data-plmail-style and counts as the picture it is.
+    var paints = function (element) {
+        if (element.nodeName === "SCRIPT" || element.hasAttribute("data-plmail-page") || element.hasAttribute("data-plmail-quote-toggle")) { return false; }
+        if (element.hasAttribute("bgcolor") || element.hasAttribute("background") || element.hasAttribute("data-plmail-style")) { return true; }
+        if (element.nodeName === "FONT" && element.hasAttribute("color")) { return true; }
+        var style = element.style;
+        return !!style && (style.color !== "" || style.backgroundColor !== "" || (style.backgroundImage !== "" && style.backgroundImage !== "none"));
+    };
+    var colours = null;
+    var hasColours = function () {
+        if (colours === null) { colours = Array.prototype.some.call(document.body.querySelectorAll("*"), paints); }
+        return colours;
+    };
+
+    // `force` re-sends an unchanged answer. The first one is sent while the
+    // parent may not be listening yet (see "measure" below), so the parent's
+    // theme message, proof it is, is answered whether or not anything changed.
+    var render = function (force) {
+        var treatment = "original";
+        if (dark && !original) { treatment = hasColours() ? "inverted" : "restyled"; }
+
+        if (dark) { root.setAttribute("data-plmail-dark", "on"); } else { root.removeAttribute("data-plmail-dark"); }
+        root.setAttribute("data-plmail-render", treatment);
+
+        // Told to the parent, which offers "Show as sent" wherever the mail
+        // was changed and "Show dark" while it is shown as sent.
+        var adapted = treatment !== "original";
+        var report = (adapted ? "a" : "") + (dark && original ? "o" : "");
+        if (force === true || report !== lastReport) {
+            lastReport = report;
+            send({ plmail: "render", adapted: adapted, original: dark && original });
+        }
+    };
+    render();
+
     // Link preview. Detected in here because this is where the links are;
     // DRAWN by the parent, because a status bar the message could paint over
     // is a status bar that can lie about where a link goes.
@@ -239,12 +302,24 @@
         }
 
         if (event.data.plmail === "theme" && event.data.vars) {
+            // Custom properties on this root, which the stylesheet above reads
+            // in every treatment. Each value is reduced to the characters a
+            // colour is written with before it goes anywhere near a style.
             var vars = event.data.vars;
-            document.body.style.background = vars.sheet || "";
-            document.body.style.color = vars.ink || "";
-            var rule = document.createElement("style");
-            rule.textContent = "a{color:" + (vars.link || "#1d4ed8").replace(/[^a-zA-Z0-9(),.%# ]/g, "") + "}";
-            document.head.appendChild(rule);
+            var colour = function (value) { return String(value || "").replace(/[^a-zA-Z0-9(),.%# ]/g, ""); };
+            [["sheet", "--plmail-sheet"], ["ink", "--plmail-ink"], ["link", "--plmail-link"]].forEach(function (pair) {
+                var value = colour(vars[pair[0]]);
+                if (value) { root.style.setProperty(pair[1], value); } else { root.style.removeProperty(pair[1]); }
+            });
+            if (typeof event.data.dark === "boolean") { dark = event.data.dark; }
+            render(true);
+        }
+
+        // "Show as sent" and back, from the button the parent draws above the
+        // frame. The parent only ever asks; what is shown is decided here.
+        if (event.data.plmail === "original") {
+            original = event.data.on === true;
+            render();
         }
     });
 

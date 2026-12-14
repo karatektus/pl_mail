@@ -91,6 +91,24 @@ final class IcsExtractionTest extends KernelTestCase
         self::assertCount(1, $event->occurrences);
     }
 
+    /** Google names the call outside the description too; that is read as the join link. */
+    public function testAnInvitationsConferencePropertyBecomesItsVirtualLocation(): void
+    {
+        $ics = str_replace(
+            "SUMMARY:Sync\r\n",
+            "SUMMARY:Sync\r\nX-GOOGLE-CONFERENCE:https://meet.google.com/abc-defg-hij\r\n",
+            $this->ics('conference@example.test', 'Sync', '20260803T090000Z', '20260803T091500Z'),
+        );
+
+        $event = $this->ingest($ics);
+
+        self::assertNotNull($event);
+        self::assertSame(
+            'https://meet.google.com/abc-defg-hij',
+            $event->jscalendar['virtualLocations']['1']['uri'] ?? null,
+        );
+    }
+
     /**
      * Whoever sends the invitation picks the UID, and the source link's dedup key
      * contains it. 130 is past that key's old 128, 100,000 past what a btree takes.

@@ -70,6 +70,7 @@ account:
         google: 'Googleで続行'
         info: 'プロバイダーでログインします。パスワードは保存されません。'
         microsoft: 'Microsoftで続行'
+        microsoft_graph_send: '%account% を接続しました。確認してほしいことがあります：Microsoft は現在、plMail が標準で使う Microsoft Graph から送信された一部のメールを受け付けて送信済みに保存しながら、配信せず、エラーも返しません。Outlook 以外のアドレスにテストメールを送ってください。届かない場合は、設定 → アカウントでこのアカウントの「SMTPで送信」をオンにしてください。'
         services:
             help: '次の画面では、チェックした項目についてのみ許可を求めます。あとから「設定 → アカウント」で変更できます。'
             legend: 'このアカウントの用途'
@@ -1441,6 +1442,13 @@ attachment:
         failed: 'このPDFを開けませんでした。ダウンロードは引き続きできます。'
         loading: '開いています…'
         media_failed: 'このファイルは、ここでは表示できません。ダウンロードは引き続きできます。'
+        password:
+            cancel: "キャンセル"
+            declined: "このPDFはパスワードで保護されています。ダウンロードは引き続きできます。"
+            label: "パスワード"
+            open: "開く"
+            prompt: "このPDFはパスワードで保護されています。ここで読むにはパスワードを入力してください。"
+            wrong: "このパスワードでは開けませんでした。もう一度お試しください。"
         untitled: '添付ファイル'
         zoom_in: '拡大'
         zoom_out: '縮小'
@@ -1558,6 +1566,24 @@ calendar:
         description: '説明'
         edit: '編集'
         extracted_hint: 'plMailがそのメールからこの予定を読み取りました。手入力されたものではありません。'
+        meeting:
+            conference_id: '会議 ID'
+            copy: 'コピー'
+            dial_in: '電話で参加'
+            full_text: '招待の全文'
+            heading: 'オンライン会議'
+            join:
+                goto: 'GoTo 会議に参加'
+                jitsi: 'Jitsi 会議に参加'
+                meet: 'Google Meet に参加'
+                nextcloud: 'Nextcloud Talk の通話に参加'
+                other: 'オンライン会議に参加'
+                teams: 'Teams 会議に参加'
+                webex: 'Webex 会議に参加'
+                zoom: 'Zoom ミーティングに参加'
+            meeting_id: '会議 ID'
+            more_numbers: '他 %count% 件の番号は全文にあります'
+            passcode: 'パスコード'
         participants: '参加者'
         provenance: 'このメールから'
         recurring: '繰り返しの予定'
@@ -2371,6 +2397,20 @@ demo:
         source_title: 'ソースコード'
         source: 'plMailはAGPL-3.0ライセンスのフリーソフトウェアです:'
 
+device_connect:
+    page_title: "デバイスを接続"
+    question: "このデバイスをplMailに接続しますか？"
+    question_named: "%device%をplMailに接続しますか？"
+    signed_in_as: "%email%としてサインイン中"
+    explanation: "アプリには専用のアプリパスワードが発行されます。設定 → アプリパスワードでいつでも取り消せます。"
+    confirm: "接続"
+    not_you: "plMailアプリから始めたものでなければ、このページを閉じてください。"
+    done_title: "接続しました"
+    done_body: "アプリに戻って設定を完了してください。"
+    open_app: "plMailアプリを開く"
+    keys_lost: "ページが再読み込みされたため、暗号化メール用の鍵が失われました。アプリからやり直してください。"
+    invalid_title: "このリンクはアプリからのものではありません"
+    invalid_body: "plMailアプリからサインインを始めてください。必要な情報を付けてこのページを開きます。"
 dnd:
     dragging: '%count%件のスレッド'
     dragging_emails: '%count%件のメール'
@@ -2922,6 +2962,9 @@ layout:
         grip: 'ドラッグしてこのパネルを移動'
         hint: 'パネルをクリックして選択します。つかむ部分をドラッグして移動するか、トレイからパネルを端にドロップしてください。'
         kind: 'このパネルの表示内容'
+        message_bar: "会話を開いている間もバーを表示"
+        message_bar_help: "オフ: 会話がペイン全体に表示され、戻る矢印でペインに戻ります"
+        message_in_help: "会話はリストの代わりにこのペインの上に開き、閉じるとペインが戻ります"
         name: 'ワークスペース名'
         on_demand_help: 'トップバーのボタンで表示するまで非表示になります'
         percent_high: '高さ%n%%'
@@ -2940,6 +2983,7 @@ layout:
         label: 'パネルメニュー'
         layout: 'レイアウト'
         layout_title: 'ワークスペースとレイアウト（⌥L）'
+        message_in: "ここで会話を開く"
         minimise: '最小化'
         move: '移動'
         move_down: '下へ'
@@ -3043,6 +3087,7 @@ layout:
         deleted: '「%name%」を削除しました。'
         edit_first: '編集中のワークスペースを先に保存するか、キャンセルしてください。'
         last_shown: '画面に表示されている最後のパネルです。開いたままにするか、先に別のパネルを表示してください。'
+        message_in: "会話は %pane% の上に開くようになりました。閉じると %pane% に戻ります。"
         no_list: 'このワークスペースにはメール一覧がないため、一覧を全幅で表示します。'
         no_room: '%pane%の隣に十分なスペースがありません。先に大きくするか、パネルを閉じてください。'
         on_demand: '%pane%は必要なときだけ表示されるようになりました。トップバーのボタンで非表示にしたり、再表示したりできます。'
@@ -3164,6 +3209,9 @@ message:
         signer: '署名者: %signer%'
         smime_unreadable: 'このメールは、plMailが持っていない証明書宛てにS/MIMEで暗号化されています。「設定 → 暗号化」でインポートするか、その証明書を持つメールソフトでメールを開いてください。'
         smime_unsupported: 'このメールはplMailが開けない暗号方式で暗号化されています。対応しているのはAESのみです。'
+    dark_reading:
+        show_as_sent: '送信時の表示で見る'
+        show_dark: 'ダークで表示'
     filter_check:
         button: 'このメールでフィルターをテスト'
         hide: 'フィルターのテストを隠す'
@@ -3774,6 +3822,11 @@ settings:
             turn_off: '%account%の%service%をオフにする'
             turn_on: '%account%の%service%をオンにする'
             used_for: '用途: %services%'
+        smtp_send:
+            allowed: '%account% は SMTP で送信するようになりました。'
+            off_hint: 'オフ：このアカウントは Microsoft Graph で送信します。オンにすると、SMTP で送信する許可を Microsoft に求めます。'
+            on_hint: 'オン：このアカウントは Microsoft Graph ではなく Outlook の SMTP サーバーで送信します。'
+            title: 'SMTPで送信'
         status:
             active: '有効'
             disabled: '無効'
@@ -3983,6 +4036,11 @@ settings:
             icons: 'アイコン'
             label: '操作ボタン'
             text: 'テキスト'
+        dark_reading:
+            follow: 'テーマに合わせる'
+            heading: 'ダークな閲覧ペイン'
+            hint: 'ダークテーマでは、メールも暗い背景で読めるよう、メッセージごとに調整します。メッセージの上の「送信時の表示で見る」で、送信されたままの表示に戻せます。'
+            light: '常に明るく'
         density:
             comfortable: 'ゆったり'
             compact: 'コンパクト'
@@ -4766,6 +4824,13 @@ settings:
         seconds: '表示秒数'
         seconds_hint: 'その前にメッセージを閉じるか別のメッセージを開くと、未読のままになります。'
         subheading: 'メッセージを開いたとき、いつ既読として扱うか。'
+    conversation_order:
+        heading: '会話の表示順'
+        hint: '「新しい順」では、返信・全員に返信・転送がメッセージの上に表示されます。'
+        label: '表示'
+        newest: '新しい順'
+        oldest: '古い順'
+        subheading: '開いた会話でどのメッセージを先に表示するか。'
     search_meaning:
         heading: '意味で検索'
         subheading: '入力した言葉だけでなく、意図した内容に合うメールも見つけます。利用できるかどうかは管理者が決めます。'
@@ -4900,6 +4965,7 @@ settings:
             compose_behaviour: '作成 mailto メールリンク デフォルト メールプログラム 転送 引用 送信 email links default forward quote send'
             contacts: '連絡先 アドレス帳 carddav address book'
             conversation_view: 'スレッド 会話 個別のメール グループ化 リスト threads threading conversations single emails grouping flat list'
+            dark_reading: 'ダーク ダークモード 夜 メール 閲覧 反転 オリジナル 白'
             disposal: '削除 ゴミ箱 完全に削除 空にする delete trash bin forever empty'
             encryption: '暗号化 鍵 pgp openpgp gpg key'
             filters: 'フィルター ルール 振り分け 自動 移動 転送 rules sieve automatic move forward'
@@ -4916,6 +4982,7 @@ settings:
             list_layout: '行 1行 コンパクト 密度 プレビュー スニペット 縦 幅 rows one line compact dense preview snippet stacked lines width'
             list_markers: 'スター ポイント アバター アイコン アカウント 角 未読 太字 star hover avatar disc account corner unread bold'
             mark_read: '既読 未読 開封 遅延 自動 read unread mark seen delay'
+            conversation_order: '会話 順序 新しい順 古い順 上 下 conversation order newest oldest'
             notification_rules: '通知 ルール 条件 プッシュ 差出人 件名 未読 タブ ラベル ロック画面 notify push sender subject unread tab label lock screen'
             notifications: '通知 プッシュ ブラウザー スマートフォン 音 アラート デバイス push browser phone sound alert device'
             password: 'パスワード ログイン login sign-in'

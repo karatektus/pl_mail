@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:e06f992349a7003263cd26d54fa3cc5e12f71888 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:32010397dcdab54eb5174f1853c949c770cb8067 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -610,11 +610,18 @@ Die `mail-sheet`-Utility der Web-Oberfläche deklariert die Palettenkanäle loka
 *alles darin* — einschließlich deiner eigenen Rahmenelemente, falls du welche verschachtelst — zu
 hellen Werten auflöst.
 
-**Im Web heißt das ein dauerhaft helles Sheet.** Auf einem Telefon geht das nicht: Eine Mail-App,
-deren Lesebereich der eine Bildschirm ist, der nachts weiß bleibt, ist nicht akzeptabel, und
-Nutzerinnen werden das auch sagen.
+**Im Web ist das das helle Sheet, und in einem dunklen Theme ist es eine Wahl.** Auf einem
+Telefon geht das nicht: Eine Mail-App, deren Lesebereich der eine Bildschirm ist, der nachts weiß
+bleibt, ist nicht akzeptabel, und Nutzerinnen werden das auch sagen. Seit #230 macht es das Web
+wie die Telefone: Ist `darkReading` im Erscheinungsbild an (die Vorgabe), ist das Sheet eines
+dunklen Themes dessen eigene Hauptfläche, und jede Nachricht wird wie unten umgefärbt oder
+invertiert, mit **Wie gesendet anzeigen** darüber (die dritte Zeile kommt dort nicht vor: Der Sanitizer
+schreibt das `<style>` einer Mail in Inline-Stile um, und ihre Media Queries gehen dabei
+verloren). Aus, bleibt das Sheet in jedem Theme hell. Ein nativer Client
+darf `darkReading` lesen, um es genauso zu machen; die Telefon-Apps passen in jedem dunklen Theme
+ohnehin an.
 
-Ein nativer Client sollte also dunkel rendern — aber **nicht, indem er alles invertiert**, denn
+Ein Client sollte also dunkel rendern — aber **nicht, indem er alles invertiert**, denn
 das ist der Ansatz, der verlässlich kaputt aussieht. Fotos kommen als Negative heraus, Logos in
 den falschen Markenfarben, und eine Nachricht, die bereits eigene dunkle Stile mitbringt,
 invertiert doppelt zu etwas, das schlimmer ist als beide Extreme.
@@ -1685,6 +1692,18 @@ Antwort beim Einlösen (`POST /device/pair`) hat dann neben `secret` und `userna
 `{"v": 1, "userKeys": [{"id": 3, "key": "<base64, 32 Bytes>"}]}`. Leg die User-Keys unter einem
 eigenen Keystore-Schlüssel ab. Ein QR-Code ohne `#k=` koppelt ohne Schlüssel.
 
+**Anmelden über den Browser (#950).** Statt eines QR-Codes kann eine App
+`/device/connect?name=<Gerät>&challenge=<S256>` in einem Browser-Tab öffnen (auf Android ein Custom
+Tab). Die Seite liegt hinter der Web-Anmeldung, also funktionieren dort Passwort, Zwei-Faktor und
+Single Sign-on. Die Challenge entsteht wie bei OAuths PKCE: ein zufälliger Verifier (32 Bytes,
+base64url) und `challenge = base64url(SHA-256(verifier))` ohne Padding, 43 Zeichen; ohne sie
+verweigert die Seite. Bestätigt die Person, öffnet der Browser denselben Link
+`plmail://pair?host=…&code=…`, den ein QR-Code trägt, mit `#k=`, wenn dieser Browser den
+Schlüsselbund offen hatte. Löse ihn mit `{"code": …, "deviceName": …, "verifier": …}` ein: Ein Code
+von dieser Seite wird ohne den passenden Verifier abgelehnt und ist durch den Versuch verbraucht, also
+ist ein Code, den unterwegs eine andere App abgefangen hat, nichts wert. Codes aus einem QR-Code haben
+keine Challenge und ignorieren einen Verifier.
+
 **Notlösung — einmal das Geheimnis des Schlüsselbunds.** `Keyring/get` (ohne `accountId`, ein
 Objekt mit der id `singleton`) liefert `root`, `rootKdf: {salt, iterations}` und
 `userKeys: [{id, wrapped, status}]`. `root` sagt, an welchem Geheimnis der Schlüsselbund hängt, und
@@ -2111,7 +2130,7 @@ Grob danach geordnet, wie sehr Nutzerinnen sie vermissen werden.
 **Einstellungen**
 - Erscheinungsbild — `Appearance/get` und `Appearance/set` liefern das gesamte Objekt, samt
   `fontFamily`, `fontScale`, `previewLines`, `unreadEmphasis`, `actionButtons`, `accountCorner`, `listAvatars`, `tabUnreadCount`,
-  den drei Dichten pro Oberfläche und den nur lesbaren `logoStyle`, `logoMotif` und `logoPaint`
+  `darkReading`, den drei Dichten pro Oberfläche und den nur lesbaren `logoStyle`, `logoMotif` und `logoPaint`
   (siehe [§2](#2-aussehen-und-verhalten)). Bau das Token-System
   trotzdem; lies die Werte des Servers hinein, statt eigene Vorgaben zu erfinden. Die fünf
   Listen-Eigenschaften (`previewLines`, `unreadEmphasis`, `accountCorner`, `listAvatars`,

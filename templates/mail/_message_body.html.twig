@@ -235,6 +235,7 @@ Variables:
                  data-mail--encrypted-message-target="frameHost"
                  class="relative"
                  hidden>
+                {% include 'mail/_dark_reading_toggle.html.twig' %}
                 <iframe data-mail--message-frame-target="frame"
                         data-mail--encrypted-message-target="frame"
                         aria-label="{{ 'message.body_frame'|trans }}"
@@ -389,6 +390,10 @@ Variables:
             data-mail--message-frame-min-height-value="80"
             class="relative"
         >
+            {# Above the frame: the link preview below is pinned to this
+               box's bottom edge, which has to stay the frame's. #}
+            {% include 'mail/_dark_reading_toggle.html.twig' %}
+
             <iframe
                 data-mail--message-frame-target="frame"
                 {# aria-label, not title: the frame still needs an accessible

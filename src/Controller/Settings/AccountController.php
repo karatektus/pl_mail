@@ -226,8 +226,9 @@ final class AccountController extends AbstractController
 
         $switch->set($account, $which, $enabled);
 
-        return $this->streamAccountList(
+        return $this->streamServices(
             $request,
+            $account,
             sprintf('account.service.%s.%s', $which->value, true === $enabled ? 'on' : 'off'),
         );
     }
@@ -252,7 +253,7 @@ final class AccountController extends AbstractController
 
         $bus->dispatch(new PurgeLocalMailMessage((int) $account->id));
 
-        return $this->streamAccountList($request, 'account.mail_purge_queued');
+        return $this->streamServices($request, $account, 'account.mail_purge_queued');
     }
 
     /**
@@ -653,6 +654,23 @@ final class AccountController extends AbstractController
         return $this->render('account/_mutation.stream.html.twig', [
             'toastMessage' => $toastMessage,
             'jobsChanged'  => $jobsChanged,
+            ...$this->accountLists(),
+        ]);
+    }
+
+    /**
+     * What streamAccountList() sends, except that the services modal is
+     * redrawn rather than emptied (#1065): the switches and the purge are
+     * pressed inside it, and several of them belong together, so it stays open
+     * until its own Close button closes it.
+     */
+    private function streamServices(Request $request, Account $account, string $toastMessage): Response
+    {
+        $request->setRequestFormat(TurboBundle::STREAM_FORMAT);
+
+        return $this->render('settings/accounts/_service.stream.html.twig', [
+            'account'      => $account,
+            'toastMessage' => $toastMessage,
             ...$this->accountLists(),
         ]);
     }

@@ -1,4 +1,4 @@
-<!-- translated-from: internals/security-model.md sha1:d6ebac2ed5faa4b7888842b33fa30fda765b057e -->
+<!-- translated-from: internals/security-model.md sha1:d88f7bed40665910ce9cd22e9c1699435bbf8f14 -->
 # Sicherheitsmodell
 
 Verschlüsselung ruhender Daten und die Prüfung, die den Start ohne brauchbaren Schlüssel
@@ -915,6 +915,16 @@ Deployment.
 
 `CODE_BYTES` ist 32, und deshalb braucht `/device/pair` keine eigene Sperre: Es gibt nichts
 durchzuprobieren.
+
+**Die Anmeldung über den Browser gibt einen Code an ein eigenes URL-Schema, deshalb trägt er eine
+Challenge (#950).** `App\Controller\Auth\DeviceConnectController` bedient `/device/connect` hinter
+der gewöhnlichen Anmeldung; die Bestätigung dort (ein POST mit CSRF-Token, ein Link allein erzeugt
+also nichts) stellt einen Code aus und schickt den Browser zu `plmail://pair`. Jede App kann dieses
+Schema registrieren, also ist der Code an eine S256-Challenge nach Art von PKCE gebunden, die die App
+vor dem Öffnen der Seite erzeugt hat, und `/device/pair` verlangt auch den Verifier. Ein falscher
+oder fehlender Verifier verbraucht den Code trotzdem: Wer ihn abgefangen hat, bekommt nichts, und die
+App, für die er gedacht war, hatte ihn nie. Ein präparierter Link, der jemanden mit der Challenge
+eines Angreifers auf die Seite schickt, gibt den Code nur dem eigenen Gerät des Opfers.
 
 Dasselbe Muster läuft für eine Integration in die andere Richtung (#235).
 `App\Service\Integration\BrowserLogin\BrowserLoginService` lässt eine Person Nextcloud verbinden,
