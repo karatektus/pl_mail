@@ -13,8 +13,7 @@ use PHPUnit\Framework\TestCase;
  *
  * It used to be var/custom-logos/, which compose.yaml has no volume for, so an
  * upgrade recreated the container and the logo was gone while the row still
- * named it. It is under uploads/ now, which every install keeps, and a logo
- * left in the old place is moved across the first time it is looked for.
+ * named it. It is under uploads/ now, which every install keeps.
  */
 final class CustomLogoStorageTest extends TestCase
 {
@@ -39,7 +38,7 @@ final class CustomLogoStorageTest extends TestCase
     {
         $this->logos->deleteAllFor(self::USER);
 
-        foreach (['storage/uploads/custom-logos', 'storage/uploads', 'storage/custom-logos', 'storage', ''] as $directory) {
+        foreach (['storage/uploads/custom-logos', 'storage/uploads', 'storage', ''] as $directory) {
             @rmdir($this->root . '/' . $directory);
         }
     }
@@ -50,63 +49,22 @@ final class CustomLogoStorageTest extends TestCase
         $hash = $this->logos->store(self::USER, self::SVG);
 
         self::assertFileExists($this->newPath($hash));
-        self::assertFileDoesNotExist($this->legacyPath($hash));
         self::assertSame($this->newPath($hash), $this->logos->pathFor($this->key(), $hash));
     }
 
-    /** A logo from before the move is found, and moved, rather than lost. */
-    public function testALogoInTheOldPlaceIsMovedAcross(): void
+    public function testDeletingForgetsTheLogo(): void
     {
-        $hash = $this->putLegacy(self::SVG);
-
-        self::assertTrue($this->logos->has(self::USER, $hash));
-        self::assertFileExists($this->newPath($hash));
-        self::assertStringEqualsFile($this->newPath($hash), self::SVG);
-        self::assertDirectoryDoesNotExist(dirname($this->legacyPath($hash)), 'nothing reads the old directory after the move');
-    }
-
-    /** One uploaded since the move is the current one; an older file never replaces it. */
-    public function testANewerLogoIsNotReplacedByAnOldOne(): void
-    {
-        $current = $this->logos->store(self::USER, self::SVG);
-        $old     = $this->putLegacy('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>');
-
-        self::assertTrue($this->logos->has(self::USER, $current));
-        self::assertFalse($this->logos->has(self::USER, $old));
-        self::assertFileDoesNotExist($this->newPath($old));
-        self::assertDirectoryDoesNotExist(dirname($this->legacyPath($old)));
-    }
-
-    public function testDeletingForgetsBothPlaces(): void
-    {
-        $legacy = $this->putLegacy(self::SVG);
+        $hash = $this->logos->store(self::USER, self::SVG);
 
         $this->logos->deleteAllFor(self::USER);
 
-        self::assertFileDoesNotExist($this->legacyPath($legacy));
-        self::assertFalse($this->logos->has(self::USER, $legacy));
-    }
-
-    /** Writes a logo where it was kept before #600 and returns its hash. */
-    private function putLegacy(string $svg): string
-    {
-        $hash = substr(hash('sha256', $svg), 0, 16);
-        $path = $this->legacyPath($hash);
-
-        mkdir(dirname($path), 0755, true);
-        file_put_contents($path, $svg);
-
-        return $hash;
+        self::assertFileDoesNotExist($this->newPath($hash));
+        self::assertFalse($this->logos->has(self::USER, $hash));
     }
 
     private function newPath(string $hash): string
     {
         return $this->root . '/storage/uploads/custom-logos/' . $this->key() . '/' . $hash . '.svg';
-    }
-
-    private function legacyPath(string $hash): string
-    {
-        return $this->root . '/storage/custom-logos/' . $this->key() . '/' . $hash . '.svg';
     }
 
     private function key(): string
