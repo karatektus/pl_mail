@@ -12,6 +12,7 @@ use App\Entity\Label\Label;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageLocation;
 use App\Entity\Mail\MessagePart;
+use App\Entity\Mail\MessageThread;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
@@ -675,6 +676,25 @@ class MessageBackfillRepository extends ServiceEntityRepository
             ->select('COUNT(m.id)')
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    /**
+     * Conversations holding a reaction whose "has attachment" count disagrees
+     * with their messages (#1151): the first version of ReactionBackfillTask
+     * took the reaction's part away and left the conversation's count as it
+     * was, so its list row kept saying "Has attachment".
+     *
+     * @return list<MessageThread>
+     */
+    public function findThreadsWithReactionAndStaleAttachmentCount(): array
+    {
+        return $this->getEntityManager()->createQueryBuilder()
+            ->select('t')
+            ->from(MessageThread::class, 't')
+            ->andWhere('EXISTS (SELECT r.id FROM ' . Message::class . ' r WHERE r.thread = t AND r.reaction IS NOT NULL)')
+            ->andWhere('t.attachmentCount <> (SELECT COUNT(a.id) FROM ' . Message::class . ' a WHERE a.thread = t AND a.hasAttachments = true)')
+            ->getQuery()
+            ->getResult();
     }
 
     private function reactionPartQueryBuilder(int $afterId): QueryBuilder

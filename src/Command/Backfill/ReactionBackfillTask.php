@@ -72,14 +72,22 @@ final readonly class ReactionBackfillTask implements CountableBackfillTaskInterf
     /** A table repair walks everything, so it has no window to count within. */
     public function countCandidates(?DateTimeImmutable $since): int
     {
-        return $this->messages->countWithReactionPart();
+        return $this->messages->countWithReactionPart()
+            + count($this->messages->findThreadsWithReactionAndStaleAttachmentCount());
     }
 
     public function run(SymfonyStyle $io): int
     {
-        $total = $this->messages->countWithReactionPart();
+        $recounted = $this->recountThreads();
+        $total     = $this->messages->countWithReactionPart();
 
         if (0 === $total) {
+            if ($recounted > 0) {
+                $io->success(sprintf('%d conversation(s) no longer say they have an attachment.', $recounted));
+
+                return Command::SUCCESS;
+            }
+
             $io->success('Nothing to do - no stored message carries a reaction part.');
 
             return Command::SUCCESS;
@@ -114,6 +122,26 @@ final readonly class ReactionBackfillTask implements CountableBackfillTaskInterf
         return Command::SUCCESS;
     }
 
+    /**
+     * The conversations an earlier run left saying "Has attachment" (its first
+     * version recounted the message and not the conversation). Few: only
+     * conversations with a reaction in them, and only those whose count is off.
+     */
+    private function recountThreads(): int
+    {
+        $threads = $this->messages->findThreadsWithReactionAndStaleAttachmentCount();
+
+        foreach ($threads as $thread) {
+            $thread->attachmentCount = $thread->messages->filter(
+                static fn (Message $other): bool => true === $other->hasAttachments,
+            )->count();
+        }
+
+        $this->em->flush();
+
+        return count($threads);
+    }
+
     private function mark(Message $message): bool
     {
         foreach ($message->messageParts as $part) {
@@ -137,6 +165,16 @@ final readonly class ReactionBackfillTask implements CountableBackfillTaskInterf
             $message->hasAttachments = $message->messageParts->exists(
                 static fn (int $key, MessagePart $other): bool => $other->isListed(),
             );
+
+            // And the conversation's count, which the list row's "Has
+            // attachment" reads: recounted from its messages, as
+            // MessageEraser does, rather than decremented — a count that was
+            // already off would otherwise stay off by the same amount.
+            if (null !== $message->thread) {
+                $message->thread->attachmentCount = $message->thread->messages->filter(
+                    static fn (Message $other): bool => true === $other->hasAttachments,
+                )->count();
+            }
 
             return true;
         }
