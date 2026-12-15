@@ -35,7 +35,8 @@ const resetKeys = async (page: Page) => {
 const bind = async (page: Page, action: string, keys: string[], stored: string = keys.join(" ")) => {
     await page.goto("/settings/layout?keys=1");
 
-    const field = page.locator(`[data-shortcut-action="${action}"] input[name="binding"]`);
+    // The field shows the key; the hidden `binding` beside it is what is sent.
+    const field = page.locator(`[data-shortcut-action="${action}"] input[data-ui--key-capture-target="field"]`);
 
     await field.click();
 
@@ -142,7 +143,7 @@ test("a sequence of one's own works, the old key stops, and ? lists the new one"
 test("a key another action has is refused, naming it", async ({ page }) => {
     await page.goto("/settings/layout?keys=1");
 
-    const field = page.locator('[data-shortcut-action="archive_next"] input[name="binding"]');
+    const field = page.locator('[data-shortcut-action="archive_next"] input[data-ui--key-capture-target="field"]');
 
     await field.click();
     await page.keyboard.press("e");
@@ -154,6 +155,10 @@ test("a key another action has is refused, naming it", async ({ page }) => {
 
 test("a key held with a modifier is pressed into the card and opens the settings search instead of ⌘K (#1147)", async ({ page }) => {
     await bind(page, "settings_palette", ["Alt+p"], "Alt+p");
+
+    // Drawn for the keyboard in front of the reader, not as it is stored.
+    await expect(page.locator('[data-shortcut-action="settings_palette"] input[data-ui--key-capture-target="field"]'))
+        .toHaveValue(/^(?:Alt P|⌥P)$/);
 
     await page.goto("/mail/inbox");
     await expect(page.locator("body[data-chords]")).toHaveAttribute("data-chords", /"Alt\+p":"settings_palette"/);

@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus";
-import { chord } from "../../chords.js";
+import { bindingLabel, chord } from "../../chords.js";
 
 /**
  * A field that takes a shortcut by pressing it (#1146), on the settings card.
@@ -20,6 +20,11 @@ import { chord } from "../../chords.js";
  * first half of a sequence. The ones the browser keeps — ⌘W closes the tab
  * before the page hears it — are the server's to refuse.
  *
+ * What the field shows is drawn for the reader's keyboard — ⌘⇧←, Ctrl Shift ←
+ * — while the hidden `binding` beside it carries the binding as the server
+ * spells it, `Mod+Shift+ArrowLeft`. Single keys and sequences look the same in
+ * both.
+ *
  * The form is sent when the field loses the focus or the sequence time is up,
  * and only when the value changed. Whether the key is allowed is the server's
  * to say: see Keymap::refusal().
@@ -29,14 +34,18 @@ import { chord } from "../../chords.js";
 const SEQUENCE_MS = 1500;
 
 export default class extends Controller {
-    static targets = ["field"];
+    static targets = ["field", "binding"];
 
     #original = "";
     #first = null;
     #timer = null;
 
+    connect() {
+        this.#show(this.bindingTarget.value);
+    }
+
     arm() {
-        this.#original = this.fieldTarget.value;
+        this.#original = this.bindingTarget.value;
         this.#first = null;
     }
 
@@ -52,7 +61,7 @@ export default class extends Controller {
             event.preventDefault();
             clearTimeout(this.#timer);
             this.#first = null;
-            this.fieldTarget.value = pressed;
+            this.#show(pressed);
             this.commit();
 
             return;
@@ -66,7 +75,7 @@ export default class extends Controller {
 
         if ("Escape" === event.key) {
             clearTimeout(this.#timer);
-            this.fieldTarget.value = this.#original;
+            this.#show(this.#original);
             this.#first = null;
             this.fieldTarget.blur();
 
@@ -75,7 +84,7 @@ export default class extends Controller {
 
         if ("Backspace" === event.key || "Delete" === event.key) {
             clearTimeout(this.#timer);
-            this.fieldTarget.value = "";
+            this.#show("");
             this.#first = null;
             this.commit();
 
@@ -92,13 +101,13 @@ export default class extends Controller {
 
         if (null === this.#first) {
             this.#first = event.key;
-            this.fieldTarget.value = event.key;
+            this.#show(event.key);
             this.#timer = setTimeout(() => this.commit(), SEQUENCE_MS);
 
             return;
         }
 
-        this.fieldTarget.value = `${this.#first} ${event.key}`;
+        this.#show(`${this.#first} ${event.key}`);
         this.#first = null;
         this.commit();
     }
@@ -107,12 +116,17 @@ export default class extends Controller {
         clearTimeout(this.#timer);
         this.#first = null;
 
-        if (this.fieldTarget.value === this.#original) {
+        if (this.bindingTarget.value === this.#original) {
             return;
         }
 
-        this.#original = this.fieldTarget.value;
+        this.#original = this.bindingTarget.value;
         this.element.requestSubmit();
+    }
+
+    #show(binding) {
+        this.bindingTarget.value = binding;
+        this.fieldTarget.value = bindingLabel(binding);
     }
 
     disconnect() {

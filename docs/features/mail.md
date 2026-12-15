@@ -1198,8 +1198,9 @@ defaults** puts them all back. The **?** list always shows your own keys. Only `
 
 The keys held with Alt or ⌘ are on the same list: the panes' and workspaces' keys, **Search the
 settings** (⌘K) and **Send the message** (⌘ Enter in the composer). Hold the modifier and press the
-key in the field, and it goes in as, say, `Alt+1` or `Mod+Enter`. `Mod` is ⌘ on a Mac and Ctrl on
-Windows and Linux, so one key works on both. A key held with Alt is the key's place on the keyboard,
+key in the field. The field shows it as your keyboard labels it — ⌥1 or ⌘ Enter on a Mac, Alt 1 or
+Ctrl Enter on Windows and Linux — and one key chosen with ⌘ works with Ctrl on the other, so it
+works on both. A key held with Alt is the key's place on the keyboard,
 not the character ⌥ types with it on a Mac. Keys your browser or system keeps for itself, such as
 ⌘W, ⌘T, ⌘R and Tab, are refused. These keys work whether single-key shortcuts are on or off.
 
