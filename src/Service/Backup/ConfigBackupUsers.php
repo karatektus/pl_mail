@@ -159,6 +159,10 @@ final readonly class ConfigBackupUsers
         // switched it back on would have `e` archiving mail for a person who
         // had said no.
         User::SETTING_KEYBOARD_SHORTCUTS,
+        // Which key does what (#1146): action names and keys, no id. Read
+        // back through Keymap::fromSetting(), which drops what it cannot use,
+        // so a backup from an older version cannot leave two actions on a key.
+        User::SETTING_KEYMAP,
         // When opening a message marks it read (#901): seconds or "never",
         // no id. A restore that went back to "at once" would empty the
         // unread view of somebody who had chosen to go through it first;

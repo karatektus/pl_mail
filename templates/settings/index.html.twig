@@ -286,6 +286,7 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                                 {% block body %}
                                                     {% include 'settings/_shortcuts.html.twig' with {
                                                         enabled: app.user.keyboardShortcuts,
+                                                        keymap:  app.user.keymap,
                                                     } only %}
                                                 {% endblock %}
                                             {% endembed %}

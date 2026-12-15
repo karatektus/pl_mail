@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Entity\User;
 
 use App\Domain\DTO\Push\NotifyScope;
+use App\Domain\DTO\User\Keymap;
 use App\Domain\Enum\Calendar\CalendarView;
 use App\Domain\Enum\Crypto\KeyringRoot;
 use App\Domain\Enum\Mail\AutoAdvance;
@@ -1504,6 +1505,22 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
         get => false !== $this->getSetting(self::SETTING_KEYBOARD_SHORTCUTS, true);
         set(bool $on) {
             $this->setSetting(self::SETTING_KEYBOARD_SHORTCUTS, $on ? null : false);
+        }
+    }
+
+    /**
+     * Which key does what, where somebody chose differently from the defaults
+     * (#1146) — see Keymap. The bag, beside the switch above: a habit of one
+     * person's hands, with no column and no migration. Absent for everybody
+     * who kept the defaults.
+     */
+    public const string SETTING_KEYMAP = 'keyboard.keymap';
+
+    /** Virtual, out of the settings bag — see SETTING_KEYMAP. */
+    public Keymap $keymap {
+        get => Keymap::fromSetting($this->getSetting(self::SETTING_KEYMAP));
+        set(Keymap $keymap) {
+            $this->setSetting(self::SETTING_KEYMAP, $keymap->toSetting());
         }
     }
 

@@ -192,6 +192,18 @@ export default class extends Controller {
         await this._leave(() => this._post(this._url("archive")));
     }
 
+    /**
+     * Archive, then the conversation below ("next") or above ("previous")
+     * whatever Auto-advance says for the button: the keymap's "Archive and
+     * open next/previous" (#1146), called by ui--shortcuts with the direction
+     * in hand rather than by a click.
+     */
+    async archiveAndAdvance(advance) {
+        this._close();
+
+        await this._leave(() => this._post(this._url("archive")), advance);
+    }
+
     async trash(event) {
         event.stopPropagation();
         this._close();
@@ -281,8 +293,8 @@ export default class extends Controller {
     }
 
     /** A write after which the open conversation is not in its list any more. */
-    async _leave(write) {
-        await leaveOpenConversation(this.application, write);
+    async _leave(write, advance = null) {
+        await leaveOpenConversation(this.application, write, advance);
     }
 
     /** mail-pane lives on <body> (see _layout/app.html.twig). */

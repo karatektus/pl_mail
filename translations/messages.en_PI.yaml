@@ -6176,6 +6176,18 @@ settings:
     shortcuts:
         heading: "Keyboard shortcuts"
         hint: "c to scribble, e to stow, j an' k to walk the list. They only act while ye be not typin' into somethin', an' post stowed this way can be hauled back like any other."
+        keys:
+            default: "Default"
+            field: "Key fer %action%"
+            hint: "Click a field an' press the key, or two keys one after t'other fer a sequence like g then i. Backspace leaves an action keyless, Escape keeps the one it had."
+            none: "—"
+            refused:
+                invalid: "That be no key fer %action%: one character, or two with a space atween 'em."
+                prefix: "That key would foul %other%: a key on its own can't also start a sequence."
+                taken: "%other% already has that key. Give it another one first, matey."
+            reset: "Use default"
+            reset_all: "All keys back to their defaults"
+            summary: "Choose yer keys"
         label: "Shortcuts"
         'off': "Nay"
         'on': "Aye"
@@ -6385,6 +6397,8 @@ shortcuts:
         panes_hint: "Alt be ⌥ on a Mac. These work even with single-key orders off."
     keys:
         archive: "Stow in the hold"
+        archive_next: "Stow it an' open the next"
+        archive_previous: "Stow it an' open the one afore"
         back: "Back to the list"
         compose: "Scribble a new message"
         conversation_view: 'Switch ''twixt whole yarns an'' single letters'
@@ -6428,6 +6442,7 @@ shortcuts:
         undo: "Undo the last deed"
         workspace_edit: "Refit the deck"
         workspace_switch: "Change decks"
+    no_key: "no key"
     or: "or"
     switched_off: "Shortcuts be struck fer ye. Raise 'em under Settings → General → Riggin' an' helm."
     then: "then"

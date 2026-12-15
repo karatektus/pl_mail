@@ -1,7 +1,8 @@
 {#
 settings/_shortcuts.html.twig
 ─────────────────────────────────────────────────────────────────────────────
-Whether single keys act on mail, and where the list of them is.
+Whether single keys act on mail, where the list of them is, and which key
+does what (#1146).
 
 A plain form that submits on change and redirects, like the cards beside it:
 the switch decides whether a controller is mounted on the next page, so there
@@ -11,8 +12,14 @@ The button is here as well as behind `?` on purpose. `?` only answers for
 somebody who has the shortcuts on, and the person reading this card may be
 deciding whether to — they need the list first.
 
+The keys are one form per action, so a key refused for one action leaves the
+others as they were. The field takes the key itself, not its name: see
+ui--key-capture. Every action is listed, from ShortcutAction, so there is no
+second list of them here to fall behind.
+
 Accepts:
   enabled  bool
+  keymap   App\Domain\DTO\User\Keymap
 #}
 {% import '_partials/_segmented.html.twig' as seg %}
 
@@ -49,5 +56,57 @@ Accepts:
         {{ 'settings.shortcuts.show'|trans }}
     </button>
 </div>
+
+<details class="mt-4 group" data-shortcut-keys {% if app.request.query.has('keys') %}open{% endif %}>
+    <summary class="cursor-pointer select-none text-xs font-medium text-ink-muted">{{ 'settings.shortcuts.keys.summary'|trans }}</summary>
+
+    <p class="mt-2 text-[11px] text-ink-faint">{{ 'settings.shortcuts.keys.hint'|trans }}</p>
+
+    {% for group, actions in enum('App\\Domain\\Enum\\User\\ShortcutAction').grouped() %}
+        <h3 class="mt-4 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">{{ ('shortcuts.groups.' ~ group)|trans }}</h3>
+
+        <ul class="mt-1 divide-y divide-line">
+            {% for action in actions %}
+                <li class="flex items-center justify-between gap-3 py-1.5" data-shortcut-action="{{ action.value }}">
+                    <span class="min-w-0 text-sm text-ink-soft">{{ action.labelKey|trans }}</span>
+
+                    <span class="flex shrink-0 items-center gap-2">
+                        <form method="post" action="{{ path('app_settings_shortcuts_key') }}" data-controller="ui--key-capture">
+                            <input type="hidden" name="_token" value="{{ csrf_token('settings-shortcuts-keys') }}">
+                            <input type="hidden" name="action" value="{{ action.value }}">
+                            <input type="text" name="binding" value="{{ keymap.binding(action) }}"
+                                   aria-label="{{ 'settings.shortcuts.keys.field'|trans({'%action%': action.labelKey|trans}) }}"
+                                   placeholder="{{ 'settings.shortcuts.keys.none'|trans }}"
+                                   autocomplete="off" spellcheck="false" maxlength="3"
+                                   data-ui--key-capture-target="field"
+                                   data-action="keydown->ui--key-capture#capture focus->ui--key-capture#arm blur->ui--key-capture#commit"
+                                   class="w-16 h-8 rounded-pane border border-line bg-surface px-2 text-center font-mono text-sm text-ink placeholder:text-ink-faint">
+                        </form>
+
+                        {% if keymap.isDefault(action) %}
+                            <span class="w-16 text-[11px] text-ink-faint">{{ 'settings.shortcuts.keys.default'|trans }}</span>
+                        {% else %}
+                            <form method="post" action="{{ path('app_settings_shortcuts_key') }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('settings-shortcuts-keys') }}">
+                                <input type="hidden" name="action" value="{{ action.value }}">
+                                <button type="submit" name="reset" value="1"
+                                        class="w-16 text-left text-[11px] text-accent hover:underline cursor-pointer">{{ 'settings.shortcuts.keys.reset'|trans }}</button>
+                            </form>
+                        {% endif %}
+                    </span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endfor %}
+
+    <form method="post" action="{{ path('app_settings_shortcuts_keys_reset') }}" class="mt-4">
+        <input type="hidden" name="_token" value="{{ csrf_token('settings-shortcuts-keys') }}">
+        <button type="submit"
+                class="inline-flex items-center gap-1.5 h-8 px-3 rounded-pane border border-line
+                       text-[11px] text-ink-muted hover:bg-hover cursor-pointer transition-colors">
+            {{ 'settings.shortcuts.keys.reset_all'|trans }}
+        </button>
+    </form>
+</details>
 
 </div>

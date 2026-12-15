@@ -5685,6 +5685,18 @@ settings:
     shortcuts:
         heading: 'キーボードショートカット'
         hint: 'cで作成、eでアーカイブ、jとkでリスト内を移動します。入力中は動作しません。この方法でメールを整理しても、ほかの操作と同様に元に戻せます。'
+        keys:
+            default: "既定"
+            field: "%action% のキー"
+            hint: "欄をクリックしてキーを押します。g の次に i のような連続キーは、2つのキーを続けて押します。Backspace でキーなし、Esc で元のキーに戻ります。"
+            none: "—"
+            refused:
+                invalid: "%action% のキーにできません。1文字、またはスペースで区切った2文字にしてください。"
+                prefix: "このキーは %other% と重なります。単独のキーは連続キーの最初のキーと同じにできません。"
+                taken: "%other% がすでにこのキーを使っています。先にそちらのキーを変えてください。"
+            reset: "既定に戻す"
+            reset_all: "すべてのキーを既定に戻す"
+            summary: "キーを選ぶ"
         label: 'ショートカット'
         'off': 'オフ'
         'on': 'オン'
@@ -5891,6 +5903,8 @@ shortcuts:
         panes_hint: 'Altは、Macでは⌥です。1キーのショートカットをオフにしていても使えます。'
     keys:
         archive: 'アーカイブ'
+        archive_next: "アーカイブして次を開く"
+        archive_previous: "アーカイブして前を開く"
         back: '一覧に戻る'
         compose: '新規メールを作成'
         conversation_view: 'スレッド表示と個別メール表示を切り替え'
@@ -5934,6 +5948,7 @@ shortcuts:
         undo: '直前の操作を元に戻す'
         workspace_edit: 'ワークスペースを編集'
         workspace_switch: 'ワークスペースを切り替え'
+    no_key: "キーなし"
     or: 'または'
     switched_off: 'ショートカットはオフになっています。「設定 → 全般 → レイアウトと操作」でオンにできます。'
     then: '次に'

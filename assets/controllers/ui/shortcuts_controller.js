@@ -3,7 +3,16 @@ import * as Turbo from "@hotwired/turbo";
 import { selection } from "../../mail_selection.js";
 
 /**
- * Gmail's keyboard shortcuts (#36).
+ * Gmail's keyboard shortcuts (#36), on whichever keys the reader chose (#1146).
+ *
+ * ## Keys are looked up, actions are what is here
+ *
+ * The page hands over `{binding: action}` — App\Domain\Enum\User\ShortcutAction,
+ * with the reader's own keys laid over the defaults by Keymap, which has
+ * already refused two actions on one key. This file knows actions only; no key
+ * is spelt in it but the fixed ones: ↓ ↑ (see below) and Enter beside `open`.
+ * A binding with a space is two presses, and its first key waits for the
+ * second.
  *
  * ## It presses the buttons that are already there
  *
@@ -128,9 +137,12 @@ let cursorId = null;
 
 export default class extends Controller {
     static values = {
-        // The lists `g` goes to: { i: "/mail/inbox", … }. Paths from the
-        // router, because a route is the router's to spell.
+        // Where each "go to" action goes: { go_inbox: "/mail/inbox", … }.
+        // Paths from the router, because a route is the router's to spell.
         go: Object,
+        // Which key does what: { e: "archive", "g i": "go_inbox", … }. See
+        // App\Domain\DTO\User\Keymap::byBinding().
+        keymap: Object,
     };
 
     #prefix = null;
@@ -232,14 +244,16 @@ export default class extends Controller {
         this.#clearPrefix();
 
         if (null !== prefix) {
-            if (true === this.#second(prefix, key)) {
+            const action = this.keymapValue[`${prefix} ${key}`];
+
+            if (undefined !== action && true === this.#run(action)) {
                 event.preventDefault();
             }
 
             return;
         }
 
-        if ("g" === key || "*" === key) {
+        if (true === this.#startsSequence(key)) {
             this.#prefix = key;
             this.#prefixTimer = setTimeout(() => this.#clearPrefix(), SEQUENCE_MS);
             event.preventDefault();
@@ -261,9 +275,16 @@ export default class extends Controller {
             return;
         }
 
-        if (true === this.#first(key)) {
+        const action = "Enter" === key ? "open" : this.keymapValue[key];
+
+        if (undefined !== action && true === this.#run(action)) {
             event.preventDefault();
         }
+    }
+
+    /** Whether some binding is this key and then another. */
+    #startsSequence(key) {
+        return Object.keys(this.keymapValue).some((binding) => binding.startsWith(`${key} `));
     }
 
     /**
@@ -300,76 +321,100 @@ export default class extends Controller {
         return true;
     }
 
-    /** A single key. Answers whether it did anything. */
-    #first(key) {
-        switch (key) {
-            case "c": return this.#press(document.querySelector("[data-shortcut='compose']"));
-            case "/": return this.#focusSearch();
-            case "?": return this.#press(document.querySelector("[data-shortcut='help']"));
-            case "z": return this.#press(document.querySelector("#toast-region button[data-action$='#abort']"));
+    /**
+     * One action, by its name in ShortcutAction. Answers whether it did
+     * anything.
+     */
+    #run(action) {
+        switch (action) {
+            case "compose": return this.#press(document.querySelector("[data-shortcut='compose']"));
+            case "search": return this.#focusSearch();
+            case "help": return this.#press(document.querySelector("[data-shortcut='help']"));
+            case "undo": return this.#press(document.querySelector("#toast-region button[data-action$='#abort']"));
             // Conversations or single emails (#615): the switch in the list's
             // sort menu, which posts and comes back to this list regrouped.
-            case "t": return this.#press(document.querySelector("[data-shortcut='conversation-view']"));
+            case "conversation_view": return this.#press(document.querySelector("[data-shortcut='conversation-view']"));
 
-            case "j": return this.#step(1);
-            case "k": return this.#step(-1);
-            case "o":
-            case "Enter": return this.#openCursor();
-            case "x": return this.#tickCursor();
-            case "u": return this.#press(this.#reading()?.querySelector(OPEN.back));
+            case "go_inbox":
+            case "go_starred":
+            case "go_sent":
+            case "go_drafts":
+            case "go_archive": return this.#go(action);
 
-            case "e": return this.#act("archive");
-            case "#": return this.#act("trash");
-            case "!": return this.#act("spam");
-            case "s": return this.#act("star");
-            case "p": return this.#act("pin");
-            case "I": return this.#act("read");
-            case "U": return this.#act("unread");
-            case "l": return this.#act("label");
-            case "v": return this.#act("move");
-            case "b": return this.#act("snooze");
+            case "next": return this.#step(1);
+            case "previous": return this.#step(-1);
+            case "open": return this.#openCursor();
+            case "select": return this.#tickCursor();
+            case "select_all": return this.#selectMenu("selectAll");
+            case "select_none": return this.#selectMenu("selectNone");
+            case "select_read": return this.#selectMenu("selectRead");
+            case "select_unread": return this.#selectMenu("selectUnread");
+            case "select_starred": return this.#selectMenu("selectStarred");
+            case "back": return this.#press(this.#reading()?.querySelector(OPEN.back));
 
-            case "r": return this.#press(this.#reading()?.querySelector(OPEN.reply));
+            case "archive": return this.#act("archive");
+            // Archive, then the conversation below or above, regardless of
+            // what Auto-advance says for the buttons (#856).
+            case "archive_next": return this.#act("archive", "next");
+            case "archive_previous": return this.#act("archive", "previous");
+            case "delete": return this.#act("trash");
+            case "spam": return this.#act("spam");
+            case "star": return this.#act("star");
+            case "pin": return this.#act("pin");
+            case "mark_read": return this.#act("read");
+            case "mark_unread": return this.#act("unread");
+            case "label": return this.#act("label");
+            case "move": return this.#act("move");
+            case "snooze": return this.#act("snooze");
+
+            case "reply": return this.#press(this.#reading()?.querySelector(OPEN.reply));
             // Reply to all, and a plain reply where there is nobody else to
             // include. The Reply-all link is only drawn for a message with more
-            // than one recipient, so on every other message `a` found no button
-            // and did nothing — which reads as a broken key, not as "there is
-            // only one person here". Gmail answers `a` with a reply there too.
-            case "a": return this.#press(
+            // than one recipient, so on every other message the key found no
+            // button and did nothing — which reads as a broken key, not as
+            // "there is only one person here". Gmail answers `a` with a reply
+            // there too.
+            case "reply_all": return this.#press(
                 this.#reading()?.querySelector(OPEN.replyAll) ?? this.#reading()?.querySelector(OPEN.reply),
             );
-            case "f": return this.#press(this.#reading()?.querySelector(OPEN.forward));
+            case "forward": return this.#press(this.#reading()?.querySelector(OPEN.forward));
 
             default: return false;
         }
     }
 
-    /** The key after `g` or `*`. */
-    #second(prefix, key) {
-        if ("g" === prefix) {
-            const url = (this.goValue ?? {})[key];
+    #go(action) {
+        const url = (this.goValue ?? {})[action];
 
-            if (undefined === url) {
-                return false;
-            }
-
-            Turbo.visit(url);
-
-            return true;
-        }
-
-        const menu = { a: "selectAll", n: "selectNone", r: "selectRead", u: "selectUnread", s: "selectStarred" }[key];
-
-        if (undefined === menu || false === this.#listShowing()) {
+        if (undefined === url) {
             return false;
         }
 
-        return this.#press(document.querySelector(`[data-action='click->mail--list-toolbar#${menu}']`));
+        Turbo.visit(url);
+
+        return true;
+    }
+
+    /** One of the list toolbar's "Select" choices, while that list is on screen. */
+    #selectMenu(name) {
+        if (false === this.#listShowing()) {
+            return false;
+        }
+
+        return this.#press(document.querySelector(`[data-action='click->mail--list-toolbar#${name}']`));
     }
 
     // ── What a key acts on ────────────────────────────────────────────────
 
-    #act(name) {
+    /**
+     * @param {string} name        a key of BULK / OPEN / ON_ROW
+     * @param {?string} advance   "next" or "previous": on the open conversation,
+     *                            where to go once it has left the list, said to
+     *                            the pane outright (#856, #1146). Elsewhere
+     *                            there is nothing to go on from and it is a
+     *                            plain archive.
+     */
+    #act(name, advance = null) {
         // 1. The selection — wherever the list it was made in is on screen,
         // which with the reading pane beside the list includes "while a
         // conversation is open". Asking only whether one was open sent `#`
@@ -391,6 +436,10 @@ export default class extends Controller {
             if (true === LEAVES.has(name)) {
                 this.#followOpen();
                 this.#moveOffLeavingRow();
+            }
+
+            if (null !== advance) {
+                return this.#archiveAdvancing(reading.querySelector(OPEN[name]), advance);
             }
 
             return this.#press(reading.querySelector(OPEN[name]));
@@ -417,6 +466,32 @@ export default class extends Controller {
         }
 
         return this.#press(button);
+    }
+
+    /**
+     * The open conversation's Archive, with the direction to go on in handed
+     * over — not a click with a flag set around it, which only held while the
+     * neighbour happened to be picked before the first await. Asked of the
+     * button's own controller, and only where the button is there to press,
+     * so an Archive the pane does not offer is not offered by a key either.
+     */
+    #archiveAdvancing(button, advance) {
+        if (null === button || undefined === button || true === button.disabled) {
+            return false;
+        }
+
+        const element = button.closest("[data-controller~='mail--message-actions']");
+        const actions = null === element
+            ? null
+            : this.application.getControllerForElementAndIdentifier(element, "mail--message-actions");
+
+        if (null === actions) {
+            return false;
+        }
+
+        actions.archiveAndAdvance(advance);
+
+        return true;
     }
 
     // ── The cursor ────────────────────────────────────────────────────────

@@ -6443,6 +6443,18 @@ settings:
     shortcuts:
         heading: "Raccourcis clavier"
         hint: "c pour rédiger, e pour archiver, j et k pour parcourir une liste. Ils n’agissent que lorsque vous n’êtes pas en train de taper quelque part, et le courrier classé ainsi peut être annulé comme n’importe quel autre."
+        keys:
+            default: "Par défaut"
+            field: "Touche pour %action%"
+            hint: "Cliquez dans un champ et appuyez sur la touche, ou sur deux touches l’une après l’autre pour une suite comme g puis i. Retour arrière laisse une action sans touche, Échap garde celle qu’elle avait."
+            none: "—"
+            refused:
+                invalid: "Ce ne peut pas être une touche pour %action% : un caractère, ou deux séparés par une espace."
+                prefix: "Cette touche gênerait %other% : une touche seule ne peut pas aussi commencer une suite."
+                taken: "%other% a déjà cette touche. Donnez-lui-en d’abord une autre."
+            reset: "Rétablir"
+            reset_all: "Toutes les touches par défaut"
+            summary: "Choisir les touches"
         label: "Raccourcis"
         'off': "Désactivés"
         'on': "Activés"
@@ -6624,6 +6636,8 @@ shortcuts:
         panes_hint: "Alt est ⌥ sur un Mac. Ils fonctionnent aussi avec les raccourcis à une touche désactivés."
     keys:
         archive: "Archiver"
+        archive_next: "Archiver et ouvrir la suivante"
+        archive_previous: "Archiver et ouvrir la précédente"
         back: "Revenir à la liste"
         compose: "Écrire un nouveau message"
         conversation_view: 'Basculer entre conversations et e-mails individuels'
@@ -6667,6 +6681,7 @@ shortcuts:
         undo: "Annuler la dernière action"
         workspace_edit: "Modifier l'espace de travail"
         workspace_switch: "Changer d'espace de travail"
+    no_key: "aucune touche"
     or: "ou"
     switched_off: "Les raccourcis sont désactivés pour vous. Activez-les dans Réglages → Général → Disposition et commandes."
     then: "puis"

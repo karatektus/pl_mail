@@ -1188,6 +1188,21 @@ whenever Ctrl, Alt or ⌘ is held.
 
 They are on for everyone. **Settings → General → Layout & controls** switches them off for you.
 
+**Choosing your own keys.** Under the same card, **Choose the keys** lists every action with its
+key. Click a field and press the key you want, or two keys one after the other for a sequence like
+`g` then `i`. Backspace leaves an action without a key. A key that another action already has is
+refused with a sentence naming that action, and so is a single key that would also start a
+sequence, such as `g` on its own. **Use default** puts one action back, **All keys back to their
+defaults** puts them all back. The **?** list always shows your own keys. `↓`/`↑` and `Enter`, the
+panes' `Alt` keys and the keys held with Ctrl or ⌘ cannot be changed. Your keys follow you to every
+browser, and a config backup carries them.
+
+Two actions have no key until you give them one: **Archive and open the next one** and **Archive
+and open the previous one**. They archive the open conversation and open the one below or above
+it, whatever **Settings → Reading & writing → Reading → Auto-advance** says for the buttons. Give
+one of them `n`, say, and `e` stays a plain archive that shows the list. With no conversation open
+they archive like `e`.
+
 ### Mark as spam
 
 The spam button sits beside **Delete**: among a row's buttons, in the toolbar of an open

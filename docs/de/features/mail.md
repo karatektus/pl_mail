@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:7568f8ae43a1f205047df905429497f72dab4437 -->
+<!-- translated-from: features/mail.md sha1:95e8bf2c563101ee7b5d225cd251ad980499c807 -->
 
 # Mail
 
@@ -1298,6 +1298,21 @@ offen ist und immer dann, wenn Strg, Alt oder ⌘ gedrückt ist.
 
 Sie sind für alle eingeschaltet. Unter **Einstellungen → Allgemein → Layout & Bedienung** schaltest du sie
 für dich aus.
+
+**Eigene Tasten wählen.** In derselben Karte listet **Tasten wählen** jede Aktion mit ihrer Taste.
+Klick in ein Feld und drück die Taste, die du willst, oder zwei Tasten nacheinander für eine Folge
+wie `g`, dann `i`. Die Rücktaste lässt eine Aktion ohne Taste. Eine Taste, die schon eine andere
+Aktion hat, wird abgelehnt, mit einem Satz, der diese Aktion nennt; ebenso eine einzelne Taste, die
+zugleich eine Folge beginnen würde, etwa `g` allein. **Standard nehmen** setzt eine Aktion zurück,
+**Alle Tasten auf den Standard** alle. Die Liste unter **?** zeigt immer deine eigenen Tasten. `↓`/`↑`
+und `Enter`, die `Alt`-Tasten der Bereiche und die Tasten mit Strg oder ⌘ lassen sich nicht ändern.
+Deine Tasten gelten in jedem Browser, und eine Konfigurationssicherung nimmt sie mit.
+
+Zwei Aktionen haben keine Taste, bis du ihnen eine gibst: **Archivieren und die nächste öffnen** und
+**Archivieren und die vorherige öffnen**. Sie archivieren die geöffnete Unterhaltung und öffnen die
+darunter oder darüber, egal was unter **Einstellungen → Lesen & Schreiben → Lesen → Automatisch
+weiter** für die Knöpfe eingestellt ist. Gib einer davon zum Beispiel `n`, dann bleibt `e` ein
+einfaches Archivieren, das die Liste zeigt. Ist keine Unterhaltung offen, archivieren sie wie `e`.
 
 ### Als Spam markieren
 

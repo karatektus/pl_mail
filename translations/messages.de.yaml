@@ -6222,7 +6222,7 @@ settings:
             sender_pictures: 'avatar bild foto gravatar libravatar bimi logo symbol absender'
             shared_mailboxes: 'geteiltes Postfach Team Posteingang Spitzname Farbe ausblenden Reihenfolge Absendername Signatur senden als im Auftrag'
             sharing: "link öffentlich buchung"
-            shortcuts: "tastatur tasten kürzel hotkeys"
+            shortcuts: "tastatur tasten kürzel hotkeys wählen ändern belegen"
             sidebar: 'breite breit schmal größe ziehen lange namen abgeschnitten darüberfahren mehr ordner konto punkte farben'
             swipe_actions: "wischen geste handy archivieren"
             tab_icon: "tab symbol favicon neu ungelesen zahl angeheftet arbeitsbereich"
@@ -6409,6 +6409,18 @@ settings:
     shortcuts:
         heading: "Tastenkürzel"
         hint: "c zum Schreiben, e zum Archivieren, j und k, um durch eine Liste zu gehen. Sie wirken nur, solange du nicht gerade irgendwo tippst, und was du so ablegst, lässt sich wie sonst auch rückgängig machen."
+        keys:
+            default: "Standard"
+            field: "Taste für %action%"
+            hint: "Klick in ein Feld und drück die Taste, oder zwei Tasten nacheinander für eine Folge wie g, dann i. Rücktaste lässt eine Aktion ohne Taste, Escape behält die bisherige."
+            none: "—"
+            refused:
+                invalid: "Das kann keine Taste für %action% sein: ein Zeichen, oder zwei mit einem Leerzeichen dazwischen."
+                prefix: "Diese Taste käme %other% in die Quere: eine einzelne Taste kann nicht zugleich eine Folge beginnen."
+                taken: "%other% hat diese Taste schon. Gib der Aktion zuerst eine andere."
+            reset: "Standard nehmen"
+            reset_all: "Alle Tasten auf den Standard"
+            summary: "Tasten wählen"
         label: "Kürzel"
         'off': "Aus"
         'on': "An"
@@ -6618,6 +6630,8 @@ shortcuts:
         panes_hint: "Alt ist ⌥ auf dem Mac. Diese gehen auch bei ausgeschalteten Einzeltasten-Kürzeln."
     keys:
         archive: "Archivieren"
+        archive_next: "Archivieren und die nächste öffnen"
+        archive_previous: "Archivieren und die vorherige öffnen"
         back: "Zurück zur Liste"
         compose: "Neue Nachricht schreiben"
         conversation_view: 'Zwischen Konversationen und einzelnen E-Mails wechseln'
@@ -6661,6 +6675,7 @@ shortcuts:
         undo: "Letzte Aktion rückgängig machen"
         workspace_edit: "Arbeitsbereich bearbeiten"
         workspace_switch: "Arbeitsbereich wechseln"
+    no_key: "keine Taste"
     or: "oder"
     switched_off: "Die Kürzel sind für dich ausgeschaltet. Schalte sie unter Einstellungen → Allgemein → Layout & Bedienung ein."
     then: "dann"

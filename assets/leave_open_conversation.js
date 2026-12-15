@@ -13,8 +13,11 @@
  *
  * @param {import("@hotwired/stimulus").Application} application
  * @param {() => Promise<boolean>} write  answers false when it failed
+ * @param {?string} advance  "next" or "previous" to go that way this once, for
+ *                           the keymap's "Archive and open …" (#1146); null
+ *                           for what the reader chose
  */
-export async function leaveOpenConversation(application, write) {
+export async function leaveOpenConversation(application, write, advance = null) {
     const element = document.querySelector('[data-controller~="mail--mail-pane"]');
     const pane = null === element
         ? null
@@ -26,5 +29,5 @@ export async function leaveOpenConversation(application, write) {
         return;
     }
 
-    await pane.leaveAfter(write);
+    await pane.leaveAfter(write, advance);
 }

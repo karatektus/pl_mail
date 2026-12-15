@@ -5657,6 +5657,18 @@ settings:
     shortcuts:
         heading: '键盘快捷键'
         hint: '按 c 撰写，e 归档，j 和 k 浏览列表。仅在未输入文字时生效，用快捷键整理邮件同样可以撤销。'
+        keys:
+            default: "默认"
+            field: "%action% 的按键"
+            hint: "点击输入框后按下按键；连续按两个键可设置组合，例如先 g 再 i。退格键清除按键，Esc 保留原按键。"
+            none: "—"
+            refused:
+                invalid: "这不能作为 %action% 的按键：只能是一个字符，或用空格分隔的两个字符。"
+                prefix: "此按键会与 %other% 冲突：单个按键不能同时作为组合键的开头。"
+                taken: "%other% 已使用此按键，请先为它换一个。"
+            reset: "恢复默认"
+            reset_all: "全部恢复默认按键"
+            summary: "选择按键"
         label: '快捷键'
         'off': '关闭'
         'on': '开启'
@@ -5862,6 +5874,8 @@ shortcuts:
         panes_hint: "在 Mac 上 Alt 即 ⌥。关闭单键快捷键时这些仍然有效。"
     keys:
         archive: '归档'
+        archive_next: "归档并打开下一封"
+        archive_previous: "归档并打开上一封"
         back: '返回列表'
         compose: '撰写新邮件'
         conversation_view: '在会话和单封邮件之间切换'
@@ -5905,6 +5919,7 @@ shortcuts:
         undo: '撤销上一步操作'
         workspace_edit: "编辑工作区"
         workspace_switch: "切换工作区"
+    no_key: "无按键"
     or: '或'
     switched_off: "你已关闭快捷键。可在设置 → 常规 → 布局与操作中开启。"
     then: '然后'
