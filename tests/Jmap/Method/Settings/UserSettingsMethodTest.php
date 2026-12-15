@@ -147,6 +147,7 @@ final class UserSettingsMethodTest extends JmapTestCase
             'alwaysShowImages'      => true,
             'notifySkipRead'        => true,
             'senderPicture.website' => false,
+            'autoAdvance'           => 'next',
         ]);
 
         self::assertEquals(new \stdClass(), $result['notUpdated'], 'nothing refused');
@@ -164,6 +165,7 @@ final class UserSettingsMethodTest extends JmapTestCase
         self::assertTrue($user->alwaysShowImages);
         self::assertTrue($user->notifySkipsRead);
         self::assertFalse($user->allowsSenderPicture(\App\Domain\Enum\Mail\SenderPictureKind::Website));
+        self::assertSame(\App\Domain\Enum\Mail\AutoAdvance::Next, $user->autoAdvance);
 
         $clock = $this->get(['clock'])['list'][0];
         self::assertSame('24', $clock['value']);
@@ -179,6 +181,7 @@ final class UserSettingsMethodTest extends JmapTestCase
             'paneBlur'       => 1.5,
             'clockPlacement' => 'sidebar',
             'sidebarMore.inbox' => true,
+            'autoAdvance'    => 'sideways',
         ]);
 
         $translator = self::getContainer()->get(TranslatorInterface::class);
@@ -189,6 +192,7 @@ final class UserSettingsMethodTest extends JmapTestCase
         self::assertSame($translator->trans('settings.catalogue.refused.number', ['%min%' => '0', '%max%' => '60'], null, 'en'), $result['notUpdated']['paneBlur']['description'], 'the blur takes whole pixels');
         self::assertArrayHasKey('clockPlacement', $result['notUpdated'], 'the retired sidebar placement');
         self::assertArrayHasKey('sidebarMore.inbox', $result['notUpdated'], 'Inbox is pinned');
+        self::assertArrayHasKey('autoAdvance', $result['notUpdated'], 'no such direction');
     }
 
     public function testAValueSetIsWhatTheWebThenReads(): void

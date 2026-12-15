@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Settings\Catalogue;
 
 use App\Domain\Enum\AppLocale;
+use App\Domain\Enum\Mail\AutoAdvance;
 use App\Domain\Enum\Mail\SenderPictureKind;
 use App\Domain\Enum\Mail\SidebarRow;
 use App\Domain\Enum\Theme\BackgroundKind;
@@ -213,6 +214,12 @@ final class SettingsDefinitions
             self::feature(AiFeature::Search, 'card-search-meaning'),
 
             // ── Reading & writing ─────────────────────────────────────
+            // What follows a conversation that leaves the list (#856). An app
+            // that reads conversations one at a time can follow it too.
+            self::choice('autoAdvance', 'card-auto-advance', 'settings.auto_advance.label', 'user:autoAdvance', array_map(
+                static fn (AutoAdvance $choice): SettingOption => new SettingOption($choice->value, sprintf('settings.auto_advance.%s', $choice->value)),
+                AutoAdvance::cases(),
+            ), 'settings.auto_advance.hint'),
             self::bool('alwaysShowImages', 'card-images', 'settings.images.always_show', 'user:alwaysShowImages', 'settings.images.always_show_hint'),
             // The senders whose images always load: a list to add to and prune.
             self::link('remoteImages', 'card-images', 'settings.images.senders.heading', 'remoteImages'),
