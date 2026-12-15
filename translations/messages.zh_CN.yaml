@@ -2243,7 +2243,6 @@ compose:
     send: 发送
     send_options: 发送选项
     send_and_archive: "发送并归档"
-    send_without_archive: "发送但不归档"
     sending: 正在发送…
     signature: 插入签名
     signature_none: 尚未为此地址设置签名

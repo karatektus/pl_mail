@@ -63,6 +63,23 @@ final class ComposeSendAndArchiveTest extends WebTestCase
         self::assertCount(2, $crawler->filter(sprintf('button[name="%s"][value="0"]', self::FIELD)));
     }
 
+    public function testWithSendAndArchiveAsTheButtonTheChevronOffersPlainSend(): void
+    {
+        $client = static::createClient();
+        [$user, $original] = $this->conversation($client);
+
+        $user->sendAndArchiveByDefault = true;
+        $this->em->flush();
+
+        $crawler = $client->request('GET', '/compose/reply/' . $original->id, server: self::DOCK_FRAME);
+
+        self::assertResponseIsSuccessful();
+        $other = $crawler->filter('[data-compose-send-other]');
+        self::assertCount(2, $other);
+        self::assertSame('0', $other->first()->attr('value'));
+        self::assertSame('Send', trim($other->first()->text()));
+    }
+
     public function testANewMessageOffersNoSendAndArchive(): void
     {
         $client = static::createClient();

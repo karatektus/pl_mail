@@ -3371,7 +3371,7 @@ export default class extends Controller {
      * Ask the form to submit, going through every guard in _handleSubmit.
      *
      * With no submitter the server does what the pill does (#1012); with the
-     * chevron's Send & archive / Send without archiving entry it does that.
+     * chevron's other entry (Send & archive, or Send) it does that.
      */
     _requestSend(submitter = null) {
         this.element.querySelector('form')?.requestSubmit(submitter ?? undefined);

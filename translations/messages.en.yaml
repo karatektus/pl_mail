@@ -2497,7 +2497,6 @@ compose:
     send: Send
     send_options: Send options
     send_and_archive: "Send & archive"
-    send_without_archive: "Send without archiving"
     sending: "Sending…"
     signature: Insert signature
     signature_none: No signature set for this address

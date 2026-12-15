@@ -2503,7 +2503,6 @@ compose:
     send: Senden
     send_options: Sendeoptionen
     send_and_archive: "Senden & archivieren"
-    send_without_archive: "Senden ohne Archivieren"
     sending: "Wird gesendet…"
     signature: Signatur einfügen
     signature_none: Für diese Adresse ist keine Signatur hinterlegt

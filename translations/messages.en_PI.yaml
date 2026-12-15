@@ -2388,7 +2388,6 @@ compose:
     send: Cast off
     send_options: Castin'-off orders
     send_and_archive: "Cast off & stow"
-    send_without_archive: "Cast off without stowin'"
     sending: "Castin' off…"
     signature: Make yer mark
     signature_none: "This name bears no mark yet"

@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:778c5a1265809b7caf707215b968f053cc86a532 -->
+<!-- translated-from: features/mail.md sha1:f1c99118fe71e35eeaad3a408ded82db51c1ce91 -->
 
 # Mail
 
@@ -1773,7 +1773,7 @@ zurück, bleibt sie dort, und ein Senden, das scheitert, archiviert nichts.
 
 Wenn du nach den meisten Antworten archivierst, mach es zum Knopf selbst, unter **Einstellungen →
 Lesen & Schreiben → Verfassen → Senden-Knopf bei Antworten**. Der Knopf heißt dann **Senden &
-archivieren**, und **Senden ohne Archivieren** steht im Menü des Pfeils, so ist beides immer einen
+archivieren**, und das einfache **Senden** steht im Menü des Pfeils, so ist beides immer einen
 Klick entfernt. Auf der Tastatur tut Strg+Enter (⌘+Enter auf dem Mac), was der Knopf tut, und
 Strg+Umschalt+Enter (⌘+Umschalt+Enter) das andere. Ein **geplantes** Senden archiviert nie.
 

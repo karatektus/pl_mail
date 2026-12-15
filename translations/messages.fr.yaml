@@ -2510,7 +2510,6 @@ compose:
     send: Envoyer
     send_options: Options d’envoi
     send_and_archive: "Envoyer et archiver"
-    send_without_archive: "Envoyer sans archiver"
     sending: "Envoi…"
     signature: Insérer la signature
     signature_none: Aucune signature définie pour cette adresse

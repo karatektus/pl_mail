@@ -1622,8 +1622,8 @@ the ten seconds of **Undo send** it is still in the Inbox, so an undo leaves it 
 send that fails archives nothing.
 
 If you archive after most replies, make it the button itself under **Settings → Reading & writing →
-Compose → Send button on replies**. The pill then reads **Send & archive**, and **Send without
-archiving** moves into the chevron's menu, so both are always one press away. On the keyboard,
+Compose → Send button on replies**. The pill then reads **Send & archive**, and plain **Send**
+moves into the chevron's menu, so both are always one press away. On the keyboard,
 Ctrl+Enter (⌘+Enter on a Mac) does what the pill does, and Ctrl+Shift+Enter (⌘+Shift+Enter) does the
 other one. A **scheduled** send never archives.
 

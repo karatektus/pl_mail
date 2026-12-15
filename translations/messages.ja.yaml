@@ -2238,7 +2238,6 @@ compose:
     send: '送信'
     send_options: '送信オプション'
     send_and_archive: "送信してアーカイブ"
-    send_without_archive: "アーカイブせずに送信"
     sending: '送信中…'
     signature: '署名を挿入'
     signature_none: 'このアドレスには署名が設定されていません'
