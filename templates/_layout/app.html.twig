@@ -348,6 +348,10 @@
         {# Which key does what for this person (#1146), {binding: action}. #}
         data-ui--shortcuts-keymap-value="{{ _user.keymap.byBinding|json_encode }}"
     {% endif %}
+    {# The keys held with Alt or ⌘/Ctrl (#1147), {chord: action}, for
+       assets/chords.js: the panes, the settings palette and the composer read
+       it whether or not single-key shortcuts are on. #}
+    {% if _user %}data-chords="{{ _user.keymap.chords|json_encode }}"{% endif %}
     {# On the BODY, beside the controller that reads it: a Stimulus value has to
        live on the same element as its controller, and this one sat on the pane
        below where it was silently never read. #}

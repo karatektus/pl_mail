@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus";
+import { chordAction } from "../../chords.js";
 import * as Turbo from "@hotwired/turbo";
 import { mailWasAskedFor, registerPane } from "../../panes.js";
 import { showToast } from "../../toast.js";
@@ -1157,52 +1158,56 @@ export default class extends Controller {
             return;
         }
 
-        if (false === event.altKey || event.metaKey || event.ctrlKey) {
+        // Which keys these are is the reader's keymap (#1147): see
+        // assets/chords.js. What each does, and where it answers, is here.
+        const action = chordAction(event);
+
+        if (null === action) {
             return;
         }
+
+        const field = null !== (event.target.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])") ?? null);
+        const workspace = /^workspace_([1-9])$/.exec(action);
 
         // Switching workspace works at every width (#783); the rest of the
         // pane keys are for the side-by-side layout above lg.
-        if (/^Digit[1-9]$/.test(event.code) && null === event.target.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])")) {
-            event.preventDefault();
-            this.#switchTo(Number(event.code.slice(5)) - 1);
+        if (null !== workspace) {
+            if (false === field) {
+                event.preventDefault();
+                this.#switchTo(Number(workspace[1]) - 1);
+            }
 
             return;
         }
 
-        if (this.narrow.matches) {
+        // A held key in a field is a word move or a special character; not ours.
+        if (this.narrow.matches || field) {
             return;
         }
 
-        // ⌥ in a field is a word move or a special character; not ours.
-        if (event.target.closest?.("input, textarea, select, [contenteditable]:not([contenteditable='false'])")) {
-            return;
-        }
-
-        const arrows = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
+        const towards = /^pane_(focus|move)_(left|right|up|down)$/.exec(action);
         const focus = this.#kinds().includes(this.focusKind) ? this.focusKind : this.#kinds()[0];
+        const editing = Boolean(this.editing);
         let handled = true;
 
-        if (undefined !== arrows[event.code] && false === Boolean(this.editing)) {
-            event.shiftKey ? this.#move(focus, arrows[event.code]) : this.#focusTowards(arrows[event.code]);
-        } else if ("Backslash" === event.code && false === Boolean(this.editing)) {
+        if (null !== towards && false === editing) {
+            "move" === towards[1] ? this.#move(focus, towards[2]) : this.#focusTowards(towards[2]);
+        } else if ("pane_split_right" === action && false === editing) {
             this.#split(focus, "row");
-        } else if ("Minus" === event.code && false === Boolean(this.editing)) {
+        } else if ("pane_split_below" === action && false === editing) {
             this.#split(focus, "col");
-        } else if ("Enter" === event.code && false === Boolean(this.editing)) {
+        } else if ("pane_full_width" === action && false === editing) {
             this.#toggleMax(focus);
-        } else if ("KeyW" === event.code && false === Boolean(this.editing)) {
+        } else if ("pane_close" === action && false === editing) {
             this.#close(focus);
-        } else if ("KeyM" === event.code && false === Boolean(this.editing)) {
+        } else if ("pane_minimise" === action && false === editing) {
             this.#toggleMinimise(focus);
-        } else if ("KeyH" === event.code && false === Boolean(this.editing)) {
+        } else if ("pane_hide" === action && false === editing) {
             this.#setState(focus, "hidden");
-        } else if ("KeyE" === event.code) {
+        } else if ("workspace_edit" === action) {
             this.editing ? this.saveEdit() : this.edit();
-        } else if ("KeyL" === event.code && false === Boolean(this.editing)) {
+        } else if ("layout_menu" === action && false === editing) {
             this.element.querySelector("[data-layout-menu-button]")?.click();
-        } else if (/^Digit[1-9]$/.test(event.code)) {
-            this.#switchTo(Number(event.code.slice(5)) - 1);
         } else {
             handled = false;
         }

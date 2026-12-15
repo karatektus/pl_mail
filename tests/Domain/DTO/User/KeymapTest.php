@@ -37,7 +37,11 @@ final class KeymapTest extends TestCase
             }
         }
 
-        self::assertCount(33, $keymap->byBinding(), 'every default but the two archive-and-open actions');
+        self::assertCount(33, $keymap->byBinding(), 'every single-key default but the two archive-and-open actions');
+        self::assertCount(27, $keymap->chords(), 'every chord default (#1147)');
+        self::assertSame('pane_split_right', $keymap->chords()['Alt+\\']);
+        self::assertSame('workspace_3', $keymap->chords()['Alt+3']);
+        self::assertSame('send', $keymap->chords()['Mod+Enter']);
     }
 
     public function testAChosenKeyIsStoredAndTheDefaultAgainIsNot(): void
@@ -165,5 +169,78 @@ final class KeymapTest extends TestCase
         self::assertSame([['g'], ['i']], $keymap->presses(ShortcutAction::GoInbox));
         self::assertSame([['#']], $keymap->presses(ShortcutAction::Delete));
         self::assertSame([], $keymap->presses(ShortcutAction::ArchiveNext));
+    }
+
+    /** @return iterable<string, array{string, ?string}> */
+    public static function chordsTyped(): iterable
+    {
+        yield 'spelt the one way' => ['shift+alt+ARROWLEFT', 'Alt+Shift+ArrowLeft'];
+        yield 'letter in lower case' => ['Mod+K', 'Mod+k'];
+        yield 'punctuation key' => ['Alt+\\', 'Alt+\\'];
+        yield 'Mod and Alt together' => ['Alt+Mod+1', 'Mod+Alt+1'];
+        yield 'Shift alone is a capital, not a chord' => ['Shift+a', null];
+        yield 'a modifier twice' => ['Alt+Alt+1', null];
+        yield 'no key' => ['Alt+', null];
+        yield 'a key no keyboard has' => ['Alt+Spaceship', null];
+        yield 'space is the system\'s' => ['Mod+Space', null];
+        yield 'Ctrl is spelt Mod' => ['Ctrl+k', null];
+    }
+
+    #[DataProvider('chordsTyped')]
+    public function testWhatCanBeTypedAsAChord(string $typed, ?string $binding): void
+    {
+        self::assertSame($binding, Keymap::normalise($typed));
+    }
+
+    public function testAChordIsCheckedLikeAnyOtherKey(): void
+    {
+        $keymap = Keymap::defaults();
+
+        self::assertSame([Keymap::REFUSED_TAKEN, ShortcutAction::Workspace1], $keymap->refusal(ShortcutAction::Send, 'Alt+1'));
+        self::assertNull($keymap->refusal(ShortcutAction::Send, 'Mod+s'));
+        self::assertNull($keymap->refusal(ShortcutAction::ArchiveNext, 'Alt+g'), 'a chord never starts a sequence');
+    }
+
+    public function testKeysTheBrowserKeepsAreRefused(): void
+    {
+        $keymap = Keymap::defaults();
+
+        foreach (['Mod+w', 'Mod+T', 'Mod+r', 'Alt+Tab', 'Mod+Shift+Tab'] as $typed) {
+            self::assertSame([Keymap::REFUSED_RESERVED, null], $keymap->refusal(ShortcutAction::SettingsPalette, $typed), $typed);
+        }
+
+        self::assertNull($keymap->with(ShortcutAction::SettingsPalette, 'Mod+w'));
+    }
+
+    public function testAChordMovedToAnotherKeyIsReadBack(): void
+    {
+        $keymap = Keymap::defaults()->with(ShortcutAction::Send, 'Mod+s')?->with(ShortcutAction::Workspace1, 'Alt+Shift+1');
+
+        self::assertNotNull($keymap);
+
+        $read = Keymap::fromSetting($keymap->toSetting());
+
+        self::assertSame('send', $read->chords()['Mod+s']);
+        self::assertSame('workspace_1', $read->chords()['Alt+Shift+1']);
+        self::assertArrayNotHasKey('Mod+Enter', $read->chords());
+        self::assertArrayNotHasKey('Mod+s', $read->byBinding(), 'chords are not handed to ui--shortcuts');
+    }
+
+    public function testAChordIsDrawnAsOnePressOfAllItsKeys(): void
+    {
+        $keymap = Keymap::defaults();
+
+        self::assertSame([['Alt', 'Shift', '←']], $keymap->presses(ShortcutAction::PaneMoveLeft));
+        self::assertSame([['Mod', 'Enter']], $keymap->presses(ShortcutAction::Send));
+        self::assertSame([['Alt', '7']], $keymap->presses(ShortcutAction::Workspace7));
+    }
+
+    public function testAWorkspaceIsNamedByItsNumber(): void
+    {
+        self::assertSame('shortcuts.keys.workspace_switch_to', ShortcutAction::Workspace4->labelKey());
+        self::assertSame(['%number%' => 4], ShortcutAction::Workspace4->labelParameters());
+        self::assertSame([], ShortcutAction::PaneClose->labelParameters());
+        self::assertSame('panes', ShortcutAction::Workspace4->group());
+        self::assertSame('compose', ShortcutAction::Send->group());
     }
 }

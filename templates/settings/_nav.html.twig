@@ -73,7 +73,8 @@ differently read as a different kind of thing rather than as a shortcut.
                    data-settings--nav-target="input"
                    data-action="input->settings--nav#filter keydown.esc->settings--nav#clear">
             {# The palette's shortcut, named where people look for search. The
-               controller writes ⌘K over this on a Mac. #}
+               controller writes the reader's own key over this (⌘K on a Mac),
+               and hides it when they gave the palette none (#1147). #}
             <kbd class="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 rounded border border-line text-[10px] text-ink-faint font-sans pointer-events-none"
                  data-settings--nav-target="shortcut">Ctrl K</kbd>
         </div>

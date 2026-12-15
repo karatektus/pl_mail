@@ -212,6 +212,46 @@ final class KeyboardShortcutsTest extends WebTestCase
         self::assertNull($this->reread()->getSetting(User::SETTING_KEYMAP));
     }
 
+    /**
+     * The keys held with a modifier are on the keymap too (#1147): handed to
+     * every page on <body data-chords>, chosen on the card, and drawn by `?`
+     * with Mod spelt for both keyboards.
+     */
+    public function testAChordIsChosenAndReachesEveryPage(): void
+    {
+        $chords = json_decode((string) $this->settings()->filter('body')->attr('data-chords'), true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertSame('send', $chords['Mod+Enter']);
+        self::assertSame('workspace_1', $chords['Alt+1']);
+
+        $this->postKey(['action' => 'send', 'binding' => 'mod+s']);
+
+        self::assertSame(['send' => 'Mod+s'], $this->reread()->getSetting(User::SETTING_KEYMAP));
+
+        $chords = json_decode((string) $this->settings()->filter('body')->attr('data-chords'), true, flags: JSON_THROW_ON_ERROR);
+
+        self::assertSame('send', $chords['Mod+s']);
+        self::assertArrayNotHasKey('Mod+Enter', $chords);
+
+        $help = $this->client->request('GET', '/shortcuts');
+
+        self::assertSame('⌘/Ctrl s', $help->filter('[data-shortcut-row="send"] dd')->text());
+        self::assertSame('Switch to workspace 3', $help->filter('[data-shortcut-row="workspace_3"] dt')->text());
+    }
+
+    /** A key the browser keeps for itself is refused with a sentence of its own. */
+    public function testAKeyTheBrowserKeepsIsRefused(): void
+    {
+        $this->postKey(['action' => 'settings_palette', 'binding' => 'Mod+w']);
+
+        self::assertNull($this->reread()->getSetting(User::SETTING_KEYMAP));
+        self::assertStringContainsString('keeps that key for itself', $this->client->followRedirect()->text());
+
+        $this->postKey(['action' => 'send', 'binding' => 'Alt+3']);
+
+        self::assertStringContainsString('Switch to workspace 3 already has that key', $this->client->followRedirect()->text());
+    }
+
     public function testAnUnknownActionIsNotFound(): void
     {
         $this->postKey(['action' => 'launch_rockets', 'binding' => 'x']);

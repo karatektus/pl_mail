@@ -32,7 +32,7 @@ const resetKeys = async (page: Page) => {
 };
 
 /** Press a key into an action's field on the card, the way a person does. */
-const bind = async (page: Page, action: string, keys: string[]) => {
+const bind = async (page: Page, action: string, keys: string[], stored: string = keys.join(" ")) => {
     await page.goto("/settings/layout?keys=1");
 
     const field = page.locator(`[data-shortcut-action="${action}"] input[name="binding"]`);
@@ -50,13 +50,14 @@ const bind = async (page: Page, action: string, keys: string[]) => {
     }
 
     // One key waits for a possible second; leaving the field sends it at once.
-    if (1 === keys.length) {
+    // A key held with a modifier is sent as it is pressed.
+    if (1 === keys.length && false === keys[0].includes("+")) {
         await field.blur();
     }
 
     await sent;
     await page.waitForLoadState("load");
-    await expect(page.locator(`[data-shortcut-action="${action}"] input[name="binding"]`)).toHaveValue(keys.join(" "));
+    await expect(page.locator(`[data-shortcut-action="${action}"] input[name="binding"]`)).toHaveValue(stored);
 };
 
 const order = async (page: Page): Promise<string[]> => {
@@ -149,4 +150,17 @@ test("a key another action has is refused, naming it", async ({ page }) => {
 
     await expect(page.getByText("Archive already has that key")).toBeVisible();
     await expect(page.locator('[data-shortcut-action="archive_next"] input[name="binding"]')).toHaveValue("");
+});
+
+test("a key held with a modifier is pressed into the card and opens the settings search instead of ⌘K (#1147)", async ({ page }) => {
+    await bind(page, "settings_palette", ["Alt+p"], "Alt+p");
+
+    await page.goto("/mail/inbox");
+    await expect(page.locator("body[data-chords]")).toHaveAttribute("data-chords", /"Alt\+p":"settings_palette"/);
+
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(page.locator("#settings-palette")).toBeHidden();
+
+    await page.keyboard.press("Alt+p");
+    await expect(page.locator("#settings-palette")).toBeVisible();
 });

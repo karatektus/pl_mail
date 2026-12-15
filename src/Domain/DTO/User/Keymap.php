@@ -27,6 +27,29 @@ final readonly class Keymap
     public const string REFUSED_INVALID = 'invalid';
     public const string REFUSED_TAKEN = 'taken';
     public const string REFUSED_PREFIX = 'prefix';
+    public const string REFUSED_RESERVED = 'reserved';
+
+    /** The modifiers a chord may hold, in the order a binding spells them. */
+    private const array MODIFIERS = ['Mod', 'Alt', 'Shift'];
+
+    /**
+     * The keys a chord can be on besides a letter or a digit, by what
+     * assets/chords.js calls them. Space is left out: held with ⌘ or Alt it is
+     * the system's on every platform.
+     */
+    private const array NAMED_KEYS = [
+        'Enter', 'Tab', 'Backspace', 'Delete', 'Home', 'End', 'PageUp', 'PageDown',
+        'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
+    ];
+
+    /** How a chord's key is drawn, where it is not its own name. */
+    private const array DRAWN = ['ArrowLeft' => '←', 'ArrowRight' => '→', 'ArrowUp' => '↑', 'ArrowDown' => '↓'];
+
+    /**
+     * Chords the browser or the system keep for themselves: the page never
+     * hears ⌘W, and a page that took ⌘R or Tab would only be in the way.
+     */
+    private const array RESERVED = ['Mod+w', 'Mod+t', 'Mod+l', 'Mod+r', 'Mod+q', 'Mod+n'];
 
     /**
      * @param array<string, ?string> $choices by ShortcutAction value; only what differs from the default
@@ -94,7 +117,8 @@ final readonly class Keymap
     }
 
     /**
-     * Every bound key and what it does, for the browser.
+     * Every bound single key and sequence and what it does, for
+     * ui--shortcuts. The chords are chords().
      *
      * A default another action's choice has taken is left out here — see
      * settled(), which makes that the stored state too.
@@ -102,6 +126,30 @@ final readonly class Keymap
      * @return array<string, string> binding => ShortcutAction value
      */
     public function byBinding(): array
+    {
+        return array_filter($this->all(), static fn (string $_action, string $binding): bool => false === self::isChord($binding), ARRAY_FILTER_USE_BOTH);
+    }
+
+    /**
+     * Every bound chord and what it does, for assets/chords.js — on every
+     * page, since the panes and the composer listen with single-key
+     * shortcuts off too.
+     *
+     * @return array<string, string> binding => ShortcutAction value
+     */
+    public function chords(): array
+    {
+        return array_filter($this->all(), static fn (string $_action, string $binding): bool => true === self::isChord($binding), ARRAY_FILTER_USE_BOTH);
+    }
+
+    /** Whether a binding is a key held with a modifier: `Alt+1`, `Mod+Enter`. */
+    public static function isChord(string $binding): bool
+    {
+        return 1 === preg_match('/^(?:Mod|Alt|Shift)\+./', $binding);
+    }
+
+    /** @return array<string, string> */
+    private function all(): array
     {
         $map = [];
 
@@ -134,6 +182,10 @@ final readonly class Keymap
      */
     public static function normalise(string $typed): ?string
     {
+        if (1 === preg_match('/^\s*(?:mod|alt|shift)\+/iu', $typed)) {
+            return self::normaliseChord(trim($typed));
+        }
+
         $presses = preg_split('/\s+/u', trim($typed), -1, PREG_SPLIT_NO_EMPTY);
 
         if (false === $presses || [] === $presses || count($presses) > 2) {
@@ -147,6 +199,53 @@ final readonly class Keymap
         }
 
         return implode(' ', $presses);
+    }
+
+    /**
+     * A chord as typed, spelt the one way: modifiers in the order Mod, Alt,
+     * Shift, at least one of Mod and Alt (Shift alone makes a capital, which is
+     * a single key), and a letter or digit in lower case, one of the
+     * punctuation keys, or a NAMED_KEYS name.
+     */
+    private static function normaliseChord(string $typed): ?string
+    {
+        $parts = explode('+', $typed);
+        $key = array_pop($parts);
+        $held = [];
+
+        foreach ($parts as $part) {
+            $modifier = ucfirst(strtolower($part));
+
+            if (false === in_array($modifier, self::MODIFIERS, true) || true === in_array($modifier, $held, true)) {
+                return null;
+            }
+
+            $held[] = $modifier;
+        }
+
+        if (false === in_array('Mod', $held, true) && false === in_array('Alt', $held, true)) {
+            return null;
+        }
+
+        if (1 === mb_strlen($key)) {
+            $key = mb_strtolower($key);
+
+            if (1 !== preg_match('/^[a-z0-9\-=\[\];\',.\/`\\\\]$/', $key)) {
+                return null;
+            }
+        } else {
+            $named = array_values(array_filter(self::NAMED_KEYS, static fn (string $name): bool => 0 === strcasecmp($name, $key)));
+
+            if ([] === $named) {
+                return null;
+            }
+
+            $key = $named[0];
+        }
+
+        $ordered = array_values(array_filter(self::MODIFIERS, static fn (string $modifier): bool => in_array($modifier, $held, true)));
+
+        return sprintf('%s+%s', implode('+', $ordered), $key);
     }
 
     /**
@@ -212,6 +311,10 @@ final readonly class Keymap
             return [self::REFUSED_INVALID, null];
         }
 
+        if (true === in_array($binding, self::RESERVED, true) || str_ends_with($binding, '+Tab')) {
+            return [self::REFUSED_RESERVED, null];
+        }
+
         $first = explode(' ', $binding)[0];
         $sequence = str_contains($binding, ' ');
 
@@ -241,13 +344,21 @@ final readonly class Keymap
     /**
      * The presses of an action's key, for drawing it: one list of keys per
      * press, with Shift spelt out for a capital — `I` is Shift and i, as the
-     * help has always shown it. Empty for an action with no key.
+     * help has always shown it. A chord is one press of all its keys, `Mod`
+     * among them for the template to spell. Empty for an action with no key.
      *
      * @return list<list<string>>
      */
     public function presses(ShortcutAction $action): array
     {
         $binding = $this->binding($action);
+
+        if (null !== $binding && true === self::isChord($binding)) {
+            $parts = explode('+', $binding);
+            $key = array_pop($parts);
+
+            return [[...$parts, self::DRAWN[$key] ?? $key]];
+        }
 
         return null === $binding ? [] : array_map(
             static fn (string $press): array => mb_strtolower($press) !== $press && mb_strtoupper($press) === $press

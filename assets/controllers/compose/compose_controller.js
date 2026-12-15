@@ -5,6 +5,7 @@ import { liftAbove, visible } from '../../place_above.js';
 import { forgetPendingCancel, markPendingCancel } from "../../compose/pending_cancel.js";
 import { requestFailed } from "../../request_errors.js";
 import { csrfToken } from "../../csrf.js";
+import { chordAction } from "../../chords.js";
 import { askConfirm } from "../../confirm.js";
 import {
     fillMarkers,
@@ -1439,16 +1440,21 @@ export default class extends Controller {
      * defaultPrevented is how we know it already dealt with the key.
      */
     _handleEnter(event) {
-        if ('Enter' !== event.key || true === event.isComposing) {
+        if (true === event.isComposing) {
             return;
         }
 
-        // The one deliberate keyboard send, Gmail's shortcut. Explicit, so it
-        // is not the footgun the bare key was.
-        if (true === event.ctrlKey || true === event.metaKey) {
+        // The one deliberate keyboard send, Gmail's shortcut: ⌘/Ctrl+Enter
+        // unless the reader put it on another key (#1147, assets/chords.js).
+        // Explicit, so it is not the footgun the bare key was.
+        if ('send' === chordAction(event)) {
             event.preventDefault();
             this._requestSend();
 
+            return;
+        }
+
+        if ('Enter' !== event.key) {
             return;
         }
 

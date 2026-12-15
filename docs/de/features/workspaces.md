@@ -1,4 +1,4 @@
-<!-- translated-from: features/workspaces.md sha1:c2696c6130b18003625ee8d641427ecfb8305f24 -->
+<!-- translated-from: features/workspaces.md sha1:ea921a368620144996511251bfd9ea76ad960adc -->
 
 # Arbeitsbereiche
 
@@ -62,6 +62,9 @@ Der fokussierte Bereich ist der unter der Maus, oder der, den du zuletzt angekli
 einem Pfeil erreicht hast. Ein Bereich, den ein Kürzel unter der Maus wegschiebt, bleibt fokussiert —
 ⌥ ⇧ ← zweimal verschiebt denselben Bereich zweimal —, bis du die Maus wieder bewegst. Keine davon
 wirkt, während du in einem Feld tippst.
+
+Das sind die Tasten, bis du andere wählst: Jede steht in der Liste unter **Einstellungen → Allgemein →
+Layout & Bedienung → Tastenkürzel → Tasten wählen**, und **?** zeigt die, die du gewählt hast.
 
 ## Minimiert, ausgeblendet und bei Bedarf
 

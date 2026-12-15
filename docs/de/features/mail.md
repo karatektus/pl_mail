@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:95e8bf2c563101ee7b5d225cd251ad980499c807 -->
+<!-- translated-from: features/mail.md sha1:7582f051e2641f611da77024d642375b27796407 -->
 
 # Mail
 
@@ -1304,9 +1304,17 @@ Klick in ein Feld und drück die Taste, die du willst, oder zwei Tasten nacheina
 wie `g`, dann `i`. Die Rücktaste lässt eine Aktion ohne Taste. Eine Taste, die schon eine andere
 Aktion hat, wird abgelehnt, mit einem Satz, der diese Aktion nennt; ebenso eine einzelne Taste, die
 zugleich eine Folge beginnen würde, etwa `g` allein. **Standard nehmen** setzt eine Aktion zurück,
-**Alle Tasten auf den Standard** alle. Die Liste unter **?** zeigt immer deine eigenen Tasten. `↓`/`↑`
-und `Enter`, die `Alt`-Tasten der Bereiche und die Tasten mit Strg oder ⌘ lassen sich nicht ändern.
-Deine Tasten gelten in jedem Browser, und eine Konfigurationssicherung nimmt sie mit.
+**Alle Tasten auf den Standard** alle. Die Liste unter **?** zeigt immer deine eigenen Tasten. Nur
+`↓`/`↑`, `Enter` und `Escape` lassen sich nicht ändern. Deine Tasten gelten in jedem Browser, und eine
+Konfigurationssicherung nimmt sie mit.
+
+Die Tasten, die man mit Alt oder ⌘ hält, stehen in derselben Liste: die Tasten der Bereiche und
+Arbeitsbereiche, **Einstellungen durchsuchen** (⌘K) und **Nachricht senden** (⌘ Enter beim
+Schreiben). Halt die Zusatztaste und drück die Taste im Feld, dann steht dort etwa `Alt+1` oder
+`Mod+Enter`. `Mod` ist ⌘ auf dem Mac und Strg unter Windows und Linux, so gilt eine Taste auf beiden.
+Eine Taste mit Alt ist ihr Platz auf der Tastatur, nicht das Zeichen, das ⌥ auf dem Mac damit tippt.
+Tasten, die dein Browser oder System für sich behält, etwa ⌘W, ⌘T, ⌘R und Tab, werden abgelehnt.
+Diese Tasten gehen, ob die Einzeltasten-Kürzel an oder aus sind.
 
 Zwei Aktionen haben keine Taste, bis du ihnen eine gibst: **Archivieren und die nächste öffnen** und
 **Archivieren und die vorherige öffnen**. Sie archivieren die geöffnete Unterhaltung und öffnen die

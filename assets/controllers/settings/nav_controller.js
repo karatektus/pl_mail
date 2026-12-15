@@ -58,7 +58,10 @@ export default class extends Controller {
 
     connect() {
         if (this.hasShortcutTarget) {
-            this.shortcutTarget.textContent = shortcutLabel();
+            const label = shortcutLabel();
+
+            this.shortcutTarget.textContent = label;
+            this.shortcutTarget.hidden = "" === label;
         }
 
         this.#flashAnchoredCard();

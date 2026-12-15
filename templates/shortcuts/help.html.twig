@@ -8,8 +8,9 @@ DRAWN FROM THE KEYMAP (#1146). The actions and their headings are
 App\Domain\Enum\User\ShortcutAction's, the keys the reader's own
 (User::$keymap), so a key somebody chose is the key listed, and an action they
 left without one says so. Only what cannot be chosen is spelt here: ↓ and ↑
-beside `j` and `k`, Enter beside `o`, and the panes' Alt keys, which are not on
-the keymap yet.
+beside `j` and `k`, and Enter beside `o`. The keys held with Alt or ⌘/Ctrl are
+on the keymap too (#1147); `Mod` in one is drawn as "⌘/Ctrl", since the page
+is drawn before anybody knows which keyboard reads it.
 
 `kbd` because that is what these are. "then" is a word and not an arrow: `g`
 followed by `i` is two presses, and a "+" would say they are held together.
@@ -29,22 +30,10 @@ handled before the controller's dispatch rather than in it — see #arrow() ther
     {%- for press in presses -%}
         {%- if not loop.first -%}<span class="mx-1">{{ then }}</span>{%- endif -%}
         {%- for key in press -%}
-            <kbd class="inline-block min-w-5 rounded border border-line bg-raised px-1.5 py-0.5 text-center font-mono text-[11px] text-ink">{{ key }}</kbd>{{ loop.last ? '' : ' ' }}
+            <kbd class="inline-block min-w-5 rounded border border-line bg-raised px-1.5 py-0.5 text-center font-mono text-[11px] text-ink">{{ key == 'Mod' ? 'shortcuts.mod'|trans : key }}</kbd>{{ loop.last ? '' : ' ' }}
         {%- endfor -%}
     {%- endfor -%}
 {% endmacro %}
-
-{% set panes = [
-    [['Alt', '←↑→↓'], 'shortcuts.keys.pane_focus'],
-    [['Alt', 'Shift', '←↑→↓'], 'shortcuts.keys.pane_move'],
-    [['Alt', '\\'], 'shortcuts.keys.pane_split_right'],
-    [['Alt', '-'], 'shortcuts.keys.pane_split_below'],
-    [['Alt', 'Enter'], 'shortcuts.keys.pane_full_width'],
-    [['Alt', 'w'], 'shortcuts.keys.pane_close'],
-    [['Alt', '1–9'], 'shortcuts.keys.workspace_switch'],
-    [['Alt', 'e'], 'shortcuts.keys.workspace_edit'],
-    [['Alt', 'l'], 'shortcuts.keys.layout_menu'],
-] %}
 
 {# In a conversation `j` and `k` open the next one: the same actions as the
    list's, listed again under what they do there. #}
@@ -69,8 +58,8 @@ handled before the controller's dispatch rather than in it — see #arrow() ther
             {% for group, actions in enum('App\\Domain\\Enum\\User\\ShortcutAction').grouped() %}
                 <section>
                     <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-faint">{{ ('shortcuts.groups.' ~ group)|trans }}</h3>
-                    {% if group == 'actions' %}
-                        <p class="mt-1 text-[11px] text-ink-faint">{{ 'shortcuts.groups.actions_hint'|trans }}</p>
+                    {% if group in ['actions', 'panes'] %}
+                        <p class="mt-1 text-[11px] text-ink-faint">{{ ('shortcuts.groups.' ~ group ~ '_hint')|trans }}</p>
                     {% endif %}
 
                     <dl class="mt-2 space-y-1.5">
@@ -81,7 +70,7 @@ handled before the controller's dispatch rather than in it — see #arrow() ther
                             {% set action = row[0] %}
                             {% set presses = keymap.presses(action) %}
                             <div class="flex items-baseline justify-between gap-3 text-sm" data-shortcut-row="{{ action.value }}">
-                                <dt class="text-ink-soft">{{ (row[1] ?? action.labelKey)|trans }}</dt>
+                                <dt class="text-ink-soft">{{ row[1] ? row[1]|trans : action.labelKey|trans(action.labelParameters) }}</dt>
                                 <dd class="shrink-0 whitespace-nowrap text-xs text-ink-faint">
                                     {%- if presses is empty and fixed[action.value] is not defined -%}
                                         <span>{{ 'shortcuts.no_key'|trans }}</span>
@@ -97,22 +86,6 @@ handled before the controller's dispatch rather than in it — see #arrow() ther
                         {% endfor %}
                     </dl>
                 </section>
-
-                {% if group == 'actions' %}
-                    <section>
-                        <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-faint">{{ 'shortcuts.groups.panes'|trans }}</h3>
-                        <p class="mt-1 text-[11px] text-ink-faint">{{ 'shortcuts.groups.panes_hint'|trans }}</p>
-
-                        <dl class="mt-2 space-y-1.5">
-                            {% for row in panes %}
-                                <div class="flex items-baseline justify-between gap-3 text-sm">
-                                    <dt class="text-ink-soft">{{ row[1]|trans }}</dt>
-                                    <dd class="shrink-0 whitespace-nowrap text-xs text-ink-faint">{{ _self.keys([row[0]], then) }}</dd>
-                                </div>
-                            {% endfor %}
-                        </dl>
-                    </section>
-                {% endif %}
             {% endfor %}
         </div>
     </div>

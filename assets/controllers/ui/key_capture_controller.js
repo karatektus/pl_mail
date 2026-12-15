@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus";
+import { chord } from "../../chords.js";
 
 /**
  * A field that takes a shortcut by pressing it (#1146), on the settings card.
@@ -12,8 +13,12 @@ import { Controller } from "@hotwired/stimulus";
  * A second key pressed soon after the first makes a sequence, `g i`, within
  * the time the shortcuts controller waits for one (its SEQUENCE_MS). Backspace
  * or Delete empties the field: no key for that action. Escape puts back what
- * was there. Tab and keys held with Ctrl, Alt or ⌘ are left alone, so the card
- * is still walked with the keyboard.
+ * was there. Tab is left alone, so the card is still walked with the keyboard.
+ *
+ * A key held with Alt or ⌘/Ctrl goes in as the chord assets/chords.js reads,
+ * `Alt+1` or `Mod+Enter` (#1147), and is sent at once: a chord is never the
+ * first half of a sequence. The ones the browser keeps — ⌘W closes the tab
+ * before the page hears it — are the server's to refuse.
  *
  * The form is sent when the field loses the focus or the sequence time is up,
  * and only when the value changed. Whether the key is allowed is the server's
@@ -36,7 +41,24 @@ export default class extends Controller {
     }
 
     capture(event) {
-        if (true === event.ctrlKey || true === event.metaKey || true === event.altKey || "Tab" === event.key) {
+        if (true === event.ctrlKey || true === event.metaKey || true === event.altKey) {
+            const pressed = chord(event);
+
+            // A modifier on its own says nothing yet; held with Tab it walks.
+            if (null === pressed || pressed.endsWith("+Tab")) {
+                return;
+            }
+
+            event.preventDefault();
+            clearTimeout(this.#timer);
+            this.#first = null;
+            this.fieldTarget.value = pressed;
+            this.commit();
+
+            return;
+        }
+
+        if ("Tab" === event.key) {
             return;
         }
 
