@@ -383,11 +383,17 @@ the user's switch — off by default, and off means the client offers no way to 
     others who chose it, `mine` whether the user did.
   - `canReact`: whether to show the button. It already includes the setting, the shared mailbox's
     send right and Gmail's limits; check nothing else.
-- **`Email/react`** `{ accountId, emailId, emoji }` builds and sends the reaction (a reply to
-  everybody, at once) and answers `{ accountId, emailId, newState }` with the reaction's own Email
-  id. `invalidArguments` for anything that is not exactly one emoji; `forbidden` with a `reason`
-  (`settingOff`, `mailingList`, `tooManyRecipients`, `notAddressed`, `tooManyReactions`, …) when the
-  server refuses.
+- **`Email/react`** `{ accountId, emailId, emoji }` builds the reaction (a reply to everybody) and
+  sends it after the same ten-second hold as a written mail. It answers
+  `{ accountId, emailId, undoWindow, newState }` with the reaction's own Email id and how many
+  milliseconds Undo may be offered for. `invalidArguments` for anything that is not exactly one
+  emoji; `forbidden` with a `reason` (`settingOff`, `mailingList`, `tooManyRecipients`,
+  `notAddressed`, `tooManyReactions`, …) and a readable `description` when the server refuses.
+- **`Email/unreact`** `{ accountId, emailId }` takes a reaction back while it is held
+  ([#1155](https://github.com/karatektus/pl_mail/issues/1155)), as Gmail does for its Undo Send
+  window. `emailId` is the reaction's id from `Email/react`. It answers
+  `{ accountId, emailId, newState }`: the reaction's Email is destroyed and the Email it was drawn
+  on changes. `cannotUnsend` when it has already left; then nothing changed and the chip stays.
 
 A reaction arriving changes the Email it answers, so that Email comes back in `Email/changes` and
 its `reactions` should be read again.
@@ -1108,7 +1114,7 @@ Everything registered in [`src/Jmap/Method/`](../src/Jmap/Method/):
 | `Appearance/get` / `Appearance/set` | `urn:plmail:params:jmap:appearance`. No `accountId`; per-user. See [The two-axis appearance model](#the-two-axis-appearance-model). |
 | `NotificationSettings/get` / `NotificationSettings/set` | `urn:plmail:params:jmap:notifications`. See [Notification settings](#notification-settings-urnplmailparamsjmapnotifications). |
 | `TrustedImageSender/get` / `TrustedImageSender/set` | `urn:plmail:params:jmap:remoteimages`. See [Remote images](#remote-images-urnplmailparamsjmapremoteimages). |
-| `Email/react` | `urn:plmail:params:jmap:reactions`. See [Reactions](#reactions-urnplmailparamsjmapreactions). |
+| `Email/react` / `Email/unreact` | `urn:plmail:params:jmap:reactions`. See [Reactions](#reactions-urnplmailparamsjmapreactions). |
 | `Integration/get` / `Integration/upload` / `Integration/browse` / `Integration/fetch` | `urn:plmail:params:jmap:integrations`. See [Saving attachments to integrations](#saving-attachments-to-integrations-urnplmailparamsjmapintegrations). |
 | `Blob/copy` | RFC 8620 §6.3 ([#940](https://github.com/karatektus/pl_mail/issues/940)): copies uploads, attachments (`p-`) and messages (`m-`) between two of the user's accounts, each copy an upload of the target account, as `POST /jmap/upload` would make it. Use it when a draft's From moves to another account, so its attachments go along without passing through the client. A blob that is not the source account's is `blobNotFound`. |
 

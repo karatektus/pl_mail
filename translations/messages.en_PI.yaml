@@ -7292,4 +7292,7 @@ reactions:
     fallback: '%name% hoisted a %emoji% at ye'
     more: 'More emoji'
     react_with: 'Answer with %emoji%'
+    sent: 'Reaction away'
+    too_late: 'Too late: yer reaction has sailed.'
+    undone: 'Reaction hauled back'
     you: 'Ye'

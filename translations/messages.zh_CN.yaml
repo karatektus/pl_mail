@@ -6748,4 +6748,7 @@ reactions:
     fallback: '%name% 用 %emoji% 回应了'
     more: '更多表情'
     react_with: '用 %emoji% 回应'
+    sent: '回应已发送'
+    too_late: '太晚了：回应已发送。'
+    undone: '回应已撤回'
     you: '你'

@@ -9,12 +9,16 @@ use App\Domain\Helper\EmailReaction;
 use App\Entity\Mail\Message;
 use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\SendMessageMessage;
+use App\Repository\Mail\Message\MessageSendRepository;
+use App\Service\Label\LabelChangePropagator;
 use App\Service\Mail\DraftPersister;
 use App\Service\Mail\MailChangeRecorder;
+use App\Service\Mail\MessageEraser;
 use App\Service\Mail\ReplyDraftBuilder;
 use Doctrine\ORM\EntityManagerInterface;
 use InvalidArgumentException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -36,13 +40,28 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * mail where that is more than Google's twenty or where the user was a blind
  * copy.
  *
- * No undo window, unlike a written reply. The row is in the conversation the
- * moment this returns, so the chip is there at once; the send follows.
+ * Held and undoable like a written reply (#1155), as Gmail holds one for its
+ * Undo Send window: a reaction is a mail in everybody's inbox, and a wrong tap
+ * is the likeliest way to send one. The row is in the conversation the moment
+ * this returns, so the chip is there at once; the send follows the hold.
  *
  * The web controller and Email/react both come here; the apps build no MIME.
  */
 final readonly class ReactionSender
 {
+    /**
+     * How long the send queue holds a reaction: the ten seconds a written mail
+     * is held for (ComposeController::SEND_DELAY_MS).
+     */
+    public const int HOLD_MS = 10_000;
+
+    /**
+     * How long Undo is offered: shorter than the hold, for the reason
+     * ComposeController::CANCEL_WINDOW_MS gives — an offer that runs to the
+     * last moment of the hold is one that loses the race to the send.
+     */
+    public const int UNDO_WINDOW_MS = 8_000;
+
     public function __construct(
         private ReplyDraftBuilder            $replies,
         private DraftPersister               $drafts,
@@ -52,6 +71,9 @@ final readonly class ReactionSender
         private TranslatorInterface          $translator,
         private MailChangeRecorder           $changes,
         private EntityManagerInterface       $em,
+        private MessageSendRepository        $sends,
+        private MessageEraser                $eraser,
+        private LabelChangePropagator        $labelChanges,
     ) {}
 
     /**
@@ -94,9 +116,77 @@ final readonly class ReactionSender
         $this->changes->emailChanged((int) $message->account->id, (string) $message->id, created: false, thread: $message->thread);
         $this->em->flush();
 
-        $this->bus->dispatch(new SendMessageMessage((int) $reaction->id));
+        // The row's schedule as it stands, which for a reaction is none: the
+        // envelope is honoured only while the row still says the same.
+        $this->bus->dispatch(
+            new SendMessageMessage((int) $reaction->id, $reaction->submissionSendAt),
+            [new DelayStamp(self::HOLD_MS)],
+        );
 
         return $reaction;
+    }
+
+    /**
+     * Take a reaction back while it has not left (#1155), and say whether it
+     * was in time.
+     *
+     * In time, it is erased: unlike a written reply there is nothing to reopen,
+     * and a reaction that was never sent leaves nothing behind, in the
+     * conversation or in the provider's Drafts. Too late — the send queue has
+     * claimed it — nothing is touched, and it stays the chip it is, since a
+     * sent reaction cannot be taken back. Which of the two is decided in one
+     * statement (MessageSendRepository::cancelSend), so the answer cannot
+     * disagree with what the handler does.
+     *
+     * Only the person who sent it may: a reaction is said in their name. The
+     * right to send from the mailbox is the caller's to have asked, as for
+     * react().
+     *
+     * @throws InvalidArgumentException when the message is not this user's reaction
+     */
+    public function undo(User $user, Message $reaction): bool
+    {
+        if (null === $reaction->reaction || $reaction->sentBy?->id !== $user->id) {
+            throw new InvalidArgumentException('Not a reaction of this user.');
+        }
+
+        if (null !== $reaction->sentAt || false === $this->sends->cancelSend((int) $reaction->id)) {
+            return false;
+        }
+
+        $thread    = $reaction->thread;
+        $target    = $this->targetOf($reaction)?->id;
+        $accountId = (int) $reaction->account->id;
+
+        // Before the row goes, because propagation reads the address off it:
+        // a draft the account mirrors to its provider goes from there too.
+        $this->labelChanges->delete([$reaction]);
+        $this->eraser->erase($reaction);
+
+        // The chip it made goes with it, which a JMAP client learns only from a
+        // change to the Email it was drawn on.
+        if (null !== $target) {
+            $this->changes->emailChanged($accountId, (string) $target, created: false, thread: $thread);
+        }
+
+        $this->em->flush();
+
+        return true;
+    }
+
+    /** The message a reaction is drawn on, where it is in the conversation. */
+    public function targetOf(Message $reaction): ?Message
+    {
+        $conversation = null === $reaction->thread ? [$reaction] : $reaction->thread->messages;
+        $target       = $this->resolver->of($conversation)->targetIdOf($reaction);
+
+        foreach ($conversation as $message) {
+            if ($message->id === $target) {
+                return $message;
+            }
+        }
+
+        return null;
     }
 
     /**

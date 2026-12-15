@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:ac321b5fe6ae39184e01a19186bd9d5f6bdb148f -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:a3607a263aca31da0191896d6ed1627340bcf67f -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -428,11 +428,18 @@ Client keinen Weg anbietet, eine zu senden.
     anderen, die es gewählt haben, `mine`, ob die Person selbst es tat.
   - `canReact`: ob der Knopf zu zeigen ist. Darin stecken schon die Einstellung, das Senderecht im
     geteilten Postfach und Gmails Grenzen; prüf nichts weiter.
-- **`Email/react`** `{ accountId, emailId, emoji }` baut und sendet die Reaktion (eine Antwort an
-  alle, sofort) und antwortet `{ accountId, emailId, newState }` mit der Email-Id der Reaktion.
-  `invalidArguments` für alles, was nicht genau ein Emoji ist; `forbidden` mit einem `reason`
-  (`settingOff`, `mailingList`, `tooManyRecipients`, `notAddressed`, `tooManyReactions`, …), wenn
-  der Server ablehnt.
+- **`Email/react`** `{ accountId, emailId, emoji }` baut die Reaktion (eine Antwort an alle) und
+  sendet sie nach derselben Zehn-Sekunden-Pause wie eine geschriebene Mail. Die Antwort ist
+  `{ accountId, emailId, undoWindow, newState }` mit der Email-Id der Reaktion und wie viele
+  Millisekunden „Rückgängig“ angeboten werden darf. `invalidArguments` für alles, was nicht genau ein
+  Emoji ist; `forbidden` mit einem `reason` (`settingOff`, `mailingList`, `tooManyRecipients`,
+  `notAddressed`, `tooManyReactions`, …) und einer lesbaren `description`, wenn der Server ablehnt.
+- **`Email/unreact`** `{ accountId, emailId }` nimmt eine Reaktion zurück, solange sie noch wartet
+  ([#1155](https://github.com/karatektus/pl_mail/issues/1155)), wie Gmail es in seinem Zeitfenster
+  zum Rückgängigmachen tut. `emailId` ist die Id der Reaktion aus `Email/react`. Die Antwort ist
+  `{ accountId, emailId, newState }`: Die Email der Reaktion wird gelöscht, und die Email, unter der
+  sie stand, ändert sich. `cannotUnsend`, wenn sie schon unterwegs ist; dann hat sich nichts
+  geändert, und der Chip bleibt.
 
 Kommt eine Reaktion an, ändert sie die Email, auf die sie antwortet: Diese Email kommt in
 `Email/changes` zurück, und ihre `reactions` sind neu zu lesen.
@@ -1211,7 +1218,7 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 | `Appearance/get` / `Appearance/set` | `urn:plmail:params:jmap:appearance`. Kein `accountId`; pro Benutzer. Siehe [Das Erscheinungsmodell mit zwei Achsen](#das-erscheinungsmodell-mit-zwei-achsen). |
 | `NotificationSettings/get` / `NotificationSettings/set` | `urn:plmail:params:jmap:notifications`. Siehe [Benachrichtigungs-Einstellungen](#benachrichtigungs-einstellungen-urnplmailparamsjmapnotifications). |
 | `TrustedImageSender/get` / `TrustedImageSender/set` | `urn:plmail:params:jmap:remoteimages`. Siehe [Externe Bilder](#externe-bilder-urnplmailparamsjmapremoteimages). |
-| `Email/react` | `urn:plmail:params:jmap:reactions`. Siehe [Reaktionen](#reaktionen-urnplmailparamsjmapreactions). |
+| `Email/react` / `Email/unreact` | `urn:plmail:params:jmap:reactions`. Siehe [Reaktionen](#reaktionen-urnplmailparamsjmapreactions). |
 | `Integration/get` / `Integration/upload` / `Integration/browse` / `Integration/fetch` | `urn:plmail:params:jmap:integrations`. Siehe [Anhänge in Integrationen speichern](#anhänge-in-integrationen-speichern-urnplmailparamsjmapintegrations). |
 | `Blob/copy` | RFC 8620 §6.3 ([#940](https://github.com/karatektus/pl_mail/issues/940)): kopiert Uploads, Anhänge (`p-`) und Nachrichten (`m-`) zwischen zwei Konten des Benutzers; jede Kopie ist ein Upload des Zielkontos, wie ihn `POST /jmap/upload` anlegen würde. Nutze es, wenn das Absender-Konto eines Entwurfs wechselt, damit seine Anhänge mitgehen, ohne durch den Client zu laufen. Ein Blob, der nicht zum Quellkonto gehört, ist `blobNotFound`. |
 

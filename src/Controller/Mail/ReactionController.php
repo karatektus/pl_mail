@@ -24,7 +24,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  *
  * Answers with the message's chips redrawn, the new one among them: the
  * reaction is a row of the conversation the moment ReactionSender returns,
- * and the send follows on the queue.
+ * and the send follows on the queue after the hold. And with a toast whose
+ * Undo takes it back while it is held (#1155) — see ReactionUndoController.
  */
 #[Route('/message/{id}/react', name: 'app_message_react', requirements: ['id' => '\d+'], methods: ['POST'])]
 #[IsGranted('IS_AUTHENTICATED')]
@@ -55,7 +56,7 @@ class ReactionController extends AbstractController
         $emoji = is_array($body) && is_string($body['emoji'] ?? null) ? $body['emoji'] : '';
 
         try {
-            $this->reactions->react($user, $message, $emoji);
+            $reaction = $this->reactions->react($user, $message, $emoji);
         } catch (InvalidArgumentException) {
             return new Response('', Response::HTTP_BAD_REQUEST);
         } catch (ReactionRefused) {
@@ -71,6 +72,14 @@ class ReactionController extends AbstractController
 
         return $this->renderTurboStream('mail/reaction/_reactions.stream.html.twig', [
             'message' => $message,
+            'toast'   => [
+                'message' => 'reactions.sent',
+                'type'    => 'success',
+                'extra'   => [
+                    'undo_url'   => $this->generateUrl('app_message_unreact', ['id' => $reaction->id]),
+                    'hide_after' => ReactionSender::UNDO_WINDOW_MS,
+                ],
+            ],
         ]);
     }
 }

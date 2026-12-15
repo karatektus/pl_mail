@@ -276,8 +276,9 @@ final class Capability
     /**
      * Vendor extension: reactions (#1151) — Gmail's emoji replies, drawn on
      * the Email they react to. Email/get's `reaction`, `reactionTo`,
-     * `reactions` and `canReact` (ReactionProperties), and Email/react, which
-     * has the server send one. At the top level, `sendReactions`: the user's
+     * `reactions` and `canReact` (ReactionProperties), Email/react, which has
+     * the server send one, and Email/unreact, which takes it back while it is
+     * held (#1155). At the top level, `sendReactions`: the user's
      * switch, off by default, which `canReact` already includes.
      *
      * Vendor because there is nothing else: RFC 9078 defines reactions in

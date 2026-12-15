@@ -82,7 +82,12 @@ final class JmapProcessor
             }
         } catch (MethodException $exception) {
             $context->drainImplicitResponses();
-            $context->addResponse($invocation->toError($exception->errorType, $exception->extra));
+            // With its description (RFC 8620 §3.6.2): the sentence the method
+            // wrote for a person, which clients show. It used to be dropped
+            // here, so a refusal reached the apps as a bare type (#1155).
+            $context->addResponse($invocation->toError($exception->errorType, $exception->extra + (
+                $exception->getMessage() === $exception->errorType ? [] : ['description' => $exception->getMessage()]
+            )));
         }
     }
 
