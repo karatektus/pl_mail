@@ -42,6 +42,34 @@ class AddressBookRepository extends ServiceEntityRepository
     }
 
     /**
+     * The address books of shared mailboxes (#1027): those whose account is
+     * one of these and which belong to that account's owner. Mailbox by
+     * mailbox, by name.
+     *
+     * @param list<int> $accountIds
+     *
+     * @return list<AddressBook>
+     */
+    public function findForSharedAccounts(array $accountIds): array
+    {
+        if ([] === $accountIds) {
+            return [];
+        }
+
+        return $this->createQueryBuilder('book')
+            ->addSelect('account')
+            ->join('book.account', 'account')
+            ->where('account.id IN (:accounts)')
+            ->andWhere('book.usr = account.usr')
+            ->setParameter('accounts', $accountIds)
+            ->orderBy('account.id', 'ASC')
+            ->addOrderBy('book.name', 'ASC')
+            ->addOrderBy('book.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * How many address books each of a user's connections mirrors, keyed by
      * the connection's id — for the Nextcloud disconnect confirmation in
      * Settings → Integrations, which says what goes with it (#158).

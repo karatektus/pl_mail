@@ -11,7 +11,13 @@ use App\Entity\Mail\EmailAlias;
 use App\Entity\Mail\Message;
 use App\Entity\User\User;
 use App\Repository\Mail\Account\AccountRepository;
+use App\Repository\Mail\AccountAccess\AccountAccessRepository;
+use App\Repository\Mail\SharedMailboxPreference\SharedMailboxPreferenceRepository;
+use App\Service\Mail\MailboxAccess;
+use App\Service\Mail\SendPermission;
 use App\Service\Mail\SenderResolver;
+use App\Service\Mail\SharedMailboxPreferences;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -39,8 +45,24 @@ final class SenderResolverTest extends TestCase
             fn (mixed $id): ?Account => self::ACCOUNT_ID === $id ? $this->stored : null,
         );
 
-        $this->resolver = new SenderResolver($accounts);
+        $this->resolver = new SenderResolver($accounts, $this->permission());
         $this->user     = new User();
+    }
+
+    /**
+     * Nobody shares anything here: the users have no ids, so MailboxAccess
+     * gives everybody but the owner no rights (SharedMailboxSendingTest has
+     * the members).
+     */
+    private function permission(): SendPermission
+    {
+        $access = new MailboxAccess($this->createStub(AccountAccessRepository::class));
+
+        return new SendPermission($access, new SharedMailboxPreferences(
+            $this->createStub(SharedMailboxPreferenceRepository::class),
+            $access,
+            $this->createStub(EntityManagerInterface::class),
+        ));
     }
 
     public function testATokenNamesTheAccountAndTheAddressPickedFromIt(): void
@@ -115,7 +137,7 @@ final class SenderResolverTest extends TestCase
         $accounts = $this->createMock(AccountRepository::class);
         $accounts->expects(self::never())->method('find');
 
-        $resolver = new SenderResolver($accounts);
+        $resolver = new SenderResolver($accounts, $this->permission());
 
         self::assertNull($resolver->accountFor('not-a-token', $this->user));
         self::assertNull($resolver->accountFor(null, $this->user));

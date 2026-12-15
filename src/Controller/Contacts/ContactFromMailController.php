@@ -6,10 +6,12 @@ namespace App\Controller\Contacts;
 
 use App\Controller\ChecksCsrf;
 use App\Controller\RendersTurboStreams;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Helper\AddressHelper;
 use App\Entity\Contacts\Contact;
 use App\Entity\User\User;
 use App\Repository\Contacts\Contact\ContactRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Contacts\ContactManager;
 use App\Twig\AddressBookExtension;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -32,6 +34,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * dialog asks which it is — a new contact, named here or in the full editor,
  * or one already in the address book, found by search.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class ContactFromMailController extends AbstractController
 {
     use ChecksCsrf;
@@ -132,18 +135,20 @@ final class ContactFromMailController extends AbstractController
 
         $this->assertCsrf($request, 'contacts_from_mail');
 
-        $address = AddressHelper::email((string) $request->request->get('address'));
-
-        if (false === AddressHelper::isValidEmail($address)) {
-            return new Response('', Response::HTTP_UNPROCESSABLE_ENTITY);
-        }
-
+        // Whose contact first (#1091): somebody else's is a 404 whatever the
+        // address says.
         $contact = $this->contacts->findOneBy(['id' => $id, 'usr' => $user, 'trashedAt' => null])
             ?? throw $this->createNotFoundException();
 
         // The dialog never offers these; a hand-made request is refused.
         if (false === $contact->isEditable()) {
             throw $this->createAccessDeniedException();
+        }
+
+        $address = AddressHelper::email((string) $request->request->get('address'));
+
+        if (false === AddressHelper::isValidEmail($address)) {
+            return new Response('', Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $contactId = $this->addressBook->contactId($address);

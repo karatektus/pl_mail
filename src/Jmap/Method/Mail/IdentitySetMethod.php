@@ -6,9 +6,11 @@ namespace App\Jmap\Method\Mail;
 
 use App\Domain\Enum\Account\EmailAliasSource;
 use App\Domain\Enum\Account\EmailAliasStatus;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Helper\AddressHelper;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\EmailAlias;
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
@@ -18,6 +20,7 @@ use App\Jmap\State\StateManager;
 use App\Repository\Mail\EmailAlias\EmailAliasRepository;
 use App\Service\Mail\DefaultBccProvider;
 use App\Service\Mail\SignatureProvider;
+use App\Service\Policy\PolicyResolver;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -55,6 +58,7 @@ final class IdentitySetMethod implements JmapMethod
         private readonly StateManager $stateManager,
         private readonly EntityManagerInterface $entityManager,
         private readonly SignatureProvider $signatures,
+        private readonly PolicyResolver $policies,
     ) {
     }
 
@@ -65,7 +69,7 @@ final class IdentitySetMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null, AccountNeed::Manage);
         $accountId = $account->id;
 
         $oldState = $this->stateManager->stateFor($accountId, JmapObjectType::Identity);
@@ -303,6 +307,12 @@ final class IdentitySetMethod implements JmapMethod
 
         if (false === $hasHtml && false === $hasText) {
             return;
+        }
+
+        // The person's policy can leave the signature to the administrator
+        // (#596); a client is told so, as the settings page answers 403.
+        if (null !== $account->usr && false === $this->policies->allows($account->usr, PolicyKey::Signature)) {
+            throw new MethodException('forbidden', 'Editing the signature is switched off for this account.');
         }
 
         // htmlSignature wins when both are given: it is the richer of the two

@@ -6,6 +6,7 @@ namespace App\Repository\Crypto\KeyPublication;
 
 use App\Entity\Crypto\AddressKey;
 use App\Entity\Crypto\KeyPublication;
+use App\Entity\Crypto\MailboxKey;
 use App\Entity\User\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -23,11 +24,11 @@ class KeyPublicationRepository extends ServiceEntityRepository
     /**
      * @return list<KeyPublication>
      */
-    public function findForKey(AddressKey $key): array
+    public function findForKey(AddressKey|MailboxKey $key): array
     {
         /** @var list<KeyPublication> */
         return $this->createQueryBuilder('p')
-            ->andWhere('p.addressKey = :key')
+            ->andWhere($key instanceof MailboxKey ? 'p.mailboxKey = :key' : 'p.addressKey = :key')
             ->setParameter('key', $key)
             ->orderBy('p.host')
             ->addOrderBy('p.email')
@@ -56,7 +57,7 @@ class KeyPublicationRepository extends ServiceEntityRepository
         $byKey = [];
 
         foreach ($rows as $row) {
-            $byKey[(int) $row->addressKey->id][] = $row;
+            $byKey[(int) $row->addressKey?->id][] = $row;
         }
 
         return $byKey;

@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Template;
 
+use App\Domain\Enum\Policy\PolicyKey;
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Mail\IdentityResolver;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Template\MailTemplate\MailTemplateRepository;
+use App\Service\Policy\PolicyResolver;
+use App\Service\Template\OrganisationTemplates;
 use App\Service\Mail\SignatureProvider;
 use App\Service\Template\TemplateRecipientFiller;
 use App\Service\Template\TemplateRenderer;
@@ -63,6 +67,8 @@ final class TemplateRenderMethod implements JmapMethod
         private readonly TemplateRenderer        $renderer,
         private readonly TemplateRecipientFiller $filler,
         private readonly SignatureProvider       $signatures,
+        private readonly OrganisationTemplates   $organisation,
+        private readonly PolicyResolver          $policies,
     ) {
     }
 
@@ -73,13 +79,19 @@ final class TemplateRenderMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
+        $account = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null, AccountNeed::Draft);
 
         $id       = $context->resolveId((string) ($arguments['id'] ?? '')) ?? (string) ($arguments['id'] ?? '');
         $template = 1 === preg_match('/^\d{1,9}$/', $id) ? $this->templates->find((int) $id) : null;
 
-        if (null === $template || $template->usr !== $context->user) {
+        if (null === $template || false === $this->organisation->mayUse($context->user, $template)) {
             throw new MethodException('invalidArguments', sprintf('No Template "%s".', $id));
+        }
+
+        // An own template needs the Templates policy; one the organisation
+        // wrote for this person does not (#1059, #1070).
+        if (false === $template->isOrganisation && false === $this->policies->allows($context->user, PolicyKey::Templates)) {
+            throw new MethodException('forbidden', 'Templates are switched off for this user.');
         }
 
         $address = null;

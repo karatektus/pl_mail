@@ -38,6 +38,12 @@ final class FilterDescriber implements ResetInterface
     /** @var array<int, array<int,string>> userId => (labelId => full name) */
     private array $labelNames = [];
 
+    /** @var array<int, array<int,string>> accountId => (labelId => full name), a shared mailbox's own (#1014) */
+    private array $mailboxLabelNames = [];
+
+    /** The account the rule being described is for, while it is described. */
+    private ?Account $account = null;
+
     /** @var array<int, array<int,string>> userId => (integrationId => name) */
     private array $integrationNames = [];
 
@@ -57,6 +63,8 @@ final class FilterDescriber implements ResetInterface
     public function reset(): void
     {
         $this->labelNames       = [];
+        $this->mailboxLabelNames = [];
+        $this->account          = null;
         $this->integrationNames = [];
         $this->categoryNames    = [];
         $this->subject          = null;
@@ -64,7 +72,7 @@ final class FilterDescriber implements ResetInterface
 
     public function describeRule(MailRule $rule): string
     {
-        return $this->describe($rule->conditions, $rule->actions, $rule->usr, $rule->account);
+        return $this->describe($rule->conditions, $rule->actions, $rule->actingUser, $rule->account);
     }
 
     /**
@@ -87,6 +95,7 @@ final class FilterDescriber implements ResetInterface
         ?Account $account = null,
     ): string {
         $this->subject = $user;
+        $this->account = $account;
 
         $when = $this->scope($this->node($conditions), $conditions, $account);
         $then = [];
@@ -370,6 +379,25 @@ final class FilterDescriber implements ResetInterface
             }
 
             $this->labelNames[$userId] = $map;
+        }
+
+        // A shared mailbox's own label, which its rules name (#1016).
+        $mailbox = true === $this->account?->ownsLabels ? $this->account : null;
+
+        if (null !== $mailbox && false === isset($this->labelNames[$userId][(int) $id])) {
+            $accountId = (int) $mailbox->id;
+
+            if (false === array_key_exists($accountId, $this->mailboxLabelNames)) {
+                $this->mailboxLabelNames[$accountId] = [];
+
+                foreach ($this->labelRepository->findForAccountTreeOrdered($mailbox) as $label) {
+                    $this->mailboxLabelNames[$accountId][(int) $label->id] = (string) $label->fullName;
+                }
+            }
+
+            if (isset($this->mailboxLabelNames[$accountId][(int) $id])) {
+                return $this->mailboxLabelNames[$accountId][(int) $id];
+            }
         }
 
         // A label deleted out from under a rule: name it as missing rather than

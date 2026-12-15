@@ -1,0 +1,12 @@
+{#
+The reader's own rules, then one section per shared mailbox whose own rules
+they edit (#1016).
+
+Variables:
+  rules, labels         the reader's own, as _filters.html.twig takes them
+  mailboxRuleSections   list of { account, rules, labels } (MailboxRuleScopes)
+#}
+{% include 'settings/_filters.html.twig' with { rules: rules, labels: labels } %}
+{% for section in mailboxRuleSections ?? [] %}
+    {% include 'settings/_filters.html.twig' with { rules: section.rules, labels: section.labels, mailbox: section.account } %}
+{% endfor %}

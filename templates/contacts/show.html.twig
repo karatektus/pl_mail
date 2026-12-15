@@ -17,7 +17,7 @@ inRelations (ones pointing at it), refEmails (ReferenceEmailFinder rows).
             <i class="fa-solid fa-arrow-left text-sm" aria-hidden="true"></i>
         </a>
         <h1 class="text-base font-semibold text-ink flex-1 min-w-0 truncate">{{ contact.displayName }}</h1>
-        {% if contact.editable %}
+        {% if not contact_locked(contact) %}
             <a href="{{ path('app_contacts_edit', { id: contact.id }) }}" class="{{ btnGhost }}">
                 <i class="fa-solid fa-pen text-xs" aria-hidden="true"></i>{{ 'contacts.edit'|trans }}
             </a>
@@ -58,6 +58,15 @@ inRelations (ones pointing at it), refEmails (ReferenceEmailFinder rows).
                                 <i class="fa-solid {{ contact.addressBook.isReadOnly ? 'fa-lock' : 'fa-cloud' }}" aria-hidden="true"></i>
                                 {{ (contact.addressBook.isReadOnly ? 'contacts.synced_read_only' : 'contacts.synced_with')|trans({'%book%': contact.addressBook.name, '%server%': contact.addressBook.holderName}) }}
                             </p>
+                            {# A shared mailbox's contact (#1027): whose it is, and a
+                               lock where the reader may only look. #}
+                            {% set _shared = shared_address_book(contact.addressBook) %}
+                            {% if _shared %}
+                                <p class="text-xs text-ink-faint mt-1 flex items-center gap-1.5" data-contact-shared="{{ _shared.editable ? 'edit' : 'read' }}">
+                                    <i class="fa-solid {{ _shared.editable ? 'fa-users' : 'fa-lock' }}" aria-hidden="true"></i>
+                                    {{ (_shared.editable ? 'contacts.shared.from_mailbox' : 'contacts.shared.read_only_from')|trans({ '%mailbox%': _shared.mailbox.displayAddress }) }}
+                                </p>
+                            {% endif %}
                         {% endif %}
                         {% if contact.tags is not empty %}
                             <div class="flex flex-wrap gap-1.5 mt-2">

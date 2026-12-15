@@ -183,7 +183,8 @@ Variables:
              data-mail--encrypted-message-outer-subject-value="{{ message.subject }}"
              data-mail--encrypted-message-raw-url-value="{{ path('app_mail_message_raw', { id: message.id }) }}"
              data-mail--encrypted-message-upload-url-value="{{ keeps_decrypted(message.account) ? path('app_mail_decrypted_upload', { id: message.id }) : '' }}"
-             data-mail--encrypted-message-sender-keys-url-value="{{ path('app_contact_keys_sender', { email: message.fromAddress }) }}"
+             data-mail--encrypted-message-sender-keys-url-value="{{ path('app_contact_keys_sender', { email: message.fromAddress, account: message.account.id }) }}"
+             data-mail--encrypted-message-mailbox-value="{{ mailbox_key_account(message.account) }}"
              data-mail--encrypted-message-smime-signer-url-value="{{ message.crypto.pgp ? '' : path('app_contact_keys_message_smime_signer', { id: message.id }) }}"
              data-mail--encrypted-message-document-value="{{ frameDocument|e('html') }}"
              data-mail--encrypted-message-settings-url-value="{{ path('app_settings_page', { page: 'encryption' }) }}"
@@ -200,6 +201,7 @@ Variables:
                  locked:        'message.crypto.locked'|trans,
                  openSettings:  'message.crypto.open_settings'|trans,
                  noKey:         'message.crypto.no_key'|trans,
+                 waitingForKey: 'message.crypto.waiting_for_key'|trans,
                  noCertificate: 'message.crypto.smime_unreadable'|trans,
                  unsupported:   'message.crypto.smime_unsupported'|trans,
                  noSource:      'message.crypto.no_source'|trans,

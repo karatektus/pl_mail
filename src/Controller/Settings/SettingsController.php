@@ -6,44 +6,47 @@ namespace App\Controller\Settings;
 
 use App\Domain\Enum\Ai\TranslationLanguage;
 use App\Domain\Enum\AppLocale;
-use App\Domain\Enum\User\ClockFormat;
-use App\Domain\Enum\User\ClockPlacement;
-use App\Entity\Ai\AiFeature;
-use App\Domain\Helper\TimezoneHelper;
 use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\SwipeAction;
+use App\Domain\Enum\User\ClockFormat;
+use App\Domain\Enum\User\ClockPlacement;
+use App\Domain\Helper\TimezoneHelper;
+use App\Entity\Ai\AiFeature;
+use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Form\ApiTokenType;
-use App\Service\User\ClockFormatResolver;
-use App\Service\User\ProfileSectionViewData;
-use App\Service\User\UserTimezoneResolver;
-use App\Service\User\TwoFactor\SecuritySectionViewData;
 use App\Form\Factory\AliasAddFormFactory;
 use App\Form\Factory\ChangePasswordFormFactory;
 use App\Repository\Calendar\BookingPage\BookingPageRepository;
 use App\Repository\Calendar\Calendar\CalendarRepository;
 use App\Repository\Calendar\CalendarShareLink\CalendarShareLinkRepository;
+use App\Repository\Label\Label\LabelRepository;
 use App\Repository\Mail\Account\AccountRepository;
-use App\Service\Mail\InboxTabs;
-use App\Service\Mail\NotifyScopes;
 use App\Repository\Push\PushDelivery\PushDeliveryRepository;
+use App\Repository\Rule\MailRule\MailRuleRepository;
 use App\Repository\User\ApiToken\ApiTokenRepository;
 use App\Repository\User\PushSubscription\PushSubscriptionRepository;
-use App\Repository\Label\Label\LabelRepository;
-use App\Service\Label\LabelResolver;
-use App\Repository\Rule\MailRule\MailRuleRepository;
+use App\Service\Rule\MailboxRuleScopes;
 use App\Service\AddressBook\AddressBookLister;
+use App\Service\Ai\AiAssistant;
 use App\Service\Calendar\Subscription\CalendarSourceLister;
 use App\Service\Health\AccountHealthInspector;
-use App\Service\Ai\AiAssistant;
 use App\Service\Insight\InsightExtractorInterface;
 use App\Service\Insight\InsightExtractorRegistry;
+use App\Service\Label\LabelResolver;
+use App\Service\Mail\InboxTabs;
+use App\Service\Mail\NotifyScopes;
+use App\Service\Policy\PolicyResolver;
 use App\Service\Push\PushSubscriptionRegistry;
 use App\Service\Settings\SettingsNavigation;
 use App\Service\Settings\SettingsSearchIndex;
 use App\Service\Template\TemplateLibrary;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use App\Service\User\ClockFormatResolver;
+use App\Service\User\ProfileSectionViewData;
+use App\Service\User\TwoFactor\SecuritySectionViewData;
+use App\Service\User\UserTimezoneResolver;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -112,12 +115,14 @@ final class SettingsController extends AbstractController
         private readonly UserTimezoneResolver $timezones,
         private readonly ClockFormatResolver $clocks,
         private readonly AccountHealthInspector $healthInspector,
+        private readonly MailboxRuleScopes $mailboxRuleScopes,
         private readonly InsightExtractorRegistry $insightExtractors,
         private readonly AiAssistant $ai,
         private readonly LabelResolver $labelResolver,
         private readonly TemplateLibrary $templateLibrary,
         private readonly NotifyScopes $notifyScopes,
         private readonly SettingsNavigation $navigation,
+        private readonly PolicyResolver $policies,
         private readonly \App\Service\Layout\WorkspaceStore $workspaces,
     ) {
     }
@@ -172,6 +177,14 @@ final class SettingsController extends AbstractController
             throw $this->createNotFoundException();
         }
 
+        // A page of a feature the person's policy has off (#596).
+        $feature = $this->navigation->featureOf($current->slug);
+        $viewer  = $this->getUser();
+
+        if (null !== $feature && $viewer instanceof User && false === $this->policies->allows($viewer, $feature)) {
+            throw $this->createAccessDeniedException();
+        }
+
         // The template still calls the open page `section`, which is what every
         // include on it was written against.
         $section = $current->slug;
@@ -207,9 +220,25 @@ final class SettingsController extends AbstractController
             'labels'             => $this->labelRepository->findForUserTreeOrdered($this->getUser()),
             'calendars'          => $this->calendarRepository->findForUser($this->getUser()),
             'rules'              => $this->mailRuleRepository->findForUserOrdered($this->getUser()),
+            // The shared mailboxes whose own rules the reader edits (#1016),
+            // only where the Filters section draws them.
+            'mailboxRuleSections' => 'filters' === $section && $user instanceof User
+                ? $this->mailboxRuleScopes->sections($user)
+                : [],
             // "Create a filter from this message" lands here with the message
             // it came from, and the editor frame opens on that draft. Only an
             // id: MailRuleController::new() checks it belongs to the reader.
+            // A link to one mailbox's share editor (#1105): an app, or
+            // AccountShareController::access() reached as a page. Only one of
+            // the reader's own accounts; the template opens it only where the
+            // account's menu offers Share, so an id of anything else opens
+            // nothing.
+            'shareAccount'       => 'accounts' === $section && $request->query->getInt('share') > 0
+                ? array_values(array_filter(
+                    $manageableAccounts,
+                    static fn (Account $account): bool => $account->id === $request->query->getInt('share'),
+                ))[0] ?? null
+                : null,
             'filterFromMessage'  => 'filters' === $section && $request->query->getInt('from_message') > 0
                 ? $request->query->getInt('from_message')
                 : null,

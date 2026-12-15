@@ -6,6 +6,7 @@ namespace App\Service\Crypto;
 
 use App\Domain\Enum\Crypto\PgpScheme;
 use App\Domain\Enum\Crypto\RecipientPolicy;
+use App\Entity\Crypto\MailboxKey;
 use App\Entity\Crypto\SmimeCertificate;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
@@ -34,6 +35,11 @@ use Throwable;
  * contact's Current one while it lasts (ContactCertificates::usable()), or
  * the person's own for their own addresses. Nothing is looked up for it;
  * certificates only ever arrive on signed mail.
+ *
+ * Written from a shared mailbox (#1034), the keys are the mailbox's: its
+ * owner's contact keys and settings, which is where #1033 keeps what its
+ * mail brings in, its own key for its own addresses, and that key to sign
+ * with. A member's personal keys never stand in for it.
  */
 final readonly class RecipientKeys
 {
@@ -56,9 +62,10 @@ final readonly class RecipientKeys
      *
      * @return list<array{email: string, own: bool, key: array{fingerprint: string, publicKey: string, pinned: bool, origin: ?string, originHost: ?string}|null, changed: bool, encrypt: string, sign: string, scheme: string, smime: array{fingerprint: string, certificate: string, verified: bool, notAfter: string}|null}>
      */
-    public function describe(User $user, array $emails, bool $lookup): array
+    public function describe(User $user, array $emails, bool $lookup, ?Account $account = null): array
     {
         $lookup = true === $lookup && false === $this->demoMode->isEnabled();
+        $keeper = null === $account ? $user : ($account->usr ?? $user);
         $result = [];
 
         foreach (array_slice(array_values(array_unique(array_map(
@@ -66,7 +73,7 @@ final readonly class RecipientKeys
             $emails,
         ))), 0, self::MAX_RECIPIENTS) as $email) {
             if (false !== filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                $result[] = $this->recipient($user, $email, $lookup);
+                $result[] = $this->recipient($keeper, $account, $email, $lookup);
             }
         }
 
@@ -81,24 +88,33 @@ final readonly class RecipientKeys
      * (SmimeCertificates::forSender()), or null: without one, nothing is
      * signed or encrypted with S/MIME.
      *
-     * @return array{email: string, fingerprint: ?string, smime: ?string, keepsDecrypted: bool}
+     * `mailbox` is the account's id when it signs with a key of its own or is
+     * somebody else's (#1034): the composer then signs with its copy of the
+     * mailbox's key, and with nothing else when it has none. A shared
+     * mailbox has no S/MIME (#983 leaves it out).
+     *
+     * @return array{email: string, fingerprint: ?string, smime: ?string, keepsDecrypted: bool, mailbox: ?int}
      */
     public function sender(User $user, Account $account, string $address): array
     {
+        $key    = $this->sendingKeys->forSender($user, $account, $address);
+        $shared = $user !== $account->usr;
+
         return [
             'email'          => strtolower($address),
-            'fingerprint'    => $this->sendingKeys->forAccount($user, $account, $address)?->fingerprint,
-            'smime'          => $this->ownCertificates->forSender($account, $address)?->fingerprint,
+            'fingerprint'    => $key?->fingerprint,
+            'smime'          => true === $shared ? null : $this->ownCertificates->forSender($account, $address)?->fingerprint,
             'keepsDecrypted' => $this->decryptedMail->keeps($account),
+            'mailbox'        => $key instanceof MailboxKey || true === $shared ? $account->id : null,
         ];
     }
 
     /**
      * @return array{email: string, own: bool, key: array{fingerprint: string, publicKey: string, pinned: bool, origin: ?string, originHost: ?string}|null, changed: bool, encrypt: string, sign: string, scheme: string, smime: array{fingerprint: string, certificate: string, verified: bool, notAfter: string}|null}
      */
-    private function recipient(User $user, string $email, bool $lookup): array
+    private function recipient(User $user, ?Account $account, string $email, bool $lookup): array
     {
-        $own = $this->sendingKeys->for($user, $email);
+        $own = $this->sendingKeys->ownFor($user, $account, $email);
 
         if (null !== $own) {
             return [

@@ -131,10 +131,6 @@ export default class extends Controller {
         // The lists `g` goes to: { i: "/mail/inbox", … }. Paths from the
         // router, because a route is the router's to spell.
         go: Object,
-        // The key that archives and opens the next conversation (#856). Set
-        // only while auto-advance is on; Archive's own `e` unless the reader
-        // chose another. See App\Domain\Enum\Mail\AutoAdvance.
-        advanceKey: { type: String, default: "" },
     };
 
     #prefix = null;
@@ -344,11 +340,7 @@ export default class extends Controller {
             );
             case "f": return this.#press(this.#reading()?.querySelector(OPEN.forward));
 
-            // Last, so a key of one's own can never take a built-in one's
-            // place, even one stored before that built-in existed.
-            default: return "" !== this.advanceKeyValue && key === this.advanceKeyValue
-                ? this.#archiveAndAdvance()
-                : false;
+            default: return false;
         }
     }
 
@@ -425,24 +417,6 @@ export default class extends Controller {
         }
 
         return this.#press(button);
-    }
-
-    /**
-     * Archive, then the next conversation whatever Archive's button does: it
-     * is that button pressed, with the pane told to move on this once. Where
-     * no conversation is open there is nothing to move on from, and it is `e`.
-     */
-    #archiveAndAdvance() {
-        const element = document.querySelector('[data-controller~="mail--mail-pane"]');
-        const pane = null === element
-            ? null
-            : this.application.getControllerForElementAndIdentifier(element, "mail--mail-pane");
-
-        if (null === pane || null === this.#reading()) {
-            return this.#act("archive");
-        }
-
-        return pane.advanceOnce(() => this.#act("archive"));
     }
 
     // ── The cursor ────────────────────────────────────────────────────────

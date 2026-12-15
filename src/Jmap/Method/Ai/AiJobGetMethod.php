@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Ai;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Model\AiJob;
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Ai\Job\AiJobs;
 
 /**
@@ -24,6 +27,7 @@ use App\Service\Ai\Job\AiJobs;
  * feature's answer, or null), `error` (a kind from the closed set the web
  * uses, or null) and `created`. Poll it until the status is done or failed.
  */
+#[RequiresFeature(PolicyKey::Ai)]
 final class AiJobGetMethod implements JmapMethod
 {
     public function __construct(
@@ -39,7 +43,7 @@ final class AiJobGetMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null, AccountNeed::Read);
         $ids     = $arguments['ids'] ?? null;
 
         if (false === is_array($ids)) {

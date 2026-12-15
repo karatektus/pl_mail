@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:4b6eb479b4a4860e98de04c6bbe79d6992aa8b10 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:c99ded95b8b6036654684b5a04b8801777e70ad2 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -90,6 +90,16 @@ und ohne das Argument oder mit `false` hat sich an der Antwort nichts geändert.
 `CalendarEvent/set` nimmt keine Instanz-ID an und sagt das auch; `seriesId` am Objekt ist die ID,
 über die du schreibst. Die vollständige Form, samt dem, was eine expandierte Abfrage verweigert
 und warum, steht in [JMAP](internals/jmap.md).
+
+**Ein Termin mit Videoanruf trägt `plmail.org:onlineMeeting`** (#1038), die Daten, die die
+Karte „Onlinebesprechung" im Web zeichnet, auf dem Server gelesen, damit keine App Einladungen
+selbst auswertet: `{ provider, joinUrl, meetingId, passcode, conferenceId, dialIns: [{ number,
+telUri, place }], links: [{ label, url }], description }`. `provider` ist `teams`, `zoom`, `meet`,
+`webex`, `goto`, `jitsi`, `nextcloud` oder `other`; `telUri` wählt sich direkt in den Anruf ein;
+`description` ist, was der Organisator geschrieben hat, ohne den Teams-/Meet-/Zoom-Textblock —
+zeig sie anstelle der normalen `description`, die der volle Text bleibt. Ohne Anruf fehlt die
+Eigenschaft ganz (nicht null), und sie wird vom Server gesetzt: Zurückgeschickt bei einem
+Schreibvorgang ändert sie nichts.
 
 Daraus folgt: **Wenn du hier etwas Überraschendes liest, gleiche es mit dem Code ab, bevor du
 darum herum entwirfst.** `src/Jmap/` ist die maßgebliche Quelle, und sie bewegt sich.
@@ -266,8 +276,18 @@ Konto; jedes Konto antwortet mit derselben Liste.
   Drag im Web. Ein Tab, den die Nutzerin nicht hat, kommt in `notUpdated` mit `invalidProperties`
   zurück.
 
-Tabs anlegen, umbenennen, schalten und anordnen geht heute im Web. `Thread.category` und
-`threadCategory` sind unverändert, und `inboxTabs` oben sagt weiterhin, ob überhaupt Tabs gezeichnet
+- **`InboxTab/set`** (`accountId` nötig, jedes Konto) ist Einstellungen → Kategorien. `create`
+  nimmt einen `name` und legt einen eigenen Tab an. `update` setzt `name` eines eigenen, `isEnabled`
+  eines eingebauten (aus verschiebt seine Mail nach Primary und sortiert das Postfach auf einem
+  Worker neu, wie der Schalter im Web) und `sortOrder` jedes Tabs außer Primary, der zuerst und an
+  bleibt; ein verschobener Tab landet an dieser Stelle, die anderen behalten ihre Reihenfolge um ihn
+  herum. `destroy` entfernt einen eigenen und sortiert seine Mail neu; ein eingebauter ist
+  `forbidden`. Eine Ablehnung, die das Web als Meldung zeigt (ein leerer oder vergebener Name), kommt
+  als `invalidProperties` mit dieser Meldung als `description` zurück, in der Sprache der Nutzerin:
+  Zeig sie so, wie sie ist.
+
+`Thread.category` und `threadCategory` sind unverändert, und `inboxTabs` in den
+[Einstellungen](#einstellungen-urnplmailparamsjmappreferences) sagt, ob überhaupt Tabs gezeichnet
 werden.
 
 ### Sammel-Posteingänge (`urn:plmail:params:jmap:unifiedinboxes`)
@@ -292,7 +312,15 @@ Posteingang tragen kann), und an jedem Konto; jedes Konto antwortet mit derselbe
   `UnifiedInbox`-State. Ein hinzugefügtes oder entferntes Konto ändert, welcher Posteingang es listet,
   ohne Änderung hier: Hol die Posteingänge neu, wenn sich die Konten der Session ändern.
 
-Posteingänge anlegen, benennen, anordnen und Konten zwischen ihnen verschieben geht heute im Web.
+- **`UnifiedInbox/set`** (`accountId` nötig, jedes Konto) ist Einstellungen → Posteingänge. `create`
+  nimmt `name`, `icon` und wahlweise `accountIds` und `sortOrder`. `update` setzt jedes davon; Other
+  behält keinen Namen, und seine `accountIds` lassen sich nicht setzen: Ein Konto verlässt Other,
+  indem es in einen eigenen Posteingang kommt, und landet dort, wenn es aus seinem letzten genommen
+  wird. Ein Konto, das in keinem Posteingang war, gilt als im ersten und bleibt dort, wenn es einem
+  weiteren hinzugefügt wird. Ein Icon außerhalb von `icons` wird als Posteingangsablage gespeichert
+  und in `created` oder `updated` zurückgemeldet. `destroy` schickt die Konten des Posteingangs nach
+  Other; Other und der letzte eigene Posteingang sind `forbidden`. Ablehnungen tragen die Meldung des
+  Webs als `description`, in der Sprache der Nutzerin.
 
 ### Anheftungen (`urn:plmail:params:jmap:pins`)
 
@@ -520,6 +548,115 @@ Unter welche Scopes eine Nachricht fällt: der Tab, in dem das Web sie zeigt, we
 liegt (`Thread.inboxTab`; `category:primary` für alles im Posteingang, wenn `inboxTabs` false ist),
 dazu `label:<id>` für jedes Label ohne Rolle. Wo der Posteingang keine Tabs hat, zählt auch das
 Posteingangs-Label. Gesendete Mail und Entwürfe fallen unter nichts.
+
+### Einstellungen (`urn:plmail:params:jmap:preferences`)
+
+Der Rest dessen, was man im Web unter Einstellungen festlegt: Profil, Lesen, die Liste, die
+Seitenleiste, Pins, Inhalt von Benachrichtigungen, Verschlüsselung und Libravatar. Jede Eigenschaft
+ist derselbe Wert, den das Web liest; eine Änderung in deiner App erscheint im Web und umgekehrt.
+
+- **`Preferences/get`** (ohne `accountId`; die Singleton-Id ist `"singleton"`) liefert jede
+  Eigenschaft: `firstName`, `lastName`, `jobTitle`, `phone`, `timeZone` (IANA, `null` für die
+  Vorgabe des Servers), `locale` (`null` für die Vorgabe des Servers), `markReadAfter` (Sekunden,
+  `0` sofort, `null` nie), `conversationView`, `newestFirst`, `swipeLeft`, `swipeRight`,
+  `deleteNowButtons`, `searchSort`, `accountInboxTabs`, `labelsByAccount`, `foldersInLabels`,
+  `pinDurationDays` (`null` bis zum Lösen), `pinKeepOnMove`, `pinReminderAt`,
+  `notificationContent`, `protectSubject`, `autocryptHeader`, `attachPublicKey`, `signPlainMail`,
+  `blockPartialEncryption`, `lookUpKeyServers`, `publishLibravatar`, und die Sortierkarte:
+  `inboxTabs` (überhaupt Tabs zeichnen), `tabSorting` (`rules` oder `assistant`: was Mail in die Tabs
+  einsortiert) und `tabSortingOverridesProvider` (ob das Vorrang vor der Antwort des Mailanbieters
+  hat). Eine Änderung an einer der letzten beiden sortiert das Postfach auf einem Worker neu. Dazu
+  Einstellungen → Assistent: `assistantFeatures` (`{ search, categorise, writing_help, summary,
+  contact_help, translation }`, der eigene Schalter für jede Funktion; ein Patch darf beliebige davon
+  nennen), `assistantAboutMe`, `assistantInstructions`, `assistantReplyContext` und
+  `assistantTranslateInto` (`null` für die Sprache der Person). Eine Funktion einzuschalten, die die
+  Installation nicht anbietet, wird abgelehnt. Dazu der Rest von Lesen und Schreiben: `messageList`
+  (das Aussehen der Liste: `layout`, `preview`, `attachments`, `labels`, `sender`, `date`,
+  `messageCount`, `replied`, `star`, `avatars`, `accountCorner`, `unreadEmphasis`, `tabUnreadCount`;
+  ein Patch darf beliebige davon nennen; zeichne deine Zeilen danach, soweit dein Design es zulässt),
+  `forwardQuoteFolded` und `sendFeedback` (`optimistic` gibt den Bildschirm sofort zurück, `hold`
+  wartet, bis der Server die Nachricht hat).
+- **`Preferences/set`** `update: { "singleton": { ... } }` mit beliebigen davon. Ein Patch wird
+  als Ganzes geprüft: Ein Wert außerhalb des Bereichs ist `invalidProperties` mit dem Namen der
+  Eigenschaft, und nichts aus diesem Patch wird geschrieben. Werte werden abgelehnt, nie
+  zurechtgestutzt. `updated` meldet, was der Server geändert hat (ein getrimmter Name, ein geleertes
+  optionales Feld kommt als `null` zurück). `create` und `destroy` werden mit `singleton` abgelehnt.
+- Der State ist ein Hash des Objekts; es gibt kein `/changes`.
+- Die Capability in der Session trägt die Auswahl und die Bereiche: `locales`, `swipeActions`,
+  `searchSorts`, `markReadMaxSeconds`, `pinDurationMaxDays`, `pinReminderMax`, `tabSortings` und
+  `tabSortingAssistant`: ob `assistant` gewählt werden kann. Das Web bietet es sonst ausgegraut an;
+  wird es trotzdem gesetzt, gilt es, und Mail, die der Assistent nicht beurteilt hat, wird nach den
+  Regeln sortiert. Für den Assistenten: `assistantFeatures` (die Funktionen, die die Installation
+  anbietet; zeig die anderen als von der Administration ausgeschaltet), `assistantReplyContexts`,
+  `translationLanguages`, `assistantAboutMeMax` und `assistantInstructionsMax`. Ein längerer Text
+  wird abgelehnt, nicht gekürzt. `messageList` ordnet jedem Listenschlüssel seine Auswahl zu (die
+  Schalter als `[true, false]`), und `sendFeedbacks` listet die Auswahl für die Rückmeldung beim
+  Senden.
+
+### Einstellungen für die Einstellungsseiten einer App (`urn:ietf:params:jmap:usersettings`)
+
+Jede Benutzereinstellung des Webs, so beschrieben, dass eine App ihre Einstellungsseiten vom Server
+aufbauen kann, statt die Karten des Webs nachzubauen. Eine Einstellung, die das Web dazubekommt,
+erreicht deine App ohne neue Version.
+
+- **`UserSettings/get`** (ohne `accountId`; `ids` kann Einstellungen nennen, `null` für alle)
+  liefert `list`, ein Objekt je Einstellung, und `tree`: die Bereiche, Seiten und Karten in der
+  Reihenfolge des Webs, jeweils mit `id` und `label`, und `visible` an einer Seite. Eine
+  Einstellung trägt `id`, `area`, `page`, `card`, `type`, `label`, `hint`, `keywords` (für deine
+  Suche, aus dem ⌘K-Index des Webs), `visible` und `url` (die Karte im Web). Texte sind in der
+  Sprache der Person. Ausgeblendete Einstellungen bleiben in der Liste, damit die Suche sie findet;
+  zeichne sie nur, wenn `visible`.
+- `type` ist `boolean`, `choice` (`options`: `value`, `label`, `hint`), `number` (`min`, `max`,
+  `step`, `unit`; ein Bruch, wo `step` einer ist, wie bei den Glas-Reglern, sonst eine ganze
+  Zahl), `text` (`maxLength`, `multiline`), `color` (`"#rrggbb"`) oder `link`. Jeder Typ außer
+  `link` hat
+  `value`, `default`, `enabled` mit `disabledReason` (etwa ein Schalter der Administration) und
+  `nullable` mit `nullLabel`: `null` ist dort ein eigener Wert („Nie“, „Standard des Servers“).
+- Ein `link` ist alles, was eine eigene Seite braucht. `screen` benennt sie (`filters`,
+  `inboxTabs`, `unifiedInboxes`, `labels`, `templates`, `accounts`, …) für eine App, die dafür
+  einen Editor hat; sonst öffne `url`, ebenso bei `screen` `null`, das nur das Web hat. Einen
+  `type`, den deine App nicht kennt, zeichnest du ebenfalls als Link.
+- **`UserSettings/set`** `update: { "<id>": { "value": … } }`. Jede Einstellung steht für sich,
+  wie eine Zeile der Karten im Web: ein abgelehnter Wert ist das `notUpdated` dieser Einstellung,
+  mit einer `description` in der Sprache der Person für unter der Zeile, und die anderen werden
+  geschrieben. `updated` trägt `{ "value": … }`, wo der Server etwas anderes gespeichert hat (ein
+  getrimmter Name). Einen `link` zu setzen wird abgelehnt.
+- Der State ist ein Hash aller Werte; `/changes` gibt es nicht.
+- Die Capability der Session trägt `types` und `serverVersion`, die Version aus der Fußzeile des
+  Webs, für „Server … · App …“ neben dem Konto.
+
+### Filter (`urn:plmail:params:jmap:rules`)
+
+Die Filter, die jemand bearbeitet, so wie Einstellungen → Filter im Web sie führt: die eigenen und
+die eigenen Filter jedes geteilten Postfachs, das er oder sie verwaltet. Jede Regel darüber, was ein
+Filter sagen darf, liegt auf dem Server; eine App schickt, was gebaut wurde, und zeigt die Antwort
+des Servers.
+
+- **`MailRule/get`** (ohne `accountId`) liefert die Filter in der Reihenfolge, in der sie geprüft
+  werden: `name`, `accountId` (`null` für jedes Konto; der eigene Filter eines geteilten Postfachs
+  nennt das Postfach), `ofMailbox`, `conditions`, `actions`, `isEnabled`, `stopProcessing`,
+  `sortOrder` und, nur lesbar, `runState` (`idle`, `queued`, `running`, `completed`, `failed`) und
+  `runProcessed`. Neben `list` nennt `mailboxes` die Konten, deren eigene Filter man bearbeitet.
+- `conditions` ist derselbe Baum, den `Email/query` als Filter nimmt, `{}` für jede Nachricht,
+  beschränkt auf das Vokabular, das die Capability der Session nennt. `hasLabel` und `notLabel`
+  nennen eine Label-Id, wie `Mailbox.labelId` sie liefert.
+- `actions` ist eine Liste von `{type, …}`: `applyLabel`, `removeLabel` und `moveToFolder` tragen
+  `labelId`; `fileInCategory` trägt `inboxTabId` (eine InboxTab-Id); `saveToIntegration` trägt
+  `integrationId` und kann `folder` tragen; `markRead`, `star`, `archive`, `trash` und `markSpam`
+  tragen nichts weiter.
+- **`MailRule/set`** legt an, ändert und löscht, mit `ifInState`. `ofMailbox: true` beim Anlegen
+  macht einen eigenen Filter eines geteilten Postfachs, `accountId` nennt das Postfach; das lässt
+  sich danach nicht ändern. Geprüft wird wie im Web: Eine Bedingung oder Aktion, die das Web nicht
+  speichern würde, ist `invalidProperties` mit ihrem Namen. Ein Anlegen meldet jede Eigenschaft, die
+  nicht mitgeschickt wurde.
+- **`MailRule/preview`** `{conditions, ruleAccountId, ofMailbox}` beantwortet, was das Web unter
+  seinem Editor zeigt: `valid`, dann `count` (höchstens 500) und `capped`, oder `error` mit dem,
+  was nicht stimmt. Ruf es beim Bearbeiten auf, statt in der App etwas zu prüfen.
+- **`MailRule/run`** `{ids}` wendet Filter auf die schon vorhandene Mail an, wie „Ausführen“ im Web:
+  in die Warteschlange, und `runState` sagt, wie weit es ist. `notQueued` nennt `notFound` oder
+  `alreadyRunning`.
+- Die Capability in der Session trägt `conditions` (nach Art), `keywords`, `operators`, `actions`,
+  `maxConditions` und `maxDepth`.
 
 > **Das ist über JMAP erreichbar.** `Appearance/get` und `Appearance/set` liefern das
 > Singleton-Objekt (Id `"singleton"`, kein `accountId` — es hängt an der `User`-Entität), und die
@@ -1029,8 +1166,8 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 | `Email/get` / `Email/query` / `Email/changes` / `Email/set` | `/get` hat zwei plMail-Erweiterungen, jede nur, wenn sie mit Namen abgefragt wird: `replyFrom` und `senderPicture`. |
 | `Thread/get` / `Thread/changes` | `/get` trägt vier plMail-Erweiterungen: `snoozedUntil`, `category`, `inboxTab`, `isNew`. |
 | `Thread/set` | plMail-Erweiterung. `snoozedUntil`, `isNew`, `inboxTab` und die Anweisung `moveTo` — siehe [Verschieben](#verschieben-threadset-moveto) und §4. |
-| `InboxTab/get` / `InboxTab/changes` | `urn:plmail:params:jmap:inboxtabs`. Die Tabs der Nutzerin, an jedem Konto dieselben. Siehe [Posteingangs-Tabs](#posteingangs-tabs-urnplmailparamsjmapinboxtabs). |
-| `UnifiedInbox/get` / `UnifiedInbox/changes` | `urn:plmail:params:jmap:unifiedinboxes`. Die Sammel-Posteingänge der Nutzerin und ihre Konten, an jedem Konto dieselben. Siehe [Sammel-Posteingänge](#sammel-posteingänge-urnplmailparamsjmapunifiedinboxes). |
+| `InboxTab/get` / `InboxTab/changes` / `InboxTab/set` | `urn:plmail:params:jmap:inboxtabs`. Die Tabs der Nutzerin, an jedem Konto dieselben. Siehe [Posteingangs-Tabs](#posteingangs-tabs-urnplmailparamsjmapinboxtabs). |
+| `UnifiedInbox/get` / `UnifiedInbox/changes` / `UnifiedInbox/set` | `urn:plmail:params:jmap:unifiedinboxes`. Die Sammel-Posteingänge der Nutzerin und ihre Konten, an jedem Konto dieselben. Siehe [Sammel-Posteingänge](#sammel-posteingänge-urnplmailparamsjmapunifiedinboxes). |
 | `SearchSnippet/get` | |
 | `Calendar/get` / `Calendar/changes` | `urn:ietf:params:jmap:calendars`, in der Form des Entwurfs. Jeder Kalender liegt im Konto seines Eigentümers: einem Mail-Konto, einer Verbindung (`c<id>`) oder `local`. |
 | `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` / `CalendarEvent/changes` | Eine ID ist die Serie, nicht eine Termininstanz; `/query` verlangt einen Zeitraum, und `expandRecurrences: true` lässt sie je Termininstanz antworten. |
@@ -1041,6 +1178,7 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 | `TemplateFolder/get` / `TemplateFolder/set` | Dieselbe Capability. Die Ordner, die ein Benutzer angelegt hat; die Konto-Ordner des Web-Baums sind keine Objekte. |
 | `Email/import` | RFC 8621 §4.8, plus das plMail-Argument `fingerprints` für einen verschlüsselten Entwurf. Siehe [Ende-zu-Ende-Verschlüsselung](#ende-zu-ende-verschlüsselung-urnplmailparamsjmapkeys). |
 | `Keyring/get` / `ContactKey/get` / `ContactKey/lookup` / `ContactKey/smimeSigner` / `RecipientPolicy/set` / `DecryptedMail/pending` / `DecryptedMail/store` | `urn:plmail:params:jmap:keys`. Siehe [Ende-zu-Ende-Verschlüsselung](#ende-zu-ende-verschlüsselung-urnplmailparamsjmapkeys). |
+| `SharedMailbox/get` / `SharedMailbox/set` | `urn:plmail:params:jmap:shared-mailbox`. Die eigenen Einstellungen eines Mitglieds für jedes mit ihm geteilte Postfach; kein `accountId`-Argument. Siehe [Geteilte Postfächer](#geteilte-postfächer-urnplmailparamsjmapshared-mailbox). |
 | `AiJob/get` / `AiJob/set` | `urn:plmail:params:jmap:ai`. Schreibhilfe, Zusammenfassungen und Übersetzungen als Jobs zum Abfragen. Siehe [KI-Funktionen](#ki-funktionen-urnplmailparamsjmapai). |
 | `AddressBook/get` / `AddressBook/changes`, `ContactCard/get` / `ContactCard/changes` / `ContactCard/query` / `ContactCard/set` | `urn:ietf:params:jmap:contacts`, RFC 9610, Karten in JSContact (RFC 9553). Jedes Adressbuch liegt im Konto seines Eigentümers, wie Kalender. Das Adressbuch, auf dem du aufbauen solltest. |
 | `Contact/autocomplete` / `Contact/query` / `Contact/get` / `Contact/set` / `Contact/referenceEmails` / `Contact/duplicates` / `Contact/merge` / `Contact/mergeUndo` | `urn:plmail:params:jmap:contacts`, plMails eigene. `autocomplete` reiht Empfängervorschläge aus Adressen, die in Mails vorkamen, und aus den Adressbüchern (`inAddressBook: true`); `duplicates`, `merge` und `mergeUndo` finden und vereinen doppelte Kontakte. Ihr `get`, `query` und `set` überschneiden sich mit den IETF-Methoden darüber und sind für die heutigen Apps da; ein neuer Client nimmt `ContactCard/*`. |
@@ -1502,6 +1640,173 @@ Von-Auswahlfeld, das sonst nichts ändert, muss trotzdem speichern.
   nicht kennt, lehnt den ganzen Update-Patch als `invalidPatch` ab, weil er eine Eigenschaft nennt,
   die er nicht ändern kann — lass den Schlüssel dort also weg.
 
+### Geteilte Postfächer: `urn:plmail:params:jmap:shared-mailbox`
+
+Mit eingeschalteten **Team-Funktionen** ist ein Postfach, das jemand mit der Person geteilt hat, ein
+eigenes JMAP-Konto in der Session, nach den eigenen Konten. Es hat `"isPersonal": false`, und
+`"isReadOnly": true`, wenn die Person es nur lesen darf. Seine `accountCapabilities` tragen
+`urn:plmail:params:jmap:shared-mailbox` mit dem, was die Person dort darf. Das sind dieselben Rechte,
+die das Web prüft:
+
+```json
+"urn:plmail:params:jmap:shared-mailbox": {
+  "owner": {"name": "Sam Owner", "email": "sam@example.com"},
+  "mail": "organize",
+  "send": "on_behalf",
+  "manage": false,
+  "mayFlag": true,
+  "mayDraft": true,
+  "maySend": true,
+  "addresses": ["support@example.com"],
+  "senderName": "Chris vom Support"
+}
+```
+
+- `mail` ist `read` oder `organize`. `send` ist `none`, `draft` (nur Entwürfe), `on_behalf` oder
+  `as`. `manage` schließt alles ein.
+- `addresses` sind die Adressen des Postfachs, von denen die Person schreiben darf. `Identity/get`
+  auf dem Konto listet dieselben.
+- `urn:ietf:params:jmap:submission` steht nur da, wenn die Person senden darf.
+  `mayCreateTopLevelMailbox` ist ohne `organize` false.
+- `urn:plmail:params:jmap:account` liefert die Farbe, `managed: true` und `hidden`, wenn die Person
+  das Postfach weggeräumt hat. Lass ein verstecktes Postfach weg, wie das Web es tut.
+
+Jede Methode auf dem Konto prüft das Recht, das sie braucht:
+
+| Braucht | Methoden |
+|---|---|
+| Lesen | jedes `/get`, `/query` und `/changes`, `SearchSnippet/get`, Downloads, `Identity/get` |
+| ein Senderecht oder Organisieren | `Email/set`-Änderungen nur an `keywords` (gelesen, markiert, beantwortet) |
+| ein Entwurfsrecht | `Email/set` create und Änderungen an allem außer `keywords` und `mailboxIds` |
+| Organisieren | `Email/set` `mailboxIds`, Löschen einer Nicht-Entwurfs-Mail, `Mailbox/set`, `Thread/set`, `Email/import` |
+| Senden | `EmailSubmission/set` |
+| Verwalten | `Identity/set` |
+
+Ein Aufruf ohne das Recht bekommt `forbidden`: bei `Email/set` pro Eintrag in `notCreated`,
+`notUpdated` oder `notDestroyed`, bei den anderen als Methodenfehler. Wird die Freigabe entzogen
+oder werden die Team-Funktionen ausgeschaltet, ist das Konto weg. Ein Aufruf, der es nennt, bekommt
+`accountNotFound`, und der Session-Zustand ändert sich, also lies die Session neu. Der
+Session-Zustand ändert sich auch, wenn sich die Rechte der Person ändern.
+
+Eine Submission aus einem geteilten Postfach ist an die `addresses` der Person gebunden; jedes
+andere From ist `forbiddenFrom`. Die Person wird als Schreibende festgehalten. Mit `on_behalf` geht
+die Mail mit dem Postfach in `From:` und der Person in `Sender:` hinaus. Ein zurückgehaltener oder
+geplanter Versand prüft das Recht erneut, wenn er fällig ist, und wird abgelehnt, wenn das Recht
+bis dahin weg ist.
+
+Push schickt die Zustandsänderungen eines geteilten Postfachs an jedes Mitglied, außer an Mitglieder,
+die es versteckt haben.
+
+**Die eigenen Einstellungen des Mitglieds.** `SharedMailbox/get` und `SharedMailbox/set` (kein
+`accountId`-Argument, ein Objekt pro mit der Person geteiltem Postfach, `id` = dessen Konto-ID) halten,
+was die Person für jedes Postfach eingestellt hat. Nichts davon ändert das Postfach für andere:
+
+| Eigenschaft | |
+|---|---|
+| `name` | Der Name der Eigentümerin dafür. Vom Server gesetzt. |
+| `nickname` | Wie die Person es nennt (höchstens 40 Zeichen), oder `null`. |
+| `colorIndex` / `customColor` | Ein Paletteneintrag (0–7) oder `#rrggbb`, oder beide `null` für die Farbe der Eigentümerin. Eins zu setzen leert das andere. |
+| `hidden` | Weggeräumt: aus der Liste, den Zählern, der Suche und den gemeinsamen Posteingängen, und Push lässt es aus. Abgelehnt, solange `alwaysVisible` gilt (die Wahl einer Administratorin, vom Server gesetzt). |
+| `sortOrder` | Seine Position unter den geteilten Postfächern, ab 0. Setzen verschiebt das Postfach dorthin. |
+| `unifiedInboxId` | Der gemeinsame Posteingang der Person, der auch seine Mail listet, oder `null`. Nicht erlaubt, solange es versteckt ist. |
+| `sendMode` | `none`, `draft`, `on_behalf` oder `as`. Vom Server gesetzt. |
+| `senderName` | Der Name, unter dem die Person daraus sendet (Mitglieder, die senden dürfen), oder `null` für den des Postfachs. |
+| `signature` | Ihre Signatur dafür als HTML (Mitglieder, die schreiben dürfen), oder `null` für die des Postfachs. Bereinigt. |
+
+`SharedMailbox/set` nimmt nur Änderungen an, denn Freigaben gibt und nimmt eine Administratorin. Eine
+abgelehnte Änderung steht in `notUpdated`: `invalidProperties` für einen falschen Wert, `forbidden`
+für einen Absendernamen oder eine Signatur ohne das Recht dazu, und `notFound` für ein Postfach, das
+nicht mit der Person geteilt ist. `state` ist ein Hash der Liste, wie bei Vorlagen. `nickname`, Farbe
+und `hidden` des Kontos in der Session folgen diesen Einstellungen.
+
+**Zusammenarbeiten.** `people` in der Capability listet alle auf dem Postfach: zuerst die
+Eigentümerin, dann die Mitglieder, jeweils mit `id`, `name` und `mayBeAssigned`. Nimm es für die
+Namen im Folgenden.
+
+- **Zuweisen.** `Thread.assigneeId` ist die Benutzer-ID, der die Unterhaltung gegeben wurde, oder
+  `null`. Wer ein Senderecht hat, setzt sie mit `Thread/set`, auf jemanden mit `mayBeAssigned: true`
+  oder auf `null`. Alle anderen bekommen `invalidProperties`. Die Änderung steht im Aktivitätsprotokoll
+  des Postfachs, wie im Web.
+- **Wer sie offen hat.** Solange eine Unterhaltung eines geteilten Postfachs offen ist, schick alle
+  10 Sekunden `Thread/set {"presence": "reading"}`. Schick `"replying"`, während die Person eine
+  Antwort schreibt, und `null`, wenn sie geht. `Thread.presence` listet die anderen, die gerade
+  darauf sind, als `[{"userId", "name", "state"}]`, nie die Person selbst. Ein Beat hält 25 Sekunden.
+  Presence gehört nicht zum Thread-Zustand, also lies sie im selben Takt mit `Thread/get` neu. Auf
+  einem nicht geteilten Postfach wird der Beat angenommen und tut nichts.
+- **Wer sie geschrieben hat.** Frag `Email/get` namentlich nach `writers`. Es liefert
+  `{"startedBy", "sentBy", "onBehalf"}` für Mail, die in plMail geschrieben wurde: wer den Entwurf
+  begonnen hat, wer ihn zuletzt gespeichert oder gesendet hat, und ob er im Auftrag hinausging. Für
+  eingegangene Mail ist es `null`.
+
+Auf einem geteilten Postfach braucht `Thread/set` Lesen für `isNew` und `presence`, ein Senderecht
+für `assigneeId` und Organisieren für `snoozedUntil`, `moveTo` und `inboxTab`.
+
+**Kalender, Aufgabenlisten und Adressbücher.** Die Kalender, Aufgabenlisten und Adressbücher eines
+geteilten Postfachs liegen ebenfalls auf seinem Konto. Sie tragen die üblichen Capabilities
+`urn:ietf:params:jmap:calendars`, `...:tasks` und `...:contacts`, und dieselben Methoden funktionieren
+mit dieser `accountId`.
+
+- Jedes Mitglied liest sie. Nur Mitglieder, die `organize` dürfen, schreiben Termine, Aufgaben und
+  Karten. Sonst antworten `CalendarEvent/set`, `Task/set` und `ContactCard/set` mit `forbidden`, und
+  die `myRights` eines Kalenders erlauben nur Lesen.
+- Alles, was ein Mitglied schreibt, gehört der Eigentümerin des Postfachs, wie im Web.
+- Die Listen selbst ordnet die Eigentümerin: `TaskList/set` ist `forbidden`.
+- Kontaktfotos liefert `/jmap/contacts/photo/{id}` an jedes Mitglied. Nur Mitglieder, die
+  `organize` dürfen, laden eins mit der `accountId` dieses Kontos hoch.
+- `Contact/duplicates`, `Contact/merge`, `Contact/mergeUndo` und `Contact/referenceEmails` arbeiten
+  nur auf den eigenen Kontakten der Person, wie im Web. Auf einem geteilten Konto sind sie
+  `forbidden`.
+- `isVisible` eines Kalenders ist die eigene Wahl des Mitglieds, ihn zu zeigen oder auszublenden.
+- Die Zustände sind die der Eigentümerin, also sehen alle Mitglieder dieselben Tokens. Push reicht
+  die Änderungen der Eigentümerin an die Mitglieder weiter.
+
+### Richtlinien: `urn:plmail:params:jmap:policies`
+
+Was eine Administratorin der Person erlaubt, nachdem ihre Gruppen und ihre eigenen Einstellungen
+zusammengerechnet sind. Es steht oben in der Session, weil es pro Person gilt:
+
+```json
+"urn:plmail:params:jmap:policies": {
+  "features": {"ai": true, "rules": true, "templates": false, "labels": true,
+               "encryption": true, "integrations": true, "groupware": true, "signature": true},
+  "mailboxes": {"add": "domains", "domains": ["example.com"], "max": 3,
+                "oauth": true, "managedServerSettings": false, "shareOwn": true}
+}
+```
+
+- Blende aus, was aus ist. Der Server lehnt die Methoden einer ausgeschalteten Funktion ohnehin mit
+  `forbidden` ab. Zum Beispiel wird `Template/*` bei ausgeschaltetem `templates` abgelehnt, und das
+  Anlegen eines Labels bei ausgeschaltetem `labels`.
+- `signature: false` heißt, die Signatur der Person kommt von der Organisation. `Identity/get`
+  liefert diese Signatur bereits.
+- `mailboxes.add` ist `yes`, `domains` (nur Adressen unter `domains`) oder `no`. `max` ist die
+  höchste Zahl an Postfächern, die die Person haben darf, oder `null` für keine Grenze.
+- `mailboxes.shareOwn` sagt, ob die Person ihre eigenen Postfächer mit anderen auf diesem Server
+  teilen darf. Das geht auch bei ausgeschalteten Team-Funktionen.
+- Bei ausgeschalteten Team-Funktionen ist alles erlaubt.
+
+Die Werte können sich ändern, während die App offen ist. Lies die Session neu, wenn eine Methode
+`forbidden` für eine Funktion antwortet, die du angezeigt hattest.
+
+#### Das eigene Postfach teilen
+
+Für das Teilen gibt es keine JMAP-Methode; es passiert im Web. Verlinke auf
+`/settings/accounts?share={accountId}`. Die Seite öffnet den Teilen-Dialog für das Postfach. Ein
+Server älter als v0.6.0 übergeht `share` und zeigt die Kontenliste.
+
+Biete den Link bei einem eigenen Konto der Person an (`isPersonal: true`, kein
+`urn:plmail:params:jmap:shared-mailbox`), dessen Eintrag `urn:plmail:params:jmap:account`
+`managed: false` hat, wenn eins von beiden gilt:
+
+- `mailboxes.shareOwn` ist true, oder
+- derselbe Eintrag hat `shared: true`. Das Postfach ist schon geteilt, und die Person kann diese
+  Freigaben auch bei ausgeschalteter Richtlinie wieder entfernen.
+
+```json
+"urn:plmail:params:jmap:account": {"color": "#1d4ed8", "darkColor": "#60a5fa",
+                                   "managed": false, "hidden": false, "shared": true}
+```
+
 ### Absenderbilder
 
 `senderPicture` ist eine zweite plMail-Eigenschaft von `Email/get`: das Bild, das das Web neben dem
@@ -1544,6 +1849,14 @@ ist, oder `null` für die oberste Ebene.
 | `htmlBody` | Bereinigtes HTML mit den Variablen darin als `{{tokens}}`. |
 | `accountId` | Eine Konto-ID aus der Session oder `null`. |
 | `folderId` | Die ID eines `TemplateFolder` oder `null`. |
+| `organisation` | `null` für die eigenen. Für eine Vorlage, die die Organisation für die Person geschrieben hat: `{"everyone": true, "group": null}` oder `{"everyone": false, "group": "Support"}`. **Nur lesbar**, und das gilt für die ganze Vorlage. |
+
+**Vorlagen der Organisation.** `Template/get` listet auch die Vorlagen, die eine Administratorin für
+alle oder für eine der Gruppen der Person geschrieben hat (Team-Funktionen). Biete sie zum Einfügen
+an und rendere sie wie die eigenen mit `Template/render`. Biete nicht an, sie zu bearbeiten oder zu
+löschen, denn `Template/set` ändert nur die eigenen. Ist die Vorlagen-Richtlinie für die Person aus,
+fehlen ihre eigenen Vorlagen und `Template/set` wird abgelehnt. Die Vorlagen der Organisation werden
+weiter gelistet und gerendert. `Template/get` wird nur abgelehnt (`forbidden`), wenn es keine gibt.
 
 | `TemplateFolder` | |
 |---|---|
@@ -1826,6 +2139,31 @@ Entität, `Subject: ...` auf der Nachricht, die du importierst.
 lade die **innere MIME-Nachricht als Ganzes** hoch und übergib sie mit `DecryptedMail/store`
 (`{accountId, emails: {emailId: blobId}}` → `stored`, `notStored`). Der Server zerlegt und bereinigt
 sie selbst; Suche, Pakete, Termine und Regeln funktionieren dann mit ihr.
+
+**Geteilte Postfächer.** Ein geteiltes Postfach kann einen eigenen Schlüssel haben (Team-Funktionen).
+Die Capability `urn:plmail:params:jmap:keys` des geteilten Kontos trägt `mailboxKey: {fingerprint,
+held}`, oder `null`, wenn das Postfach keinen eigenen Schlüssel hat und Mail daran an den
+Adressschlüssel der Eigentümerin verschlüsselt ist. `held: false` heißt, die Person wartet noch auf
+den Schlüssel: Der Browser einer Administratorin übergibt eine Kopie. Zeig „Warte auf den Schlüssel“,
+statt am Entschlüsseln zu scheitern. Eine Kopie öffnest du in drei Schritten:
+
+1. **Empfangsschlüssel.** `Keyring/get` liefert `receivingKeys: [{id, userKeyId, fingerprint,
+   publicKey, privateKey, token}]`. Öffne `token` mit dem Benutzerschlüssel `userKeyId`
+   (`purposes.receivingKeyToken`). Es ist die Passphrase des gepanzerten `privateKey`.
+2. **Kopie.** `mailboxKeys: [{id, accountId, fingerprint, publicKey, privateKey, status, expiresAt,
+   receivingKeyId, wrapped, keepDecrypted}]` enthält einen Eintrag pro Postfach, für das die Person
+   einen Schlüssel hält. `wrapped` ist eine OpenPGP-Nachricht, verschlüsselt an den Empfangsschlüssel
+   `receivingKeyId`. Entschlüsselt ergibt sie das Token.
+3. **Postfachschlüssel.** Das Token ist die Passphrase des `privateKey` der Kopie. Entschlüssle damit
+   die Mail des geteilten Kontos.
+
+Beim Schreiben aus dem geteilten Postfach gib dessen `accountId` an `ContactKey/lookup`. `sender`
+nennt dann den Postfachschlüssel (`fingerprint`, und `mailbox` gesetzt auf die Konto-ID). Signiere mit
+diesem Schlüssel und verschlüssle die gesendete Kopie an ihn, wie das Web. `DecryptedMail/pending`
+und `DecryptedMail/store` funktionieren auf dem geteilten Konto für alle, die es lesen dürfen, wenn
+`keepDecrypted` true ist. Der Schlüsselbund bleibt hier nur lesbar: Der Empfangsschlüssel entsteht,
+und Kopien werden übergeben, in einem Browser. `mailboxKeyRequests` sind für den Browser der
+Eigentümerin; eine App ignoriert sie.
 
 **Nicht** entschlüsselten Text anderswohin schicken, unverschlüsselt auf der Platte zwischenspeichern
 oder den Text einer verschlüsselten Nachricht in einer Benachrichtigung zeigen („Verschlüsselte

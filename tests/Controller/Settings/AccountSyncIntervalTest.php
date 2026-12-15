@@ -135,17 +135,25 @@ final class AccountSyncIntervalTest extends WebTestCase
         self::assertSame(15, $this->stored($account));
     }
 
-    public function testEveryRowOffersEveryChoiceAndMarksTheCurrentOne(): void
+    /** The row's ⋯ menu opens the dialog and names the current choice (#988). */
+    public function testEveryDialogOffersEveryChoiceAndMarksTheCurrentOne(): void
     {
         $imap  = $this->account($this->user);
         $oauth = $this->account($this->user, oauth: true);
         $oauth->syncIntervalMinutes = 30;
         $this->em->flush();
 
-        $crawler = $this->client->request('GET', '/settings/accounts');
+        $page = $this->client->request('GET', '/settings/accounts');
         self::assertResponseIsSuccessful();
 
         foreach ([[$imap, 15], [$oauth, 30]] as [$account, $current]) {
+            $item = $page->filter(sprintf('li[data-account-id="%d"] [data-account-sync-interval]', $account->id));
+            self::assertCount(1, $item);
+            self::assertStringContainsString((string) $current, $item->text());
+
+            $crawler = $this->client->request('GET', sprintf('/account/%d/sync-interval', $account->id));
+            self::assertResponseIsSuccessful();
+
             $choices = $crawler->filter(sprintf('form[action$="/account/%d/sync-interval"] button[name="minutes"]', $account->id));
 
             self::assertSame(

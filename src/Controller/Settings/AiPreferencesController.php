@@ -7,8 +7,10 @@ namespace App\Controller\Settings;
 use App\Controller\ChecksCsrf;
 use App\Domain\Enum\Ai\ReplyContext;
 use App\Domain\Enum\Ai\TranslationLanguage;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Ai\AiFeature;
 use App\Entity\User\User;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Ai\AiAssistant;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -48,6 +50,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 #[Route('/settings/ai', name: 'app_settings_ai_')]
 #[IsGranted('ROLE_USER')]
+#[RequiresFeature(PolicyKey::Ai)]
 final class AiPreferencesController extends AbstractController
 {
     use ChecksCsrf;
@@ -95,16 +98,7 @@ final class AiPreferencesController extends AbstractController
 
         // Stored as OFF, so the column can never say yes to something the
         // installation says no to. See AiPreferences.
-        $off = false === $enabled;
-
-        match ($feature) {
-            AiFeature::Search      => $user->aiPreferences->searchOff = $off,
-            AiFeature::Categorise  => $user->aiPreferences->categoriseOff = $off,
-            AiFeature::WritingHelp => $user->aiPreferences->writingHelpOff = $off,
-            AiFeature::Summary     => $user->aiPreferences->summaryOff = $off,
-            AiFeature::ContactHelp => $user->aiPreferences->contactHelpOff = $off,
-            AiFeature::Translation => $user->aiPreferences->translationOff = $off,
-        };
+        $user->aiPreferences->switch($feature, $enabled);
 
         $this->entityManager->flush();
 

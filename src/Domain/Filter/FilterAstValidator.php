@@ -24,9 +24,9 @@ final class FilterAstValidator
      * Deep enough for any rule a person builds by hand, shallow enough that
      * the recursive walk cannot blow the stack.
      */
-    private const int MAX_DEPTH = 10;
+    public const int MAX_DEPTH = 10;
 
-    private const int MAX_CONDITIONS = 100;
+    public const int MAX_CONDITIONS = 100;
 
     private int $conditionCount = 0;
 

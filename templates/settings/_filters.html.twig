@@ -7,7 +7,10 @@ rule never costs the list its scroll position.
 Variables:
   rules   MailRule[]  in execution order
   labels  Label[]     for rendering action chips without a lookup per row
+  mailbox ?Account    a shared mailbox whose own rules these are (#1016);
+                      unset for the reader's own
 #}
+{% set mailbox = mailbox ?? null %}
 {% set anyRunning = rules|filter(r => r.runState.isBusy)|length > 0 %}
 
 {# id => full name, so an action chip is a lookup rather than a scan per chip.
@@ -33,12 +36,22 @@ Variables:
 
 <div data-controller="rules--rule-run" data-rules--rule-run-busy-value="{{ anyRunning ? 'true' : 'false' }}"></div>
 
-<div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-line bg-sunken">
-    <p class="text-xs text-ink-faint">{{ 'settings.filters.count'|trans({ '%count%': rules|length }) }}</p>
+<div class="flex items-center justify-between gap-3 px-4 py-3 border-b border-line bg-sunken{{ mailbox ? ' border-t' : '' }}" {{ mailbox ? ('data-mailbox-rules="' ~ mailbox.id ~ '"')|raw : '' }}>
+    {% if mailbox %}
+        <div class="min-w-0">
+            <p class="text-[13px] font-medium text-ink flex items-center gap-1.5">
+                <i class="fa-solid fa-user-group text-[10px] text-ink-faint" aria-hidden="true"></i>
+                <span class="truncate">{{ 'settings.filters.mailbox_heading'|trans({ '%mailbox%': mailbox.label }) }}</span>
+            </p>
+            <p class="text-xs text-ink-faint">{{ 'settings.filters.mailbox_hint'|trans({ '%count%': rules|length }) }}</p>
+        </div>
+    {% else %}
+        <p class="text-xs text-ink-faint">{{ 'settings.filters.count'|trans({ '%count%': rules|length }) }}</p>
+    {% endif %}
 
-    <a href="{{ path('app_settings_filters_new') }}"
+    <a href="{{ path('app_settings_filters_new', mailbox ? { mailbox: mailbox.id } : {}) }}"
        data-turbo-frame="filter-editor"
-       class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer">
+       class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer">
         <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
         {{ 'settings.filters.add'|trans }}
     </a>
@@ -53,7 +66,7 @@ Variables:
 {% else %}
     <ul class="divide-y divide-line"
         data-controller="rules--rule-order"
-        data-rules--rule-order-url-value="{{ path('app_settings_filters_reorder') }}"
+        data-rules--rule-order-url-value="{{ path('app_settings_filters_reorder', mailbox ? { mailbox: mailbox.id } : {}) }}"
         data-rules--rule-order-csrf-value="{{ csrf_token('mail_rule_reorder') }}"
         data-rules--rule-order-target="list">
         {% for rule in rules %}
@@ -93,7 +106,7 @@ Variables:
                                 </span>
                             {% endif %}
 
-                            {% if rule.account %}
+                            {% if rule.account and not mailbox %}
                                 <span class="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium bg-accent/10 text-accent">
                                     {{ rule.account.label }}
                                 </span>

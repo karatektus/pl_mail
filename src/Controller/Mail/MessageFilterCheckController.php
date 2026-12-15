@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controller\Mail;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Mail\Message;
+use App\Security\Policy\RequiresFeature;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Rule\RuleMessageCheck;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -20,6 +22,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  */
 #[Route('/mail/message/{id}/filters', name: 'app_mail_message_filters', requirements: ['id' => '\d+'], methods: ['GET'])]
 #[IsGranted('ROLE_USER')]
+#[RequiresFeature(PolicyKey::Rules)]
 final class MessageFilterCheckController extends AbstractController
 {
     public function __construct(

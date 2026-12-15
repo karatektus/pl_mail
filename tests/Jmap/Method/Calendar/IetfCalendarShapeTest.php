@@ -180,6 +180,44 @@ final class IetfCalendarShapeTest extends CalendarMethodTestCase
     }
 
     /** @return array<string,mixed> */
+    /** #1038: the card's data rides along, read by the web card's own reader. */
+    public function testAnEventWithACallCarriesTheOnlineMeeting(): void
+    {
+        $this->giveDescription("Agenda: budget.\n\nJoin Zoom Meeting\nhttps://zoom.us/j/123456789\n\nMeeting ID: 123 456 789");
+
+        $event   = $this->published();
+        $meeting = $event['plmail.org:onlineMeeting'] ?? null;
+
+        self::assertIsArray($meeting);
+        self::assertSame('zoom', $meeting['provider']);
+        self::assertSame('https://zoom.us/j/123456789', $meeting['joinUrl']);
+        self::assertSame('Agenda: budget.', $meeting['description']);
+        self::assertStringContainsString('Join Zoom Meeting', $event['description'], 'the standard description stays whole');
+    }
+
+    public function testAnEventWithoutACallHasNoOnlineMeetingAtAll(): void
+    {
+        self::assertArrayNotHasKey('plmail.org:onlineMeeting', $this->published(), 'absent, not null');
+    }
+
+    public function testAnEchoedOnlineMeetingIsDroppedOnAWrite(): void
+    {
+        $this->giveDescription("Join Zoom Meeting\nhttps://zoom.us/j/123456789");
+        $patch = array_merge($this->published(), ['title' => 'Standup, moved']);
+        unset($patch['uid']);
+
+        $result = $this->set->handle(['accountId' => $this->accountId(), 'update' => [(string) $this->weekly->id => $patch]], $this->ietf());
+
+        self::assertSame([], (array) $result['notUpdated']);
+        self::assertArrayNotHasKey('plmail.org:onlineMeeting', $this->reloaded()->jscalendar);
+    }
+
+    private function giveDescription(string $description): void
+    {
+        $this->weekly->jscalendar = array_merge($this->weekly->jscalendar, ['description' => $description]);
+        $this->em->flush();
+    }
+
     private function published(): array
     {
         return $this->get->handle(['accountId' => $this->accountId(), 'ids' => [(string) $this->weekly->id]], $this->ietf())['list'][0];

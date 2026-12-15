@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Controller\Settings;
 
 use App\Controller\ChecksCsrf;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Mail\Account;
 use App\Repository\Mail\Account\AccountRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Mail\SignatureImporter;
 use App\Service\Mail\SignatureProvider;
@@ -67,6 +69,7 @@ use Symfony\UX\Turbo\TurboBundle;
  */
 #[Route('/account/{id}/signature', name: 'app_signature_')]
 #[IsGranted('ROLE_USER')]
+#[RequiresFeature(PolicyKey::Signature)]
 final class SignatureController extends AbstractController
 {
     use ChecksCsrf;

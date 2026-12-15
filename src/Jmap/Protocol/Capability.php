@@ -158,6 +158,29 @@ final class Capability
     public const string NOTIFICATIONS = 'urn:plmail:params:jmap:notifications';
 
     /**
+     * Vendor extension: Preferences/get and Preferences/set — the rest of
+     * Settings for the apps (#1119): profile, reading, list, sidebar, pins,
+     * encryption. Per user, so at the top level of the Session only.
+     */
+    public const string PREFERENCES = 'urn:plmail:params:jmap:preferences';
+
+    /**
+     * Vendor extension: MailRule/get, /set and /run — the person's own
+     * filters (#1121). Per user, so at the top level of the Session only,
+     * carrying the condition and action vocabulary an editor is built from.
+     */
+    public const string RULES = 'urn:plmail:params:jmap:rules';
+
+    /**
+     * UserSettings/get and UserSettings/set (#1030): every user setting the
+     * web has, described so an app draws its settings screens from the server
+     * instead of a copy of the web's cards. IETF-style, as decided for tasks
+     * in #870. Per user, so at the top level of the Session only; carries the
+     * server's version for "Server x · App y" beside the account.
+     */
+    public const string USER_SETTINGS = 'urn:ietf:params:jmap:usersettings';
+
+    /**
      * Vendor extension: the reader's unified inboxes (#265) — name, icon,
      * order, and which accounts each one lists. UnifiedInbox/get and
      * UnifiedInbox/changes. On every account for the reason INBOX_TABS is:
@@ -229,6 +252,28 @@ final class Capability
     public const string AI = 'urn:plmail:params:jmap:ai';
 
     /**
+     * Vendor extension: a mailbox somebody shared with this person (#1068),
+     * published as a JMAP account of its own (`isPersonal: false`) with this
+     * capability saying what they may do in it — the same rights the web
+     * checks: read or organize the mail, send none/draft/on behalf/as, from
+     * which addresses, and manage. Every mail method on the account checks
+     * the right it needs and answers `forbidden` without it. Its own methods,
+     * SharedMailbox/get and /set (#1078), are the member's settings for each
+     * mailbox shared with them.
+     */
+    public const string SHARED_MAILBOX = 'urn:plmail:params:jmap:shared-mailbox';
+
+    /**
+     * Vendor extension: what an administrator allows this person (#1069) —
+     * the feature switches and the rules about adding mailboxes, after their
+     * groups and their own settings are added up. At the top of the Session,
+     * as they are per person. So an app can hide what would be refused; the
+     * methods of a feature that is off are refused regardless (`forbidden`).
+     * Everything allowed while team features are off.
+     */
+    public const string POLICIES = 'urn:plmail:params:jmap:policies';
+
+    /**
      * Capabilities a client is currently allowed to declare in "using".
      * Grow this list as new object types come online.
      *
@@ -259,6 +304,9 @@ final class Capability
         self::KEYS,
         self::INBOX_TABS,
         self::NOTIFICATIONS,
+        self::PREFERENCES,
+        self::RULES,
+        self::USER_SETTINGS,
         self::UNIFIED_INBOXES,
         self::PINS,
         self::LIST_VIEW,
@@ -266,5 +314,7 @@ final class Capability
         self::INTEGRATIONS,
         self::ACCOUNT,
         self::AI,
+        self::SHARED_MAILBOX,
+        self::POLICIES,
     ];
 }

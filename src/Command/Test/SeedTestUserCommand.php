@@ -30,9 +30,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * Idempotent: find-or-create by email, and the password is (re)hashed on
  * every run so the credentials always match what the E2E suite expects.
  *
- * Credentials default to the APP_DEV_USER_EMAIL / APP_DEV_USER_PASSWORD
- * environment variables so the console command, the login template prefill,
- * and the Playwright specs all read from a single source of truth.
+ * The email defaults to APP_DEV_USER_EMAIL; the password defaults to the
+ * email itself, the rule for every test and dev user.
  *
  * Refuses to run in prod — this is a test-fixture tool.
  */
@@ -80,9 +79,9 @@ final class SeedTestUserCommand extends Command
             ?? $_SERVER['APP_DEV_USER_EMAIL']
             ?? 'e2e@plmail.test';
 
-        $plainPassword = $input->getOption('password')
-            ?? $_SERVER['APP_DEV_USER_PASSWORD']
-            ?? 'e2e-password-change-me';
+        // Every test and dev user signs in with its own address as password,
+        // so nobody has to look one up.
+        $plainPassword = $input->getOption('password') ?? $email;
 
         // Seeded up front rather than promoted later: changing a user's roles
         // makes Symfony consider the token stale and deauthenticates every

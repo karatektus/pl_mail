@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jmap\Account;
 
+use App\Domain\DTO\Mail\MailboxRights;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Jmap\Protocol\Exception\MethodException;
@@ -11,6 +12,7 @@ use App\Repository\AddressBook\AddressBook\AddressBookRepository;
 use App\Repository\Calendar\Calendar\CalendarRepository;
 use App\Repository\Integration\Integration\IntegrationRepository;
 use App\Repository\Task\TaskListRepository;
+use App\Service\Mail\MailboxAccess;
 
 /**
  * The JMAP accounts a user's calendars, task lists and address books are
@@ -37,7 +39,20 @@ final class JmapAccounts
         private readonly TaskListRepository $taskLists,
         private readonly AddressBookRepository $addressBooks,
         private readonly IntegrationRepository $integrations,
+        private readonly ?MailboxAccess $access = null,
     ) {
+    }
+
+    /**
+     * The mailboxes shared with this user that they may read (#1068), each a
+     * JMAP account of its own, with their rights, in the owners' order. Empty
+     * while team features are off: MailboxAccess finds no access then.
+     *
+     * @return list<array{account: Account, rights: MailboxRights}>
+     */
+    public function sharedMailAccounts(User $user): array
+    {
+        return $this->access?->sharedWith($user) ?? [];
     }
 
     /**
@@ -92,6 +107,34 @@ final class JmapAccounts
             $this->holder($holdings, $connections, Owner::of($book))->contacts = true;
         }
 
+        // The shared mailboxes' collections (#1073), under each mailbox's
+        // account: the owner's calendars, lists and books on it.
+        $shared = [];
+
+        foreach ($this->sharedMailAccounts($user) as $entry) {
+            $account = $entry['account'];
+
+            if (null !== $account->usr) {
+                $shared[(string) $account->id] = new Holdings(Owner::shared($account, $account->usr, $entry['rights']->mayOrganize()));
+            }
+        }
+
+        if ([] !== $shared) {
+            $ids = array_map(intval(...), array_keys($shared));
+
+            foreach ($this->calendars->findForSharedAccounts($ids) as $calendar) {
+                $shared[(string) $calendar->account?->id]->calendars = true;
+            }
+
+            foreach ($this->taskLists->findForSharedAccounts($ids) as $list) {
+                $shared[(string) $list->account?->id]->tasks = true;
+            }
+
+            foreach ($this->addressBooks->findForSharedAccounts($ids) as $book) {
+                $shared[(string) $book->account?->id]->contacts = true;
+            }
+        }
+
         // In the order they were connected, which is how the settings page
         // lists them too.
         ksort($connections, SORT_NATURAL);
@@ -101,7 +144,7 @@ final class JmapAccounts
         $local->tasks = true;
         $local->contacts = true;
 
-        return $holdings + $connections + [Owner::LOCAL => $local];
+        return $holdings + $connections + [Owner::LOCAL => $local] + $shared;
     }
 
     /**
@@ -117,6 +160,20 @@ final class JmapAccounts
 
         foreach ($this->holdings($user) as $id => $held) {
             $parts[] = sprintf('%s:%d%d%d', $id, (int) $held->calendars, (int) $held->tasks, (int) $held->contacts);
+        }
+
+        // A share given, taken away or changed is a new Session (#1068): the
+        // client reads it again and finds the account, or loses it.
+        foreach ($this->sharedMailAccounts($user) as $entry) {
+            $rights  = $entry['rights'];
+            $parts[] = sprintf(
+                's%d:%s:%s:%d:%s',
+                (int) $entry['account']->id,
+                null === $rights->mail ? '-' : $rights->mail->value,
+                $rights->sendMode()->value,
+                (int) $rights->manage,
+                implode(',', $rights->addresses ?? ['*']),
+            );
         }
 
         sort($parts);
@@ -185,6 +242,15 @@ final class JmapAccounts
         foreach ($user->accounts as $account) {
             if ((string) $account->id === $accountId) {
                 return Owner::mail($account);
+            }
+        }
+
+        // A mailbox shared with them (#1073): its collections, as its owner's.
+        foreach ($this->sharedMailAccounts($user) as $entry) {
+            $account = $entry['account'];
+
+            if ((string) $account->id === $accountId && null !== $account->usr) {
+                return Owner::shared($account, $account->usr, $entry['rights']->mayOrganize());
             }
         }
 

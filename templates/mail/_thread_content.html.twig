@@ -15,6 +15,18 @@ self-contained: no {% extends %}, no block dependencies.
 {% set subjectType = email ? 'message' : 'thread' %}
 {% set subjectId = email ? email.id : thread.id %}
 {% set subject = email ?? thread %}
+{# What the reader may do with this conversation's mailbox (#597): everything
+   on their own; on a shared one, what their rights say. Labels and Move to use
+   the mailbox's own labels (#1014); Spam stays the owner's, as it trains their
+   filters. #}
+{% set rights = mailbox_rights(thread.account) %}
+{# When this comes back, if it is snoozed (#1142): the email's own wake time
+   when the pane shows one email snoozed on its own (#615), else the
+   conversation's. Null when nothing is snoozed or the time has passed and the
+   sweep has not reached it yet — it is back then, whatever the column says. #}
+{% set snoozedUntil = email and email.snoozedUntil is not null and email.snoozedUntil > date()
+    ? email.snoozedUntil
+    : (thread.isSnoozed ? thread.snoozedUntil : null) %}
 
 {% set threadLabelIds = [] %}
 {# The same, without the system labels — what the Move to picker leaves out.
@@ -71,7 +83,7 @@ self-contained: no {% extends %}, no block dependencies.
            App\Twig\MailPlacementExtension. #}
         {% set placement = mail_placement(subject) %}
 
-        {% if placement == 'normal' %}
+        {% if placement == 'normal' and rights.mayOrganize %}
             {{ tbtn('click->mail--message-actions#archive', 'fa-solid fa-box-archive', 'toolbar.actions.archive'|trans) }}
             {{ tbtn('click->mail--message-actions#trash', 'fa-solid fa-trash', 'toolbar.actions.delete'|trans) }}
         {% endif %}
@@ -84,7 +96,7 @@ self-contained: no {% extends %}, no block dependencies.
            side of a partly deleted conversation, both act on that side only
            (ThreadStatusController::purge()). The question travels as a param
            for the reason the row's does: see mail--message-row#purge. #}
-        {% if placement == 'trash' %}
+        {% if placement == 'trash' and rights.mayOrganize %}
             {{ tbtn('click->mail--message-actions#restore', 'fa-solid fa-inbox', 'discarded.actions.restore'|trans) }}
 
             {% if app.user and app.user.deleteNowButtons %}
@@ -108,17 +120,19 @@ self-contained: no {% extends %}, no block dependencies.
            away. A controller of its own inside this one: see _spam_menu. #}
         {# The spam menu reports a conversation; one email goes to Spam by
            Move to (#615). #}
-        {% if placement not in ['trash', 'spam'] and email is null %}
+        {% if placement not in ['trash', 'spam'] and email is null and (rights.owner or may_report_spam(thread.account)) %}
             {% include '_partials/_spam_menu.html.twig' with { threadId: thread.id, variant: 'toolbar' } only %}
         {% endif %}
 
-        {{ tbtn('click->mail--message-actions#markUnread', 'fa-regular fa-envelope', 'toolbar.actions.mark_unread'|trans) }}
+        {% if rights.mayFlag %}
+            {{ tbtn('click->mail--message-actions#markUnread', 'fa-regular fa-envelope', 'toolbar.actions.mark_unread'|trans) }}
+        {% endif %}
 
         {# Pin (#654), where the row offers it: not for mail in the bin or
            spam, whose pins those places take off. A toggle that says which
            way it is set, with both labels on it so the controller can swap
            them without a round trip. `p` presses it — see ui--shortcuts. #}
-        {% if placement in ['normal', 'archive'] %}
+        {% if placement in ['normal', 'archive'] and rights.mayOrganize %}
             {% set pinned = email ? email_pinned(email) : conversation_pinned(thread) %}
             <button type="button"
                     data-action="click->mail--message-actions#pin"
@@ -145,15 +159,20 @@ self-contained: no {% extends %}, no block dependencies.
            Where the row offers it and for the row's reason: not for mail that
            is already put away. Written out rather than through tbtn() for the
            one attribute the macro has no room for. #}
-        {% if placement == 'normal' %}
+        {% if placement == 'normal' and rights.mayOrganize %}
             <div class="relative" data-controller="ui--dropdown">
+                {# Pressed while the conversation is snoozed (#1142), the way the
+                   pin is: the note under the subject says until when, and
+                   this is where the time is changed. In the info colour, as
+                   the note is — see _snooze_note. #}
                 <button type="button"
                         data-action="click->ui--dropdown#toggle"
                         data-shortcut="snooze"
+                        {% if snoozedUntil %}data-snoozed{% endif %}
                         aria-label="{{ 'toolbar.actions.snooze'|trans }}"
                         title="{{ 'toolbar.actions.snooze'|trans }}"
                         class="action-btn flex items-center justify-center h-8 rounded-lg
-                               text-ink-muted hover:text-ink hover:bg-hover
+                               {{ snoozedUntil ? 'text-info bg-info/10' : 'text-ink-muted' }} hover:text-ink hover:bg-hover
                                transition-colors duration-100 cursor-pointer">
                     <i class="fa-solid fa-clock text-[15px]" aria-hidden="true"></i>
                     <span class="action-btn-label">{{ 'toolbar.actions.snooze'|trans }}</span>
@@ -162,7 +181,7 @@ self-contained: no {% extends %}, no block dependencies.
                 {% include '_partials/_snooze_menu.html.twig' with {
                     controller: 'mail--message-actions',
                     method:     'snooze',
-                    snoozed:    email ? ((email.snoozedUntil is not null and email.snoozedUntil > date()) or thread.isSnoozed) : thread.isSnoozed,
+                    snoozed:    snoozedUntil is not null,
                     align:      'left',
                 } only %}
             </div>
@@ -171,12 +190,16 @@ self-contained: no {% extends %}, no block dependencies.
 
     {# Each picker offers what is that kind on this conversation's account: a
        folder there is a place and a move goes to it; anything else is a tag
-       (LabelKinds). #}
+       (LabelKinds). On a mailbox that owns its labels (#1014) they are the
+       mailbox's, for anybody who may organize it; on one that does not, the
+       owner's, for the owner alone. #}
+    {% if rights.mayOrganize and (rights.owner or thread.account.ownsLabels) %}
     {% include '_partials/_label_menu.html.twig' with {
-        labels:       tag_labels(sidebarCounts.flattenedUserLabels(), thread.account),
+        labels:       tag_labels(picker_labels(thread.account), thread.account),
         targetType:   subjectType,
         targetId:     subjectId,
         activeLabels: threadLabelIds,
+        newLabelAccount: thread.account.ownsLabels ? thread.account : null,
     } only %}
 
     {# `carried` is the user's own labels only, which is also all a list row publishes
@@ -186,12 +209,26 @@ self-contained: no {% extends %}, no block dependencies.
        this label off — and hiding it would remove the only way to say so
        from here. #}
     {% include '_partials/_move_menu.html.twig' with {
-        labels:   move_labels(sidebarCounts.flattenedUserLabels(), thread.account),
+        labels:   move_labels(picker_labels(thread.account), thread.account),
         targetId: subjectId,
         targetType: subjectType,
         carried:  threadOwnLabelIds,
         placement: mail_placement(subject),
     } only %}
+    {% endif %}
+
+    {# Whom the conversation is given to, on a shared mailbox (#1051). #}
+    {% include 'mail/_thread_assignee.html.twig' with { thread: thread } only %}
+
+    {# Why the toolbar is short on a shared mailbox: one line, not a guess. #}
+    {% if not rights.owner %}
+        <span data-shared-rights
+              class="inline-flex items-center gap-1.5 h-6 px-2 rounded-full bg-hover text-xs text-ink-muted"
+              title="{{ (rights.mayOrganize ? 'message.shared.organize_hint' : 'message.shared.read_hint')|trans({'%mailbox%': account_label(thread.account)}) }}">
+            <i class="fa-solid fa-user-group text-[10px]" aria-hidden="true"></i>
+            {{ (rights.mayOrganize ? 'message.shared.organize' : 'message.shared.read')|trans }}
+        </span>
+    {% endif %}
 
     {# The pane's menu (#755), at the far end. Whichever pane this
        conversation is open in — the message pane, or the list's when the
@@ -206,7 +243,9 @@ self-contained: no {% extends %}, no block dependencies.
    User::$markReadAfter seconds, or never, which the controller is told as a
    negative delay. The controller stays on the element either way — it is the
    conversation's scroller, and other code finds it by that name. #}
-{% set markReadAfter = app.user ? app.user.markReadAfter : 0 %}
+{# Never on a shared mailbox the reader may only read (#597): its read state
+   is everybody's, and they may not change it. #}
+{% set markReadAfter = not rights.mayFlag ? null : (app.user ? app.user.markReadAfter : 0) %}
 <div class="flex-1 overflow-y-auto"
      data-controller="mail--thread-read"
      data-mail--thread-read-mark-url-value="{{ path('app_status_mark_read', {'type': subjectType, 'id': subjectId}) }}"
@@ -252,6 +291,10 @@ self-contained: no {% extends %}, no block dependencies.
                "Summary" claims a summary exists. #}
             {{ thread_summary.trigger(thread, summary|default(null)) }}
         </div>
+
+        {% include 'mail/_snooze_note.html.twig' with { until: snoozedUntil, mayChange: mail_placement(subject) == 'normal' and rights.mayOrganize } only %}
+        {% include 'mail/_thread_assignee_warning.html.twig' with { thread: thread } only %}
+        {% include 'mail/_thread_presence.html.twig' with { thread: thread } only %}
 
         {# One email of a longer conversation (#615): the way to the rest of
            it, for the times the email needs what it answers. Opened in the

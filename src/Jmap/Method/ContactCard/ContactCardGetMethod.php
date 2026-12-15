@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\ContactCard;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Account\Owner;
 use App\Jmap\Contact\ContactCards;
@@ -11,12 +12,14 @@ use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Contacts\Contact\ContactRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Contacts\Change\ContactChangeReader;
 
 /**
  * "ContactCard/get" (RFC 9610 §3.1). A contact in the bin is notFound: to a
  * JMAP client it was destroyed when it went there.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class ContactCardGetMethod implements JmapMethod
 {
     /** The Session's maxObjectsInGet, which is the limit a client chunks by. */
@@ -51,7 +54,7 @@ final class ContactCardGetMethod implements JmapMethod
 
         // Read before the cards, so a change landing in between is one the
         // client is told about again rather than one it never hears of.
-        $state = $this->changes->cardState((int) $context->user->id);
+        $state = $this->changes->cardState((int) $owner->actingUser($context->user)->id);
         $ids ??= array_map(strval(...), $this->idsIn($context, $owner));
 
         if (count($ids) > self::MAX_OBJECTS) {
@@ -63,7 +66,7 @@ final class ContactCardGetMethod implements JmapMethod
 
         foreach ($ids as $id) {
             $id      = $context->resolveId((string) $id) ?? (string) $id;
-            $contact = $this->contacts->findOneCardForUser($context->user, $id);
+            $contact = $this->contacts->findOneCardForUser($owner->actingUser($context->user), $id);
 
             // A card in another account's book is not in this account.
             if (null === $contact || false === $owner->owns($contact->addressBook)) {
@@ -93,8 +96,8 @@ final class ContactCardGetMethod implements JmapMethod
     {
         $ids = [];
 
-        foreach ($this->cards->bookKeysIn($context->user, $owner) as $book) {
-            $ids = [...$ids, ...$this->contacts->findIdsForCards($context->user, $book)];
+        foreach ($this->cards->bookKeysIn($owner->actingUser($context->user), $owner) as $book) {
+            $ids = [...$ids, ...$this->contacts->findIdsForCards($owner->actingUser($context->user), $book)];
         }
 
         sort($ids);

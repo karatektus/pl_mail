@@ -1,0 +1,11 @@
+{#
+admin/group/_form.html.twig — creating or editing a group (#979).
+#}
+{% extends '_layout/app.html.twig' %}
+
+{% block body %}
+    {% include '_partials/_modal_form.html.twig' with {
+        form: form,
+        title: isNew ? 'admin.groups.add'|trans : group.name,
+    } only %}
+{% endblock %}

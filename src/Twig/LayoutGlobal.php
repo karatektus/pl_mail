@@ -12,12 +12,14 @@ use App\Domain\DTO\Layout\Workspace;
 use App\Domain\DTO\Layout\Workspaces;
 use App\Domain\Enum\Layout\PaneKind;
 use App\Domain\Enum\Layout\PaneState;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\User\User;
 use App\Service\Layout\SidebarRows;
 use App\Service\Layout\SidebarStore;
 use App\Service\Layout\WorkspaceNews;
 use App\Service\Layout\WorkspaceStore;
 use App\Service\Mail\UnifiedInboxes;
+use App\Service\Policy\PolicyResolver;
 use LogicException;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -52,6 +54,7 @@ class LayoutGlobal implements ResetInterface
         private readonly SidebarRows    $sidebarRows,
         private readonly WorkspaceNews  $news,
         private readonly UnifiedInboxes $groups,
+        private readonly PolicyResolver $policies,
     ) {
     }
 
@@ -240,10 +243,24 @@ class LayoutGlobal implements ResetInterface
         return false;
     }
 
-    /** @return list<PaneKind> */
+    /**
+     * The kinds the layout menus offer: all of them, less the calendar,
+     * contacts and tasks for a person whose policy has those off (#596).
+     *
+     * @return list<PaneKind>
+     */
     public function getKinds(): array
     {
-        return PaneKind::cases();
+        $user = $this->security->getUser();
+
+        if (false === $user instanceof User || true === $this->policies->allows($user, PolicyKey::Groupware)) {
+            return PaneKind::cases();
+        }
+
+        return array_values(array_filter(
+            PaneKind::cases(),
+            static fn (PaneKind $kind): bool => false === in_array($kind, PaneKind::groupware(), true),
+        ));
     }
 
     private function device(): DeviceLayout

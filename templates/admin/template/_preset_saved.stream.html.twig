@@ -1,0 +1,19 @@
+{#
+Response to a preset saved or removed: redraw the list, close the editor.
+
+  toastMessage  translation key
+  and what admin/template/_presets.html.twig takes
+#}
+{% include '_partials/_toast.stream.html.twig' with { message: toastMessage|trans, type: 'success' } only %}
+
+<turbo-stream action="update" target="admin-signature-presets">
+    <template>
+        {% include 'admin/template/_presets.html.twig' %}
+    </template>
+</turbo-stream>
+
+<turbo-stream action="replace" target="signature-preset-editor">
+    <template>
+        {% include 'admin/template/_preset_editor_empty.html.twig' %}
+    </template>
+</turbo-stream>

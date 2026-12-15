@@ -212,6 +212,16 @@ final class ConfigBackupCompletenessTest extends TestCase
         yield 'the servers on a private network (Admin → Integrations)' => [ConfigBackupDatabase::TRUSTED_HOSTS];
         yield 'how many mail jobs run at once (Admin → Performance)' => [ConfigBackupDatabase::WORKER_SETTINGS];
         yield 'whether sender pictures are looked up (Admin → Sender pictures)' => [ConfigBackupDatabase::SENDER_PICTURE_SETTINGS];
+        yield 'the team and developer tools switches (Admin tree headings)' => [ConfigBackupDatabase::INSTANCE_FEATURES];
+        yield 'the system mail sender (Admin → System mail)' => [ConfigBackupDatabase::SYSTEM_MAIL];
+        yield 'the groups and their members (Admin → Team → Groups)' => [ConfigBackupDatabase::GROUPS];
+        yield 'the policies and their overrides (Admin → Team → Policies)' => [ConfigBackupDatabase::POLICIES];
+        yield 'the organisation templates (Admin → Team → Templates & signatures)' => [ConfigBackupDatabase::ORGANISATION_TEMPLATES];
+        yield 'the signature presets (Admin → Team → Templates & signatures)' => [ConfigBackupDatabase::SIGNATURE_PRESETS];
+        yield 'who may reach a shared mailbox (Admin → Team → Mailboxes)' => [ConfigBackupDatabase::MAILBOX_ACCESS];
+        yield "each member's own settings for a shared mailbox (Settings → Accounts)" => [ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES];
+        yield "a shared mailbox's key and who holds it (Admin → Team → Mailboxes)" => [ConfigBackupDatabase::MAILBOX_KEYS];
+        yield 'the organisation sign-ins (Admin → Team → Organisation sign-ins)' => [ConfigBackupDatabase::ORGANISATION_SIGN_INS];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('adminConfiguredTables')]
@@ -256,6 +266,7 @@ final class ConfigBackupCompletenessTest extends TestCase
             self::createStub(\App\Repository\Crypto\KeyPublication\KeyPublicationRepository::class),
             self::createStub(\App\Repository\Mail\UnifiedInbox\UnifiedInboxRepository::class),
             self::createStub(\App\Repository\Mail\UnifiedInboxAccount\UnifiedInboxAccountRepository::class),
+            self::createStub(\App\Repository\Crypto\ReceivingKey\ReceivingKeyRepository::class),
         );
     }
 

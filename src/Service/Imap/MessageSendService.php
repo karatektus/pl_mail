@@ -6,8 +6,10 @@ namespace App\Service\Imap;
 
 use App\Domain\Enum\Crypto\PlaintextSource;
 use App\Domain\Enum\Mail\LabelRole;
+use App\Domain\Enum\Mail\MailboxActivityAction;
 use App\Domain\Enum\Mail\MessageFlag;
 use App\Domain\Enum\Mail\SendFailure;
+use App\Domain\Enum\Mail\SendRight;
 use App\Domain\Exception\SendFailureException;
 use App\Domain\Exception\SendOutcomeUnknownException;
 use App\Domain\Exception\SendRefusedException;
@@ -28,11 +30,13 @@ use App\Service\Label\LabelResolver;
 use App\Service\Label\ThreadLabelSynchronizer;
 use App\Service\Mail\AttachmentResolver;
 use App\Service\Mail\DraftAttachmentService;
+use App\Service\Mail\MailboxActivityLog;
 use App\Service\Mail\MailChangeRecorder;
 use App\Service\Mail\MailSenderRegistry;
 use App\Service\Mail\Mime\DataImageEmbedder;
 use App\Service\Mail\Mime\SealedEntityPart;
 use App\Service\Mail\RawMessageResolver;
+use App\Service\Mail\SendPermission;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -69,6 +73,8 @@ class MessageSendService
         private readonly DraftAttachmentService  $draftAttachments,
         private readonly LoggerInterface         $logger = new NullLogger(),
         private readonly DataImageEmbedder       $dataImages = new DataImageEmbedder(),
+        private readonly ?SendPermission         $permission = null,
+        private readonly ?MailboxActivityLog     $activity = null,
     ) {
     }
 
@@ -99,6 +105,31 @@ class MessageSendService
         // behind it sends with receiving off, and that is the point of it.
         if (false === $account->sendEnabled) {
             throw new SendRefusedException('Sending is switched off for this account.', SendFailure::MailOff);
+        }
+
+        // On a shared mailbox the right is read again now (#1004), not when
+        // the message was written: a send waiting in its undo window, or
+        // scheduled for later, by somebody who has since lost the right to
+        // send from it — or the address they picked, or every share at once
+        // with team features off — is refused. The draft stays in the mailbox
+        // with the reason on it. The owner, and drafts from before sentBy was
+        // recorded, send as they always did.
+        $writer = $message->sentBy;
+
+        if (
+            null !== $writer
+            && null !== $this->permission
+            && $writer !== $account->usr
+            && false === $this->permission->mayUse($writer, $account, $this->fromAddressOf($message, $account))
+        ) {
+            // In the mailbox's activity log (#1010), flushed here: the handler
+            // marks the refusal with an update of its own, outside this unit.
+            if (null !== $this->activity) {
+                $this->activity->send(MailboxActivityAction::SendRefused, $message, $writer);
+                $this->em->flush();
+            }
+
+            throw new SendRefusedException('The writer may no longer send from this mailbox.', SendFailure::NoAccess);
         }
 
         // A message the browser built goes out as it was built or not at all:
@@ -218,6 +249,12 @@ class MessageSendService
         $message->sendFailure       = null;
         $message->sendRetryingSince = null;
         $message->sendUnconfirmedAt = null;
+
+        // Who sent it, apart from the From address, in the mailbox's activity
+        // log (#1010); committed with sentAt.
+        if (null !== $message->sentBy) {
+            $this->activity?->send(MailboxActivityAction::Sent, $message, $message->sentBy);
+        }
 
         try {
             $this->em->flush();
@@ -464,6 +501,43 @@ class MessageSendService
         }
     }
 
+    private function fromAddressOf(Message $message, Account $account): string
+    {
+        $fromAddress = $message->fromAddress;
+
+        if (null === $fromAddress || '' === $fromAddress) {
+            $fromAddress = $account->displayAddress ?? $account->email ?? '';
+        }
+
+        return $fromAddress;
+    }
+
+    /**
+     * A member who may send only on behalf of a shared mailbox goes in
+     * `Sender:` (#1004), the mailbox staying in `From:` — which is how
+     * recipients' mail programs come to show "Alex on behalf of Support".
+     */
+    private function applyOnBehalf(Message $message, Account $account, Email $email): void
+    {
+        $writer = $message->sentBy;
+
+        // Built again on a retry, when the writer's right may have changed.
+        $message->sentOnBehalf = false;
+
+        if (
+            null === $writer
+            || null === $this->permission
+            || $writer === $account->usr
+            || null === $writer->email
+            || SendRight::OnBehalf !== $this->permission->modeFor($writer, $account)
+        ) {
+            return;
+        }
+
+        $email->sender(new Address($writer->email, $this->permission->onBehalfName($writer, $account)));
+        $message->sentOnBehalf = true;
+    }
+
     private function buildEmail(Message $message, Account $account): Email
     {
         $subject = $message->subject;
@@ -478,22 +552,24 @@ class MessageSendService
             $subject = self::PROTECTED_SUBJECT;
         }
 
-        $fromAddress = $message->fromAddress;
-
-        if (null === $fromAddress || '' === $fromAddress) {
-            $fromAddress = $account->displayAddress ?? $account->email ?? '';
-        }
+        $fromAddress = $this->fromAddressOf($message, $account);
 
         // After the address, because the name depends on it: an alias with a
         // display name of its own sends under that, and only one without falls
         // back to the account's. This read the account's name unconditionally,
         // so the From selector offered "Mr and Mrs Smith <family@…>" and the
-        // mail went out as the account holder.
-        $fromName = $account->senderNameFor($fromAddress) ?? '';
+        // mail went out as the account holder. A member of a shared mailbox
+        // sends under their own name for it when they set one (#1004).
+        $writer   = $message->sentBy;
+        $fromName = (null !== $writer && null !== $this->permission
+            ? $this->permission->senderNameFor($writer, $account, $fromAddress)
+            : $account->senderNameFor($fromAddress)) ?? '';
 
         $email = new Email()
             ->from(new Address($fromAddress, $fromName))
             ->subject($subject);
+
+        $this->applyOnBehalf($message, $account, $email);
 
         $this->applyPriority($message, $email);
         $this->applyReceiptRequest($message, $email, $fromAddress);
@@ -578,7 +654,7 @@ class MessageSendService
             return;
         }
 
-        $header = $this->autocrypt->for($account->usr, $fromAddress);
+        $header = $this->autocrypt->for($account, $fromAddress);
 
         if (null !== $header) {
             $email->getHeaders()->addTextHeader('Autocrypt', $header);
@@ -596,7 +672,8 @@ class MessageSendService
             return;
         }
 
-        $key = $this->sendingKeys->for($account->usr, $fromAddress);
+        // The mailbox's own key when it has one (#1034).
+        $key = $this->sendingKeys->forMail($account, $fromAddress);
 
         if (null !== $key) {
             $email->attach($key->publicKey, sprintf('OpenPGP_0x%s.asc', strtoupper(substr($key->fingerprint, -16))), 'application/pgp-keys');

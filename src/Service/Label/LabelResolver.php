@@ -43,7 +43,7 @@ final class LabelResolver
     /** @var array<int, array<string, int>> userId → role-value → labelId */
     private array $roleIdCache = [];
 
-    /** @var array<int, array<string, int>> userId → fullName → labelId */
+    /** @var array<string, array<string, int>> owner key → fullName → labelId */
     private array $pathIdCache = [];
 
     /** @var array<string, int> "labelId:accountId" → bindingId */
@@ -247,10 +247,11 @@ final class LabelResolver
             return null;
         }
 
-        $user     = $account->usr;
-        $userId   = (int) $user->id;
+        // A shared mailbox's folders are its own labels (#1014).
+        $owner    = $account->labelOwner;
+        $ownerKey = self::ownerKey($owner);
         $fullName = implode('/', $segments);
-        $cachedId = $this->pathIdCache[$userId][$fullName] ?? null;
+        $cachedId = $this->pathIdCache[$ownerKey][$fullName] ?? null;
 
         if (null !== $cachedId) {
             $label = $this->labelRepository->find($cachedId);
@@ -262,9 +263,9 @@ final class LabelResolver
             }
         }
 
-        $label = $this->path($segments, $user);
+        $label = $this->path($segments, $owner);
 
-        $this->pathIdCache[$userId][$fullName] = (int) $label->id;
+        $this->pathIdCache[$ownerKey][$fullName] = (int) $label->id;
 
         $this->binding($label, $account);
 
@@ -272,13 +273,19 @@ final class LabelResolver
     }
 
     /**
-     * Drop the user's path → label cache, after a label was renamed or moved
+     * Drop the owner's path → label cache, after a label was renamed or moved
      * outside this class (RemoteLabelLinker): an entry under the old full name
      * would hand out the renamed label for it.
      */
-    public function forgetPaths(User $user): void
+    public function forgetPaths(User|Account $owner): void
     {
-        unset($this->pathIdCache[(int) $user->id]);
+        unset($this->pathIdCache[self::ownerKey($owner)]);
+    }
+
+    /** A person's labels and a shared mailbox's are cached apart (#1014). */
+    private static function ownerKey(User|Account $owner): string
+    {
+        return ($owner instanceof Account ? 'a' : 'u') . (int) $owner->id;
     }
 
     /**
@@ -287,18 +294,20 @@ final class LabelResolver
      * (RemoteLabelLinker, #691), which is structure and not a label on that
      * account. customChain() is this plus the leaf's binding.
      *
+     * $owner is the person, or a shared mailbox that owns its labels (#1014).
+     *
      * @param non-empty-list<string> $segments
      */
-    public function path(array $segments, User $user): Label
+    public function path(array $segments, User|Account $owner): Label
     {
         $parent = null;
 
         foreach ($segments as $segment) {
-            $label = $this->labelRepository->findOneChildByName($user, $parent, $segment);
+            $label = $this->labelRepository->findOneChildByName($owner, $parent, $segment);
 
             if (null === $label) {
                 $label         = new Label();
-                $label->usr    = $user;
+                $label->owner  = $owner;
                 $label->parent = $parent;
                 $label->name   = $segment;
 
@@ -416,7 +425,7 @@ final class LabelResolver
 
         $segments = $this->segmentsFromImapPath($path, $delimiter);
         $name     = (string) end($segments);
-        $sibling  = $this->labelRepository->findOneChildByName($account->usr, $label->parent, $name);
+        $sibling  = $this->labelRepository->findOneChildByName($account->labelOwner, $label->parent, $name);
 
         if ('' === trim($name) || (null !== $sibling && $sibling !== $label)) {
             return false;
@@ -425,7 +434,7 @@ final class LabelResolver
         $label->name = $name;
 
         // The id cache is keyed by the full name, which just changed.
-        unset($this->pathIdCache[(int) $account->usr->id]);
+        $this->forgetPaths($account->labelOwner);
 
         return true;
     }
@@ -449,7 +458,7 @@ final class LabelResolver
         $label = null;
 
         foreach ($segments as $segment) {
-            $label = $this->labelRepository->findOneChildByName($account->usr, $label, $segment);
+            $label = $this->labelRepository->findOneChildByName($account->labelOwner, $label, $segment);
 
             if (null === $label) {
                 return false;

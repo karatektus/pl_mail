@@ -375,6 +375,8 @@ framework:
             # One page of a mailbox's history, and the request for the next.
             App\Infrastructure\Messaging\Message\ImportMailMessage: ingest_backlog
             App\Infrastructure\Messaging\Message\SendMessageMessage: export
+            # "Forgot password?" (#97): out of the request, see the message.
+            App\Infrastructure\Messaging\Message\SendPasswordResetMessage: export
             App\Infrastructure\Messaging\Message\ApplyImapFlagsMessage: export
             App\Infrastructure\Messaging\Message\ApplyImapKeywordsMessage: export
             # Onto export with every other outbound push, and that placement is

@@ -83,6 +83,18 @@ Variables:
                             {{ snippet ?: (message.subject ?: ('compose.empty_draft'|trans)) }}
                         </span>
                     </div>
+                    {# Who started it and who last wrote in it, for the members
+                       of a shared mailbox, whose drafts are everybody's (#1050). #}
+                    {% set starter = message.startedBy ?? message.sentBy %}
+                    {% if starter and mailbox_shared(message.account) %}
+                        {% set editor = message.sentBy %}
+                        <div class="text-xs text-ink-faint mt-0.5" data-draft-authors>
+                            {{ 'shared_team.draft_started_by'|trans({'%name%': starter is same as(app.user) ? 'shared_team.you'|trans : starter.name}) }}
+                            {%- if editor and editor is not same as(starter) %}
+                                · {{ 'shared_team.draft_edited_by'|trans({'%name%': editor is same as(app.user) ? 'shared_team.you'|trans : editor.name}) }}
+                            {%- endif %}
+                        </div>
+                    {% endif %}
                 </div>
 
                 <span class="text-xs text-ink-faint whitespace-nowrap group-hover:text-ink-soft transition-colors">
@@ -333,6 +345,21 @@ Variables:
            the same reasoning as the receipt above — chrome the message itself
            must never be able to draw. #}
         {% include 'mail/_bounce.html.twig' with { message: message } only %}
+
+        {# Which member sent it, for the members of a shared mailbox (#1050).
+           Never in the mail: drawn here, outside the message's frame. #}
+        {% if message.sentBy and message.sentAt and mailbox_shared(message.account) %}
+            <div class="mt-3 flex items-center gap-1.5 text-xs text-ink-faint" data-answered-by="{{ message.sentBy.id }}">
+                <i class="fa-regular fa-eye" aria-hidden="true"></i>
+                <span>
+                    {{ (message.sentOnBehalf ? 'shared_team.answered_on_behalf' : 'shared_team.answered_as')|trans({
+                        '%name%':  message.sentBy is same as(app.user) ? 'shared_team.you'|trans : message.sentBy.name,
+                        '%email%': message.sentBy.email,
+                    }) }}
+                    · {{ 'shared_team.members_only'|trans }}
+                </span>
+            </div>
+        {% endif %}
     </div>
 </div>
 {% endif %}

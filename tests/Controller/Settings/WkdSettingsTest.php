@@ -10,6 +10,7 @@ use App\Command\Test\SeedKeyServerCommand;
 use App\Entity\Crypto\UserKey;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
+use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\User\User\UserRepository;
 use App\Service\Crypto\KeyFetcher;
 use App\Service\Crypto\Keyring;
@@ -349,6 +350,7 @@ final class WkdSettingsTest extends WebTestCase
 
         return new WkdDirectory(
             $container->get(UserRepository::class),
+            $container->get(AccountRepository::class),
             $container->get(SendingKey::class),
             $container->get(Keyring::class),
             $container->get(WkdKeyExport::class),

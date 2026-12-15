@@ -8,17 +8,19 @@ use App\Controller\ChecksCsrf;
 use App\Domain\Enum\Integration\AuthKind;
 use App\Domain\Enum\Integration\Provider;
 use App\Domain\Enum\Integration\ServiceKind;
+use App\Domain\Enum\Policy\PolicyKey;
+use App\Domain\Exception\IntegrationException;
 use App\Entity\Integration\Integration;
 use App\Entity\Integration\IntegrationProviderConfig;
 use App\Entity\User\User;
 use App\Form\Integration\IntegrationConnectType;
 use App\Repository\AddressBook\AddressBook\AddressBookRepository;
 use App\Repository\Calendar\Calendar\CalendarRepository;
-use App\Repository\Integration\IntegrationProviderConfig\IntegrationProviderConfigRepository;
 use App\Repository\Integration\Integration\IntegrationRepository;
+use App\Repository\Integration\IntegrationProviderConfig\IntegrationProviderConfigRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Calendar\Subscription\CalendarSubscriber;
-use App\Domain\Exception\IntegrationException;
 use App\Service\Integration\BrowserLogin\BrowserLoginService;
 use App\Service\Integration\IntegrationConnector;
 use Doctrine\ORM\EntityManagerInterface;
@@ -44,6 +46,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  */
 #[Route('/settings/integrations', name: 'app_settings_integrations_')]
 #[IsGranted('IS_AUTHENTICATED')]
+#[RequiresFeature(PolicyKey::Integrations)]
 final class IntegrationController extends AbstractController
 {
     use ChecksCsrf;

@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Calendar;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Calendar\IetfCalendarShape;
 use App\Jmap\Mapper\CalendarMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
-use App\Service\Calendar\Change\CalendarChangeReader;
 use App\Repository\Calendar\Calendar\CalendarRepository;
+use App\Security\Policy\RequiresFeature;
+use App\Service\Calendar\Change\CalendarChangeReader;
 
 /**
  * "Calendar/get". ids = null returns every calendar the user owns, in sidebar
@@ -27,6 +29,7 @@ use App\Repository\Calendar\Calendar\CalendarRepository;
  * calendar 41 here" and "calendar 41 is somebody else's" have to be the same
  * sentence.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class CalendarGetMethod implements JmapMethod
 {
     public function __construct(
@@ -58,7 +61,7 @@ final class CalendarGetMethod implements JmapMethod
 
         if (null === $requestedIds) {
             $calendars = array_values(array_filter(
-                $this->calendars->findForUser($context->user),
+                $this->calendars->findForUser($owner->actingUser($context->user)),
                 $owner->owns(...),
             ));
         } else {
@@ -72,7 +75,7 @@ final class CalendarGetMethod implements JmapMethod
                 $id = $context->resolveId((string) $id) ?? (string) $id;
                 $calendar = false === ctype_digit($id)
                     ? null
-                    : $this->calendars->findOneForUser($context->user, (int) $id);
+                    : $this->calendars->findOneForUser($owner->actingUser($context->user), (int) $id);
 
                 // Another account's calendar is not in this one.
                 if (null === $calendar || false === $owner->owns($calendar)) {
@@ -88,12 +91,27 @@ final class CalendarGetMethod implements JmapMethod
         $list = [];
 
         foreach ($calendars as $calendar) {
-            $list[] = $this->ietf->calendar($this->mapper->toJmap($calendar, $properties));
+            $object = $this->mapper->toJmap($calendar, $properties);
+
+            // A shared mailbox's calendar (#1073): shown or hidden by the
+            // member's own choice, and writable only with organize.
+            if (true === $owner->isShared()) {
+                if (array_key_exists('isVisible', $object)) {
+                    $object['isVisible'] = false === $context->user->hidesSharedCalendar((int) $calendar->id);
+                }
+
+                if (false === $owner->writable && is_array($object['myRights'] ?? null)) {
+                    $object['myRights'] = array_map(static fn (bool $right): bool => false, $object['myRights']) + ['mayReadItems' => true];
+                    $object['myRights']['mayReadItems'] = true;
+                }
+            }
+
+            $list[] = $this->ietf->calendar($object);
         }
 
         return [
             'accountId' => $owner->id(),
-            'state' => $this->changes->stateForUserCollections((int) $context->user->id),
+            'state' => $this->changes->stateForUserCollections((int) $owner->actingUser($context->user)->id),
             'list' => $list,
             'notFound' => $notFound,
         ];

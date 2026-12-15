@@ -138,6 +138,13 @@ final class ThreadSummaryController extends AbstractController
         // one XSS worth all of them" — and AiPreferencesController's precedent.
         $this->assertCsrf($request, 'thread_summary');
 
+        // The same guard MailController::thread() uses, on the same subject.
+        // One check covers the whole conversation: every message in it hangs
+        // off this thread and therefore off this account. Before anything
+        // else (#1091), so somebody else's conversation is a 403 whatever is
+        // switched on.
+        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $thread->account);
+
         $user = $this->getUser();
 
         if (false === $user instanceof User || false === $this->summariser->isAvailableFor($user)) {
@@ -148,11 +155,6 @@ final class ThreadSummaryController extends AbstractController
             // error they can do nothing about.
             return new JsonResponse(['error' => 'disabled'], Response::HTTP_CONFLICT);
         }
-
-        // The same guard MailController::thread() uses, on the same subject.
-        // One check covers the whole conversation: every message in it hangs
-        // off this thread and therefore off this account.
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $thread->account);
 
         if (false === ThreadSummariser::hasEnoughToSummarise($thread)) {
             // 409 again rather than 400. The request is well formed and the
@@ -288,11 +290,12 @@ final class ThreadSummaryController extends AbstractController
     {
         $user = $this->getUser();
 
+        // Whose conversation first (#1091), then whether summaries are on.
+        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $thread->account);
+
         if (false === $user instanceof User || false === $this->summariser->isAvailableFor($user)) {
             return new JsonResponse(['error' => 'disabled'], Response::HTTP_CONFLICT);
         }
-
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $thread->account);
 
         $transcript = $this->transcript->forThread($thread);
         $summary    = $this->store->forThread(

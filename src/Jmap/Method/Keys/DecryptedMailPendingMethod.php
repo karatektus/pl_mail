@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Keys;
 
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
@@ -39,7 +40,7 @@ final class DecryptedMailPendingMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
+        $account = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null, AccountNeed::Read);
         $limit   = $arguments['limit'] ?? 25;
 
         if (false === is_int($limit) || $limit < 1 || $limit > 100) {

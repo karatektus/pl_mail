@@ -30,6 +30,7 @@ use App\Repository\Crypto\ContactCertificate\ContactCertificateRepository;
 use App\Entity\Crypto\KeyPublication;
 use App\Repository\Crypto\ContactKey\ContactKeyRepository;
 use App\Repository\Crypto\KeyPublication\KeyPublicationRepository;
+use App\Repository\Crypto\ReceivingKey\ReceivingKeyRepository;
 use App\Repository\Crypto\SmimeCertificate\SmimeCertificateRepository;
 use App\Repository\Crypto\UserKeyCopy\UserKeyCopyRepository;
 use App\Repository\Crypto\UserKey\UserKeyRepository;
@@ -231,7 +232,6 @@ final readonly class ConfigBackupUsers
         // of reading, and a restore that sent somebody back to the list after
         // every archive would undo it without a word.
         User::SETTING_AUTO_ADVANCE,
-        User::SETTING_AUTO_ADVANCE_KEY,
         // What a dragged row does, one key per direction. In the backup for the
         // reason the workspaces are: a choice about one's own screen,
         // a short string with no id, and the same meaning on any install. A
@@ -401,6 +401,8 @@ final readonly class ConfigBackupUsers
         User::SETTING_WORKSPACES_SEEN => 'a read marker like admin.logs_seen_at, per workspace: what counts as new is what reached the source install since, and a restore starts every workspace at nothing new',
         User::SETTING_LOCAL_WORKSPACES => 'calendar and task list ids from the source database; task lists do not travel, and a calendar without an account lands in the first workspace, which is the default anyway',
         User::SETTING_CALENDAR_PANE_FILTERS => 'calendar ids from the source database, like sidebar.expanded_account; without them a pane shows every calendar again, which one click narrows',
+        User::SETTING_CALENDAR_SOON_SHARED => 'calendar ids from the source database, like calendar.hidden_shared; without them Happening soon shows the person\'s own calendars again, as it does before anybody chooses',
+        User::SETTING_CALENDAR_HIDDEN_SHARED => 'calendar ids from the source database, like calendar.pane_filters; without them every shared mailbox calendar shows again, which one click per calendar hides',
     ];
 
     /**
@@ -447,6 +449,7 @@ final readonly class ConfigBackupUsers
         private KeyPublicationRepository     $publications,
         private UnifiedInboxRepository        $unifiedInboxes,
         private UnifiedInboxAccountRepository $unifiedInboxAccounts,
+        private ReceivingKeyRepository        $receivingKeys,
     ) {
     }
 
@@ -465,7 +468,9 @@ final readonly class ConfigBackupUsers
     {
         $exported = [];
 
-        foreach ($this->users->createUndeletedQueryBuilder()->getQuery()->getResult() as $user) {
+        // Holders of organisation mailboxes (#1092) too: their mailboxes
+        // are carried under them.
+        foreach ($this->users->findUndeletedIncludingHolders() as $user) {
             if (false === $user instanceof User || null === $user->email) {
                 continue;
             }
@@ -527,6 +532,8 @@ final readonly class ConfigBackupUsers
         return [
             'nameFirst' => $user->nameFirst,
             'nameLast'  => $user->nameLast,
+            'jobTitle'  => $user->jobTitle,
+            'phone'     => $user->phone,
             // The explicit list, not getRoles(): ROLE_USER is implied on the
             // way out of the entity and re-implied on the way in, and storing
             // the implication would make a restored user's row differ from an
@@ -582,6 +589,9 @@ final readonly class ConfigBackupUsers
             // and absent altogether from documents written before this existed,
             // which the restorer reads as the same thing.
             'deactivatedAt' => $user->deactivatedAt?->format(DateTimeInterface::ATOM),
+            // An organisation mailbox's holder (#1092) comes back as one, so
+            // it never becomes a person who could sign in.
+            'mailboxHolder' => $user->mailboxHolder,
             'twoFactor'  => [
                 // Decrypted here and re-encrypted on the way in; see the class
                 // docblock. Anyone holding this can mint valid codes forever,
@@ -712,7 +722,22 @@ final readonly class ConfigBackupUsers
             ];
         }
 
-        return ['userKeys' => $userKeys, 'addressKeys' => $addressKeys, 'smimeCertificates' => $smimeCertificates];
+        // Receiving keys (#1032), which the copies of shared mailbox keys in
+        // the database section are wrapped to.
+        $receivingKeys = [];
+
+        foreach ($this->receivingKeys->findForUser($user) as $key) {
+            $receivingKeys[] = [
+                'userKeyId'   => $key->userKey->id,
+                'fingerprint' => $key->fingerprint,
+                'publicKey'   => $key->publicKey,
+                'privateKey'  => $key->privateKey,
+                'token'       => $key->token,
+                'createdAt'   => $key->createdAt->format(DateTimeInterface::ATOM),
+            ];
+        }
+
+        return ['userKeys' => $userKeys, 'addressKeys' => $addressKeys, 'smimeCertificates' => $smimeCertificates, 'receivingKeys' => $receivingKeys];
     }
 
     /**
@@ -862,6 +887,8 @@ final readonly class ConfigBackupUsers
                 'oauthAccessToken'  => $account->oauthAccessToken,
                 'oauthRefreshToken' => $account->oauthRefreshToken,
                 'oauthTokenExpiry'  => $account->oauthTokenExpiry?->format(DateTimeInterface::ATOM),
+                // By name, as the database section keys the sign-ins (#1083).
+                'organisationSignIn' => $account->organisationSignIn?->name,
                 // Not sync state, though it sits among things that are: it
                 // describes what the provider granted to the refresh token this
                 // file carries, so it belongs to the token and moves hosts with
@@ -879,6 +906,11 @@ final readonly class ConfigBackupUsers
                 'contactsEnabled'   => $account->contactsEnabled,
                 'tasksEnabled'      => $account->tasksEnabled,
                 'pushEnabled'       => $account->pushEnabled,
+                // Set up by an administrator, and put away by its owner (#988).
+                'managed'           => $account->managed,
+                'hidden'            => $account->hidden,
+                // The addresses an administrator put in the Web Key Directory (#1035).
+                'wkdPublished'      => $account->wkdPublished,
                 // Another account's id, put back once they all exist.
                 'gmailCollectedBy'  => $account->gmailCollectedBy?->id,
                 'settings'          => $this->settingsOfAccount($account),
@@ -982,18 +1014,30 @@ final readonly class ConfigBackupUsers
      * skipped them would work; it would also lose the colour and the sort order
      * somebody chose for their Inbox.
      *
+     * A shared mailbox's own labels (#1014) travel with its owner, as the
+     * mailbox does, each carrying the mailbox's id under accountId; a person's
+     * labels carry none.
+     *
      * @return list<array<string, mixed>>
      */
     private function exportLabels(User $user): array
     {
+        $labels = $this->labels->findForUser($user);
+
+        foreach ($user->accounts as $account) {
+            if (true === $account->ownsLabels) {
+                array_push($labels, ...$this->labels->findForAccountTreeOrdered($account));
+            }
+        }
+
         $exported = [];
 
-        foreach ($this->labels->findForUser($user) as $label) {
+        foreach ($labels as $label) {
             if (false === $label instanceof Label) {
                 continue;
             }
 
-            $exported[] = [
+            $row = [
                 'id'        => $label->id,
                 'parentId'  => $label->parent?->id,
                 'name'      => $label->name,
@@ -1002,6 +1046,12 @@ final readonly class ConfigBackupUsers
                 'isVisible' => $label->isVisible,
                 'sortOrder' => $label->sortOrder,
             ];
+
+            if (null !== $label->account) {
+                $row['accountId'] = $label->account->id;
+            }
+
+            $exported[] = $row;
         }
 
         return $exported;
@@ -1085,7 +1135,17 @@ final readonly class ConfigBackupUsers
     {
         $exported = [];
 
-        foreach ($this->rules->findForUserOrdered($user) as $rule) {
+        // And the own rules of their mailboxes that own them (#1016), which go
+        // where the mailbox goes.
+        $mailboxRules = [];
+
+        foreach ($this->accounts->findForUserOrdered($user) as $account) {
+            if (true === $account->ownsLabels) {
+                $mailboxRules = [...$mailboxRules, ...$this->rules->findForMailboxOrdered($account)];
+            }
+        }
+
+        foreach ([...$this->rules->findForUserOrdered($user), ...$mailboxRules] as $rule) {
             if (false === $rule instanceof MailRule) {
                 continue;
             }
@@ -1093,6 +1153,7 @@ final readonly class ConfigBackupUsers
             $exported[] = [
                 'name'           => $rule->name,
                 'accountId'      => $rule->account?->id,
+                'mailbox'        => $rule->ofMailbox,
                 'conditions'     => $rule->conditions,
                 'actions'        => $rule->actions,
                 'isEnabled'      => $rule->isEnabled,

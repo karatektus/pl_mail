@@ -157,13 +157,32 @@ export default class extends Controller {
         const { until = null } = event.params;
         event.stopPropagation();
 
-        if (null === until) {
-            await this._post(this._url("snooze"), { until });
+        if (null !== until) {
+            await this._leave(() => this._post(this._url("snooze"), { until }));
 
             return;
         }
 
-        await this._leave(() => this._post(this._url("snooze"), { until }));
+        if (false === await this._post(this._url("snooze"), { until })) {
+            return;
+        }
+
+        // Back from snooze, and still open (#1142): the note saying until
+        // when goes, the button stops being pressed, and the menu loses its
+        // Unsnooze and the rule above it, as a fresh draw of the pane would.
+        // Left there, it would wake the conversation a second time.
+        const sheet = this.element.closest(".mail-sheet");
+
+        sheet?.querySelectorAll("[data-snooze-note]").forEach((note) => note.remove());
+        sheet?.querySelectorAll("[data-snooze-unsnooze]").forEach((button) => {
+            button.previousElementSibling?.remove();
+            button.remove();
+        });
+        sheet?.querySelectorAll("[data-shortcut=\"snooze\"][data-snoozed]").forEach((button) => {
+            delete button.dataset.snoozed;
+            button.classList.remove("text-info", "bg-info/10");
+            button.classList.add("text-ink-muted");
+        });
     }
 
     async archive(event) {

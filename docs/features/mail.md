@@ -145,6 +145,162 @@ account keeps its own inbox under **Accounts**. A configuration backup carries t
 accounts are in each. Phone apps can read them over JMAP (`UnifiedInbox/get`); they are arranged
 only here.
 
+## Shared mailboxes
+
+A mailbox your administrator, or its owner (see [Sharing your own mailbox](accounts.md#sharing-your-own-mailbox)),
+shared with you is listed under **Shared mailboxes** in the sidebar,
+under your own accounts. It is an inbox of its own: pressing it opens that mailbox's inbox, and its
+chevron opens its folders, as on your own accounts. Its row shows how many conversations in its inbox
+hold unread mail. Search finds its mail along with yours. It is not part of your unified **Inbox**
+unless you put it there (see below), and never part of **Starred**, **Unread** or your folders. The
+section is only there while something is shared with you.
+
+What you may do in it depends on the access you were given (see [Mailboxes](admin.md#mailboxes)):
+
+| Access | What you can do |
+|---|---|
+| Mail: **Read** | Read its lists, folders, conversations and attachments. Nothing you do changes it: opening a conversation does not mark it read. |
+| Mail: **Organize** | Also archive, delete, restore, snooze, pin and star its mail, mark it read or unread, label it and move it to its folders, and undo any of that; and make, rename, recolour or delete its labels. |
+| Sending: **Draft only** | Also reply to its mail and write from it, as drafts in its **Drafts**; somebody who may send sends them. |
+| Sending: **On behalf** or **Send as** | Also send from it (see [Sending from a shared mailbox](#sending-from-a-shared-mailbox)), and mark its mail read or unread, even with Mail set to Read. |
+
+A conversation in a shared mailbox says so above it — **Shared · read only** or **Shared** — and
+shows only the actions you may take. Read state, stars, pins and snoozes belong to the mailbox, so
+everyone who shares it sees the same.
+
+**Report spam** stays with the mailbox's owner, except in an organisation mailbox. Its own tabs
+show in your inbox once you put it in one: see [Tabs of shared mailboxes](#tabs-of-shared-mailboxes).
+
+An **organisation mailbox** belongs to nobody (see [Organisation mailboxes](admin.md#organisation-mailboxes)).
+It says *Organisation mailbox* where another names its owner. If you have **Manage** on one, the
+person button beside it under **Settings → Accounts → Shared with you** opens its access list, and
+you can give and take away access as an administrator can.
+
+In an organisation mailbox, **Report spam** is there for everybody with **Organize**: it moves the
+conversation to the mailbox's Spam, which every member sees. The filter that catches the sender's
+next mail is offered only with **Manage**, and it is the mailbox's own filter, not yours. With
+**Manage**, a broken sign-in or a sync that keeps failing is a card on your
+[health page](health.md) too, with **Sign in again** where the mailbox was
+connected by signing in to Google or Microsoft.
+
+An organisation mailbox has **inbox tabs of its own**: everybody who opens it sees the same strip,
+whatever their own settings say. Those with **Manage** set them with the tabs button beside it under
+**Settings → Accounts → Shared with you**: whether it has tabs, how its mail is sorted, which
+built-in tabs are on, their order, and the mailbox's own tabs, which its own
+[filters](filters.md#a-shared-mailboxs-filters) file into. Those with **Organize** move its
+conversations between its tabs; dropping one on a tab of yours files it into the mailbox's tab of
+that name, and is refused when the mailbox has none. A person's mailbox that becomes an organisation
+mailbox takes its tabs along: the person's tab settings, and their tabs its mail was in.
+
+Its calendars, task lists and address books are shared with it: see
+[Calendars of shared mailboxes](calendar.md#calendars-of-shared-mailboxes),
+[Task lists of shared mailboxes](tasks.md#task-lists-of-shared-mailboxes) and
+[Address books of shared mailboxes](contacts.md#address-books-of-shared-mailboxes).
+
+### Labels in a shared mailbox
+
+A shared mailbox's labels and folders are its own, not any one person's. Everybody it is shared with
+sees them under the mailbox in the sidebar, and they stay when somebody's access is taken away.
+
+When a mailbox is first shared, the labels its owner had on it become the mailbox's. A label the
+owner also uses on other accounts is split: the mailbox gets its own by that name, with its mail, and
+the owner keeps theirs on the other accounts. The owner's rules go to the mailbox too (see below).
+
+With **Organize** you put its labels on its mail and take them off, use **Move to**, and make,
+rename, recolour or delete its labels. With **Read** you see them and open their lists. A label of
+your own can't go on a shared mailbox's mail, and the same holds for its owner: they use the
+mailbox's labels there too. Your own rules and notification switches may still name one of its
+labels.
+
+### Rules in a shared mailbox
+
+A shared mailbox's filters are its own as well. They run on its mail for everybody, and nobody's
+personal filters do, its owner's included. When the mailbox is first shared, the owner's filters for
+that mailbox alone move to it. Their filters for every account are copied onto it, pointed at its
+labels, and the owner keeps the originals for their other accounts.
+
+Anybody with **Manage** finds the mailbox's filters under **Settings → Filters**, below their own, and
+adds, edits, reorders, pauses, applies or deletes them there. A mailbox's filter uses its labels;
+filing into an inbox tab and saving to a connection are left to the owner. A filter made while
+reporting spam, with **Always move this sender to Spam** or the whole domain, is the mailbox's too. See [Filters](filters.md#a-shared-mailboxs-filters).
+
+### Sending from a shared mailbox
+
+With a sending right, the mailbox is in the composer's **From** list, under **Shared mailboxes**
+after your own addresses. Each entry says how it sends:
+
+- **Sends as the mailbox**: recipients see only the mailbox, under its name or the sender name you
+  set for it (below).
+- **Sends on behalf of the mailbox**: the mailbox is in From and you are in Sender, so most mail
+  programs show "*your name* on behalf of *the mailbox*".
+
+- **Drafts only**: you write from the mailbox, but somebody who may send from it sends what you
+  wrote. Pressing **Send** keeps your draft in the mailbox's **Drafts** and says so.
+
+Only the mailbox's addresses your access allows are listed. Replying to its mail needs at least
+**Draft only** and starts from the mailbox. With only reading, you can still forward its mail, from
+your own address.
+
+Drafts belong to the mailbox: they are in its **Drafts** for everybody who shares it, and stay there
+when somebody loses access. Anybody with **Draft only** or a sending right can open and change them;
+sending, scheduling and undoing a send need a sending right. Somebody who sends a draft another
+member wrote sends it under their own name.
+
+The right is checked again when the mail actually goes out. A send still in its undo window, or
+scheduled for later, by somebody who has lost the right to send from the mailbox — or from the
+address they picked — is not sent, and the draft says **Not sent: you can no longer send from this
+mailbox**. The same happens when your administrator switches team features off. When your access to
+a mailbox is taken away, your open tabs drop it without a reload; a message you are writing stays
+open, and sending it says why it cannot go.
+
+### Who is on it, and who answered
+
+In a shared mailbox the people it is shared with, and its owner, see who is on a conversation and
+who answered what. None of it goes into the mail.
+
+- While somebody has a conversation open, the others see **Alex is reading** on its row and a bar
+  saying so in the conversation; while they write a reply to it, **Alex is replying**, with *Check
+  before you answer too*. It goes when they close it, and on its own within half a minute when
+  their browser goes quiet. You never see yourself.
+- **Assign** in a conversation's toolbar gives it to one person: the owner or anybody who may send
+  from the mailbox. Anybody who may send can change it or set it back to **Nobody**; the others see
+  whom it is given to. The list shows the name next to the conversation, and the mailbox's
+  [activity](admin.md#activity) records who gave it to whom.
+- If that person no longer has access, the name turns into a warning, and the conversation says to
+  give it to somebody else so it doesn't get lost. When a person is deleted, their conversations go
+  back to nobody.
+
+- A conversation whose newest mail was sent from plMail says **Answered by** and the person's first
+  name in the list. In the conversation, under that mail: **Answered by Chris Weber, as the
+  mailbox** or **on behalf (Sender: …)**, marked *only members see this*.
+- A draft says who **started** it and who **last edited** it, if that was somebody else. In the list
+  it shows as **Draft ·** and the first name of whoever started it. Drafts written before plMail
+  recorded this read as started by whoever last saved them.
+
+A mailbox that is not shared, and one whose sharing has ended, shows none of this.
+
+### Your own settings for a shared mailbox
+
+**Settings → Accounts → Shared with you** lists every mailbox shared with you. What you choose there
+is yours alone: the owner and the other people it is shared with keep what they had.
+
+- **Name and colour** (the pen): what your sidebar, your lists and its dots call it and paint it.
+  Leave the name blank, or pick **The owner's colour**, to go back to the owner's.
+- **Order**: the arrows move it up or down the **Shared mailboxes** section.
+- **Inbox**: **Also in Inbox** (or another of your inboxes) lists its mail in that inbox too, with
+  your own accounts, and counts it in that inbox's badge and tabs. Its rows then carry its colour, so
+  you can tell them from your own mail.
+- **Hide** (the eye): takes it out of your sidebar, your inboxes and your search. It is still there
+  in Settings to show it again. A mailbox with a lock cannot be hidden: your administrator keeps it
+  visible to you.
+- **Sender name and signature** (the pen, when you may send from it): sending as the mailbox, your
+  sender name is the name in From; sending on behalf, it is the name in Sender, and blank uses your
+  own name. Your signature is the one the composer adds when you write from the mailbox; empty uses
+  the mailbox's. A hidden mailbox is not in your From list.
+- **Activity** (the clock, when you manage it): who did what in the mailbox — sending, deleting,
+  moving, archiving, labels and access — kept for a year. See
+  [Activity](admin.md#activity).
+
 ## Tabs
 
 The inbox is split into the five Gmail categories — **Primary**, **Social**, **Promotions**,
@@ -266,7 +422,17 @@ off — and moves mail between them. Other mail apps that connect over JMAP see 
 the five built-in categories, with a conversation in your Shipping tab under the built-in tab it
 would otherwise be in. Gmail itself knows nothing of your tabs.
 
-### Telling plMail it got one wrong
+### Tabs of shared mailboxes
+
+A shared mailbox you put in one of your inboxes (see [Shared mailboxes](#shared-mailboxes)) brings
+its tabs along: its mail sits in the tab its owner's filters filed it into, and that tab is on your
+strip while it holds mail, after your own. A tab you have yourself by the same name is the same tab
+there: your **Invoices** holds your invoices and the shared mailbox's.
+
+Your own filters cannot file into a shared mailbox's tab, and you cannot drag your own mail onto it.
+The **+** beside its name, **Add to my tabs**, makes a tab of your own by that name in one click and
+opens it; from then on it is one tab, and your filters can file into it.
+
 
 Open a message's **to …** dropdown and the bottom row asks whether it is in the wrong tab. Pick where
 it belongs and press **Report**. Nothing moves — this is not a way to file a message by hand, which
@@ -1143,13 +1309,6 @@ Marking a conversation unread always goes back to the list: it stays in the list
 there is usually the point. The keys that press those buttons (`e`, `#`, `!`, `b`, `v`) follow the
 same choice. The buttons on a row, and the toolbar above a selection, do not open anything.
 
-**A key of its own for moving on.** With **Next** or **Previous** chosen, the card also asks for the
-key that archives and moves on. It starts as `e`, Archive's own key, which is the behaviour above.
-Give it another letter or digit, say `n`, and the two come apart: `n` archives and opens the next
-conversation, while `e` and every button in the pane archive (or delete, move, snooze, report) and
-show the list, as with **The list**. A key that is already a shortcut is refused. The list behind `?`
-shows the key you chose.
-
 **Keys and ticked rows.** Beside the list a selection and an open conversation can be on screen
 together. A key still goes to the selection first: `e` with two rows ticked archives those two and
 leaves the conversation you are reading open.
@@ -1273,6 +1432,14 @@ email: it leaves the Inbox with its own wake time, and the rest of its conversat
 in the conversation list snoozes every email of it. **Unsnooze** takes off everything that put the
 email away, so an email that is snoozed because its whole conversation is brings the whole
 conversation back.
+
+An open snoozed conversation says so under its subject: **Snoozed until** and the day and time it
+comes back, with **Change**, which opens the snooze menu, and **Unsnooze**. The clock button in its
+toolbar is shown pressed. An email snoozed on its own shows its own wake time.
+
+The **Snoozed** row in the sidebar appears with the first snooze and goes when the last one wakes,
+in every open tab and without a reload — whether the snooze was made here, in another tab or on
+the phone, and whether it is a whole conversation or one email.
 
 The Snoozed list is ordered by the conversation's last message, like every other list, rather than
 by wake time.
@@ -1567,6 +1734,13 @@ can override it. Three states matter, and they are not the same:
 The last two are both "an override"; the difference is whether the override is empty. That is why an
 empty box is not read as "inherit" — a personal alias that signs with nothing on a work mailbox that
 signs with a block is the whole reason the setting exists.
+
+**Your organisation's signature.** With team features on, an administrator can set a signature
+preset for everyone or for a group you are in, filled in with your name, the sending address and
+the job title and phone number from **Settings → Profile**. Where you set no signature of your own
+you sign with it. If the policy **Edit signature** is off for you, you always sign with it, and the
+compose window says **Signature set by your admin**. See
+[Admin](admin.md#templates--signatures).
 
 In the compose window the signature is inserted for you, above the quoted text, on a new message and
 a reply, with an empty paragraph in front of it so the caret starts in the writing space rather than

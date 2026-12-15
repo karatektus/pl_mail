@@ -10,6 +10,7 @@ use App\Service\Oidc\OidcIdentity;
 use App\Service\Oidc\OidcLoginFailed;
 use App\Service\Oidc\OidcSettings;
 use App\Service\Oidc\OidcUserResolver;
+use App\Service\User\GroupSync;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -68,6 +69,7 @@ final class OidcAuthenticator extends AbstractAuthenticator
         private readonly EntityManagerInterface $entityManager,
         private readonly UrlGeneratorInterface $urlGenerator,
         private readonly LoggerInterface $logger,
+        private readonly GroupSync $groupSync,
     ) {
     }
 
@@ -107,10 +109,16 @@ final class OidcAuthenticator extends AbstractAuthenticator
                 'oidc:' . $identity->subject,
                 function () use ($identity): User {
                     try {
-                        return $this->resolver->resolve($identity);
+                        $user = $this->resolver->resolve($identity);
                     } catch (OidcLoginFailed $e) {
                         throw $this->refusal($e);
                     }
+
+                    // Here rather than on success, so the groups are right
+                    // for the first request the sign-in makes (#979).
+                    $this->groupSync->syncFromSignIn($user, $identity);
+
+                    return $user;
                 },
             ),
             // `_remember_me` is the firewall's default remember_me_parameter,

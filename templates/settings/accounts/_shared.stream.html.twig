@@ -1,0 +1,27 @@
+{# After a change to the reader's settings for a shared mailbox (#1000): closes
+   the dialog, toasts, and redraws the card and both copies of the sidebar's
+   Shared mailboxes list. Streams to an absent id do nothing. #}
+<turbo-stream action="update" target="modal">
+    <template></template>
+</turbo-stream>
+
+{% include '_partials/_toast.stream.html.twig' with { message: toastMessage|trans, type: 'success' } only %}
+
+<turbo-stream action="replace" target="settings-shared-mailboxes">
+    <template>
+        {% include 'settings/accounts/_shared.html.twig' %}
+    </template>
+</turbo-stream>
+
+{# The sidebar's whole section, heading included, so it goes when the last
+   mailbox is hidden and comes back with the first one shown again. #}
+{% for _drawer in [false, true] %}
+    <turbo-stream action="replace" target="{{ _drawer ? 'shared-mailboxes-section-drawer' : 'shared-mailboxes-section' }}">
+        <template>
+            {% include '_partials/_shared_mailboxes_section.html.twig' with {
+                _drawer: _drawer,
+                _drawerClose: _drawer ? 'click->ui--sidebar-drawer#close' : '',
+            } %}
+        </template>
+    </turbo-stream>
+{% endfor %}

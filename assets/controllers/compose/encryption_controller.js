@@ -213,7 +213,7 @@ export default class extends Controller {
 
         formData.set(this.#htmlInput().name, "");
         formData.set(this.#textInput().name, "");
-        formData.set("sealed[draft]", await sealDraft(this.#ring, { html, text, plain, ...this.#choices() }));
+        formData.set("sealed[draft]", await sealDraft(this.#ring, { html, text, plain, ...this.#choices() }, this.#sealingFor()));
         this.#sealed = true;
         this.#paint();
 
@@ -248,7 +248,7 @@ export default class extends Controller {
         const signer = true === smime ? this.#smimeSigner() : this.#signer();
 
         if (null === signer && ("encrypted" === plan.kind || "signed" === plan.kind)) {
-            throw new Error(true === smime ? "no_own_certificate" : "no_own_key");
+            throw new Error(true === smime ? "no_own_certificate" : (null !== (this.#sender?.mailbox ?? null) ? "no_mailbox_key" : "no_own_key"));
         }
 
         const { html: edited, text, plain } = this.#body();
@@ -309,7 +309,7 @@ export default class extends Controller {
         }
 
         if (true === this.isSealing()) {
-            fields["sealed[draft]"] = await sealDraft(this.#ring, { html: html ?? "", text, plain, ...this.#choices() });
+            fields["sealed[draft]"] = await sealDraft(this.#ring, { html: html ?? "", text, plain, ...this.#choices() }, this.#sealingFor());
         }
 
         // Encrypted mail leaves no readable body behind. Signed and plain mail
@@ -347,6 +347,8 @@ export default class extends Controller {
                 return messages.noOwnKey;
             case "no_own_certificate":
                 return messages.noOwnCertificate;
+            case "no_mailbox_key":
+                return messages.noMailboxKey;
             default:
                 return messages.failed;
         }
@@ -397,7 +399,7 @@ export default class extends Controller {
         }
 
         return Promise.all(files.map(async (file) => new File(
-            [await sealFile(this.#ring, new Uint8Array(await file.arrayBuffer()))],
+            [await sealFile(this.#ring, new Uint8Array(await file.arrayBuffer()), this.#sealingFor())],
             file.name,
             { type: file.type || "application/octet-stream" },
         )));
@@ -416,7 +418,7 @@ export default class extends Controller {
             throw new Error("locked");
         }
 
-        return openFile(this.#ring, bytes);
+        return openFile(this.#ring, bytes, this.#sealingFor());
     }
 
     // ── Actions ─────────────────────────────────────────────────────────────
@@ -685,7 +687,7 @@ export default class extends Controller {
                 throw new Error("no_draft");
             }
 
-            const draft = await openDraft(this.#ring, await response.text());
+            const draft = await openDraft(this.#ring, await response.text(), this.#sealingFor());
 
             // What the person chose for this message when they last wrote it,
             // over the "on" every sealed draft opens with: a draft is sealed
@@ -1027,8 +1029,23 @@ export default class extends Controller {
         return this.element.querySelector("[data-compose--compose-target='subject']");
     }
 
+    /**
+     * The key to sign with: the one the server named for the From address
+     * (RecipientKeys::sender()), or the keyring's own choice. From a shared
+     * mailbox (#1034) only the mailbox's key, and only the copy this person
+     * holds: without one, nothing is signed, and their own key never is used
+     * in its place.
+     */
     #signer() {
         const fingerprint = String(this.#sender?.fingerprint ?? "").toLowerCase();
+        const mailbox = this.#sender?.mailbox ?? null;
+
+        if (null !== mailbox) {
+            return (this.#ring?.state?.mailboxKeys ?? []).find((entry) => mailbox === entry.accountId
+                && "active" === entry.status
+                && fingerprint === String(entry.fingerprint).toLowerCase()) ?? null;
+        }
+
         const entries = this.#ring?.state?.addressKeys ?? [];
 
         return entries.find((entry) => fingerprint === String(entry.fingerprint).toLowerCase())
@@ -1072,7 +1089,7 @@ export default class extends Controller {
             let bytes = new Uint8Array(await response.arrayBuffer());
 
             if ("1" === chip.dataset.partSealed) {
-                bytes = await openFile(this.#ring, bytes);
+                bytes = await openFile(this.#ring, bytes, this.#sealingFor());
             }
 
             files.push({ filename: chip.dataset.partName, contentType: chip.dataset.partType, bytes });
@@ -1129,6 +1146,16 @@ export default class extends Controller {
             FORBID_TAGS: ["style", "script", "iframe", "frame", "object", "embed", "form", "input", "button", "base", "meta", "link"],
             ADD_ATTR: ["data-quoted", "data-pl-signature", "data-quote-sealed", "data-pl-var", "data-pl-signature-pinned", "target"],
         });
+    }
+
+    /**
+     * A shared mailbox's drafts are the mailbox's (#1033): sealed to its key
+     * and opened with it. The From token is "<account id>|<address>".
+     */
+    #sealingFor() {
+        const id = Number.parseInt(String(this.#fromToken() ?? ""), 10);
+
+        return { mailbox: Number.isNaN(id) ? null : id };
     }
 
     #fromToken() {

@@ -262,6 +262,16 @@ class Account extends AccountModel
     public ?DateTimeImmutable $oauthTokenExpiry = null;
 
     /**
+     * The organisation sign-in this account's tokens come from (#1083), in
+     * place of a person's: no refresh token, and OAuthTokenManager asks the
+     * sign-in again when the token runs out. Deleting a sign-in in use is
+     * refused, so the link cannot dangle.
+     */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true)]
+    public ?OrganisationSignIn $organisationSignIn = null;
+
+    /**
      * The scopes the provider actually GRANTED, as it spelled them.
      *
      * Not the scopes we asked for — those are a constant and live on
@@ -315,6 +325,54 @@ class Account extends AccountModel
      */
     #[ORM\Column(options: ['default' => true])]
     public bool $mailEnabled = true;
+
+    /**
+     * Set up by an administrator for its owner (#988), rather than added by
+     * the owner. The owner keeps everything that is theirs to keep — the name
+     * shown, the signature, the colour, labels and rules — but cannot remove
+     * it, only hide it, and changes its server settings only where the policy
+     * PolicyKey::ManagedServerSettings allows. Nobody reads its password back,
+     * the administrator included: the form leaves it empty and keeps the
+     * stored one unless a new one is typed.
+     *
+     * While team features are off it is an ordinary mailbox: removable and
+     * editable like any other.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    public bool $managed = false;
+
+    /**
+     * Hidden by its owner (#988): the way to put away a mailbox they cannot
+     * remove. Unlike switching mail off it keeps syncing, so the mailbox is
+     * current the moment it is shown again and stays current for anybody it
+     * is shared with (#597). What it leaves is what the owner sees: the
+     * sidebar, the lists and their counts, search, the senders in Compose and
+     * new-mail notifications. Settings → Accounts still lists it, with the
+     * switch to show it again.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    public bool $hidden = false;
+
+    /**
+     * Its custom labels are its own rather than its owner's (#1014): set when
+     * the mailbox is first shared (MailboxLabels::adopt()), and from then on
+     * the sync files its folders under labels of the mailbox, which every
+     * member sees and which stay when somebody's access goes.
+     *
+     * Never cleared. Pausing team features or taking the last access row away
+     * leaves the labels where they are — the owner still reaches them as a
+     * member with every right — rather than moving them back and forth.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    public bool $ownsLabels = false;
+
+    /**
+     * Whose custom labels this mailbox's folders and tags are: the mailbox's
+     * own once it owns labels, else its owner's.
+     */
+    public User|Account|null $labelOwner {
+        get => true === $this->ownsLabels ? $this : $this->usr;
+    }
 
     /**
      * The Gmail account that collects this account's mail (Gmailify), said by
@@ -390,10 +448,20 @@ class Account extends AccountModel
      * Microsoft To Do, so only a Microsoft OAuth account has them; everything else
      * every account has. A switch not offered is not drawn and not counted.
      */
+    /**
+     * A mailbox nobody owns (#1092): its owner row is a holder, not a
+     * person, and everybody reaches it through an access row.
+     */
+    public bool $isOrganisation {
+        get => true === $this->usr?->mailboxHolder;
+    }
+
     public function offers(AccountService $service): bool
     {
+        // Not through an organisation sign-in (#1085): To Do is a person's,
+        // and an app-only token is nobody.
         return AccountService::Tasks !== $service
-            || (AuthType::OAuth2->value === $this->authType && MailProvider::Microsoft->value === $this->oauthProvider);
+            || (AuthType::OAuth2->value === $this->authType && MailProvider::Microsoft->value === $this->oauthProvider && null === $this->organisationSignIn);
     }
 
     /**
@@ -724,6 +792,16 @@ class Account extends AccountModel
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $oauthLastRefreshError = null;
+
+    /**
+     * The addresses of this shared mailbox an administrator put in the Web
+     * Key Directory (#1035), as they stood then: an alias added later is not
+     * published until an administrator says so again (WkdDirectory).
+     *
+     * @var list<string>
+     */
+    #[ORM\Column(type: Types::JSON, options: ['default' => '[]'])]
+    public array $wkdPublished = [];
 
     /**
      * @var array<string, string>  graphFolderId => deltaLink

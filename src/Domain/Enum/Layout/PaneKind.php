@@ -49,6 +49,17 @@ enum PaneKind: string
     case Insights = 'insights';
 
     /**
+     * The panes of the calendar, contacts and tasks, which go together with
+     * the policy that switches them off (#596).
+     *
+     * @return list<self>
+     */
+    public static function groupware(): array
+    {
+        return [self::Calendar, self::Contacts, self::Tasks];
+    }
+
+    /**
      * The narrowest this pane is usable at, in CSS pixels.
      *
      * A divider stops here and a split that would put a pane below it is

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jmap\Method\Task;
 
 use App\Domain\DTO\Task\TaskQueryFilter;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Enum\Task\TaskStatus;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Mapper\TaskMapper;
@@ -12,6 +13,7 @@ use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Task\TaskJmapRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Task\Change\TaskChangeReader;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -32,6 +34,7 @@ use DateTimeZone;
  * `expandRecurrences` is refused, as the Session says (maxExpandedQueryDuration
  * P0D): a plMail repeating task is one row that moves on when ticked.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final readonly class TaskQueryMethod implements JmapMethod
 {
     private const array CONDITIONS = ['inTaskList', 'after', 'before', 'progress', 'text', 'title', 'description', 'uid', 'plmail.org:parentId'];
@@ -55,11 +58,11 @@ final readonly class TaskQueryMethod implements JmapMethod
             throw new MethodException('invalidArguments', 'Repeating tasks are not expanded on this server; a repeating task is one task that moves on when completed.');
         }
 
-        $state = $this->changes->taskState((int) $context->user->id);
+        $state = $this->changes->taskState((int) $owner->actingUser($context->user)->id);
         $ids   = $this->tasks->queryIds(
-            $context->user,
+            $owner->actingUser($context->user),
             $this->filter($arguments['filter'] ?? null, $context)
-                ->inLists($this->accounts->taskListIdsOf($context->user, $owner)),
+                ->inLists($this->accounts->taskListIdsOf($owner->actingUser($context->user), $owner)),
             $this->sort($arguments['sort'] ?? null),
         );
 

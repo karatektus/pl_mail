@@ -59,6 +59,13 @@ enum HealthIssueKind: string
     case AccountReconnectWeekly = 'account_reconnect_weekly';
 
     /**
+     * A mailbox reached through an organisation sign-in (#1083) whose
+     * provider refused the sign-in. Not the person's to fix: no repair here,
+     * the body sends them to an administrator.
+     */
+    case AccountOrganisationSignInRefused = 'account_organisation_sign_in_refused';
+
+    /**
      * A sign-in that still works and is expected to stop within a day or two.
      *
      * The only card here that is about something that has not happened yet, and
@@ -225,6 +232,8 @@ enum HealthIssueKind: string
             // Identical to the plain one: mail has stopped either way, and the
             // extra sentence about publishing does not make it less urgent.
             self::AccountReconnectWeekly => HealthSeverity::Critical,
+            // Mail has stopped, as for a dead personal sign-in.
+            self::AccountOrganisationSignInRefused => HealthSeverity::Critical,
             // Warning: the mail is still arriving. Critical would put "your
             // account has stopped" beside an account that has not, which is the
             // fastest way to teach somebody to read past the red ones.
@@ -292,6 +301,7 @@ enum HealthIssueKind: string
             self::AccountReconnect     => 'fa-link-slash',
             // A broken link with a clock on it — the same fault, on a timer.
             self::AccountReconnectWeekly => 'fa-clock-rotate-left',
+            self::AccountOrganisationSignInRefused => 'fa-building-shield',
             self::AccountGrantWeeklyExpiry => 'fa-hourglass-half',
             // A permission that was not given, rather than a link that broke.
             self::AccountScopeMissing  => 'fa-calendar-day',

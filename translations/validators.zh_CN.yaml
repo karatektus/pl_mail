@@ -14,6 +14,7 @@ admin.sso.error.issuer_not_https: '签发者地址必须以 https:// 开头。pl
 admin.sso.error.password_login_needs_own_sso: '将其设为唯一登录方式前，请先亲自通过身份提供商登录至少一次，以免将自己锁在账户之外。'
 admin.sso.error.password_login_needs_provider: '将单点登录设为唯一登录方式前，请先保存完整的身份提供商配置（签发者、客户端 ID 和密钥）。'
 admin.sso.error.secret_missing: '填写签发者和客户端 ID 时，还需要客户端密钥。这三项必须全部填写或全部留空。'
+admin.users.password_required: "请输入密码，或改为邀请对方。"
 admin.users.password_too_short: '请使用至少 {{ limit }} 个字符，你正在为其他人设置密码。'
 alias.invalid: '请输入有效的电子邮件地址。'
 app_password.name_required: '请为应用密码命名，以便日后识别。'

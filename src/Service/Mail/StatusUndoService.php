@@ -82,6 +82,7 @@ final readonly class StatusUndoService
         private ThreadStatusUpdater    $status,
         private MailRuleRepository     $rules,
         private RuleBuiltinTabReleaser $builtinTabs,
+        private MailboxAccess          $access,
     ) {
     }
 
@@ -187,9 +188,11 @@ final readonly class StatusUndoService
 
         foreach ($this->messages->findBy(['id' => array_keys($snapshot['messages'])]) as $message) {
             // The snapshot came out of this user's own session, so these are
-            // theirs by construction — checked anyway, because it is the last
-            // thing before a write and a session is not a schema.
-            if ($message->account->usr->id === $user->id) {
+            // theirs to organize by construction — checked anyway, because it
+            // is the last thing before a write and a session is not a schema.
+            // Theirs, or a shared mailbox's they may still organize (#597): a
+            // right taken away in the seconds since is honoured here as well.
+            if (true === $this->access->rightsFor($user, $message->account)->mayOrganize()) {
                 $messages[] = $message;
             }
         }
@@ -198,7 +201,7 @@ final readonly class StatusUndoService
             return 0;
         }
 
-        $before = $this->labelsBefore($snapshot['messages'], $user);
+        $before = $this->labelsBefore($snapshot['messages'], self::ownersOf($messages));
 
         $this->em->wrapInTransaction(function () use ($messages, $before, $snapshot): void {
             $this->returnToPlaces($messages, $before);
@@ -216,6 +219,22 @@ final readonly class StatusUndoService
     // ── Private ───────────────────────────────────────────────────────────────
 
     /**
+     * @param list<Message> $messages
+     *
+     * @return array<int, true> the owners' user ids
+     */
+    private static function ownersOf(array $messages): array
+    {
+        $owners = [];
+
+        foreach ($messages as $message) {
+            $owners[(int) $message->account->usr?->id] = true;
+        }
+
+        return $owners;
+    }
+
+    /**
      * The filter alsoRemove() attached, if there was one and it is still the
      * user's. Gone already — deleted by hand in the seconds between — is fine.
      */
@@ -227,7 +246,8 @@ final readonly class StatusUndoService
 
         $rule = $this->rules->find($id);
 
-        if (null === $rule || $rule->usr?->id !== $user->id) {
+        // The owner's own, or the shared mailbox's their spam report made (#1016).
+        if (null === $rule || $rule->actingUser?->id !== $user->id) {
             return;
         }
 
@@ -400,21 +420,25 @@ final readonly class StatusUndoService
      * The snapshot's ids as labels, per message.
      *
      * A label deleted since the snapshot was taken is simply absent — there is
-     * nothing to put back — and one that is not this user's is dropped for the
-     * reason restore() checks the messages.
+     * nothing to put back — and one that is not the label of an owner of the
+     * mail being restored is dropped for the reason restore() checks the
+     * messages. The owner's, not the reader's: on a shared mailbox (#597) the
+     * labels the mail carried are its owner's.
      *
      * @param array<int, list<int>> $idsByMessage
+     * @param array<int, true>      $owners       user ids
      *
      * @return array<int, list<Label>>
      */
-    private function labelsBefore(array $idsByMessage, User $user): array
+    private function labelsBefore(array $idsByMessage, array $owners): array
     {
         $ids = array_values(array_unique(array_merge(...array_values($idsByMessage))));
 
         $byId = [];
 
         foreach ($this->labels->findBy(['id' => $ids]) as $label) {
-            if ($label->usr?->id === $user->id) {
+            // A shared mailbox's own label (#1014) counts as its owner's.
+            if (isset($owners[(int) ($label->usr ?? $label->account?->usr)?->id])) {
                 $byId[(int) $label->id] = $label;
             }
         }

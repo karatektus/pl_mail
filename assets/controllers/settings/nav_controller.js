@@ -7,7 +7,9 @@ import { flashCard, highlight, matchingKeyword, normalise, shortcutLabel } from 
  * the card a search result opened (#569).
  *
  * The tree itself is server-rendered and works without this: areas are
- * <details>, pages are links. See templates/settings/_nav.html.twig.
+ * <details>, pages are links. See templates/settings/_nav.html.twig. The
+ * Administration tree (templates/admin/_nav.html.twig) uses it too, with
+ * headings in place of <details>.
  *
  * ## The filter
  *
@@ -38,7 +40,9 @@ import { flashCard, highlight, matchingKeyword, normalise, shortcutLabel } from 
  *   shortcut  — the ⌘K / Ctrl K hint inside it
  *   banner    — the account-health banner, hidden while filtering
  *   area      — one <li> per area
- *   page      — one <li> per page, `data-terms` its name
+ *   page      — one <li> per page, `data-terms` its name and, where the
+ *               page has no cards of its own to carry them, `data-keywords`
+ *               its search words (the Administration tree, #595)
  *   hit       — one hidden <li> per card, `data-terms` its heading and
  *               `data-keywords` its search words
  *   label     — the text to highlight, inside a page's link or a hit
@@ -87,7 +91,8 @@ export default class extends Controller {
             let areaShows = false;
 
             for (const page of area.querySelectorAll("[data-settings--nav-target='page']")) {
-                const pageHit = normalise(page.dataset.terms).includes(query);
+                const pageHit = normalise(page.dataset.terms).includes(query)
+                    || null !== matchingKeyword(page.dataset.keywords ?? "", query);
                 let cardHit = false;
 
                 for (const hit of page.querySelectorAll("[data-settings--nav-target='hit']")) {

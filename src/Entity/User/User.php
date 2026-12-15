@@ -362,6 +362,17 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     #[ORM\Column(length: 255)]
     public ?string $nameLast = null;
 
+    /**
+     * What the person does, and a number to reach them on (#1060): filled in
+     * by them under Settings → Profile or by an administrator, and what an
+     * organisation's signature preset writes for `{title}` and `{phone}`.
+     */
+    #[ORM\Column(length: 100, nullable: true)]
+    public ?string $jobTitle = null;
+
+    #[ORM\Column(length: 50, nullable: true)]
+    public ?string $phone = null;
+
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public ?\DateTimeImmutable $lastLogin = null;
 
@@ -428,6 +439,24 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     public bool $isDeactivated {
         get => null !== $this->deactivatedAt;
     }
+
+    /**
+     * The row that holds an organisation mailbox (#1092), not a person.
+     *
+     * Every mailbox has an owner, and everything a mailbox carries (its
+     * calendars, task lists, address books, labels) hangs off that owner. A
+     * mailbox the organisation owns gets a row of its own to hang them off,
+     * so the code that reads an owner keeps working, and no person is the
+     * owner: everybody, the administrator who set it up included, reaches it
+     * through an access row.
+     *
+     * What makes that true is not this column but the places that read it:
+     * App\Security\UserChecker and UserProvider::refreshUser() refuse it, so
+     * it never signs in by any door, and UserRepository leaves it out of
+     * every list of people, so it is never offered, counted or shown as one.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    public bool $mailboxHolder = false;
 
     /**
      * The OpenID Connect identity this account signs in as, if it has one.
@@ -859,9 +888,11 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
         }
     }
 
-    /** The collapse keys for the two whole-section disclosures. */
+    /** The collapse keys for the whole-section disclosures. */
     public const string SIDEBAR_SECTION_LABELS = 'section:labels';
     public const string SIDEBAR_SECTION_ACCOUNTS = 'section:accounts';
+    /** Shared mailboxes (#597), under the person's own accounts. */
+    public const string SIDEBAR_SECTION_SHARED = 'section:shared';
 
     /**
      * The sidebar rows the user keeps behind "More", as a list of
@@ -946,6 +977,20 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     public const string SETTING_CALENDAR_PANE_FILTERS = 'calendar.pane_filters';
 
     /**
+     * Calendars of shared mailboxes this person has hidden for themselves
+     * (#1020), by id. The owner's own show/hide is the owner's; a member's
+     * lives here, so neither hides a calendar from the other.
+     */
+    public const string SETTING_CALENDAR_HIDDEN_SHARED = 'calendar.hidden_shared';
+
+    /**
+     * Calendars of shared mailboxes this person lets into Happening soon
+     * (#1029), by id. None until they choose: a team's calendar would
+     * otherwise bury their own flights and appointments.
+     */
+    public const string SETTING_CALENDAR_SOON_SHARED = 'calendar.soon_shared';
+
+    /**
      * How many further panes' views are kept. Past it some are dropped — not
      * strictly the oldest, as the column is JSONB and keeps keys in an order
      * of its own; a dropped pane just opens on the first pane's view.
@@ -966,14 +1011,6 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
      * when it is not the default, so the key is absent for nearly everybody.
      */
     public const string SETTING_AUTO_ADVANCE = 'reading.auto_advance';
-
-    /**
-     * The key that archives and then opens the next conversation, for somebody
-     * who wants Archive itself to go on showing the list. Absent means
-     * AutoAdvance::DEFAULT_KEY, Archive's own key, and then every button and
-     * key follows the choice alike.
-     */
-    public const string SETTING_AUTO_ADVANCE_KEY = 'reading.auto_advance_key';
 
     /**
      * What a dragged row does, one key per direction — see SwipeAction and
@@ -1129,23 +1166,6 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
         set (AutoAdvance $choice) {
             $this->setSetting(self::SETTING_AUTO_ADVANCE, AutoAdvance::List === $choice ? null : $choice->value);
         }
-    }
-
-    /** Virtual, out of the settings bag — see SETTING_AUTO_ADVANCE_KEY. */
-    public string $autoAdvanceKey {
-        get => AutoAdvance::keyFromSetting($this->getSetting(self::SETTING_AUTO_ADVANCE_KEY));
-        set (string $key) {
-            $this->setSetting(self::SETTING_AUTO_ADVANCE_KEY, AutoAdvance::DEFAULT_KEY === $key ? null : $key);
-        }
-    }
-
-    /**
-     * Whether the pane's buttons, and the keys that press them, follow the
-     * auto-advance choice. Not once a key of its own does that instead: then
-     * Archive is a plain archive again and only that key moves on.
-     */
-    public bool $autoAdvanceOnButtons {
-        get => AutoAdvance::DEFAULT_KEY === $this->autoAdvanceKey;
     }
 
     /**
@@ -1361,6 +1381,45 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
         }
 
         $this->setSetting(self::SETTING_CALENDAR_PANE_FILTERS, array_slice($filters, -self::CALENDAR_PANE_VIEWS_KEPT, null, true));
+    }
+
+    /** Whether this person hid that shared mailbox's calendar for themselves. */
+    public function hidesSharedCalendar(int $calendarId): bool
+    {
+        $hidden = $this->getSetting(self::SETTING_CALENDAR_HIDDEN_SHARED);
+
+        return is_array($hidden) && in_array($calendarId, $hidden, true);
+    }
+
+    public function setSharedCalendarHidden(int $calendarId, bool $hidden): void
+    {
+        $ids = $this->getSetting(self::SETTING_CALENDAR_HIDDEN_SHARED);
+        $ids = array_values(array_filter(is_array($ids) ? $ids : [], static fn (mixed $id): bool => is_int($id) && $id !== $calendarId));
+
+        if (true === $hidden) {
+            $ids[] = $calendarId;
+        }
+
+        $this->setSetting(self::SETTING_CALENDAR_HIDDEN_SHARED, $ids);
+    }
+
+    public function showsSharedCalendarSoon(int $calendarId): bool
+    {
+        $ids = $this->getSetting(self::SETTING_CALENDAR_SOON_SHARED);
+
+        return is_array($ids) && in_array($calendarId, $ids, true);
+    }
+
+    public function setSharedCalendarSoon(int $calendarId, bool $shown): void
+    {
+        $ids = $this->getSetting(self::SETTING_CALENDAR_SOON_SHARED);
+        $ids = array_values(array_filter(is_array($ids) ? $ids : [], static fn (mixed $id): bool => is_int($id) && $id !== $calendarId));
+
+        if (true === $shown) {
+            $ids[] = $calendarId;
+        }
+
+        $this->setSetting(self::SETTING_CALENDAR_SOON_SHARED, $ids);
     }
 
     /** Keep the view of the calendar pane of that id; null is the first pane. */

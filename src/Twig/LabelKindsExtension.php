@@ -7,6 +7,7 @@ namespace App\Twig;
 use App\Entity\Label\Label;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
+use App\Repository\Label\Label\LabelRepository;
 use App\Service\Label\AccountFolderTree;
 use App\Service\Label\LabelKinds;
 use App\Service\Mail\SidebarCounts;
@@ -24,6 +25,10 @@ use Twig\TwigFunction;
  *
  * `account_folder_tree(account, labels)` for the folder rows under an account,
  * nested the way the server nests them (AccountFolderTree).
+ *
+ * `picker_labels(account)`: the labels the two pickers start from for mail of
+ * that account — the reader's own, or a shared mailbox's own once it owns its
+ * labels (#1014), whoever is reading.
  */
 final class LabelKindsExtension extends AbstractExtension
 {
@@ -32,8 +37,12 @@ final class LabelKindsExtension extends AbstractExtension
         private readonly Security          $security,
         private readonly AccountFolderTree $folderTree,
         private readonly SidebarCounts     $sidebar,
+        private readonly LabelRepository   $labels,
     ) {
     }
+
+    /** @var array<int, list<Label>> mailbox labels by account id, for one render */
+    private array $mailboxLabels = [];
 
     public function getFunctions(): array
     {
@@ -44,7 +53,21 @@ final class LabelKindsExtension extends AbstractExtension
             new TwigFunction('in_labels', $this->inLabels(...)),
             new TwigFunction('label_tree_unread', $this->treeUnread(...)),
             new TwigFunction('account_folder_tree', $this->folderTree->of(...)),
+            new TwigFunction('picker_labels', $this->pickerLabels(...)),
         ];
+    }
+
+    /** @return list<Label> */
+    public function pickerLabels(Account $account): array
+    {
+        if (false === $account->ownsLabels) {
+            return array_values($this->sidebar->flattenedUserLabels());
+        }
+
+        return $this->mailboxLabels[(int) $account->id] ??= array_values(array_filter(
+            $this->labels->findForAccountTreeOrdered($account),
+            static fn (Label $label): bool => true === $label->isVisible,
+        ));
     }
 
     /**

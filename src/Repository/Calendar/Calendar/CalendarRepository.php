@@ -282,4 +282,33 @@ class CalendarRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /**
+     * The calendars of shared mailboxes (#1020): those whose account is one of
+     * these, and which belong to that account's owner, so a calendar somebody
+     * else attached to the mailbox is never handed out. In the owners' sidebar
+     * order, mailbox by mailbox.
+     *
+     * @param list<int> $accountIds
+     *
+     * @return list<Calendar>
+     */
+    public function findForSharedAccounts(array $accountIds): array
+    {
+        if ([] === $accountIds) {
+            return [];
+        }
+
+        return $this->createQueryBuilder('calendar')
+            ->addSelect('account')
+            ->join('calendar.account', 'account')
+            ->where('account.id IN (:accounts)')
+            ->andWhere('calendar.usr = account.usr')
+            ->setParameter('accounts', $accountIds)
+            ->orderBy('account.id', 'ASC')
+            ->addOrderBy('calendar.sortOrder', 'ASC')
+            ->addOrderBy('calendar.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 }

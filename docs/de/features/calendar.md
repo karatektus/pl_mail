@@ -1,4 +1,4 @@
-<!-- translated-from: features/calendar.md sha1:e1d54b7384840bb9d2154b6ac891a31e0d5ddd46 -->
+<!-- translated-from: features/calendar.md sha1:ab65c192025cd18d7927f298c3fe1ff06195e6d7 -->
 
 # Kalender
 
@@ -368,6 +368,42 @@ eine Kopie einer Besprechung auf einem ausgeblendeten Kalender ist immer noch ei
 diese Besprechung. Auf einen solchen zu speichern ist damit eine informierte Wahl und keine Falle
 — und ein Speichern, das irgendwo landet, wo du es nicht sehen kannst, sagt das und nennt den
 Kalender.
+
+## Kalender geteilter Postfächer
+
+Die Kalender eines geteilten Postfachs werden mit ihm geteilt: der Kalender, den plMail für das
+Postfach angelegt hat, und jeder andere, den sein Eigentümer an diesem Konto führt. Sie folgen
+deinem Zugriff auf das Postfach (siehe [Geteilte Postfächer](mail.md#geteilte-postfächer)):
+
+| Zugriff | Was du tun kannst |
+|---|---|
+| Mail: **Lesen** | Seine Termine in jeder Ansicht sehen, nur lesend: ein Schloss an jedem, kein Ziehen, kein **Bearbeiten**. |
+| Mail: **Organisieren** | Außerdem Termine darauf anlegen, bearbeiten, verschieben und löschen. |
+
+Sie stehen getrennt von deinen eigenen unter **Aus geteilten Postfächern** in
+**Einstellungen → Kalender**, jeweils mit dem Namen des Postfachs und einem Schloss, wo du nur
+schauen darfst. Einen davon dort ein- oder auszublenden gilt nur für dich: Für den Eigentümer und
+alle anderen ändert sich nichts. Umbenennen, Umfärben und Löschen, Freigabelinks und Buchungsseiten
+bleiben beim Eigentümer.
+
+**Demnächst** lässt sie weg, bis du es anders willst, damit ein voller Team-Kalender deine eigenen
+Termine nicht verdeckt. Um einen hereinzulassen, drück in **Einstellungen → Kalender** den Knopf mit
+dem Kalender-Häkchen daneben; noch einmal gedrückt nimmt ihn wieder heraus. Wie das Ein- und
+Ausblenden gilt das nur für dich, und ein ausgeblendeter Kalender bleibt auch aus Demnächst draußen.
+Seine Einträge dort tragen den Namen des Postfachs und ein Schloss, wo du nur schauen darfst.
+
+Ein Termin, den du auf den Kalender eines geteilten Postfachs legst, gehört wie jeder andere darauf
+dem Postfach. Er wird also dort synchronisiert, wo das Postfach synchronisiert wird, und bleibt,
+wenn dein Zugriff endet. Er kommt nur auf diesen Kalender: Der Editor lehnt es ab, ihn zusätzlich
+auf einen deiner eigenen Kalender zu legen, weil sich die beiden Kopien nicht gleich halten ließen.
+Eine Besprechung, die auf dem Kalender des Postfachs und auf deinem eigenen steht, erscheint als
+zwei Einträge.
+
+Über CalDAV sieht dein Telefon sie auch, in deinem eigenen Kalender-Home neben deinen Kalendern.
+Mit **Lesen** sind sie dort schreibgeschützt, und eine Änderung vom Telefon wird abgelehnt.
+
+Schaltest du die Team-Funktionen aus, verschwinden sie mit dem Postfach. Ihre Termine bleiben
+unberührt.
 
 ## Fallstricke
 

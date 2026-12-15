@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:c03b3706c931111fe5f1e051fb5a1f8979b0da2d -->
+<!-- translated-from: features/mail.md sha1:7568f8ae43a1f205047df905429497f72dab4437 -->
 
 # Mail
 
@@ -163,6 +163,180 @@ Posteingang, den du offen hast. Jedes Konto behält unter **Konten** seinen eige
 Konfigurationssicherung enthält die Gruppen und welche Konten in jeder sind. Apps auf dem Telefon
 können sie über JMAP lesen (`UnifiedInbox/get`); angeordnet werden sie nur hier.
 
+## Geteilte Postfächer
+
+Ein Postfach, das deine Administration oder die Person, der es gehört (siehe
+[Das eigene Postfach teilen](accounts.md#das-eigene-postfach-teilen)), für dich freigegeben hat, steht in der Seitenleiste unter
+**Geteilte Postfächer**, unter deinen eigenen Konten. Es ist ein eigener Posteingang: Ein Druck darauf
+öffnet den Posteingang dieses Postfachs, und sein Pfeil klappt seine Ordner auf, wie bei deinen
+eigenen Konten. Seine Zeile zeigt, wie viele Unterhaltungen in seinem Posteingang Ungelesenes
+enthalten. Die Suche findet seine Mails zusammen mit deinen. Zu deinem gemeinsamen **Posteingang**
+gehört es nur, wenn du es dorthin legst (siehe unten), zu **Markiert**, **Ungelesen** oder deinen
+Ordnern nie. Den Abschnitt gibt es nur, solange etwas für dich freigegeben ist.
+
+Was du darin tun darfst, hängt vom Zugriff ab, den du bekommen hast (siehe
+[Postfächer](admin.md#postfächer)):
+
+| Zugriff | Was du tun kannst |
+|---|---|
+| Mail: **Lesen** | Seine Listen, Ordner, Unterhaltungen und Anhänge lesen. Nichts, was du tust, ändert es: Eine Unterhaltung zu öffnen markiert sie nicht als gelesen. |
+| Mail: **Organisieren** | Außerdem seine Mails archivieren, löschen, wiederherstellen, zurückstellen, anheften und markieren, als gelesen oder ungelesen markieren, mit Labels versehen und in seine Ordner verschieben und all das rückgängig machen; außerdem seine Labels anlegen, umbenennen, umfärben oder löschen. |
+| Senden: **Nur Entwürfe** | Außerdem auf seine Mails antworten und daraus schreiben, als Entwürfe in seinen **Entwürfen**; jemand mit Senderecht sendet sie. |
+| Senden: **Im Auftrag** oder **Senden als** | Außerdem daraus senden (siehe [Aus einem geteilten Postfach senden](#aus-einem-geteilten-postfach-senden)) und seine Mails als gelesen oder ungelesen markieren, auch wenn Mail auf Lesen steht. |
+
+Über einer Unterhaltung in einem geteilten Postfach steht das — **Geteilt · nur lesen** oder
+**Geteilt** —, und sie zeigt nur die Aktionen, die du ausführen darfst. Gelesen, Markierungen,
+Anheften und Zurückstellen gehören dem Postfach, alle, die es teilen, sehen also dasselbe.
+
+**Spam melden** bleibt der Person vorbehalten, der das Postfach gehört, außer in einem
+Organisationspostfach. Seine eigenen Tabs erscheinen in deinem Posteingang, sobald du es in einen
+legst: siehe [Tabs geteilter Postfächer](#tabs-geteilter-postfächer).
+
+Ein **Organisationspostfach** gehört niemandem (siehe
+[Organisationspostfächer](admin.md#organisationspostfächer)). Es zeigt *Organisationspostfach*, wo
+ein anderes die Person nennt, der es gehört. Hast du **Verwalten** daran, öffnet die
+Personen-Schaltfläche daneben unter **Einstellungen → E-Mail-Konten → Mit dir geteilt** seine
+Zugriff-Liste, und du kannst Zugriff vergeben und entziehen wie die Administration.
+
+In einem Organisationspostfach gibt es **Spam melden** für alle mit **Organisieren**: Es verschiebt
+die Unterhaltung in den Spam des Postfachs, den alle sehen, die es teilen. Den Filter, der die
+nächste Mail des Absenders abfängt, gibt es nur mit **Verwalten**, und er ist der Filter des
+Postfachs, nicht deiner. Mit **Verwalten** steht eine abgelaufene Anmeldung oder eine Synchronisierung,
+die immer wieder scheitert, auch als Karte auf deiner [Zustandsseite](health.md), mit
+**Neu anmelden**, wo das Postfach per Anmeldung bei Google oder Microsoft verbunden wurde.
+
+Ein Organisationspostfach hat **eigene Posteingangs-Tabs**: Alle, die es öffnen, sehen dieselbe
+Leiste, egal was ihre eigenen Einstellungen sagen. Wer **Verwalten** hat, stellt sie mit der
+Tab-Schaltfläche daneben unter **Einstellungen → E-Mail-Konten → Mit dir geteilt** ein: ob es Tabs
+hat, wie seine Mail sortiert wird, welche eingebauten Tabs an sind, ihre Reihenfolge und die eigenen
+Tabs des Postfachs, in die seine eigenen
+[Filter](filters.md#die-filter-eines-geteilten-postfachs) ablegen. Wer **Organisieren** hat, verschiebt seine Konversationen zwischen seinen Tabs;
+eine auf einen deiner Tabs zu ziehen legt sie in den gleichnamigen Tab des Postfachs, und das wird
+abgelehnt, wenn das Postfach keinen hat. Wird das Postfach einer Person zum Organisationspostfach,
+nimmt es seine Tabs mit: die Tab-Einstellungen der Person und ihre Tabs, in denen seine Mail lag.
+
+Seine Kalender, Aufgabenlisten und Adressbücher werden mit ihm geteilt: siehe
+[Kalender geteilter Postfächer](calendar.md#kalender-geteilter-postfächer),
+[Aufgabenlisten geteilter Postfächer](tasks.md#aufgabenlisten-geteilter-postfächer) und
+[Adressbücher geteilter Postfächer](contacts.md#adressbücher-geteilter-postfächer).
+
+### Labels in einem geteilten Postfach
+
+Die Labels und Ordner eines geteilten Postfachs gehören ihm selbst, nicht einer einzelnen Person.
+Alle, mit denen es geteilt ist, sehen sie unter dem Postfach in der Seitenleiste, und sie bleiben,
+wenn jemandem der Zugriff entzogen wird.
+
+Wird ein Postfach zum ersten Mal geteilt, werden die Labels, die seine Besitzerin oder sein Besitzer
+darin hatte, zu Labels des Postfachs. Ein Label, das auch auf anderen Konten verwendet wird, wird
+geteilt: Das Postfach bekommt ein eigenes mit diesem Namen, samt seinen Mails, und auf den anderen
+Konten bleibt das eigene Label. Auch die Regeln der Besitzerin oder des Besitzers gehen an das
+Postfach (siehe unten).
+
+Mit **Organisieren** versiehst du seine Mails mit seinen Labels und nimmst sie wieder ab, nutzt
+**Verschieben nach** und legst seine Labels an, benennst sie um, färbst sie um oder löschst sie. Mit
+**Lesen** siehst du sie und öffnest ihre Listen. Ein eigenes Label kann nicht auf die Mails eines
+geteilten Postfachs, und das gilt auch für die Person, der es gehört: Auch sie nutzt dort die Labels
+des Postfachs. Deine eigenen Regeln und Benachrichtigungsschalter dürfen trotzdem eines seiner
+Labels nennen.
+
+### Regeln in einem geteilten Postfach
+
+Auch die Filter eines geteilten Postfachs gehören ihm selbst. Sie laufen für alle auf seinen Mails,
+die persönlichen Filter von niemandem, auch nicht die der Person, der es gehört. Wird das Postfach
+zum ersten Mal geteilt, gehen ihre Filter nur für dieses Postfach an es über. Ihre Filter für alle
+Konten werden darauf kopiert und zeigen auf seine Labels, und die Originale bleiben ihr für ihre
+anderen Konten.
+
+Wer **Verwalten** darf, findet die Filter des Postfachs unter **Einstellungen → Filter** unter den
+eigenen und legt sie dort an, bearbeitet, sortiert, pausiert, wendet an oder löscht sie. Ein Filter
+des Postfachs nutzt dessen Labels; das Einsortieren in einen Posteingangs-Tab und das Speichern in
+eine Verbindung bleiben der Person vorbehalten, der es gehört. Ein Filter, der beim Melden von Spam
+entsteht, mit **Diesen Absender immer in den Spam** oder der ganzen Domain, gehört ebenfalls dem
+Postfach. Siehe
+[Filter](filters.md#die-filter-eines-geteilten-postfachs).
+
+### Aus einem geteilten Postfach senden
+
+Mit einem Senderecht steht das Postfach in der **Von**-Liste des Editors, unter **Geteilte
+Postfächer** nach deinen eigenen Adressen. Jeder Eintrag sagt, wie er sendet:
+
+- **Sendet als das Postfach**: Empfänger sehen nur das Postfach, unter seinem Namen oder dem
+  Absendernamen, den du dafür eingestellt hast (unten).
+- **Sendet im Auftrag des Postfachs**: Das Postfach steht in Von und du in Sender, die meisten
+  Mailprogramme zeigen also „*dein Name* im Auftrag von *das Postfach*“.
+
+- **Nur Entwürfe**: Du schreibst aus dem Postfach, gesendet wird es aber von jemandem, der daraus
+  senden darf. **Senden** lässt deinen Entwurf in den **Entwürfen** des Postfachs und sagt das.
+
+Es stehen nur die Adressen des Postfachs da, die dein Zugriff erlaubt. Auf seine Mails antworten
+braucht mindestens **Nur Entwürfe** und beginnt mit dem Postfach. Darfst du es nur lesen, kannst du
+seine Mails trotzdem weiterleiten, von deiner eigenen Adresse.
+
+Entwürfe gehören dem Postfach: Sie liegen in seinen **Entwürfen** für alle, die es teilen, und bleiben
+dort, wenn jemand den Zugriff verliert. Alle mit **Nur Entwürfe** oder einem Senderecht können sie
+öffnen und ändern; senden, planen und ein Senden rückgängig machen braucht ein Senderecht. Wer einen
+Entwurf sendet, den jemand anderes geschrieben hat, sendet ihn unter dem eigenen Namen.
+
+Das Recht wird noch einmal geprüft, wenn die Mail wirklich hinausgeht. Ein Senden, das noch im
+Rückgängig-Fenster wartet oder für später geplant ist, von jemandem, der nicht mehr aus dem Postfach —
+oder von der gewählten Adresse — senden darf, wird nicht gesendet, und der Entwurf sagt **Nicht
+gesendet: Du darfst aus diesem Postfach nicht mehr senden**. Dasselbe passiert, wenn deine
+Administration die Team-Funktionen ausschaltet. Wird dir der Zugriff auf ein Postfach genommen,
+lassen deine offenen Tabs es ohne Neuladen weg; eine Nachricht, die du gerade schreibst, bleibt offen,
+und beim Senden steht da, warum sie nicht hinausgehen kann.
+
+### Wer dran ist und wer geantwortet hat
+
+In einem geteilten Postfach sehen alle, mit denen es geteilt ist, und die Person, der es gehört, wer
+sich um eine Unterhaltung kümmert und wer was beantwortet hat. Nichts davon geht in die Mail.
+
+- Solange jemand eine Unterhaltung offen hat, sehen die anderen **Alex liest** an ihrer Zeile und
+  einen Hinweis in der Unterhaltung; solange die Person darauf antwortet, **Alex antwortet**, mit
+  *Schau nach, bevor du auch antwortest*. Das verschwindet, wenn sie sie schließt, und von selbst
+  nach einer halben Minute, wenn ihr Browser still wird. Dich selbst siehst du nie.
+- **Zuweisen** in der Werkzeugleiste einer Unterhaltung gibt sie einer Person: der, der das Postfach
+  gehört, oder jemandem, der daraus senden darf. Alle, die senden dürfen, können das ändern oder auf
+  **Niemandem** zurücksetzen; die anderen sehen, wem sie zugewiesen ist. Die Liste zeigt den Namen
+  neben der Unterhaltung, und die [Aktivität](admin.md#aktivität) des Postfachs hält fest, wer sie
+  wem zugewiesen hat.
+- Hat diese Person keinen Zugriff mehr, wird der Name zur Warnung, und die Unterhaltung sagt, dass
+  sie jemand anderem zugewiesen werden sollte, damit sie nicht liegen bleibt. Wird eine Person
+  gelöscht, ist ihre Unterhaltung wieder niemandem zugewiesen.
+
+- Eine Unterhaltung, deren neueste Mail aus plMail gesendet wurde, zeigt in der Liste **Beantwortet
+  von** und den Vornamen der Person. In der Unterhaltung steht unter dieser Mail **Beantwortet von
+  Chris Weber, als das Postfach** oder **im Auftrag (Sender: …)**, mit dem Hinweis *nur Mitglieder
+  sehen das*.
+- Ein Entwurf sagt, wer ihn **begonnen** und wer ihn **zuletzt bearbeitet** hat, wenn das jemand
+  anderes war. In der Liste steht er als **Entwurf ·** und der Vorname der Person, die ihn begonnen
+  hat. Entwürfe von bevor plMail das festgehalten hat, gelten als von der Person begonnen, die sie
+  zuletzt gespeichert hat.
+
+Ein Postfach, das nicht geteilt ist oder nicht mehr geteilt wird, zeigt nichts davon.
+
+### Deine eigenen Einstellungen für ein geteiltes Postfach
+
+**Einstellungen → Konten → Mit dir geteilt** listet jedes Postfach, das mit dir geteilt ist. Was du dort
+wählst, gilt nur für dich: Die Person, der es gehört, und alle anderen, mit denen es geteilt ist,
+behalten ihre Einstellungen.
+
+- **Name und Farbe** (der Stift): wie deine Seitenleiste, deine Listen und seine Punkte es nennen und
+  färben. Ein leerer Name oder **Farbe des Eigentümers** nimmt wieder die der Person, der es gehört.
+- **Reihenfolge**: Die Pfeile schieben es im Abschnitt **Geteilte Postfächer** nach oben oder unten.
+- **Posteingang**: **Auch in Posteingang** (oder einem deiner anderen Posteingänge) listet seine Mails
+  auch dort, zusammen mit deinen eigenen Konten, und zählt sie in dessen Zahl und Tabs mit. Seine
+  Zeilen tragen dann seine Farbe, damit du sie von deinen eigenen Mails unterscheiden kannst.
+- **Ausblenden** (das Auge): nimmt es aus deiner Seitenleiste, deinen Posteingängen und deiner Suche.
+  In den Einstellungen bleibt es, damit du es wieder einblenden kannst. Ein Postfach mit Schloss
+  lässt sich nicht ausblenden: Deine Administration hält es für dich sichtbar.
+- **Absendername und Signatur** (der Stift, wenn du daraus senden darfst): Sendest du als das
+  Postfach, ist dein Absendername der Name in Von; im Auftrag ist er der Name in Sender, und leer nimmt
+  deinen eigenen Namen. Deine Signatur fügt der Editor ein, wenn du aus dem Postfach schreibst; leer
+  nimmt die des Postfachs. Ein ausgeblendetes Postfach steht nicht in deiner Von-Liste.
+- **Aktivität** (die Uhr, wenn du es verwaltest): wer im Postfach was getan hat – Senden, Löschen,
+  Verschieben, Archivieren, Labels und Zugriff –, ein Jahr lang aufbewahrt. Siehe
+  [Aktivität](admin.md#aktivität).
+
 ## Tabs
 
 Der Posteingang ist in die fünf Gmail-Kategorien aufgeteilt — **Allgemein**, **Soziale
@@ -296,7 +470,19 @@ und verschiebt Mail zwischen ihnen. Andere Mail-Apps, die sich per JMAP verbinde
 immer gesehen haben: die fünf eingebauten Kategorien, eine Konversation aus deinem Sendungen-Tab in
 dem eingebauten Tab, in dem sie sonst läge. Gmail selbst weiß nichts von deinen Tabs.
 
-### plMail sagen, dass es danebenlag
+### Tabs geteilter Postfächer
+
+Ein geteiltes Postfach, das du in einen deiner Posteingänge gelegt hast (siehe
+[Geteilte Postfächer](#geteilte-postfächer)), bringt seine Tabs mit: Seine Mail liegt in dem Tab, in
+den die Filter der Person, der es gehört, sie abgelegt haben, und dieser Tab steht in deiner Leiste,
+solange er Mail enthält, hinter deinen eigenen. Ein eigener Tab mit demselben Namen ist dort derselbe
+Tab: Deine **Rechnungen** enthalten deine Rechnungen und die des geteilten Postfachs.
+
+Deine eigenen Filter können nicht in den Tab eines geteilten Postfachs ablegen, und deine eigene Mail
+kannst du nicht darauf ziehen. Das **+** neben seinem Namen, **Zu meinen Tabs hinzufügen**, legt mit
+einem Klick einen eigenen Tab mit diesem Namen an und öffnet ihn; ab dann ist es ein Tab, und deine
+Filter können hineinablegen.
+
 
 Öffne bei einer Nachricht das **an …**-Klappmenü: Die unterste Zeile fragt, ob sie im falschen Tab
 liegt. Wähl aus, wohin sie gehört, und drück **Melden**. Es verschiebt sich nichts — das hier ist
@@ -581,6 +767,14 @@ Antworten klappen zu einer Konversation zusammen, von alt nach neu sortiert, die
 Nachricht aufgeklappt. Jede Nachricht hat ihr eigenes Menü: **Markieren**, **Archivieren**,
 **Als ungelesen markieren**, **Diese Nachricht löschen**, **Drucken** und **Original anzeigen**.
 
+Um eine Konversation von ihrer neuesten Nachricht an zu lesen, wähle **Neueste zuerst** unter
+**Einstellungen → Lesen & Schreiben → Lesen → Reihenfolge in Konversationen**. Die neueste
+Nachricht steht dann oben, weiterhin aufgeklappt, und **Antworten**, **Allen antworten** und
+**Weiterleiten** stehen darüber statt am Ende der Seite — eine Antwort, die du schickst, kommt also
+oben in die Konversation. Eine lange Konversation faltet in beiden Fällen dieselben Nachrichten
+ein, und auch die eingefalteten stehen dann neueste zuerst. Das ist eine Einstellung der Web-App;
+die Apps auf dem Handy behalten ihre eigene Reihenfolge.
+
 Wenn du eine Nachricht einer Konversation löschst, bleibt die Konversation, wo sie ist: Sie steht im
 Posteingang und unter ihren Labels, bis jede Nachricht darin im Papierkorb liegt, und zusätzlich im
 Papierkorb. Jede Liste zeigt ihren Teil davon. Aus dem Papierkorb geöffnet zeigt sie nur die
@@ -594,7 +788,8 @@ Konversation, die ganz im Papierkorb liegt, wird überall vollständig gezeigt.
 Wenn du lieber jede E-Mail für sich siehst, schalte die Konversationsansicht aus: **Konversationsansicht**
 unten im Sortiermenü jeder Liste, `t` oder **Einstellungen → Posteingang → Nachrichtenliste →
 Konversationsansicht**. Der Wechsel wirkt sofort, in der Liste, die du gerade ansiehst, und du kannst
-jederzeit hin und her wechseln.
+jederzeit hin und her wechseln. Wechselst du in der Liste, sagt ein Hinweis, in welche Richtung, damit
+ein versehentliches `t` nicht unbemerkt bleibt.
 
 Ist sie aus, hat jede Liste eine Zeile pro E-Mail, mit dem Datum dieser E-Mail:
 
@@ -1239,14 +1434,6 @@ bleibt darin, und sie dort zu sehen ist meist der Sinn. Die Tasten, die diese Sc
 (`e`, `#`, `!`, `b`, `v`), folgen derselben Wahl. Die Schaltflächen an einer Zeile und die Leiste
 über einer Auswahl öffnen nichts.
 
-**Eine eigene Taste zum Weitergehen.** Mit **Nächste** oder **Vorherige** fragt die Karte auch nach
-der Taste, die archiviert und weitergeht. Sie steht zuerst auf `e`, der Taste von Archivieren, und
-dann gilt das oben Beschriebene. Gib ihr einen anderen Buchstaben oder eine Ziffer, etwa `n`, und
-die beiden trennen sich: `n` archiviert und öffnet die nächste Konversation, während `e` und jede
-Schaltfläche im Bereich archivieren (oder löschen, verschieben, zurückstellen, melden) und die Liste
-zeigen, wie bei **Die Liste**. Eine Taste, die schon ein Tastenkürzel ist, wird abgelehnt. Die Liste
-hinter `?` zeigt die gewählte Taste.
-
 **Tasten und angehakte Zeilen.** Neben der Liste können eine Auswahl und eine geöffnete
 Unterhaltung gleichzeitig zu sehen sein. Eine Taste gilt trotzdem zuerst der Auswahl: `e` mit zwei
 angehakten Zeilen archiviert diese zwei und lässt die Unterhaltung offen, die du gerade liest.
@@ -1378,6 +1565,16 @@ Konversation bleibt. In der Konversationsliste zurückstellen stellt jede E-Mail
 **Zurückholen** nimmt alles zurück, was die E-Mail weggelegt hat; eine E-Mail, die zurückgestellt ist,
 weil ihre ganze Konversation es ist, holt also die ganze Konversation zurück.
 
+Eine geöffnete zurückgestellte Konversation sagt es unter ihrem Betreff: **Zurückgestellt bis**
+und Tag und Uhrzeit, an denen sie wiederkommt, dazu **Ändern**, das das Zurückstellen-Menü öffnet,
+und **Zurückholen**. Der Uhr-Knopf in ihrer Leiste ist gedrückt dargestellt. Eine einzeln
+zurückgestellte E-Mail zeigt ihre eigene Weckzeit.
+
+Die Zeile **Zurückgestellt** in der Seitenleiste erscheint mit dem ersten Zurückstellen und
+verschwindet, wenn das letzte geweckt wird — in jedem offenen Tab und ohne Neuladen, ob das
+Zurückstellen hier, in einem anderen Tab oder auf dem Handy geschah und ob es eine ganze
+Konversation oder eine einzelne E-Mail ist.
+
 Die Liste Zurückgestellt ist nach der letzten Nachricht der Konversation sortiert, wie jede
 andere Liste auch, und nicht nach der Weckzeit.
 
@@ -1434,6 +1631,13 @@ Download-Knopf bleibt in der Werkzeugleiste. Gezeichnet wird das Dokument von pl
 in deinem Browser, nicht vom PDF-Plugin des Browsers; genau das hält die Regel oben aufrecht: die
 Datei wird weiterhin als Anhang ausgeliefert, und nichts darin darf auf plMails Herkunft laufen.
 Dafür wird nichts irgendwohin geschickt — gelesen wird auf deinem Rechner.
+
+**Ein PDF mit Passwort fragt danach.** Gehaltsabrechnungen und Kontoauszüge kommen oft verschlossen
+an; der Leser zeigt dann ein Passwortfeld, wo die Seiten wären, und **Öffnen** zeichnet sie. Ein
+falsches Passwort sagt das und fragt noch einmal; **Abbrechen** lässt das Dokument zu, der
+Download-Knopf bleibt da. Das Passwort öffnet die Datei in deinem Browser und geht nirgendwohin —
+es wird nicht an den Server geschickt und nicht gemerkt, also fragt dasselbe PDF beim nächsten Öffnen
+wieder. Ein PDF, das nur Drucken oder Kopieren verbietet, öffnet sich ohne Frage.
 
 ### Ein PDF unterschreiben
 
@@ -1695,6 +1899,13 @@ Die letzten beiden sind beide „eine eigene Signatur“; der Unterschied ist, o
 deshalb wird ein leeres Feld nicht als „erben“ gelesen — eine private Adresse, die ohne Signatur
 sendet, auf einem dienstlichen Postfach, das mit einem Block unterschreibt, ist der ganze Grund für
 diese Einstellung.
+
+**Die Signatur deiner Organisation.** Sind die Team-Funktionen an, kann die Administration eine
+Signaturvorlage für alle oder für eine Gruppe festlegen, in der du bist, ausgefüllt mit deinem
+Namen, der Absendeadresse und Position und Telefonnummer aus **Einstellungen → Profil**. Wo du keine
+eigene Signatur gesetzt hast, unterschreibst du mit ihr. Ist die Richtlinie **Signatur bearbeiten**
+für dich aus, unterschreibst du immer mit ihr, und das Schreibfenster zeigt **Signatur von der
+Administration festgelegt**. Siehe [Admin](admin.md#vorlagen--signaturen).
 
 Im Schreibfenster wird die Signatur für dich eingesetzt, oberhalb des zitierten Textes, bei einer
 neuen Nachricht ebenso wie bei einer Antwort, mit einem leeren Absatz davor — damit der Cursor im

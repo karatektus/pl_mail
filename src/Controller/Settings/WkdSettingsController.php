@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Controller\Settings;
 
 use App\Controller\ChecksCsrf;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\ContactKeyRefused;
 use App\Entity\User\User;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Crypto\WkdDirectory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,6 +27,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * ownership check, since an address is not an entity the voter knows.
  */
 #[IsGranted('ROLE_USER')]
+#[RequiresFeature(PolicyKey::Encryption)]
 final class WkdSettingsController extends AbstractController
 {
     use ChecksCsrf;

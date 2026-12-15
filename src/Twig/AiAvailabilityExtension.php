@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Twig;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Ai\AiFeature;
 use App\Entity\User\User;
 use App\Service\Ai\AiPermissions;
+use App\Service\Policy\PolicyResolver;
 use Symfony\Bundle\SecurityBundle\Security;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
@@ -34,6 +36,7 @@ final class AiAvailabilityExtension extends AbstractExtension
     public function __construct(
         private readonly AiPermissions $permissions,
         private readonly Security      $security,
+        private readonly PolicyResolver $policies,
     ) {
     }
 
@@ -120,6 +123,11 @@ final class AiAvailabilityExtension extends AbstractExtension
      */
     public function settingsAvailable(): bool
     {
-        return $this->permissions->anyAdminEnabled();
+        $user = $this->security->getUser();
+
+        // An administrator's switch for this person (#596) counts the same
+        // as theirs for the instance: the page goes when either is off.
+        return $this->permissions->anyAdminEnabled()
+            && (false === $user instanceof User || true === $this->policies->allows($user, PolicyKey::Ai));
     }
 }

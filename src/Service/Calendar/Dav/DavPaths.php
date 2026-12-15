@@ -54,14 +54,20 @@ final readonly class DavPaths
         return sprintf('%s/calendars/%d/', self::PREFIX, $user->id);
     }
 
-    public function collection(Calendar $calendar): string
+    /**
+     * Under the home of whoever is reading: their own calendars, and a shared
+     * mailbox's (#1020), which live in each member's home rather than the
+     * owner's, so a client never sees a collection outside the home it asked
+     * about. Without a reader, the owner's home.
+     */
+    public function collection(Calendar $calendar, ?User $home = null): string
     {
-        return sprintf('%s/calendars/%d/%d/', self::PREFIX, $calendar->usr?->id, $calendar->id);
+        return sprintf('%s/calendars/%d/%d/', self::PREFIX, null !== $home ? $home->id : $calendar->usr?->id, $calendar->id);
     }
 
-    public function resource(Calendar $calendar, CalendarEvent $event): string
+    public function resource(Calendar $calendar, CalendarEvent $event, ?User $home = null): string
     {
-        return $this->collection($calendar) . $this->resourceName($event->uid);
+        return $this->collection($calendar, $home) . $this->resourceName($event->uid);
     }
 
     /** The filename an event is served under, encoded for a URL path segment. */

@@ -133,6 +133,16 @@ final class OidcConfigType extends AbstractType
                 'label'    => 'admin.sso.field.password_login_disabled',
                 'help'     => 'admin.sso.field.password_login_disabled_help',
                 'required' => false,
+            ])
+            // Last, because it matters only to an install that works as a
+            // team: the groups under Admin → Team → Groups that follow
+            // single sign-on read it (#979).
+            ->add('groupsClaim', TextType::class, [
+                'label'       => 'admin.sso.field.groups_claim',
+                'help'        => 'admin.sso.field.groups_claim_help',
+                'required'    => false,
+                'constraints' => [new Length(max: 100)],
+                'attr'        => ['placeholder' => 'groups', 'autocomplete' => 'off'] + PasswordManagerIgnore::ATTR,
             ]);
     }
 

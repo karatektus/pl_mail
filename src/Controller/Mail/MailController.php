@@ -24,6 +24,8 @@ use App\Repository\Mail\Message\MessageListRepository;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
 use App\Repository\Mail\MessageThread\MessageThreadBadgeRepository;
+use App\Security\Voter\LabelVoter;
+use App\Security\Voter\MailboxVoter;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Ai\ThreadSummariser;
 use App\Service\Ai\ThreadSummaryStore;
@@ -32,6 +34,7 @@ use App\Service\Mail\BinView;
 use App\Service\Mail\InboxTabs;
 use App\Service\Layout\WorkspaceScope;
 use App\Service\Mail\MailLists;
+use App\Service\Mail\MailboxAccess;
 use App\Service\Mail\MailPlacement;
 use App\Service\Mail\NewMailMarkers;
 use App\Service\Label\LabelKinds;
@@ -60,6 +63,13 @@ final class MailController extends AbstractController
      */
     public const string COUNTS_SEQUENCE_KEY = 'state:sequence';
 
+    /**
+     * The key the counts payload carries the sidebar's shape under (#1142):
+     * which rows it has, as SidebarCounts::shape() hashes them. In the same
+     * "state:" namespace as the sequence, for the same reason.
+     */
+    public const string COUNTS_SHAPE_KEY = 'state:shape';
+
     use ChecksCsrf;
 
     public function __construct(
@@ -83,6 +93,7 @@ final class MailController extends AbstractController
         private readonly SenderPictures $senderPictures,
         private readonly MailLists $mailLists,
         private readonly WorkspaceScope $workspaceScope,
+        private readonly MailboxAccess $mailboxAccess,
     )
     {
     }
@@ -384,7 +395,7 @@ final class MailController extends AbstractController
 
         $dropTabs = false === $tabbed ? [] : array_values(array_filter(
             $allTabs,
-            static fn (InboxTab $case): bool => false === in_array($case->value, $shownKeys, true),
+            static fn (InboxTab $case): bool => false === $case->shared && false === in_array($case->value, $shownKeys, true),
         ));
 
         $this->preloadRows($threads);
@@ -496,7 +507,23 @@ final class MailController extends AbstractController
     #[Route('/label/{id}', name: 'label', requirements: ['id' => '\d+'])]
     public function labelView(Label $label, Request $request): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $label);
+        // A shared mailbox's own label (#1014) is open to anybody who may read
+        // the mailbox, and always narrowed to it. A folder of a mailbox shared
+        // with the reader that does not own its labels yet (#597) is the
+        // owner's label, and is opened only narrowed to that mailbox.
+        if (null !== $label->account) {
+            $this->denyAccessUnlessGranted(LabelVoter::SEE, $label);
+
+            if ($this->requestedAccount($request) !== $label->account) {
+                return $this->redirectToRoute('app_mail_label', ['id' => $label->id, 'account' => $label->account->id]);
+            }
+        } elseif (false === $this->isGranted(OwnershipVoter::OWN, $label)) {
+            $account = $this->requestedAccount($request);
+
+            if (null === $account || $label->usr !== $account->usr) {
+                throw $this->createAccessDeniedException();
+            }
+        }
 
         return $this->renderLabel($label, $request);
     }
@@ -573,7 +600,9 @@ final class MailController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+        // Readable rather than owned: a shared mailbox's folders are opened
+        // narrowed to it (#597).
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $account);
 
         return $account;
     }
@@ -596,7 +625,7 @@ final class MailController extends AbstractController
     #[Route('/account/{account}', name: 'account', requirements: ['account' => '\d+'])]
     public function accountView(Account $account, Request $request): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $account);
 
         // The same tabs as the unified inbox, and read the same way — the
         // reader's own included: see requestedTab(). A key for a category that
@@ -609,10 +638,23 @@ final class MailController extends AbstractController
         // this page always showed, and a `?tab=` link from somebody who has
         // since switched it off opens that too rather than a narrowed list
         // with no strip to leave it by.
-        $user   = $this->getUser();
-        $tab    = $user instanceof User && true === $user->accountInboxTabs
-            ? $this->requestedTab($request)
-            : null;
+        //
+        // An organisation mailbox has tabs of its own (#1096): its holder's
+        // settings, which its Manage members change, and everybody who opens
+        // it sees the same strip whatever their own switches say.
+        $user     = $this->getUser();
+        $tabOwner = $account->isOrganisation ? $account->usr : $user;
+
+        if (true === $account->isOrganisation) {
+            $tab = $tabOwner instanceof User && true === $tabOwner->categorySorting->tabs
+                ? ($this->inboxTabs->resolve($tabOwner, (string) $request->query->get('tab', '')) ?? InboxTab::builtIn(MessageCategory::Primary))
+                : null;
+        } else {
+            $tab = $user instanceof User && true === $user->accountInboxTabs
+                ? $this->requestedTab($request)
+                : null;
+        }
+
         $tabbed = null !== $tab;
 
         // `?unread=1` is what a tab's unread count opens (#670), and the
@@ -642,7 +684,7 @@ final class MailController extends AbstractController
         // unread NUMBERS are this account's own (#670) and carry no key the
         // sidebar controller patches; the strip is re-rendered with the list.
         $tabs = $this->visibleTabs(
-            $tabbed && $user instanceof User ? $this->inboxTabs->allFor($user) : [],
+            $tabbed && $tabOwner instanceof User ? $this->inboxTabs->allFor($tabOwner) : [],
             $tab,
             $tabCounts['threads'] ?? [],
         );
@@ -705,7 +747,7 @@ final class MailController extends AbstractController
     #[Route('/account/{account}/all', name: 'account_all', requirements: ['account' => '\d+'])]
     public function accountAllMail(Account $account, Request $request): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $account);
 
         $unreadOnly = $this->unreadOnly($request);
         $total      = $this->lists()->countForAccountAllMail($account, $unreadOnly);
@@ -881,7 +923,7 @@ final class MailController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_USER');
 
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $account);
 
         // Labels materialized on this account — the per-account folder frame
         // is the one place bindings surface, since it answers "what does this
@@ -916,7 +958,8 @@ final class MailController extends AbstractController
         $default   = 'account-folders-' . $account->id;
         $requested = (string) $request->query->get('frame', '');
 
-        return in_array($requested, [$default, $default . '-drawer'], true)
+        // `-shared` for the Shared mailboxes section's copy (#597).
+        return in_array($requested, [$default, $default . '-drawer', $default . '-shared', $default . '-drawer-shared'], true)
             ? $requested
             : $default;
     }
@@ -1092,6 +1135,26 @@ final class MailController extends AbstractController
     }
 
     /**
+     * Both sidebars, as the turbo-stream that replaces them (#1142).
+     *
+     * For a tab whose counts answer said the sidebar's shape changed — the
+     * first snooze, a label made on the phone, a mailbox shared with the
+     * reader. Read-only, and answered to the asking tab alone: every tab
+     * heard the same nudge and asks for itself, so publishing the markup from
+     * here would redraw every tab once per tab (see LabelController::lists()).
+     */
+    #[Route('/sidebar/stream', name: 'sidebar_stream', methods: ['GET'])]
+    public function sidebarStream(): Response
+    {
+        $this->denyAccessUnlessGranted('ROLE_USER');
+
+        return new Response(
+            $this->renderView('_partials/_sidebar.stream.html.twig'),
+            headers: ['Content-Type' => 'text/vnd.turbo-stream.html'],
+        );
+    }
+
+    /**
      * Unread badge counts for the sidebar, keyed the same way the badges are
      * (see the unread_badge macro in _partials/_sidebar.html.twig).
      *
@@ -1110,6 +1173,10 @@ final class MailController extends AbstractController
         // SidebarCounts::changeSequence().
         $payload = [
             self::COUNTS_SEQUENCE_KEY     => $counts->changeSequence(),
+            // Which rows the sidebar has (#1142). A tab whose sidebar was drawn
+            // with another shape asks for the sidebar again rather than
+            // patching numbers onto rows that are not there.
+            self::COUNTS_SHAPE_KEY        => $counts->shape(),
             'starred'                     => $counts->forStarred(),
             'unread'                      => $counts->forUnread(),
             NewMailMarkers::STARRED_KEY   => $newMail->forStarred(),
@@ -1179,6 +1246,12 @@ final class MailController extends AbstractController
         // One badge and one dot per unified inbox in the sidebar, keyed by
         // its id. `role:inbox` stays below as well: the browser title counts
         // the reader's whole Inbox, whichever list it is filed in.
+        // One per mailbox shared with the reader (#597): its row under Shared
+        // mailboxes. Nothing is read for somebody with none.
+        foreach ($countsUser instanceof User ? $this->mailboxAccess->sharedWith($countsUser) : [] as $shared) {
+            $payload['shared:' . $shared['account']->id] = $counts->forSharedInbox($shared['account']);
+        }
+
         foreach ($countsUser instanceof User ? $this->unifiedInboxes->shown($countsUser) : [] as $unified) {
             $payload['inbox:' . $unified->id]               = $counts->forInbox($unified);
             $payload[NewMailMarkers::inboxKey($unified)]    = $newMail->forInbox($unified);
@@ -1216,7 +1289,7 @@ final class MailController extends AbstractController
 
         // One key per label now that the sidebar renders labels directly —
         // this used to also emit "node:<path>" keys for the merged tree.
-        $labels = $this->labelRepository->findVisibleForUser($this->getUser());
+        $labels = $counts->visibleLabels();
 
         foreach ($labels as $label) {
             $payload['label:' . $label->id]            = $counts->forLabel($label);
@@ -1248,7 +1321,13 @@ final class MailController extends AbstractController
         /** @var User $user */
         $user = $this->getUser();
 
-        foreach ($this->accountRepository->findBy(['id' => $user->expandedAccountIds, 'usr' => $user]) as $account) {
+        // Nobody expanded: no read at all, rather than one that asks for
+        // `id IN ()` and is rendered `1=0` (#1142).
+        $expanded = [] === $user->expandedAccountIds
+            ? []
+            : $this->accountRepository->findBy(['id' => $user->expandedAccountIds, 'usr' => $user]);
+
+        foreach ($expanded as $account) {
             foreach ($labels as $label) {
                 $payload['label:' . $label->id . ':account:' . $account->id]
                     = $counts->forLabelInAccount($label, $account);
@@ -1266,7 +1345,7 @@ final class MailController extends AbstractController
         $thread = $message->thread;
         $account = $thread->account;
 
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $account);
 
         // From the email list (#615): the conversation's pane over this one
         // email, with the toolbar, the reply and the way to the rest of the
@@ -1312,7 +1391,7 @@ final class MailController extends AbstractController
         $this->denyAccessUnlessGranted('ROLE_USER');
 
         $account = $thread->account;
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $account);
 
         // In conversation order — received by arrival, sent by send time — not
         // the association's receivedAt-only order, which drops this account's
