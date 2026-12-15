@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Settings\Catalogue;
 
+use App\Domain\Enum\Mail\AutoAdvance;
 use App\Domain\Enum\Mail\SenderPictureKind;
 use App\Domain\Enum\Mail\SidebarRow;
 use App\Domain\Enum\User\ClockFormat;
@@ -16,15 +17,17 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * The catalogue settings kept on the user that no JMAP object carries (#1132):
- * the clock, the sidebar, "always show images", the sender picture sources and
- * "skip read" for notifications.
+ * the clock, the sidebar, "always show images", the sender picture sources,
+ * "skip read" for notifications, and what the reading pane shows after the open
+ * conversation leaves the list (#856).
  *
  * Each path takes what the web's own control takes and nothing else — the
  * vocabularies are the same enums the settings controllers check against —
  * and writes the same property they write.
  *
  * Paths: clock, clockPlacement, sidebarPeek, sidebarAccountDots,
- * sidebarMore.<row>, alwaysShowImages, senderPicture.<kind>, notifySkipRead.
+ * sidebarMore.<row>, alwaysShowImages, senderPicture.<kind>, notifySkipRead,
+ * autoAdvance.
  */
 final readonly class UserBackend implements SettingsBackend
 {
@@ -53,6 +56,7 @@ final readonly class UserBackend implements SettingsBackend
             'alwaysShowImages'   => $user->alwaysShowImages,
             'senderPicture'      => null !== ($kind = $this->kind($key)) && $user->allowsSenderPicture($kind),
             'notifySkipRead'     => $user->notifySkipsRead,
+            'autoAdvance'        => $user->autoAdvance->value,
             default              => null,
         };
     }
@@ -71,6 +75,7 @@ final readonly class UserBackend implements SettingsBackend
             'clockPlacement' => is_string($value) && null !== ($placement = ClockPlacement::tryFrom($value)) && ClockPlacement::Sidebar !== $placement,
             'sidebarMore'    => is_bool($value) && null !== ($row = SidebarRow::tryFrom((string) $key)) && false === $row->isPinned(),
             'senderPicture'  => is_bool($value) && null !== $this->kind($key),
+            'autoAdvance'    => is_string($value) && null !== AutoAdvance::tryFrom($value),
             'sidebarPeek', 'sidebarAccountDots', 'alwaysShowImages', 'notifySkipRead' => is_bool($value),
             default          => false,
         };
@@ -110,6 +115,9 @@ final readonly class UserBackend implements SettingsBackend
                 break;
             case 'notifySkipRead':
                 $user->notifySkipsRead = (bool) $value;
+                break;
+            case 'autoAdvance':
+                $user->autoAdvance = AutoAdvance::from((string) $value);
                 break;
         }
     }
