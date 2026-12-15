@@ -1063,6 +1063,10 @@ class MessageSyncer
         $message->bodyText = $parsed->textBody;
         $message->bodyHtml = $parsed->htmlBody;
 
+        // A Gmail reaction (#1151): the parser took its part out of the
+        // attachments and said what it was.
+        $message->reaction = $parsed->reaction;
+
         // OpenPGP or S/MIME, decided from the top-level Content-Type and the
         // body — before anything is written, because an encrypted message's
         // body must never reach the row: search_vector is built from it

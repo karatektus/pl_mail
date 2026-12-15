@@ -30,6 +30,8 @@ final readonly class ExtractedBody
         public string $bodyHtml = '',
         public array  $lazyParts = [],
         public array  $inlineParts = [],
+        /** The emoji of a Gmail reaction (#1151), read out of its own part. */
+        public ?string $reaction = null,
     ) {
     }
 }

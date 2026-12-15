@@ -2,6 +2,7 @@
 {% form_theme form '_layout/form/compose_theme.html.twig' %}
 {% import '_partials/_select.html.twig' as select %}
 {% import '_partials/_segmented.html.twig' as seg %}
+{% import '_partials/_emoji_picker.html.twig' as emoji_picker %}
 
 {#
 Renders in two places:
@@ -1106,42 +1107,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                     <div data-controller="ui--dropdown compose--emoji-picker" data-compose--action-overflow-target="item"
                          data-compose-action="emoji" style="order: {{ actionOrder.emoji }}"
                          data-action="ui--dropdown:opened->compose--emoji-picker#build"
-                         data-compose--emoji-picker-locale-value="{{ app.request.locale|split('_')|first }}"
-                         data-compose--emoji-picker-data-source-value="{{ asset('emoji/' ~ (app.request.locale|split('_')|first in ['de', 'fr', 'zh', 'ja'] ? app.request.locale|split('_')|first : 'en') ~ '/data.json') }}"
-                         data-compose--emoji-picker-i18n-value="{{ {
-                             categoriesLabel:         'compose.emoji.categories'|trans,
-                             emojiUnsupportedMessage: 'compose.emoji.unsupported'|trans,
-                             favoritesLabel:          'compose.emoji.favorites'|trans,
-                             loadingMessage:          'compose.emoji.loading'|trans,
-                             networkErrorMessage:     'compose.emoji.network_error'|trans,
-                             regionLabel:             'compose.emoji.region'|trans,
-                             searchDescription:       'compose.emoji.search_description'|trans,
-                             searchLabel:             'compose.emoji.search'|trans,
-                             searchResultsLabel:      'compose.emoji.search_results'|trans,
-                             skinToneDescription:     'compose.emoji.skin_tone_description'|trans,
-                             skinToneLabel:           'compose.emoji.skin_tone'|trans,
-                             skinTonesLabel:          'compose.emoji.skin_tones'|trans,
-                             skinTones: [
-                                 'compose.emoji.tone_default'|trans,
-                                 'compose.emoji.tone_light'|trans,
-                                 'compose.emoji.tone_medium_light'|trans,
-                                 'compose.emoji.tone_medium'|trans,
-                                 'compose.emoji.tone_medium_dark'|trans,
-                                 'compose.emoji.tone_dark'|trans,
-                             ],
-                             categories: {
-                                 'custom':          'compose.emoji.custom'|trans,
-                                 'smileys-emotion': 'compose.emoji.smileys_emotion'|trans,
-                                 'people-body':     'compose.emoji.people_body'|trans,
-                                 'animals-nature':  'compose.emoji.animals_nature'|trans,
-                                 'food-drink':      'compose.emoji.food_drink'|trans,
-                                 'travel-places':   'compose.emoji.travel_places'|trans,
-                                 'activities':      'compose.emoji.activities'|trans,
-                                 'objects':         'compose.emoji.objects'|trans,
-                                 'symbols':         'compose.emoji.symbols'|trans,
-                                 'flags':           'compose.emoji.flags'|trans,
-                             },
-                         }|json_encode|e('html_attr') }}">
+                         {{ emoji_picker.values('compose--emoji-picker') }}>
                         <button type="button" data-compose--compose-toolbar-action
                                 data-compose--compose-target="richOnly"
                                 data-action="click->ui--dropdown#toggle"

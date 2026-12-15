@@ -274,6 +274,19 @@ final class Capability
     public const string POLICIES = 'urn:plmail:params:jmap:policies';
 
     /**
+     * Vendor extension: reactions (#1151) — Gmail's emoji replies, drawn on
+     * the Email they react to. Email/get's `reaction`, `reactionTo`,
+     * `reactions` and `canReact` (ReactionProperties), and Email/react, which
+     * has the server send one. At the top level, `sendReactions`: the user's
+     * switch, off by default, which `canReact` already includes.
+     *
+     * Vendor because there is nothing else: RFC 9078 defines reactions in
+     * mail but no JMAP for them, and there is no draft. If one comes, this
+     * moves to it as calendars did, with the apps released alongside.
+     */
+    public const string REACTIONS = 'urn:plmail:params:jmap:reactions';
+
+    /**
      * Capabilities a client is currently allowed to declare in "using".
      * Grow this list as new object types come online.
      *
@@ -316,5 +329,6 @@ final class Capability
         self::AI,
         self::SHARED_MAILBOX,
         self::POLICIES,
+        self::REACTIONS,
     ];
 }

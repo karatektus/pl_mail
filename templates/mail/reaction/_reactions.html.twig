@@ -1,0 +1,104 @@
+{#
+mail/reaction/_reactions.html.twig
+─────────────────────────────────────────────────────────────────────────────
+The reactions under one message (#1151): a chip per emoji, with how many
+people chose it and their names on hover, and — for somebody who switched
+sending reactions on — the button to add one.
+
+Drawn outside the message's frame, below the body, for the reason the read
+receipt is: a control the mail itself could draw is one it could forge, and
+this one sends mail on the reader's behalf.
+
+Always rendered, empty and hidden where there is nothing to show, so the
+stream that answers a reaction (_reactions.stream) has an element to replace.
+
+Variables:
+  message  Message
+#}
+{% import '_partials/_emoji_picker.html.twig' as emoji_picker %}
+{% set chips = message_reactions(message) %}
+{% set mayReact = can_react(message) %}
+{# The six most people reach for, as Gmail offers them; everything else is
+   one click further, in the full picker. #}
+{% set quick = ['👍', '❤️', '😂', '😮', '😢', '🎉'] %}
+
+<div id="message_reactions_{{ message.id }}"
+     data-message-reactions
+     class="{{ chips is empty and not mayReact ? 'hidden' : 'mt-4 flex flex-wrap items-center gap-1.5' }}"
+     {% if mayReact %}
+     data-controller="mail--reactions"
+     data-mail--reactions-url-value="{{ path('app_message_react', { id: message.id }) }}"
+     {{ emoji_picker.values('mail--reactions') }}
+     {% endif %}>
+    {% for chip in chips %}
+        {% set people = chip.mine ? chip.people|merge(['reactions.you'|trans]) : chip.people %}
+        {% set label = 'reactions.chip_label'|trans({ '%emoji%': chip.emoji, '%people%': people|join(', ') }) %}
+        {# A chip somebody else chose is a quick way to say the same: one
+           click sends that emoji. The user's own is pressed and does nothing
+           — a reaction, once sent, cannot be taken back in either format. #}
+        {% if mayReact and not chip.mine %}
+            <button type="button"
+                    data-action="mail--reactions#pick"
+                    data-mail--reactions-emoji-param="{{ chip.emoji }}"
+                    data-reaction-chip="{{ chip.emoji }}"
+                    title="{{ label }}"
+                    aria-label="{{ label }}"
+                    class="reaction-chip inline-flex items-center gap-1 h-7 px-2 rounded-full border border-line bg-sunken
+                           text-ink-soft hover:border-accent/40 hover:bg-accent/10 transition-colors cursor-pointer">
+        {% else %}
+            <span data-reaction-chip="{{ chip.emoji }}"
+                  {% if chip.mine %}data-reaction-mine{% endif %}
+                  title="{{ label }}"
+                  aria-label="{{ label }}"
+                  role="img"
+                  class="reaction-chip inline-flex items-center gap-1 h-7 px-2 rounded-full border
+                         {{ chip.mine ? 'border-accent/40 bg-accent/10 text-accent' : 'border-line bg-sunken text-ink-soft' }}">
+        {% endif %}
+                <span class="text-base leading-none" aria-hidden="true">{{ chip.emoji }}</span>
+                {% if chip.count > 1 %}
+                    <span class="text-xs font-medium tabular-nums" aria-hidden="true">{{ chip.count }}</span>
+                {% endif %}
+        {% if mayReact and not chip.mine %}</button>{% else %}</span>{% endif %}
+    {% endfor %}
+
+    {% if mayReact %}
+        <div class="relative" data-controller="ui--dropdown"
+             data-action="ui--dropdown:closed->mail--reactions#reset">
+            <button type="button"
+                    data-action="click->ui--dropdown#toggle"
+                    title="{{ 'reactions.add'|trans }}"
+                    aria-label="{{ 'reactions.add'|trans }}"
+                    class="inline-flex items-center justify-center gap-0.5 h-7 px-2 rounded-full border border-dashed border-line
+                           text-ink-muted hover:text-ink hover:border-ink-faint hover:bg-hover transition-colors cursor-pointer">
+                <i class="fa-regular fa-face-smile text-sm" aria-hidden="true"></i>
+                <i class="fa-solid fa-plus text-[9px]" aria-hidden="true"></i>
+            </button>
+
+            <div data-ui--dropdown-target="menu" hidden
+                 data-enter="fade"
+                 class="absolute left-0 top-full mt-2 z-30 popover p-1.5">
+                <div class="flex items-center gap-0.5" data-mail--reactions-target="quick">
+                    {% for emoji in quick %}
+                        <button type="button"
+                                data-action="mail--reactions#pick"
+                                data-mail--reactions-emoji-param="{{ emoji }}"
+                                aria-label="{{ 'reactions.react_with'|trans({ '%emoji%': emoji }) }}"
+                                title="{{ 'reactions.react_with'|trans({ '%emoji%': emoji }) }}"
+                                class="flex items-center justify-center w-9 h-9 rounded-lg text-xl leading-none
+                                       hover:bg-hover hover:scale-110 transition-transform cursor-pointer">{{ emoji }}</button>
+                    {% endfor %}
+                    <button type="button"
+                            data-action="mail--reactions#more"
+                            aria-label="{{ 'reactions.more'|trans }}"
+                            title="{{ 'reactions.more'|trans }}"
+                            class="flex items-center justify-center w-9 h-9 rounded-lg text-ink-muted hover:text-ink hover:bg-hover cursor-pointer">
+                        <i class="fa-solid fa-ellipsis text-sm" aria-hidden="true"></i>
+                    </button>
+                </div>
+                {# The whole set, built on first use: 400 KB of emoji data is
+                   not parsed for every message of every conversation. #}
+                <div data-mail--reactions-target="panel" hidden class="emoji-panel w-[22rem] max-w-[calc(100vw-2rem)]"></div>
+            </div>
+        </div>
+    {% endif %}
+</div>

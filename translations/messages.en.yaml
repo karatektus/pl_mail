@@ -623,6 +623,12 @@ admin:
                 explanation: >-
                     Reads stored mail in Primary again for dates written in sentences — "let's meet Thursday at 3" — and offers them as calendar proposals. A message that already has a proposal, or one you threw away, is left alone.
                 summary: 'Read stored mail again for dates to propose'
+            reactions:
+                explanation: >-
+                    Gmail reactions that arrived before plMail knew them were shown as a mail with an attachment called "attachment".
+
+                    This marks them as reactions, so they are drawn on the message they answer, and removes the attachment. Reactions fetched through the Gmail API never kept that part and stay as they are.
+                summary: 'Show Gmail reactions received before this update on their message'
             recipients:
                 explanation: >-
                     Mail synced over IMAP before a fix stored no To and Cc lists, though the headers were kept. This fills the empty lists from those headers. Recipients that are already there are left as they are.
@@ -5995,6 +6001,13 @@ settings:
         newest: 'Newest first'
         oldest: 'Oldest first'
         subheading: 'Which message of an open conversation comes first.'
+    reactions:
+        heading: 'Reactions'
+        hint: 'Shows a button under each message to answer it with an emoji. A reaction goes out as an email to everybody on the message; programs that do not know reactions show it as a short mail.'
+        label: 'Send reactions'
+        'off': 'Off'
+        'on': 'On'
+        subheading: 'Emoji answers to a single message, the way Gmail sends them. Reactions you receive are always shown on the message they answer.'
     search_meaning:
         heading: "Search by meaning"
         subheading: "Besides the words you typed, also find mail about what you meant. Your administrator decides whether it is available."
@@ -6162,6 +6175,7 @@ settings:
             aliases: "alias identity sender from address gmail gmailify collect duplicate twice merge"
             app_passwords: "imap smtp client thunderbird token api jmap"
             auto_advance: 'auto advance next previous archive delete after open conversation'
+            reactions: 'reactions emoji react like heart thumbs up gmail'
             calendars: "caldav ics subscribe feed happening soon shared mailbox"
             clock: "12 24 hour am pm time format"
             compose_behaviour: "mailto email links default mail program forward quote send"
@@ -7501,3 +7515,10 @@ system_mail:
     reset:
         subject: "Reset your plMail password"
         body: "Hello %name%,\n\nsomebody asked to reset the password for %email% on %instance%. If that was you, choose a new one here:\n\n%link%\n\nThe link works once, until %expires%. If it was not you, ignore this mail: your password stays as it is."
+reactions:
+    add: 'Add a reaction'
+    chip_label: '%emoji% from %people%'
+    fallback: '%name% reacted with %emoji%'
+    more: 'More emoji'
+    react_with: 'React with %emoji%'
+    you: 'You'

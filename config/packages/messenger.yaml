@@ -480,6 +480,9 @@ framework:
             # retries should be the patient ones.
             App\Infrastructure\Messaging\Message\SendReadReceiptMessage: export
             App\Infrastructure\Messaging\Message\ProcessReadReceiptsMessage: enrich
+            # enrich, beside the receipts: it pairs arrived mail with the
+            # message it is about, and nobody waits on it (#1151).
+            App\Infrastructure\Messaging\Message\AnnounceReactionsMessage: enrich
             # ingest rather than export, although a calendar sync writes
             # outward as well as reading. Nobody waits on it: a local edit is
             # saved and on screen before the push is dispatched, so the send

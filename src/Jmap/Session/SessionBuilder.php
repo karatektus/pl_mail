@@ -292,6 +292,12 @@ final class SessionBuilder
                 Capability::REMOTE_IMAGES => [
                     'alwaysShowImages' => $user->alwaysShowImages,
                 ],
+                // Whether this person sends reactions (#1151). Email/get's
+                // `canReact` already says it per Email; this is for a client
+                // that wants to know before it asks.
+                Capability::REACTIONS => [
+                    'sendReactions' => $user->sendReactions,
+                ],
                 // Saving an attachment to a connection, from the server
                 // (pl_mail_android#24): Integration/get and /upload. Attaching
                 // from one (pl_mail_android#176) shows previews from

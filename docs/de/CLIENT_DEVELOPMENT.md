@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:c99ded95b8b6036654684b5a04b8801777e70ad2 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:ac321b5fe6ae39184e01a19186bd9d5f6bdb148f -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -410,6 +410,32 @@ Schalter des Benutzers, die Bilder jeder Nachricht zu laden.
   geändert.
 
 Das Zustands-Token ist ein Hash der Liste: Bewegt es sich, lies die Liste neu.
+
+### Reaktionen (`urn:plmail:params:jmap:reactions`)
+
+Gmails Emoji-Reaktionen ([#1151](https://github.com/karatektus/pl_mail/issues/1151)), an der Email
+gezeigt, auf die sie antworten, und vom Server gesendet. Oben in der Session:
+`{ "sendReactions": false }`, der Schalter der Person – standardmäßig aus, und aus heißt, dass der
+Client keinen Weg anbietet, eine zu senden.
+
+- **`Email/get`** hat vier weitere Eigenschaften, die nur kommen, wenn sie in `properties` genannt
+  sind:
+  - `reaction`: das Emoji, wenn diese Email eine Reaktion ist, sonst `null`.
+  - `reactionTo`: die Id der Email, an der sie gezeigt wird. Ist sie gesetzt, versteck diese Email in
+    der Unterhaltung, wie das Web es tut; ist sie `null`, ist die Nachricht der Reaktion nicht da und
+    die Email bleibt.
+  - `reactions`: ein Eintrag pro Emoji, `{ emoji, count, people, mine }` – `people` die Namen der
+    anderen, die es gewählt haben, `mine`, ob die Person selbst es tat.
+  - `canReact`: ob der Knopf zu zeigen ist. Darin stecken schon die Einstellung, das Senderecht im
+    geteilten Postfach und Gmails Grenzen; prüf nichts weiter.
+- **`Email/react`** `{ accountId, emailId, emoji }` baut und sendet die Reaktion (eine Antwort an
+  alle, sofort) und antwortet `{ accountId, emailId, newState }` mit der Email-Id der Reaktion.
+  `invalidArguments` für alles, was nicht genau ein Emoji ist; `forbidden` mit einem `reason`
+  (`settingOff`, `mailingList`, `tooManyRecipients`, `notAddressed`, `tooManyReactions`, …), wenn
+  der Server ablehnt.
+
+Kommt eine Reaktion an, ändert sie die Email, auf die sie antwortet: Diese Email kommt in
+`Email/changes` zurück, und ihre `reactions` sind neu zu lesen.
 
 ### Anhänge in Integrationen speichern (`urn:plmail:params:jmap:integrations`)
 
@@ -1185,6 +1211,7 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 | `Appearance/get` / `Appearance/set` | `urn:plmail:params:jmap:appearance`. Kein `accountId`; pro Benutzer. Siehe [Das Erscheinungsmodell mit zwei Achsen](#das-erscheinungsmodell-mit-zwei-achsen). |
 | `NotificationSettings/get` / `NotificationSettings/set` | `urn:plmail:params:jmap:notifications`. Siehe [Benachrichtigungs-Einstellungen](#benachrichtigungs-einstellungen-urnplmailparamsjmapnotifications). |
 | `TrustedImageSender/get` / `TrustedImageSender/set` | `urn:plmail:params:jmap:remoteimages`. Siehe [Externe Bilder](#externe-bilder-urnplmailparamsjmapremoteimages). |
+| `Email/react` | `urn:plmail:params:jmap:reactions`. Siehe [Reaktionen](#reaktionen-urnplmailparamsjmapreactions). |
 | `Integration/get` / `Integration/upload` / `Integration/browse` / `Integration/fetch` | `urn:plmail:params:jmap:integrations`. Siehe [Anhänge in Integrationen speichern](#anhänge-in-integrationen-speichern-urnplmailparamsjmapintegrations). |
 | `Blob/copy` | RFC 8620 §6.3 ([#940](https://github.com/karatektus/pl_mail/issues/940)): kopiert Uploads, Anhänge (`p-`) und Nachrichten (`m-`) zwischen zwei Konten des Benutzers; jede Kopie ist ein Upload des Zielkontos, wie ihn `POST /jmap/upload` anlegen würde. Nutze es, wenn das Absender-Konto eines Entwurfs wechselt, damit seine Anhänge mitgehen, ohne durch den Client zu laufen. Ein Blob, der nicht zum Quellkonto gehört, ist `blobNotFound`. |
 

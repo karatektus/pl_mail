@@ -309,6 +309,18 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                             {% endembed %}
 
                                             {% embed 'settings/_card.html.twig' with {
+                                                id:         'card-reactions',
+                                                heading:    'settings.reactions.heading'|trans,
+                                                subheading: 'settings.reactions.subheading'|trans,
+                                            } %}
+                                                {% block body %}
+                                                    {% include 'settings/_reactions.html.twig' with {
+                                                        on: app.user.sendReactions,
+                                                    } only %}
+                                                {% endblock %}
+                                            {% endembed %}
+
+                                            {% embed 'settings/_card.html.twig' with {
                                                 id:         'card-images',
                                                 heading:    'settings.images.heading'|trans,
                                                 subheading: 'settings.images.subheading'|trans,

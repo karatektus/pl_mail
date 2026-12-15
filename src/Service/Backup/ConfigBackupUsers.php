@@ -236,6 +236,8 @@ final readonly class ConfigBackupUsers
         // of reading, and a restore that sent somebody back to the list after
         // every archive would undo it without a word.
         User::SETTING_AUTO_ADVANCE,
+        // Whether reactions are sent (#1151): a choice, off by default.
+        User::SETTING_SEND_REACTIONS,
         // What a dragged row does, one key per direction. In the backup for the
         // reason the workspaces are: a choice about one's own screen,
         // a short string with no id, and the same meaning on any install. A

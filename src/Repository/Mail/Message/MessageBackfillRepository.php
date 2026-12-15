@@ -7,6 +7,7 @@ namespace App\Repository\Mail\Message;
 use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\MailboxSpecialUse;
 use App\Domain\Helper\CalendarAttachment;
+use App\Domain\Helper\EmailReaction;
 use App\Entity\Label\Label;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageLocation;
@@ -648,6 +649,45 @@ class MessageBackfillRepository extends ServiceEntityRepository
             ->select('COUNT(m.id)')
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    /**
+     * Messages after $afterId, in id order, that are not yet marked as a
+     * reaction and carry a part of the reaction type: the set
+     * ReactionBackfillTask reads (#1151). Whether the part holds a valid
+     * reaction is EmailReaction's call, made in PHP.
+     *
+     * @return list<Message>
+     */
+    public function findWithReactionPart(int $afterId, int $limit): array
+    {
+        return $this->reactionPartQueryBuilder($afterId)
+            ->orderBy('m.id', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /** Counted through the same builder, so the total and the walk agree. */
+    public function countWithReactionPart(): int
+    {
+        return (int) $this->reactionPartQueryBuilder(0)
+            ->select('COUNT(m.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    private function reactionPartQueryBuilder(int $afterId): QueryBuilder
+    {
+        return $this->createQueryBuilder('m')
+            ->andWhere('m.id > :afterId')
+            ->andWhere('m.reaction IS NULL')
+            ->andWhere(
+                'EXISTS (SELECT p.id FROM ' . MessagePart::class . ' p'
+                . ' WHERE p.message = m AND p.sealed = false AND LOWER(p.contentType) = :reactionType)',
+            )
+            ->setParameter('afterId', $afterId)
+            ->setParameter('reactionType', EmailReaction::MIME_TYPE);
     }
 
     /** Shared so the count and the walk can never disagree about the set. */

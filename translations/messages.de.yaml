@@ -627,6 +627,12 @@ admin:
                 explanation: >-
                     Liest gespeicherte Mail in Allgemein erneut nach Terminen, die in Sätzen stehen — "treffen wir uns Donnerstag um drei" — und schlägt sie für den Kalender vor. Eine Nachricht, die schon einen Vorschlag hat oder deren Vorschlag du verworfen hast, bleibt unberührt.
                 summary: 'Gespeicherte Mail erneut nach Terminvorschlägen lesen'
+            reactions:
+                explanation: >-
+                    Gmail-Reaktionen, die ankamen, bevor plMail sie kannte, wurden als Mail mit einem Anhang namens "attachment" gezeigt.
+
+                    Das markiert sie als Reaktionen, sodass sie an der Nachricht erscheinen, auf die sie antworten, und entfernt den Anhang. Über die Gmail-API abgerufene Reaktionen haben diesen Teil nie behalten und bleiben, wie sie sind.
+                summary: 'Gmail-Reaktionen von vor diesem Update an ihrer Nachricht zeigen'
             recipients:
                 explanation: >-
                     Über IMAP synchronisierte Mail hat vor einer Korrektur keine An- und Cc-Listen gespeichert, obwohl die Header erhalten blieben. Das füllt die leeren Listen aus diesen Headern. Vorhandene Empfänger bleiben, wie sie sind.
@@ -6019,6 +6025,13 @@ settings:
         newest: 'Neueste zuerst'
         oldest: 'Älteste zuerst'
         subheading: 'Welche Nachricht einer geöffneten Konversation zuerst kommt.'
+    reactions:
+        heading: 'Reaktionen'
+        hint: 'Zeigt unter jeder Nachricht einen Knopf, um mit einem Emoji zu antworten. Eine Reaktion geht als Mail an alle, die die Nachricht bekommen haben; Programme, die Reaktionen nicht kennen, zeigen sie als kurze Mail.'
+        label: 'Reaktionen senden'
+        'off': 'Aus'
+        'on': 'An'
+        subheading: 'Antworten mit einem Emoji auf eine einzelne Nachricht, so wie Gmail sie verschickt. Reaktionen, die du bekommst, erscheinen immer an der Nachricht, auf die sie antworten.'
     search_meaning:
         heading: "Suche nach Bedeutung"
         subheading: "Findet neben den getippten Wörtern auch Mail zu dem, was du gemeint hast. Ob es verfügbar ist, entscheidet deine Administration."
@@ -6188,6 +6201,7 @@ settings:
             aliases: "alias identität absender von adresse gmail gmailify abholen doppelt zusammenführen"
             app_passwords: "imap smtp programm thunderbird token api jmap"
             auto_advance: 'automatisch weiter nächste vorherige archivieren löschen danach'
+            reactions: 'reaktionen emoji reagieren gefällt herz daumen gmail'
             calendars: "caldav ics abonnieren feed demnächst geteiltes postfach"
             clock: "12 24 stunden uhrzeit format am pm"
             compose_behaviour: "mailto e-mail-links standard-mailprogramm weiterleiten zitat senden"
@@ -7508,3 +7522,10 @@ system_mail:
     reset:
         subject: "Dein plMail-Passwort zurücksetzen"
         body: "Hallo %name%,\n\njemand hat das Zurücksetzen des Passworts für %email% auf %instance% angefordert. Warst du das, wähle hier ein neues:\n\n%link%\n\nDer Link gilt einmal, bis %expires%. Warst du es nicht, ignoriere diese Mail: Dein Passwort bleibt, wie es ist."
+reactions:
+    add: 'Reaktion hinzufügen'
+    chip_label: '%emoji% von %people%'
+    fallback: '%name% hat mit %emoji% reagiert'
+    more: 'Weitere Emoji'
+    react_with: 'Mit %emoji% reagieren'
+    you: 'Du'

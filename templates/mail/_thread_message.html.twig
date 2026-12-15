@@ -346,6 +346,10 @@ Variables:
            must never be able to draw. #}
         {% include 'mail/_bounce.html.twig' with { message: message } only %}
 
+        {# The reactions to this message (#1151), and the button to add one.
+           Same region and the same reasoning as the two above. #}
+        {% include 'mail/reaction/_reactions.html.twig' with { message: message } only %}
+
         {# Which member sent it, for the members of a shared mailbox (#1050).
            Never in the mail: drawn here, outside the message's frame. #}
         {% if message.sentBy and message.sentAt and mailbox_shared(message.account) %}

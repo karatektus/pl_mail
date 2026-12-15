@@ -1909,6 +1909,36 @@ Two things narrow it further, both in the same direction:
   automatically — it asks you, and says what the mismatch was. Not silence, because the legitimate
   version of that shape is a bulk sender collecting at its bounce address.
 
+## Reactions
+
+Gmail lets people answer a message with a single emoji. To everybody else that answer is an
+ordinary mail — a large emoji and a line such as *Elena reacted via Gmail* — but it also carries the
+emoji in a form that says which message it answers. plMail reads that form.
+
+**Reactions you receive** are drawn under the message they answer, as small chips: the emoji, how
+many people chose it, and their names when you point at it. The reaction's own mail is not shown as
+a message of its own. A reaction whose message is not in the conversation — you deleted it, or it
+was never in this mailbox — stays a mail, because hiding it would lose it. This is always on.
+
+**Sending reactions** is a setting, **Settings → Reading & writing → Reading → Reactions → Send
+reactions**, and it is **off by default**. Off, there is no way to send one: no button on the web
+and none in the apps. On, each message you may react to gets a smiley button under it with six
+common emoji and **More emoji** for the full picker; clicking a chip someone else chose sends the
+same emoji.
+
+A reaction is a real mail. It goes to everybody the message went to, from the address the message
+came in for, and is sent at once — there is no undo window. Gmail shows it as a reaction; every
+other program shows the fallback mail. plMail keeps Gmail's own limits, so the button is not offered:
+
+- on mail from a mailing list,
+- on mail with more than 20 people in To and Cc,
+- on mail you only got in Bcc or through a forward,
+- once you have sent 20 reactions to the same message,
+- on encrypted mail, on drafts, and on reactions themselves,
+- in a shared mailbox you may not send from.
+
+Reactions from Outlook are not read yet, and a reaction cannot be taken back.
+
 ## When mail does not arrive
 
 A message that is refused comes back as a **delivery status notification** — a machine-generated
@@ -2006,6 +2036,10 @@ or deleted. Editing it does not lift the mark, because the mail has still not go
 - [JMAP](../internals/jmap.md) — the same operations as a client sees them.
 
 ## Things that bite
+
+**A reaction is a mail to everybody on the message.** It reads like a click, but people whose
+program does not know reactions get a mail with a large emoji in it. That is why sending them is
+off until you switch it on.
 
 **An Always Bcc address can stop a mail from being encrypted.** The composer encrypts automatically
 only when every recipient has a key, and S/MIME only when there is no Bcc at all. A backup address

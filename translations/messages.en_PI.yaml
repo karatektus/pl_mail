@@ -624,6 +624,12 @@ admin:
                 explanation: >-
                     Reads stored post on the Main deck again fer dates written in sentences — "let’s meet Thursday at three bells" — an’ offers ’em as calendar proposals. A message with a proposal already, or one ye threw overboard, be left alone.
                 summary: 'Read stored post again fer dates to propose'
+            reactions:
+                explanation: >-
+                    Gmail reactions that came aboard afore plMail knew ’em were shown as a letter with a cargo called "attachment".
+
+                    This marks ’em as reactions, so they be drawn on the letter they answer, an’ throws the cargo overboard. Reactions fetched through the Gmail API never kept that part an’ stay as they be.
+                summary: 'Show Gmail reactions from afore this update on their letter'
             recipients:
                 explanation: >-
                     Post synced over IMAP afore a fix stored no To an’ Cc lists, though the headers were kept. This fills the empty lists from them headers. Recipients already there be left as they are.
@@ -5804,6 +5810,13 @@ settings:
         newest: 'Freshest first'
         oldest: 'Oldest first'
         subheading: 'Which message o'' an open conversation be first on deck.'
+    reactions:
+        heading: 'Reactions'
+        hint: 'Puts a button under every letter to answer it with an emoji. Each one sails as a letter to everybody aboard it; ships that know naught of reactions show it as a short note.'
+        label: 'Send reactions'
+        'off': 'Nay'
+        'on': 'Aye'
+        subheading: 'Emoji answers to a single letter, the way Gmail sends ''em. Reactions ye receive always show on the letter they answer.'
     search_meaning:
         heading: "Search by meanin’"
         subheading: "Besides the words ye typed, also finds letters about what ye meant. Yer captain decides whether it be aboard."
@@ -5972,6 +5985,7 @@ settings:
             aliases: "alias identity sender from address gmail gmailify haul twice merge"
             app_passwords: "imap smtp client thunderbird token api jmap"
             auto_advance: 'auto advance next previous archive delete after open'
+            reactions: 'reactions emoji react like heart thumbs up gmail'
             calendars: "caldav ics subscribe feed comin soon shared chest"
             clock: "12 24 hour am pm time format"
             compose_behaviour: "mailto email links default mail program forward quote send"
@@ -7272,3 +7286,10 @@ system_mail:
     reset:
         subject: "Reset yer plMail secret word"
         body: "Hello %name%,\n\nsomebody asked to reset the password for %email% on %instance%. If that was you, choose a new one here:\n\n%link%\n\nThe link works once, until %expires%. If it was not you, ignore this mail: your password stays as it is."
+reactions:
+    add: 'Hoist a reaction'
+    chip_label: '%emoji% from %people%'
+    fallback: '%name% hoisted a %emoji% at ye'
+    more: 'More emoji'
+    react_with: 'Answer with %emoji%'
+    you: 'Ye'
