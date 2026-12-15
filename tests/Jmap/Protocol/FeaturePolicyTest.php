@@ -64,6 +64,23 @@ final class FeaturePolicyTest extends JmapTestCase
      *
      * @return array{0: string, 1: array<string, mixed>, 2: string}
      */
+    /**
+     * A method's error keeps the sentence it was thrown with (#1155): it is
+     * what the apps show, and it used to be dropped on the way out.
+     */
+    public function testAMethodErrorCarriesItsDescription(): void
+    {
+        $response = $this->call('Email/react', [
+            'accountId' => $this->accountId(),
+            'emailId'   => '999999999',
+            'emoji'     => '👍',
+        ], [Capability::MAIL, Capability::REACTIONS]);
+
+        self::assertSame('error', $response[0]);
+        self::assertSame('notFound', $response[1]['type']);
+        self::assertSame('No Email "999999999" in this account.', $response[1]['description'] ?? null);
+    }
+
     private function call(string $method, array $arguments = [], array $using = [Capability::TEMPLATES]): array
     {
         $response = self::getContainer()->get(JmapProcessor::class)->process(JmapRequest::fromArray([

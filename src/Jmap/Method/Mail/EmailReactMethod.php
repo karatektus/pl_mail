@@ -20,7 +20,7 @@ use InvalidArgumentException;
  * "Email/react" — plMail extension, `urn:plmail:params:jmap:reactions` (#1151).
  *
  *   ["Email/react", {"accountId": "7", "emailId": "123", "emoji": "❤️"}, "r"]
- *   → {"accountId": "7", "emailId": "456", "newState": "…"}
+ *   → {"accountId": "7", "emailId": "456", "undoWindow": 8000, "newState": "…"}
  *
  * The server builds and sends the reaction — Gmail's three-part reply to
  * everybody the Email went to — exactly as the web's button does, through the
@@ -30,9 +30,14 @@ use InvalidArgumentException;
  *
  * Not an EmailSubmission. A reaction is not an Email the client wrote: there
  * is no body to write, no identity to pick (it answers from the address the
- * Email came in for, as a reply does), and nothing to schedule or undo. The
- * answer names the reaction's own Email, which arrives in Email/changes like
- * any other and carries `reactionTo`; the target's `reactions` change with it.
+ * Email came in for, as a reply does), and nothing to schedule. The answer
+ * names the reaction's own Email, which arrives in Email/changes like any
+ * other and carries `reactionTo`; the target's `reactions` change with it.
+ *
+ * It is held before it leaves, as a written mail is, and `undoWindow` is how
+ * many milliseconds a client may offer Undo for: Email/unreact with the
+ * reaction's id takes it back (#1155). The number is the server's, so the
+ * apps offer exactly what the server will honour.
  *
  * Errors:
  *   invalidArguments  no emailId, or an emoji that is not exactly one emoji
@@ -85,8 +90,9 @@ final readonly class EmailReactMethod implements JmapMethod
 
         return [
             'accountId' => (string) $account->id,
-            'emailId'   => (string) $reaction->id,
-            'newState'  => $this->stateManager->stateFor((int) $account->id, JmapObjectType::Email),
+            'emailId'    => (string) $reaction->id,
+            'undoWindow' => ReactionSender::UNDO_WINDOW_MS,
+            'newState'   => $this->stateManager->stateFor((int) $account->id, JmapObjectType::Email),
         ];
     }
 }

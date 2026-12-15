@@ -8,10 +8,15 @@ use App\Entity\Mail\Message;
 use App\Infrastructure\Messaging\Message\SendMessageMessage;
 use App\Jmap\Method\Mail\EmailGetMethod;
 use App\Jmap\Method\Mail\EmailReactMethod;
+use App\Jmap\Method\Mail\EmailUnreactMethod;
 use App\Jmap\Protocol\Capability;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Session\SessionBuilder;
+use App\Service\Mail\Reaction\ReactionSender;
 use App\Tests\Jmap\JmapTestCase;
+use DateTimeImmutable;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
@@ -23,6 +28,7 @@ final class EmailReactionsTest extends JmapTestCase
 {
     private EmailGetMethod $get;
     private EmailReactMethod $react;
+    private EmailUnreactMethod $unreact;
     private InMemoryTransport $transport;
 
     protected function setUp(): void
@@ -31,7 +37,8 @@ final class EmailReactionsTest extends JmapTestCase
 
         $container = self::getContainer();
         $this->get   = $container->get(EmailGetMethod::class);
-        $this->react = $container->get(EmailReactMethod::class);
+        $this->react   = $container->get(EmailReactMethod::class);
+        $this->unreact = $container->get(EmailUnreactMethod::class);
 
         $transport = $container->get('messenger.transport.export');
         self::assertInstanceOf(InMemoryTransport::class, $transport);
@@ -112,6 +119,85 @@ final class EmailReactionsTest extends JmapTestCase
         self::assertTrue($emails[$target->id]['canReact']);
     }
 
+    /**
+     * Held like a written mail, and the answer says for how long Undo may be
+     * offered (#1155): the apps offer what the server will honour.
+     */
+    public function testReactHoldsTheSendAndSaysForHowLongItCanBeUndone(): void
+    {
+        [$target] = $this->conversation();
+        $this->user->sendReactions = true;
+        $this->em->flush();
+
+        $answer = $this->react->handle(['accountId' => $this->accountId(), 'emailId' => (string) $target->id, 'emoji' => '❤️'], $this->context());
+
+        self::assertSame(ReactionSender::UNDO_WINDOW_MS, $answer['undoWindow']);
+        self::assertLessThan(ReactionSender::HOLD_MS, ReactionSender::UNDO_WINDOW_MS, 'Undo ends before the send');
+
+        $envelope = $this->sendFor($answer['emailId']);
+        self::assertSame(ReactionSender::HOLD_MS, $envelope?->last(DelayStamp::class)?->getDelay());
+    }
+
+    /** Taken back in time: the reaction is gone, and so is the chip it made. */
+    public function testUnreactTakesTheReactionBack(): void
+    {
+        [$target] = $this->conversation();
+        $this->user->sendReactions = true;
+        $this->em->flush();
+
+        $sent = $this->react->handle(['accountId' => $this->accountId(), 'emailId' => (string) $target->id, 'emoji' => '❤️'], $this->context());
+        $id   = (int) $sent['emailId'];
+
+        $answer = $this->unreact->handle(['accountId' => $this->accountId(), 'emailId' => $sent['emailId']], $this->context());
+
+        self::assertSame($sent['emailId'], $answer['emailId']);
+        $this->em->clear();
+        self::assertNull($this->em->find(Message::class, $id), 'the reaction is erased');
+
+        $target = $this->em->find(Message::class, $target->id);
+        self::assertNotNull($target);
+        $emails = $this->emails([$target], ['reactions']);
+        self::assertSame([], array_values(array_filter($emails[$target->id]['reactions'], static fn (array $chip): bool => $chip['mine'])));
+    }
+
+    /** Too late: it has left, nothing changes, and the answer says so. */
+    public function testUnreactAfterTheSendIsTooLate(): void
+    {
+        [$target] = $this->conversation();
+        $this->user->sendReactions = true;
+        $this->em->flush();
+
+        $sent     = $this->react->handle(['accountId' => $this->accountId(), 'emailId' => (string) $target->id, 'emoji' => '❤️'], $this->context());
+        $reaction = $this->em->find(Message::class, (int) $sent['emailId']);
+        self::assertNotNull($reaction);
+        $reaction->sentAt = new DateTimeImmutable();
+        $this->em->flush();
+
+        try {
+            $this->unreact->handle(['accountId' => $this->accountId(), 'emailId' => $sent['emailId']], $this->context());
+            self::fail('a sent reaction was taken back');
+        } catch (MethodException $e) {
+            self::assertSame('cannotUnsend', $e->errorType);
+        }
+
+        self::assertNotNull($this->em->find(Message::class, (int) $sent['emailId']));
+    }
+
+    /** Somebody else's reaction is theirs to keep. */
+    public function testUnreactRefusesAReactionTheUserDidNotSend(): void
+    {
+        [, $reaction] = $this->conversation();
+
+        try {
+            $this->unreact->handle(['accountId' => $this->accountId(), 'emailId' => (string) $reaction->id], $this->context());
+            self::fail('another person\'s reaction was taken back');
+        } catch (MethodException $e) {
+            self::assertSame('invalidArguments', $e->errorType);
+        }
+
+        self::assertNotNull($this->em->find(Message::class, $reaction->id));
+    }
+
     public function testReactRefusesWhatIsNotOneEmoji(): void
     {
         [$target] = $this->conversation();
@@ -121,6 +207,19 @@ final class EmailReactionsTest extends JmapTestCase
         $this->expectExceptionMessage('exactly one emoji');
 
         $this->react->handle(['accountId' => $this->accountId(), 'emailId' => (string) $target->id, 'emoji' => 'yes'], $this->context());
+    }
+
+    private function sendFor(string $emailId): ?Envelope
+    {
+        foreach ($this->transport->getSent() as $envelope) {
+            $message = $envelope->getMessage();
+
+            if ($message instanceof SendMessageMessage && (string) $message->messageId === $emailId) {
+                return $envelope;
+            }
+        }
+
+        return null;
     }
 
     /** @return array{Message, Message} */

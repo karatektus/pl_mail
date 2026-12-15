@@ -6795,4 +6795,7 @@ reactions:
     fallback: '%name% さんが %emoji% でリアクションしました'
     more: 'その他の絵文字'
     react_with: '%emoji% でリアクション'
+    sent: 'リアクションを送信しました'
+    too_late: '送信済みのため取り消せません。'
+    undone: 'リアクションを取り消しました'
     you: 'あなた'
