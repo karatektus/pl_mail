@@ -624,6 +624,12 @@ admin:
                 explanation: >-
                     Relit le courrier stocké dans Principal à la recherche de dates écrites en phrases — « voyons-nous jeudi à 15 h » — et les propose pour l’agenda. Un message qui a déjà une proposition, ou dont vous avez rejeté la proposition, n’est pas touché.
                 summary: 'Relire le courrier stocké pour proposer des dates'
+            reactions:
+                explanation: >-
+                    Les réactions Gmail arrivées avant que plMail ne les connaisse étaient affichées comme un message avec une pièce jointe nommée "attachment".
+
+                    Ceci les marque comme réactions, pour qu’elles s’affichent sur le message auquel elles répondent, et retire la pièce jointe. Les réactions récupérées par l’API Gmail n’ont jamais gardé cette partie et restent telles quelles.
+                summary: 'Afficher sur leur message les réactions Gmail reçues avant cette mise à jour'
             recipients:
                 explanation: >-
                     Le courrier synchronisé en IMAP avant une correction n’a stocké aucune liste À et Cc, bien que les en-têtes aient été conservés. Ceci remplit les listes vides à partir de ces en-têtes. Les destinataires déjà présents restent tels quels.
@@ -6057,6 +6063,13 @@ settings:
         newest: 'Plus récent d’abord'
         oldest: 'Plus ancien d’abord'
         subheading: 'Quel message d’une conversation ouverte vient en premier.'
+    reactions:
+        heading: 'Réactions'
+        hint: 'Affiche sous chaque message un bouton pour y répondre par un emoji. Une réaction part en courriel à tous les destinataires du message ; les logiciels qui ne connaissent pas les réactions l''affichent comme un court message.'
+        label: 'Envoyer des réactions'
+        'off': 'Désactivé'
+        'on': 'Activé'
+        subheading: 'Réponses par emoji à un seul message, telles que Gmail les envoie. Les réactions reçues s''affichent toujours sur le message auquel elles répondent.'
     search_meaning:
         heading: "Recherche par le sens"
         subheading: "En plus des mots tapés, trouve aussi les messages sur ce que vous vouliez dire. Votre administrateur décide si c’est disponible."
@@ -6225,6 +6238,7 @@ settings:
             aliases: "alias identité expéditeur adresse gmail gmailify relever double fusionner"
             app_passwords: "imap smtp client thunderbird jeton api jmap"
             auto_advance: 'avance automatique suivante précédente archiver supprimer après'
+            reactions: 'réactions emoji réagir aimer cœur pouce gmail'
             calendars: "caldav ics abonner flux bientôt boîte partagée"
             clock: "12 24 heures format am pm"
             compose_behaviour: "mailto liens e-mail messagerie par défaut transférer citation envoyer"
@@ -7538,3 +7552,10 @@ system_mail:
     reset:
         subject: "Réinitialiser votre mot de passe plMail"
         body: "Bonjour %name%,\n\nquelqu'un a demandé à réinitialiser le mot de passe de %email% sur %instance%. Si c'était vous, choisissez-en un nouveau ici :\n\n%link%\n\nLe lien est valable une fois, jusqu'au %expires%. Si ce n'était pas vous, ignorez ce courriel : votre mot de passe reste inchangé."
+reactions:
+    add: 'Ajouter une réaction'
+    chip_label: '%emoji% de %people%'
+    fallback: '%name% a réagi avec %emoji%'
+    more: 'Plus d''emoji'
+    react_with: 'Réagir avec %emoji%'
+    you: 'Vous'

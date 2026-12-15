@@ -190,6 +190,7 @@ final class SettingsNavigation
         'reading_writing' => ['fa-solid fa-pen', [
             'reading' => [
                 ['card-auto-advance', 'settings.auto_advance.heading', 'settings.search.keywords.auto_advance'],
+                ['card-reactions', 'settings.reactions.heading', 'settings.search.keywords.reactions'],
                 ['card-images', 'settings.images.heading', 'settings.search.keywords.images'],
                 ['card-sender-pictures', 'settings.sender_pictures.heading', 'settings.search.keywords.sender_pictures'],
                 ['card-mark-read', 'settings.mark_read.heading', 'settings.search.keywords.mark_read'],

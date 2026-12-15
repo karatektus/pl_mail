@@ -1014,6 +1014,16 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     public const string SETTING_AUTO_ADVANCE = 'reading.auto_advance';
 
     /**
+     * Whether this person sends reactions (#1151). OFF unless switched on, and
+     * off means no way to send one is shown, on the web or in the apps:
+     * reactions are an odd fit for mail, and somebody who never asked for them
+     * should not find a smiley under every message. Reading them is not a
+     * setting — an incoming reaction is drawn on its message either way.
+     * Stored only when on, like SETTING_NOTIFY_SKIP_READ.
+     */
+    public const string SETTING_SEND_REACTIONS = 'reading.send_reactions';
+
+    /**
      * What a dragged row does, one key per direction — see SwipeAction and
      * SwipeDirection. The bag, for a choice about THIS screen that needs no column and no migration. Each
      * stores one SwipeAction value; anything else stored reads as the
@@ -1158,6 +1168,14 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
             $id = $this->getSetting(self::SETTING_TASKS_ADD_TO);
 
             return is_int($id) && 0 < $id ? $id : null;
+        }
+    }
+
+    /** Virtual, out of the settings bag — see SETTING_SEND_REACTIONS. */
+    public bool $sendReactions {
+        get => true === $this->getSetting(self::SETTING_SEND_REACTIONS, false);
+        set (bool $on) {
+            $this->setSetting(self::SETTING_SEND_REACTIONS, $on ? true : null);
         }
     }
 

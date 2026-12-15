@@ -6356,6 +6356,14 @@ emoji-picker {
     max-width: 22rem;
 }
 
+/* The reaction menu's full picker (#1151) sits INSIDE a popover, which
+   already draws the edge and the surface; in the composer the picker is the
+   panel itself and draws its own. Both together were a frame in a frame. */
+[data-mail--reactions-target="panel"] emoji-picker {
+    --border-size: 0;
+    --background: transparent;
+}
+
 @media (max-width: 767px) {
     /* Released below md: the window IS the screen there, so the full
        `calc(100% - 1rem)` is the right width and the cap would leave a

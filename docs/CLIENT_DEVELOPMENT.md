@@ -369,6 +369,29 @@ to load every message's images.
 
 The state token is a hash of the list: when it moves, read the list again.
 
+### Reactions (`urn:plmail:params:jmap:reactions`)
+
+Gmail's emoji reactions ([#1151](https://github.com/karatektus/pl_mail/issues/1151)), drawn on the
+Email they answer and sent by the server. At the top of the Session: `{ "sendReactions": false }`,
+the user's switch — off by default, and off means the client offers no way to send one.
+
+- **`Email/get`** has four more properties, returned only when named in `properties`:
+  - `reaction`: the emoji when this Email is a reaction, else `null`.
+  - `reactionTo`: the id of the Email it is drawn on. Hide this Email in the conversation when it is
+    set, as the web does; when it is `null` the reaction's message is not here and the Email stays.
+  - `reactions`: one entry per emoji, `{ emoji, count, people, mine }` — `people` the names of the
+    others who chose it, `mine` whether the user did.
+  - `canReact`: whether to show the button. It already includes the setting, the shared mailbox's
+    send right and Gmail's limits; check nothing else.
+- **`Email/react`** `{ accountId, emailId, emoji }` builds and sends the reaction (a reply to
+  everybody, at once) and answers `{ accountId, emailId, newState }` with the reaction's own Email
+  id. `invalidArguments` for anything that is not exactly one emoji; `forbidden` with a `reason`
+  (`settingOff`, `mailingList`, `tooManyRecipients`, `notAddressed`, `tooManyReactions`, …) when the
+  server refuses.
+
+A reaction arriving changes the Email it answers, so that Email comes back in `Email/changes` and
+its `reactions` should be read again.
+
 ### Saving attachments to integrations (`urn:plmail:params:jmap:integrations`)
 
 The web reader's "Save to…" ([#936](https://github.com/karatektus/pl_mail/issues/936)): the
@@ -1085,6 +1108,7 @@ Everything registered in [`src/Jmap/Method/`](../src/Jmap/Method/):
 | `Appearance/get` / `Appearance/set` | `urn:plmail:params:jmap:appearance`. No `accountId`; per-user. See [The two-axis appearance model](#the-two-axis-appearance-model). |
 | `NotificationSettings/get` / `NotificationSettings/set` | `urn:plmail:params:jmap:notifications`. See [Notification settings](#notification-settings-urnplmailparamsjmapnotifications). |
 | `TrustedImageSender/get` / `TrustedImageSender/set` | `urn:plmail:params:jmap:remoteimages`. See [Remote images](#remote-images-urnplmailparamsjmapremoteimages). |
+| `Email/react` | `urn:plmail:params:jmap:reactions`. See [Reactions](#reactions-urnplmailparamsjmapreactions). |
 | `Integration/get` / `Integration/upload` / `Integration/browse` / `Integration/fetch` | `urn:plmail:params:jmap:integrations`. See [Saving attachments to integrations](#saving-attachments-to-integrations-urnplmailparamsjmapintegrations). |
 | `Blob/copy` | RFC 8620 §6.3 ([#940](https://github.com/karatektus/pl_mail/issues/940)): copies uploads, attachments (`p-`) and messages (`m-`) between two of the user's accounts, each copy an upload of the target account, as `POST /jmap/upload` would make it. Use it when a draft's From moves to another account, so its attachments go along without passing through the client. A blob that is not the source account's is `blobNotFound`. |
 

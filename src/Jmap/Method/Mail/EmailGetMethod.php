@@ -9,6 +9,7 @@ use App\Entity\Mail\Message;
 use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Mail\IdentityResolver;
+use App\Jmap\Mail\ReactionProperties;
 use App\Jmap\Mapper\EmailMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
@@ -67,6 +68,10 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  *
  * Only when asked for by name, like `replyFrom`: it costs a query per source
  * per call, and a client that does not draw it should not pay for it.
+ *
+ * AND FOUR FOR REACTIONS (#1151): `reaction`, `reactionTo`, `reactions` and
+ * `canReact`, under `urn:plmail:params:jmap:reactions` — see
+ * ReactionProperties. By name too: they read each Email's conversation.
  */
 final class EmailGetMethod implements JmapMethod
 {
@@ -98,6 +103,7 @@ final class EmailGetMethod implements JmapMethod
         private readonly IdentityResolver $identityResolver,
         private readonly SenderPictures $senderPictures,
         private readonly UrlGeneratorInterface $urls,
+        private readonly ReactionProperties $reactions,
         private readonly ReplyFromResolver $replyFrom = new ReplyFromResolver(),
     ) {
     }
@@ -159,6 +165,10 @@ final class EmailGetMethod implements JmapMethod
         $withPicture   = null !== $properties && true === in_array(self::SENDER_PICTURE, $properties, true);
         $withWriters   = null !== $properties && true === in_array(self::WRITERS, $properties, true);
 
+        $reactions = true === ReactionProperties::asked($properties)
+            ? $this->reactions->of($context->user, $account, $messages, (array) $properties)
+            : [];
+
         if (true === $withPicture) {
             $this->senderPictures->preload(array_map(static fn (Message $message): ?string => $message->fromAddress, $messages));
         }
@@ -195,6 +205,10 @@ final class EmailGetMethod implements JmapMethod
                     'sentBy'    => null === $message->sentBy ? null : (string) $message->sentBy->id,
                     'onBehalf'  => $message->sentOnBehalf,
                 ];
+            }
+
+            foreach ($reactions[(int) $message->id] ?? [] as $name => $value) {
+                $email[$name] = $value;
             }
 
             $list[] = $email;

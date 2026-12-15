@@ -605,6 +605,12 @@ admin:
                 explanation: >-
                     重新读取“主要”中已存储的邮件，查找用句子写出的日期（例如“周四下午三点见”），并将其作为日历建议提出。已有建议或你已拒绝建议的邮件不会被改动。
                 summary: '重新读取已存储的邮件以提出日期建议'
+            reactions:
+                explanation: >-
+                    在 plMail 支持表情回应之前收到的 Gmail 回应，会显示为一封带有名为 "attachment" 的附件的邮件。
+
+                    此任务将它们标记为表情回应，使其显示在所回复的邮件上，并删除该附件。通过 Gmail API 获取的回应从未保存该部分，保持不变。
+                summary: '将本次更新前收到的 Gmail 表情回应显示在其对应的邮件上'
             recipients:
                 explanation: >-
                     在一次修复之前通过 IMAP 同步的邮件没有存储收件人和抄送列表，但邮件头被保留了下来。此任务根据这些邮件头填充空列表，已有的收件人保持不变。
@@ -5318,6 +5324,13 @@ settings:
         newest: '最新在前'
         oldest: '最早在前'
         subheading: '打开的会话中哪封邮件排在最前。'
+    reactions:
+        heading: '表情回应'
+        hint: '在每封邮件下方显示一个用表情回复的按钮。回应会作为邮件发送给该邮件的所有人；不支持回应的软件会将其显示为一封简短的邮件。'
+        label: '发送表情回应'
+        'off': '关'
+        'on': '开'
+        subheading: '用一个表情回复单封邮件，格式与 Gmail 发送的相同。收到的回应始终显示在它所回复的邮件上。'
     search_meaning:
         heading: "按含义搜索"
         subheading: "除了输入的词语，还会找到与你的意思相关的邮件。是否可用由管理员决定。"
@@ -5482,6 +5495,7 @@ settings:
             aliases: "别名 身份 发件人 地址 gmail gmailify 收取 重复 合并"
             app_passwords: "imap smtp 客户端 thunderbird 令牌 api jmap"
             auto_advance: '自动 前进 下一封 上一封 归档 删除'
+            reactions: '回应 表情 反应 点赞 爱心 gmail'
             calendars: "caldav ics 订阅 近期安排 共享邮箱"
             clock: "12 24 小时 时间 格式"
             compose_behaviour: "mailto 邮件链接 默认邮件程序 转发 引用 发送"
@@ -6728,3 +6742,10 @@ system_mail:
     reset:
         subject: "重置你的 plMail 密码"
         body: "%name%，你好：\n\n有人申请重置 %instance% 上 %email% 的密码。如果是你本人，请在此设置新密码：\n\n%link%\n\n此链接仅可使用一次，有效期至 %expires%。如果不是你，请忽略此邮件：你的密码不会改变。"
+reactions:
+    add: '添加回应'
+    chip_label: '%people%：%emoji%'
+    fallback: '%name% 用 %emoji% 回应了'
+    more: '更多表情'
+    react_with: '用 %emoji% 回应'
+    you: '你'

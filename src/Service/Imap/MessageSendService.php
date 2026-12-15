@@ -34,6 +34,7 @@ use App\Service\Mail\MailboxActivityLog;
 use App\Service\Mail\MailChangeRecorder;
 use App\Service\Mail\MailSenderRegistry;
 use App\Service\Mail\Mime\DataImageEmbedder;
+use App\Service\Mail\Mime\ReactionBody;
 use App\Service\Mail\Mime\SealedEntityPart;
 use App\Service\Mail\RawMessageResolver;
 use App\Service\Mail\SendPermission;
@@ -603,6 +604,15 @@ class MessageSendService
 
         if (null !== $entity) {
             $email->setBody(new SealedEntityPart($entity));
+
+            return $email;
+        }
+
+        // A reaction (#1151): its three parts, and nothing else — a reaction
+        // carries no attachments and no key, and Email::text()/->html() cannot
+        // put the reaction between the two bodies. See ReactionBody.
+        if (null !== $message->reaction) {
+            $email->setBody(ReactionBody::of((string) $message->bodyText, $message->reaction, (string) $message->bodyHtml));
 
             return $email;
         }

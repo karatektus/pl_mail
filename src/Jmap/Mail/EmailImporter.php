@@ -196,6 +196,8 @@ final readonly class EmailImporter
         $message->headers  = $this->headers->normalize($mime->headers);
         $message->bodyText = $mime->textBody;
         $message->bodyHtml = $mime->htmlBody;
+        // As the IMAP sync does (#1151): an imported reaction is one.
+        $message->reaction = $mime->reaction;
 
         $this->crypto->seal($message, $this->crypto->classify(
             $this->headers->first($message->headers, 'content-type'),

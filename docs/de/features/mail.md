@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:a0cf2e8178ddddd1e2a274868d2fdd4790476bc6 -->
+<!-- translated-from: features/mail.md sha1:d27a61885869ae54f68a999239e9f88b8ae1b7c4 -->
 
 # Mail
 
@@ -2094,6 +2094,39 @@ Zwei Dinge engen das weiter ein, beide in dieselbe Richtung:
   Schweigen, denn die legitime Fassung dieser Form ist ein Massenversender, der an seiner
   Bounce-Adresse sammelt.
 
+## Reaktionen
+
+In Gmail kann man auf eine Nachricht mit einem einzelnen Emoji antworten. Für alle anderen ist diese
+Antwort eine gewöhnliche Mail – ein großes Emoji und eine Zeile wie *Elena reacted via Gmail* –, sie
+trägt das Emoji aber zusätzlich in einer Form, die sagt, auf welche Nachricht es antwortet. plMail
+liest diese Form.
+
+**Reaktionen, die du bekommst,** erscheinen unter der Nachricht, auf die sie antworten, als kleine
+Chips: das Emoji, wie viele es gewählt haben, und ihre Namen, wenn du darauf zeigst. Die Mail der
+Reaktion selbst wird nicht als eigene Nachricht gezeigt. Eine Reaktion, deren Nachricht nicht in der
+Unterhaltung ist – du hast sie gelöscht, oder sie war nie in diesem Postfach –, bleibt eine Mail,
+denn sie zu verstecken hieße, sie zu verlieren. Das ist immer an.
+
+**Reaktionen senden** ist eine Einstellung, **Einstellungen → Lesen & Schreiben → Lesen → Reaktionen
+→ Reaktionen senden**, und sie ist **standardmäßig aus**. Aus gibt es keinen Weg, eine zu senden:
+keinen Knopf im Web und keinen in den Apps. An bekommt jede Nachricht, auf die du reagieren darfst,
+darunter einen Smiley-Knopf mit sechs häufigen Emoji und **Weitere Emoji** für die ganze Auswahl; ein
+Klick auf einen Chip, den jemand anderes gewählt hat, sendet dasselbe Emoji.
+
+Eine Reaktion ist eine echte Mail. Sie geht an alle, an die die Nachricht ging, von der Adresse, an
+die die Nachricht kam, und wird sofort gesendet – ohne Zeitfenster zum Rückgängigmachen. Gmail zeigt
+sie als Reaktion, jedes andere Programm die Ersatz-Mail. plMail hält Gmails eigene Grenzen ein, der
+Knopf fehlt also:
+
+- bei Mail von einer Mailingliste,
+- bei Mail mit mehr als 20 Leuten in An und Cc,
+- bei Mail, die du nur in Bcc oder über eine Weiterleitung bekommen hast,
+- sobald du 20 Reaktionen auf dieselbe Nachricht gesendet hast,
+- bei verschlüsselter Mail, bei Entwürfen und bei Reaktionen selbst,
+- in einem geteilten Postfach, aus dem du nicht senden darfst.
+
+Reaktionen aus Outlook werden noch nicht gelesen, und eine Reaktion lässt sich nicht zurücknehmen.
+
 ## Wenn Mail nicht ankommt
 
 Eine abgelehnte Nachricht kommt als **Delivery Status Notification** zurück — eine maschinell
@@ -2206,6 +2239,10 @@ nicht raus.
 - [JMAP](../internals/jmap.md) — dieselben Operationen, wie ein Client sie sieht.
 
 ## Fallstricke
+
+**Eine Reaktion ist eine Mail an alle in der Nachricht.** Sie fühlt sich an wie ein Klick, aber wer
+ein Programm ohne Reaktionen nutzt, bekommt eine Mail mit einem großen Emoji darin. Deshalb ist das
+Senden aus, bis du es einschaltest.
 
 **Eine Adresse unter „Immer Bcc an“ kann verhindern, dass eine Mail verschlüsselt wird.** Das
 Schreibfenster verschlüsselt von selbst nur, wenn jeder Empfänger einen Schlüssel hat, und S/MIME

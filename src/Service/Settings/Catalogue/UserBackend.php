@@ -19,7 +19,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * The catalogue settings kept on the user that no JMAP object carries (#1132):
  * the clock, the sidebar, "always show images", the sender picture sources,
  * "skip read" for notifications, and what the reading pane shows after the open
- * conversation leaves the list (#856).
+ * conversation leaves the list (#856), and whether they send reactions (#1151).
  *
  * Each path takes what the web's own control takes and nothing else — the
  * vocabularies are the same enums the settings controllers check against —
@@ -27,7 +27,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
  *
  * Paths: clock, clockPlacement, sidebarPeek, sidebarAccountDots,
  * sidebarMore.<row>, alwaysShowImages, senderPicture.<kind>, notifySkipRead,
- * autoAdvance.
+ * autoAdvance, sendReactions.
  */
 final readonly class UserBackend implements SettingsBackend
 {
@@ -57,6 +57,7 @@ final readonly class UserBackend implements SettingsBackend
             'senderPicture'      => null !== ($kind = $this->kind($key)) && $user->allowsSenderPicture($kind),
             'notifySkipRead'     => $user->notifySkipsRead,
             'autoAdvance'        => $user->autoAdvance->value,
+            'sendReactions'      => $user->sendReactions,
             default              => null,
         };
     }
@@ -76,7 +77,7 @@ final readonly class UserBackend implements SettingsBackend
             'sidebarMore'    => is_bool($value) && null !== ($row = SidebarRow::tryFrom((string) $key)) && false === $row->isPinned(),
             'senderPicture'  => is_bool($value) && null !== $this->kind($key),
             'autoAdvance'    => is_string($value) && null !== AutoAdvance::tryFrom($value),
-            'sidebarPeek', 'sidebarAccountDots', 'alwaysShowImages', 'notifySkipRead' => is_bool($value),
+            'sidebarPeek', 'sidebarAccountDots', 'alwaysShowImages', 'notifySkipRead', 'sendReactions' => is_bool($value),
             default          => false,
         };
     }
@@ -118,6 +119,9 @@ final readonly class UserBackend implements SettingsBackend
                 break;
             case 'autoAdvance':
                 $user->autoAdvance = AutoAdvance::from((string) $value);
+                break;
+            case 'sendReactions':
+                $user->sendReactions = (bool) $value;
                 break;
         }
     }

@@ -1,0 +1,14 @@
+{#
+mail/reaction/_reactions.stream.html.twig
+─────────────────────────────────────────────────────────────────────────────
+The chips under one message, redrawn after a reaction was sent from it
+(ReactionController).
+
+Variables:
+  message  Message
+#}
+<turbo-stream action="replace" target="message_reactions_{{ message.id }}">
+    <template>
+        {% include 'mail/reaction/_reactions.html.twig' with { message: message } only %}
+    </template>
+</turbo-stream>

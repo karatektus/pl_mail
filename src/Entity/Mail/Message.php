@@ -819,6 +819,21 @@ class Message extends MessageModel
     public ?bool $readReceiptRequested = null;
 
     /**
+     * The emoji, when this message is a reaction (#1151) — a Gmail one coming
+     * in, or one this user sent. See EmailReaction for the format.
+     *
+     * Read once, at ingest, from the part that says it, and kept here rather
+     * than looked up again: the conversation view hides every reaction whose
+     * message is in the conversation, and asking that of the parts on every
+     * open would be a blob read per message. The message it reacts to is not
+     * stored — it is the one its In-Reply-To names, in the same conversation,
+     * found where it is drawn (ConversationReactions). A target that is not
+     * there leaves the reaction an ordinary message, as Gmail does.
+     */
+    #[ORM\Column(length: 64, nullable: true)]
+    public ?string $reaction = null;
+
+    /**
      * When the other end read a message WE sent, per an MDN that came back.
      *
      * The payoff half of the feature. Requesting a receipt and then having

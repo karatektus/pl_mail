@@ -35,6 +35,7 @@ use App\Service\Mail\InboxTabs;
 use App\Service\Layout\WorkspaceScope;
 use App\Service\Mail\MailLists;
 use App\Service\Mail\MailboxAccess;
+use App\Service\Mail\Reaction\ConversationReactionResolver;
 use App\Service\Mail\MailPlacement;
 use App\Service\Mail\NewMailMarkers;
 use App\Service\Label\LabelKinds;
@@ -94,6 +95,7 @@ final class MailController extends AbstractController
         private readonly MailLists $mailLists,
         private readonly WorkspaceScope $workspaceScope,
         private readonly MailboxAccess $mailboxAccess,
+        private readonly ConversationReactionResolver $reactions,
     )
     {
     }
@@ -1414,6 +1416,14 @@ final class MailController extends AbstractController
      */
     private function renderConversation(Request $request, MessageThread $thread, array $messages, ?Message $email = null): Response
     {
+        // Reactions (#1151) are drawn on the message they react to, not as
+        // messages of their own — and so are not the newest message either,
+        // which the reply zone would otherwise quote. A reaction whose
+        // message is not on screen stays an ordinary message — and so does a
+        // reaction opened on its own from the email list (#615).
+        $shown    = $this->reactions->of($messages)->withoutReactions($messages);
+        $messages = [] === $shown ? $messages : $shown;
+
         $latest = [] === $messages ? null : $messages[array_key_last($messages)];
 
         // The allowlist and correspondent checks every message's render asks,

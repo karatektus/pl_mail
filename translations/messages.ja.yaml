@@ -601,6 +601,12 @@ admin:
             proposals:
                 explanation: 'メインに保存されているメールを再度読み取り、「木曜の3時に会いましょう」のように文章中に書かれた日付を探して、カレンダーの提案として表示します。すでに提案があるメールや、破棄した提案があるメールは対象外です。'
                 summary: '保存済みのメールから提案する日付を再読み取り'
+            reactions:
+                explanation: >-
+                    plMail がリアクションに対応する前に届いた Gmail のリアクションは、「attachment」という添付ファイル付きのメールとして表示されていました。
+
+                    これらをリアクションとして記録し、返信先のメッセージに表示されるようにして、添付ファイルを削除します。Gmail API で取得したリアクションはその部分を保存していないため、そのままです。
+                summary: 'このアップデート以前に届いた Gmail のリアクションを対象のメッセージに表示'
             recipients:
                 explanation: '修正前にIMAPで同期されたメールには、ヘッダーは保存されていたものの、宛先とCcの一覧が保存されていませんでした。これは、そのヘッダーから空の一覧を補います。すでにある宛先は、そのまま残ります。'
                 summary: '欠けている宛先とCcの一覧を補完'
@@ -5346,6 +5352,13 @@ settings:
         newest: '新しい順'
         oldest: '古い順'
         subheading: '開いた会話でどのメッセージを先に表示するか。'
+    reactions:
+        heading: 'リアクション'
+        hint: '各メッセージの下に、絵文字で返信するボタンを表示します。リアクションはメッセージの全員にメールとして送られ、リアクションに対応していないソフトでは短いメールとして表示されます。'
+        label: 'リアクションを送信'
+        'off': 'オフ'
+        'on': 'オン'
+        subheading: 'Gmail が送るような、1通のメッセージへの絵文字での返信です。受け取ったリアクションは、常に返信先のメッセージに表示されます。'
     search_meaning:
         heading: '意味で検索'
         subheading: '入力した言葉だけでなく、意図した内容に合うメールも見つけます。利用できるかどうかは管理者が決めます。'
@@ -5510,6 +5523,7 @@ settings:
             aliases: 'エイリアス 差出人 送信元 アドレス alias identity sender from address gmail gmailify 収集 重複 統合 collect duplicate merge'
             app_passwords: 'アプリパスワード imap smtp クライアント thunderbird トークン api jmap'
             auto_advance: '自動 次 前 アーカイブ 削除 開いたスレッド'
+            reactions: 'リアクション 絵文字 いいね ハート gmail'
             calendars: 'カレンダー caldav ics 購読 フィード subscribe feed まもなく 共有メールボックス'
             clock: '時計 時刻 12 24 時間 午前 午後 形式 hour am pm time format'
             compose_behaviour: '作成 mailto メールリンク デフォルト メールプログラム 転送 引用 送信 email links default forward quote send'
@@ -6775,3 +6789,10 @@ system_mail:
     reset:
         subject: "plMail のパスワード再設定"
         body: "%name% さん\n\n%instance% で %email% のパスワード再設定が依頼されました。ご本人であれば、こちらで新しいパスワードを決めてください：\n\n%link%\n\nリンクは %expires% まで、一度だけ使えます。心当たりがなければこのメールは無視してください。パスワードは変わりません。"
+reactions:
+    add: 'リアクションを追加'
+    chip_label: '%people%：%emoji%'
+    fallback: '%name% さんが %emoji% でリアクションしました'
+    more: 'その他の絵文字'
+    react_with: '%emoji% でリアクション'
+    you: 'あなた'

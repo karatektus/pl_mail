@@ -220,6 +220,8 @@ final class SettingsDefinitions
                 static fn (AutoAdvance $choice): SettingOption => new SettingOption($choice->value, sprintf('settings.auto_advance.%s', $choice->value)),
                 AutoAdvance::cases(),
             ), 'settings.auto_advance.hint'),
+            // Sending reactions (#1151): off hides the button in every client.
+            self::bool('sendReactions', 'card-reactions', 'settings.reactions.label', 'user:sendReactions', 'settings.reactions.hint'),
             self::bool('alwaysShowImages', 'card-images', 'settings.images.always_show', 'user:alwaysShowImages', 'settings.images.always_show_hint'),
             // The senders whose images always load: a list to add to and prune.
             self::link('remoteImages', 'card-images', 'settings.images.senders.heading', 'remoteImages'),
