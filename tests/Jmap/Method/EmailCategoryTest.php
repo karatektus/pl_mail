@@ -486,8 +486,7 @@ final class EmailCategoryTest extends KernelTestCase
             $message->hasAttachments = false;
             $message->category = $messageCategory;
             $message->messageId = sprintf('<category-%d@example.test>', $this->uid);
-            $message->mailbox = $this->mailbox;
-            $message->imapUid = $this->uid;
+            $message->addLocation($this->mailbox, $this->uid);
 
             if (true === $inbox) {
                 $message->addLabel($this->labelResolver->systemLabel(LabelRole::Inbox, $this->account));

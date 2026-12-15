@@ -198,8 +198,7 @@ final class WakeSnoozedCommandTest extends KernelTestCase
         $message->receivedAt = new \DateTimeImmutable('-1 hour');
         $message->hasAttachments = false;
         $message->messageId = sprintf('<wake-%s@example.test>', uniqid('', true));
-        $message->mailbox = $this->mailbox;
-        $message->imapUid = 7000;
+        $message->addLocation($this->mailbox, 7000);
         $message->addLabel($this->labelResolver->systemLabel(LabelRole::Inbox, $this->account));
 
         $thread->addMessage($message);

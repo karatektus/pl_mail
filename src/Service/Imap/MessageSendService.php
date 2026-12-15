@@ -342,7 +342,7 @@ class MessageSendService
         $message->removeFlag(MessageFlag::DRAFT);
 
         // Plain-IMAP: physical Sent folder; Gmail: no mailbox.
-        $message->mailbox = $sentLabel->bindingFor($account)?->mailbox;
+        $message->fileIn($sentLabel->bindingFor($account)?->mailbox);
 
         // The conversation just moved, and until now nothing said so. Thread
         // lists all sort on lastMessageAt and only the threader ever wrote it,

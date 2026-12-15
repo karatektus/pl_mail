@@ -6,14 +6,10 @@ namespace App\Tests\Service\Imap;
 
 use App\Domain\Helper\MessageParser;
 use App\Entity\Mail\Mailbox;
-use App\Infrastructure\ImapClient\ImapLoop;
-use App\Service\Imap\ImapUidPresence;
 use App\Service\Imap\MessageSyncer;
-use App\Tests\Infrastructure\ImapClient\FakeImapServer;
 use App\Tests\Support\Mail\SeedsMarkerFixtures;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
-use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -80,7 +76,7 @@ final class HtmlOnlyIngestTest extends KernelTestCase
                     search_vector @@ plainto_tsquery('english', 'teams')    AS teams,
                     search_vector @@ plainto_tsquery('english', 'grüße')    AS umlaut,
                     search_vector @@ plainto_tsquery('english', 'color')    AS stylesheet
-               FROM message WHERE mailbox_id = ?",
+               FROM message m JOIN message_location l ON l.message_id = m.id WHERE l.mailbox_id = ?",
             [$this->mailboxId],
         );
 
@@ -110,11 +106,10 @@ final class HtmlOnlyIngestTest extends KernelTestCase
 
         $synced   = [];
         $lowest   = null;
-        $presence = new ImapUidPresence(new FakeImapServer(static::getContainer()->get(ImapLoop::class))->session(), new NullLogger());
 
         new \ReflectionMethod(MessageSyncer::class, 'processBatch')->invokeArgs(
             static::getContainer()->get(MessageSyncer::class),
-            [[$message], $this->mailboxId, (int) $this->account->id, 0, &$synced, &$lowest, $presence, []],
+            [[$message], $this->mailboxId, (int) $this->account->id, 0, &$synced, &$lowest, []],
         );
     }
 }

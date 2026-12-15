@@ -236,8 +236,7 @@ final class BounceTest extends KernelTestCase
         $reply->hasAttachments = false;
         $reply->bodyText       = 'No action needed on my side, thanks.';
         $reply->headers        = ['content-type' => 'text/plain; charset=utf-8'];
-        $reply->mailbox        = $this->inboxMailbox;
-        $reply->imapUid        = 6300;
+        $reply->addLocation($this->inboxMailbox, 6300);
 
         $this->em->persist($reply);
         $this->em->flush();
@@ -326,8 +325,7 @@ final class BounceTest extends KernelTestCase
         $sent->messageId      = $messageId;
         $sent->sentAt         = new \DateTimeImmutable('-2 hours');
         $sent->hasAttachments = false;
-        $sent->mailbox        = $this->inboxMailbox;
-        $sent->imapUid        = 6100 + \count($thread->messages);
+        $sent->addLocation($this->inboxMailbox, 6100 + \count($thread->messages));
         $thread->addMessage($sent);
 
         $this->em->persist($sent);
@@ -344,8 +342,7 @@ final class BounceTest extends KernelTestCase
         $dsn->messageId      = 'the-bounce-' . $uid . '@mx.example.test';
         $dsn->receivedAt     = new \DateTimeImmutable('-5 minutes');
         $dsn->hasAttachments = false;
-        $dsn->mailbox        = $this->inboxMailbox;
-        $dsn->imapUid        = $uid;
+        $dsn->addLocation($this->inboxMailbox, $uid);
         $dsn->headers        = [
             'content-type' => 'multipart/report; report-type=delivery-status; boundary="boundary"',
         ];

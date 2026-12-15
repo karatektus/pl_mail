@@ -514,8 +514,7 @@ final class ReadReceiptTest extends KernelTestCase
         $sent->messageId      = 'outgoing-asked@example.test';
         $sent->sentAt         = new \DateTimeImmutable('-2 hours');
         $sent->hasAttachments = false;
-        $sent->mailbox        = $this->inboxMailbox;
-        $sent->imapUid        = 5100;
+        $sent->addLocation($this->inboxMailbox, 5100);
         $thread->addMessage($sent);
         $this->em->persist($sent);
 
@@ -526,8 +525,7 @@ final class ReadReceiptTest extends KernelTestCase
         $mdn->messageId      = 'the-receipt@example.test';
         $mdn->receivedAt     = new \DateTimeImmutable('-10 minutes');
         $mdn->hasAttachments = false;
-        $mdn->mailbox        = $this->inboxMailbox;
-        $mdn->imapUid        = 5101;
+        $mdn->addLocation($this->inboxMailbox, 5101);
         $mdn->headers        = [
             'content-type' => 'multipart/report; report-type=disposition-notification; boundary="x"',
         ];
@@ -573,8 +571,7 @@ final class ReadReceiptTest extends KernelTestCase
         $reply->inReplyTo      = ['outgoing-asked@example.test'];
         $reply->bodyText       = 'Yes, got it, thanks.';
         $reply->headers        = ['content-type' => 'text/plain; charset=utf-8'];
-        $reply->mailbox        = $this->inboxMailbox;
-        $reply->imapUid        = 5200;
+        $reply->addLocation($this->inboxMailbox, 5200);
 
         $this->em->persist($reply);
         $this->em->flush();
@@ -621,8 +618,7 @@ final class ReadReceiptTest extends KernelTestCase
         $message->messageId      = 'incoming-asked@example.test';
         $message->receivedAt     = new \DateTimeImmutable('-1 hour');
         $message->hasAttachments = false;
-        $message->mailbox        = $this->inboxMailbox;
-        $message->imapUid        = 5300;
+        $message->addLocation($this->inboxMailbox, 5300);
         $message->toAddresses    = [['name' => null, 'address' => 'receiver-fixture@example.test']];
         $message->headers        = array_merge(
             ['disposition-notification-to' => $notifyTo],

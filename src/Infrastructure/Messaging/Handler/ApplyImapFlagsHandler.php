@@ -55,16 +55,13 @@ use Throwable;
  *
  * ## Where the UID comes from, and where it goes
  *
- * The source UID is read off the envelope, not off the row. It has to be: a
- * row being moved no longer carries a UID at all, because the UID it used to
- * carry belonged to the folder it is leaving (Message::relocateTo()). The
- * envelope captured the address at the moment the user acted, which is the
- * only moment it was true. Envelopes queued before that change carry no UIDs
- * and fall back to the row, exactly as they were queued to behave.
+ * The source UID is read off the envelope, not off the row: the envelope
+ * captured each copy's address at the moment the user acted, which is the
+ * only moment it is known to be true.
  *
- * A successful move ends by writing the destination UID back onto the row, so
- * the row is addressable again immediately rather than at the next sync of the
- * destination. The UID is the server's own, from COPYUID (RFC 4315), which
+ * A successful move ends by writing the destination UID onto the copy that
+ * moved (Message::moveLocation()), so it is addressable again immediately
+ * rather than at the next sync of the destination. The UID is the server's own, from COPYUID (RFC 4315), which
  * MOVE and COPY answer with on every server with UIDPLUS. Where a server does
  * not say, the destination is searched for the Message-ID and a copy is only
  * adopted once its Message-ID is seen to match: a row pointing at somebody
@@ -81,11 +78,9 @@ use Throwable;
  * sync insert a duplicate.
  *
  * So the UID is re-resolved instead. For a move, the destination is searched
- * for our Message-ID: finding it means the move already happened and the row
- * takes the address it found. Failing that, the row is left *unlocated* rather
- * than stale — a row with no UID is the one shape SentCopyReconciler::claim()
- * can reconcile onto the real copy when sync meets it, and a row with a wrong
- * UID is the one shape that guarantees it cannot.
+ * for our Message-ID: finding it means the move already happened and the copy
+ * takes the address it found. Failing that, the copy keeps the address it had,
+ * and the folder's next sweep decides about it (#415, #427).
  *
  * Actions:
  *   flag/unflag/seen/unseen — flag mutations in place
@@ -167,9 +162,8 @@ final class ApplyImapFlagsHandler
         }
 
         // Folder by folder, each copy with the UID it has there: one per
-        // message for a move, every copy for a flag (#415). A UID of null is
-        // an envelope from before UIDs travelled; see processMailbox().
-        /** @var array<int, array<int, list<array{Message, int|null}>>> $byAccount  accountId → sourceMailboxId → [message, UID] */
+        // message for a move, every copy for a flag (#415).
+        /** @var array<int, array<int, list<array{Message, int}>>> $byAccount  accountId → sourceMailboxId → [message, UID] */
         $byAccount = [];
 
         foreach ($addresses as $sourceMailboxId => $pairs) {
@@ -186,7 +180,7 @@ final class ApplyImapFlagsHandler
                 $msg = $messages[$messageId] ?? null;
 
                 if (null !== $msg) {
-                    $byAccount[$sourceMailbox->account->id][$sourceMailboxId][] = [$msg, 0 === $uid ? null : $uid];
+                    $byAccount[$sourceMailbox->account->id][$sourceMailboxId][] = [$msg, $uid];
                 }
             }
         }
@@ -246,7 +240,7 @@ final class ApplyImapFlagsHandler
     }
 
     /**
-     * @param array<int, list<array{Message, int|null}>> $byMailbox  sourceMailboxId → [message, UID]
+     * @param array<int, list<array{Message, int}>> $byMailbox  sourceMailboxId → [message, UID]
      */
     private function processAccount(
         ImapSession           $session,
@@ -306,7 +300,7 @@ final class ApplyImapFlagsHandler
     }
 
     /**
-     * @param list<array{Message, int|null}> $messages each with its UID here
+     * @param list<array{Message, int}> $messages each with its UID here
      */
     private function processMailbox(
         ImapSession           $session,
@@ -315,8 +309,16 @@ final class ApplyImapFlagsHandler
         ApplyImapFlagsMessage $envelope,
         ?string               $destinationPath,
     ): void {
+        // A move into the folder the messages are already in: nothing to send.
+        // (Sending the MOVE anyway once failed outright, #269, and is a wasted
+        // command at best.) The copies kept their addresses while the move was
+        // queued (#415), so there is nothing to give back either.
         if (true === in_array($envelope->action, self::MOVE_ACTIONS, true) && $sourceMailbox->fullPath === $destinationPath) {
-            $this->stayInPlace($sourceMailbox, $messages, $envelope);
+            $this->logger->info('ApplyImapFlagsHandler: already in the destination, not moving', [
+                'mailbox' => $sourceMailbox->fullPath,
+                'action'  => $envelope->action,
+                'count'   => count($messages),
+            ]);
 
             return;
         }
@@ -335,15 +337,6 @@ final class ApplyImapFlagsHandler
         }
 
         foreach ($messages as [$msg, $uid]) {
-            // Envelope first: the row's own UID is cleared the moment a move is
-            // queued, so for every move this is the only surviving copy of the
-            // source address. The fallback carries envelopes queued before that.
-            $uid ??= $msg->imapUid;
-
-            if (null === $uid) {
-                continue;
-            }
-
             try {
                 $this->applyToMessage($session, $sourceMailbox, $msg, $uid, $envelope->action, $destinationPath);
             } catch (ImapConnectionException $e) {
@@ -368,37 +361,6 @@ final class ApplyImapFlagsHandler
                 }
             }
         }
-    }
-
-    /**
-     * A move into the folder the messages are already in: nothing to send.
-     * (Sending the MOVE anyway once failed outright, #269, and is a wasted
-     * command at best.)
-     *
-     * A copy keeps its address while its move is queued (#415), so there is
-     * nothing to give back either — except to a row from a job queued before
-     * that, which was stripped of its UID when the move was queued and gets the
-     * envelope's back: the message never left the folder. A row that something
-     * else has re-pointed since, or that has a UID again, is left to the sync.
-     *
-     * @param list<array{Message, int|null}> $messages
-     */
-    private function stayInPlace(Mailbox $mailbox, array $messages, ApplyImapFlagsMessage $envelope): void
-    {
-        foreach ($messages as [$msg, $uid]) {
-
-            if (null === $uid || null !== $msg->imapUid || $msg->mailbox?->fullPath !== $mailbox->fullPath) {
-                continue;
-            }
-
-            $msg->relocateTo($msg->mailbox, $uid);
-        }
-
-        $this->logger->info('ApplyImapFlagsHandler: already in the destination, not moving', [
-            'mailbox' => $mailbox->fullPath,
-            'action'  => $envelope->action,
-            'count'   => count($messages),
-        ]);
     }
 
     private function applyToMessage(
@@ -693,18 +655,9 @@ final class ApplyImapFlagsHandler
      * has been dealt with by something else since — the sync is better placed
      * than this handler to say where it is. So is a destination plMail has no
      * row for yet: the folder's first sync recognises the copy.
-     *
-     * Jobs queued before #415 find their row re-pointed at the destination
-     * already, with no UID, and get one the way they always did.
      */
     private function adoptUid(Message $msg, Mailbox $source, int $sourceUid, string $destinationPath, int $uid): void
     {
-        if (null === $msg->imapUid && $msg->mailbox?->fullPath === $destinationPath) {
-            $msg->relocateTo($msg->mailbox, $uid);
-
-            return;
-        }
-
         $copy        = $msg->locationAt($source, $sourceUid);
         $destination = $this->mailboxRepository->findOneBy(['account' => $source->account, 'fullPath' => $destinationPath]);
 

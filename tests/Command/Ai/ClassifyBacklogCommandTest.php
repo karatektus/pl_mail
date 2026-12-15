@@ -154,7 +154,7 @@ final class ClassifyBacklogCommandTest extends KernelTestCase
         for ($i = 0; $i < $count; $i++) {
             $message = new Message();
             $message->account = $account;
-            $message->mailbox = $mailbox;
+            $message->addLocation($mailbox, null);
             $message->subject = 'Year-old fixture ' . $i;
             $message->fromAddress = 'somebody@elsewhere.test';
             $message->receivedAt = new DateTimeImmutable(sprintf('-%d days', 365 + $i));

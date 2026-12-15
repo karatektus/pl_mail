@@ -17,7 +17,6 @@ use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
 use App\Repository\Label\Label\LabelRepository;
 use App\Repository\Mail\Mailbox\MailboxRepository;
-use App\Repository\Mail\Message\MessageRepository;
 use App\Service\Crypto\AutocryptHeader;
 use App\Service\Crypto\SealGuard;
 use App\Service\Crypto\SealedDrafts;
@@ -70,7 +69,6 @@ final class SentCopyReconcilerTest extends KernelTestCase
     private Connection $connection;
     private DraftPersister $drafts;
     private SentCopyReconciler $reconciler;
-    private MessageRepository $messages;
     private LabelResolver $labels;
 
     private User $user;
@@ -91,7 +89,6 @@ final class SentCopyReconcilerTest extends KernelTestCase
         $this->connection = $container->get(Connection::class);
         $this->drafts     = $container->get(DraftPersister::class);
         $this->reconciler = $container->get(SentCopyReconciler::class);
-        $this->messages   = $container->get(MessageRepository::class);
         $this->labels     = $container->get(LabelResolver::class);
 
         $this->connection->beginTransaction();
@@ -208,6 +205,8 @@ final class SentCopyReconcilerTest extends KernelTestCase
         self::assertNotNull($serverCopy, 'the second copy has to be recognised, not inserted');
         self::assertSame($reply->id, $serverCopy->id);
         self::assertSame(2, $this->countRowsIn($reply->thread));
+        self::assertNotNull($reply->locationAt($this->sent, 5001));
+        self::assertNotNull($reply->locationAt($this->sent, 5002), 'one message, kept twice in Sent');
     }
 
     /**
@@ -243,9 +242,6 @@ final class SentCopyReconcilerTest extends KernelTestCase
     public function testARepeatedMessageIdOutsideSentIsLeftForTheSyncerToInsert(): void
     {
         $arrived = $this->incoming('Newsletter', 'liste@example.test');
-        $arrived->mailbox = $this->inbox;
-        $arrived->imapUid = 12;
-        $this->em->flush();
 
         self::assertNull(
             $this->reconciler->claim($this->inbox, (string) $arrived->messageId, 13),
@@ -270,85 +266,6 @@ final class SentCopyReconcilerTest extends KernelTestCase
         $claimed = $this->reconciler->claim($this->sent, (string) $reply->messageId, 4322);
 
         self::assertSame($reply->id, $claimed?->id, 'and the Sent copy still finds the row it belongs to');
-    }
-
-    // ── self-repair of what the old send path left behind ─────────────────
-
-    /**
-     * Accounts that already have the duplicate fix themselves on the next sync
-     * of the Sent folder, with no migration and nothing for the user to do.
-     */
-    public function testDuplicatesFromTheOldSendPathAreRepairedOnTheNextSentSync(): void
-    {
-        [$ghost, $imported] = $this->legacyDuplicate();
-        $thread = $ghost->thread;
-
-        // Read before the repair: removing an entity clears its id.
-        $ghostId    = (int) $ghost->id;
-        $importedId = (int) $imported->id;
-
-        self::assertSame(3, $this->countRowsIn($thread), 'the reported state: two originals worth of rows plus a doubled reply');
-
-        $removed = $this->reconciler->repair($this->sent);
-
-        self::assertSame(1, $removed);
-        self::assertSame(2, $this->countRowsIn($thread), 'the conversation as it should always have been');
-        self::assertSame(2, $thread->messageCount, 'and a header that agrees with it');
-
-        self::assertNull(
-            $this->messages->find($ghostId),
-            'the row that could never be reconciled is the one that goes',
-        );
-        self::assertNotNull(
-            $this->messages->find($importedId),
-            'the row with the UID, the headers and the Message-ID is the one that stays',
-        );
-    }
-
-    /**
-     * The counter-case that stops the repair from eating real mail: a send
-     * whose copy never came back from the server has no twin, so it is not a
-     * duplicate of anything.
-     */
-    public function testASentRowWithNoServerCopyIsNotTreatedAsADuplicate(): void
-    {
-        $reply = $this->sendReplyTo($this->incoming('Einzelfall', 'kunde@example.test'));
-
-        // Put it back in the pre-fix shape: sent, filed in Sent, no identity.
-        $reply->messageId = null;
-        $this->em->flush();
-
-        self::assertSame(0, $this->reconciler->repair($this->sent));
-        self::assertNotNull($this->messages->find($reply->id));
-    }
-
-    /**
-     * Two sends, one server copy: the pairing is one-to-one, so exactly one
-     * ghost goes. Matching loosely would have removed both and lost a message
-     * the user really did send.
-     */
-    public function testPairingIsOneToOneWhenAConversationHasSeveralGhosts(): void
-    {
-        [$ghost, ] = $this->legacyDuplicate();
-
-        $secondGhost = $this->row('Re: Rechnung', $this->account->email, seenAt: new DateTimeImmutable());
-        $secondGhost->sentAt    = new DateTimeImmutable('2026-08-10 11:20:00');
-        $secondGhost->mailbox   = $this->sent;
-        $secondGhost->messageId = null;
-        $secondGhost->imapUid   = null;
-        $this->attach($secondGhost, $ghost->thread);
-        $this->em->flush();
-
-        $survivorIds = [(int) $ghost->id, (int) $secondGhost->id];
-
-        self::assertSame(1, $this->reconciler->repair($this->sent), 'one imported copy can only account for one ghost');
-
-        $survivors = array_filter(
-            $survivorIds,
-            fn (int $id): bool => null !== $this->messages->find($id),
-        );
-
-        self::assertCount(1, $survivors, 'the send with no server copy of its own has to keep its row');
     }
 
     // ── fixture ───────────────────────────────────────────────────────────
@@ -444,48 +361,12 @@ final class SentCopyReconcilerTest extends KernelTestCase
         return MessageIdHelper::normalise($matches[1]);
     }
 
-    /**
-     * The exact pair the old send path left in the database: a locally written
-     * row with neither UID nor Message-ID, and the copy the syncer imported
-     * from the server beside it in the same conversation.
-     *
-     * Built by hand rather than by sending, because the send path no longer
-     * produces it — which is the point of the fix.
-     *
-     * @return array{Message, Message}
-     */
-    private function legacyDuplicate(): array
-    {
-        $original = $this->incoming('Rechnung', 'kunde@example.test');
-        $thread   = $original->thread;
-
-        $ghost = $this->row('Re: Rechnung', $this->account->email, seenAt: new DateTimeImmutable());
-        $ghost->sentAt    = new DateTimeImmutable('2026-08-10 11:08:00');
-        $ghost->mailbox   = $this->sent;
-        $ghost->messageId = null;
-        $ghost->imapUid   = null;
-        $this->attach($ghost, $thread);
-
-        $imported = $this->row('Re: Rechnung', $this->account->email, seenAt: new DateTimeImmutable());
-        $imported->sentAt     = new DateTimeImmutable('2026-08-10 11:08:00');
-        $imported->receivedAt = new DateTimeImmutable('2026-08-10 11:08:00');
-        $imported->mailbox    = $this->sent;
-        $imported->messageId  = MessageIdHelper::mint((string) $this->account->email);
-        $imported->imapUid    = 77;
-        $this->attach($imported, $thread);
-
-        $this->em->flush();
-
-        return [$ghost, $imported];
-    }
-
     /** A message that arrived from outside, already threaded. */
     private function incoming(string $subject, string $from): Message
     {
         $message = $this->row($subject, $from);
         $message->messageId  = MessageIdHelper::mint($from);
-        $message->mailbox    = $this->inbox;
-        $message->imapUid    = ImapUidSequence::next();
+        $message->addLocation($this->inbox, ImapUidSequence::next());
         $message->receivedAt = new DateTimeImmutable('2026-08-10 09:00:00');
         $message->sentAt     = $message->receivedAt;
 

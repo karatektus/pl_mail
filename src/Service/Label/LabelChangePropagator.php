@@ -254,10 +254,8 @@ final readonly class LabelChangePropagator
         }
 
         // ── IMAP location handling ────────────────────────────────────────
-        /** @var array<string, array<int,int>> $moves  destinationPath → messageId => sourceMailboxId */
+        /** @var array<string, list<array{int,int,int}>> $moves  destinationPath → [message id, source folder id, UID] */
         $moves = [];
-        /** @var array<string, array<int,int>> $moveUids  destinationPath → messageId => source UID */
-        $moveUids = [];
         /** @var array<int, Message[]> $archives  accountless bucket for rule 3 */
         $archives = [];
 
@@ -301,20 +299,14 @@ final readonly class LabelChangePropagator
                 continue;
             }
 
-            $moves[$destinationMailbox->fullPath][$message->id]    = $sourceMailbox->id;
-            $moveUids[$destinationMailbox->fullPath][$message->id] = $message->imapUid;
+            $moves[$destinationMailbox->fullPath][] = [(int) $message->id, (int) $sourceMailbox->id, $message->imapUid];
 
             // No re-point: the copy keeps its address until the server says
             // where it landed, and ApplyImapFlagsHandler moves it then (#415).
         }
 
-        foreach ($moves as $destinationPath => $idMap) {
-            $this->bus->dispatch(new ApplyImapFlagsMessage(
-                $idMap,
-                'move',
-                $destinationPath,
-                $moveUids[$destinationPath] ?? [],
-            ));
+        foreach ($moves as $destinationPath => $copies) {
+            $this->bus->dispatch(new ApplyImapFlagsMessage('move', $copies, $destinationPath));
         }
 
         if (count($archives) > 0) {
@@ -322,13 +314,7 @@ final readonly class LabelChangePropagator
         }
 
         if ([] !== $deletes) {
-            $idMap = [];
-
-            foreach ($deletes as [$messageId, $folderId]) {
-                $idMap[$messageId] = $folderId;
-            }
-
-            $this->bus->dispatch(new ApplyImapFlagsMessage($idMap, 'delete', null, [], $deletes));
+            $this->bus->dispatch(new ApplyImapFlagsMessage('delete', $deletes));
         }
     }
 
@@ -361,14 +347,10 @@ final readonly class LabelChangePropagator
      */
     public function moveCopies(iterable $messages, Label $destination, ?Mailbox $from = null): void
     {
-        /** @var array<string, array<int,int>> $moves destination path → message id => source mailbox id */
+        /** @var array<string, list<array{int,int,int}>> $moves destination path → [message id, source folder id, UID] */
         $moves = [];
-        /** @var array<string, array<int,int>> $moveUids destination path → message id => source UID */
-        $moveUids = [];
-        /** @var array<int,int> $archives message id => source mailbox id */
+        /** @var list<array{int,int,int}> $archives [message id, source folder id, UID] */
         $archives = [];
-        /** @var array<int,int> $archiveUids message id => source UID */
-        $archiveUids = [];
 
         foreach ($messages as $message) {
             $copy = (null === $from ? null : self::copyIn($message, $from))
@@ -385,22 +367,20 @@ final readonly class LabelChangePropagator
             }
 
             if (null === $target) {
-                $archives[$message->id]    = (int) $copy->mailbox->id;
-                $archiveUids[$message->id] = $copy->imapUid;
+                $archives[] = [$message->id, (int) $copy->mailbox->id, $copy->imapUid];
 
                 continue;
             }
 
-            $moves[(string) $target->fullPath][$message->id]    = (int) $copy->mailbox->id;
-            $moveUids[(string) $target->fullPath][$message->id] = $copy->imapUid;
+            $moves[(string) $target->fullPath][] = [$message->id, (int) $copy->mailbox->id, $copy->imapUid];
         }
 
-        foreach ($moves as $destinationPath => $idMap) {
-            $this->bus->dispatch(new ApplyImapFlagsMessage($idMap, 'move', $destinationPath, $moveUids[$destinationPath]));
+        foreach ($moves as $destinationPath => $copies) {
+            $this->bus->dispatch(new ApplyImapFlagsMessage('move', $copies, $destinationPath));
         }
 
         if ([] !== $archives) {
-            $this->bus->dispatch(new ApplyImapFlagsMessage($archives, 'archive', null, $archiveUids));
+            $this->bus->dispatch(new ApplyImapFlagsMessage('archive', $archives));
         }
     }
 
@@ -441,7 +421,7 @@ final readonly class LabelChangePropagator
             return;
         }
 
-        /** @var array<string, array{0: array<int,int>, 1: array<int,int>}> $byFolder destination path → [message id => source folder id, message id => source UID] */
+        /** @var array<string, list<array{int,int,int}>> $byFolder destination path → [message id, source folder id, UID] */
         $byFolder = [];
 
         foreach ($messages as $message) {
@@ -458,12 +438,11 @@ final readonly class LabelChangePropagator
                 continue;
             }
 
-            $byFolder[(string) $folder->fullPath][0][$message->id] = (int) $source->id;
-            $byFolder[(string) $folder->fullPath][1][$message->id] = $message->imapUid;
+            $byFolder[(string) $folder->fullPath][] = [$message->id, (int) $source->id, $message->imapUid];
         }
 
-        foreach ($byFolder as $path => [$idMap, $uidMap]) {
-            $this->bus->dispatch(new ApplyImapFlagsMessage($idMap, 'copy', $path, $uidMap));
+        foreach ($byFolder as $path => $copies) {
+            $this->bus->dispatch(new ApplyImapFlagsMessage('copy', $copies, $path));
         }
     }
 
@@ -635,8 +614,8 @@ final readonly class LabelChangePropagator
      *
      * Only star() and markRead() call it. A move is not a flag change: the
      * inbound flag pass reads \Seen and \Flagged, and an archive that is still
-     * in flight is a question about where the row lives, which the deletion
-     * sweep and SentCopyReconciler already answer between them.
+     * in flight is a question about where the copy is, which the handler
+     * answers when the server has moved it.
      *
      * No flush. Every caller mutates the row and flushes afterwards — that
      * ordering is the whole contract of this class — so this rides along on the
@@ -665,32 +644,33 @@ final readonly class LabelChangePropagator
      */
     private function dispatchFlags(iterable $messages, string $action): void
     {
-        $idMap  = [];
-        $uidMap = [];
+        /** @var list<array{int,int,int}> $primaries [message id, folder id, UID] of each primary copy */
+        $primaries = [];
 
         foreach ($messages as $message) {
-            if (null === $message->imapUid || null === $message->mailbox) {
+            $uid     = $message->imapUid;
+            $mailbox = $message->mailbox;
+
+            if (null === $uid || null === $mailbox || null === $message->id) {
                 continue;
             }
 
-            $idMap[$message->id]  = $message->mailbox->id;
-            // The address travels with the job. The caller is about to
-            // relocate this row, which clears the UID, so this is the last
-            // moment it can be read at all.
-            $uidMap[$message->id] = $message->imapUid;
+            // The address travels with the job: it is where the copy is now,
+            // and the job may run after it has moved.
+            $primaries[] = [$message->id, (int) $mailbox->id, $uid];
         }
 
-        if (count($idMap) === 0) {
+        if ([] === $primaries) {
             return;
         }
 
         // A flag goes to every copy the server keeps, since IMAP keeps flags
-        // per copy (#415); a move moves the one copy named above.
+        // per copy (#415); a move moves the primary copy.
         $copies = true === in_array($action, ['flag', 'unflag', 'seen', 'unseen'], true)
-            ? $this->messageImapRepository->findCopiesOf(array_keys($idMap))
-            : [];
+            ? $this->messageImapRepository->findCopiesOf(array_map(static fn (array $copy): int => $copy[0], $primaries))
+            : $primaries;
 
-        $this->bus->dispatch(new ApplyImapFlagsMessage($idMap, $action, null, $uidMap, $copies));
+        $this->bus->dispatch(new ApplyImapFlagsMessage($action, $copies));
     }
 
     /**

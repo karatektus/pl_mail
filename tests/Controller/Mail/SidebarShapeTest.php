@@ -250,8 +250,7 @@ final class SidebarShapeTest extends WebTestCase
         $message->receivedAt     = new \DateTimeImmutable('-1 hour');
         $message->hasAttachments = false;
         $message->messageId      = sprintf('<sidebar-shape-%s@example.test>', uniqid('', true));
-        $message->mailbox        = $mailbox;
-        $message->imapUid        = 4243;
+        $message->addLocation($mailbox, 4243);
         $message->addLabel($this->labelResolver->systemLabel(LabelRole::Inbox, $this->account));
 
         $thread->addMessage($message);

@@ -73,8 +73,7 @@ final class IncomingProtocolSwitchTest extends KernelTestCase
 
         $message                 = new Message();
         $message->account        = $account;
-        $message->mailbox        = $this->inbox;
-        $message->imapUid        = 41;
+        $message->addLocation($this->inbox, 41);
         $message->messageId      = 'kept@example.test';
         $message->subject        = 'Kept across the switch';
         $message->fromAddress    = 'sender@example.test';
@@ -156,7 +155,7 @@ final class IncomingProtocolSwitchTest extends KernelTestCase
 
         $bare                 = new Message();
         $bare->account        = $this->account;
-        $bare->mailbox        = $this->inbox;
+        $bare->addLocation($this->inbox, null);
         $bare->messageId      = '';
         $bare->subject        = 'Your parcel is on its way';
         $bare->fromAddress    = 'shop@example.test';

@@ -55,7 +55,7 @@ final class ApplyImapFlagsHandlerTest extends KernelTestCase
 
         $this->expectException(ImapConnectionException::class);
 
-        $handler(new ApplyImapFlagsMessage([1 => 10], 'seen'));
+        $handler(new ApplyImapFlagsMessage('seen', [[1, 10, 4]]));
     }
 
     public function testTheUnreachableServerIsAnnouncedBeforeItPropagates(): void
@@ -63,7 +63,7 @@ final class ApplyImapFlagsHandlerTest extends KernelTestCase
         $handler = $this->handler(false);
 
         try {
-            $handler(new ApplyImapFlagsMessage([1 => 10], 'seen'));
+            $handler(new ApplyImapFlagsMessage('seen', [[1, 10, 4]]));
         } catch (ImapConnectionException) {
             // The propagation is the previous test's business.
         }
@@ -82,7 +82,7 @@ final class ApplyImapFlagsHandlerTest extends KernelTestCase
     {
         $handler = $this->handler(true);
 
-        $handler(new ApplyImapFlagsMessage([1 => 10], 'seen'));
+        $handler(new ApplyImapFlagsMessage('seen', [[1, 10, 4]]));
 
         self::assertSame(
             [['level' => 'error', 'message' => 'ApplyImapFlagsHandler: login refused']],

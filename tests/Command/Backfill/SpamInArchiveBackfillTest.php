@@ -126,9 +126,15 @@ final class SpamInArchiveBackfillTest extends KernelTestCase
         foreach ($transport->getSent() as $envelope) {
             $job = $envelope->getMessage();
 
-            if ($job instanceof ApplyImapFlagsMessage && true === isset($job->messageIds[(int) $message->id])) {
-                $source = $this->em->find(Mailbox::class, $job->messageIds[(int) $message->id]);
-                $jobs[] = [$job->action, $source?->fullPath, $job->destinationPath];
+            if (false === $job instanceof ApplyImapFlagsMessage) {
+                continue;
+            }
+
+            foreach ($job->copies as [$messageId, $mailboxId]) {
+                if ((int) $message->id === $messageId) {
+                    $source = $this->em->find(Mailbox::class, $mailboxId);
+                    $jobs[] = [$job->action, $source?->fullPath, $job->destinationPath];
+                }
             }
         }
 
@@ -145,8 +151,7 @@ final class SpamInArchiveBackfillTest extends KernelTestCase
     {
         $message                 = new Message();
         $message->account        = $this->account;
-        $message->mailbox        = $this->archive;
-        $message->imapUid        = random_int(1, 1_000_000);
+        $message->addLocation($this->archive, random_int(1, 1_000_000));
         $message->subject        = $spam ? 'You have won' : 'Minutes';
         $message->fromAddress    = $spam ? 'spammer@example.test' : 'colleague@example.test';
         $message->receivedAt     = new \DateTimeImmutable('2026-11-07 09:00:00');

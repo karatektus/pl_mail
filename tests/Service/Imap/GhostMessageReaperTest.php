@@ -248,8 +248,7 @@ final class GhostMessageReaperTest extends KernelTestCase
 
         $message = new Message();
         $message->account        = $this->account;
-        $message->mailbox        = $this->junk;
-        $message->imapUid        = ImapUidSequence::next();
+        $message->addLocation($this->junk, ImapUidSequence::next());
         $message->messageId      = null;
         $message->subject        = '';
         $message->fromAddress    = null;
@@ -271,8 +270,7 @@ final class GhostMessageReaperTest extends KernelTestCase
     {
         $message = new Message();
         $message->account        = $this->account;
-        $message->mailbox        = $this->junk;
-        $message->imapUid        = ImapUidSequence::next();
+        $message->addLocation($this->junk, ImapUidSequence::next());
         $message->messageId      = MessageIdHelper::mint($from ?? 'someone@example.test');
         $message->subject        = $subject;
         $message->fromAddress    = $from;

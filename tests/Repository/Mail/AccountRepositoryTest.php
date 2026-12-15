@@ -130,7 +130,9 @@ final class AccountRepositoryTest extends KernelTestCase
     ): Message {
         $message                 = new Message();
         $message->account        = $account;
-        $message->mailbox        = $mailbox;
+        if (null !== $mailbox) {
+            $message->addLocation($mailbox, null);
+        }
         $message->thread         = $thread;
         $message->subject        = 'Overview fixture';
         $message->fromAddress    = 'sender@example.test';

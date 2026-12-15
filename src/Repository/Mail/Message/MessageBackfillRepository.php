@@ -196,7 +196,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
         $rows = $this->createQueryBuilder('m')
             ->select('m.id')
             ->where('m.account = :accountId')
-            ->andWhere('m.mailbox IS NOT NULL')
+            ->andWhere('EXISTS (SELECT l.id FROM ' . MessageLocation::class . ' l WHERE l.message = m)')
             ->andWhere('m.id > :afterId')
             ->setParameter('accountId', $accountId)
             ->setParameter('afterId', $afterId)
