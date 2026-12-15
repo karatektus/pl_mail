@@ -279,7 +279,9 @@ final readonly class EmailImporter
                 $message->addLabel($binding->label);
             }
 
-            $message->mailbox ??= $binding->mailbox;
+            if (null === $message->mailbox && null !== $binding->mailbox) {
+                $message->addLocation($binding->mailbox, null);
+            }
         }
 
         $message->seenAt    = true === ($keywords['$seen'] ?? false) ? new DateTimeImmutable() : null;

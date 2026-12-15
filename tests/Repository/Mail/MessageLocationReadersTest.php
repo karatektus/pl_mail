@@ -26,7 +26,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * Nothing writes a second location yet — the sync does that in a later step —
  * so each case adds one by hand, which is the shape Proton Bridge's All Mail
  * gives an email: one message, a copy in INBOX and a copy in All Mail. Every
- * assertion is one a reader still on message.mailbox_id would fail: the second
+ * assertion is one a reader of the primary copy alone would fail: the second
  * copy's UID is invisible to it, and a join would count the email twice.
  */
 final class MessageLocationReadersTest extends KernelTestCase
@@ -191,8 +191,7 @@ final class MessageLocationReadersTest extends KernelTestCase
 
         $message                 = new Message();
         $message->account        = $this->account;
-        $message->mailbox        = $this->inbox;
-        $message->imapUid        = 11;
+        $message->addLocation($this->inbox, 11);
         $message->messageId      = '<kept-twice@example.test>';
         $message->subject        = 'Kept twice';
         $message->fromAddress    = 'sender@example.test';

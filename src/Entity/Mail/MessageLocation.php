@@ -25,12 +25,8 @@ use Doctrine\ORM\Mapping as ORM;
  * a POP3 message is a Message with a single location whose $imapUid is null;
  * pop3_uidl remains that sync's memory of what the server holds.
  *
- * ── Transition ───────────────────────────────────────────────────────────────
- * The rest of the code still reads and writes Message::$mailbox and
- * Message::$imapUid. Until it moves here, Message mirrors that pair into its
- * one location on every flush (Message::mirrorLocation()), so the table is
- * complete from the first migration on and readers can be moved one at a
- * time. The mirror and the two columns go once nothing writes them.
+ * Message::$mailbox and Message::$imapUid read the primary one of these
+ * (Message::primaryLocation()); the columns they once were went in #434.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'message_location')]

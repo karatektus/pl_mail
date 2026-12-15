@@ -262,8 +262,7 @@ final class ThreadNewMarkerTest extends KernelTestCase
         $message->receivedAt = new \DateTimeImmutable('-1 hour');
         $message->hasAttachments = false;
         $message->messageId = sprintf('<newmarker-%s@example.test>', uniqid('', true));
-        $message->mailbox = $this->mailbox;
-        $message->imapUid = 8000;
+        $message->addLocation($this->mailbox, 8000);
         $message->addLabel($this->labelResolver->systemLabel(LabelRole::Inbox, $this->account));
 
         $thread->addMessage($message);

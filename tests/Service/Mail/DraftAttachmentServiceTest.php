@@ -635,7 +635,7 @@ final class DraftAttachmentServiceTest extends KernelTestCase
     {
         $message                 = new Message();
         $message->account        = $this->account;
-        $message->mailbox        = $this->mailbox;
+        $message->addLocation($this->mailbox, null);
         $message->subject        = 'Attachment fixture';
         $message->fromAddress    = 'composer@example.test';
         $message->hasAttachments = false;

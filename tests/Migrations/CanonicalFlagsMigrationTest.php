@@ -16,8 +16,10 @@ use App\Entity\User\User;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Schema;
+use Doctrine\Migrations\AbstractMigration;
 use Doctrine\ORM\EntityManagerInterface;
 use DoctrineMigrations\Version20261028120000;
+use DoctrineMigrations\Version20261215120000;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -137,15 +139,24 @@ final class CanonicalFlagsMigrationTest extends KernelTestCase
         // The migrations directory is read by Doctrine's own loader, not by
         // Composer, so nothing has autoloaded the class by the time a test runs.
         require_once dirname(__DIR__, 2) . '/migrations/Version20261028120000.php';
+        require_once dirname(__DIR__, 2) . '/migrations/Version20261215120000.php';
 
-        $migration = new Version20261028120000($this->connection, new NullLogger());
-        $migration->up(new Schema());
+        // It reads message.mailbox_id, which a later migration took away
+        // (#434): roll that one back first, and the column is filled from
+        // the locations the entities wrote.
+        $this->apply(new Version20261215120000($this->connection, new NullLogger()), 'down');
+        $this->apply(new Version20261028120000($this->connection, new NullLogger()), 'up');
+
+        $this->em->clear();
+    }
+
+    private function apply(AbstractMigration $migration, string $direction): void
+    {
+        $migration->{$direction}(new Schema());
 
         foreach ($migration->getSql() as $query) {
             $this->connection->prepare($query->getStatement())->executeStatement();
         }
-
-        $this->em->clear();
     }
 
     /** @return list<string> */
@@ -189,7 +200,7 @@ final class CanonicalFlagsMigrationTest extends KernelTestCase
 
         $message                 = new Message();
         $message->account        = $this->account;
-        $message->mailbox        = $mailbox;
+        $message->addLocation($mailbox, null);
         $message->thread         = $thread;
         $message->subject        = 'Flags';
         $message->fromAddress    = 'flags@example.test';

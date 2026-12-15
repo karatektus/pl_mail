@@ -88,8 +88,8 @@ final class DiscardedDraftPropagationTest extends WebTestCase
         self::assertCount(1, $sent, 'and the server is told, which it never used to be');
         self::assertSame('delete', $sent[0]->action, 'an expunge — a draft moved to Trash is a draft the user can still see');
         self::assertSame(
-            77,
-            $sent[0]->sourceUidFor($draftId),
+            [77],
+            array_column(array_filter($sent[0]->copies, static fn (array $copy): bool => $draftId === $copy[0]), 2),
             'addressed by the UID the row held when the user pressed the button',
         );
     }
@@ -185,8 +185,7 @@ final class DiscardedDraftPropagationTest extends WebTestCase
 
         $draft = new Message();
         $draft->account        = $account;
-        $draft->mailbox        = $mailbox;
-        $draft->imapUid        = $uid;
+        $draft->addLocation($mailbox, $uid);
         $draft->messageId      = uniqid('', true) . '@example.test';
         $draft->subject        = 'Entwurf';
         $draft->fromAddress    = $account->email;

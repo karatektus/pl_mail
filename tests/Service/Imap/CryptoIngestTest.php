@@ -6,15 +6,11 @@ namespace App\Tests\Service\Imap;
 
 use App\Domain\Helper\MessageParser;
 use App\Entity\Mail\Mailbox;
-use App\Infrastructure\ImapClient\ImapLoop;
-use App\Service\Imap\ImapUidPresence;
 use App\Service\Imap\MessageSyncer;
-use App\Tests\Infrastructure\ImapClient\FakeImapServer;
 use App\Tests\Support\Mail\SeedsMarkerFixtures;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -189,11 +185,10 @@ final class CryptoIngestTest extends KernelTestCase
 
         $synced   = [];
         $lowest   = null;
-        $presence = new ImapUidPresence(new FakeImapServer(static::getContainer()->get(ImapLoop::class))->session(), new NullLogger());
 
         new \ReflectionMethod(MessageSyncer::class, 'processBatch')->invokeArgs(
             static::getContainer()->get(MessageSyncer::class),
-            [[$message], $this->mailboxId, (int) $this->account->id, 0, &$synced, &$lowest, $presence, []],
+            [[$message], $this->mailboxId, (int) $this->account->id, 0, &$synced, &$lowest, []],
         );
     }
 
@@ -201,7 +196,7 @@ final class CryptoIngestTest extends KernelTestCase
     private function row(): array
     {
         $row = $this->connection->fetchAssociative(
-            'SELECT crypto, body_text, body_html, has_attachments, search_vector::text AS search_vector FROM message WHERE mailbox_id = ?',
+            'SELECT crypto, body_text, body_html, has_attachments, search_vector::text AS search_vector FROM message m JOIN message_location l ON l.message_id = m.id WHERE l.mailbox_id = ?',
             [$this->mailboxId],
         );
 
@@ -214,7 +209,7 @@ final class CryptoIngestTest extends KernelTestCase
     private function partNames(): array
     {
         return $this->connection->fetchFirstColumn(
-            'SELECT p.filename FROM message_part p JOIN message m ON m.id = p.message_id WHERE m.mailbox_id = ?',
+            'SELECT p.filename FROM message_part p JOIN message m ON m.id = p.message_id JOIN message_location l ON l.message_id = m.id WHERE l.mailbox_id = ?',
             [$this->mailboxId],
         );
     }

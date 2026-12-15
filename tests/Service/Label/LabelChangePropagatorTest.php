@@ -356,7 +356,7 @@ final class LabelChangePropagatorTest extends KernelTestCase
         self::assertCount(1, $sent);
         self::assertSame('copy', $sent[0]->action);
         self::assertSame('Work', $sent[0]->destinationPath);
-        self::assertSame(4242, $sent[0]->sourceUidFor((int) $message->id));
+        self::assertSame([[(int) $message->id, (int) $message->mailbox?->id, 4242]], $sent[0]->copies);
     }
 
     public function testMailAlreadyInTheFolderIsNotCopiedAgain(): void
@@ -443,7 +443,7 @@ final class LabelChangePropagatorTest extends KernelTestCase
 
         self::assertCount(1, $sent);
         self::assertSame('delete', $sent[0]->action);
-        self::assertSame(4242, $sent[0]->sourceUidFor((int) $message->id), 'the address travels with the job');
+        self::assertSame([[(int) $message->id, (int) $message->mailbox?->id, 4242]], $sent[0]->copies, 'the address travels with the job');
     }
 
     /**
@@ -566,11 +566,10 @@ final class LabelChangePropagatorTest extends KernelTestCase
         $message->messageId = sprintf('<prop-%s@example.test>', uniqid('', true));
 
         if (null !== $mailbox) {
-            $message->mailbox = $mailbox;
+            $message->addLocation($mailbox, $uid);
         }
 
         if (null !== $uid) {
-            $message->imapUid = $uid;
         }
 
         if (null !== $gmailId) {

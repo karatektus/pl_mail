@@ -139,8 +139,7 @@ final class ImapCopyMergerTest extends KernelTestCase
     {
         $message                 = new Message();
         $message->account        = $this->account;
-        $message->mailbox        = $mailbox;
-        $message->imapUid        = $uid;
+        $message->addLocation($mailbox, $uid);
         $message->messageId      = 'folded@example.test';
         $message->rfc822Size     = $size;
         $message->jmapId         = $jmapId;

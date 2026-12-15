@@ -546,7 +546,6 @@ final readonly class JmapEmailSyncer
         $keywords = is_array($email['keywords'] ?? null) ? $email['keywords'] : [];
         $now      = new DateTimeImmutable();
 
-        $message->imapUid           = null;
         $message->jmapId            = (string) $email['id'];
         $message->providerThreadKey = is_string($email['threadId'] ?? null) ? $email['threadId'] : null;
         $message->flags             = JmapKeywords::toFlags($keywords);

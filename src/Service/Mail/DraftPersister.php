@@ -126,7 +126,7 @@ final readonly class DraftPersister
 
         $message->addLabel($draftsLabel);
 
-        $message->mailbox = $draftsLabel->bindingFor($account)?->mailbox;
+        $message->fileIn($draftsLabel->bindingFor($account)?->mailbox);
     }
 
     /**

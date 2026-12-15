@@ -300,10 +300,9 @@ final readonly class Pop3AccountSyncer implements AccountSyncerInterface
                     $accountId,
                 );
 
-                // No UID: there is none, and inventing one would point the row
-                // at a number the server reassigns. The unique constraint on
-                // (mailbox_id, imap_uid) permits any number of NULLs.
-                $message->imapUid = null;
+                // Its one location has no UID: POP3 has none, and parse() gives
+                // none. The unique constraint on (mailbox_id, imap_uid) permits
+                // any number of NULLs.
 
                 $this->em->persist($message);
 

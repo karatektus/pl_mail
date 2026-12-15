@@ -168,11 +168,6 @@ class MessageSyncer
             $syncedUids[$purgedUid] = true;
         }
 
-        // How a message that appears here is told from a message that is merely
-        // also here: by whether the copy it would have moved from is still on
-        // the server. Asks nothing until something wants to know.
-        $presence = new ImapUidPresence($session, $this->logger);
-
         $synced = 0;
 
         // The lowest UID this run refused to persist, across every batch. Held
@@ -204,7 +199,7 @@ class MessageSyncer
         $uids = array_values(array_diff($uids, $attached));
 
         foreach ($this->pagedFetch->pages($session, $path, $uids, self::BATCH_SIZE) as [$batch, $unreadable]) {
-            $this->processBatch($batch, $mailboxId, $accountId, $lastSeenUid, $syncedUids, $lowestSkippedUid, $presence, $unreadable);
+            $this->processBatch($batch, $mailboxId, $accountId, $lastSeenUid, $syncedUids, $lowestSkippedUid, $unreadable);
             $synced += count($batch);
             $this->startNextBatch();
             $this->heartbeats->beatWhileBusy();
@@ -229,24 +224,14 @@ class MessageSyncer
             }
         }
 
-        // Before the counts below, so they are taken over what is left. Only
-        // does anything on a Sent folder that still holds pairs the old send
-        // path duplicated; on every other sync it is one indexed query that
-        // finds nothing. See SentCopyReconciler::repair().
-        $this->sentCopies->repair($mailbox);
-
-        // The same idea one folder wider: rows this account holds twice
-        // because a move left the first one behind. Also one indexed query
-        // that finds nothing on an account that never had the bug.
-        $this->sentCopies->repairRelocated($mailbox, $presence);
-
         // Last, and account-wide rather than folder-wide, because the
         // question it settles is "is this message anywhere" and no single
         // folder can answer it. Does nothing until every folder in the
         // account has been swept, and nothing then either unless the server
         // confirms the absence one row at a time. See
-        // VanishedMessageReconciler.
-        $this->vanished->reap($mailbox->account, $presence);
+        // VanishedMessageReconciler. Asks the server nothing until a row is
+        // due.
+        $this->vanished->reap($mailbox->account, new ImapUidPresence($session, $this->logger));
 
         // Before the counts below, because a ghost is counted as unread and
         // the badge is where they were noticed in the first place. Runs
@@ -281,7 +266,6 @@ class MessageSyncer
     {
         $syncedUids = [];
         $lowestHeld = null;
-        $presence   = new ImapUidPresence($session, $this->logger);
 
         $this->importing  = true;
         $this->identities = $identities;
@@ -294,7 +278,6 @@ class MessageSyncer
                 0,
                 $syncedUids,
                 $lowestHeld,
-                $presence,
                 $unreadable,
             );
         } finally {
@@ -327,7 +310,6 @@ class MessageSyncer
         int              $lastSeenUid,
         array            &$syncedUids,
         ?int             &$lowestSkippedUid,
-        ImapUidPresence  $presence,
         array            $unreadable = [],
     ): void {
         // The run as it stood before this batch. A batch the database refuses
@@ -337,7 +319,7 @@ class MessageSyncer
 
         try {
             [$mailbox, $messages, $rawBodies, $maxUid] = $this->storeMessages(
-                $batch, $mailboxId, $accountId, $lastSeenUid, $syncedUids, $lowestSkippedUid, $presence, false, $unreadable,
+                $batch, $mailboxId, $accountId, $lastSeenUid, $syncedUids, $lowestSkippedUid, false, $unreadable,
             );
         } catch (\Throwable $refused) {
             // Only a refused write closes the manager. Anything else, the
@@ -384,7 +366,7 @@ class MessageSyncer
             }
 
             [$mailbox, $messages, $rawBodies, $maxUid] = $this->storeMessages(
-                $batch, $mailboxId, $accountId, $lastSeenUid, $syncedUids, $lowestSkippedUid, $presence, true, $unreadable,
+                $batch, $mailboxId, $accountId, $lastSeenUid, $syncedUids, $lowestSkippedUid, true, $unreadable,
             );
         }
 
@@ -456,7 +438,6 @@ class MessageSyncer
         int              $lastSeenUid,
         array            &$syncedUids,
         ?int             &$lowestSkippedUid,
-        ImapUidPresence  $presence,
         bool             $oneAtATime,
         array            $unreadable = [],
     ): array {
@@ -542,7 +523,7 @@ class MessageSyncer
             // See SentCopyReconciler, which owns the matching rules and the
             // reason each of them is scoped the way it is.
             $rfcMessageId = MessageIdHelper::normalise($imapMessage->messageId);
-            $claimed      = $this->sentCopies->claim($mailbox, $rfcMessageId, $uid, $presence);
+            $claimed      = $this->sentCopies->claim($mailbox, $rfcMessageId, $uid);
 
             // Mail with no Message-ID has nothing for claim() to match, so a
             // row that lost its address in a protocol switch (#289) is found
@@ -997,7 +978,10 @@ class MessageSyncer
     {
         $message = new Message();
         $message->account = $account;
-        $message->mailbox = $mailbox;
+
+        if (null !== $mailbox) {
+            $message->addLocation($mailbox, $parsed->uid);
+        }
 
         // The folder's label, or Archive for mail first met in All Mail — see
         // ImapCopies::labelFor() (#415).
@@ -1007,7 +991,6 @@ class MessageSyncer
             $message->addLabel($mailboxLabel);
         }
 
-        $message->imapUid   = $parsed->uid;
         $message->messageId = MessageIdHelper::normalise($parsed->messageId);
         $message->subject   = $parsed->subject;
 

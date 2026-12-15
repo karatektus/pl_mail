@@ -176,8 +176,7 @@ final class RepeatedHeaderBackfillTest extends KernelTestCase
         $message->receivedAt     = new DateTimeImmutable();
         $message->hasAttachments = false;
         // The task walks IMAP rows, which are the ones a folder keeps (#415).
-        $message->mailbox        = $this->folder();
-        $message->imapUid        = ++$this->lastUid;
+        $message->addLocation($this->folder(), ++$this->lastUid);
         $message->bodyHtml       = $bodyHtml;
         $message->bodyText       = $bodyText;
 

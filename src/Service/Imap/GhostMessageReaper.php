@@ -18,9 +18,9 @@ use Psr\Log\LoggerInterface;
  * avatar, dated 1970-01-01, counted as unread because nothing ever set seenAt,
  * which is how seven of them could be the entire Spam badge.
  *
- * Self-repair rather than a one-shot migration, on the same reasoning as
- * SentCopyReconciler::repair(): a migration only helps installs that upgrade
- * through this exact version, and the rows are cheap to look for. On a database
+ * Self-repair rather than a one-shot migration: a migration only helps
+ * installs that upgrade through this exact version, and the rows are cheap to
+ * look for. On a database
  * that has none — every database, once this has run once — it is one indexed
  * query per sync that returns nothing.
  *

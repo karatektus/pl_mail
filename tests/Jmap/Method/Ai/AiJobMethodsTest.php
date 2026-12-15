@@ -340,8 +340,7 @@ final class AiJobMethodsTest extends JmapTestCase
         $second->receivedAt     = new \DateTimeImmutable('-30 minutes');
         $second->hasAttachments = false;
         $second->messageId      = sprintf('<jmap-%s@example.test>', uniqid('', true));
-        $second->mailbox        = $this->mailbox;
-        $second->imapUid        = 99001;
+        $second->addLocation($this->mailbox, 99001);
         $thread->addMessage($second);
         $this->em->persist($second);
         $thread->messageCount = 2;

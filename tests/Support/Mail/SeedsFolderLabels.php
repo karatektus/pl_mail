@@ -140,8 +140,10 @@ trait SeedsFolderLabels
         $message->seenAt         = $now;
         $message->flags          = [];
         $message->hasAttachments = false;
-        $message->mailbox        = $mailbox;
-        $message->imapUid        = random_int(1, 1_000_000);
+        if (null !== $mailbox) {
+            $message->addLocation($mailbox, random_int(1, 1_000_000));
+        }
+
         $message->addLabel($label);
         $thread->addMessage($message);
         $this->em->persist($message);

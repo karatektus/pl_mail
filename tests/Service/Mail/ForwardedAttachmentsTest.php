@@ -189,7 +189,7 @@ final class ForwardedAttachmentsTest extends KernelTestCase
     {
         $message                 = new Message();
         $message->account        = $this->account;
-        $message->mailbox        = $this->mailbox;
+        $message->addLocation($this->mailbox, null);
         $message->subject        = $subject;
         $message->fromAddress    = 'sender@example.test';
         $message->hasAttachments = false;

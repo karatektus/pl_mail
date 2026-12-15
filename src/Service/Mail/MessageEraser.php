@@ -22,8 +22,9 @@ use Psr\Log\LoggerInterface;
  *
  * There were two before this, written months apart and agreeing on nothing.
  * ComposeController::discard() deleted a draft's attachment files, recounted
- * its thread and announced a destroy; SentCopyReconciler::discard() recounted
- * the thread and announced a destroy but left the files on disk, which was
+ * its thread and announced a destroy; SentCopyReconciler's repair (gone since
+ * #434) recounted the thread and announced a destroy but left the files on
+ * disk, which was
  * survivable only because the rows it removed were duplicates whose files
  * another row still pointed at. Neither touched rawPath, and neither
  * re-synchronised the thread's labels.

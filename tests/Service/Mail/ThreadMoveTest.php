@@ -181,7 +181,7 @@ final class ThreadMoveTest extends KernelTestCase
 
         self::assertCount(1, $moves, 'nothing was queued for the mail server');
         self::assertSame($this->receiptsMailbox->fullPath, $moves[0]->destinationPath);
-        self::assertContains((int) $message->id, array_keys($moves[0]->messageIds));
+        self::assertContains((int) $message->id, array_column($moves[0]->copies, 0));
     }
 
     /**
@@ -208,7 +208,9 @@ final class ThreadMoveTest extends KernelTestCase
         $reply->addLabel($inbox);
 
         $binned = $this->message('Already deleted');
-        $binned->relocateTo($trashMailbox, 4242);
+        $binnedCopy = $binned->primaryLocation();
+        self::assertNotNull($binnedCopy);
+        $binned->moveLocation($binnedCopy, $trashMailbox, 4242);
         $binned->addLabel($trash);
         $thread->addMessage($binned);
         $this->em->persist($binned);
@@ -220,7 +222,7 @@ final class ThreadMoveTest extends KernelTestCase
 
         foreach ($this->dispatched() as $job) {
             if ('trash' === $job->action) {
-                array_push($queued, ...array_keys($job->messageIds));
+                array_push($queued, ...array_column($job->copies, 0));
             }
         }
 
@@ -373,8 +375,7 @@ final class ThreadMoveTest extends KernelTestCase
         $message->messageId      = sprintf('<move-%s@example.test>', uniqid('', true));
         // A mailbox and a UID, or the propagator treats the row as having no
         // address at a provider and skips the physical move this pins.
-        $message->mailbox = $this->inboxMailbox;
-        $message->imapUid = random_int(3000, 90000);
+        $message->addLocation($this->inboxMailbox, random_int(3000, 90000));
 
         return $message;
     }

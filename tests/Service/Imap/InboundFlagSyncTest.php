@@ -444,8 +444,7 @@ final class InboundFlagSyncTest extends KernelTestCase
     {
         $message = new Message();
         $message->account        = $this->account;
-        $message->mailbox        = $this->inbox;
-        $message->imapUid        = $uid;
+        $message->addLocation($this->inbox, $uid);
         $message->messageId      = $messageId;
         $message->subject        = $subject;
         $message->fromAddress    = 'kunde@example.test';
