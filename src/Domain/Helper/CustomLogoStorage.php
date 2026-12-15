@@ -33,10 +33,6 @@ namespace App\Domain\Helper;
  *
  * The weekly blob prune (#214) does not touch these: it only ever deletes
  * files laid out as `<account>/<32 hex>.blob`, which a logo never is.
- *
- * A logo still in the old place (an install whose old directory survived: the
- * NAS templates, the dev stack, or a container not yet recreated) is moved
- * across the first time anything looks for it.
  */
 readonly class CustomLogoStorage
 {
@@ -94,8 +90,6 @@ readonly class CustomLogoStorage
             return null;
         }
 
-        $this->moveLegacy($key);
-
         $path = $this->directory($key) . '/' . $hash . '.svg';
 
         return true === is_file($path) ? $path : null;
@@ -103,61 +97,17 @@ readonly class CustomLogoStorage
 
     public function deleteAllFor(string $userId): void
     {
-        $key = $this->appIcons->keyFor($userId);
+        $directory = $this->directory($this->appIcons->keyFor($userId));
 
-        foreach ([$this->directory($key), $this->legacyDirectory($key)] as $directory) {
-            foreach (glob($directory . '/*.svg') ?: [] as $file) {
-                @unlink($file);
-            }
-
-            @rmdir($directory);
-        }
-    }
-
-    /**
-     * Bring a logo kept before #600 into uploads/. Only when the new place has
-     * none, so a logo uploaded since is never overwritten by an older one; the
-     * old directory goes either way, since nothing reads it after this.
-     */
-    private function moveLegacy(string $key): void
-    {
-        $legacy = $this->legacyDirectory($key);
-
-        if (false === is_dir($legacy)) {
-            return;
-        }
-
-        $directory = $this->directory($key);
-        $files     = glob($legacy . '/*.svg') ?: [];
-
-        if ([] !== $files && [] === (glob($directory . '/*.svg') ?: [])) {
-            if (false === is_dir($directory) && false === mkdir($directory, 0755, true) && false === is_dir($directory)) {
-                return;
-            }
-
-            foreach ($files as $file) {
-                // rename() copies when the two are on different filesystems,
-                // which they are wherever uploads/ is a volume and this is not.
-                @rename($file, $directory . '/' . basename($file));
-            }
-        }
-
-        foreach (glob($legacy . '/*.svg') ?: [] as $file) {
+        foreach (glob($directory . '/*.svg') ?: [] as $file) {
             @unlink($file);
         }
 
-        @rmdir($legacy);
-        @rmdir(dirname($legacy));
+        @rmdir($directory);
     }
 
     private function directory(string $key): string
     {
         return $this->projectDir . '/' . $this->storageDir . '/uploads/custom-logos/' . $key;
-    }
-
-    /** Where logos were kept before #600, which compose.yaml did not keep. */
-    private function legacyDirectory(string $key): string
-    {
-        return $this->projectDir . '/' . $this->storageDir . '/custom-logos/' . $key;
     }
 }
