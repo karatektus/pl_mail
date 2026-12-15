@@ -310,8 +310,7 @@ final class ThreadSnoozeServiceTest extends KernelTestCase
             // A mailbox and a UID, because LabelChangePropagator skips
             // messages that have neither — without them the propagation
             // assertion would be testing the fixture, not the service.
-            $message->mailbox = $this->inboxMailbox;
-            $message->imapUid = 1000 + $i;
+            $message->addLocation($this->inboxMailbox, 1000 + $i);
 
             $message->addLabel($inbox);
             $thread->addMessage($message);

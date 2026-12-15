@@ -311,55 +311,23 @@ final class RemoteDeletionSyncTest extends KernelTestCase
 
     /**
      * The distinction the whole design turns on. A message missing from INBOX
-     * and present in Archive is a move, and the existing v0.0.25 path is what
-     * settles it: the row still has the address the probe needs, Archive's sync
-     * meets the duplicate Message-ID, the probe says INBOX no longer has it,
-     * and the row is relocated rather than doubled — or reaped.
+     * and present in Archive is a move: Archive's sync recognises the copy
+     * (ImapCopies, by the server's id or Message-ID and size) and gives the
+     * email a location there, which takes the mark off. Having been found, it
+     * must not then be reaped for having gone missing from the folder it
+     * left — the ordering hazard the mark exists to survive.
      */
-    public function testAMessageMovedOnTheServerIsRelocatedRatherThanDeleted(): void
-    {
-        $message   = $this->incoming('Angebot', $this->inbox, 6);
-        $messageId = (string) $message->messageId;
-        $rowId     = (int) $message->id;
-
-        $this->sweep($this->inbox, [], now: '2026-08-11 09:00:00');
-        self::assertNotNull($message->vanishedAt, 'INBOX no longer lists it');
-
-        // Archive's incremental sync meets it under a UID it has never seen.
-        $claimed = $this->reconciler->claim(
-            $this->archive,
-            $messageId,
-            210,
-            $this->serverHolding([[$this->archive, 210]]),
-        );
-        $this->em->flush();
-
-        self::assertNotNull($claimed, 'the copy INBOX had is gone, so this is that message at a new address');
-        self::assertSame($rowId, (int) $claimed->id);
-        self::assertSame($this->archive->id, $claimed->mailbox?->id);
-        self::assertNull($claimed->vanishedAt, 'and it is not missing any more — it was found');
-
-        self::assertSame(1, $this->countRowsFor($messageId), 'one message, one row');
-    }
-
-    /**
-     * And having been relocated, it must not then be reaped for having gone
-     * missing from the folder it left. This is the ordering hazard the mark
-     * exists to survive.
-     */
-    public function testAMessageThatMovedIsNotReapedAfterwards(): void
+    public function testAMessageMovedOnTheServerIsNotReaped(): void
     {
         $message = $this->incoming('Angebot', $this->inbox, 6);
 
         $this->sweep($this->inbox, [], now: '2026-08-11 09:00:00');
+        self::assertNotNull($message->vanishedAt, 'INBOX no longer lists it');
 
-        $this->reconciler->claim(
-            $this->archive,
-            (string) $message->messageId,
-            210,
-            $this->serverHolding([[$this->archive, 210]]),
-        );
+        $message->addLocation($this->archive, 210);
         $this->em->flush();
+
+        self::assertNull($message->vanishedAt, 'it is not missing any more — it was found');
 
         $this->sweepAll(vanishing: [], now: '2026-08-11 09:30:00');
 
@@ -387,36 +355,10 @@ final class RemoteDeletionSyncTest extends KernelTestCase
         self::assertSame(1, $this->reap(server: []), 'nothing identifies it elsewhere, so it reads as gone');
     }
 
-    // ── trash, both of its endings ───────────────────────────────────────
+    // ── trash ─────────────────────────────────────────────────────────────
 
     /**
-     * A message deleted remotely out of INBOX while plMail shows it in INBOX
-     * lands in Trash if that is where the other client put it — which is a
-     * move, and arrives as one.
-     */
-    public function testARemoteDeleteThatIsReallyAMoveToTrashEndsInTrash(): void
-    {
-        $message = $this->incoming('Werbung', $this->inbox, 6);
-
-        $this->sweep($this->inbox, [], now: '2026-08-11 09:00:00');
-
-        $this->reconciler->claim(
-            $this->trash,
-            (string) $message->messageId,
-            91,
-            $this->serverHolding([[$this->trash, 91]]),
-        );
-        $this->em->flush();
-
-        self::assertSame($this->trash->id, $message->mailbox?->id);
-        self::assertTrue(
-            $message->hasLabel($this->labels->systemLabel(LabelRole::Trash, $this->account)),
-            'and plMail shows it where the server put it',
-        );
-    }
-
-    /**
-     * And the other ending: expunged out of Trash, which is the point at which
+     * Expunged out of Trash, which is the point at which
      * the message stops existing anywhere and the row has to go with it.
      */
     public function testAMessageExpungedFromTrashIsRemovedEntirely(): void
@@ -962,8 +904,7 @@ final class RemoteDeletionSyncTest extends KernelTestCase
     ): Message {
         $message = new Message();
         $message->account        = $this->account;
-        $message->mailbox        = $mailbox;
-        $message->imapUid        = $uid;
+        $message->addLocation($mailbox, $uid);
         $message->messageId      = $messageId;
         $message->subject        = $subject;
         $message->fromAddress    = 'kunde@example.test';

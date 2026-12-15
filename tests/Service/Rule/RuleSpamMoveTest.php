@@ -133,7 +133,7 @@ final class RuleSpamMoveTest extends KernelTestCase
         foreach ($transport->getSent() as $envelope) {
             $job = $envelope->getMessage();
 
-            if ($job instanceof ApplyImapFlagsMessage && true === isset($job->messageIds[(int) $message->id])) {
+            if ($job instanceof ApplyImapFlagsMessage && true === in_array((int) $message->id, array_column($job->copies, 0), true)) {
                 $jobs[] = [$job->action, $job->destinationPath];
             }
         }
@@ -151,8 +151,7 @@ final class RuleSpamMoveTest extends KernelTestCase
     {
         $message                 = new Message();
         $message->account        = $this->account;
-        $message->mailbox        = $this->inbox;
-        $message->imapUid        = random_int(1, 1_000_000);
+        $message->addLocation($this->inbox, random_int(1, 1_000_000));
         $message->subject        = 'You have won';
         $message->fromAddress    = 'spammer@example.test';
         $message->receivedAt     = new \DateTimeImmutable('2026-11-07 09:00:00');

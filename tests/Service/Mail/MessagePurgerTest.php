@@ -120,8 +120,7 @@ final class MessagePurgerTest extends KernelTestCase
     {
         $thread          = $this->thread(1);
         $message         = $thread->messages->first();
-        $message->imapUid = null;
-        $message->mailbox = null;
+        $message->fileIn(null);
         $this->em->flush();
 
         $this->purger->purge([$message]);
@@ -280,8 +279,7 @@ final class MessagePurgerTest extends KernelTestCase
             // A mailbox and a UID, because a message with neither has no
             // address at a provider and the dispatch assertions would then be
             // testing the fixture rather than the service.
-            $message->mailbox = $this->inboxMailbox;
-            $message->imapUid = 2000 + $i;
+            $message->addLocation($this->inboxMailbox, 2000 + $i);
 
             $message->addLabel($inbox);
             $thread->addMessage($message);

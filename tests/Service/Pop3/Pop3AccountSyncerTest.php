@@ -474,7 +474,7 @@ final class Pop3AccountSyncerTest extends KernelTestCase
 
         $held                 = new Message();
         $held->account        = $this->account;
-        $held->mailbox        = $this->mailbox ??= $this->inboxMailbox();
+        $held->addLocation($this->mailbox ??= $this->inboxMailbox(), null);
         $held->messageId      = $messageId;
         $held->subject        = $subject;
         $held->fromAddress    = 'sender@example.test';

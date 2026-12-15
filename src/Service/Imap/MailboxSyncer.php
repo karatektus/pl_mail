@@ -103,19 +103,8 @@ readonly class MailboxSyncer
     ];
 
     /**
-     * How many copies a mirror folder loses in one folder sync — see
-     * dropMirrorCopies().
-     *
-     * An account's All Mail is every message it has, and erasing one is a few
-     * deletes and a thread recount. A cap keeps the first sync after the
-     * change from holding the account's sync for the length of the whole
-     * mailbox; the rest goes over the next polls.
-     */
-    private const int MIRROR_ERASE_BATCH = 500;
-
-    /**
      * How many listings in a row have to leave a folder out, and for how long,
-     * before its row — and with it, by cascade, every message in it — goes.
+     * before its row goes, and with it every copy it kept (remove()).
      *
      * Both, not either. The count stops one flaky poll from starting the clock
      * and the grace period stops a burst of fast polls from finishing it: a
@@ -522,18 +511,16 @@ readonly class MailboxSyncer
     }
 
     /**
-     * Erase what the account's switched-off mirror folders stored while they
-     * were synced: the copies whose email a real folder also keeps (#414).
+     * Forget the copies the account's switched-off mirror folders stored of
+     * mail a real folder keeps too (#414).
      *
-     * Every folder sync and not once, so the work is spread over polls
-     * (MIRROR_ERASE_BATCH) and nothing has to remember where it stopped. Only
-     * while the folder is off: somebody who switches it back on has asked for
-     * its copies, and gets them.
+     * Every folder sync and not once: only while the folder is off, since
+     * somebody who switches it back on has asked for its copies, and gets them.
      *
      * A copy that is the email's only one stays — on a server where All Mail
-     * holds something no other folder does, erasing it would lose mail — and
-     * so does its folder's label on it. Local only: MessageEraser never tells
-     * the server, which is right, as the server never had a second message.
+     * holds something no other folder does, forgetting it would lose mail — and
+     * so does its folder's label on it. Local only: the server never had a
+     * second message.
      */
     private function dropMirrorCopies(Account $account): void
     {
@@ -544,24 +531,15 @@ readonly class MailboxSyncer
         ]);
 
         foreach ($mirrors as $mirror) {
-            // Copies that are not the email's primary are locations only, and
-            // go without a word: the email stays where it is primarily kept.
-            $this->messageImapRepository->dropSecondaryLocationsIn($mirror);
+            $dropped = $this->messageImapRepository->dropSecondaryLocationsIn($mirror);
 
-            $copies = $this->messageImapRepository->findMirrorCopiesKeptElsewhere($mirror, self::MIRROR_ERASE_BATCH);
-
-            if ([] === $copies) {
-                continue;
+            if (0 < $dropped) {
+                $this->logger->info('Forgot the copies a mirror folder stored of mail kept elsewhere', [
+                    'accountId' => $account->id,
+                    'folder'    => $mirror->fullPath,
+                    'dropped'   => $dropped,
+                ]);
             }
-
-            $erased = $this->eraser->eraseAll($copies);
-            $this->em->flush();
-
-            $this->logger->info('Erased copies a mirror folder stored of mail kept elsewhere', [
-                'accountId' => $account->id,
-                'folder'    => $mirror->fullPath,
-                'erased'    => $erased,
-            ]);
         }
     }
 

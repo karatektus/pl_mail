@@ -442,8 +442,7 @@ final class RunBulkStatusHandlerTest extends KernelTestCase
         $deleted->sentAt         = $deleted->receivedAt;
         $deleted->hasAttachments = false;
         $deleted->flags          = [];
-        $deleted->mailbox        = $liveMessage->mailbox;
-        $deleted->imapUid        = 9900;
+        $deleted->addLocation($liveMessage->mailbox, 9900);
         $deleted->addLabel($trash);
         $liveMessage->thread->addMessage($deleted);
         $liveMessage->thread->addLabel($trash);
@@ -600,8 +599,7 @@ final class RunBulkStatusHandlerTest extends KernelTestCase
         $message->sentAt         = $message->receivedAt;
         $message->hasAttachments = false;
         $message->flags          = [];
-        $message->mailbox        = $of->mailbox;
-        $message->imapUid        = $uid;
+        $message->addLocation($of->mailbox, $uid);
         $of->thread?->addMessage($message);
 
         $this->em->persist($message);
@@ -743,8 +741,7 @@ final class RunBulkStatusHandlerTest extends KernelTestCase
             $message->hasAttachments = false;
             $message->flags          = [];
             $message->category       = MessageCategory::Primary;
-            $message->mailbox        = $mailbox;
-            $message->imapUid        = 9000 + $i;
+            $message->addLocation($mailbox, 9000 + $i);
             $message->addLabel($inbox);
             $thread->addMessage($message);
 

@@ -307,7 +307,9 @@ final class MessageRepositoryTest extends KernelTestCase
 
         $message                 = new Message();
         $message->account        = $account ?? $this->account;
-        $message->mailbox        = $mailbox;
+        if (null !== $mailbox) {
+            $message->addLocation($mailbox, null);
+        }
         $message->thread         = $thread;
         $message->subject        = 'Counted fixture';
         $message->fromAddress    = 'sender@example.test';

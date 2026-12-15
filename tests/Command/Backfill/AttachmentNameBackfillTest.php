@@ -167,8 +167,7 @@ final class AttachmentNameBackfillTest extends KernelTestCase
         $message->fromAddress    = 'NoReply@example.test';
         $message->receivedAt     = new DateTimeImmutable();
         $message->hasAttachments = true;
-        $message->mailbox        = $this->folder();
-        $message->imapUid        = ++$this->lastUid;
+        $message->addLocation($this->folder(), ++$this->lastUid);
 
         $this->em->persist($message);
 

@@ -199,7 +199,7 @@ final class ClassifyMailAgeLimitTest extends KernelTestCase
     {
         $message = new Message();
         $message->account = $this->mailbox->account;
-        $message->mailbox = $this->mailbox;
+        $message->addLocation($this->mailbox, null);
         $message->subject = 'Age limit fixture';
         $message->fromAddress = 'somebody@elsewhere.test';
         $message->receivedAt = new DateTimeImmutable($received);

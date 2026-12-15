@@ -286,13 +286,13 @@ final class AccountFoldersController extends AbstractController
 
         $mailbox->isSyncEnabled = false === $mailbox->isSyncEnabled;
 
-        // A mirror that was off has had copies erased from below its
+        // A mirror that was off has had copies forgotten from below its
         // lastSeenUid (MailboxSyncer::dropMirrorCopies()), and neither a poll
         // (lastSeenUid+1:*) nor a finished import (floor 0) reads there again.
         // Unplanned, the folder is planned afresh on its next sync, the way a
         // UIDVALIDITY rebuild re-reads one: the importer fetches only the UIDs
-        // that are not stored, which are the erased copies. Every time, not
-        // only after an erase happened: on a folder with nothing missing it
+        // that are not stored, which are the forgotten copies. Every time, not
+        // only after some were forgotten: on a folder with nothing missing it
         // costs one SEARCH.
         if (true === $mailbox->isSyncEnabled && $mailbox->mirrorsOtherFolders) {
             $mailbox->importFloorUid = null;

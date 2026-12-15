@@ -12,20 +12,15 @@ use App\Repository\Mail\Message\MessageImapRepository;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\PersistentCollection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
- * That Message::$mailbox / $imapUid reach the location table, whoever writes
- * them (#415).
- *
- * The transition rests on this: nothing outside Message writes a location yet,
- * so a write of the pair that did not arrive there would leave the table that
- * the readers are moving to saying something the message columns do not.
- * Each case writes the pair the way the code does today and reads the table
- * back in SQL, past the unit of work, which is where a reader will look.
+ * Where a message is kept: its locations, and the primary one that
+ * Message::$mailbox / $imapUid read (#415, #434). Each case changes the
+ * locations the way the code does and reads the table back in SQL, past the
+ * unit of work, which is where every reader looks.
  */
-final class MessageLocationMirrorTest extends KernelTestCase
+final class MessageLocationsTest extends KernelTestCase
 {
     private EntityManagerInterface $em;
     private Connection $connection;
@@ -60,6 +55,8 @@ final class MessageLocationMirrorTest extends KernelTestCase
         $message = $this->message($this->inbox, 11);
 
         self::assertSame([[$this->inbox->id, 11]], $this->locationsOf($message));
+        self::assertSame($this->inbox, $message->mailbox);
+        self::assertSame(11, $message->imapUid);
     }
 
     /**
@@ -77,85 +74,92 @@ final class MessageLocationMirrorTest extends KernelTestCase
         $message = $this->message(null, null);
 
         self::assertSame([], $this->locationsOf($message));
+        self::assertNull($message->mailbox);
+        self::assertNull($message->imapUid);
     }
 
     /**
      * Moved in place rather than replaced, so a location keeps its id across
-     * a move — both while the new UID is unknown and once it arrives.
+     * a move — on a row read back from the database too.
      */
     public function testAMoveChangesTheLocationInPlace(): void
     {
-        $message = $this->message($this->inbox, 11);
-        $before  = $this->locationIdsOf($message);
+        $id     = $this->message($this->inbox, 11)->id;
+        $before = $this->locationIdsOf($id);
+        $this->em->clear();
 
-        $message->relocateTo($this->archive);
+        $message = $this->em->find(Message::class, $id);
+        $archive = $this->em->find(Mailbox::class, $this->archive->id);
+        self::assertInstanceOf(Message::class, $message);
+        self::assertInstanceOf(Mailbox::class, $archive);
+
+        $location = $message->primaryLocation();
+        self::assertNotNull($location);
+
+        $message->moveLocation($location, $archive, 7);
+        $this->em->flush();
+
+        self::assertSame([[$this->archive->id, 7]], $this->locationsOf($message));
+        self::assertSame($before, $this->locationIdsOf($id));
+    }
+
+    /**
+     * A copy whose UID the server had not said yet is the copy that turns up
+     * in that folder, not a second one beside it.
+     */
+    public function testAUidForAFolderFillsTheCopyWaitingThere(): void
+    {
+        $message = $this->message($this->inbox, null);
+
+        $message->addLocation($this->inbox, 12);
+        $this->em->flush();
+
+        self::assertSame([[$this->inbox->id, 12]], $this->locationsOf($message));
+    }
+
+    /**
+     * Sent mail filed by the send path, before its copy comes back: the copy
+     * the server reports takes the address, in place.
+     */
+    public function testAClaimGivesTheUnaddressedCopyItsAddress(): void
+    {
+        $sent    = $this->mailbox('Sent');
+        $message = $this->message($sent, null);
+        $before  = $this->locationIdsOf($message->id);
+
+        $message->locate($sent, 31);
+        $this->em->flush();
+
+        self::assertSame([[$sent->id, 31]], $this->locationsOf($message));
+        self::assertSame($before, $this->locationIdsOf($message->id));
+    }
+
+    /**
+     * A draft is filed in Drafts, and when sent in Sent: the primary copy goes
+     * there, with no UID until the server has one. No folder forgets it.
+     */
+    public function testFilingMovesThePrimaryCopyWithoutAnAddress(): void
+    {
+        $drafts  = $this->mailbox('Drafts');
+        $message = $this->message(null, null);
+
+        $message->fileIn($drafts);
+        $this->em->flush();
+
+        self::assertSame([[$drafts->id, null]], $this->locationsOf($message));
+
+        $message->fileIn($this->archive);
         $this->em->flush();
 
         self::assertSame([[$this->archive->id, null]], $this->locationsOf($message));
 
-        $message->relocateTo($this->archive, 4);
-        $this->em->flush();
-
-        self::assertSame([[$this->archive->id, 4]], $this->locationsOf($message));
-        self::assertSame($before, $this->locationIdsOf($message));
-    }
-
-    /**
-     * The case the in-place change is hardest on: a row read back from the
-     * database, whose location is loaded and may have had its changes computed
-     * before the message mirrored into it.
-     */
-    public function testAMoveOfAReloadedMessageReachesTheTable(): void
-    {
-        $id = $this->message($this->inbox, 11)->id;
-        $this->em->clear();
-
-        $message = $this->em->find(Message::class, $id);
-        self::assertInstanceOf(Message::class, $message);
-        self::assertCount(1, $message->locations);
-
-        $archive = $this->em->find(Mailbox::class, $this->archive->id);
-        self::assertInstanceOf(Mailbox::class, $archive);
-
-        $message->relocateTo($archive, 7);
-        $this->em->flush();
-
-        self::assertSame([[$this->archive->id, 7]], $this->locationsOf($message));
-    }
-
-    public function testLosingTheFolderRemovesTheLocation(): void
-    {
-        $message = $this->message($this->inbox, 11);
-
-        $message->relocateTo(null);
+        $message->fileIn(null);
         $this->em->flush();
 
         self::assertSame([], $this->locationsOf($message));
     }
 
-    /**
-     * Every flush walks every managed message, so one that did not move must
-     * not cost a query to find that out.
-     */
-    public function testAnUnchangedMessageDoesNotLoadItsLocations(): void
-    {
-        $id = $this->message($this->inbox, 11)->id;
-        $this->em->clear();
-
-        $message = $this->em->find(Message::class, $id);
-        self::assertInstanceOf(Message::class, $message);
-
-        $message->subject = 'Changed, but not moved';
-        $this->em->flush();
-
-        self::assertInstanceOf(PersistentCollection::class, $message->locations);
-        self::assertFalse($message->locations->isInitialized());
-    }
-
-    /**
-     * The one write of the pair by query, which goes past the entity.
-     */
-    public function testUnlocatingAFolderClearsItsLocationsToo(): void
+    public function testUnlocatingAFolderClearsItsUids(): void
     {
         $message = $this->message($this->inbox, 11);
 
@@ -165,10 +169,10 @@ final class MessageLocationMirrorTest extends KernelTestCase
     }
 
     /**
-     * With a second copy beside it, a move writes the primary's location —
-     * found by its address, not by being first — and leaves the other alone.
+     * A real folder is primary over a mirror, whichever was added first —
+     * on a row read back from the database too.
      */
-    public function testAMoveOfThePrimaryLeavesTheOtherCopyAlone(): void
+    public function testARealFolderIsPrimaryOverAMirror(): void
     {
         $allMail                      = $this->mailbox('All Mail');
         $allMail->mirrorsOtherFolders = true;
@@ -177,12 +181,15 @@ final class MessageLocationMirrorTest extends KernelTestCase
         $message->addLocation($this->inbox, 11);
         $this->em->flush();
 
-        self::assertSame($this->inbox, $message->mailbox, 'a real folder is primary over a mirror');
+        self::assertSame($this->inbox, $message->mailbox);
 
-        $message->relocateTo($this->archive, 4);
-        $this->em->flush();
+        $id = $message->id;
+        $this->em->clear();
 
-        self::assertSame([[$allMail->id, 905], [$this->archive->id, 4]], $this->locationsOf($message));
+        $reloaded = $this->em->find(Message::class, $id);
+        self::assertInstanceOf(Message::class, $reloaded);
+        self::assertSame($this->inbox->id, $reloaded->mailbox?->id);
+        self::assertSame(11, $reloaded->imapUid);
     }
 
     public function testLosingThePrimaryMakesAnotherCopyPrimary(): void
@@ -208,8 +215,11 @@ final class MessageLocationMirrorTest extends KernelTestCase
     {
         $message                 = new Message();
         $message->account        = $this->account;
-        $message->mailbox        = $mailbox;
-        $message->imapUid        = $uid;
+
+        if (null !== $mailbox) {
+            $message->addLocation($mailbox, $uid);
+        }
+
         $message->subject        = 'Located';
         $message->fromAddress    = 'sender@example.test';
         $message->hasAttachments = false;
@@ -240,11 +250,11 @@ final class MessageLocationMirrorTest extends KernelTestCase
     /**
      * @return list<int>
      */
-    private function locationIdsOf(Message $message): array
+    private function locationIdsOf(?int $messageId): array
     {
         return array_map(
             intval(...),
-            $this->connection->fetchFirstColumn('SELECT id FROM message_location WHERE message_id = :id ORDER BY id', ['id' => $message->id]),
+            $this->connection->fetchFirstColumn('SELECT id FROM message_location WHERE message_id = :id ORDER BY id', ['id' => $messageId]),
         );
     }
 

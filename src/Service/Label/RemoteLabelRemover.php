@@ -52,8 +52,8 @@ use Throwable;
  *
  * The same question is asked of this database before an IMAP folder's Mailbox
  * row goes, for a reason that has nothing to do with the server:
- * message.mailbox_id cascades on delete, so removing the row of a folder that
- * mail here still points at would delete that mail locally.
+ * message_location.mailbox_id cascades on delete, so removing the row of a
+ * folder that mail here is still kept in would leave that mail with no place.
  *
  * ## Each step is written down as it lands
  *
