@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:d27a61885869ae54f68a999239e9f88b8ae1b7c4 -->
+<!-- translated-from: features/mail.md sha1:6bd929c958a1938b2095617dc32081f1c89bf99c -->
 
 # Mail
 
@@ -1759,6 +1759,23 @@ mit Anhang fragt also nicht. Alle Gründe kommen als eine Frage, und **Trotzdem 
 
 Auf dem Telefon bricht die Werkzeugleiste um, statt aus dem Bild zu scrollen, und die Sendepille
 wandert hinauf in die Kopfzeile des Fensters, dorthin, wo früher der Knopf saß.
+
+### Antworten und Allen antworten
+
+**Antworten** geht an den Absender, oder an die **Reply-To**-Adresse, wenn die Mail eine nennt.
+**Allen antworten** geht an dieselbe Person und setzt alle anderen, an die die Mail ging, in **An**
+und **Cc**, in **Cc**. Deine eigenen Adressen bleiben draußen: deine Aliasse und die Adresse, unter
+der die Mail dich erreicht hat.
+
+**Allen antworten gibt es nur, wo es jemanden hinzufügt.** Bei einer Mail nur an dich, oder an dich
+zweimal unter zwei deiner eigenen Adressen, würde es dieselbe Antwort bauen wie **Antworten**, also
+steht es nicht da. Wo es angeboten wird, öffnet eine Antwort in der Unterhaltung mit ausgeklappten
+Adressfeldern, damit du siehst, wer in Kopie steht, bevor du sendest.
+
+Welche der beiden zuerst kommt, wählst du unter **Einstellungen → Lesen & Schreiben → Verfassen →
+Standardantwort**: **Antworten**, der Standard, oder **Allen antworten**. Das ändert die Reihenfolge,
+am Ende der Unterhaltung und im **⋮**-Menü einer Nachricht; die andere Antwort steht immer daneben.
+Die Tasten bleiben, was sie sagen: `r` antwortet, `a` antwortet allen.
 
 ### Text einfügen
 

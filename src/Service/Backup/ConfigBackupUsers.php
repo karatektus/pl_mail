@@ -250,6 +250,8 @@ final readonly class ConfigBackupUsers
         User::SETTING_INSIGHT_PANE_DISABLED,
         User::SETTING_COMPOSE_FORWARD_QUOTE_COLLAPSED,
         User::SETTING_COMPOSE_SEND_FEEDBACK,
+        // Which of Reply and Reply all comes first (#1139): a choice, no id.
+        User::SETTING_COMPOSE_DEFAULT_REPLY,
         // The order of the compose window's buttons. A choice about one's own
         // screen, action names and no ids, the same on any install.
         User::SETTING_COMPOSE_ACTION_ORDER,

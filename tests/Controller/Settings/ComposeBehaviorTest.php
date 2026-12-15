@@ -36,6 +36,7 @@ final class ComposeBehaviorTest extends WebTestCase
 
         if (null !== $user = $this->find()) {
             $user->setSetting(User::SETTING_COMPOSE_FORWARD_QUOTE_COLLAPSED, null);
+            $user->setSetting(User::SETTING_COMPOSE_DEFAULT_REPLY, null);
         }
 
         // The window test's throwaway account — the PHPUnit seed admin has no
@@ -73,6 +74,26 @@ final class ComposeBehaviorTest extends WebTestCase
         self::assertNull(
             $this->reread()->getSetting(User::SETTING_COMPOSE_FORWARD_QUOTE_COLLAPSED),
         );
+    }
+
+    /** The default reply (#1139): Reply is the default and the absent key. */
+    public function testReplyAllFirstIsStoredAndReplyIsUnstored(): void
+    {
+        [$client] = $this->signedIn();
+
+        $client->request('POST', self::PATH, ['defaultReply' => 'reply_all', '_token' => $this->token($client)]);
+
+        self::assertResponseRedirects();
+        self::assertTrue($this->reread()->replyAllByDefault);
+        self::assertNull(
+            $this->reread()->getSetting(User::SETTING_COMPOSE_FORWARD_QUOTE_COLLAPSED),
+            'a form that posts one choice leaves the others alone',
+        );
+
+        $client->request('POST', self::PATH, ['defaultReply' => 'reply', '_token' => $this->token($client)]);
+
+        self::assertFalse($this->reread()->replyAllByDefault);
+        self::assertNull($this->reread()->getSetting(User::SETTING_COMPOSE_DEFAULT_REPLY));
     }
 
     public function testATokenlessPostIsRefusedAndWritesNothing(): void

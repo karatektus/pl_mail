@@ -1162,6 +1162,31 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     /** The composer stays open and is its own cancel. */
     public const string SEND_FEEDBACK_HOLD = 'hold';
 
+    /**
+     * Which answer comes first where a mail offers both (#1139): Reply, or
+     * Reply all. Reply is the default and the absent value; 'reply_all' is
+     * the only thing stored.
+     *
+     * Order, not replacement. Reply all is drawn only where it would reach
+     * someone Reply does not, so on a mail to the reader alone there is one
+     * button either way, and where there are two the other stays one click
+     * away. The keys stay what they say (`r` replies, `a` replies to all):
+     * a key that changed meaning with a setting would be a key nobody could
+     * learn. Per USER, like the rest of the compose card.
+     */
+    public const string SETTING_COMPOSE_DEFAULT_REPLY = 'compose.default_reply';
+
+    /** The value SETTING_COMPOSE_DEFAULT_REPLY stores; Reply is its absence. */
+    public const string DEFAULT_REPLY_ALL = 'reply_all';
+
+    /** Virtual, out of the settings bag — see SETTING_COMPOSE_DEFAULT_REPLY. */
+    public bool $replyAllByDefault {
+        get => self::DEFAULT_REPLY_ALL === $this->getSetting(self::SETTING_COMPOSE_DEFAULT_REPLY);
+        set(bool $on) {
+            $this->setSetting(self::SETTING_COMPOSE_DEFAULT_REPLY, $on ? self::DEFAULT_REPLY_ALL : null);
+        }
+    }
+
     /** Virtual, out of the settings bag — see SETTING_TASKS_ADD_TO. */
     public ?int $tasksAddToListId {
         get {

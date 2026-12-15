@@ -6,7 +6,7 @@ Per-message overflow menu (top right of a message header), Gmail-style.
 Variables:
   message  Message
 #}
-{% set toCount = (message.toAddresses ?? [])|length + (message.ccAddresses ?? [])|length %}
+
 {% set starred = message.starredAt is not null %}
 {# The reader's rights on this mailbox (#597); see mail/_thread_content. #}
 {% set rights = mailbox_rights(message.account) %}
@@ -52,28 +52,42 @@ Variables:
         {# Reply needs at least the Draft right on a shared mailbox (#1008);
            Forward only reading it, and starts from the reader's own address
            when they may not write from the mailbox. #}
-        {% if rights.mayDraft %}
-        <a href="{{ path('app_compose_reply', composeParams|merge({ id: message.id })) }}"
-           data-turbo-frame="{{ composeFrame }}"
-           data-controller="compose--frame-target"
-           data-turbo-prefetch="false"
-           data-action="click->mail--message-actions#dismiss"
-           class="flex items-center gap-2 px-4 py-2 text-ink-soft hover:bg-hover transition-colors">
-            <i class="fa-solid fa-reply w-4 text-ink-faint" aria-hidden="true"></i>
-            {{ 'compose.reply'|trans }}
-        </a>
+        {# Reply all only when it reaches someone Reply does not, and first
+           when the reader made it their default (#1139); see
+           mail/_reply_zone.html.twig, which decides the same two things. #}
+        {% set replyAllAdds  = rights.mayDraft and reply_all_adds(message) %}
+        {% set replyAllFirst = replyAllAdds and app.user and app.user.replyAllByDefault %}
 
-        {% if toCount > 1 %}
+        {% set replyItem %}
+            <a href="{{ path('app_compose_reply', composeParams|merge({ id: message.id })) }}"
+               data-turbo-frame="{{ composeFrame }}"
+               data-controller="compose--frame-target"
+               data-turbo-prefetch="false"
+               data-action="click->mail--message-actions#dismiss"
+               class="flex items-center gap-2 px-4 py-2 text-ink-soft hover:bg-hover transition-colors">
+                <i class="fa-solid fa-reply w-4 text-ink-faint" aria-hidden="true"></i>
+                {{ 'compose.reply'|trans }}
+            </a>
+        {% endset %}
+
+        {% set replyAllItem %}
             <a href="{{ path('app_compose_reply_all', composeParams|merge({ id: message.id })) }}"
                data-turbo-frame="{{ composeFrame }}"
                data-controller="compose--frame-target"
-           data-turbo-prefetch="false"
-           data-action="click->mail--message-actions#dismiss"
+               data-turbo-prefetch="false"
+               data-action="click->mail--message-actions#dismiss"
                class="flex items-center gap-2 px-4 py-2 text-ink-soft hover:bg-hover transition-colors">
                 <i class="fa-solid fa-reply-all w-4 text-ink-faint" aria-hidden="true"></i>
                 {{ 'compose.reply_all'|trans }}
             </a>
-        {% endif %}
+        {% endset %}
+
+        {% if replyAllFirst %}
+            {{ replyAllItem }}
+            {{ replyItem }}
+        {% elseif rights.mayDraft %}
+            {{ replyItem }}
+            {% if replyAllAdds %}{{ replyAllItem }}{% endif %}
         {% endif %}
 
         <a href="{{ path('app_compose_forward', composeParams|merge({ id: message.id })) }}"

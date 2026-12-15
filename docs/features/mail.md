@@ -1605,6 +1605,22 @@ reasons come as one question, and **Send anyway** sends.
 On a phone the toolbar wraps rather than scrolling out of reach, and the send pill moves up into the
 window's header, where the old button used to be.
 
+### Reply and Reply all
+
+**Reply** answers the sender, or the **Reply-To** address when the mail names one. **Reply all**
+answers the same person and puts everyone else the mail went to, in **To** and **Cc**, into
+**Cc**. Your own addresses are left out: your aliases, and the address the mail reached you at.
+
+**Reply all is offered only where it adds someone.** On a mail that went to you alone, or to you
+twice under two of your own addresses, it would build the same reply as **Reply**, so it is not
+shown. Where it is offered, a reply written inside the conversation opens with its address fields
+unfolded, so you can see who is copied in before you send.
+
+Which of the two comes first is yours to choose, under **Settings → Reading & writing → Compose →
+Default reply**: **Reply**, the default, or **Reply all**. It changes the order, at the foot of the
+conversation and in a message's **⋮** menu; the other answer is always beside it. The keys stay
+what they say: `r` replies, `a` replies to all.
+
 ### Pasting text
 
 A paste keeps what you copied and drops the page it came from. Bold, italic, underline,

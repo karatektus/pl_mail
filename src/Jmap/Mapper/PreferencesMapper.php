@@ -63,7 +63,7 @@ final class PreferencesMapper
         'inboxTabs', 'tabSorting', 'tabSortingOverridesProvider',
         'assistantFeatures', 'assistantAboutMe', 'assistantInstructions',
         'assistantReplyContext', 'assistantTranslateInto',
-        'messageList', 'forwardQuoteFolded', 'sendFeedback',
+        'messageList', 'forwardQuoteFolded', 'sendFeedback', 'replyAllByDefault',
     ];
 
     /**
@@ -100,6 +100,8 @@ final class PreferencesMapper
         'blockPartialEncryption' => 'blockPartialEncryption',
         'lookUpKeyServers'       => 'lookUpKeyServers',
         'publishLibravatar'      => 'publishesLibravatar',
+        // Reply all first where a mail offers both (#1139).
+        'replyAllByDefault'      => 'replyAllByDefault',
     ];
 
     /**
