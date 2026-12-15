@@ -113,6 +113,7 @@ final class SettingsNavigation
             ],
             'appearance' => [
                 ['card-theme', 'settings.appearance.theme.heading', 'settings.search.keywords.theme'],
+                ['card-dark-reading', 'settings.appearance.dark_reading.heading', 'settings.search.keywords.dark_reading'],
                 ['card-accent', 'settings.appearance.accent.heading', 'settings.search.keywords.accent'],
                 ['card-background', 'settings.appearance.background.heading', null],
                 ['card-glass', 'settings.appearance.glass.heading', null],
@@ -189,6 +190,7 @@ final class SettingsNavigation
                 ['card-images', 'settings.images.heading', 'settings.search.keywords.images'],
                 ['card-sender-pictures', 'settings.sender_pictures.heading', 'settings.search.keywords.sender_pictures'],
                 ['card-mark-read', 'settings.mark_read.heading', 'settings.search.keywords.mark_read'],
+                ['card-conversation-order', 'settings.conversation_order.heading', 'settings.search.keywords.conversation_order'],
             ],
             'compose' => [
                 ['card-compose-behaviour', 'settings.compose_behavior.heading', 'settings.search.keywords.compose_behaviour'],

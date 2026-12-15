@@ -204,8 +204,7 @@ final class GmailAccountOfMessageTest extends KernelTestCase
         $inbox->isIdleEnabled = false;
         $this->em->persist($inbox);
 
-        $message->mailbox = $inbox;
-        $message->imapUid = 7;
+        $message->addLocation($inbox, 7);
         $this->em->flush();
 
         self::getContainer()->get(MessagePurger::class)->purge([$message]);

@@ -158,7 +158,7 @@ final class ApplyImapFlagsOutboundOperationsTest extends KernelTestCase
             $this->createStub(AccountRepository::class),
         );
 
-        $handler(new ApplyImapFlagsMessage([1 => 10], 'trash', null, [1 => $uid]));
+        $handler(new ApplyImapFlagsMessage('trash', [[1, 10, $uid]]));
 
         $inTrash = $this->server->uidSearch('Trash', 'ALL');
 
@@ -218,7 +218,7 @@ final class ApplyImapFlagsOutboundOperationsTest extends KernelTestCase
             $this->createStub(AccountRepository::class),
         );
 
-        $handler(new ApplyImapFlagsMessage([1 => 10], 'seen', null, [1 => $inUid], [[1, 10, $inUid], [1, 11, $archiveUid]]));
+        $handler(new ApplyImapFlagsMessage('seen', [[1, 10, $inUid], [1, 11, $archiveUid]]));
 
         foreach (['INBOX' => $inUid, 'Archive' => $archiveUid] as $folder => $uid) {
             $flags = $this->server->uidFetch($folder, (string) $uid, ['FLAGS'])[$uid]['FLAGS'] ?? [];
@@ -277,7 +277,7 @@ final class ApplyImapFlagsOutboundOperationsTest extends KernelTestCase
             $this->createStub(AccountRepository::class),
         );
 
-        $handler(new ApplyImapFlagsMessage([1 => 13], 'delete', null, [], [[1, 13, $workUid]]));
+        $handler(new ApplyImapFlagsMessage('delete', [[1, 13, $workUid]]));
 
         self::assertSame([], $this->server->uidSearch('Work', 'ALL'));
         self::assertSame([$inUid], $this->server->uidSearch('INBOX', 'ALL'));
@@ -312,7 +312,7 @@ final class ApplyImapFlagsOutboundOperationsTest extends KernelTestCase
         $this->server->create('Work');
         $uid = $this->put('INBOX');
 
-        $row = $this->issue('INBOX', $uid, 'copy', destinationPath: 'Work', rowKeepsUid: true);
+        $row = $this->issue('INBOX', $uid, 'copy', destinationPath: 'Work');
 
         $inWork = $this->server->uidSearch('Work', 'ALL');
 
@@ -336,7 +336,7 @@ final class ApplyImapFlagsOutboundOperationsTest extends KernelTestCase
         $there = $this->put('Work');
         $uid   = $this->put('INBOX');
 
-        $row = $this->issue('INBOX', $uid, 'copy', destinationPath: 'Work', rowKeepsUid: true);
+        $row = $this->issue('INBOX', $uid, 'copy', destinationPath: 'Work');
 
         self::assertSame([$there], $this->server->uidSearch('Work', 'ALL'), 'one copy, not two');
         self::assertSame($there, $row->locations->last()->imapUid);
@@ -357,7 +357,7 @@ final class ApplyImapFlagsOutboundOperationsTest extends KernelTestCase
         $this->put('Trash', [], 'already-2@example.test');
         $uid = $this->put('INBOX');
 
-        $row = $this->issue('INBOX', $uid, 'trash', rowLandsIn: 'Trash');
+        $row = $this->issue('INBOX', $uid, 'trash');
 
         self::assertSame([], $this->server->uidSearch('INBOX', 'ALL'), 'it left the inbox');
         self::assertSame(3, $row->imapUid);
@@ -373,10 +373,10 @@ final class ApplyImapFlagsOutboundOperationsTest extends KernelTestCase
         $this->server->create('Trash');
         $uid = $this->put('Trash');
 
-        $row = $this->issue('Trash', $uid, 'trash', rowLandsIn: 'Trash');
+        $row = $this->issue('Trash', $uid, 'trash');
 
         self::assertSame([$uid], $this->server->uidSearch('Trash', 'ALL'));
-        self::assertSame($uid, $row->imapUid, 'the row should have its address in Trash back');
+        self::assertSame($uid, $row->imapUid, 'and keeps its address there');
     }
 
     public function testArchivingMovesToTheArchiveFolder(): void
@@ -401,7 +401,7 @@ final class ApplyImapFlagsOutboundOperationsTest extends KernelTestCase
         $this->server->create('Gel&APY-scht');
         $uid = $this->put('INBOX');
 
-        $this->issue('INBOX', $uid, 'move', destinationPath: 'Gel&APY-scht', rowLandsIn: 'Gel&APY-scht');
+        $this->issue('INBOX', $uid, 'move', destinationPath: 'Gel&APY-scht');
 
         self::assertCount(1, $this->server->uidSearch('Gel&APY-scht', 'ALL'));
     }
@@ -440,7 +440,7 @@ final class ApplyImapFlagsOutboundOperationsTest extends KernelTestCase
     {
         $uid = $this->put('INBOX');
 
-        $this->issue('INBOX', $uid, 'move', destinationPath: 'Projects', rowLandsIn: 'Projects');
+        $this->issue('INBOX', $uid, 'move', destinationPath: 'Projects');
 
         self::assertSame(['Projects'], $this->provisioned);
         self::assertCount(1, $this->server->uidSearch('Projects', 'ALL'));
@@ -457,7 +457,7 @@ final class ApplyImapFlagsOutboundOperationsTest extends KernelTestCase
      */
     public function testAVanishedUidIsLeftToTheSweepAndIsNotAWarning(): void
     {
-        $row = $this->issue('INBOX', 41, 'seen', rowKeepsUid: true);
+        $row = $this->issue('INBOX', 41, 'seen');
 
         self::assertSame(41, $row->imapUid);
         self::assertSame([], array_filter($this->logged, static fn (array $entry): bool => 'info' !== $entry['level']));
@@ -475,7 +475,7 @@ final class ApplyImapFlagsOutboundOperationsTest extends KernelTestCase
         $this->server->create('Trash');
         $copy = $this->put('Trash', [], $hostile);
 
-        $row = $this->issue('INBOX', 41, 'trash', rowLandsIn: 'Trash', messageId: $hostile);
+        $row = $this->issue('INBOX', 41, 'trash', messageId: $hostile);
 
         self::assertSame($copy, $row->imapUid);
     }
@@ -493,7 +493,7 @@ final class ApplyImapFlagsOutboundOperationsTest extends KernelTestCase
         $copy = $this->put('Trash');
         $uid  = $this->put('INBOX', ['\\Deleted']);
 
-        $row = $this->issue('INBOX', $uid, 'trash', rowLandsIn: 'Trash');
+        $row = $this->issue('INBOX', $uid, 'trash');
 
         self::assertSame([$copy], $this->server->uidSearch('Trash', 'ALL'), 'one copy, not two');
         self::assertSame($copy, $row->imapUid, 'and the row has its address');
@@ -513,19 +513,16 @@ final class ApplyImapFlagsOutboundOperationsTest extends KernelTestCase
 
     /**
      * Run the handler for one message, as the job a user's action queues.
-     *
-     * @param string|null $rowLandsIn  the folder a move re-pointed the row at before queueing it; the row has no UID then
-     * @param bool        $rowKeepsUid a row that still claims $uid, for an action that is not a move
+     * The row keeps the address its copy has until the server has moved it
+     * (#415), so it is in $source at $uid whatever the action.
      */
     private function issue(
         string  $source,
         int     $uid,
         string  $action,
         ?string $destinationPath = null,
-        ?string $rowLandsIn = null,
         ?string $archive = null,
         string  $messageId = self::MESSAGE_ID,
-        bool    $rowKeepsUid = false,
     ): Message {
         $account                 = new Account();
         $account->usr            = new User();
@@ -545,7 +542,7 @@ final class ApplyImapFlagsOutboundOperationsTest extends KernelTestCase
             $mailboxes[$archive] = $this->mailbox($account, $archive, MailboxSpecialUse::ARCHIVE);
         }
 
-        foreach ([$source, $rowLandsIn, $destinationPath] as $path) {
+        foreach ([$source, $destinationPath] as $path) {
             if (null !== $path) {
                 $mailboxes[$path] ??= $this->mailbox($account, $path);
             }
@@ -555,12 +552,7 @@ final class ApplyImapFlagsOutboundOperationsTest extends KernelTestCase
         $row->account   = $account;
         $row->messageId = $messageId;
 
-        // A row mid-move carries no UID — relocateTo() cleared it the moment
-        // the user acted, and the envelope is where the source address
-        // survives. A row that still held it would hide a wrong adoption.
-        null !== $rowLandsIn
-            ? $row->relocateTo($mailboxes[$rowLandsIn])
-            : $row->relocateTo($mailboxes[$source], true === $rowKeepsUid || in_array($action, ['seen', 'unseen', 'flag', 'unflag', 'delete'], true) ? $uid : null);
+        $row->addLocation($mailboxes[$source], $uid);
 
         new ReflectionProperty(Message::class, 'id')->setValue($row, 1);
 
@@ -571,6 +563,10 @@ final class ApplyImapFlagsOutboundOperationsTest extends KernelTestCase
         $folders->method('find')->willReturn($mailboxes[$source]);
         $folders->method('findOneBy')->willReturnCallback(
             static function (array $criteria) use ($mailboxes): ?Mailbox {
+                if (true === isset($criteria['fullPath'])) {
+                    return $mailboxes[$criteria['fullPath']] ?? null;
+                }
+
                 foreach ($mailboxes as $mailbox) {
                     if (($criteria['specialUse'] ?? null) === $mailbox->specialUse) {
                         return $mailbox;
@@ -609,7 +605,7 @@ final class ApplyImapFlagsOutboundOperationsTest extends KernelTestCase
             $this->createStub(AccountRepository::class),
         );
 
-        $handler(new ApplyImapFlagsMessage([1 => 10], $action, $destinationPath, [1 => $uid]));
+        $handler(new ApplyImapFlagsMessage($action, [[1, 10, $uid]], $destinationPath));
 
         return $row;
     }

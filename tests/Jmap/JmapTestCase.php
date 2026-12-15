@@ -217,8 +217,7 @@ abstract class JmapTestCase extends KernelTestCase
         $message->receivedAt = new \DateTimeImmutable('-1 hour');
         $message->hasAttachments = false;
         $message->messageId = sprintf('<jmap-%s@example.test>', uniqid('', true));
-        $message->mailbox = $this->mailbox;
-        $message->imapUid = $this->uid;
+        $message->addLocation($this->mailbox, $this->uid);
 
         $thread->addMessage($message);
         $this->em->persist($message);

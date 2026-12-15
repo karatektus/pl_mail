@@ -25,7 +25,6 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use App\Domain\Trait\TimestampableTrait;
-use Doctrine\ORM\Event\PreFlushEventArgs;
 use Doctrine\ORM\Mapping as ORM;
 
 // Remote-id uniqueness per account: one row per Gmail/Graph/JMAP message. The
@@ -36,10 +35,6 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\UniqueConstraint(name: 'uniq_message_gmail_id_account', columns: ['gmail_id', 'account_id'])]
 #[ORM\UniqueConstraint(name: 'uniq_message_graph_id_account', columns: ['graph_id', 'account_id'])]
 #[ORM\UniqueConstraint(name: 'uniq_message_jmap_id_account', columns: ['jmap_id', 'account_id'])]
-// IMAP UIDs are unique within a mailbox, so this is the guard for the sync
-// path. Mailbox leads: it matches how the syncer reads them back (all UIDs
-// for one mailbox), and no query looks up a bare UID.
-#[ORM\UniqueConstraint(name: 'uniq_message_mailbox_imap_uid', columns: ['mailbox_id', 'imap_uid'])]
 #[ORM\Index(name: 'idx_message_search_vector', columns: ['search_vector'])]
 // Partial, and declared here so the mapping and the migration agree: without an
 // index of its own on this foreign-key column Doctrine would go on wanting a
@@ -88,7 +83,6 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_message_category_held', columns: ['category_held_at'], options: ['where' => "(category_held_at IS NOT NULL)"])]
 #[ORM\Index(name: 'idx_message_flags_touched_at', columns: ['flags_touched_at'], options: ['where' => "(flags_touched_at IS NOT NULL)"])]
 #[ORM\Index(name: 'idx_message_labels_touched_at', columns: ['labels_touched_at'], options: ['where' => "(labels_touched_at IS NOT NULL)"])]
-#[ORM\Index(name: 'idx_message_unseen_mailbox', columns: ['mailbox_id'], options: ['where' => "(seen_at IS NULL)"])]
 #[ORM\Index(name: 'idx_message_search_vector_pending', columns: ['id'], options: ['where' => '(search_vector IS NULL)'])]
 #[ORM\Index(name: 'idx_message_epoch_ghost', columns: ['id'], options: ['where' => "(received_at < '1971-01-01 00:00:00'::timestamp without time zone)"])]
 // Built `USING gin` with gin_trgm_ops by the migration. Declared plain, the same
@@ -113,15 +107,27 @@ class Message extends MessageModel
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     public Account $account;
 
-    #[ORM\ManyToOne(inversedBy: 'messages')]
-    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
-    public ?Mailbox $mailbox = null;
+    /**
+     * The folder of this email's primary copy — see primaryLocation() — or
+     * null where no folder keeps it: Gmail and JMAP mail, and mail whose last
+     * copy has gone.
+     *
+     * Read-only. Where the email is kept is its locations (#415), and they are
+     * what changes: addLocation(), moveLocation(), removeLocation(), locate(),
+     * fileIn(). This and $imapUid answer "the" folder for the readers that
+     * want one.
+     */
+    public ?Mailbox $mailbox {
+        get => $this->primaryLocation()?->mailbox;
+    }
 
     #[ORM\Column(nullable: true, enumType: MessageCategory::class)]
     public ?MessageCategory $category = null;
 
-    #[ORM\Column(nullable: true)]
-    public ?int $imapUid = null;
+    /** The primary copy's UID in $mailbox; null where it has none (yet). */
+    public ?int $imapUid {
+        get => $this->primaryLocation()?->imapUid;
+    }
 
     /**
      * When a folder listing last failed to find this row where it says it is.
@@ -129,33 +135,17 @@ class Message extends MessageModel
      * Not a deletion, and deliberately not one. A UID missing from one listing
      * is evidence: the message may equally have been moved to a folder this
      * sync cycle has not reached yet, and the same absence is what both events
-     * look like from the folder being left. So the syncer records the absence,
-     * clears the row's address so SentCopyReconciler::claim() can re-match it
-     * by Message-ID wherever it turns up, and waits.
+     * look like from the folder being left. So the syncer records the absence
+     * and waits.
      *
      * What converts it into a deletion is time plus coverage, never the single
      * listing: VanishedMessageReconciler::reap() removes a row only once every
      * sync-enabled folder in the account has been listed since this instant and
      * none of them produced it. Any listing that does produce it gives the row
-     * an address again, and relocateTo() clears this back to null.
+     * an address again, and addLocation() clears this back to null.
      */
     #[ORM\Column(nullable: true)]
     public ?\DateTimeImmutable $vanishedAt = null;
-
-    /**
-     * When the server last confirmed that this message really does live in
-     * more than one folder.
-     *
-     * SentCopyReconciler::repairRelocated() probes every row whose Message-ID
-     * is also filed elsewhere, looking for ghosts a move left behind. A message
-     * that is genuinely in two folders survives every probe, and without a
-     * record of that it came back on the work list every sync, for ever — a
-     * round trip per copy per poll on exactly the accounts that file mail in
-     * several places. Rows confirmed here are left out of the list for
-     * SentCopyReconciler::COPIES_RECHECK_DAYS.
-     */
-    #[ORM\Column(nullable: true)]
-    public ?\DateTimeImmutable $copiesConfirmedAt = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $messageId = null;
@@ -557,31 +547,20 @@ class Message extends MessageModel
     /**
      * Every place a server keeps this email — see MessageLocation.
      *
-     * Added and removed by the sync (addLocation(), removeLocation()); one of
-     * them is the primary, which $mailbox / $imapUid name while the rest of the
-     * code still reads and writes those two — see mirrorLocation().
+     * Added and removed by the sync (addLocation(), removeLocation()). One of
+     * them is the primary, which $mailbox / $imapUid name — see
+     * primaryLocation(). In the order they were added, which is what makes
+     * "the first" mean the same thing on every load.
      *
      * @var Collection<int, MessageLocation>
      */
     #[ORM\OneToMany(targetEntity: MessageLocation::class, mappedBy: 'message', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['id' => 'ASC'])]
     public private(set) Collection $locations;
 
     /**
-     * The $mailbox / $imapUid pair as the location table last had it.
-     *
-     * What lets mirrorLocation() leave a message alone without loading its
-     * locations: a flush touches every managed message, and reading the
-     * collection of each to find it unchanged would be a query per row. Taken
-     * when the row is loaded (the backfill made the table agree with it) and
-     * again after each mirror. Not mapped.
-     */
-    private ?Mailbox $mirroredMailbox = null;
-
-    private ?int $mirroredUid = null;
-
-    /**
      * The three bodies and the Graph id as bodyHtmlText was last derived from
-     * them — mirroredMailbox's trick, for the same reason. A flush touches
+     * them. A flush touches
      * every managed message, and taking the markup off a 100 KB newsletter
      * each time to find it unchanged would make a sync pay for every message
      * it holds. Compared with ===, which for the very string that was read is
@@ -1308,51 +1287,6 @@ class Message extends MessageModel
         return true === $this->readReceiptRequested;
     }
 
-    /**
-     * Put this row in another folder, forgetting the address it had in the old
-     * one.
-     *
-     * Stays a method because the two properties are one fact. A UID is not an
-     * identity, it is half of an address: it means something only together with
-     * the folder that issued it, and IMAP issues a *new* one in the destination
-     * of every move. So the instant the mailbox pointer moves, the old UID stops
-     * describing anything, and the pair has to change together or not at all.
-     *
-     * Setting them apart is the whole trash-duplicate bug. Trashing re-pointed
-     * the mailbox and kept the source UID, so the row claimed an address the
-     * server would not confirm — while the destination's next sync met the real
-     * UID as mail it had never seen and inserted a second row beside it. Every
-     * move left one more ghost, which is why an account with 35 messages on the
-     * server could hold 86 rows: not doubling, accumulating.
-     *
-     * A null UID is the honest state after a move whose result we have not seen
-     * yet, and it is not a lossy one — it is exactly the state
-     * SentCopyReconciler::claim() reconciles, by the Message-ID that survives
-     * the move when the address does not. Pass $uid only when the server has
-     * already said where the message landed.
-     */
-    public function relocateTo(?Mailbox $mailbox, ?int $uid = null): static
-    {
-        $this->mailbox = $mailbox;
-        $this->imapUid = $uid;
-
-        // A row that has an address again is not missing. Whatever listing
-        // failed to produce it, this one did, and that is the answer that
-        // counts — see $vanishedAt.
-        if (null !== $uid) {
-            $this->vanishedAt = null;
-        }
-
-        return $this;
-    }
-
-    #[ORM\PostLoad]
-    public function rememberMirroredLocation(): void
-    {
-        $this->mirroredMailbox = $this->mailbox;
-        $this->mirroredUid     = $this->imapUid;
-    }
-
     #[ORM\PostLoad]
     public function rememberBodyHtmlTextSource(): void
     {
@@ -1362,7 +1296,7 @@ class Message extends MessageModel
     /**
      * Bring bodyHtmlText up to date with the bodies, when they changed.
      *
-     * PreFlush, like mirrorLocation(), because it runs before Doctrine works
+     * PreFlush, because it runs before Doctrine works
      * out what changed — for a new row and for a loaded one alike — so the
      * column is simply part of the change set, and on an INSERT it is there
      * when the trigger builds search_vector from it.
@@ -1388,26 +1322,23 @@ class Message extends MessageModel
      * Record that the server keeps this email at another address too.
      *
      * The sync's way in when a folder turns out to hold an email that is
-     * already here (ImapCopies): no second message, one more location.
-     * Saying so twice is harmless — the address is unique per folder, so the
-     * same address is the same copy.
-     *
-     * The first location is the primary, and so is a real folder's over a
-     * mirror's: Proton's INBOX over its All Mail, so the code that still reads
-     * $mailbox as "the" folder sees the folder the user filed it in.
+     * already here (ImapCopies), and the way a new message gets its first
+     * place. Saying so twice is harmless — the address is unique per folder,
+     * so the same address is the same copy. Nor is a copy in this folder whose
+     * UID the server had not said yet a second one: it is this copy, and
+     * takes the UID.
      */
     public function addLocation(Mailbox $mailbox, ?int $uid): MessageLocation
     {
-        $location = $this->locationAt($mailbox, $uid);
+        $location = $this->locationAt($mailbox, $uid)
+            ?? (null === $uid ? null : $this->locationAt($mailbox, null));
 
         if (null === $location) {
             $location = new MessageLocation($this, $mailbox, $uid);
             $this->locations->add($location);
         }
 
-        if (null === $this->mailbox || (true === $this->mailbox->mirrorsOtherFolders && false === $mailbox->mirrorsOtherFolders)) {
-            $this->makePrimary($location);
-        }
+        $location->imapUid = $uid;
 
         // A message somebody's listing missed is not missing if the server has
         // just shown it here; see $vanishedAt.
@@ -1419,21 +1350,78 @@ class Message extends MessageModel
     }
 
     /**
+     * Give a message with no server address the one a listing just reported
+     * for it (SentCopyReconciler's claims).
+     *
+     * The copy that had no UID is this one, wherever it was filed: the send
+     * path files a message in Sent before its copy is there, a UIDVALIDITY
+     * change takes every UID of a folder, a protocol switch every UID of an
+     * account. That copy takes the address, in this folder first; a message
+     * with none gets one more location.
+     */
+    public function locate(Mailbox $mailbox, int $uid): MessageLocation
+    {
+        $waiting = $this->locationAt($mailbox, null);
+
+        foreach ($this->locations as $location) {
+            $waiting ??= null === $location->imapUid ? $location : null;
+        }
+
+        if (null === $waiting) {
+            return $this->addLocation($mailbox, $uid);
+        }
+
+        $this->moveLocation($waiting, $mailbox, $uid);
+
+        return $this->locationAt($mailbox, $uid) ?? $waiting;
+    }
+
+    /**
+     * Keep this message in a folder the server has not been told about yet,
+     * or in none: a draft in Drafts, sent mail in Sent until its copy comes
+     * back from the server (SentCopyReconciler).
+     *
+     * The primary copy is the one that goes there, keeping its id; the others
+     * stay where they are. A null folder forgets the primary copy, which is
+     * what an account without such a folder means.
+     */
+    public function fileIn(?Mailbox $mailbox): void
+    {
+        $primary = $this->primaryLocation();
+
+        if (null === $mailbox) {
+            if (null !== $primary) {
+                $this->removeLocation($primary);
+            }
+
+            return;
+        }
+
+        if (null === $primary) {
+            $this->addLocation($mailbox, null);
+
+            return;
+        }
+
+        if ($primary->mailbox === $mailbox && null === $primary->imapUid) {
+            return;
+        }
+
+        $primary->mailbox     = $mailbox;
+        $primary->imapUid     = null;
+        $primary->serverFlags = null;
+    }
+
+    /**
      * Forget one copy, keeping the email and every other copy of it.
      *
-     * When the primary goes, another becomes primary — the same preference as
-     * addLocation() — so $mailbox never names a folder that no longer keeps
-     * the email. The last one leaves the message with no folder, which is the
-     * caller's to act on: whether that means the email is gone is
+     * The last one leaves the message with no folder, which is the caller's to
+     * act on: whether that means the email is gone is
      * VanishedMessageReconciler's question, not this one's.
      */
     public function removeLocation(MessageLocation $location): void
     {
         $this->locations->removeElement($location);
-
-        if ($location->mailbox === $this->mailbox && $location->imapUid === $this->imapUid) {
-            $this->promoteAnotherLocation();
-        }
     }
 
     /**
@@ -1457,16 +1445,10 @@ class Message extends MessageModel
             return;
         }
 
-        $wasPrimary = $location->mailbox === $this->mailbox && $location->imapUid === $this->imapUid;
-
         $location->mailbox     = $to;
         $location->imapUid     = $uid;
         $location->serverFlags = null;
         $this->vanishedAt      = null;
-
-        if (true === $wasPrimary) {
-            $this->makePrimary($location);
-        }
     }
 
     public function locationAt(?Mailbox $mailbox, ?int $uid): ?MessageLocation
@@ -1481,94 +1463,24 @@ class Message extends MessageModel
     }
 
     /**
-     * Carry $mailbox / $imapUid into this message's primary location (#415).
-     *
-     * The bridge while the code moves over to MessageLocation: every writer of
-     * the pair — relocateTo(), the syncers, the draft and send paths — keeps
-     * writing it, and this is the one place that turns it into a location, so
-     * none of them can forget to. It goes when they write locations directly.
-     *
-     * The pair names the primary, so the location changed is the one at the
-     * pair's previous address, found by that address and not by position:
-     * with All Mail beside it, "the first location" may be the other copy.
-     * Changed in place rather than replaced, so its id survives a move. No
-     * mailbox means that copy is gone; any other copy becomes primary.
-     *
-     * A location that is already loaded may have had its changes computed
-     * before this ran — the flush walks entities class by class — so its
-     * change set is computed again here. Computing it twice is harmless.
+     * The copy that stands for the email where one folder is wanted: the
+     * first in a real folder, or the first of all when only mirrors keep it —
+     * Proton's INBOX over its All Mail, so "the" folder is the one the user
+     * filed it in.
      */
-    #[ORM\PreFlush]
-    public function mirrorLocation(PreFlushEventArgs $args): void
+    public function primaryLocation(): ?MessageLocation
     {
-        if ($this->mailbox === $this->mirroredMailbox && $this->imapUid === $this->mirroredUid) {
-            return;
-        }
-
-        $previous = null === $this->mirroredMailbox ? null : $this->locationAt($this->mirroredMailbox, $this->mirroredUid);
-
-        if (null === $this->mailbox) {
-            if (null !== $previous) {
-                $this->locations->removeElement($previous);
-            }
-
-            $this->promoteAnotherLocation();
-
-            return;
-        }
-
-        if (null !== $this->locationAt($this->mailbox, $this->imapUid)) {
-            // Already a copy at the new address: the pair now names that one.
-            if (null !== $previous) {
-                $this->locations->removeElement($previous);
-            }
-        } elseif (null === $previous) {
-            $this->locations->add(new MessageLocation($this, $this->mailbox, $this->imapUid));
-        } else {
-            $previous->mailbox = $this->mailbox;
-            $previous->imapUid = $this->imapUid;
-
-            $entityManager = $args->getObjectManager();
-            $unitOfWork    = $entityManager->getUnitOfWork();
-
-            if ($unitOfWork->isInIdentityMap($previous)) {
-                $unitOfWork->computeChangeSet($entityManager->getClassMetadata(MessageLocation::class), $previous);
-            }
-        }
-
-        $this->rememberMirroredLocation();
-    }
-
-    private function makePrimary(MessageLocation $location): void
-    {
-        $this->mailbox = $location->mailbox;
-        $this->imapUid = $location->imapUid;
-        $this->rememberMirroredLocation();
-    }
-
-    private function promoteAnotherLocation(): void
-    {
-        $next = null;
+        $first = null;
 
         foreach ($this->locations as $location) {
             if (false === $location->mailbox->mirrorsOtherFolders) {
-                $next = $location;
-
-                break;
+                return $location;
             }
 
-            $next ??= $location;
+            $first ??= $location;
         }
 
-        if (null === $next) {
-            $this->mailbox = null;
-            $this->imapUid = null;
-            $this->rememberMirroredLocation();
-
-            return;
-        }
-
-        $this->makePrimary($next);
+        return $first;
     }
 
     /**

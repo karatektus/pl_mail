@@ -87,6 +87,24 @@ A workspace without a **Message** pane opens a conversation in place of the list
 arrow to the list, as plMail always did on a phone. With one, the conversation opens beside the
 list and the list stays where it is.
 
+## Opening conversations over another pane
+
+A conversation can also open over a **Calendar**, **Contacts** or **Tasks** pane instead of over
+the list: the calendar fills that space until you open a mail, and comes back when you close it.
+Choose **Open conversations here** in that pane's **⋯** menu, or tick it on the pane's card in edit
+mode. A workspace has one such pane at most, and it has no Message pane: choosing one takes the
+Message pane out, and adding a Message pane later puts conversations back in it.
+
+While a conversation is open, the pane underneath stays as it was and shows as a bar above the
+conversation. Click the bar, or close the conversation, to have the pane back; the conversation's
+row stays highlighted in the list, so one click opens it again. Picking a calendar or task list in
+the sidebar brings the pane back the same way. To let the conversation take the whole pane, untick
+**Keep a bar while a conversation is open** on the pane's card in edit mode; its back arrow then
+brings the pane back.
+
+The list at full width, and windows narrower than 1024 pixels, open conversations in place of the
+list as before.
+
 ## Workspaces
 
 Your workspaces are the tabs in the top bar; click one, or press ⌥ 1 to ⌥ 9. The **Layout** button

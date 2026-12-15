@@ -345,8 +345,7 @@ final class StatusUndoServiceTest extends KernelTestCase
         $message->receivedAt     = new \DateTimeImmutable('-1 hour');
         $message->hasAttachments = false;
         $message->messageId      = sprintf('<undo-%s@example.test>', uniqid('', true));
-        $message->mailbox        = $this->inboxMailbox;
-        $message->imapUid        = random_int(3000, 90000);
+        $message->addLocation($this->inboxMailbox, random_int(3000, 90000));
 
         foreach ($labels as $label) {
             $message->addLabel($label);

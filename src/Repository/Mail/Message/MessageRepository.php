@@ -336,8 +336,9 @@ class MessageRepository extends ServiceEntityRepository
      * How many messages are recorded as sitting in this folder.
      *
      * Asked before a Mailbox row is removed, and the answer has to be zero:
-     * message.mailbox_id cascades on delete, so removing the row of a folder
-     * that still has mail recorded in it deletes that mail here.
+     * message_location.mailbox_id cascades on delete, so removing the row of a
+     * folder that still has mail recorded in it forgets those copies, and mail
+     * kept nowhere else is left with no place at all.
      *
      * Messages, not locations: a message with two copies in one folder is
      * still one message that would be lost.
@@ -394,7 +395,8 @@ class MessageRepository extends ServiceEntityRepository
      * phase 6g of #28 it does — a message whose one attachment is the sender's
      * own key has hasAttachments false and still says that key in its banner
      * (AttachedKeyExtension) — and a part-less message asked lazily is one
-     * query per message, which the budget test catches.
+     * query per message, which the budget test catches. So are the copies,
+     * which say the folder each message is in.
      *
      * @return list<Message>
      */
@@ -437,6 +439,18 @@ class MessageRepository extends ServiceEntityRepository
             $this->createQueryBuilder('m')
                 ->addSelect('p')
                 ->leftJoin('m.messageParts', 'p')
+                ->where('m.id IN (:ids)')
+                ->setParameter('ids', $ids)
+                ->getQuery()
+                ->getResult();
+
+            // And their copies, with the folders they are in: the pane asks
+            // each message its folder (Message::$mailbox), which since #434 is
+            // read off its copies — a query per message, asked lazily.
+            $this->createQueryBuilder('m')
+                ->addSelect('loc', 'box')
+                ->leftJoin('m.locations', 'loc')
+                ->leftJoin('loc.mailbox', 'box')
                 ->where('m.id IN (:ids)')
                 ->setParameter('ids', $ids)
                 ->getQuery()

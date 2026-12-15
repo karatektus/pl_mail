@@ -545,8 +545,7 @@ final class ThreadSetMethodTest extends KernelTestCase
         $message->receivedAt = new \DateTimeImmutable('-1 hour');
         $message->hasAttachments = false;
         $message->messageId = sprintf('<threadset-%s@example.test>', uniqid('', true));
-        $message->mailbox = $this->mailbox;
-        $message->imapUid = 8000;
+        $message->addLocation($this->mailbox, 8000);
 
         foreach ($labels as $label) {
             $message->addLabel($label);

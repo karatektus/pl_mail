@@ -10,7 +10,9 @@ use App\Entity\User\User;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Migrations\AbstractMigration;
 use DoctrineMigrations\Version20261029120000;
+use DoctrineMigrations\Version20261215120000;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -46,12 +48,19 @@ final class MessageLocationMigrationTest extends KernelTestCase
 
     /**
      * Rolled back and re-applied inside this test's own transaction, so the
-     * database it started with is the database it leaves.
+     * database it started with is the database it leaves. The columns it
+     * reads went in #434, whose migration is rolled back first to have them.
      */
     public function testEveryMessageWithAFolderGetsItsLocation(): void
     {
+        // The migrations directory is read by Doctrine's own loader, not by
+        // Composer, so nothing has autoloaded the classes by the time a test runs.
+        require_once dirname(__DIR__, 2) . '/migrations/Version20261029120000.php';
+        require_once dirname(__DIR__, 2) . '/migrations/Version20261215120000.php';
+
         [$account, $inbox] = $this->seedFolder();
 
+        $this->apply(new Version20261215120000($this->connection, new NullLogger()), 'down');
         $this->migrate('down');
 
         $located = $this->message($account, $inbox, 11);
@@ -69,11 +78,11 @@ final class MessageLocationMigrationTest extends KernelTestCase
 
     private function migrate(string $direction): void
     {
-        // The migrations directory is read by Doctrine's own loader, not by
-        // Composer, so nothing has autoloaded the class by the time a test runs.
-        require_once dirname(__DIR__, 2) . '/migrations/Version20261029120000.php';
+        $this->apply(new Version20261029120000($this->connection, new NullLogger()), $direction);
+    }
 
-        $migration = new Version20261029120000($this->connection, new NullLogger());
+    private function apply(AbstractMigration $migration, string $direction): void
+    {
         $migration->{$direction}(new Schema());
 
         foreach ($migration->getSql() as $query) {

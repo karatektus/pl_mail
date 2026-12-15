@@ -15,8 +15,17 @@ Variables:
   render  MessageRender
   body    string, already sanitized
 -#}
+{# Dark reading (#230): whether this sheet starts dark, so a dark theme does
+   not flash a white message before the parent has said so. "on" for a dark
+   theme, "auto" for System (the frame script asks the machine, as the page
+   did), absent otherwise. The parent's theme message is what counts after
+   that, and it also covers a theme changed while the message is open. #}
+{%- set _appearance = app.user ? app.user.appearance : null -%}
+{%- set _dark = _appearance is not null and _appearance.darkReading
+    ? (_appearance.theme.followsSystem ? 'auto' : (_appearance.theme.isDark ? 'on' : null))
+    : null -%}
 <!DOCTYPE html>
-<html><head>
+<html{% if _dark %} data-plmail-dark="{{ _dark }}"{% endif %}><head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="{{ render.csp }}">
 {# Every link in a mail body opens away from the app. MailBodySanitizer already
@@ -27,14 +36,25 @@ Variables:
        CSS custom properties do not inherit into a frame, and an opaque-origin
        frame cannot be reached from outside to be styled — so these are the
        fallbacks that paint immediately, and the parent controller posts the
-       live theme values over the top as soon as it can read them. Every theme's
-       sheet is light (see app.css), so a light default is never far wrong and
-       there is no flash of the wrong colours. */
-    :root { color-scheme: light; }
+       live theme values over the top as soon as it can read them (the frame
+       script sets them on this root). A light sheet unless the dark reading
+       pane is on in a dark theme; the dark fallbacks are for the moment before
+       the post, and are the dark theme's own surface and ink. */
+    :root {
+        color-scheme: light;
+        --plmail-sheet: #fff;
+        --plmail-ink: #27272a;
+        --plmail-link: #1d4ed8;
+    }
+    :root[data-plmail-dark] {
+        --plmail-sheet: #111827;
+        --plmail-ink: #f4f4f5;
+        --plmail-link: #60a5fa;
+    }
     html, body { margin: 0; padding: 0; }
     body {
-        background: #fff;
-        color: #27272a;
+        background: var(--plmail-sheet);
+        color: var(--plmail-ink);
         font: 14px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
         /* A long URL still wraps rather than running off the sheet, but a
            table column is never made narrower than its longest word.
@@ -46,7 +66,7 @@ Variables:
         overflow-wrap: break-word;
         overflow-x: auto;
     }
-    a { color: #1d4ed8; }
+    a { color: var(--plmail-link); }
     /* Senders assume a viewport. Without this a 700px table adds a horizontal
        scrollbar to a pane that used to just show it. */
     img { max-width: 100%; height: auto; }
@@ -72,6 +92,84 @@ Variables:
        banner. There is nothing to be faithful to there, so it stays small. */
     img[data-plmail-blocked] { max-height: 24rem; }
     img[data-plmail-blocked]:not([data-plmail-box]) { max-height: 8rem; }
+
+    /* ── Dark reading (#230) ───────────────────────────────────────────────
+       The frame script decides per message and says so in
+       data-plmail-render on this root; these rules are what each answer
+       looks like. Two of the phone apps' three treatments
+       (MessageColorProfile there):
+
+         restyled  the mail brought no colours: the theme's ink on the theme's
+                   sheet, nothing inverted, images untouched
+         inverted  the mail has a palette of its own: invert what it painted,
+                   then invert its imagery back
+
+       and "original" for a light sheet, or when the reader asked for it. The
+       phones' third, leaving a mail's own `prefers-color-scheme` rules to
+       answer, has nothing to work with here: the sanitizer inlines a mail's
+       <style> and drops the rest, media queries included.
+
+       The page colour (#858, [data-plmail-page]) goes in every adapted
+       treatment: it is the sender's light page, and the theme's sheet is the
+       page now. Shown as sent, it comes back with everything else. */
+    :root:is([data-plmail-render="restyled"], [data-plmail-render="inverted"]) {
+        color-scheme: dark;
+        background: var(--plmail-sheet);
+    }
+    :root:is([data-plmail-render="restyled"], [data-plmail-render="inverted"]) [data-plmail-page] {
+        background-color: transparent !important;
+    }
+
+    /* `!important` on the ink only: a mail with no colours has none to fight,
+       it is the user agent's default that has to lose. */
+    :root[data-plmail-render="restyled"] body { color: var(--plmail-ink) !important; }
+    /* The "show quoted text" pill (QuoteCollapser) is drawn for a light
+       sheet; on the theme's it takes the theme's ink like the text round it. */
+    :root[data-plmail-render="restyled"] [data-plmail-quote-toggle] {
+        color: color-mix(in srgb, var(--plmail-ink) 65%, transparent) !important;
+        border-color: color-mix(in srgb, var(--plmail-ink) 30%, transparent) !important;
+    }
+    :root[data-plmail-render="restyled"] blockquote { border-left-color: color-mix(in srgb, var(--plmail-ink) 30%, transparent) !important; }
+
+    /* The filter goes on the body and the body is left UNPAINTED, so only
+       what the sender painted is inverted and the theme's sheet shows through
+       around it, unfiltered: Nord's blue-grey under Nord, Dusk's plum under
+       Dusk. A painted body would invert to the opposite of the sheet. The ink
+       and the link are the light sheet's, which the filter turns into light
+       ones; color-scheme stays light for the same reason, so a form control
+       the mail brought is drawn light and comes out dark.
+
+       `hue-rotate(180deg)` after the inversion keeps colours recognisable
+       rather than complementary: a plain invert turns a blue link orange.
+
+       Imagery is inverted back, or every photograph is a negative. Once per
+       picture: an <img> inside a <picture> or a background that is itself
+       inside a re-inverted box would be turned back into a negative by the
+       second rule, so anything already inside one is left alone.
+
+       A background picture is a `url(` in the style, not the word
+       background-image: a blocked one keeps `background-image: none`
+       (RemoteContentBlocker), and turning that box back would turn its text
+       back with it. A blocked image is a placeholder, not a picture, and is
+       left inverted with the rest. */
+    :root[data-plmail-render="inverted"] { color-scheme: light; }
+    :root[data-plmail-render="inverted"] body {
+        background: transparent;
+        color: #27272a;
+        filter: invert(1) hue-rotate(180deg);
+    }
+    :root[data-plmail-render="inverted"] a { color: #1d4ed8; }
+    :root[data-plmail-render="inverted"] :is(img:not([data-plmail-blocked]), picture, video, svg, canvas, [background], [style*="url(" i]):not(:is(picture, video, svg, [background], [style*="url(" i]) *) {
+        filter: invert(1) hue-rotate(180deg);
+    }
+
+    /* Shown as sent on a dark sheet: on the white paper mail is written
+       against. Left on the dark sheet, a mail that sets dark text and no
+       background would be near-black on near-black, which is worse than the
+       adaptation it was an escape from. */
+    :root[data-plmail-dark][data-plmail-render="original"] { background: #fff; }
+    :root[data-plmail-dark][data-plmail-render="original"] body { background: #fff; color: #27272a; }
+    :root[data-plmail-dark][data-plmail-render="original"] a { color: #1d4ed8; }
 </style>
 </head><body>
 {{ body|raw }}

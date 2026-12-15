@@ -472,7 +472,7 @@ final class ImapMailboxImporterTest extends KernelTestCase
     private function storedUids(): array
     {
         return array_map('intval', $this->connection->fetchFirstColumn(
-            'SELECT imap_uid FROM message WHERE mailbox_id = ? ORDER BY imap_uid',
+            'SELECT l.imap_uid FROM message m JOIN message_location l ON l.message_id = m.id WHERE l.mailbox_id = ? ORDER BY l.imap_uid',
             [$this->mailboxId],
         ));
     }

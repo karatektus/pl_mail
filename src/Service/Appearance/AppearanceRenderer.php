@@ -25,6 +25,12 @@ final readonly class AppearanceRenderer
             $classes[] = 'dark';
         }
 
+        // Unconditional on the theme: it only means something under `.dark`
+        // (app.css), and System decides that in the browser, after this ran.
+        if (true === $appearance->darkReading) {
+            $classes[] = 'dark-reading';
+        }
+
         if (null !== $layoutClass = $appearance->layout->htmlClass()) {
             $classes[] = $layoutClass;
         }

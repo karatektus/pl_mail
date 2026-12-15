@@ -21,6 +21,13 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class MessageImapRepository extends ServiceEntityRepository
 {
+    /**
+     * No copy of the email has a server address: kept nowhere, or only where
+     * the server has not said its UID yet. What the claims match on.
+     */
+    private const string UNLOCATED = 'NOT EXISTS (SELECT located.id FROM ' . MessageLocation::class . ' located'
+        . ' WHERE located.message = message AND located.imapUid IS NOT NULL)';
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Message::class);
@@ -321,20 +328,30 @@ class MessageImapRepository extends ServiceEntityRepository
     }
 
     /**
-     * Forget this folder's copies of mail that is primarily somewhere else.
+     * Forget this folder's copies of mail a real folder keeps too.
      *
      * For a mirror folder that has been switched off: nothing lists it any
-     * more, so its copies would go on claiming an address nobody checks. By
-     * query, because only secondary copies go — a message's primary is left
-     * for MailboxSyncer::dropMirrorCopies(), which erases it as it always did —
-     * so no message's $mailbox / $imapUid changes underneath it.
+     * more, so its copies would go on claiming an address nobody checks.
+     *
+     * "Kept" means an address the server has confirmed: a real folder, a UID,
+     * and no vanish mark on the email. A copy waiting for its UID after a move
+     * has none yet, and forgetting the mirror's copy beside it would leave the
+     * email with no confirmed address at all. Nor does a copy in another
+     * mirror count: a message in Starred and All Mail and nowhere else is in
+     * neither for good. On a server where All Mail holds something no other
+     * folder does, that copy is the only place the mail is. By query, so
+     * nothing is loaded to do it.
      */
     public function dropSecondaryLocationsIn(Mailbox $mailbox): int
     {
         return (int) $this->getEntityManager()->createQueryBuilder()
             ->delete(MessageLocation::class, 'l')
             ->where('l.mailbox = :mailbox')
-            ->andWhere('EXISTS (SELECT m.id FROM ' . Message::class . ' m WHERE m = l.message AND m.mailbox <> :mailbox)')
+            ->andWhere(
+                'EXISTS (SELECT kept.id FROM ' . MessageLocation::class . ' kept JOIN kept.mailbox keptIn JOIN kept.message email'
+                . ' WHERE kept.message = l.message AND kept.mailbox <> :mailbox AND kept.imapUid IS NOT NULL'
+                . ' AND keptIn.mirrorsOtherFolders = false AND email.vanishedAt IS NULL)',
+            )
             ->setParameter('mailbox', $mailbox)
             ->getQuery()
             ->execute();
@@ -598,10 +615,20 @@ class MessageImapRepository extends ServiceEntityRepository
      */
     public function unlocateAll(Mailbox $mailbox): int
     {
-        // The locations first, in the same terms: an update by query goes past
-        // Message::mirrorLocation(), so it has to say the same thing twice
-        // until the message columns are gone (#415).
-        $this->getEntityManager()->createQueryBuilder()
+        $em = $this->getEntityManager();
+
+        // The vanish marks first, while the UIDs still say which mail this is.
+        $em->createQueryBuilder()
+            ->update(Message::class, 'm')
+            ->set('m.vanishedAt', ':nothing')
+            ->where('m.vanishedAt IS NOT NULL')
+            ->andWhere('EXISTS (SELECT l.id FROM ' . MessageLocation::class . ' l WHERE l.message = m AND l.mailbox = :mailbox AND l.imapUid IS NOT NULL)')
+            ->setParameter('nothing', null)
+            ->setParameter('mailbox', $mailbox)
+            ->getQuery()
+            ->execute();
+
+        $unlocated = (int) $em->createQueryBuilder()
             ->update(MessageLocation::class, 'l')
             ->set('l.imapUid', ':nothing')
             ->where('l.mailbox = :mailbox')
@@ -611,16 +638,38 @@ class MessageImapRepository extends ServiceEntityRepository
             ->getQuery()
             ->execute();
 
-        return (int) $this->getEntityManager()->createQueryBuilder()
-            ->update(Message::class, 'm')
-            ->set('m.imapUid', ':nothing')
-            ->set('m.vanishedAt', ':nothing')
-            ->where('m.mailbox = :mailbox')
-            ->andWhere('m.imapUid IS NOT NULL')
-            ->setParameter('nothing', null)
-            ->setParameter('mailbox', $mailbox)
-            ->getQuery()
-            ->execute();
+        $this->forgetLoadedAddressesIn($mailbox);
+
+        return $unlocated;
+    }
+
+    /**
+     * Tell the copies already loaded what unlocateAll() just wrote.
+     *
+     * A bulk update goes past the unit of work, and an email loaded before it
+     * would keep its old UID in memory: the re-read's claim, finding no copy
+     * of it waiting without one, would then file a second copy beside it.
+     * Written as the database now has it, so the next flush sees no change.
+     */
+    private function forgetLoadedAddressesIn(Mailbox $mailbox): void
+    {
+        $unitOfWork = $this->getEntityManager()->getUnitOfWork();
+
+        foreach ($unitOfWork->getIdentityMap()[MessageLocation::class] ?? [] as $location) {
+            if (!$location instanceof MessageLocation || $location->mailbox !== $mailbox || null === $location->imapUid) {
+                continue;
+            }
+
+            $location->imapUid = null;
+            $unitOfWork->setOriginalEntityProperty(spl_object_id($location), 'imapUid', null);
+
+            $email = $location->message;
+
+            if (null !== $email->vanishedAt) {
+                $email->vanishedAt = null;
+                $unitOfWork->setOriginalEntityProperty(spl_object_id($email), 'vanishedAt', null);
+            }
+        }
     }
 
     /**
@@ -746,11 +795,9 @@ class MessageImapRepository extends ServiceEntityRepository
     public function findUnlocatedByMessageId(Account $account, string $messageId, bool $forSentFolder = true): ?Message
     {
         $qb = $this->createQueryBuilder('message')
-            ->leftJoin('message.mailbox', 'mailbox')
-            ->leftJoin('message.thread', 'thread')
             ->where('message.messageId = :messageId')
-            ->andWhere('message.imapUid IS NULL')
-            ->andWhere('mailbox.account = :account OR thread.account = :account')
+            ->andWhere(self::UNLOCATED)
+            ->andWhere('message.account = :account')
             ->setParameter('messageId', $messageId)
             ->setParameter('account', $account)
             ->orderBy('message.id', 'ASC')
@@ -759,7 +806,8 @@ class MessageImapRepository extends ServiceEntityRepository
         if (false === $forSentFolder) {
             $qb->andWhere(
                 'message.gmailId IS NOT NULL'
-                . ' OR (mailbox.id IS NOT NULL AND (mailbox.specialUse IS NULL OR mailbox.specialUse != :sent))',
+                . ' OR EXISTS (SELECT kept.id FROM ' . MessageLocation::class . ' kept JOIN kept.mailbox keptIn'
+                . ' WHERE kept.message = message AND (keptIn.specialUse IS NULL OR keptIn.specialUse != :sent))',
             )->setParameter('sent', MailboxSpecialUse::SENT);
         }
 
@@ -792,7 +840,7 @@ class MessageImapRepository extends ServiceEntityRepository
     {
         $qb = $this->createQueryBuilder('message')
             ->where('message.account = :account')
-            ->andWhere('message.imapUid IS NULL')
+            ->andWhere(self::UNLOCATED)
             ->setParameter('account', $account)
             ->orderBy('message.id', 'ASC')
             ->setMaxResults(1);
@@ -845,8 +893,7 @@ class MessageImapRepository extends ServiceEntityRepository
     public function findInMailboxByMessageId(Mailbox $mailbox, string $messageId): ?Message
     {
         return $this->createQueryBuilder('message')
-            ->where('message.mailbox = :mailbox')
-            ->andWhere('message.imapUid IS NOT NULL')
+            ->where('EXISTS (SELECT l.id FROM ' . MessageLocation::class . ' l WHERE l.message = message AND l.mailbox = :mailbox AND l.imapUid IS NOT NULL)')
             ->andWhere('message.messageId = :messageId')
             ->setParameter('mailbox', $mailbox)
             ->setParameter('messageId', $messageId)
@@ -854,213 +901,6 @@ class MessageImapRepository extends ServiceEntityRepository
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
-    }
-
-    /**
-     * Rows in a mirror folder (Mailbox::$mirrorsOtherFolders) whose email the
-     * server also keeps in a real folder — the second copies #414 is about.
-     *
-     * "Keeps" means a row with an address the server has confirmed: a folder,
-     * a UID, and no vanish mark. A row waiting for its copy after a move has
-     * none of those yet, and erasing the mirror copy beside it would leave the
-     * email with no confirmed address at all. Nor does a copy in another
-     * mirror count: a message in both Starred and All Mail and nowhere else is
-     * in neither for good, and erasing by this rule would take it from both.
-     *
-     * By Message-ID, the only key two folder copies share. Rows without one
-     * are never matched, so they stay.
-     *
-     * @return list<Message>
-     */
-    public function findMirrorCopiesKeptElsewhere(Mailbox $mirror, int $limit): array
-    {
-        /** @var list<Message> */
-        return $this->createQueryBuilder('message')
-            ->where('message.mailbox = :mirror')
-            ->andWhere('message.messageId IS NOT NULL')
-            ->andWhere(
-                'EXISTS (SELECT kept.id FROM ' . Message::class . ' kept'
-                . ' JOIN kept.mailbox keptIn'
-                . ' WHERE kept.account = message.account'
-                . ' AND kept.messageId = message.messageId'
-                . ' AND kept.mailbox <> message.mailbox'
-                . ' AND kept.imapUid IS NOT NULL'
-                . ' AND kept.vanishedAt IS NULL'
-                . ' AND keptIn.mirrorsOtherFolders = false)',
-            )
-            ->setParameter('mirror', $mirror)
-            ->orderBy('message.id', 'ASC')
-            ->setMaxResults($limit)
-            ->getQuery()
-            ->getResult();
-    }
-
-    /**
-     * Rows in a Sent folder that were written by the send path before it minted
-     * Message-IDs: sent (so not a draft), filed into this folder, but carrying
-     * neither an IMAP UID nor an RFC Message-ID.
-     *
-     * That combination has exactly one producer — MessageSendService as it was
-     * before the identity fix — so this is not content matching, it is naming
-     * the one shape of row the old bug left behind. Anything synced from a
-     * server has a UID; anything composed since has a Message-ID; a draft has
-     * no sentAt.
-     *
-     * @return list<Message>
-     */
-    public function findIdentitylessSentRows(Mailbox $mailbox): array
-    {
-        return $this->createQueryBuilder('message')
-            ->where('message.mailbox = :mailbox')
-            ->andWhere('message.imapUid IS NULL')
-            ->andWhere('message.messageId IS NULL')
-            ->andWhere('message.sentAt IS NOT NULL')
-            ->setParameter('mailbox', $mailbox)
-            ->orderBy('message.id', 'ASC')
-            ->getQuery()
-            ->getResult();
-    }
-
-    /**
-     * Server-side copies in the same folder that can only be the imported twin
-     * of $ghost: same conversation, same sender, same subject, and actually
-     * synced from the server.
-     *
-     * Thread rather than a time window is the anchor, and that is the point.
-     * The two rows always share a thread — the imported copy was threaded onto
-     * it by References, off the very headers the ghost's own send wrote — and a
-     * thread is an identity the database holds, not a guess. A timestamp
-     * comparison would have had to reconcile a locally-clocked sentAt with a
-     * Date: header parsed out of the appended MIME, which is the sort of match
-     * that works until it silently does not.
-     *
-     * Ordered so a caller pairing several of these consumes them predictably.
-     *
-     * @return list<Message>
-     */
-    public function findImportedTwinsOf(Message $ghost): array
-    {
-        $thread = $ghost->thread;
-
-        if (null === $thread || null === $ghost->mailbox) {
-            return [];
-        }
-
-        return $this->createQueryBuilder('message')
-            ->where('message.thread = :thread')
-            ->andWhere('message.mailbox = :mailbox')
-            ->andWhere('message.imapUid IS NOT NULL')
-            ->andWhere('LOWER(message.fromAddress) = LOWER(:fromAddress)')
-            ->andWhere('message.subject = :subject')
-            ->setParameter('thread', $thread)
-            ->setParameter('mailbox', $ghost->mailbox)
-            ->setParameter('fromAddress', (string) $ghost->fromAddress)
-            ->setParameter('subject', (string) $ghost->subject)
-            ->orderBy('message.id', 'ASC')
-            ->getQuery()
-            ->getResult();
-    }
-
-    /**
-     * Server-side copies of this message that the account holds in some *other*
-     * folder.
-     *
-     * The candidate set for "did this message move here, or is it merely also
-     * here?". Both readings are legitimate on plain IMAP — a mail addressed to
-     * yourself really is in Sent and INBOX at once, and a COPY leaves the
-     * original where it was — so this only gathers the candidates. Deciding
-     * between them needs the server, and that decision lives in
-     * SentCopyReconciler::claim().
-     *
-     * Ordered oldest first so the row that has been carrying the user's flags
-     * and JMAP id the longest is the one offered up for relocation.
-     *
-     * @return list<Message>
-     */
-    public function findLocatedByMessageIdElsewhere(
-        Account $account,
-        string  $messageId,
-        Mailbox $excluding,
-    ): array {
-        return $this->createQueryBuilder('message')
-            ->where('message.account = :account')
-            ->andWhere('message.messageId = :messageId')
-            ->andWhere('message.imapUid IS NOT NULL')
-            ->andWhere('message.mailbox IS NOT NULL')
-            ->andWhere('message.mailbox != :excluding')
-            ->setParameter('account', $account)
-            ->setParameter('messageId', $messageId)
-            ->setParameter('excluding', $excluding)
-            ->orderBy('message.id', 'ASC')
-            ->getQuery()
-            ->getResult();
-    }
-
-    /**
-     * Every server-side copy this account holds of one message, in any folder.
-     *
-     * @return list<Message>
-     */
-    public function findLocatedByMessageId(Account $account, string $messageId): array
-    {
-        return $this->createQueryBuilder('message')
-            ->where('message.account = :account')
-            ->andWhere('message.messageId = :messageId')
-            ->andWhere('message.imapUid IS NOT NULL')
-            ->andWhere('message.mailbox IS NOT NULL')
-            ->orderBy('message.id', 'ASC')
-            ->setParameter('account', $account)
-            ->setParameter('messageId', $messageId)
-            ->getQuery()
-            ->getResult();
-    }
-
-    /**
-     * Message-IDs this mailbox holds that the account also holds somewhere else.
-     *
-     * The work list for the self-repair pass: every one of these is either a
-     * message that was moved and left a ghost behind, or a copy that genuinely
-     * exists twice. This cannot tell them apart and does not try — it narrows
-     * millions of rows down to the handful worth asking the server about.
-     *
-     * Grouped in SQL rather than by loading both sides, because on the accounts
-     * that need repairing most the duplicates number in the thousands. Limited
-     * for the same reason: a sync must not turn into an unbounded probing run,
-     * so the backlog drains a slice per pass.
-     *
-     * Rows the server confirmed as genuine copies since $recheckAfter are left
-     * out: probing them again would find them all present again, and without
-     * this they filled the slice every sync and starved the real ghosts behind
-     * them. See Message::$copiesConfirmedAt.
-     *
-     * @return list<string>
-     */
-    public function findMessageIdsAlsoFiledElsewhere(Mailbox $mailbox, int $limit, \DateTimeImmutable $recheckAfter): array
-    {
-
-        $rows = $this->createQueryBuilder('message')
-            ->select('message.messageId')
-            ->innerJoin(
-                Message::class,
-                'twin',
-                'WITH',
-                'twin.messageId = message.messageId AND twin.account = message.account AND twin.mailbox != message.mailbox',
-            )
-            ->where('message.mailbox = :mailbox')
-            ->andWhere('message.messageId IS NOT NULL')
-            ->andWhere("message.messageId != ''")
-            ->andWhere('message.imapUid IS NOT NULL')
-            ->andWhere('twin.imapUid IS NOT NULL')
-            ->andWhere('twin.mailbox IS NOT NULL')
-            ->andWhere('message.copiesConfirmedAt IS NULL OR message.copiesConfirmedAt < :recheckAfter')
-            ->groupBy('message.messageId')
-            ->setParameter('mailbox', $mailbox)
-            ->setParameter('recheckAfter', $recheckAfter)
-            ->setMaxResults($limit)
-            ->getQuery()
-            ->getSingleColumnResult();
-
-        return array_values(array_map(static fn ($id): string => (string) $id, $rows));
     }
 
     /**

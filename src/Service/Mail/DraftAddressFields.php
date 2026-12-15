@@ -30,6 +30,12 @@ final readonly class DraftAddressFields
     /** @var list<string> */
     private const array FIELDS = ['toAddresses', 'ccAddresses', 'bccAddresses'];
 
+    /**
+     * The hidden field that carries each recipient's name from the header
+     * across the round trip, as a JSON object of address => name.
+     */
+    public const string NAMES_FIELD = 'recipientNames';
+
     public function __construct(
         private ContactRepository $contactRepository,
     ) {
@@ -70,6 +76,8 @@ final readonly class DraftAddressFields
             return;
         }
 
+        $this->carryNames($form, $pending);
+
         $contacts = $this->contactRepository->findByEmailsForUser($user, array_keys($pending));
 
         $missing = array_values(array_filter(
@@ -109,13 +117,117 @@ final readonly class DraftAddressFields
      */
     public function apply(FormInterface $form, Message $message): void
     {
+        $names = $this->submittedNames($form) + self::storedNames($message);
+
         foreach (self::FIELDS as $field) {
-            $addresses = $this->selectedAddresses($form, $field);
+            $addresses = $this->selectedAddresses($form, $field, $names);
 
             if ([] !== $addresses) {
                 $message->{$field} = $addresses;
             }
         }
+    }
+
+    /**
+     * The name each address goes by on this message, keyed by the lowercased
+     * address. Only names that are there: an empty one falls through to the
+     * contact's.
+     *
+     * The name a header gave is the one a reply has to keep. The contact row
+     * holds one name per address, the last one the harvest saw, and a shared
+     * address (a help desk, a team inbox, a no-reply sender with a person
+     * behind it) is written to by many people under many names: the contact's
+     * name is whoever happened to come last, not who this message is to.
+     *
+     * @return array<string, string>
+     */
+    public static function storedNames(Message $message): array
+    {
+        $names = [];
+
+        foreach ([$message->toAddresses, $message->ccAddresses, $message->bccAddresses] as $addresses) {
+            foreach ($addresses ?? [] as $addr) {
+                $email = mb_strtolower(trim((string) ($addr['address'] ?? '')));
+                $name  = self::cleanName($addr['name'] ?? '');
+
+                if ('' !== $email && '' !== $name && false === array_key_exists($email, $names)) {
+                    $names[$email] = $name;
+                }
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * The window does not keep the message it was opened with: a reply's
+     * first autosave binds to a brand new one (see ReplyDraftBuilder), so the
+     * names ride along in a hidden field, or that save would fall back to the
+     * contacts' names.
+     *
+     * @param array<string, array{email: string, name: mixed}> $pending
+     */
+    private function carryNames(FormInterface $form, array $pending): void
+    {
+        if (false === $form->has(self::NAMES_FIELD)) {
+            return;
+        }
+
+        $names = [];
+
+        foreach ($pending as $email => $addr) {
+            $name = self::cleanName($addr['name'] ?? '');
+
+            if ('' !== $name) {
+                $names[$email] = $name;
+            }
+        }
+
+        $form->get(self::NAMES_FIELD)->setData([] === $names ? '' : json_encode($names, JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function submittedNames(FormInterface $form): array
+    {
+        if (false === $form->has(self::NAMES_FIELD)) {
+            return [];
+        }
+
+        $raw = $form->get(self::NAMES_FIELD)->getData();
+
+        if (false === is_string($raw) || '' === $raw) {
+            return [];
+        }
+
+        $decoded = json_decode($raw, true);
+
+        if (false === is_array($decoded)) {
+            return [];
+        }
+
+        $names = [];
+
+        foreach ($decoded as $email => $name) {
+            $name = self::cleanName($name);
+
+            if (true === is_string($email) && '' !== $name) {
+                $names[mb_strtolower(trim($email))] = $name;
+            }
+        }
+
+        return $names;
+    }
+
+    /** One line of text, or nothing: it goes into a header. */
+    private static function cleanName(mixed $name): string
+    {
+        if (false === is_string($name)) {
+            return '';
+        }
+
+        return trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $name));
     }
 
     /**
@@ -131,9 +243,11 @@ final readonly class DraftAddressFields
     }
 
     /**
+     * @param array<string, string> $names lowercased address => the name it goes by here
+     *
      * @return list<array{name: string, address: string}>
      */
-    private function selectedAddresses(FormInterface $form, string $field): array
+    private function selectedAddresses(FormInterface $form, string $field, array $names): array
     {
         /** @var Collection<int, Contact>|null $contacts */
         $contacts = $form->get($field)->getData();
@@ -145,9 +259,11 @@ final readonly class DraftAddressFields
         $result = [];
 
         foreach ($contacts as $contact) {
+            $email = $contact->email ?? '';
+
             $result[] = [
-                'name'    => $contact->displayName ?? '',
-                'address' => $contact->email ?? '',
+                'name'    => $names[mb_strtolower($email)] ?? $contact->displayName ?? '',
+                'address' => $email,
             ];
         }
 

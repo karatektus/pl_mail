@@ -8,16 +8,12 @@ use App\Domain\DTO\Mail\ParsedMessage;
 use App\Domain\Helper\MessageParser;
 use App\Entity\Mail\Mailbox;
 use App\Entity\Mail\Message;
-use App\Infrastructure\ImapClient\ImapLoop;
-use App\Service\Imap\ImapUidPresence;
 use App\Service\Imap\MessageSyncer;
-use App\Tests\Infrastructure\ImapClient\FakeImapServer;
 use App\Tests\Support\Mail\SeedsMarkerFixtures;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\PostPersistEventArgs;
 use Doctrine\ORM\Events;
-use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -83,7 +79,7 @@ final class BatchStorageTest extends KernelTestCase
         self::assertSame(
             ['Erklärung.pdf'],
             $this->connection->fetchFirstColumn(
-                'SELECT p.filename FROM message_part p JOIN message m ON m.id = p.message_id WHERE m.mailbox_id = ?',
+                'SELECT p.filename FROM message_part p JOIN message m ON m.id = p.message_id JOIN message_location l ON l.message_id = m.id WHERE l.mailbox_id = ?',
                 [$this->mailboxId],
             ),
         );
@@ -144,7 +140,7 @@ final class BatchStorageTest extends KernelTestCase
         self::assertSame(
             ['<p>Nur 10 € für Sie</p>'],
             array_map(rtrim(...), $this->connection->fetchFirstColumn(
-                'SELECT body_html FROM message WHERE mailbox_id = ?',
+                'SELECT body_html FROM message m JOIN message_location l ON l.message_id = m.id WHERE l.mailbox_id = ?',
                 [$this->mailboxId],
             )),
             'the valid UTF-8 around the one bad byte must survive the repair',
@@ -168,7 +164,7 @@ final class BatchStorageTest extends KernelTestCase
             array_map(
                 static fn (array $row): array => array_map(trim(...), $row),
                 $this->connection->fetchAllAssociative(
-                    'SELECT body_text, body_html FROM message WHERE mailbox_id = ? ORDER BY imap_uid',
+                    'SELECT body_text, body_html FROM message m JOIN message_location l ON l.message_id = m.id WHERE l.mailbox_id = ? ORDER BY l.imap_uid',
                     [$this->mailboxId],
                 ),
             ),
@@ -192,7 +188,7 @@ final class BatchStorageTest extends KernelTestCase
         );
 
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT message_id, in_reply_to, thread_references FROM message WHERE mailbox_id = ? ORDER BY imap_uid',
+            'SELECT m.message_id, m.in_reply_to, m.thread_references FROM message m JOIN message_location l ON l.message_id = m.id WHERE l.mailbox_id = ? ORDER BY l.imap_uid',
             [$this->mailboxId],
         );
 
@@ -220,7 +216,7 @@ final class BatchStorageTest extends KernelTestCase
 
         $parts = $this->connection->fetchAllAssociative(
             'SELECT p.content_type, p.content_id FROM message_part p JOIN message m ON m.id = p.message_id'
-            . ' WHERE m.mailbox_id = ? ORDER BY m.imap_uid',
+            . ' JOIN message_location l ON l.message_id = m.id WHERE l.mailbox_id = ? ORDER BY l.imap_uid',
             [$this->mailboxId],
         );
 
@@ -251,7 +247,7 @@ final class BatchStorageTest extends KernelTestCase
         self::assertSame(
             [101, 103],
             array_map('intval', $this->connection->fetchFirstColumn(
-                'SELECT imap_uid FROM message WHERE mailbox_id = ? ORDER BY imap_uid',
+                'SELECT l.imap_uid FROM message m JOIN message_location l ON l.message_id = m.id WHERE l.mailbox_id = ? ORDER BY l.imap_uid',
                 [$this->mailboxId],
             )),
             'the whole batch was refused along with the one message',
@@ -288,7 +284,7 @@ final class BatchStorageTest extends KernelTestCase
         self::assertSame(
             [101, 102, 103],
             array_map('intval', $this->connection->fetchFirstColumn(
-                'SELECT imap_uid FROM message WHERE mailbox_id = ? ORDER BY imap_uid',
+                'SELECT l.imap_uid FROM message m JOIN message_location l ON l.message_id = m.id WHERE l.mailbox_id = ? ORDER BY l.imap_uid',
                 [$this->mailboxId],
             )),
         );
@@ -432,7 +428,7 @@ final class BatchStorageTest extends KernelTestCase
     private function partNames(): array
     {
         return $this->connection->fetchFirstColumn(
-            'SELECT p.filename FROM message_part p JOIN message m ON m.id = p.message_id WHERE m.mailbox_id = ? ORDER BY p.id',
+            'SELECT p.filename FROM message_part p JOIN message m ON m.id = p.message_id JOIN message_location l ON l.message_id = m.id WHERE l.mailbox_id = ? ORDER BY p.id',
             [$this->mailboxId],
         );
     }
@@ -441,7 +437,7 @@ final class BatchStorageTest extends KernelTestCase
     private function storedUids(): array
     {
         return array_map('intval', $this->connection->fetchFirstColumn(
-            'SELECT imap_uid FROM message WHERE mailbox_id = ? ORDER BY imap_uid',
+            'SELECT l.imap_uid FROM message m JOIN message_location l ON l.message_id = m.id WHERE l.mailbox_id = ? ORDER BY l.imap_uid',
             [$this->mailboxId],
         ));
     }
@@ -466,15 +462,10 @@ final class BatchStorageTest extends KernelTestCase
     {
         // The run-wide lowest held UID: a run of one batch starts with none.
         $lowest   = null;
-        // Asked nothing: no message here claims a Message-ID stored elsewhere.
-        $presence = new ImapUidPresence(
-            new FakeImapServer(static::getContainer()->get(ImapLoop::class))->session(),
-            new NullLogger(),
-        );
 
         new \ReflectionMethod(MessageSyncer::class, 'processBatch')->invokeArgs(
             static::getContainer()->get(MessageSyncer::class),
-            [$batch, $this->mailboxId, (int) $this->account->id, $lastSeenUid, &$synced, &$lowest, $presence, $unreadable],
+            [$batch, $this->mailboxId, (int) $this->account->id, $lastSeenUid, &$synced, &$lowest, $unreadable],
         );
     }
 

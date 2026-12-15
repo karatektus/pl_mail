@@ -1,5 +1,5 @@
 import { test, expect } from "./support/test";
-import { TEST_DEMO, TEST_DEMO_ADMIN, ajaxPost, consoleCommand, login, mailRow, seedUser } from "./support/config";
+import { TEST_DEMO, TEST_DEMO_ADMIN, TEST_USER, ajaxPost, consoleCommand, login, logout, mailRow, seed, seedUser } from "./support/config";
 import { rowAction } from "./support/rows";
 import { col, pane, row, useWorkspace } from "./support/workspace";
 
@@ -1429,5 +1429,181 @@ test.describe("What's new screenshots, v0.5.0", () => {
             translateInto(null);
             consoleCommand("app:test:ai-translation off");
         }
+    });
+});
+
+test.describe("What's new screenshots, v0.5.1", () => {
+    test.skip(undefined === process.env.E2E_SCREENSHOTS, 'Demo mailbox required — run "npm run test:e2e:screenshots".');
+
+    test.use({ storageState: { cookies: [], origins: [] } });
+
+    test.beforeAll(() => {
+        seedUser({ email: TEST_DEMO.email, password: TEST_DEMO.password });
+        consoleCommand(`app:test:seed-demo --email=${TEST_DEMO.email}`);
+    });
+
+    test.beforeEach(async ({ page }) => {
+        await login(page, TEST_DEMO.email, TEST_DEMO.password);
+    });
+
+    /** No toasts, no hover, no focus ring: what stays on screen once you stop. */
+    async function quiet(page: Page): Promise<void> {
+        await page.mouse.move(600, 2);
+        await page.locator("#toast-region").evaluate((region) => region.replaceChildren());
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+        await page.waitForTimeout(400);
+    }
+
+    /**
+     * The demo's designed booking mail in a dark theme (#230): its cream box
+     * and table turned for the dark sheet, with Show as sent above it. The
+     * theme is put back afterwards, as message-dark-reading.spec.ts does.
+     */
+    test("dark-reading-pane", async ({ page }) => {
+        const appearance = await ajaxPost(page, "/settings/appearance", { theme: "dark", darkReading: "1" });
+        expect(appearance.ok()).toBe(true);
+
+        try {
+            await useWorkspace(page, row("list", "message"));
+            await page.goto("/mail/inbox");
+            await mailRow(page, "Your booking at Hotel Aare — what to expect").click();
+
+            const host = page.locator("[data-controller='mail--message-frame']").last();
+            const frame = host.locator("[data-mail--message-frame-target='frame']").contentFrame();
+            await expect(frame.locator("html")).toHaveAttribute("data-plmail-dark", "on");
+            await expect(host.getByTestId("dark-reading-toggle")).toBeVisible();
+
+            await quiet(page);
+            await capture(page, "dark-reading-pane", pane(page, "message"), 520);
+        } finally {
+            await ajaxPost(page, "/settings/appearance/reset").catch(() => {});
+        }
+    });
+
+    /**
+     * The details of an event whose description is a Teams invitation's block
+     * (#1037): the Online meeting card with Join, the ID and passcode, and a
+     * number to dial. Written into the demo's stand-up through its own editor;
+     * the next run's reseed rewrites the week.
+     */
+    test("online-meeting", async ({ page }) => {
+        const teams = [
+            "Agenda: the shelves, then the quote for the trim.",
+            "",
+            "_".repeat(80),
+            "Microsoft Teams meeting",
+            "Join: https://teams.microsoft.com/meet/3364109574418315?p=KW3lios",
+            "Meeting ID: 336 410 957 441 831 5",
+            "Passcode: Ms6KC7eo",
+            "Dial in by phone",
+            "+41 44 580 00 21,,268738779# Switzerland, Zürich",
+            "Phone conference ID: 268 738 779#",
+            "Find a local number: https://dialin.teams.microsoft.com/",
+            "_".repeat(80),
+        ].join("\n");
+
+        await page.goto("/calendar/week");
+        await page.getByRole("button", { name: /Stand-up/ }).first().click();
+
+        const modal = page.locator("#modal");
+        await modal.getByRole("link", { name: "Edit", exact: true }).or(modal.getByRole("button", { name: "Edit", exact: true })).first().click();
+        await modal.locator("#event-description").fill(teams);
+        const saved = page.waitForResponse((r) => r.url().includes("/calendar/event/save") && "POST" === r.request().method());
+        await modal.locator("form button[type='submit']").filter({ hasText: /^\s*Save\s*$/ }).first().click();
+        expect((await saved).status()).toBeLessThan(400);
+
+        await page.goto("/calendar/week");
+        await page.getByRole("button", { name: /Stand-up/ }).first().click();
+        await expect(modal.getByText("Online meeting")).toBeVisible();
+
+        await quiet(page);
+        await capture(page, "online-meeting", page.locator("[data-ui--modal-panel]"), 560);
+    });
+
+    /**
+     * A conversation open over the calendar pane (#997): the list beside it,
+     * the mail where the calendar was, and the calendar's bar above it to go
+     * back. Put back to list and message afterwards.
+     */
+    test("conversations-over-a-pane", async ({ page }) => {
+        await useWorkspace(page, row("list", "message", "calendar"));
+
+        try {
+            await page.goto("/mail/inbox");
+            await pane(page, "calendar").locator("[data-pane-menu-button]").first().click();
+            const saved = page.waitForResponse((r) => r.url().endsWith("/layout/workspaces") && "POST" === r.request().method());
+            await page.locator(".layout-menu[role='menu']").getByRole("menuitemcheckbox", { name: "Open conversations here" }).click();
+            await saved;
+            await expect(pane(page, "message")).toBeHidden();
+
+            await mailRow(page, "Re: Sunday").click();
+            await expect(pane(page, "calendar").locator(":scope > [data-pane-bar]")).toBeVisible();
+            await expect(pane(page, "calendar").locator('[id^="thread_message_"]').last()).toBeVisible();
+
+            await page.waitForLoadState("networkidle");
+            await quiet(page);
+            await page.screenshot({ path: `${OUT}/conversations-over-a-pane.png` });
+        } finally {
+            await useWorkspace(page, row("list", "message"));
+        }
+    });
+
+    /**
+     * The interface in Korean (#1137): the sidebar and the top of the list, as
+     * the Japanese picture is. Put back to English afterwards.
+     */
+    test("korean", async ({ page }) => {
+        const useLocale = async (locale: string): Promise<void> => {
+            await page.goto("/settings/region");
+            const button = page.locator(`form[action*='locale']:has(input[value='${locale}']) button`).first();
+
+            if (false === (await button.isDisabled())) {
+                await button.click();
+                await expect(page).toHaveURL(/\/settings\/region/);
+            }
+        };
+
+        await useLocale("ko");
+
+        try {
+            await page.goto("/mail/inbox");
+            await expect(page.locator("#message-list li").nth(3)).toBeVisible();
+            await expect(page.locator("html")).toHaveAttribute("lang", /^ko/);
+
+            await page.waitForLoadState("networkidle");
+            await page.waitForTimeout(600);
+            await page.screenshot({ path: `${OUT}/korean.png`, clip: { x: 0, y: 0, width: 760, height: 430 } });
+        } finally {
+            await useLocale("en");
+        }
+    });
+
+    /**
+     * A locked PDF asking for its password where the pages would be (#1054).
+     * Last in the block, and as the worker's own E2E user rather than the demo
+     * one: app:test:seed-attachment brings an account of its own, which would
+     * stay in the demo's sidebar for every later picture. The dialog is all the
+     * picture shows, under a name a real one would have.
+     */
+    test("pdf-password", async ({ page }) => {
+        seed("seed-mail", "seed-attachment");
+        consoleCommand(
+            `dbal:run-sql "UPDATE message_part SET filename = 'Payslip November 2026.pdf' WHERE filename = 'e2e-locked.pdf'`
+            + ` AND message_id IN (SELECT m.id FROM message m JOIN account a ON a.id = m.account_id`
+            + ` JOIN \\"user\\" u ON u.id = a.usr_id WHERE u.email = '${TEST_USER.email}')"`,
+        );
+
+        await logout(page);
+        await login(page, TEST_USER.email, TEST_USER.password);
+
+        await page.goto("/mail/inbox");
+        await page.locator("#message-list li").filter({ hasText: "E2E Attachment" }).first().click();
+        await page.getByRole("button", { name: /Payslip November 2026\.pdf/ }).click();
+
+        const field = page.getByLabel("Password", { exact: true });
+        await expect(field).toBeVisible({ timeout: 20000 });
+
+        await quiet(page);
+        await capture(page, "pdf-password", page.locator("[data-ui--modal-panel]"), 520);
     });
 });

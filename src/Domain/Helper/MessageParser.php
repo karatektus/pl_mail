@@ -86,7 +86,8 @@ final class MessageParser
             raw:           $raw,
             headers:       self::headersOf($message),
             messageId:     self::raw($message, 'Message-ID'),
-            subject:       CharsetHelper::ensureUtf8((string) $message->getSubject()),
+            subject:       MimeHeaderHelper::recoverSplitUtf8(self::raw($message, 'Subject'))
+                ?? CharsetHelper::ensureUtf8((string) $message->getSubject()),
             from:          self::addressesOf($message, 'From')[0] ?? null,
             to:            self::addressesOf($message, 'To'),
             cc:            self::addressesOf($message, 'Cc'),

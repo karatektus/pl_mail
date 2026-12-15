@@ -29,20 +29,23 @@
 
     var lastHeight = -1;
     var lastWidth = window.innerWidth;
+    // What the content needs, never what the frame has. The root's scrollHeight
+    // is not that: it is at least the viewport, and in here the viewport is the
+    // frame, so a mail measured tall once (an image that failed, a narrow pane
+    // since widened, a quote folded away) kept the blank sheet below it (#37).
+    // The root's own box shrinks with its content, and the body's scrollHeight
+    // adds what overflows that box. Rounded up: rounded down, a fraction of a
+    // pixel is left over and the frame grows a scrollbar for it.
     var measure = function () {
-        return Math.max(
-            document.body.scrollHeight,
-            document.documentElement.scrollHeight
-        );
+        var root = document.documentElement.getBoundingClientRect();
+        var body = document.body.getBoundingClientRect();
+        return Math.ceil(Math.max(root.height, body.top - root.top + document.body.scrollHeight));
     };
     var reportHeight = function (force) {
         var height = measure();
         if (force === true || height !== lastHeight) { lastHeight = height; send({ plmail: "height", height: height }); }
     };
-    // Set while a collapse is waiting for the parent to shrink the frame — see
-    // the quote toggle below, which is the only thing that sets it.
-    var shrinking = false;
-    var changed = function () { if (shrinking) { return; } reportHeight(false); };
+    var changed = function () { reportHeight(false); };
 
     // The backstop for the same loop by any other route — a stylesheet rule
     // rather than an inline style, which dropViewportUnits() does not reach.
@@ -59,16 +62,23 @@
     // with it — the message was cut off at the height it had before the image.
     // An image adds its own height; only a viewport-sized element adds the
     // frame's.
+    //
+    // Nor is once enough. Two images of a height, or two 1px ones, arriving
+    // either side of a resize are a match by coincidence, and taking it as read
+    // left the frame short and the mail with a scrollbar of its own. A loop
+    // matches every time, so it is stopped at the third in a row.
     var lastFrameHeight = window.innerHeight;
+    var followed = 0;
     var resized = function () {
-        shrinking = false;
         var grewBy = window.innerHeight - lastFrameHeight;
         lastFrameHeight = window.innerHeight;
 
         if (window.innerWidth !== lastWidth) { lastWidth = window.innerWidth; changed(); return; }
 
         var height = measure();
-        if (grewBy !== 0 && Math.abs((height - lastHeight) - grewBy) <= 1) { lastHeight = height; return; }
+        var follows = grewBy !== 0 && height !== lastHeight && Math.abs((height - lastHeight) - grewBy) <= 1;
+        followed = follows ? followed + 1 : 0;
+        if (followed > 2) { lastHeight = height; return; }
 
         changed();
     };
@@ -78,6 +88,69 @@
     // Images settle after layout, and a mail is mostly images.
     window.addEventListener("resize", resized);
     if (window.ResizeObserver) { new ResizeObserver(changed).observe(document.documentElement); }
+
+    // ── Dark reading (#230) ─────────────────────────────────────────────
+    // Whether the sheet is dark, which message this is in colour terms, and
+    // so how it is drawn — the stylesheet above draws each answer, keyed on
+    // data-plmail-render on the root. The phone apps' decision
+    // (MessageColorProfile), made here rather than on the server because an
+    // encrypted message's body only ever exists in the browser.
+    //
+    // The sheet's darkness starts as the server rendered it, so a dark theme
+    // does not flash white, and the parent's theme message has the last word.
+    var root = document.documentElement;
+    var dark = root.getAttribute("data-plmail-dark") === "on"
+        || (root.getAttribute("data-plmail-dark") === "auto"
+            && !!window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    var original = false;
+    var lastReport = "";
+
+    // Whether the mail brought colours of its own: any element that paints a
+    // text colour, a background colour or a background picture, read from
+    // the elements themselves. The phones read the markup as text; here the
+    // DOM is to hand, so `border-left-color` on a quoted reply's hairline, or
+    // a mail ABOUT css, cannot be mistaken for a palette.
+    //
+    // No third, "has its own dark mode" answer as on the phones: the
+    // sanitizer flattens a mail's <style> into inline styles and drops the
+    // rest, so a `prefers-color-scheme` rule never reaches this frame.
+    //
+    // The page colour (#858) and the "show quoted text" pill are the server's
+    // own markup, not the sender's palette. A blocked background picture
+    // waits in data-plmail-style and counts as the picture it is.
+    var paints = function (element) {
+        if (element.nodeName === "SCRIPT" || element.hasAttribute("data-plmail-page") || element.hasAttribute("data-plmail-quote-toggle")) { return false; }
+        if (element.hasAttribute("bgcolor") || element.hasAttribute("background") || element.hasAttribute("data-plmail-style")) { return true; }
+        if (element.nodeName === "FONT" && element.hasAttribute("color")) { return true; }
+        var style = element.style;
+        return !!style && (style.color !== "" || style.backgroundColor !== "" || (style.backgroundImage !== "" && style.backgroundImage !== "none"));
+    };
+    var colours = null;
+    var hasColours = function () {
+        if (colours === null) { colours = Array.prototype.some.call(document.body.querySelectorAll("*"), paints); }
+        return colours;
+    };
+
+    // `force` re-sends an unchanged answer. The first one is sent while the
+    // parent may not be listening yet (see "measure" below), so the parent's
+    // theme message, proof it is, is answered whether or not anything changed.
+    var render = function (force) {
+        var treatment = "original";
+        if (dark && !original) { treatment = hasColours() ? "inverted" : "restyled"; }
+
+        if (dark) { root.setAttribute("data-plmail-dark", "on"); } else { root.removeAttribute("data-plmail-dark"); }
+        root.setAttribute("data-plmail-render", treatment);
+
+        // Told to the parent, which offers "Show as sent" wherever the mail
+        // was changed and "Show dark" while it is shown as sent.
+        var adapted = treatment !== "original";
+        var report = (adapted ? "a" : "") + (dark && original ? "o" : "");
+        if (force === true || report !== lastReport) {
+            lastReport = report;
+            send({ plmail: "render", adapted: adapted, original: dark && original });
+        }
+    };
+    render();
 
     // Link preview. Detected in here because this is where the links are;
     // DRAWN by the parent, because a status bar the message could paint over
@@ -160,34 +233,6 @@
             : toggle.getAttribute("data-label-hide");
         if (label) { toggle.setAttribute("aria-label", label); toggle.setAttribute("title", label); }
 
-        // Hiding is the one change measure() cannot see. scrollHeight is never
-        // less than the viewport, and in here the viewport is the frame — which
-        // is as tall as the quote it was just grown for. So the measurement
-        // after a collapse was the height before it, and the message kept a
-        // quote's worth of blank sheet under it (#37).
-        //
-        // The root element's own box is not held up by the viewport, so that is
-        // what is reported instead. It can come out too small — content that
-        // overflows its box is not in it — and that corrects itself: the parent
-        // shrinks the frame, the resize handler measures again, and scrollHeight
-        // now has a viewport small enough to say so.
-        //
-        // `shrinking` holds every other report until the parent has answered.
-        // Without it the ResizeObserver, which fires for the very box that just
-        // got smaller, measured the old way while the frame was still tall and
-        // sent the old height straight after this one. The timer is for a frame
-        // already at its floor, which the parent does not resize at all.
-        if (nowHidden) {
-            var collapsed = document.documentElement.offsetHeight;
-            if (collapsed > 0 && collapsed < lastHeight) {
-                lastHeight = collapsed;
-                shrinking = true;
-                send({ plmail: "height", height: collapsed });
-                setTimeout(function () { if (shrinking) { shrinking = false; changed(); } }, 500);
-                return;
-            }
-        }
-
         reportHeight(true);
     });
 
@@ -239,12 +284,24 @@
         }
 
         if (event.data.plmail === "theme" && event.data.vars) {
+            // Custom properties on this root, which the stylesheet above reads
+            // in every treatment. Each value is reduced to the characters a
+            // colour is written with before it goes anywhere near a style.
             var vars = event.data.vars;
-            document.body.style.background = vars.sheet || "";
-            document.body.style.color = vars.ink || "";
-            var rule = document.createElement("style");
-            rule.textContent = "a{color:" + (vars.link || "#1d4ed8").replace(/[^a-zA-Z0-9(),.%# ]/g, "") + "}";
-            document.head.appendChild(rule);
+            var colour = function (value) { return String(value || "").replace(/[^a-zA-Z0-9(),.%# ]/g, ""); };
+            [["sheet", "--plmail-sheet"], ["ink", "--plmail-ink"], ["link", "--plmail-link"]].forEach(function (pair) {
+                var value = colour(vars[pair[0]]);
+                if (value) { root.style.setProperty(pair[1], value); } else { root.style.removeProperty(pair[1]); }
+            });
+            if (typeof event.data.dark === "boolean") { dark = event.data.dark; }
+            render(true);
+        }
+
+        // "Show as sent" and back, from the button the parent draws above the
+        // frame. The parent only ever asks; what is shown is decided here.
+        if (event.data.plmail === "original") {
+            original = event.data.on === true;
+            render();
         }
     });
 

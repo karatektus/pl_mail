@@ -296,6 +296,19 @@ export default class extends Controller {
         };
         document.addEventListener("mail-pane:open", this._onOpenRequest);
 
+        // The pane the conversation covers wants its place back (#997): its
+        // bar was clicked, or something asked for it by name — a calendar in
+        // the sidebar, a join card. The conversation closes as the back arrow
+        // closes it, but its row stays marked, so the way back to it is one
+        // click on the row that is already highlighted.
+        this._onUncover = () => {
+            if (false === this.readingTarget.classList.contains("hidden")) {
+                this._keepSelected = true;
+                this.close();
+            }
+        };
+        document.addEventListener("mail-pane:uncover", this._onUncover);
+
         // A refresh that came due while the tab was in the background is held
         // rather than dropped, and taken the moment it is looked at again.
         this._refreshPending = false;
@@ -321,6 +334,7 @@ export default class extends Controller {
         // the first to finish would otherwise resume refreshing while the rest
         // are still in flight.
         this._holds = 0;
+        this._writesStarted = 0;
 
         this._onVisibility = () => {
             if (document.hidden) {
@@ -366,6 +380,7 @@ export default class extends Controller {
         document.removeEventListener("turbo:frame-load", this._onListSwap);
         document.removeEventListener("turbo:before-frame-render", this._onListRendering);
         document.removeEventListener("mail-pane:open", this._onOpenRequest);
+        document.removeEventListener("mail-pane:uncover", this._onUncover);
         document.removeEventListener("visibilitychange", this._onVisibility);
 
         // A trailing refresh outlives this controller otherwise: Turbo replaces
@@ -396,6 +411,7 @@ export default class extends Controller {
      */
     hold() {
         this._holds++;
+        this._writesStarted++;
     }
 
     /**
@@ -621,9 +637,18 @@ export default class extends Controller {
         row.setAttribute("aria-current", "true");
     }
 
-    /** Tells the layout a message is open, so the placeholder beside the list stands down. */
+    /**
+     * Tells the layout a message is open, so the placeholder beside the list
+     * stands down — or, in a pane the conversation opens over (#997), the
+     * pane's own content does. The event is for layout--workspace, which
+     * opens that pane first if this device has it hidden or minimised.
+     */
     _setOpen(open) {
         this.readingTarget.parentElement.toggleAttribute("data-reading-open", open);
+
+        if (open) {
+            this.element.dispatchEvent(new CustomEvent("mail-pane:opened", { bubbles: true }));
+        }
     }
 
     /**
@@ -679,7 +704,8 @@ export default class extends Controller {
         this.readingTarget.classList.add("hidden");
         this.listTarget.classList.remove("hidden");
         this._setOpen(false);
-        this._markSelected(null);
+        this._markSelected(true === this._keepSelected ? this._selectedPath : null);
+        this._keepSelected = false;
     }
 
     /**
@@ -975,6 +1001,14 @@ export default class extends Controller {
         // so the list it brings back includes them. See onMailChanged().
         const covers = this._heardSequence;
 
+        // hold() keeps a refresh from STARTING during a write; this is for one
+        // that had already started (#986). Its answer was rendered before the
+        // write, so it still has the row the write removed, and swapping it in
+        // put deleted rows back for a moment. Delete five quickly and two came
+        // back. Such an answer is dropped: the write's own release() asks for
+        // a fresh one, queued behind this fetch as _refreshAgain.
+        const writesBefore = this._writesStarted;
+
         try {
             // Beside a message the page's own address is the MESSAGE's, whose
             // list frame is empty by design, so a refresh of it would be
@@ -1012,6 +1046,10 @@ export default class extends Controller {
             // back. A response that says it holds no list has nothing to swap
             // in, so it is not swapped in.
             if ("1" !== (fresh.dataset.listRendered ?? "1")) {
+                return;
+            }
+
+            if (writesBefore !== this._writesStarted) {
                 return;
             }
 

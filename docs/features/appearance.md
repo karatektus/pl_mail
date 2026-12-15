@@ -17,6 +17,13 @@ the two least considered palettes here. Picking System is still there for anyone
 operating system to decide, and it is resolved in the browser so the page never flashes the wrong
 one on load.
 
+**Dark reading pane**, under the theme tiles, says what a dark theme does to the sheet mail is read
+on. **Follow theme**, the default, makes it dark too: a message with no colours of its own gets the
+theme's text on the theme's sheet, and a designed one (a newsletter, say) has its colours inverted
+with its pictures turned back. A button above every adapted message, **Show as sent**, shows that
+message as it was sent, on white, until you open it again. **Always light** keeps the light sheet in
+every theme. A light theme never changes anyone's mail.
+
 **Layout** is **Flat** or **Boxed**. Flat puts the top bar and sidebar straight on the background
 and keeps only the main pane boxed; Boxed floats every panel as a card. Choosing one moves the
 sliders below it to that layout's own numbers, so the two never end up describing a state neither

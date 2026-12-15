@@ -525,6 +525,13 @@ Replies collapse into one conversation, ordered oldest to newest with the latest
 expanded. Each message has its own menu: **Star**, **Archive**, **Mark as unread**,
 **Delete this message**, **Print**, and **Show original**.
 
+To read a conversation from its latest message down, pick **Newest first** under **Settings →
+Reading & writing → Reading → Conversation order**. The newest message is then at the top, still
+expanded, and **Reply**, **Reply all** and **Forward** sit above it rather than at the foot of the
+page, so a reply you send joins the conversation at the top. A long conversation folds the same
+messages either way, and the ones in the fold are listed newest first too. This is a setting of the
+web app; the phone apps keep their own order.
+
 Deleting one message of a conversation leaves the conversation where it is: it stays in the inbox
 and under its labels until every message of it is in the bin, and it is listed in Trash as well.
 Each list shows its own part of it. Opened from Trash, it shows only the deleted messages; opened
@@ -538,7 +545,8 @@ shown whole wherever it is opened.
 If you would rather see every email on its own, turn conversation view off: **Conversation view**
 at the bottom of any list's sort menu, `t`, or **Settings → Inbox → Message list → Conversation
 view**. The switch takes effect at once, on the list you are looking at, and you can switch back
-and forth whenever you like.
+and forth whenever you like. Switched from the list, a note says which way it went, so a stray `t`
+does not go unnoticed.
 
 With it off, every list has one row per email, dated by that email:
 
@@ -1299,6 +1307,13 @@ there in the toolbar. The document is drawn by plMail's own code in your browser
 to the browser's PDF plugin, which is what keeps the rule above intact: the file is still served as
 an attachment, and nothing in it gets to run on plMail's origin. Nothing is sent anywhere to make
 this work; the reading happens on your machine.
+
+**A PDF with a password asks for it.** Payslips and bank statements often arrive locked; the reader
+shows a password field where the pages would be, and **Open** draws them. A wrong password says so
+and asks again; **Cancel** leaves the document closed, with the download button still there. The
+password is used in your browser to open the file and goes nowhere else — it is not sent to the
+server and not remembered, so opening the same PDF again asks again. A PDF that only forbids
+printing or copying opens without asking.
 
 ### Signing a PDF
 

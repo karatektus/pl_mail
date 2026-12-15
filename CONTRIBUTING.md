@@ -275,8 +275,8 @@ together. `workflow_dispatch` on the Actions tab runs the whole workflow on any 
 suites run locally with `npm run test:unit:docker && npm run test:e2e:docker`, which is faster than
 waiting for a runner when you are unsure of a change before pushing it.
 
-A tag starts the E2E workflow and the image build **in parallel**, so a failing suite does not stop
-the image being published. Tag from a tree you have already run the suites against — see
+A tag does not start the E2E workflow: it starts the image build, and nothing would wait for a suite
+beside it. Tag the commit the `Release vX.Y.Z` pull request made, whose run tested that tree — see
 [Releasing](#releasing) for what a tag sets in motion and what has to be true before one is pushed.
 
 ### How the browser suite stays fast
@@ -371,8 +371,8 @@ That makes the tag the only gate there is, and two things have to be true before
   described below is that run: it cannot merge until the E2E workflow is green on it, and the
   commit it makes on `main` is the one that is tagged. There is no need to start the workflow by
   hand before it. If anything else merged into `main` after its checks ran, press **Update branch**
-  and let them run again, because the protection does not ask for that by itself. The run the tag
-  starts does not count: the image is published beside it, not after it.
+  and let them run again, because the protection does not ask for that by itself. A tag starts no
+  run of its own.
 - **That commit has been installed and used on a real installation.** A push to `main` publishes
   `main` and `sha-<commit>` without touching `latest` or the catalogue, which is what those tags are
   for: pull one onto the production install, let the migrations run against real data, and read

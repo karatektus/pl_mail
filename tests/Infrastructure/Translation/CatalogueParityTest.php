@@ -37,6 +37,7 @@ final class CatalogueParityTest extends TestCase
         yield 'fr' => ['fr'];
         yield 'zh_CN' => ['zh_CN'];
         yield 'ja' => ['ja'];
+        yield 'ko' => ['ko'];
         yield 'en_PI' => ['en_PI'];
     }
 

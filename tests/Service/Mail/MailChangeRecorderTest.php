@@ -317,7 +317,7 @@ final class MailChangeRecorderTest extends KernelTestCase
     {
         $message                 = new Message();
         $message->account        = $this->account;
-        $message->mailbox        = $this->mailbox;
+        $message->addLocation($this->mailbox, null);
         $message->subject        = 'Recorder fixture ' . $slug;
         $message->fromAddress    = 'sender@example.test';
         $message->receivedAt     = new \DateTimeImmutable('-1 hour');

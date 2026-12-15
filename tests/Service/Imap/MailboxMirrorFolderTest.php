@@ -11,6 +11,7 @@ use App\Entity\Label\Label;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\Mailbox;
 use App\Entity\Mail\Message;
+use App\Entity\Mail\MessageLocation;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
 use App\Infrastructure\ImapClient\ImapLoop;
@@ -262,7 +263,7 @@ final class MailboxMirrorFolderTest extends KernelTestCase
      * The reported conversation, and the copies that must survive the
      * clean-up beside the one that must not.
      */
-    public function testTheCopiesAMirrorStoredOfMailKeptElsewhereAreErased(): void
+    public function testTheCopiesAMirrorStoredOfMailKeptElsewhereAreForgotten(): void
     {
         $this->sync($this->protonListing());
 
@@ -273,35 +274,28 @@ final class MailboxMirrorFolderTest extends KernelTestCase
 
         // In INBOX and All Mail: the duplicate #414 reported.
         $twice       = MessageIdHelper::mint('kunde@example.test');
-        $twiceThread = $this->thread('Zweimal');
-        $this->rowIn($inbox, $twice, 1, $twiceThread);
-        $this->rowIn($allMail, $twice, 101, $twiceThread);
+        $this->rowIn($inbox, $twice, 1, $this->thread('Zweimal'))->addLocation($allMail, 101);
 
         // Only in All Mail: its one copy, which must stay.
         $only = MessageIdHelper::mint('kunde@example.test');
         $this->rowIn($allMail, $only, 102, $this->thread('Nur hier'));
 
-        // In All Mail, and in Archive waiting for its UID after a move. The
-        // Archive row has no confirmed address, so the All Mail copy is the
-        // only one that has, and it stays.
-        $moving       = MessageIdHelper::mint('kunde@example.test');
-        $movingThread = $this->thread('Unterwegs');
-        $this->rowIn($archive, $moving, null, $movingThread);
-        $this->rowIn($allMail, $moving, 103, $movingThread);
+        // In All Mail, and in Archive waiting for its UID. The Archive copy
+        // has no confirmed address, so the All Mail copy is the only one that
+        // has, and it stays.
+        $moving = MessageIdHelper::mint('kunde@example.test');
+        $this->rowIn($archive, $moving, null, $this->thread('Unterwegs'))->addLocation($allMail, 103);
 
         // In Starred and All Mail and no real folder: both are mirrors, and
         // neither may count as the other's "kept elsewhere".
-        $starredOnly   = MessageIdHelper::mint('kunde@example.test');
-        $starredThread = $this->thread('Markiert');
-        $this->rowIn($starred, $starredOnly, 5, $starredThread);
-        $this->rowIn($allMail, $starredOnly, 104, $starredThread);
+        $starredOnly = MessageIdHelper::mint('kunde@example.test');
+        $this->rowIn($starred, $starredOnly, 5, $this->thread('Markiert'))->addLocation($allMail, 104);
 
         $this->em->flush();
 
         $this->sync($this->protonListing());
 
-        self::assertSame(['INBOX'], $this->foldersHolding($twice), 'one message, one row');
-        self::assertSame(1, $twiceThread->messageCount, 'and the conversation counts one');
+        self::assertSame(['INBOX'], $this->foldersHolding($twice), 'kept in INBOX alone');
 
         self::assertSame(['All Mail'], $this->foldersHolding($only));
         self::assertSame(['All Mail', 'Archive'], $this->foldersHolding($moving));
@@ -311,16 +305,14 @@ final class MailboxMirrorFolderTest extends KernelTestCase
     /**
      * Switched back on, the folder's copies are what was asked for.
      */
-    public function testNothingIsErasedFromAMirrorSomebodySwitchedBackOn(): void
+    public function testNothingIsForgottenFromAMirrorSomebodySwitchedBackOn(): void
     {
         $this->sync($this->protonListing());
 
         $this->mailbox('All Mail')->isSyncEnabled = true;
 
         $twice  = MessageIdHelper::mint('kunde@example.test');
-        $thread = $this->thread('Zweimal');
-        $this->rowIn($this->mailbox('INBOX'), $twice, 1, $thread);
-        $this->rowIn($this->mailbox('All Mail'), $twice, 101, $thread);
+        $this->rowIn($this->mailbox('INBOX'), $twice, 1, $this->thread('Zweimal'))->addLocation($this->mailbox('All Mail'), 101);
         $this->em->flush();
 
         $this->sync($this->protonListing());
@@ -410,7 +402,7 @@ final class MailboxMirrorFolderTest extends KernelTestCase
     {
         /** @var list<array{fullPath: string}> $rows */
         $rows = $this->em->createQuery(
-            'SELECT mb.fullPath FROM ' . Message::class . ' m JOIN m.mailbox mb'
+            'SELECT mb.fullPath FROM ' . MessageLocation::class . ' l JOIN l.mailbox mb JOIN l.message m'
             . ' WHERE m.account = :account AND m.messageId = :messageId',
         )
             ->setParameter('account', $this->account)
@@ -443,8 +435,7 @@ final class MailboxMirrorFolderTest extends KernelTestCase
     {
         $message = new Message();
         $message->account        = $this->account;
-        $message->mailbox        = $mailbox;
-        $message->imapUid        = $uid;
+        $message->addLocation($mailbox, $uid);
         $message->messageId      = $messageId;
         $message->subject        = $thread->subject;
         $message->fromAddress    = 'kunde@example.test';

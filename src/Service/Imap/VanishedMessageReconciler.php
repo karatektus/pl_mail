@@ -40,12 +40,10 @@ use App\Infrastructure\ImapClient\ImapSession;
  *     answered a question about a folder it had just rebuilt.
  *
  * So a sweep never deletes. It writes down that the row went missing and when —
- * Message::$vanishedAt — and leaves the row's address alone, which is what lets
- * the existing v0.0.25 machinery keep working on it: if the message turns up in
- * another folder, that folder's sync meets it as a duplicate Message-ID, probes
- * the source with ImapUidPresence, finds it gone, and relocates the row. The
- * move repairs itself through the path that already existed, and relocateTo()
- * clears the mark on the way past.
+ * Message::$vanishedAt — and leaves the copy's address alone: if the message
+ * turns up in another folder, that folder's sync recognises it as a copy
+ * (ImapCopies) and gives it a location there, and Message::addLocation() clears
+ * the mark on the way past.
  *
  * Deletion is what is left when that does not happen, and it takes two further
  * conditions, neither of which any single listing can satisfy:

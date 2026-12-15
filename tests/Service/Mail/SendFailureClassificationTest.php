@@ -17,6 +17,7 @@ use App\Repository\Mail\Message\MessageThreadingRepository;
 use App\Service\Mail\GmailSmtpDelivery;
 use App\Service\Mail\GraphApiClient;
 use App\Service\Mail\GraphApiSender;
+use App\Service\Mail\OutlookSmtpDelivery;
 use App\Service\Mail\SmtpDsnFactory;
 use App\Service\Mail\SmtpMailSender;
 use App\Service\OAuth\OAuthTokenManager;
@@ -147,7 +148,7 @@ final class SendFailureClassificationTest extends TestCase
     #[DataProvider('graphAnswers')]
     public function testGraph(MockResponse $answer, ?string $expected, ?SendFailure $failure): void
     {
-        $sender = new GraphApiSender(new GraphApiClient(new MockHttpClient($answer), $this->tokens()), new NullLogger());
+        $sender = new GraphApiSender(new GraphApiClient(new MockHttpClient($answer), $this->tokens()), new NullLogger(), $this->outlookSmtp());
 
         $this->assertClassified(fn () => $sender->deliver($this->email(), new Account()), $expected, $failure);
     }
@@ -157,6 +158,7 @@ final class SendFailureClassificationTest extends TestCase
         $sender = new GraphApiSender(
             new GraphApiClient(new MockHttpClient(new MockResponse('{}', ['http_code' => 429, 'response_headers' => ['Retry-After' => '7']])), $this->tokens()),
             new NullLogger(),
+            $this->outlookSmtp(),
         );
 
         try {
@@ -169,7 +171,7 @@ final class SendFailureClassificationTest extends TestCase
 
     public function testGraphRefusesAMessageOverFourMegabytesWithoutAsking(): void
     {
-        $sender = new GraphApiSender(new GraphApiClient(new MockHttpClient([]), $this->tokens()), new NullLogger());
+        $sender = new GraphApiSender(new GraphApiClient(new MockHttpClient([]), $this->tokens()), new NullLogger(), $this->outlookSmtp());
 
         $this->expectException(SendRefusedException::class);
 
@@ -186,7 +188,7 @@ final class SendFailureClassificationTest extends TestCase
             return new MockResponse('{"value":[]}', ['http_code' => 200]);
         });
 
-        $sender = new GraphApiSender(new GraphApiClient($http, $this->tokens()), new NullLogger());
+        $sender = new GraphApiSender(new GraphApiClient($http, $this->tokens()), new NullLogger(), $this->outlookSmtp());
 
         self::assertFalse($sender->isInSent(new Account(), "o'neil@example.test"));
         self::assertStringContainsString('/mailFolders/sentitems/messages', (string) $asked);
@@ -239,6 +241,15 @@ final class SendFailureClassificationTest extends TestCase
         }
 
         self::assertNull($expected, sprintf('expected %s, but the send went through', (string) $expected));
+    }
+
+    /** Never reached: these accounts send through Graph, the default. */
+    private function outlookSmtp(): OutlookSmtpDelivery
+    {
+        $smtp = $this->createMock(OutlookSmtpDelivery::class);
+        $smtp->expects(self::never())->method('deliver');
+
+        return $smtp;
     }
 
     private function tokens(): OAuthTokenManager

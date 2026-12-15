@@ -1053,6 +1053,40 @@ class Account extends AccountModel
         }
     }
 
+    /**
+     * Whether this Microsoft account sends over Outlook's SMTP submission
+     * instead of Graph's sendMail (#1067). Off by default: Graph is the send
+     * path, and the one every Microsoft account had before.
+     *
+     * The switch exists because Graph is not reliable for every mailbox. From
+     * some time after September 2026, Microsoft accepted every sendMail from a
+     * personal outlook.com account, filed it in Sent Items and never delivered
+     * it, with no bounce — Graph Explorer, Microsoft's own client, the same
+     * (#1045). Webmail and SMTP still delivered. Which path works can change on
+     * Microsoft's side without notice, so the account owner chooses rather
+     * than plMail guessing from the account type.
+     */
+    public const string SETTING_OUTLOOK_SMTP_SEND = 'send.outlook_smtp';
+
+    /** Virtual, out of the settings bag — see SETTING_OUTLOOK_SMTP_SEND. */
+    public bool $sendsOverOutlookSmtp {
+        get => true === $this->isMicrosoft() && true === $this->getSetting(self::SETTING_OUTLOOK_SMTP_SEND, false);
+        set(bool $on) {
+            $this->setSetting(self::SETTING_OUTLOOK_SMTP_SEND, $on ? true : null);
+        }
+    }
+
+    /**
+     * Whether this account's mail leaves through Microsoft Graph: a Microsoft
+     * account that sends, with "Send over SMTP" off. The accounts the warning
+     * after connecting is for (OAuthController), because Graph has been
+     * accepting mail it then never delivers (#1045).
+     */
+    public function sendsThroughGraph(): bool
+    {
+        return true === $this->isMicrosoft() && true === $this->sendEnabled && false === $this->sendsOverOutlookSmtp;
+    }
+
     /** Virtual, out of the settings bag — see SETTING_NEW_FOLDER_PARENT. */
     public ?string $newFolderParentPath {
         get {

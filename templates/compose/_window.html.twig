@@ -314,6 +314,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
             </button>
         {% endif %}
         {{ form_start(form, { attr: { novalidate: 'novalidate', class: 'flex flex-col flex-1 min-h-0' } }) }}
+        {{ form_widget(form.recipientNames) }}
 
         {# ── Header ───────────────────────────────────────────────── #}
         <div class="flex items-center justify-between gap-1 px-2 py-2 md:px-4 md:py-2.5
@@ -1077,7 +1078,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                          data-compose-action="emoji" style="order: {{ actionOrder.emoji }}"
                          data-action="ui--dropdown:opened->compose--emoji-picker#build"
                          data-compose--emoji-picker-locale-value="{{ app.request.locale|split('_')|first }}"
-                         data-compose--emoji-picker-data-source-value="{{ asset('emoji/' ~ (app.request.locale|split('_')|first in ['de', 'fr', 'zh', 'ja'] ? app.request.locale|split('_')|first : 'en') ~ '/data.json') }}"
+                         data-compose--emoji-picker-data-source-value="{{ asset('emoji/' ~ (app.request.locale|split('_')|first in ['de', 'fr', 'zh', 'ja', 'ko'] ? app.request.locale|split('_')|first : 'en') ~ '/data.json') }}"
                          data-compose--emoji-picker-i18n-value="{{ {
                              categoriesLabel:         'compose.emoji.categories'|trans,
                              emojiUnsupportedMessage: 'compose.emoji.unsupported'|trans,

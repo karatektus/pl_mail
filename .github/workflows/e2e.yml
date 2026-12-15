@@ -24,7 +24,12 @@ name: E2E
 #    required checks, so this is the gate for everything that reaches it — a
 #    small fix straight into main, and the `Release vX.Y.Z` pull request whose
 #    run is the one behind the tag (see CONTRIBUTING.md, Releasing).
-#  - A `v*` tag, and by hand.
+#  - By hand.
+#
+# Not on a `v*` tag (removed for v0.5.0): the tag goes on the commit the
+# `Release vX.Y.Z` pull request made, whose run tested the same tree, and the
+# image is published beside a tag's run rather than after it, so that run
+# answered a question already answered and gated nothing.
 #
 # Not on a pull request into a milestone or `wip/` branch, and not on a push to
 # any other branch. Pushes to main are not run either: every commit there came
@@ -67,7 +72,6 @@ name: E2E
 # collide over.
 on:
     push:
-        tags: ['v*']
         branches: ['milestone/**']
     pull_request:
         branches: [main]
@@ -77,9 +81,8 @@ on:
 # itself. Pushing a second commit to a branch under review cancels the run for
 # the first — nobody is waiting on an answer about a tree that no longer exists.
 #
-# Tags and manual runs are NOT cancelled, which is what the expression is for
-# rather than a bare `true`: a release is the one run whose result is kept and
-# looked at later, and two tags in a row are two different questions.
+# Manual runs are NOT cancelled, which is what the expression is for rather
+# than a bare `true`: somebody started that one on purpose and is waiting for it.
 concurrency:
     group: e2e-${{ github.ref }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/milestone/') }}

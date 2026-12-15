@@ -297,8 +297,7 @@ final class ThreadSnoozeEndpointTest extends WebTestCase
         $message->receivedAt = new \DateTimeImmutable('-1 hour');
         $message->hasAttachments = false;
         $message->messageId = sprintf('<snooze-endpoint-%s@example.test>', uniqid('', true));
-        $message->mailbox = $mailbox;
-        $message->imapUid = 4242;
+        $message->addLocation($mailbox, 4242);
         $message->addLabel($this->labelResolver->systemLabel(LabelRole::Inbox, $this->account));
 
         $thread->addMessage($message);

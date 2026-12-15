@@ -70,6 +70,7 @@ account:
         google: Continuer avec Google
         info: Connectez-vous chez votre fournisseur — aucun mot de passe n’est stocké.
         microsoft: Continuer avec Microsoft
+        microsoft_graph_send: '%account% est connecté. Un point à vérifier : Microsoft accepte actuellement certains messages envoyés par Microsoft Graph, que plMail utilise par défaut, les range dans Envoyés et ne les distribue jamais, sans message d''erreur. Envoyez-vous un message de test vers une adresse hors d''Outlook. S''il n''arrive pas, activez Envoyer via SMTP pour ce compte dans Réglages → Comptes.'
         services:
             help: 'L’écran suivant ne demande que ce que vous cochez. Vous pourrez le changer plus tard dans Paramètres → Comptes.'
             legend: 'Utiliser ce compte pour'
@@ -1602,6 +1603,13 @@ attachment:
         failed: Ce PDF n’a pas pu être ouvert. Vous pouvez toujours le télécharger.
         loading: Ouverture…
         media_failed: Ce fichier ne peut pas être affiché ici. Vous pouvez toujours le télécharger.
+        password:
+            cancel: "Annuler"
+            declined: "Ce PDF est protégé par un mot de passe. Vous pouvez toujours le télécharger."
+            label: "Mot de passe"
+            open: "Ouvrir"
+            prompt: "Ce PDF est protégé par un mot de passe — saisissez-le pour le lire ici."
+            wrong: "Ce mot de passe ne l’a pas ouvert. Réessayez."
         untitled: Pièce jointe
         zoom_in: Zoom avant
         zoom_out: Zoom arrière
@@ -1730,6 +1738,24 @@ calendar:
         description: Description
         edit: Modifier
         extracted_hint: plMail a tiré cet événement de ce message. Personne ne l’a saisi.
+        meeting:
+            conference_id: 'ID de conférence'
+            copy: 'Copier'
+            dial_in: 'Par téléphone'
+            full_text: 'Texte complet de l’invitation'
+            heading: 'Réunion en ligne'
+            join:
+                goto: 'Rejoindre la réunion GoTo'
+                jitsi: 'Rejoindre la réunion Jitsi'
+                meet: 'Rejoindre Google Meet'
+                nextcloud: 'Rejoindre l’appel Nextcloud Talk'
+                other: 'Rejoindre la réunion en ligne'
+                teams: 'Rejoindre la réunion Teams'
+                webex: 'Rejoindre la réunion Webex'
+                zoom: 'Rejoindre la réunion Zoom'
+            meeting_id: 'ID de réunion'
+            more_numbers: '+%count% autres numéros dans le texte complet'
+            passcode: 'Code secret'
         participants: Participants
         provenance: Depuis cet e-mail
         recurring: Événement récurrent
@@ -2687,6 +2713,20 @@ demo:
             habituelles et font l’objet d’une rotation.
         source_title: Code source
         source: 'plMail est un logiciel libre, sous licence AGPL-3.0 :'
+device_connect:
+    page_title: "Connecter un appareil"
+    question: "Connecter cet appareil à plMail ?"
+    question_named: "Connecter %device% à plMail ?"
+    signed_in_as: "Connecté en tant que %email%"
+    explanation: "L’application reçoit son propre mot de passe d’application, que vous pouvez révoquer dans Paramètres → Mots de passe d’application."
+    confirm: "Connecter"
+    not_you: "Si vous n’avez pas lancé ceci depuis l’application plMail, fermez cette page."
+    done_title: "Connecté"
+    done_body: "Retournez dans l’application pour terminer la configuration."
+    open_app: "Ouvrir l’application plMail"
+    keys_lost: "Cette page a été rechargée, les clés de vos e-mails chiffrés sont donc perdues. Recommencez depuis l’application."
+    invalid_title: "Ce lien ne vient pas de l’application"
+    invalid_body: "Lancez la connexion depuis l’application plMail : elle ouvre cette page avec tout ce qu’il faut."
 dnd:
     # The pill the pointer carries when several conversations are dragged at
     # once. %count% is substituted in the browser, so the placeholder is left
@@ -3243,6 +3283,9 @@ layout:
         grip: "Faites glisser pour déplacer ce volet"
         hint: "Cliquez sur un volet pour le sélectionner. Faites glisser sa poignée pour le déplacer, ou déposez un volet du plateau sur un bord."
         kind: "Ce que montre ce volet"
+        message_bar: "Garder une barre pendant qu’une conversation est ouverte"
+        message_bar_help: "Désactivé : la conversation occupe tout le panneau, et sa flèche de retour le fait revenir"
+        message_in_help: "Les conversations s’ouvrent sur ce panneau au lieu de la liste, et il revient quand elles sont fermées"
         name: "Nom de l'espace de travail"
         on_demand_help: "Masqué jusqu’à ce que son bouton dans la barre du haut l’affiche"
         percent_high: "%n% % de haut"
@@ -3261,6 +3304,7 @@ layout:
         label: "Menu du volet"
         layout: "Disposition"
         layout_title: "Espaces de travail et dispositions (⌥L)"
+        message_in: "Ouvrir les conversations ici"
         minimise: "Réduire"
         move: "Déplacer"
         move_down: "Vers le bas"
@@ -3364,6 +3408,7 @@ layout:
         deleted: "« %name% » supprimé."
         edit_first: "Enregistrez ou annulez d'abord l'espace de travail en cours de modification."
         last_shown: "C’est le dernier volet à l’écran. Laissez-le ouvert, ou affichez-en un autre d’abord."
+        message_in: "Les conversations s’ouvrent désormais sur %pane%. En fermer une fait revenir %pane%."
         no_list: "Cet espace de travail n'a pas de liste des messages, elle est donc affichée en pleine largeur."
         no_room: "Pas assez de place à côté de %pane%. Agrandissez-le d'abord ou fermez un volet."
         on_demand: "%pane% s’affiche désormais à la demande : son bouton dans la barre du haut le masque et le fait revenir."
@@ -3383,6 +3428,11 @@ layout:
         tabs_label: "Espaces de travail"
 list:
     conversation_view: 'Vue par conversation'
+    conversation_view_switched:
+        conversations: 'Les listes affichent maintenant les conversations. Le menu de tri permet de revenir en arrière.'
+        conversations_key: 'Les listes affichent maintenant les conversations. Appuyez sur t pour revenir en arrière.'
+        emails: 'Les listes affichent maintenant chaque e-mail séparément. Le menu de tri permet de revenir en arrière.'
+        emails_key: 'Les listes affichent maintenant chaque e-mail séparément. Appuyez sur t pour revenir en arrière.'
     sort:
         newest: Plus récents d’abord
         oldest: Plus anciens d’abord
@@ -3479,6 +3529,9 @@ message:
         signer: Signé par %signer%
         smime_unreadable: Ce message est chiffré avec S/MIME pour un certificat que plMail n’a pas. Importez-le dans Paramètres → Chiffrement, ou ouvrez le message dans un logiciel de messagerie qui le possède.
         smime_unsupported: Ce message est chiffré avec un algorithme que plMail ne sait pas ouvrir ; seul AES est pris en charge.
+    dark_reading:
+        show_as_sent: 'Afficher tel qu''envoyé'
+        show_dark: 'Afficher en sombre'
     filter_check:
         button: 'Tester mes filtres sur ce message'
         hide: 'Masquer le test des filtres'
@@ -4185,6 +4238,11 @@ settings:
             turn_off: 'Désactiver %service% pour %account%'
             turn_on: 'Activer %service% pour %account%'
             used_for: 'Utilisé pour %services%'
+        smtp_send:
+            allowed: '%account% envoie désormais via SMTP.'
+            off_hint: 'Désactivé : ce compte envoie par Microsoft Graph. L''activer demande à Microsoft l''autorisation d''envoyer via SMTP.'
+            on_hint: 'Activé : ce compte envoie par le serveur SMTP d''Outlook au lieu de Microsoft Graph.'
+            title: 'Envoyer via SMTP'
         status:
             active: Actif
             disabled: Désactivé
@@ -4430,6 +4488,11 @@ settings:
             icons: 'Icônes'
             label: "Boutons d'action"
             text: 'Texte'
+        dark_reading:
+            follow: 'Suivre le thème'
+            heading: 'Volet de lecture sombre'
+            hint: 'Avec un thème sombre, les messages se lisent aussi sur fond sombre, adaptés un par un. « Afficher tel qu''envoyé » au-dessus d''un message le montre tel qu''il a été envoyé.'
+            light: 'Toujours clair'
         density:
             comfortable: Confortable
             compact: Compacte
@@ -5171,7 +5234,7 @@ settings:
             name: Nom
             name_help: 'Visible de vous seul, pour distinguer deux connexions.'
             permissions:
-                immich: 'asset.read — voir vos photos et vidéos|asset.download — joindre le fichier original|asset.view — afficher les aperçus dans le sélecteur|asset.upload — enregistrer des pièces jointes dans Immich|album.read — lister et parcourir vos albums|albumAsset.create — classer les pièces jointes enregistrées dans un album'
+                immich: 'asset.read — voir vos photos et vidéos|asset.download — joindre le fichier original|asset.view — afficher les aperçus dans le sélecteur|asset.upload — enregistrer des pièces jointes dans Immich|album.read — lister et parcourir vos albums|albumAsset.create — classer les pièces jointes enregistrées dans un album|user.read — identifier l''utilisateur Immich connecté'
             permissions_heading: 'Autorisations nécessaires à cette clé'
             permissions_note: 'Accorder toutes les autorisations à la clé fonctionne aussi, et c’est plus simple si vous préférez ne pas cocher de cases.'
             secret:
@@ -5472,6 +5535,13 @@ settings:
         seconds: 'Secondes d’ouverture'
         seconds_hint: 'Fermer le message ou en ouvrir un autre avant ce délai le laisse non lu.'
         subheading: 'Quand l’ouverture d’un message compte comme une lecture.'
+    conversation_order:
+        heading: 'Ordre des conversations'
+        hint: 'Avec « Plus récent d’abord », Répondre, Répondre à tous et Transférer passent au-dessus des messages.'
+        label: 'Afficher'
+        newest: 'Plus récent d’abord'
+        oldest: 'Plus ancien d’abord'
+        subheading: 'Quel message d’une conversation ouverte vient en premier.'
     search_meaning:
         heading: "Recherche par le sens"
         subheading: "En plus des mots tapés, trouve aussi les messages sur ce que vous vouliez dire. Votre administrateur décide si c’est disponible."
@@ -5610,6 +5680,7 @@ settings:
             compose_behaviour: "mailto liens e-mail messagerie par défaut transférer citation envoyer"
             contacts: "carddav carnet adresses"
             conversation_view: 'fils conversations e-mails individuels regroupement liste simple'
+            dark_reading: 'sombre mode nuit lecture message courriel inverser original blanc'
             disposal: "supprimer corbeille définitivement vider"
             encryption: "pgp openpgp gpg clé"
             filters: "règles sieve automatique déplacer transférer"
@@ -5626,6 +5697,7 @@ settings:
             list_layout: 'lignes une ligne compact dense aperçu empilé largeur'
             list_markers: 'étoile survol avatar pastille compte coin non lu gras'
             mark_read: 'lu non lu marquer ouvert délai automatiquement'
+            conversation_order: 'conversation fil ordre récent ancien premier haut bas inverser'
             notification_rules: "notifier push expéditeur objet non lus onglet libellé écran verrouillé"
             notifications: "push navigateur téléphone son alerte appareil"
             password: "connexion identifiant"

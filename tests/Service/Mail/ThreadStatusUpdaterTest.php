@@ -380,7 +380,7 @@ final class ThreadStatusUpdaterTest extends KernelTestCase
         $thread = $this->inboxThread(1);
 
         $message = $thread->messages->first();
-        $message->mailbox = null;
+        $message->fileIn(null);
         $this->em->flush();
 
         self::assertSame($this->account, $this->updater->accountOf($message));
@@ -428,8 +428,7 @@ final class ThreadStatusUpdaterTest extends KernelTestCase
             // A mailbox and a UID, because LabelChangePropagator skips messages
             // that have neither — without them the propagation assertions would
             // be testing the fixture rather than the service.
-            $message->mailbox = $this->inboxMailbox;
-            $message->imapUid = 2000 + $i;
+            $message->addLocation($this->inboxMailbox, 2000 + $i);
 
             $message->addLabel($inbox);
             $thread->addMessage($message);

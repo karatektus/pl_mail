@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:e06f992349a7003263cd26d54fa3cc5e12f71888 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:4b6eb479b4a4860e98de04c6bbe79d6992aa8b10 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -610,11 +610,18 @@ Die `mail-sheet`-Utility der Web-Oberfläche deklariert die Palettenkanäle loka
 *alles darin* — einschließlich deiner eigenen Rahmenelemente, falls du welche verschachtelst — zu
 hellen Werten auflöst.
 
-**Im Web heißt das ein dauerhaft helles Sheet.** Auf einem Telefon geht das nicht: Eine Mail-App,
-deren Lesebereich der eine Bildschirm ist, der nachts weiß bleibt, ist nicht akzeptabel, und
-Nutzerinnen werden das auch sagen.
+**Im Web ist das das helle Sheet, und in einem dunklen Theme ist es eine Wahl.** Auf einem
+Telefon geht das nicht: Eine Mail-App, deren Lesebereich der eine Bildschirm ist, der nachts weiß
+bleibt, ist nicht akzeptabel, und Nutzerinnen werden das auch sagen. Seit #230 macht es das Web
+wie die Telefone: Ist `darkReading` im Erscheinungsbild an (die Vorgabe), ist das Sheet eines
+dunklen Themes dessen eigene Hauptfläche, und jede Nachricht wird wie unten umgefärbt oder
+invertiert, mit **Wie gesendet anzeigen** darüber (die dritte Zeile kommt dort nicht vor: Der Sanitizer
+schreibt das `<style>` einer Mail in Inline-Stile um, und ihre Media Queries gehen dabei
+verloren). Aus, bleibt das Sheet in jedem Theme hell. Ein nativer Client
+darf `darkReading` lesen, um es genauso zu machen; die Telefon-Apps passen in jedem dunklen Theme
+ohnehin an.
 
-Ein nativer Client sollte also dunkel rendern — aber **nicht, indem er alles invertiert**, denn
+Ein Client sollte also dunkel rendern — aber **nicht, indem er alles invertiert**, denn
 das ist der Ansatz, der verlässlich kaputt aussieht. Fotos kommen als Negative heraus, Logos in
 den falschen Markenfarben, und eine Nachricht, die bereits eigene dunkle Stile mitbringt,
 invertiert doppelt zu etwas, das schlimmer ist als beide Extreme.
@@ -1025,8 +1032,8 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 | `InboxTab/get` / `InboxTab/changes` | `urn:plmail:params:jmap:inboxtabs`. Die Tabs der Nutzerin, an jedem Konto dieselben. Siehe [Posteingangs-Tabs](#posteingangs-tabs-urnplmailparamsjmapinboxtabs). |
 | `UnifiedInbox/get` / `UnifiedInbox/changes` | `urn:plmail:params:jmap:unifiedinboxes`. Die Sammel-Posteingänge der Nutzerin und ihre Konten, an jedem Konto dieselben. Siehe [Sammel-Posteingänge](#sammel-posteingänge-urnplmailparamsjmapunifiedinboxes). |
 | `SearchSnippet/get` | |
-| `Calendar/get` | `urn:ietf:params:jmap:calendars`, in der Form des Entwurfs. Jeder Kalender liegt im Konto seines Eigentümers: einem Mail-Konto, einer Verbindung (`c<id>`) oder `local`. |
-| `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` | Eine ID ist die Serie, nicht eine Termininstanz; `/query` verlangt einen Zeitraum, und `expandRecurrences: true` lässt sie je Termininstanz antworten. |
+| `Calendar/get` / `Calendar/changes` | `urn:ietf:params:jmap:calendars`, in der Form des Entwurfs. Jeder Kalender liegt im Konto seines Eigentümers: einem Mail-Konto, einer Verbindung (`c<id>`) oder `local`. |
+| `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` / `CalendarEvent/changes` | Eine ID ist die Serie, nicht eine Termininstanz; `/query` verlangt einen Zeitraum, und `expandRecurrences: true` lässt sie je Termininstanz antworten. |
 | `TaskList/get` / `TaskList/changes` / `TaskList/set`, `Task/get` / `Task/changes` / `Task/set` / `Task/query` / `Task/queryChanges` | `urn:ietf:params:jmap:tasks`, draft-ietf-jmap-tasks-07, jede Liste im Konto ihres Eigentümers, wie Kalender. Ein Schritt ist eine Task mit `plmail.org:parentId`; „Mein Tag“ ist eine Ansicht nach Daten. Siehe [Aufgaben](internals/jmap.md#aufgaben). |
 | `EmailSubmission/get` / `EmailSubmission/set` / `EmailSubmission/changes` | |
 | `Identity/get` / `Identity/set` | `bcc` ist die Standard-Bcc der Adresse aus den Einstellungen und schreibbar; plMail ergänzt `bccInherited`. Siehe [Identitäten](#identities-bcc). `replyTo` wird abgelehnt. |
@@ -1035,6 +1042,13 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 | `Email/import` | RFC 8621 §4.8, plus das plMail-Argument `fingerprints` für einen verschlüsselten Entwurf. Siehe [Ende-zu-Ende-Verschlüsselung](#ende-zu-ende-verschlüsselung-urnplmailparamsjmapkeys). |
 | `Keyring/get` / `ContactKey/get` / `ContactKey/lookup` / `ContactKey/smimeSigner` / `RecipientPolicy/set` / `DecryptedMail/pending` / `DecryptedMail/store` | `urn:plmail:params:jmap:keys`. Siehe [Ende-zu-Ende-Verschlüsselung](#ende-zu-ende-verschlüsselung-urnplmailparamsjmapkeys). |
 | `AiJob/get` / `AiJob/set` | `urn:plmail:params:jmap:ai`. Schreibhilfe, Zusammenfassungen und Übersetzungen als Jobs zum Abfragen. Siehe [KI-Funktionen](#ki-funktionen-urnplmailparamsjmapai). |
+| `AddressBook/get` / `AddressBook/changes`, `ContactCard/get` / `ContactCard/changes` / `ContactCard/query` / `ContactCard/set` | `urn:ietf:params:jmap:contacts`, RFC 9610, Karten in JSContact (RFC 9553). Jedes Adressbuch liegt im Konto seines Eigentümers, wie Kalender. Das Adressbuch, auf dem du aufbauen solltest. |
+| `Contact/autocomplete` / `Contact/query` / `Contact/get` / `Contact/set` / `Contact/referenceEmails` / `Contact/duplicates` / `Contact/merge` / `Contact/mergeUndo` | `urn:plmail:params:jmap:contacts`, plMails eigene. `autocomplete` reiht Empfängervorschläge aus Adressen, die in Mails vorkamen, und aus den Adressbüchern (`inAddressBook: true`); `duplicates`, `merge` und `mergeUndo` finden und vereinen doppelte Kontakte. Ihr `get`, `query` und `set` überschneiden sich mit den IETF-Methoden darüber und sind für die heutigen Apps da; ein neuer Client nimmt `ContactCard/*`. |
+| `Appearance/get` / `Appearance/set` | `urn:plmail:params:jmap:appearance`. Kein `accountId`; pro Benutzer. Siehe [Das Erscheinungsmodell mit zwei Achsen](#das-erscheinungsmodell-mit-zwei-achsen). |
+| `NotificationSettings/get` / `NotificationSettings/set` | `urn:plmail:params:jmap:notifications`. Siehe [Benachrichtigungs-Einstellungen](#benachrichtigungs-einstellungen-urnplmailparamsjmapnotifications). |
+| `TrustedImageSender/get` / `TrustedImageSender/set` | `urn:plmail:params:jmap:remoteimages`. Siehe [Externe Bilder](#externe-bilder-urnplmailparamsjmapremoteimages). |
+| `Integration/get` / `Integration/upload` / `Integration/browse` / `Integration/fetch` | `urn:plmail:params:jmap:integrations`. Siehe [Anhänge in Integrationen speichern](#anhänge-in-integrationen-speichern-urnplmailparamsjmapintegrations). |
+| `Blob/copy` | RFC 8620 §6.3 ([#940](https://github.com/karatektus/pl_mail/issues/940)): kopiert Uploads, Anhänge (`p-`) und Nachrichten (`m-`) zwischen zwei Konten des Benutzers; jede Kopie ist ein Upload des Zielkontos, wie ihn `POST /jmap/upload` anlegen würde. Nutze es, wenn das Absender-Konto eines Entwurfs wechselt, damit seine Anhänge mitgehen, ohne durch den Client zu laufen. Ein Blob, der nicht zum Quellkonto gehört, ist `blobNotFound`. |
 
 **Heute nicht implementiert.** Nichts davon ist ein bewusster Ausschluss — es wurde bisher nur
 nicht gebraucht. Wenn dein Client etwas davon will, **frag danach, statt darum herum zu
@@ -1051,19 +1065,8 @@ konstruieren** (siehe [§0](#0-lies-das-zuerst-der-server-wird-aktiv-weiterentwi
   Anzahl sollte also `false` schicken.
 - **`VacationResponse/*`** fehlt. `SearchSnippet/get` nicht — es stand hier als fehlend, während
   `SearchSnippetGetMethod` bereits im Baum lag.
-- **`Blob/copy`** (RFC 8620 §6.3, [#940](https://github.com/karatektus/pl_mail/issues/940)) kopiert
-  Blobs zwischen zwei Konten des Benutzers: Uploads, Anhänge (`p-`) und Nachrichten (`m-`). Jede
-  Kopie ist ein Upload des Zielkontos, wie ihn `POST /jmap/upload` anlegen würde. Nutze es, wenn
-  das Absender-Konto eines Entwurfs wechselt, damit seine Anhänge mitgehen, ohne durch den Client zu
-  laufen. Ein Blob, der nicht zum Quellkonto gehört, ist `blobNotFound`.
-- **Kontakte sind nur Autovervollständigung.** `Contact/autocomplete`, unter
-  `urn:plmail:params:jmap:contacts`, liefert gereihte Empfängervorschläge; es gibt kein
-  `Contact/get`, `/query` oder `/set`. Die Vorschläge kommen aus Adressen, die aus Mail-Headern
-  geerntet werden, und aus den CardDAV-Adressbüchern des Nutzers (`inAddressBook: true`); diese
-  Bücher werden in der Web-App bearbeitet und mit ihrem Server synchronisiert, nicht über JMAP.
-  Kalender werden bedient, unter `urn:ietf:params:jmap:calendars`; es
-  gibt kein `Calendar/set` und kein `/changes` auf beiden Typen, weil Kalender keine Änderungen
-  berechnen können — siehe [JMAP](internals/jmap.md).
+- **`Calendar/set` gibt es nicht.** Kalender werden in der Web-App oder auf ihrem CalDAV-Server
+  angelegt, umbenannt und entfernt; ihre Termine schreibt `CalendarEvent/set`.
 
 ### Objektabbildung — die vier Dinge, die Menschen überraschen
 
@@ -1685,6 +1688,18 @@ Antwort beim Einlösen (`POST /device/pair`) hat dann neben `secret` und `userna
 `{"v": 1, "userKeys": [{"id": 3, "key": "<base64, 32 Bytes>"}]}`. Leg die User-Keys unter einem
 eigenen Keystore-Schlüssel ab. Ein QR-Code ohne `#k=` koppelt ohne Schlüssel.
 
+**Anmelden über den Browser (#950).** Statt eines QR-Codes kann eine App
+`/device/connect?name=<Gerät>&challenge=<S256>` in einem Browser-Tab öffnen (auf Android ein Custom
+Tab). Die Seite liegt hinter der Web-Anmeldung, also funktionieren dort Passwort, Zwei-Faktor und
+Single Sign-on. Die Challenge entsteht wie bei OAuths PKCE: ein zufälliger Verifier (32 Bytes,
+base64url) und `challenge = base64url(SHA-256(verifier))` ohne Padding, 43 Zeichen; ohne sie
+verweigert die Seite. Bestätigt die Person, öffnet der Browser denselben Link
+`plmail://pair?host=…&code=…`, den ein QR-Code trägt, mit `#k=`, wenn dieser Browser den
+Schlüsselbund offen hatte. Löse ihn mit `{"code": …, "deviceName": …, "verifier": …}` ein: Ein Code
+von dieser Seite wird ohne den passenden Verifier abgelehnt und ist durch den Versuch verbraucht, also
+ist ein Code, den unterwegs eine andere App abgefangen hat, nichts wert. Codes aus einem QR-Code haben
+keine Challenge und ignorieren einen Verifier.
+
 **Notlösung — einmal das Geheimnis des Schlüsselbunds.** `Keyring/get` (ohne `accountId`, ein
 Objekt mit der id `singleton`) liefert `root`, `rootKdf: {salt, iterations}` und
 `userKeys: [{id, wrapped, status}]`. `root` sagt, an welchem Geheimnis der Schlüsselbund hängt, und
@@ -2111,7 +2126,7 @@ Grob danach geordnet, wie sehr Nutzerinnen sie vermissen werden.
 **Einstellungen**
 - Erscheinungsbild — `Appearance/get` und `Appearance/set` liefern das gesamte Objekt, samt
   `fontFamily`, `fontScale`, `previewLines`, `unreadEmphasis`, `actionButtons`, `accountCorner`, `listAvatars`, `tabUnreadCount`,
-  den drei Dichten pro Oberfläche und den nur lesbaren `logoStyle`, `logoMotif` und `logoPaint`
+  `darkReading`, den drei Dichten pro Oberfläche und den nur lesbaren `logoStyle`, `logoMotif` und `logoPaint`
   (siehe [§2](#2-aussehen-und-verhalten)). Bau das Token-System
   trotzdem; lies die Werte des Servers hinein, statt eigene Vorgaben zu erfinden. Die fünf
   Listen-Eigenschaften (`previewLines`, `unreadEmphasis`, `accountCorner`, `listAvatars`,

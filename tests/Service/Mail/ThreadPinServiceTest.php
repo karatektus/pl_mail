@@ -252,8 +252,7 @@ final class ThreadPinServiceTest extends KernelTestCase
         $message->receivedAt     = new DateTimeImmutable($at);
         $message->hasAttachments = false;
         $message->messageId      = sprintf('<pin-%s@example.test>', uniqid('', true));
-        $message->mailbox        = $this->inboxMailbox;
-        $message->imapUid        = random_int(1000, 999999);
+        $message->addLocation($this->inboxMailbox, random_int(1000, 999999));
         $message->addLabel($this->labelResolver->systemLabel(LabelRole::Inbox, $this->account));
 
         $thread->addMessage($message);
@@ -284,8 +283,7 @@ final class ThreadPinServiceTest extends KernelTestCase
         $message->receivedAt     = new DateTimeImmutable('-1 hour');
         $message->hasAttachments = false;
         $message->messageId      = sprintf('<pin-%s@example.test>', uniqid('', true));
-        $message->mailbox        = $this->inboxMailbox;
-        $message->imapUid        = random_int(1000, 999999);
+        $message->addLocation($this->inboxMailbox, random_int(1000, 999999));
 
         $message->addLabel($inbox);
         $thread->addMessage($message);

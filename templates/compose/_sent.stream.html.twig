@@ -64,12 +64,13 @@ Variables: message, thread (MessageThread|null), ctx
 
 {% if inConversation %}
     {# The draft's row is already in the conversation — hidden while the editor
-       was open — so it is dropped and the sent message re-appended at the end,
-       which is where it now belongs. #}
+       was open — so it is dropped and the sent message re-added at the newest
+       end, which is where it now belongs: the foot, or the top for a reader
+       who draws conversations newest first (#976). #}
     <turbo-stream action="remove" target="thread_message_{{ message.id }}">
     </turbo-stream>
 
-    <turbo-stream action="append" target="thread_messages_{{ thread.id }}">
+    <turbo-stream action="{{ app.user and app.user.conversationNewestFirst ? 'prepend' : 'append' }}" target="thread_messages_{{ thread.id }}">
         <template>
             {% include 'mail/_thread_message.html.twig' with { message: message, expanded: true, draft: false } only %}
         </template>

@@ -285,7 +285,7 @@ final class ClassificationCatchUpTest extends KernelTestCase
         for ($i = 0; $i < $count; $i++) {
             $message = new Message();
             $message->account = $this->mailbox->account;
-            $message->mailbox = $this->mailbox;
+            $message->addLocation($this->mailbox, null);
             $message->subject = 'Backlog fixture ' . $i;
             $message->fromAddress = 'somebody@elsewhere.test';
             $message->receivedAt = new DateTimeImmutable(sprintf('-%d days', 400 - $i));
@@ -305,7 +305,7 @@ final class ClassificationCatchUpTest extends KernelTestCase
     {
         $message = new Message();
         $message->account = $this->mailbox->account;
-        $message->mailbox = $this->mailbox;
+        $message->addLocation($this->mailbox, null);
         $message->subject = 'Recent fixture';
         $message->fromAddress = 'somebody@elsewhere.test';
         $message->receivedAt = null === $received ? null : new DateTimeImmutable($received);

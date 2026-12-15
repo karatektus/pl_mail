@@ -70,6 +70,7 @@ account:
         google: Weiter mit Google
         info: Melde dich bei deinem Anbieter an — es wird kein Passwort gespeichert.
         microsoft: Weiter mit Microsoft
+        microsoft_graph_send: '%account% ist verbunden. Eine Sache solltest du prüfen: Microsoft nimmt derzeit manche Mail an, die über Microsoft Graph gesendet wird – das nutzt plMail standardmäßig –, legt sie unter „Gesendet“ ab und stellt sie nie zu, ohne Unzustellbarkeitsnachricht. Schick dir eine Testmail an eine Adresse außerhalb von Outlook. Kommt sie nicht an, schalte für dieses Konto „Über SMTP senden“ unter Einstellungen → Konten ein.'
         services:
             help: 'Auf der nächsten Seite wird nur das angefragt, was du ankreuzt. Ändern kannst du es später unter Einstellungen → Konten.'
             legend: 'Konto verwenden für'
@@ -1604,6 +1605,13 @@ attachment:
         failed: Dieses PDF konnte nicht geöffnet werden. Du kannst es trotzdem herunterladen.
         loading: Wird geöffnet…
         media_failed: Diese Datei kann hier nicht angezeigt werden. Du kannst sie trotzdem herunterladen.
+        password:
+            cancel: "Abbrechen"
+            declined: "Dieses PDF ist mit einem Passwort geschützt. Du kannst es trotzdem herunterladen."
+            label: "Passwort"
+            open: "Öffnen"
+            prompt: "Dieses PDF ist mit einem Passwort geschützt — gib es ein, um es hier zu lesen."
+            wrong: "Mit diesem Passwort ließ es sich nicht öffnen. Versuch es noch einmal."
         untitled: Anhang
         zoom_in: Vergrößern
         zoom_out: Verkleinern
@@ -1736,6 +1744,24 @@ calendar:
         description: Beschreibung
         edit: Bearbeiten
         extracted_hint: plMail hat diesen Termin aus dieser Nachricht gelesen. Eingetragen hat ihn niemand.
+        meeting:
+            conference_id: 'Konferenz-ID'
+            copy: 'Kopieren'
+            dial_in: 'Per Telefon'
+            full_text: 'Ganzer Einladungstext'
+            heading: 'Online-Besprechung'
+            join:
+                goto: 'GoTo-Besprechung beitreten'
+                jitsi: 'Jitsi-Besprechung beitreten'
+                meet: 'Google Meet beitreten'
+                nextcloud: 'Nextcloud-Talk-Anruf beitreten'
+                other: 'Online-Besprechung beitreten'
+                teams: 'Teams-Besprechung beitreten'
+                webex: 'Webex-Besprechung beitreten'
+                zoom: 'Zoom-Besprechung beitreten'
+            meeting_id: 'Besprechungs-ID'
+            more_numbers: '+%count% weitere Nummern im ganzen Text'
+            passcode: 'Kenncode'
         participants: Teilnehmende
         provenance: Aus dieser E-Mail
         recurring: Wiederkehrender Termin
@@ -2680,6 +2706,20 @@ demo:
             rotiert.
         source_title: Quellcode
         source: 'plMail ist freie Software unter der AGPL-3.0:'
+device_connect:
+    page_title: "Gerät verbinden"
+    question: "Dieses Gerät mit plMail verbinden?"
+    question_named: "%device% mit plMail verbinden?"
+    signed_in_as: "Angemeldet als %email%"
+    explanation: "Die App bekommt ein eigenes App-Passwort, das du unter Einstellungen → App-Passwörter widerrufen kannst."
+    confirm: "Verbinden"
+    not_you: "Wenn du das nicht in der plMail-App gestartet hast, schließe diese Seite."
+    done_title: "Verbunden"
+    done_body: "Zurück zur App, um die Einrichtung abzuschließen."
+    open_app: "plMail-App öffnen"
+    keys_lost: "Diese Seite wurde neu geladen, deshalb sind die Schlüssel für deine verschlüsselten Mails weg. Starte noch einmal in der App."
+    invalid_title: "Dieser Link kam nicht aus der App"
+    invalid_body: "Starte die Anmeldung in der plMail-App: Sie öffnet diese Seite mit allem, was sie braucht."
 dnd:
     dragging: '%count% Unterhaltungen'
     dragging_emails: '%count% E-Mails'
@@ -3230,6 +3270,9 @@ layout:
         grip: "Ziehen, um diesen Bereich zu verschieben"
         hint: "Klick auf einen Bereich, um ihn auszuwählen. Zieh am Griff, um ihn zu verschieben, oder leg einen Bereich aus der Leiste auf einen Rand."
         kind: "Was dieser Bereich zeigt"
+        message_bar: "Leiste zeigen, während eine Unterhaltung offen ist"
+        message_bar_help: "Aus: Die Unterhaltung nimmt den ganzen Bereich ein, ihr Zurück-Pfeil holt den Bereich wieder"
+        message_in_help: "Unterhaltungen öffnen sich über diesem Bereich statt über der Liste, und er kommt zurück, wenn du sie schließt"
         name: "Name des Arbeitsbereichs"
         on_demand_help: "Ausgeblendet, bis ihn seine Schaltfläche in der oberen Leiste zeigt"
         percent_high: "%n%% hoch"
@@ -3248,6 +3291,7 @@ layout:
         label: "Bereichsmenü"
         layout: "Layout"
         layout_title: "Arbeitsbereiche und Layouts (⌥L)"
+        message_in: "Unterhaltungen hier öffnen"
         minimise: "Minimieren"
         move: "Verschieben"
         move_down: "Nach unten"
@@ -3351,6 +3395,7 @@ layout:
         deleted: "„%name%“ gelöscht."
         edit_first: "Speichere oder verwirf zuerst den Arbeitsbereich, den du bearbeitest."
         last_shown: "Das ist der letzte Bereich auf dem Bildschirm. Lass ihn offen oder zeig zuerst einen anderen."
+        message_in: "Unterhaltungen öffnen sich jetzt über %pane%. Schließt du eine, ist %pane% wieder da."
         no_list: "Dieser Arbeitsbereich hat keine Mailliste, deshalb wird sie in voller Breite gezeigt."
         no_room: "Neben %pane% ist nicht genug Platz. Mach den Bereich zuerst größer oder schließ einen anderen."
         on_demand: "%pane% wird jetzt bei Bedarf gezeigt: Seine Schaltfläche in der oberen Leiste blendet ihn aus und holt ihn zurück."
@@ -3370,6 +3415,11 @@ layout:
         tabs_label: "Arbeitsbereiche"
 list:
     conversation_view: 'Konversationsansicht'
+    conversation_view_switched:
+        conversations: 'Listen zeigen jetzt Konversationen. Zurück geht es im Sortiermenü.'
+        conversations_key: 'Listen zeigen jetzt Konversationen. Mit t schaltest du zurück.'
+        emails: 'Listen zeigen jetzt einzelne E-Mails. Zurück geht es im Sortiermenü.'
+        emails_key: 'Listen zeigen jetzt einzelne E-Mails. Mit t schaltest du zurück.'
     sort:
         newest: Neueste zuerst
         oldest: Älteste zuerst
@@ -3466,6 +3516,9 @@ message:
         signer: "Signiert von %signer%"
         smime_unreadable: "Diese Nachricht ist mit S/MIME für ein Zertifikat verschlüsselt, das plMail nicht hat. Importiere es unter Einstellungen → Verschlüsselung oder öffne die Nachricht in einem Mailprogramm, das es hat."
         smime_unsupported: "Diese Nachricht ist mit einem Verfahren verschlüsselt, das plMail nicht öffnen kann; unterstützt wird nur AES."
+    dark_reading:
+        show_as_sent: 'Wie gesendet anzeigen'
+        show_dark: 'Dunkel anzeigen'
     filter_check:
         button: 'Meine Filter an dieser Nachricht testen'
         hide: 'Filtertest ausblenden'
@@ -4155,6 +4208,11 @@ settings:
             turn_off: '%service% für %account% ausschalten'
             turn_on: '%service% für %account% einschalten'
             used_for: 'Verwendet für %services%'
+        smtp_send:
+            allowed: '%account% sendet jetzt über SMTP.'
+            off_hint: 'Aus: Dieses Konto sendet über Microsoft Graph. Beim Einschalten wirst du bei Microsoft um die Erlaubnis gebeten, über SMTP zu senden.'
+            on_hint: 'An: Dieses Konto sendet über den SMTP-Server von Outlook statt über Microsoft Graph.'
+            title: 'Über SMTP senden'
         status:
             active: Aktiv
             disabled: Deaktiviert
@@ -4373,6 +4431,11 @@ settings:
             icons: 'Symbole'
             label: 'Aktionsschaltflächen'
             text: 'Text'
+        dark_reading:
+            follow: 'Wie das Theme'
+            heading: 'Dunkler Lesebereich'
+            hint: 'In einem dunklen Theme liest du Mails auch auf dunklem Grund, jede Nachricht einzeln angepasst. „Wie gesendet anzeigen“ über einer Nachricht zeigt sie so, wie sie gesendet wurde.'
+            light: 'Immer hell'
         density:
             comfortable: Komfortabel
             compact: Kompakt
@@ -5134,7 +5197,7 @@ settings:
             name: Name
             name_help: 'Nur für dich sichtbar, um zwei Verbindungen auseinanderzuhalten.'
             permissions:
-                immich: 'asset.read — Fotos und Videos sehen|asset.download — die Originaldatei anhängen|asset.view — Vorschauen im Dialog anzeigen|asset.upload — Anhänge in Immich speichern|album.read — Alben auflisten und durchsehen|albumAsset.create — gespeicherte Anhänge einem Album zuordnen'
+                immich: 'asset.read — Fotos und Videos sehen|asset.download — die Originaldatei anhängen|asset.view — Vorschauen im Dialog anzeigen|asset.upload — Anhänge in Immich speichern|album.read — Alben auflisten und durchsehen|albumAsset.create — gespeicherte Anhänge einem Album zuordnen|user.read — den verbundenen Immich-Benutzer erkennen'
             permissions_heading: 'Berechtigungen für diesen Schlüssel'
             permissions_note: 'Ein Schlüssel mit allen Berechtigungen funktioniert ebenfalls und ist einfacher, wenn du nicht einzeln auswählen möchtest.'
             secret:
@@ -5434,6 +5497,13 @@ settings:
         seconds: 'Sekunden geöffnet'
         seconds_hint: 'Schließt du die Nachricht vorher oder öffnest eine andere, bleibt sie ungelesen.'
         subheading: 'Wann das Öffnen einer Nachricht als Lesen zählt.'
+    conversation_order:
+        heading: 'Reihenfolge in Konversationen'
+        hint: 'Bei „Neueste zuerst“ stehen Antworten, Allen antworten und Weiterleiten über den Nachrichten.'
+        label: 'Anzeigen'
+        newest: 'Neueste zuerst'
+        oldest: 'Älteste zuerst'
+        subheading: 'Welche Nachricht einer geöffneten Konversation zuerst kommt.'
     search_meaning:
         heading: "Suche nach Bedeutung"
         subheading: "Findet neben den getippten Wörtern auch Mail zu dem, was du gemeint hast. Ob es verfügbar ist, entscheidet deine Administration."
@@ -5573,6 +5643,7 @@ settings:
             compose_behaviour: "mailto e-mail-links standard-mailprogramm weiterleiten zitat senden"
             contacts: "carddav adressbuch"
             conversation_view: 'Threads Konversationen einzelne E-Mails gruppieren flache Liste'
+            dark_reading: 'dunkel nachtmodus dark mode mail nachricht lesebereich invertieren original weiß'
             disposal: "löschen papierkorb endgültig leeren"
             encryption: "pgp openpgp gpg schlüssel"
             filters: "regeln sieve automatisch verschieben weiterleiten"
@@ -5589,6 +5660,7 @@ settings:
             list_layout: 'zeilen einzeilig kompakt dicht vorschau gestapelt breite'
             list_markers: 'stern überfahren avatar kreis konto ecke ungelesen fett'
             mark_read: 'gelesen ungelesen markieren geöffnet verzögerung automatisch'
+            conversation_order: 'konversation reihenfolge neueste älteste zuerst oben unten umgekehrt'
             notification_rules: "benachrichtigen push absender betreff ungelesen tab label sperrbildschirm"
             notifications: "push browser handy ton hinweis gerät"
             password: "kennwort anmeldung login"
