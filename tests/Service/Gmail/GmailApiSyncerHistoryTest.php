@@ -253,7 +253,7 @@ final class GmailApiSyncerHistoryTest extends TestCase
 
         $imapCopy                      = new Message();
         $imapCopy->account             = $sibling;
-        $imapCopy->mailbox             = new \App\Entity\Mail\Mailbox();
+        $imapCopy->addLocation(new \App\Entity\Mail\Mailbox(), null);
         $imapCopy->gmailId             = 'gone-1';
         $imapCopy->gmailCarrierAccount = $carrier;
         $imapCopy->gmailLabelIds       = ['INBOX'];

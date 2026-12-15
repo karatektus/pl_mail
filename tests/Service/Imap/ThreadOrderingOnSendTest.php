@@ -339,8 +339,7 @@ final class ThreadOrderingOnSendTest extends KernelTestCase
 
         $message = $this->row('Re: ' . $thread->subject, 'kunde@example.test');
         $message->messageId  = MessageIdHelper::mint('example.test');
-        $message->mailbox    = $this->inbox;
-        $message->imapUid    = ImapUidSequence::next();
+        $message->addLocation($this->inbox, ImapUidSequence::next());
         $message->receivedAt = $at;
         $message->sentAt     = $at;
         $message->inReplyTo  = [$parent->messageId];
@@ -374,8 +373,7 @@ final class ThreadOrderingOnSendTest extends KernelTestCase
 
         $message = $this->row($subject, 'kunde@example.test');
         $message->messageId  = MessageIdHelper::mint('example.test');
-        $message->mailbox    = $this->inbox;
-        $message->imapUid    = ImapUidSequence::next();
+        $message->addLocation($this->inbox, ImapUidSequence::next());
         $message->receivedAt = $receivedAt;
         $message->sentAt     = $receivedAt;
         $message->seenAt     = $receivedAt;

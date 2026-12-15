@@ -310,8 +310,7 @@ final class ImapKeywordReadTest extends KernelTestCase
     {
         $message = new Message();
         $message->account        = $this->account;
-        $message->mailbox        = $this->inbox;
-        $message->imapUid        = $uid;
+        $message->addLocation($this->inbox, $uid);
         $message->subject        = 'Keyword read';
         $message->bodyText       = 'x';
         $message->hasAttachments = false;

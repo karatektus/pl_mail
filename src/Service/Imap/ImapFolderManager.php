@@ -246,7 +246,7 @@ final readonly class ImapFolderManager
         }
 
         // Counted again after the round trip, as RemoteLabelRemover does:
-        // message.mailbox_id cascades, and a sync may have filed something
+        // its copies go with the row, and a sync may have filed something
         // here in the meantime.
         $arrived = $this->messages->countInMailbox($mailbox);
 

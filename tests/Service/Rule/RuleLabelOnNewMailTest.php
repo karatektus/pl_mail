@@ -181,7 +181,7 @@ final class RuleLabelOnNewMailTest extends KernelTestCase
     {
         $message                 = new Message();
         $message->account        = $this->account;
-        $message->mailbox        = $this->mailbox;
+        $message->addLocation($this->mailbox, null);
         $message->subject        = null === $inReplyTo ? 'Invoice 2026-10' : 'Re: Invoice 2026-10';
         $message->fromAddress    = $from;
         $message->receivedAt     = new \DateTimeImmutable('-1 hour');

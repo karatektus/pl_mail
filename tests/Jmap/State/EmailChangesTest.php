@@ -331,7 +331,7 @@ final class EmailChangesTest extends KernelTestCase
     {
         $message = new Message();
         $message->account = $this->account;
-        $message->mailbox = $this->mailbox;
+        $message->addLocation($this->mailbox, null);
         $message->subject = 'Changes fixture ' . $slug;
         $message->fromAddress = 'sender@example.test';
         $message->receivedAt = new \DateTimeImmutable('-1 hour');

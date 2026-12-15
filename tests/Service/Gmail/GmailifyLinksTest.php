@@ -152,7 +152,7 @@ final class GmailifyLinksTest extends KernelTestCase
         $this->em->flush();
 
         $row          = $this->imapCopy();
-        $row->mailbox = $folder;
+        $row->moveLocation($row->primaryLocation(), $folder, (int) $row->imapUid);
         $row->removeLabel($this->labels->systemLabel(LabelRole::Inbox, $this->sibling));
         $row->addLabel($belege);
         $row->addLabel($archive);
@@ -172,14 +172,12 @@ final class GmailifyLinksTest extends KernelTestCase
         $imapCopy = $this->imapCopy();
 
         $gmailOnly          = $this->imapCopy();
-        $gmailOnly->mailbox = null;
-        $gmailOnly->imapUid = null;
+        $gmailOnly->fileIn(null);
         $gmailOnly->providerThreadKey = 'gmail-thread';
 
         // A POP3 account's own copy has no folder either.
         $pop3          = $this->imapCopy();
-        $pop3->mailbox = null;
-        $pop3->imapUid = null;
+        $pop3->fileIn(null);
         $this->em->flush();
 
         self::assertSame(2, $this->links->sever((int) $this->carrier->id, (int) $this->sibling->id));
@@ -283,8 +281,7 @@ final class GmailifyLinksTest extends KernelTestCase
 
         $message = new Message();
         $message->account             = $this->sibling;
-        $message->mailbox             = $this->siblingInbox;
-        $message->imapUid             = random_int(1, 1_000_000);
+        $message->addLocation($this->siblingInbox, random_int(1, 1_000_000));
         $message->gmailId             = 'gmail-' . uniqid('', true);
         $message->gmailCarrierAccount = $this->carrier;
         $message->gmailLabelIds       = ['INBOX'];

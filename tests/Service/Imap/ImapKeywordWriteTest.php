@@ -267,8 +267,7 @@ final class ImapKeywordWriteTest extends KernelTestCase
     {
         $message = new Message();
         $message->account        = $this->account;
-        $message->mailbox        = $this->inbox;
-        $message->imapUid        = $uid;
+        $message->addLocation($this->inbox, $uid);
         $message->subject        = 'Keyword ' . $uid;
         $message->bodyText       = 'x';
         $message->hasAttachments = false;

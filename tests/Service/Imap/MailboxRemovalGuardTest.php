@@ -7,6 +7,7 @@ namespace App\Tests\Service\Imap;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\Mailbox;
 use App\Entity\Mail\Message;
+use App\Entity\Mail\MessageLocation;
 use App\Entity\User\User;
 use App\Infrastructure\ImapClient\ImapLoop;
 use App\Repository\Mail\Mailbox\MailboxRepository;
@@ -24,7 +25,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * One folder listing never deletes a folder, because deleting the folder row
- * deletes its mail (message.mailbox_id cascades).
+ * takes its mail with it (MailboxSyncer::remove()).
  *
  * The syncer used to remove every stored folder a LIST did not name. An empty
  * answer, a server answering with half its tree, or a rename in another client
@@ -133,7 +134,7 @@ final class MailboxRemovalGuardTest extends KernelTestCase
             'fullPath' => $fullPath,
         ]);
 
-        return $this->em->getRepository(Message::class)->count(['mailbox' => $mailbox]);
+        return $this->em->getRepository(MessageLocation::class)->count(['mailbox' => $mailbox]);
     }
 
     private function seedMessage(string $fullPath): void
@@ -145,8 +146,7 @@ final class MailboxRemovalGuardTest extends KernelTestCase
 
         $message = new Message();
         $message->account = $this->account;
-        $message->mailbox = $mailbox;
-        $message->imapUid = 1;
+        $message->addLocation($mailbox, 1);
         $message->messageId = 'guard-' . uniqid('', true) . '@example.test';
         $message->subject = 'Keep me';
         $message->hasAttachments = false;

@@ -372,7 +372,7 @@ final class MoveToServiceTest extends KernelTestCase
         $this->em->flush();
 
         $message          = $this->messageIn($this->thread(), $this->role(LabelRole::Trash));
-        $message->mailbox = $bin;
+        $message->moveLocation($message->primaryLocation(), $bin, (int) $message->imapUid);
         $this->em->flush();
 
         $this->moveFrom('search', 'invoice', $target, $message);
@@ -625,13 +625,14 @@ final class MoveToServiceTest extends KernelTestCase
         foreach ($transport->getSent() as $envelope) {
             $job = $envelope->getMessage();
 
-            if ($job instanceof ApplyImapFlagsMessage && true === isset($job->messageIds[(int) $message->id])) {
-                $moves[] = [
-                    $job->action,
-                    $job->messageIds[(int) $message->id],
-                    $job->sourceUidFor((int) $message->id),
-                    $job->destinationPath,
-                ];
+            if (false === $job instanceof ApplyImapFlagsMessage) {
+                continue;
+            }
+
+            foreach ($job->copies as [$messageId, $mailboxId, $uid]) {
+                if ((int) $message->id === $messageId) {
+                    $moves[] = [$job->action, $mailboxId, $uid, $job->destinationPath];
+                }
             }
         }
 
@@ -735,8 +736,7 @@ final class MoveToServiceTest extends KernelTestCase
         $message->messageId      = sprintf('<move-to-%s@example.test>', uniqid('', true));
         // A mailbox and a UID, or the propagator treats the row as having no
         // address at a provider and queues nothing for it.
-        $message->mailbox = $this->inboxMailbox;
-        $message->imapUid = random_int(3000, 90000);
+        $message->addLocation($this->inboxMailbox, random_int(3000, 90000));
 
         foreach ($labels as $label) {
             $message->addLabel($label);

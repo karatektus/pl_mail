@@ -8,8 +8,6 @@ use App\Domain\Enum\Mail\MailboxSpecialUse;
 use App\Entity\Label\Label;
 use App\Entity\Label\LabelBinding;
 use App\Repository\Mail\Mailbox\MailboxRepository;
-use Doctrine\Common\Collections\ArrayCollection;
-use Doctrine\Common\Collections\Collection;
 use App\Domain\Trait\TimestampableTrait;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -320,40 +318,9 @@ class Mailbox
         return '' !== (string) $this->fullPath ? (string) $this->fullPath : (string) $this->name;
     }
 
-
-
-    /**
-     * @var Collection<int, Message>
-     */
-    #[ORM\OneToMany(targetEntity: Message::class, mappedBy: 'mailbox')]
-    public private(set) Collection $messages;
-
     public function __construct()
     {
-        $this->messages = new ArrayCollection();
         $this->createdAt = new \DateTimeImmutable();
         $this->updatedAt = new \DateTimeImmutable();
-    }
-
-    public function addMessage(Message $message): static
-    {
-        if (false === $this->messages->contains($message)) {
-            $this->messages->add($message);
-            $message->mailbox = $this;
-        }
-
-        return $this;
-    }
-
-    public function removeMessage(Message $message): static
-    {
-        if ($this->messages->removeElement($message)) {
-            // set the owning side to null (unless already changed)
-            if ($message->mailbox === $this) {
-                $message->mailbox = null;
-            }
-        }
-
-        return $this;
     }
 }

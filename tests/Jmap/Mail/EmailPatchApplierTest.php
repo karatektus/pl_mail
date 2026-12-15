@@ -344,8 +344,7 @@ final class EmailPatchApplierTest extends KernelTestCase
             $message->receivedAt = new \DateTimeImmutable('-1 hour');
             $message->hasAttachments = false;
             $message->messageId = sprintf('<read-%s-%d@example.test>', uniqid('', true), $i);
-            $message->mailbox = $this->mailbox;
-            $message->imapUid = 3000 + $i;
+            $message->addLocation($this->mailbox, 3000 + $i);
 
             $thread->addMessage($message);
             $this->em->persist($message);
@@ -374,7 +373,7 @@ final class EmailPatchApplierTest extends KernelTestCase
         $message->receivedAt = new \DateTimeImmutable('-1 hour');
         $message->hasAttachments = false;
         $message->messageId = sprintf('<patch-%s@example.test>', uniqid('', true));
-        $message->mailbox = $this->mailbox;
+        $message->addLocation($this->mailbox, null);
 
         if (true === $draft) {
             $message->addFlag(MessageFlag::DRAFT);

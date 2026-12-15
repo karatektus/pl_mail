@@ -245,7 +245,7 @@ final class JmapMailSyncTest extends KernelTestCase
 
         $existing                 = new Message();
         $existing->account        = $this->account;
-        $existing->mailbox        = $folder;
+        $existing->addLocation($folder, null);
         $existing->messageId      = 'known@example.test';
         $existing->subject        = 'Known';
         $existing->fromAddress    = 'ada@example.test';

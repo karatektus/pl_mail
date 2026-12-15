@@ -218,7 +218,7 @@ final class RepeatedHeaderIngestTest extends KernelTestCase
         $rows = [];
 
         foreach ($this->connection->fetchAllAssociative(
-            'SELECT imap_uid, body_html, body_html_safe, body_text, has_attachments, raw_path FROM message WHERE mailbox_id = ? ORDER BY imap_uid',
+            'SELECT l.imap_uid AS imap_uid, body_html, body_html_safe, body_text, has_attachments, raw_path FROM message m JOIN message_location l ON l.message_id = m.id WHERE l.mailbox_id = ? ORDER BY l.imap_uid',
             [$this->mailboxId],
         ) as $row) {
             $rows[(int) $row['imap_uid']] = $row;

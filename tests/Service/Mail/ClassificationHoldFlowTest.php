@@ -772,7 +772,7 @@ final class ClassificationHoldFlowTest extends KernelTestCase
     {
         $message = new Message();
         $message->account = $this->account;
-        $message->mailbox = $this->mailbox;
+        $message->addLocation($this->mailbox, null);
         $message->subject = 'Hold fixture ' . $slug;
         $message->fromAddress = 'somebody@elsewhere.test';
         $message->receivedAt = new DateTimeImmutable($received);

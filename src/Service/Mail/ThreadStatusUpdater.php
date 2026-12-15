@@ -1030,7 +1030,7 @@ final readonly class ThreadStatusUpdater
      * rest of the thread sits in the bin — so trashing, archiving or restoring
      * the whole thread reaches messages that are already where it is going.
      * Queueing those as well asked the server to move a message into its own
-     * folder, which IMAP refuses (#269, see ApplyImapFlagsHandler::stayInPlace()).
+     * folder, which IMAP refuses (#269, see ApplyImapFlagsHandler::processMailbox()).
      * Their labels change all the same; only the move is left out.
      *
      * @param list<Message> $messages

@@ -7,8 +7,9 @@ namespace App\Tests\Support\Imap;
 /**
  * A UID no other fixture in this process will pick.
  *
- * `message` is unique on (mailbox_id, imap_uid), and fixtures used to satisfy
- * that with `random_int()` over a few hundred or a few thousand values. That is
+ * `message_location` is unique on (mailbox_id, imap_uid), as `message` was
+ * before #434, and fixtures used to satisfy that with `random_int()` over a
+ * few hundred or a few thousand values. That is
  * a birthday problem wearing a disguise: the odds are not "one in nine
  * thousand" but the odds that any TWO of the messages a test seeds collide, and
  * one of these ranges was 999 wide.

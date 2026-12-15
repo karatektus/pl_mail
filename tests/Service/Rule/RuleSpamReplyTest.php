@@ -238,7 +238,7 @@ final class RuleSpamReplyTest extends KernelTestCase
     {
         $message                 = new Message();
         $message->account        = $this->account;
-        $message->mailbox        = $this->mailbox;
+        $message->addLocation($this->mailbox, null);
         $message->subject        = null === $inReplyTo ? 'Quarterly numbers' : 'Re: Quarterly numbers';
         $message->fromAddress    = $from;
         $message->receivedAt     = new \DateTimeImmutable($receivedAt);
