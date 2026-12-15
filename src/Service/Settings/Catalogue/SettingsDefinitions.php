@@ -248,6 +248,10 @@ final class SettingsDefinitions
                 new SettingOption(User::SEND_FEEDBACK_OPTIMISTIC, 'settings.compose_behavior.send_optimistic'),
                 new SettingOption(User::SEND_FEEDBACK_HOLD, 'settings.compose_behavior.send_hold'),
             ], 'settings.compose_behavior.send_feedback_hint'),
+            self::choice('replyAllByDefault', 'card-compose-behaviour', 'settings.compose_behavior.default_reply', 'pref:replyAllByDefault', [
+                new SettingOption(false, 'settings.compose_behavior.reply'),
+                new SettingOption(true, 'settings.compose_behavior.reply_all'),
+            ], 'settings.compose_behavior.default_reply_hint'),
             self::link('composeDefaults', 'card-read-receipts', 'settings.compose_defaults.heading', 'composeDefaults'),
             self::link('signature', 'card-signature', 'settings.signature.heading', 'signature'),
             self::link('templates', 'card-templates', 'settings.templates.heading', 'templates'),

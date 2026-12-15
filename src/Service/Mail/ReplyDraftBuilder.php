@@ -44,36 +44,7 @@ final class ReplyDraftBuilder
     {
         $draft = $this->draft($original, $account, 'Re', 'reply');
 
-        // The account's aliases, the catch-all addresses this mail came in
-        // for, and the address the reply goes out from — not every address at
-        // a catch-all domain, where a colleague with a mailbox of their own
-        // would be dropped from the reply. See OwnAddressHelper.
-        $own = OwnAddressHelper::forMessage($original);
-
-        if (null !== $draft->fromAddress) {
-            $own[] = $draft->fromAddress;
-        }
-
-        // Answering mail you sent yourself is continuing that conversation with
-        // the people you wrote to — every client does this, and without it
-        // Reply on a message in Sent addressed the reply to you.
-        if (true === OwnAddressHelper::sentByAccount($original) && [] !== $this->withoutOwn($original->toAddresses ?? [], $own)) {
-            $draft->toAddresses = $this->withoutOwn($original->toAddresses ?? [], $own);
-            $draft->ccAddresses = true === $replyAll
-                ? $this->withoutOwn($original->ccAddresses ?? [], $own)
-                : [];
-
-            $this->linkToOriginal($draft, $original);
-            $this->defaultBcc->applyTo($draft, $account, $draft->fromAddress);
-
-            return $draft;
-        }
-
-        $draft->toAddresses = $this->replyAddresses($original);
-
-        $draft->ccAddresses = true === $replyAll
-            ? $this->withoutAddresses($this->everyoneElse($original, $own), $draft->toAddresses)
-            : [];
+        [$draft->toAddresses, $draft->ccAddresses] = $this->recipients($original, $draft->fromAddress, $replyAll);
 
         $this->linkToOriginal($draft, $original);
 
@@ -82,6 +53,65 @@ final class ReplyDraftBuilder
         $this->defaultBcc->applyTo($draft, $account, $draft->fromAddress);
 
         return $draft;
+    }
+
+    /**
+     * Whether Reply all would reach anyone Reply does not (#1139).
+     *
+     * Asked by the templates before they draw a Reply all button, and answered
+     * by the same code that builds the draft, which is the point. The buttons
+     * used to count To plus Cc on the original, the user's own addresses
+     * included: a mail sent to two of the user's aliases showed Reply all,
+     * and it then built a plain reply, because both aliases were taken out
+     * again. A button that agrees with the draft cannot do that.
+     *
+     * Against the original's own mailbox, which is the one a reply starts on
+     * whenever the reader may reply at all — and a reader who may not is
+     * shown neither button.
+     */
+    public function replyAllAdds(Message $original): bool
+    {
+        [, $cc] = $this->recipients($original, $this->replyFrom->addressFor($original, $original->account), replyAll: true);
+
+        return [] !== $cc;
+    }
+
+    /**
+     * Who a reply goes to, and who it copies in.
+     *
+     * Reply never copies anyone, so whatever the Cc of a reply-all holds is
+     * exactly what Reply all adds — replyAllAdds() relies on that.
+     *
+     * @return array{0: list<array<string,mixed>>, 1: list<array<string,mixed>>} To, Cc
+     */
+    private function recipients(Message $original, ?string $from, bool $replyAll): array
+    {
+        // The account's aliases, the catch-all addresses this mail came in
+        // for, and the address the reply goes out from — not every address at
+        // a catch-all domain, where a colleague with a mailbox of their own
+        // would be dropped from the reply. See OwnAddressHelper.
+        $own = OwnAddressHelper::forMessage($original);
+
+        if (null !== $from) {
+            $own[] = $from;
+        }
+
+        // Answering mail you sent yourself is continuing that conversation with
+        // the people you wrote to — every client does this, and without it
+        // Reply on a message in Sent addressed the reply to you.
+        if (true === OwnAddressHelper::sentByAccount($original) && [] !== $this->withoutOwn($original->toAddresses ?? [], $own)) {
+            return [
+                $this->withoutOwn($original->toAddresses ?? [], $own),
+                true === $replyAll ? $this->withoutOwn($original->ccAddresses ?? [], $own) : [],
+            ];
+        }
+
+        $to = $this->replyAddresses($original);
+
+        return [
+            $to,
+            true === $replyAll ? $this->withoutAddresses($this->everyoneElse($original, $own), $to) : [],
+        ];
     }
 
     /**

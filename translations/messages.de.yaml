@@ -5631,6 +5631,10 @@ settings:
         send_feedback_hint: 'Fenster sofort schließen und den Rückgängig-Countdown in einer Einblendung zeigen — oder das Fenster offen lassen, sodass sein eigener Senden-Knopf der Abbruch ist.'
         send_optimistic: Schließen
         send_hold: Offen lassen
+        default_reply: 'Standardantwort'
+        default_reply_hint: 'Welche Antwort bei einer Mail an mehrere Leute zuerst kommt. Die andere bleibt daneben.'
+        reply: 'Antworten'
+        reply_all: 'Allen antworten'
         heading: 'Verfassen'
         mailto: 'E-Mail-Links'
         mailto_app_linux: 'plMail läuft als installierte App. Links aus anderen Programmen kommen hier an, sobald es das Standard-Mailprogramm deines Desktops ist: Wähle plMail in den Einstellungen deines Desktops unter Standard-Anwendungen, oder führe xdg-settings set default-url-scheme-handler mailto mit der .desktop-Datei von plMail aus ~/.local/share/applications aus.'
@@ -6204,7 +6208,7 @@ settings:
             reactions: 'reaktionen emoji reagieren gefällt herz daumen gmail'
             calendars: "caldav ics abonnieren feed demnächst geteiltes postfach"
             clock: "12 24 stunden uhrzeit format am pm"
-            compose_behaviour: "mailto e-mail-links standard-mailprogramm weiterleiten zitat senden"
+            compose_behaviour: "mailto e-mail-links standard-mailprogramm weiterleiten zitat senden allen antworten standardantwort"
             contacts: "carddav adressbuch"
             conversation_view: 'Threads Konversationen einzelne E-Mails gruppieren flache Liste'
             dark_reading: 'dunkel nachtmodus dark mode mail nachricht lesebereich invertieren original weiß'

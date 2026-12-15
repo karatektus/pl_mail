@@ -369,11 +369,11 @@ export default class extends Controller {
 
             case "reply": return this.#press(this.#reading()?.querySelector(OPEN.reply));
             // Reply to all, and a plain reply where there is nobody else to
-            // include. The Reply-all link is only drawn for a message with more
-            // than one recipient, so on every other message the key found no
-            // button and did nothing — which reads as a broken key, not as
-            // "there is only one person here". Gmail answers `a` with a reply
-            // there too.
+            // include. The Reply-all link is only drawn where it would reach
+            // someone Reply does not (#1139), so on every other message the key
+            // found no button and did nothing — which reads as a broken key,
+            // not as "there is only one person here". Gmail answers `a` with a
+            // reply there too, and it is the same draft.
             case "reply_all": return this.#press(
                 this.#reading()?.querySelector(OPEN.replyAll) ?? this.#reading()?.querySelector(OPEN.reply),
             );

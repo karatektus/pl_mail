@@ -24,6 +24,13 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
    (renderWindow, _dock_undo, _inline_undo) construct one, so the fields are
    there by type. #}
 {% set inline = ctx.inline %}
+{# An inline window folds From/Cc/Bcc/Subject behind the chevron — except when
+   the draft already copies people in. A Reply all drew exactly like a Reply,
+   because the people it was about to go to sat in the folded Cc row, and the
+   one thing that tells the two apart was the thing hidden (#1139). Cc only:
+   the account's default Bcc is on nearly every reply, and unfolding for it
+   would unfold every window of the people who set one. #}
+{% set fieldsOpen = not inline or form.ccAddresses.vars.value is not empty %}
 {% set frame  = ctx.frame %}
 {% set thread = ctx.thread %}
 {# Query params the server needs back on every POST: which frame rendered us,
@@ -354,7 +361,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                         aria-label="{{ 'compose.more_fields'|trans }}"
                         class="{{ hc }}">
                     <i data-compose--compose-target="fieldsChevron"
-                       class="fa-solid fa-chevron-down text-[10px] text-ink-faint transition-transform duration-150"></i>
+                       class="fa-solid fa-chevron-down text-[10px] text-ink-faint transition-transform duration-150 {{ fieldsOpen ? 'rotate-180' }}"></i>
                 </button>
                 <span class="hidden" data-compose--compose-target="title"></span>
             {% else %}
@@ -534,7 +541,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                  class="flex-1 min-h-0 overflow-y-auto flex flex-col">
 
             {# ── Addresses + subject (folded away inline) ──────────── #}
-            <div data-compose--compose-target="fields" class="shrink-0 {{ inline ? 'hidden' : '' }}">
+            <div data-compose--compose-target="fields" class="shrink-0 {{ fieldsOpen ? '' : 'hidden' }}">
 
             {# ── From ─────────────────────────────────────────────── #}
             <div class="relative shrink-0">

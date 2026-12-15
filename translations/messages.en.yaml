@@ -5614,6 +5614,10 @@ settings:
         send_feedback_hint: 'Close the window straight away and count the undo down in a toast, or keep the window open and let its own Send button be the cancel.'
         send_optimistic: Close it
         send_hold: Keep it open
+        default_reply: 'Default reply'
+        default_reply_hint: 'Which answer comes first on a mail that went to several people. The other stays beside it.'
+        reply: 'Reply'
+        reply_all: 'Reply all'
         heading: 'Composing'
         mailto: 'Email links'
         mailto_app_linux: 'plMail is running as an installed app. Links from other programs come here once it is your desktop''s default mail program: pick plMail under Default Applications in your desktop''s settings, or run xdg-settings set default-url-scheme-handler mailto with plMail''s .desktop file from ~/.local/share/applications.'
@@ -6178,7 +6182,7 @@ settings:
             reactions: 'reactions emoji react like heart thumbs up gmail'
             calendars: "caldav ics subscribe feed happening soon shared mailbox"
             clock: "12 24 hour am pm time format"
-            compose_behaviour: "mailto email links default mail program forward quote send"
+            compose_behaviour: "mailto email links default mail program forward quote send reply all default answer"
             contacts: "carddav address book"
             conversation_view: 'threads threading conversations single emails grouping flat list'
             dark_reading: 'dark mode night mail message reading pane invert original white'
