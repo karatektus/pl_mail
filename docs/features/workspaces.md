@@ -54,6 +54,9 @@ The focused pane is the one under the mouse, or the one you last clicked or move
 arrow. A pane that a shortcut moves out from under the mouse stays focused, so ⌥ ⇧ ← twice moves the
 same pane twice, until you move the mouse again. None of them act while you are typing in a field.
 
+These are the keys until you choose others: each is on the list under **Settings → General →
+Layout & controls → Keyboard shortcuts → Choose the keys**, and **?** shows the ones you chose.
+
 ## Minimised, hidden and on demand
 
 A pane you want only now and then does not have to be closed and put back.

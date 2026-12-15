@@ -5660,11 +5660,12 @@ settings:
         keys:
             default: "默认"
             field: "%action% 的按键"
-            hint: "点击输入框后按下按键；连续按两个键可设置组合，例如先 g 再 i。退格键清除按键，Esc 保留原按键。"
+            hint: "点击输入框后按下按键；连续按两个键可设置组合，例如先 g 再 i。退格键清除按键，Esc 保留原按键。窗格等的快捷键需按住 Alt 或 ⌘/Ctrl 再按一个键；Mod 在 Mac 上是 ⌘，其他系统上是 Ctrl。"
             none: "—"
             refused:
-                invalid: "这不能作为 %action% 的按键：只能是一个字符，或用空格分隔的两个字符。"
+                invalid: "这不能作为%action%的按键：一个字符、用空格隔开的两个字符，或按住 Alt 或 ⌘/Ctrl 的一个键。"
                 prefix: "此按键会与 %other% 冲突：单个按键不能同时作为组合键的开头。"
+                reserved: "浏览器或系统保留了这个键，不能用于%action%。"
                 taken: "%other% 已使用此按键，请先为它换一个。"
             reset: "恢复默认"
             reset_all: "全部恢复默认按键"
@@ -5870,6 +5871,7 @@ shortcuts:
         anywhere: '任何位置'
         conversation: '会话中'
         list: '列表中'
+        compose: "撰写"
         panes: "窗格和工作区"
         panes_hint: "在 Mac 上 Alt 即 ⌥。关闭单键快捷键时这些仍然有效。"
     keys:
@@ -5896,9 +5898,17 @@ shortcuts:
         next_conversation: '打开下一个会话'
         open: '打开高亮的会话'
         pane_close: "关闭窗格"
-        pane_focus: "聚焦该方向的下一个窗格"
+        pane_focus_down: "聚焦下方窗格"
+        pane_focus_left: "聚焦左侧窗格"
+        pane_focus_right: "聚焦右侧窗格"
+        pane_focus_up: "聚焦上方窗格"
         pane_full_width: "全宽，再切回"
-        pane_move: "向该方向移动窗格"
+        pane_hide: "隐藏窗格"
+        pane_minimise: "最小化窗格，或还原"
+        pane_move_down: "向下移动窗格"
+        pane_move_left: "向左移动窗格"
+        pane_move_right: "向右移动窗格"
+        pane_move_up: "向上移动窗格"
         pane_split_below: "向下拆分窗格"
         pane_split_right: "向右拆分窗格"
         pin: '置顶或取消置顶'
@@ -5913,12 +5923,15 @@ shortcuts:
         select_read: '选择已读'
         select_starred: '选择星标邮件'
         select_unread: '选择未读'
+        send: "发送邮件"
+        settings_palette: "搜索设置"
         snooze: '稍后提醒'
         spam: '标为垃圾邮件'
         star: '添加或移除星标'
         undo: '撤销上一步操作'
         workspace_edit: "编辑工作区"
-        workspace_switch: "切换工作区"
+        workspace_switch_to: "切换到工作区 %number%"
+    mod: "⌘/Ctrl"
     no_key: "无按键"
     or: '或'
     switched_off: "你已关闭快捷键。可在设置 → 常规 → 布局与操作中开启。"

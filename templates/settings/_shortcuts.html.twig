@@ -68,19 +68,19 @@ Accepts:
         <ul class="mt-1 divide-y divide-line">
             {% for action in actions %}
                 <li class="flex items-center justify-between gap-3 py-1.5" data-shortcut-action="{{ action.value }}">
-                    <span class="min-w-0 text-sm text-ink-soft">{{ action.labelKey|trans }}</span>
+                    <span class="min-w-0 text-sm text-ink-soft">{{ action.labelKey|trans(action.labelParameters) }}</span>
 
                     <span class="flex shrink-0 items-center gap-2">
                         <form method="post" action="{{ path('app_settings_shortcuts_key') }}" data-controller="ui--key-capture">
                             <input type="hidden" name="_token" value="{{ csrf_token('settings-shortcuts-keys') }}">
                             <input type="hidden" name="action" value="{{ action.value }}">
                             <input type="text" name="binding" value="{{ keymap.binding(action) }}"
-                                   aria-label="{{ 'settings.shortcuts.keys.field'|trans({'%action%': action.labelKey|trans}) }}"
+                                   aria-label="{{ 'settings.shortcuts.keys.field'|trans({'%action%': action.labelKey|trans(action.labelParameters)}) }}"
                                    placeholder="{{ 'settings.shortcuts.keys.none'|trans }}"
-                                   autocomplete="off" spellcheck="false" maxlength="3"
+                                   autocomplete="off" spellcheck="false" maxlength="32"
                                    data-ui--key-capture-target="field"
                                    data-action="keydown->ui--key-capture#capture focus->ui--key-capture#arm blur->ui--key-capture#commit"
-                                   class="w-16 h-8 rounded-pane border border-line bg-surface px-2 text-center font-mono text-sm text-ink placeholder:text-ink-faint">
+                                   class="w-32 h-8 rounded-pane border border-line bg-surface px-2 text-center font-mono text-xs text-ink placeholder:text-ink-faint">
                         </form>
 
                         {% if keymap.isDefault(action) %}

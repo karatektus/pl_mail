@@ -89,8 +89,8 @@ final class KeyboardShortcutsController extends AbstractController
             [$reason, $other] = $refusal ?? [Keymap::REFUSED_INVALID, null];
 
             $this->addFlash('error', $this->translator->trans(sprintf('settings.shortcuts.keys.refused.%s', $reason), [
-                '%action%' => $this->translator->trans($action->labelKey()),
-                '%other%'  => null === $other ? '' : $this->translator->trans($other->labelKey()),
+                '%action%' => $this->translator->trans($action->labelKey(), $action->labelParameters()),
+                '%other%'  => null === $other ? '' : $this->translator->trans($other->labelKey(), $other->labelParameters()),
             ]));
 
             return $this->redirectToRoute('app_settings_page', ['page' => 'layout', 'keys' => 1, '_fragment' => 'card-shortcuts']);

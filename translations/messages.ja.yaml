@@ -5688,11 +5688,12 @@ settings:
         keys:
             default: "既定"
             field: "%action% のキー"
-            hint: "欄をクリックしてキーを押します。g の次に i のような連続キーは、2つのキーを続けて押します。Backspace でキーなし、Esc で元のキーに戻ります。"
+            hint: "欄をクリックしてキーを押します。g の次に i のような連続キーは、2つのキーを続けて押します。Backspace でキーなし、Esc で元のキーに戻ります。パネルなどのキーは、Alt または ⌘/Ctrl を押しながらキーを押します。Mod は Mac では ⌘、それ以外では Ctrl です。"
             none: "—"
             refused:
-                invalid: "%action% のキーにできません。1文字、またはスペースで区切った2文字にしてください。"
+                invalid: "%action% のキーにできません。1文字、スペースで区切った2文字、または Alt か ⌘/Ctrl を押しながらのキーにしてください。"
                 prefix: "このキーは %other% と重なります。単独のキーは連続キーの最初のキーと同じにできません。"
+                reserved: "このキーはブラウザーまたはシステムが使うため、%action% には使えません。"
                 taken: "%other% がすでにこのキーを使っています。先にそちらのキーを変えてください。"
             reset: "既定に戻す"
             reset_all: "すべてのキーを既定に戻す"
@@ -5899,6 +5900,7 @@ shortcuts:
         anywhere: 'どこでも'
         conversation: 'スレッド内'
         list: '一覧内'
+        compose: "作成"
         panes: 'パネルとワークスペース'
         panes_hint: 'Altは、Macでは⌥です。1キーのショートカットをオフにしていても使えます。'
     keys:
@@ -5925,9 +5927,17 @@ shortcuts:
         next_conversation: '次のスレッドを開く'
         open: 'ハイライトされたスレッドを開く'
         pane_close: 'パネルを閉じる'
-        pane_focus: 'その方向の次のパネルにフォーカス'
+        pane_focus_down: "下のパネルにフォーカス"
+        pane_focus_left: "左のパネルにフォーカス"
+        pane_focus_right: "右のパネルにフォーカス"
+        pane_focus_up: "上のパネルにフォーカス"
         pane_full_width: '全幅表示と元の表示を切り替え'
-        pane_move: 'パネルをその方向に移動'
+        pane_hide: "パネルを非表示"
+        pane_minimise: "パネルを最小化、または元に戻す"
+        pane_move_down: "パネルを下に移動"
+        pane_move_left: "パネルを左に移動"
+        pane_move_right: "パネルを右に移動"
+        pane_move_up: "パネルを上に移動"
         pane_split_below: 'パネルを下に分割'
         pane_split_right: 'パネルを右に分割'
         pin: 'ピン留め／解除'
@@ -5942,12 +5952,15 @@ shortcuts:
         select_read: '既読を選択'
         select_starred: 'スター付きを選択'
         select_unread: '未読を選択'
+        send: "メッセージを送信"
+        settings_palette: "設定を検索"
         snooze: 'スヌーズ'
         spam: '迷惑メールにする'
         star: 'スターを付ける／外す'
         undo: '直前の操作を元に戻す'
         workspace_edit: 'ワークスペースを編集'
-        workspace_switch: 'ワークスペースを切り替え'
+        workspace_switch_to: "ワークスペース %number% に切り替え"
+    mod: "⌘/Ctrl"
     no_key: "キーなし"
     or: 'または'
     switched_off: 'ショートカットはオフになっています。「設定 → 全般 → レイアウトと操作」でオンにできます。'

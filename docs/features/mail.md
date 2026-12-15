@@ -1193,9 +1193,15 @@ key. Click a field and press the key you want, or two keys one after the other f
 `g` then `i`. Backspace leaves an action without a key. A key that another action already has is
 refused with a sentence naming that action, and so is a single key that would also start a
 sequence, such as `g` on its own. **Use default** puts one action back, **All keys back to their
-defaults** puts them all back. The **?** list always shows your own keys. `↓`/`↑` and `Enter`, the
-panes' `Alt` keys and the keys held with Ctrl or ⌘ cannot be changed. Your keys follow you to every
-browser, and a config backup carries them.
+defaults** puts them all back. The **?** list always shows your own keys. Only `↓`/`↑`, `Enter` and
+`Escape` cannot be changed. Your keys follow you to every browser, and a config backup carries them.
+
+The keys held with Alt or ⌘ are on the same list: the panes' and workspaces' keys, **Search the
+settings** (⌘K) and **Send the message** (⌘ Enter in the composer). Hold the modifier and press the
+key in the field, and it goes in as, say, `Alt+1` or `Mod+Enter`. `Mod` is ⌘ on a Mac and Ctrl on
+Windows and Linux, so one key works on both. A key held with Alt is the key's place on the keyboard,
+not the character ⌥ types with it on a Mac. Keys your browser or system keeps for itself, such as
+⌘W, ⌘T, ⌘R and Tab, are refused. These keys work whether single-key shortcuts are on or off.
 
 Two actions have no key until you give them one: **Archive and open the next one** and **Archive
 and open the previous one**. They archive the open conversation and open the one below or above

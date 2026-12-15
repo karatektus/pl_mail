@@ -17,13 +17,14 @@ namespace App\Domain\Enum\User;
  *
  * A binding is what KeyboardEvent.key says for the press, so `I` is Shift and
  * i, and `#` is whatever the layout needs to type one. Two presses are
- * written with a space between them: `g i`. See Keymap::normalise().
+ * written with a space between them: `g i`. A key held with a modifier is a
+ * chord (#1147), written `Alt+1`, `Alt+Shift+ArrowLeft` or `Mod+Enter`, where
+ * Mod is ⌘ on a Mac and Ctrl elsewhere; its key is the physical one, as
+ * assets/chords.js reads it. See Keymap::normalise().
  *
- * Not here, because they cannot be chosen yet or at all: ↓ and ↑ beside `j`
- * and `k` (they move the list's focus, #469), Enter beside `o` (a focused
- * control's own Enter comes first), Escape, and the keys held with Alt, Ctrl
- * or ⌘ — the panes', the composer's and the settings palette's, which are
- * step 4 of #1146.
+ * Not here, because they cannot be chosen: ↓ and ↑ beside `j` and `k` (they
+ * move the list's focus, #469), Enter beside `o` (a focused control's own
+ * Enter comes first), and Escape.
  */
 enum ShortcutAction: string
 {
@@ -37,6 +38,7 @@ enum ShortcutAction: string
     case GoArchive        = 'go_archive';
     case Undo             = 'undo';
     case Help             = 'help';
+    case SettingsPalette  = 'settings_palette';
 
     // ── The list ──────────────────────────────────────────────────────────
     case Next             = 'next';
@@ -69,6 +71,36 @@ enum ShortcutAction: string
     case Reply            = 'reply';
     case ReplyAll         = 'reply_all';
     case Forward          = 'forward';
+
+    // ── Panes and workspaces (#1147) ──────────────────────────────────────
+    case PaneFocusLeft    = 'pane_focus_left';
+    case PaneFocusRight   = 'pane_focus_right';
+    case PaneFocusUp      = 'pane_focus_up';
+    case PaneFocusDown    = 'pane_focus_down';
+    case PaneMoveLeft     = 'pane_move_left';
+    case PaneMoveRight    = 'pane_move_right';
+    case PaneMoveUp       = 'pane_move_up';
+    case PaneMoveDown     = 'pane_move_down';
+    case PaneSplitRight   = 'pane_split_right';
+    case PaneSplitBelow   = 'pane_split_below';
+    case PaneFullWidth    = 'pane_full_width';
+    case PaneClose        = 'pane_close';
+    case PaneMinimise     = 'pane_minimise';
+    case PaneHide         = 'pane_hide';
+    case LayoutMenu       = 'layout_menu';
+    case WorkspaceEdit    = 'workspace_edit';
+    case Workspace1       = 'workspace_1';
+    case Workspace2       = 'workspace_2';
+    case Workspace3       = 'workspace_3';
+    case Workspace4       = 'workspace_4';
+    case Workspace5       = 'workspace_5';
+    case Workspace6       = 'workspace_6';
+    case Workspace7       = 'workspace_7';
+    case Workspace8       = 'workspace_8';
+    case Workspace9       = 'workspace_9';
+
+    // ── Writing ───────────────────────────────────────────────────────────
+    case Send             = 'send';
 
     /**
      * The key it has until somebody chooses another, or null for none.
@@ -115,6 +147,26 @@ enum ShortcutAction: string
             self::Reply            => 'r',
             self::ReplyAll         => 'a',
             self::Forward          => 'f',
+            self::SettingsPalette  => 'Mod+k',
+            self::PaneFocusLeft    => 'Alt+ArrowLeft',
+            self::PaneFocusRight   => 'Alt+ArrowRight',
+            self::PaneFocusUp      => 'Alt+ArrowUp',
+            self::PaneFocusDown    => 'Alt+ArrowDown',
+            self::PaneMoveLeft     => 'Alt+Shift+ArrowLeft',
+            self::PaneMoveRight    => 'Alt+Shift+ArrowRight',
+            self::PaneMoveUp       => 'Alt+Shift+ArrowUp',
+            self::PaneMoveDown     => 'Alt+Shift+ArrowDown',
+            self::PaneSplitRight   => 'Alt+\\',
+            self::PaneSplitBelow   => 'Alt+-',
+            self::PaneFullWidth    => 'Alt+Enter',
+            self::PaneClose        => 'Alt+w',
+            self::PaneMinimise     => 'Alt+m',
+            self::PaneHide         => 'Alt+h',
+            self::LayoutMenu       => 'Alt+l',
+            self::WorkspaceEdit    => 'Alt+e',
+            self::Workspace1, self::Workspace2, self::Workspace3, self::Workspace4, self::Workspace5,
+            self::Workspace6, self::Workspace7, self::Workspace8, self::Workspace9 => sprintf('Alt+%d', $this->workspace()),
+            self::Send             => 'Mod+Enter',
         };
     }
 
@@ -127,19 +179,35 @@ enum ShortcutAction: string
     {
         return match ($this) {
             self::Compose, self::Search, self::GoInbox, self::GoStarred, self::GoSent,
-            self::GoDrafts, self::GoArchive, self::Undo, self::Help => 'anywhere',
+            self::GoDrafts, self::GoArchive, self::Undo, self::Help, self::SettingsPalette => 'anywhere',
             self::Next, self::Previous, self::Open, self::Select, self::SelectAll, self::SelectNone,
             self::SelectRead, self::SelectUnread, self::SelectStarred, self::ConversationView => 'list',
             self::Archive, self::ArchiveNext, self::ArchivePrevious, self::Delete, self::Spam, self::Star,
             self::Pin, self::MarkRead, self::MarkUnread, self::Label, self::Move, self::Snooze => 'actions',
             self::Back, self::Reply, self::ReplyAll, self::Forward => 'conversation',
+            self::Send => 'compose',
+            default => 'panes',
         };
     }
 
-    /** What it is called, in `?` and on the settings card. */
+    /** What it is called, in `?` and on the settings card; translate with labelParameters(). */
     public function labelKey(): string
     {
-        return sprintf('shortcuts.keys.%s', $this->value);
+        return null === $this->workspace() ? sprintf('shortcuts.keys.%s', $this->value) : 'shortcuts.keys.workspace_switch_to';
+    }
+
+    /** @return array<string, int> */
+    public function labelParameters(): array
+    {
+        return null === $this->workspace() ? [] : ['%number%' => $this->workspace()];
+    }
+
+    /** Which workspace a "switch to" action is for, counted from 1; null for every other action. */
+    public function workspace(): ?int
+    {
+        return str_starts_with($this->value, 'workspace_') && ctype_digit(substr($this->value, 10))
+            ? (int) substr($this->value, 10)
+            : null;
     }
 
     /**
@@ -149,7 +217,7 @@ enum ShortcutAction: string
      */
     public static function grouped(): array
     {
-        $groups = ['anywhere' => [], 'list' => [], 'actions' => [], 'conversation' => []];
+        $groups = ['anywhere' => [], 'list' => [], 'actions' => [], 'conversation' => [], 'panes' => [], 'compose' => []];
 
         foreach (self::cases() as $action) {
             $groups[$action->group()][] = $action;
