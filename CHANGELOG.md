@@ -10,6 +10,216 @@ The published image tags: `latest` follows the most recent release below,
 `main` follows the tip of the default branch, `milestone-vX.Y.Z` the work collected for that
 release before it reaches `main`, and `sha-…` pins one commit.
 
+## v0.5.1 — 2026-12-15
+
+A dark theme now reads mail on a dark sheet too, invitations to Teams, Meet or Zoom calls get a
+Join button instead of a wall of text, and a conversation can open over a calendar, contacts or
+tasks pane. Password-protected PDFs open in place, the interface is available in Korean, and the
+Android app signs in through your browser. Inbox tabs on large mailboxes are fast again, pages with
+many labels no longer freeze, and a number of smaller problems are fixed.
+
+<!-- highlight screenshot=dark-reading-pane -->
+**A dark theme reads mail on a dark sheet too.** The reading pane used to stay white in every theme.
+Now a dark theme adapts each message the way the phone apps do: a message with no colours of its
+own is drawn in the theme's text on the theme's sheet, and a designed one has its colours inverted
+and its pictures turned back. **Show as sent** above
+an adapted message shows it as it was sent. Settings → Appearance → Theme → **Dark reading pane**
+turns it off for anyone who prefers mail as sent; it is on by default and changes nothing in a
+light theme. Phone apps can read the new `darkReading` appearance property over JMAP.
+[#230](https://github.com/karatektus/pl_mail/issues/230), asked for by @Erreur32.
+
+<!-- highlight screenshot=online-meeting -->
+**Online meetings get a Join button instead of a wall of text.** The text block Teams, Google
+Calendar, Zoom, Webex and GoTo Meeting append to an invitation (link, meeting ID, passcode, dial-in
+numbers, help links) is taken out of the event's description and shown as an **Online meeting** card:
+a Join button, the ID and passcode with copy buttons, phone numbers that dial straight into the call,
+and the full original text one click away. Jitsi and Nextcloud Talk links get the Join button too,
+and *Happening soon* has one on every row with a call. Works in any language. Events synced from
+Google Calendar now keep their Meet link and phone numbers instead of dropping them. Nothing is
+stored differently: the description syncs exactly as it arrived. No schema change.
+[#1037](https://github.com/karatektus/pl_mail/issues/1037).
+
+<!-- highlight screenshot=conversations-over-a-pane -->
+**A conversation can open over a calendar, contacts or tasks pane instead of over the list.** Choose
+**Open conversations here** in the pane's **⋯** menu or on its card in edit mode: the pane shows
+what it shows until you open a mail, the mail takes its place with the pane's bar above it, and
+closing the mail or clicking the bar brings the pane back. Edit mode can turn the bar off. It takes
+the place of the workspace's Message pane. No schema change.
+[#997](https://github.com/karatektus/pl_mail/issues/997), asked for by @uwekopplin.
+
+<!-- highlight screenshot=pdf-password -->
+**A password-protected PDF can be read in place.** Payslips, bank and insurance statements often
+arrive locked, and the reader used to say only that it could not open them. It now asks for the
+password where the pages would be, says when one was wrong, and draws the document once it opens.
+The password stays in your browser: it is not sent to the server and not remembered. Signing such a
+document is still not offered. No schema change. [#1054](https://github.com/karatektus/pl_mail/issues/1054).
+
+<!-- highlight screenshot=korean -->
+**Use plMail in Korean.** Choose 한국어 during setup or in Settings. The Korean
+interface includes the calendar and uses a 24-hour clock by default.
+[#1137](https://github.com/karatektus/pl_mail/issues/1137).
+
+<!-- highlight screenshot=android-app-icons -->
+**plMail for Android is easier to set up and to find your way around.** Signing in now happens in
+your browser, the way you sign in on the web, two-factor and single sign-on included, with no code
+to scan or copy. Settings fit on one screen, with the five you change most at the top, and each
+account has a page of its own showing how far back its mail reaches on the phone. A conversation
+can be read newest message first, as on the web. It is a paid app on
+[Google Play](https://play.google.com/store/apps/details?id=de.pluetzner.plmail) and free on
+[GitHub](https://github.com/karatektus/pl_mail_android/releases/latest).
+
+**A reply names its recipient as the message did, not as the address book does.** Replying to an
+address many people write from, such as a help desk, showed and sent the name of whoever had written
+from it last (a contact holds one name per address), instead of the name in the mail's Reply-To or
+From. The name from the message now stays on the chip and in the sent mail; an address added by hand
+is still named by its contact. No schema change.
+[#1002](https://github.com/karatektus/pl_mail/issues/1002), by @robertobasile84.
+
+**A conversation you answered shows the newest mail in the list again.** After a reply sent from
+plMail, a mail arriving later no longer leaves the row with your reply's text as its preview, and
+marking the row read or unread no longer swaps the sender disc for your own. No schema change.
+[#1063](https://github.com/karatektus/pl_mail/issues/1063).
+
+**The account services modal stays open after a switch.** Switching receiving, sending, calendar,
+contacts or tasks in **Settings → Accounts** closed the modal at once, so changing two of them
+meant opening it again for each. It now stays open and shows the new state, including the "Remove
+synced mail" action that appears while mail is off, and closes only through **Done**, Esc or a
+click outside. Removing synced mail keeps it open too. No schema change.
+[#1065](https://github.com/karatektus/pl_mail/issues/1065).
+
+**Warnings after adding an account are shown.** plMail warned when Google's consent screen left
+calendar access unticked, but the warning was never displayed. Warnings now appear, and stay until
+they are closed. [#1067](https://github.com/karatektus/pl_mail/issues/1067).
+
+**A Microsoft account can send over Outlook's SMTP server instead of Microsoft Graph.** Microsoft
+currently accepts mail that a personal outlook.com account sends through Graph, files it in Sent
+Items and never delivers it, without a bounce; webmail and SMTP still deliver. The new **Send over
+SMTP** switch on the account's row under Settings → Accounts sends that account's mail through
+`smtp-mail.outlook.com` instead, signed in with the account's existing Microsoft sign-in. Graph stays
+the default. Turning the switch on asks Microsoft once for permission to send over SMTP. Adding a
+Microsoft account now ends with a warning that says so, and suggests a test mail.
+[#1067](https://github.com/karatektus/pl_mail/issues/1067), reported in
+[#1045](https://github.com/karatektus/pl_mail/issues/1045) by @cipriantudoran.
+
+**Migration:** to offer the switch, add the delegated permission `SMTP.Send` (Office 365 Exchange
+Online) to the Microsoft app registration. Nothing changes for an account until its owner switches
+it on.
+
+**A Gmail sync no longer fails when another process gives the same message the same label at the
+same moment.** Labels are written by several processes at once: Gmail re-reads, the IMAP side of a
+Gmailified account, and the web app or a JMAP client. If two of them added the same label to one
+message or conversation, the second write hit the database's primary key. The whole Gmail batch
+then failed and was retried, and a batch of one message could be written off as unstorable. Adding
+a label that is already there is now a no-op. No schema change.
+[#1097](https://github.com/karatektus/pl_mail/issues/1097).
+
+**Mail subjects keep characters split across encoded words.** Some senders fold a long subject in
+the middle of a UTF-8 character, so each piece is invalid on its own and a Korean subject came out
+garbled. Newly received mail now shows the original text when the pieces form valid UTF-8
+together; mail already received keeps its subject. No schema change.
+[#1138](https://github.com/karatektus/pl_mail/issues/1138), by @lawcroach-afk.
+
+**The stopgaps from before mail was kept once per email are gone.** Since v0.4.1 an email with
+copies in several folders is one message, and a copy another client moves is recognised where it
+lands. The older repairs that probed the server for moved mail and collected duplicates left
+behind by moves have been removed, and so have the message columns they worked on.
+
+**Migration:** the upgrade drops `message.mailbox_id`, `message.imap_uid` and
+`message.copies_confirmed_at`, and refuses to run on an install that still holds mail stored before
+v0.4.1 that is not sized or merged yet: copies in synced folders with no recorded size, or messages
+stored twice that the merge job would fold. The container then stops with a message saying how
+many of each there are. Go back to the previous release, let every synced folder sync once, and
+upgrade again. An install that has run v0.4.1 or later for a while has done this already.
+[#434](https://github.com/karatektus/pl_mail/issues/434)
+
+**Custom logos are no longer looked for in their pre-v0.4.4 place.** v0.4.4 moved uploaded logos
+from `var/custom-logos/` to `var/uploads/custom-logos/` and moved any left behind the first time
+they were needed; that one-off move is gone.
+
+**Migration:** an install upgrading from v0.4.3 or earlier straight to this release loses a custom
+logo still in `var/custom-logos/`: upload it again under Settings → Appearance, or upgrade to
+v0.5.0 first and open the web app once. [#605](https://github.com/karatektus/pl_mail/issues/605)
+
+**The "likely to need signing in again within a day or two" warning goes away once the sign-in
+has outlived a week.** It is shown for a Google account whose last sign-in stopped after about
+seven days, from the fifth day of the next one. It had no end, so a sign-in that kept working —
+because the consent screen had been published since — carried the warning for as long as it
+lasted. A sign-in that is still working after nine and a half days is no longer warned about. No
+schema change. [#862](https://github.com/karatektus/pl_mail/issues/862), reported by @dzonder.
+
+**An image that cannot be loaded no longer leaves a large blank square in the mail.** When an
+image's server was down, refused the request or was blocked by a DNS filter, the image was replaced
+by a 1×1 pixel, and a banner set to fill the width stretched that pixel into a square as tall as the
+mail is wide. Such an image now takes no height, also when the mail gives its width and height as
+attributes. A height the mail sets in CSS is still kept. No schema change.
+[#888](https://github.com/karatektus/pl_mail/issues/888), by @robertobasile84.
+
+**A mail's reading area is as tall as the mail, also when the mail gets shorter.** Its height could
+grow but never shrink, so an image that failed to load, or a narrow window made wide again, left
+blank space under the mail. Images arriving at an unlucky moment could also leave it a pixel short,
+which gave the mail a scrollbar of its own inside the page's. No schema change.
+[#889](https://github.com/karatektus/pl_mail/issues/889), by @robertobasile84.
+
+**With conversation view off, switching inbox tabs on a large mailbox is fast again.** The tab
+strip's counts and the email list found the Inbox, and left out the bin, through a test that
+Postgres ran once for every email the reader has: about 0.35 s per count on a mailbox of 436,000
+messages, run several times per click. They now look up the Inbox and Trash labels first and read
+only the mail filed under them, which takes under a millisecond on the same mailbox. Conversation
+view was not affected. [#922](https://github.com/karatektus/pl_mail/issues/922), reported by
+@grzywek and @robertobasile84.
+
+**plMail turns Postgres's JIT compiler off for its own database.** A stock Postgres compiled the
+list counters on every click, because their cost estimate is high while they return a few rows: on
+one install that was 313 ms of a 558 ms count. The update sets `jit = off` on the database plMail
+runs in, which needs no change to your compose file and covers a database server you run yourself.
+If plMail's database role does not own the database, the migration leaves the setting alone and says
+so in its output; set it yourself with `ALTER DATABASE <name> SET jit = off` to get the same
+speed-up. [#922](https://github.com/karatektus/pl_mail/issues/922).
+
+**The Android app can sign in through the browser.** Its first screen offers **Sign in with your
+browser**: the app opens this server's sign-in in a browser tab, you sign in as you do on the web —
+password, two-factor, single sign-on — and confirm the device. The app then gets an app password of
+its own, as after scanning a pairing QR code, with your keys when that browser had them open. No
+second screen and nothing to copy. The pairing code goes back to the app bound to a secret only that
+app holds, so another app catching the link cannot use it. No schema change.
+[#950](https://github.com/karatektus/pl_mail/issues/950).
+
+**Switching between conversations and single emails from a list now says so.** The `t` key and the
+switch in a list's sort menu change a saved setting, and when every conversation in the list holds a
+single email the list looks the same either way, so a stray key press went unnoticed until other
+lists looked different. A short note now says which view the lists show and how to switch back. No
+schema change. [#968](https://github.com/karatektus/pl_mail/issues/968), by @robertobasile84.
+
+**Search by meaning indexes mail again when the embedding model returns a negative zero.** A vector
+component of `-0` was written to the database as a bare `-`, which PostgreSQL refuses, so the
+message was never indexed, and a backfill chunk holding one stored nothing and reported that the
+host had answered nothing. A tiny component such as `1.0e-10` was stored a billion times too
+large. Both are written correctly now. No schema change.
+[#971](https://github.com/karatektus/pl_mail/issues/971), reported with the fix by @DiegoTheWolf.
+
+**The Immich integration lists every permission its API key needs.** The help text under Settings →
+Integrations → Immich left out `user.read`, so a key limited to the listed permissions did not work.
+The permission is now listed in all six languages.
+No schema change. [#974](https://github.com/karatektus/pl_mail/issues/974), by @carponoid.
+
+**A conversation can be read newest message first.** Pick **Newest first** under **Settings →
+Reading & writing → Reading → Conversation order**, and an open conversation starts with its latest
+message, expanded, with Reply, Reply all and Forward above it; a reply you send joins it at the top.
+A long conversation folds the same messages as before, listed newest first too. Oldest first stays
+the default. No schema change. [#976](https://github.com/karatektus/pl_mail/issues/976).
+
+**Conversations deleted quickly one after another no longer flash back into the list.** A list
+refresh that had already left when the next delete started came back with the row still in it and
+was drawn over the delete. Such an answer is dropped now, and the list is read again once the
+delete has landed. No schema change. [#986](https://github.com/karatektus/pl_mail/issues/986),
+reported by @wbilger.
+
+**Pages no longer freeze for seconds with many labels and folders in the sidebar.** Each sidebar
+link that appeared started a pass over every link, so the work grew with the square of the rows:
+with 74 labels and several accounts' folders a page load held the tab for about seven seconds.
+It runs once for all of them now. No schema change.
+[#987](https://github.com/karatektus/pl_mail/issues/987), reported with the fix by @wbilger.
+
 ## v0.5.0 — 2026-12-04
 
 plMail for Android has caught up with the web, with calendar, tasks and contacts of its own. On the
@@ -2757,7 +2967,7 @@ changes. Reversible: rolling back forgets a folder's UIDVALIDITY that only the w
 hold, and the next sync records it again.
 [#174](https://github.com/karatektus/pl_mail/pull/174), by @phdelodder.
 
-<!-- highlight screenshot=whats-new -->
+<!-- highlight -->
 **Release notes after an update, and a feedback form.** The first time you open plMail
 after it has been updated, a dialog lists what changed since the version you last saw: the
 highlights first, then every other change as a headline you can open. The **?** in the top bar opens
@@ -2961,7 +3171,7 @@ for the calendar, a "facture" with its "net à payer" becomes an invoice card, a
 vérification" a login-code card. A slashed date such as 04/08/2026 is read day first for a French
 reader. No migration.
 
-<!-- highlight screenshot=inbox-tabs -->
+<!-- highlight -->
 **Customisable inbox tabs.** The new Settings → Categories, in the Mail group, holds everything about the tabs: what
 sorts mail into them (the card that used to sit under General), which of the five built-in tabs are
 on, the tabs you make yourself, and the order of all of them — dragged, or moved with buttons from a
