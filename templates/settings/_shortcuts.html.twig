@@ -13,8 +13,9 @@ somebody who has the shortcuts on, and the person reading this card may be
 deciding whether to — they need the list first.
 
 The keys are one form per action, so a key refused for one action leaves the
-others as they were. The field takes the key itself, not its name: see
-ui--key-capture. Every action is listed, from ShortcutAction, so there is no
+others as they were. The field takes the key itself, not its name, and draws
+a held key with the reader's own symbols (⌘ on a Mac) while the hidden
+`binding` keeps `Mod+…`: see ui--key-capture. Every action is listed, from ShortcutAction, so there is no
 second list of them here to fall behind.
 
 Accepts:
@@ -74,7 +75,8 @@ Accepts:
                         <form method="post" action="{{ path('app_settings_shortcuts_key') }}" data-controller="ui--key-capture">
                             <input type="hidden" name="_token" value="{{ csrf_token('settings-shortcuts-keys') }}">
                             <input type="hidden" name="action" value="{{ action.value }}">
-                            <input type="text" name="binding" value="{{ keymap.binding(action) }}"
+                            <input type="hidden" name="binding" value="{{ keymap.binding(action) }}" data-ui--key-capture-target="binding">
+                            <input type="text" value="{{ keymap.binding(action) }}"
                                    aria-label="{{ 'settings.shortcuts.keys.field'|trans({'%action%': action.labelKey|trans(action.labelParameters)}) }}"
                                    placeholder="{{ 'settings.shortcuts.keys.none'|trans }}"
                                    autocomplete="off" spellcheck="false" maxlength="32"

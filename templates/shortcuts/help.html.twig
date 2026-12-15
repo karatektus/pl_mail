@@ -10,7 +10,9 @@ App\Domain\Enum\User\ShortcutAction's, the keys the reader's own
 left without one says so. Only what cannot be chosen is spelt here: ↓ and ↑
 beside `j` and `k`, and Enter beside `o`. The keys held with Alt or ⌘/Ctrl are
 on the keymap too (#1147); `Mod` in one is drawn as "⌘/Ctrl", since the page
-is drawn before anybody knows which keyboard reads it.
+is drawn before anybody knows which keyboard reads it, and ui--key-labels then
+puts the reader's own over every modifier: ⌘ ⌥ ⇧ on a Mac, Ctrl Alt Shift
+elsewhere.
 
 `kbd` because that is what these are. "then" is a word and not an arrow: `g`
 followed by `i` is two presses, and a "+" would say they are held together.
@@ -30,7 +32,7 @@ handled before the controller's dispatch rather than in it — see #arrow() ther
     {%- for press in presses -%}
         {%- if not loop.first -%}<span class="mx-1">{{ then }}</span>{%- endif -%}
         {%- for key in press -%}
-            <kbd class="inline-block min-w-5 rounded border border-line bg-raised px-1.5 py-0.5 text-center font-mono text-[11px] text-ink">{{ key == 'Mod' ? 'shortcuts.mod'|trans : key }}</kbd>{{ loop.last ? '' : ' ' }}
+            <kbd {% if key in ['Mod', 'Alt', 'Shift'] %}data-key="{{ key }}" {% endif %}class="inline-block min-w-5 rounded border border-line bg-raised px-1.5 py-0.5 text-center font-mono text-[11px] text-ink">{{ key == 'Mod' ? 'shortcuts.mod'|trans : key }}</kbd>{{ loop.last ? '' : ' ' }}
         {%- endfor -%}
     {%- endfor -%}
 {% endmacro %}
@@ -49,7 +51,7 @@ handled before the controller's dispatch rather than in it — see #arrow() ther
 <turbo-frame id="modal">
     <template data-ui--modal-frame-title>{{ 'shortcuts.title'|trans }}</template>
 
-    <div class="overflow-y-auto px-5 py-4" data-shortcuts-help>
+    <div class="overflow-y-auto px-5 py-4" data-shortcuts-help data-controller="ui--key-labels">
         {% if not app.user.keyboardShortcuts %}
             <p class="mb-4 text-xs text-ink-muted">{{ 'shortcuts.switched_off'|trans }}</p>
         {% endif %}

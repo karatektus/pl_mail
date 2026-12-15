@@ -104,15 +104,28 @@ export function chordOf(action) {
     return Object.entries(chords()).find(([, name]) => name === action)?.[0] ?? null;
 }
 
+/**
+ * One part of a binding as the keyboard in front of the reader labels it: the
+ * symbols a Mac prints on its keys (⌘ ⌥ ⇧), the words a PC prints elsewhere.
+ */
+export function keyLabel(part) {
+    const modifier = { Mod: MAC ? "⌘" : "Ctrl", Alt: MAC ? "⌥" : "Alt", Shift: MAC ? "⇧" : "Shift" }[part];
+
+    if (undefined !== modifier) {
+        return modifier;
+    }
+
+    return DRAWN[part] ?? (1 === part.length ? part.toUpperCase() : part);
+}
+
 /** A chord as the keyboard in front of the reader labels it: `⌘K`, `Ctrl K`. */
 export function chordLabel(binding) {
-    const keys = binding.split("+").map((part, index, all) => {
-        if (index < all.length - 1) {
-            return { Mod: MAC ? "⌘" : "Ctrl", Alt: MAC ? "⌥" : "Alt", Shift: MAC ? "⇧" : "Shift" }[part];
-        }
-
-        return DRAWN[part] ?? (1 === part.length ? part.toUpperCase() : part);
-    });
+    const keys = binding.split("+").map(keyLabel);
 
     return MAC ? keys.join("") : keys.join(" ");
+}
+
+/** A chord as chordLabel() draws it; a single key or a sequence as it is. */
+export function bindingLabel(binding) {
+    return /^(?:Mod|Alt|Shift)\+./.test(binding) ? chordLabel(binding) : binding;
 }
