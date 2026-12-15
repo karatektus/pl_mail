@@ -181,3 +181,18 @@ framework:
             policy: 'fixed_window'
             limit: 30
             interval: '1 hour'
+
+# Every browser sign-in asks the prelogin once, and in the browser suite every
+# worker signs in from 127.0.0.1, so a shard heavy on specs that make a fresh
+# person each (the encryption ones) can pass sixty sign-ins inside one window.
+# The sixty-first then answers 429, the login page says "Too many sign-in
+# attempts from here", and every later spec on that shard fails at login().
+# No test depends on the limit itself; the password limiters, which count
+# failures only, keep theirs.
+when@test:
+    framework:
+        rate_limiter:
+            login_prelogin:
+                policy: 'fixed_window'
+                limit: 6000
+                interval: '15 minutes'
