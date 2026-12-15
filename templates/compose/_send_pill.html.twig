@@ -43,7 +43,8 @@ same form body. See compose--schedule.
 **Send & archive** (SendAndArchive) is the pill's other half when the window
 answers a conversation. Whichever of Send and Send & archive the person chose
 in Settings → Compose is the pill; the other is the first entry behind the
-chevron, so both are always one press away. Each is a plain submit button
+chevron, so both are always one press away, and Ctrl/⌘+Shift+Enter presses
+that other one (`data-compose-send-other`). Each is a plain submit button
 carrying `archive_after_send` as its name and value, which the browser posts
 for the button pressed and for no other — and with no `formaction`, so
 compose--compose treats it as the send it is, Undo and all. A window that
@@ -222,6 +223,7 @@ Variables: message, params, ctx (from the including context); placement.
             <button type="submit"
                     name="{{ constant('App\\Controller\\Mail\\ComposeController::ARCHIVE_AFTER_SEND') }}"
                     value="{{ archiveDefault ? '0' : '1' }}"
+                    data-compose-send-other
                     data-action="click->ui--dropdown#close"
                     class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-ink-muted
                            hover:bg-hover hover:text-ink transition-colors text-left">

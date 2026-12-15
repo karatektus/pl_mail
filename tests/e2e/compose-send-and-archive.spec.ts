@@ -61,3 +61,21 @@ test("the plain Send pill posts that it does not archive", async ({ page }) => {
 
     expect(await posted).toBe("0");
 });
+
+test("Ctrl+Enter posts no choice, so the server does what the pill does", async ({ page }) => {
+    const window_ = await openReply(page);
+    const posted  = postedChoice(page);
+
+    await window_.locator('[data-compose--compose-toolbar-target="editor"]').first().press("Control+Enter");
+
+    expect(await posted).toBeNull();
+});
+
+test("Ctrl+Shift+Enter posts the chevron's other choice", async ({ page }) => {
+    const window_ = await openReply(page);
+    const posted  = postedChoice(page);
+
+    await window_.locator('[data-compose--compose-toolbar-target="editor"]').first().press("Control+Shift+Enter");
+
+    expect(await posted).toBe("1");
+});
