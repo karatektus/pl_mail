@@ -12,6 +12,7 @@ use App\Service\Mail\MailboxAccess;
 use App\Service\Mail\Reaction\ConversationReactionResolver;
 use App\Service\Mail\Reaction\ReactionPolicy;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Contracts\Service\ResetInterface;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
@@ -29,9 +30,19 @@ use Twig\TwigFunction;
  * Drawing is not the guard. ReactionController asks the same policy again,
  * and the mailbox's send right besides.
  */
-final class ReactionExtension extends AbstractExtension
+final class ReactionExtension extends AbstractExtension implements ResetInterface
 {
-    /** @var array<int, ConversationReactions> thread id => what it holds */
+    /**
+     * Per request, and only per request: ResetInterface empties it between
+     * them. The server keeps this object alive from one request to the next
+     * (a FrankenPHP worker serves many), and without the reset the first
+     * drawing of a conversation was the one every later request got — a
+     * reaction recognised after it, by the backfill or by a reaction sent
+     * meanwhile, was hidden as a message by the controller, which asks afresh,
+     * and never drawn as a chip.
+     *
+     * @var array<int, ConversationReactions> thread id => what it holds
+     */
     private array $memo = [];
 
     public function __construct(
@@ -80,6 +91,11 @@ final class ReactionExtension extends AbstractExtension
     public function forget(): void
     {
         $this->memo = [];
+    }
+
+    public function reset(): void
+    {
+        $this->forget();
     }
 
     private function conversationOf(Message $message): ConversationReactions
