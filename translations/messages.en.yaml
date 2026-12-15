@@ -6196,7 +6196,7 @@ settings:
             sender_pictures: 'avatar picture photo gravatar libravatar bimi logo icon sender'
             shared_mailboxes: 'shared mailbox team inbox nickname colour hide order sender name signature send as on behalf'
             sharing: "link public booking"
-            shortcuts: "keyboard hotkeys keys"
+            shortcuts: "keyboard hotkeys keys choose change rebind"
             sidebar: 'width wide narrow resize drag long names truncated cut off hover peek more folders account dots colours colors'
             swipe_actions: "swipe gesture phone archive"
             tab_icon: "tab icon favicon new unread count number badge pinned workspace"
@@ -6377,6 +6377,18 @@ settings:
     shortcuts:
         heading: "Keyboard shortcuts"
         hint: "c to compose, e to archive, j and k to move through a list. They only act while you are not typing into something, and filing mail this way can be undone like any other."
+        keys:
+            default: "Default"
+            field: "Key for %action%"
+            hint: "Click a field and press the key, or two keys one after the other for a sequence such as g then i. Backspace leaves an action without a key, Escape keeps the one it had."
+            none: "—"
+            refused:
+                invalid: "That cannot be a key for %action%: one character, or two with a space between them."
+                prefix: "That key would get in the way of %other%: a key on its own cannot also start a sequence."
+                taken: "%other% already has that key. Give it another one first."
+            reset: "Use default"
+            reset_all: "All keys back to their defaults"
+            summary: "Choose the keys"
         label: "Shortcuts"
         'off': "Off"
         'on': "On"
@@ -6586,6 +6598,8 @@ shortcuts:
         panes_hint: "Alt is ⌥ on a Mac. These work with single-key shortcuts off too."
     keys:
         archive: "Archive"
+        archive_next: "Archive and open the next one"
+        archive_previous: "Archive and open the previous one"
         back: "Back to the list"
         compose: "Write a new message"
         conversation_view: 'Switch between conversations and single emails'
@@ -6629,6 +6643,7 @@ shortcuts:
         undo: "Undo the last action"
         workspace_edit: "Edit the workspace"
         workspace_switch: "Switch workspace"
+    no_key: "no key"
     or: "or"
     switched_off: "Shortcuts are switched off for you. Switch them on under Settings → General → Layout & controls."
     then: "then"

@@ -520,9 +520,13 @@ export default class extends Controller {
      * was about is still in the list, so it stays open.
      *
      * @param {() => Promise<boolean>} write  answers false when it failed
+     * @param {?string} advance  "next" or "previous" to go that way whatever
+     *                           the reader chose for the buttons — the keymap's
+     *                           "Archive and open next/previous" (#1146); null
+     *                           for the choice
      */
-    async leaveAfter(write) {
-        const next = this._adjacentUrl();
+    async leaveAfter(write, advance = null) {
+        const next = this._adjacentUrl(advance ?? this.advanceValue);
 
         if (false === await write()) {
             return;
@@ -551,8 +555,8 @@ export default class extends Controller {
      * instead and has no such link, so it is stepped over, as are rows already
      * on their way out of the list (#335).
      */
-    _adjacentUrl() {
-        const step = { next: 1, previous: -1 }[this.advanceValue];
+    _adjacentUrl(direction) {
+        const step = { next: 1, previous: -1 }[direction];
 
         if (undefined === step || !this._selectedPath) {
             return null;
