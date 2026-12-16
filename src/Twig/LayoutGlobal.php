@@ -209,6 +209,26 @@ class LayoutGlobal implements ResetInterface
     }
 
     /**
+     * Whether the active workspace draws the pane of `key` with its header row
+     * (LayoutPane::showsHeader(), #1176). A pane the workspace does not place
+     * answers as its kind would by default, so a pane borrowed at full width
+     * or parked looks the way it would once placed. layout--workspace keeps
+     * `data-pane-bare` in step after that.
+     */
+    public function showsHeader(string $key): bool
+    {
+        foreach ($this->getActive()->root->panes() as $pane) {
+            if ($pane->key() === $key) {
+                return $pane->showsHeader();
+            }
+        }
+
+        $kind = PaneKind::tryFrom(explode('~', $key)[0]);
+
+        return null === $kind || false === $kind->dropsHeader();
+    }
+
+    /**
      * The panes of the active workspace that get a button in the top bar:
      * those shown on demand, and any other this device has hidden, which
      * would have no way back otherwise.

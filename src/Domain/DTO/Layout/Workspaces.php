@@ -129,7 +129,7 @@ final readonly class Workspaces
                 $taken[PaneKind::Calendar->value . '~' . $id] = 0;
                 $seen[PaneKind::Calendar->value . '~' . $id]  = true;
 
-                return new LayoutPane(PaneKind::Calendar, $id, $pane->demand);
+                return new LayoutPane(PaneKind::Calendar, $id, $pane->demand, $pane->header);
             });
 
             return $root === $workspace->root ? $workspace : $workspace->withRoot($root);

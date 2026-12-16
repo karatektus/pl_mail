@@ -3716,6 +3716,8 @@ layout:
         message_bar_help: "Désactivé : la conversation occupe tout le panneau, et sa flèche de retour le fait revenir"
         message_in_help: "Les conversations s’ouvrent sur ce panneau au lieu de la liste, et il revient quand elles sont fermées"
         name: "Nom de l'espace de travail"
+        no_header: "Sans en-tête"
+        no_header_help: "Le ✕ et le menu du panneau apparaissent dans son coin au survol du pointeur"
         on_demand_help: "Masqué jusqu’à ce que son bouton dans la barre du haut l’affiche"
         percent_high: "%n% % de haut"
         percent_wide: "%n% % de large"

@@ -3395,6 +3395,8 @@ layout:
         message_bar_help: "オフ: 会話がペイン全体に表示され、戻る矢印でペインに戻ります"
         message_in_help: "会話はリストの代わりにこのペインの上に開き、閉じるとペインが戻ります"
         name: 'ワークスペース名'
+        no_header: 'ヘッダーなし'
+        no_header_help: 'ポインターを重ねると、ペインの角に ✕ とメニューが表示されます'
         on_demand_help: 'トップバーのボタンで表示するまで非表示になります'
         percent_high: '高さ%n%%'
         percent_wide: '幅%n%%'

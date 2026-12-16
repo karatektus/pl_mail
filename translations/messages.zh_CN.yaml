@@ -3384,6 +3384,8 @@ layout:
         message_bar_help: "关闭：会话占据整个窗格，点返回箭头即可回到该窗格"
         message_in_help: "会话在此窗格上打开，而不是覆盖列表；关闭会话后窗格恢复"
         name: "工作区名称"
+        no_header: "无标题栏"
+        no_header_help: "指针悬停时，窗格的 ✕ 和菜单显示在其角落"
         on_demand_help: "隐藏，直到顶栏中的按钮将其显示"
         percent_high: "高 %n%%"
         percent_wide: "宽 %n%%"

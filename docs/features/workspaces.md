@@ -108,6 +108,20 @@ brings the pane back.
 The list at full width, and windows narrower than 1024 pixels, open conversations in place of the
 list as before.
 
+## Happening soon: its size and its header
+
+In a column of panes, **Happening soon** is only as tall as what it holds: two parcels take two
+rows, and the panes above and below it take the rest. The size you give it, by dragging the gap or in
+edit mode, is how tall it may get; more than fits there scrolls inside the pane. Beside other panes in
+a row it fills its share as every pane does, and in edit mode it is shown at its full size so you
+can set it.
+
+It also has no header row. Its **✕** (wave everything away) and its **⋯** menu appear at its top
+right corner while the mouse is over the pane, and the first item moves aside to make room for them.
+On a touch screen, press and hold anywhere on the pane to bring them in; they stay until you tap
+outside it. To have the header back, untick **No header** on the pane's card in edit mode; it is
+saved with the workspace.
+
 ## Workspaces
 
 Your workspaces are the tabs in the top bar; click one, or press ⌥ 1 to ⌥ 9. The **Layout** button
