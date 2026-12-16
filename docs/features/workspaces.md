@@ -117,9 +117,10 @@ a row it fills its share as every pane does, and in edit mode it is shown at its
 can set it.
 
 It also has no header row. Its **✕** (wave everything away) and its **⋯** menu appear at its top
-right corner while the mouse is over the pane. To have the header back, untick **No header** on the
-pane's card in edit mode; it is saved with the workspace. On a touch screen, where nothing hovers,
-the header stays.
+right corner while the mouse is over the pane, and the first item moves aside to make room for them.
+On a touch screen, press and hold anywhere on the pane to bring them in; they stay until you tap
+outside it. To have the header back, untick **No header** on the pane's card in edit mode; it is
+saved with the workspace.
 
 ## Workspaces
 

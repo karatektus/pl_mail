@@ -3052,17 +3052,24 @@
    "No header", on Happening soon by default. The header row stays in the
    markup and leaves the flow: its name is read out still (the section is
    labelled with it too), and its ✕ and pane menu float in at the pane's top
-   corner while the pointer is over the pane or focus is inside it, on a
-   surface of their own so the row under them does not show through. They
-   stay clickable while invisible: the corner is inside the pane, so a
-   pointer there is already hovering it and they are shown by the time it
-   presses — and a script's click (the browser suite's) needs no hover first.
+   corner, on a surface of their own so the row under them does not show
+   through.
 
-   Only where there is a pointer that hovers: on touch nothing would ever
-   bring the controls in, so the header stays. Not in edit mode, where the
-   card covers the pane anyway, and from lg up, where panes have menus at
-   all. */
-@media (min-width: 1024px) and (hover: hover) {
+   What brings them in depends on the pointer. With one that hovers, the
+   pointer over the pane or focus inside it. They stay clickable while
+   invisible there: the corner is inside the pane, so a pointer at it is
+   already hovering and they are shown by the time it presses — and a
+   script's click (the browser suite's) needs no hover first. On a touch
+   screen nothing hovers, and :hover there is the sticky state a tap leaves
+   behind — and iOS spends a tap that changes what is shown on showing it,
+   not on the button tapped. So there it is a long press anywhere on the
+   pane (layout--workspace#press, `data-controls-shown`), until a tap outside
+   it, and until then the invisible controls take no taps: a tap at the
+   corner would otherwise wave everything away unseen.
+
+   Not in edit mode, where the card covers the pane anyway, and from lg up,
+   where panes have menus at all. */
+@media (min-width: 1024px) {
     .layout-root:not(.is-editing) .layout-pane[data-pane-bare] .pane-header {
         position: absolute;
         top: 0.375rem;
@@ -3077,10 +3084,6 @@
         box-shadow: 0 4px 6px -1px rgb(var(--rgb-shadow) / calc(var(--shadow-alpha) * 2));
         opacity: 0;
         transition: opacity 120ms ease-out;
-    }
-
-    .layout-root:not(.is-editing) .layout-pane[data-pane-bare]:is(:hover, :focus-within) .pane-header {
-        opacity: 1;
     }
 
     .layout-root:not(.is-editing) .layout-pane[data-pane-bare] .pane-header > h2 {
@@ -3098,13 +3101,44 @@
         border-left: 0;
     }
 
-    /* The first row keeps clear of the corner. The controls are there
-       whenever the pointer is in the pane, so on the way to that row's Track
-       or ⋮ they always are, and a row whose buttons sit under them could not
-       be used at all. Kept clear always rather than on hover, so nothing
-       moves as the pointer comes in. */
+    .layout-root:not(.is-editing) .layout-pane[data-pane-bare][data-controls-shown] .pane-header {
+        opacity: 1;
+    }
+
+    /* The first row makes way for them. Its Track and ⋮ sit right where the
+       controls come in, so while they are shown the row's end slides aside
+       by their width and nothing it holds is under them; when they go it
+       slides back, and every row's buttons are in one column again. Only the
+       first row: the others are clear of the corner already. */
     .layout-root:not(.is-editing) .layout-pane[data-pane-bare] [data-insight-list] > :first-child {
+        transition: padding-right 120ms ease-out;
+    }
+
+    .layout-root:not(.is-editing) .layout-pane[data-pane-bare][data-controls-shown] [data-insight-list] > :first-child {
         padding-right: 4.5rem;
+    }
+}
+
+@media (min-width: 1024px) and (hover: hover) {
+    .layout-root:not(.is-editing) .layout-pane[data-pane-bare]:is(:hover, :focus-within) .pane-header {
+        opacity: 1;
+    }
+
+    .layout-root:not(.is-editing) .layout-pane[data-pane-bare]:is(:hover, :focus-within) [data-insight-list] > :first-child {
+        padding-right: 4.5rem;
+    }
+}
+
+@media (min-width: 1024px) and (hover: none) {
+    .layout-root:not(.is-editing) .layout-pane[data-pane-bare]:not([data-controls-shown]) .pane-header {
+        pointer-events: none;
+    }
+
+    /* A long press is the gesture here, so it must not also select the text
+       under the finger or open the system's menu for a link. */
+    .layout-root:not(.is-editing) .layout-pane[data-pane-bare] {
+        -webkit-touch-callout: none;
+        user-select: none;
     }
 }
 

@@ -1,4 +1,4 @@
-<!-- translated-from: features/workspaces.md sha1:920e65cd36c285e457005a8ca9d47599328592a9 -->
+<!-- translated-from: features/workspaces.md sha1:463d06d53505ed3dbe5d150caded20ccba005ddd -->
 
 # Arbeitsbereiche
 
@@ -133,10 +133,11 @@ füllt er seinen Anteil wie jeder Bereich, und im Bearbeitungsmodus zeigt er sic
 damit du sie einstellen kannst.
 
 Außerdem hat er keine Kopfzeile. Sein **✕** (alles wegwischen) und sein **⋯**-Menü erscheinen an
-seiner oberen rechten Ecke, solange die Maus über dem Bereich ist. Willst du die Kopfzeile zurück,
+seiner oberen rechten Ecke, solange die Maus über dem Bereich ist, und der erste Eintrag rückt zur
+Seite, um ihnen Platz zu machen. Auf einem Touchscreen hältst du den Finger irgendwo auf dem Bereich
+gedrückt, um sie zu holen; sie bleiben, bis du außerhalb tippst. Willst du die Kopfzeile zurück,
 nimm im Bearbeitungsmodus auf der Karte des Bereichs den Haken bei **Ohne Kopfzeile** heraus; das
-wird mit dem Arbeitsbereich gespeichert. Auf einem Touchscreen, wo nichts schwebt, bleibt die
-Kopfzeile.
+wird mit dem Arbeitsbereich gespeichert.
 
 ## Arbeitsbereiche
 

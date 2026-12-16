@@ -158,6 +158,15 @@ export default class extends Controller {
      */
     static HEADERLESS = ["insights"];
 
+    /** How long a touch is held, in ms, before it shows a headerless pane's controls (#press). */
+    static LONG_PRESS = 500;
+
+    /** How far, in CSS pixels, a finger may drift and still be pressing rather than scrolling. */
+    static PRESS_SLOP = 10;
+
+    /** How long after the finger lifts, in ms, a long press's own click is still waited for. */
+    static PRESS_FOLLOW = 400;
+
     /** The order a split or the tray offers new panes in, when it has to pick. */
     static OFFER = ["message", "calendar", "contacts", "tasks", "list", "insights"];
 
@@ -291,10 +300,24 @@ export default class extends Controller {
         };
         this.rootTarget.addEventListener("pointermove", this._onHover, { passive: true });
 
+        // A pane without its header on a touch screen (#1176): nothing hovers
+        // there, so a long press anywhere on it shows its controls (#press).
+        this._onPress = (event) => this.#press(event);
+        this.rootTarget.addEventListener("pointerdown", this._onPress);
+
         this._onOutside = (event) => {
             if (this.popover && false === this.popover.contains(event.target) && false === this.popoverAnchor?.contains(event.target)) {
                 this.#closePopover();
             }
+
+            // Shown by a long press, until a tap outside the pane. Not by a tap
+            // in the menu the controls opened, which is drawn in the top layer
+            // and so outside the pane in the DOM as well as on screen.
+            this.rootTarget.querySelectorAll("[data-controls-shown]").forEach((slot) => {
+                if (false === slot.contains(event.target) && true !== this.popover?.contains(event.target)) {
+                    slot.removeAttribute("data-controls-shown");
+                }
+            });
         };
         document.addEventListener("pointerdown", this._onOutside, true);
 
@@ -379,6 +402,8 @@ export default class extends Controller {
         this.rootTarget.removeEventListener("pointerdown", this._onFocus, true);
         this.rootTarget.removeEventListener("focusin", this._onFocus);
         this.rootTarget.removeEventListener("pointermove", this._onHover);
+        this.rootTarget.removeEventListener("pointerdown", this._onPress);
+        this._pressEnd?.();
         document.removeEventListener("pointerdown", this._onOutside, true);
         this._unregister.forEach((unregister) => unregister());
         this.#closePopover();
@@ -1736,6 +1761,68 @@ export default class extends Controller {
         }
 
         return best;
+    }
+
+    /**
+     * A long press on a pane without its header, by touch or pen: its
+     * controls stay shown (`data-controls-shown`, "A pane without its header"
+     * in app.css) until a tap outside the pane (_onOutside). A mouse has hover
+     * for that and is left alone.
+     *
+     * Held for LONG_PRESS without moving further than PRESS_SLOP: a finger
+     * that moves is scrolling the list. What the press would otherwise do
+     * when it lifts is swallowed — the click on the row under the finger, and
+     * the context menu a long press opens on a touch screen — or showing the
+     * controls would also open whatever the finger happened to be on.
+     */
+    #press(event) {
+        const slot = event.target.closest?.("[data-pane-bare]");
+
+        if ("mouse" === event.pointerType || !slot || null !== this.editing || false === this.rootTarget.contains(slot)) {
+            return;
+        }
+
+        this._pressEnd?.();
+
+        const { clientX: x, clientY: y } = event;
+        const swallow = (follow) => {
+            follow.preventDefault();
+            follow.stopPropagation();
+        };
+        const end = () => {
+            clearTimeout(timer);
+            window.removeEventListener("pointermove", move);
+            window.removeEventListener("pointerup", end);
+            window.removeEventListener("pointercancel", end);
+            this._pressEnd = null;
+        };
+        const move = (follow) => {
+            if (Math.hypot(follow.clientX - x, follow.clientY - y) > this.constructor.PRESS_SLOP) {
+                end();
+            }
+        };
+        const timer = setTimeout(() => {
+            end();
+            slot.toggleAttribute("data-controls-shown", true);
+            window.addEventListener("click", swallow, { capture: true, once: true });
+            window.addEventListener("contextmenu", swallow, { capture: true, once: true });
+
+            // Only the press's own click and menu, which come as the finger
+            // lifts or before: whichever does not come must not take the next
+            // tap with it.
+            const lifted = () => setTimeout(() => {
+                window.removeEventListener("click", swallow, { capture: true });
+                window.removeEventListener("contextmenu", swallow, { capture: true });
+            }, this.constructor.PRESS_FOLLOW);
+
+            window.addEventListener("pointerup", lifted, { once: true });
+            window.addEventListener("pointercancel", lifted, { once: true });
+        }, this.constructor.LONG_PRESS);
+
+        window.addEventListener("pointermove", move, { passive: true });
+        window.addEventListener("pointerup", end);
+        window.addEventListener("pointercancel", end);
+        this._pressEnd = end;
     }
 
     /**
