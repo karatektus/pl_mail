@@ -1,4 +1,6 @@
 account:
+    picture_removed: 'Image supprimée. Le compte affiche de nouveau votre photo de profil.'
+    picture_set: 'Image enregistrée.'
     hidden_off: 'De nouveau affichée.'
     hidden_on: 'Masquée. Elle continue de se synchroniser et revient avec le même bouton.'
     add_title: Ajouter un compte
@@ -4548,6 +4550,14 @@ settings:
             follow_language: 'La langue de plMail (%language%)'
             label: 'Traduire en'
     accounts:
+        picture:
+            change: 'Image pour %account%'
+            current: 'Affichée pour l''adresse de ce compte et ses alias.'
+            heading: 'Image'
+            help: 'PNG, JPEG, GIF ou WebP, jusqu''à 4 Mo.'
+            none: 'Aucune pour l''instant : votre photo de profil est affichée.'
+            remove: 'Supprimer l''image'
+            upload: 'Choisir une image'
         share:
             open: 'Partager'
             title: 'Partager %account%'
@@ -6517,6 +6527,15 @@ settings:
         pinned: La boîte de réception reste toujours à sa place.
         subheading: 'L''affichage des noms longs, la pastille de couleur des comptes et les dossiers qui attendent derrière « Plus ».'
     signature:
+        replies:
+            hint: 'Les réponses de ce compte signent avec celle-ci. Les adresses ayant leur propre signature la gardent.'
+            inherits: 'Les réponses signent comme les nouveaux messages.'
+            label: 'Signature des réponses'
+            override: 'En utiliser une autre'
+            overriding: 'Les réponses ont désormais leur propre signature — modifiez-la ci-dessous.'
+            revert: 'Signer comme les nouveaux messages'
+            reverted: 'Les réponses signent de nouveau comme les nouveaux messages.'
+            signs_with_nothing: 'Vide : les réponses ne sont pas signées.'
         for_alias: 'Signature pour %alias%'
         heading: Signatures
         hint: 'Ajoutée en bas de chaque nouveau message, au-dessus de la réponse citée.'

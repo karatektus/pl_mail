@@ -54,6 +54,18 @@
             {{ 'settings.accounts.nickname.heading'|trans }}…
         </button>
 
+        {# The account's own picture (#707), in a dialog of its own. #}
+        <button type="button" role="menuitem"
+                data-controller="ui--modal"
+                data-action="click->ui--modal#open click->ui--dropdown#close"
+                data-ui--modal-title-value="{{ 'settings.accounts.picture.change'|trans({ '%account%': account.displayAddress }) }}"
+                data-ui--modal-src-value="{{ path('app_account_picture', { id: account.id }) }}"
+                data-ui--modal-size-value="narrow"
+                class="{{ itemClass }}" data-account-picture-open>
+            <i class="fa-regular fa-image {{ iconClass }}" aria-hidden="true"></i>
+            {{ 'settings.accounts.picture.heading'|trans }}…
+        </button>
+
         {# How often the scheduled poll syncs this account (#202), in a dialog
            of its own; the menu shows the current choice. #}
         <button type="button" role="menuitem"

@@ -1,4 +1,6 @@
 account:
+    picture_removed: '已删除图片。该账户重新显示你的个人头像。'
+    picture_set: '已保存图片。'
     hidden_off: '已重新显示。'
     hidden_on: '已隐藏。它会继续同步，用同一个开关即可恢复。'
     add_title: 添加账户
@@ -4133,6 +4135,14 @@ settings:
             follow_language: 'plMail 的界面语言（%language%）'
             label: '翻译为'
     accounts:
+        picture:
+            change: '%account% 的图片'
+            current: '用于此账户的地址及其别名。'
+            heading: '图片'
+            help: 'PNG、JPEG、GIF 或 WebP，最大 4 MB。'
+            none: '暂无：显示你的个人头像。'
+            remove: '删除图片'
+            upload: '选择图片'
         share:
             open: '共享'
             title: '共享 %account%'
@@ -5731,6 +5741,15 @@ settings:
         pinned: 收件箱始终保持在原位。
         subheading: '长名称如何显示、账户是否显示颜色圆点，以及哪些文件夹收在“更多”后面。'
     signature:
+        replies:
+            hint: '此账户的回复使用此签名。有自己签名的地址仍使用其自己的签名。'
+            inherits: '回复与新邮件使用相同签名。'
+            label: '回复签名'
+            override: '使用其他签名'
+            overriding: '回复现在有自己的签名——请在下方编辑。'
+            revert: '与新邮件相同'
+            reverted: '回复再次与新邮件使用相同签名。'
+            signs_with_nothing: '为空，因此回复不带签名。'
         for_alias: '%alias% 的签名'
         heading: '签名'
         hint: '添加到每封新邮件的底部、引用回复的上方。'

@@ -1,4 +1,6 @@
 account:
+    picture_removed: 'Bild entfernt. Das Konto zeigt wieder dein Profilbild.'
+    picture_set: 'Bild gespeichert.'
     hidden_off: 'Wieder eingeblendet.'
     hidden_on: 'Ausgeblendet. Es wird weiter synchronisiert und kommt mit demselben Schalter zurück.'
     add_title: Konto hinzufügen
@@ -4512,6 +4514,14 @@ settings:
             follow_language: 'Die Sprache von plMail (%language%)'
             label: 'Übersetzen in'
     accounts:
+        picture:
+            change: 'Bild für %account%'
+            current: 'Wird für die Adresse dieses Kontos und seine Aliase gezeigt.'
+            heading: 'Bild'
+            help: 'PNG, JPEG, GIF oder WebP, bis 4 MB.'
+            none: 'Noch keins: Dein Profilbild wird gezeigt.'
+            remove: 'Bild entfernen'
+            upload: 'Bild auswählen'
         share:
             open: 'Teilen'
             title: '%account% teilen'
@@ -6483,6 +6493,15 @@ settings:
         pinned: Der Posteingang bleibt immer, wo er ist.
         subheading: 'Wie lange Namen angezeigt werden, ob Konten einen Farbpunkt haben und welche Ordner sich hinter „Mehr“ verstecken.'
     signature:
+        replies:
+            hint: 'Antworten aus diesem Konto unterschreiben damit. Adressen mit eigener Signatur behalten ihre.'
+            inherits: 'Antworten unterschreiben wie neue Mails.'
+            label: 'Signatur für Antworten'
+            override: 'Eine andere verwenden'
+            overriding: 'Antworten haben jetzt eine eigene Signatur — bearbeite sie unten.'
+            revert: 'Wie neue Mails unterschreiben'
+            reverted: 'Antworten unterschreiben wieder wie neue Mails.'
+            signs_with_nothing: 'Leer, Antworten unterschreiben also mit nichts.'
         for_alias: 'Signatur für %alias%'
         heading: Signaturen
         hint: 'Steht am Ende jeder neuen Nachricht, oberhalb des zitierten Textes.'

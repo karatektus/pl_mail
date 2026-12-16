@@ -1,4 +1,6 @@
 account:
+    picture_removed: 'Portrait struck off. The account wears yer own likeness again.'
+    picture_set: 'Portrait stowed.'
     hidden_off: 'Back on deck.'
     hidden_on: 'Stowed below. She keeps syncin'', an'' the same lever brings her back.'
     add_title: Sign on a new crew member
@@ -4376,6 +4378,14 @@ settings:
             follow_language: "Th' tongue o' plMail (%language%)"
             label: 'Translate into'
     accounts:
+        picture:
+            change: 'Portrait fer %account%'
+            current: 'Flown fer this account''s address and its aliases.'
+            heading: 'Portrait'
+            help: 'PNG, JPEG, GIF or WebP, up to 4 MB.'
+            none: 'None yet: yer own likeness be shown.'
+            remove: 'Strike off portrait'
+            upload: 'Pick a portrait'
         share:
             open: 'Share'
             title: 'Share %account%'
@@ -6250,6 +6260,15 @@ settings:
         pinned: The Inbox always stays where it be.
         subheading: 'How long names show, whether berths fly a colour dot, and which folders be stowed behind More.'
     signature:
+        replies:
+            hint: 'Replies from this account sign off with this. Addresses with a mark o'' their own keep it.'
+            inherits: 'Replies sign off like new letters.'
+            label: 'Signature fer replies'
+            override: 'Use a different one'
+            overriding: 'Replies have their own mark now — scribble on it below.'
+            revert: 'Sign off like new letters'
+            reverted: 'Replies sign off like new letters again.'
+            signs_with_nothing: 'Empty, so replies sign off with nothin''.'
         for_alias: 'Yer mark fer %alias%'
         heading: Yer marks
         hint: 'Set at the foot o'' every new scroll, above the quoted words.'

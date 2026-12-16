@@ -133,7 +133,10 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
             that switching From is a DOM swap and not a fetch: the From menu is
             a keystroke-level interaction and a network round trip inside it is
             a spinner where a signature should be. See signature_map(). #}
-         data-compose--compose-signatures-value="{{ signature_map()|json_encode|e('html_attr') }}"
+         {# A reply's own signature where the account has one (#695): a reply
+            window answers a message and is no forward. #}
+         {% set _isReply = ctx.mode != 'forward' and (ctx.replyTo is not null or (message is not null and message.inReplyTo is not empty)) %}
+         data-compose--compose-signatures-value="{{ signature_map(_isReply)|json_encode|e('html_attr') }}"
          {# The default Bcc of every From option (#692), the same way and for
             the same reason: changing From swaps the copies the old address
             asked for for the ones the new one asks for. See default_bcc_map(). #}

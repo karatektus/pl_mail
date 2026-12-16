@@ -1398,7 +1398,8 @@ load one message's pictures by hand.
 The circle beside each sender shows a picture where plMail has one, and the sender's initial where
 it does not. In the order plMail looks:
 
-1. **Somebody on this server** shows the profile picture they chose for themselves.
+1. **Somebody on this server** shows the picture they gave that account, if they gave it one (see
+   [Picture](accounts.md#picture)), and otherwise the profile picture they chose for themselves.
 2. **One of your contacts** shows the photo on their card, whether you added it here or it came from
    your CardDAV, Google or Outlook address book.
 3. **A company's logo** (BIMI), the one its domain publishes for its mail. Only on a message your
@@ -1772,6 +1773,13 @@ can override it. Three states matter, and they are not the same:
 The last two are both "an override"; the difference is whether the override is empty. That is why an
 empty box is not read as "inherit" — a personal alias that signs with nothing on a work mailbox that
 signs with a block is the whole reason the setting exists.
+
+**A different signature for replies.** Under the account's signature, **Signature for replies** has
+the same three states: replies sign like new mail until you choose **Use a different one**, which
+opens an editor with a copy of the account's signature to shorten; left empty, replies sign with
+nothing. **Sign like new mail** goes back. It takes the place of the account's signature in replies,
+so an address with a signature of its own keeps that one for replies too. Changing **From** in a
+reply swaps in the reply signature of the new address, and **Insert signature** inserts it.
 
 **Your organisation's signature.** With team features on, an administrator can set a signature
 preset for everyone or for a group you are in, filled in with your name, the sending address and

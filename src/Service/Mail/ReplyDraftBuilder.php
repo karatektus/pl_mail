@@ -307,7 +307,8 @@ final class ReplyDraftBuilder
             return '';
         }
 
-        $block = $this->signatures->blockFor($account, $from ?? $account->displayAddress);
+        // Only replies come through here signed; forwards pass $signed = false.
+        $block = $this->signatures->blockFor($account, $from ?? $account->displayAddress, reply: true);
 
         return '' === $block ? '' : '<div><br></div>' . $block;
     }

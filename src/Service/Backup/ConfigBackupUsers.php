@@ -340,6 +340,8 @@ final readonly class ConfigBackupUsers
         // argument for the completeness test that now guards this list: an
         // allowlist silently stops carrying anything that ships after it.
         Account::SETTING_SIGNATURE,
+        // A reply's own signature (#695), the same kind of choice.
+        Account::SETTING_REPLY_SIGNATURE,
         Account::SETTING_READ_RECEIPT_DEFAULT,
         // The addresses every mail is Bcc'd to (#692): a choice the person
         // made, naming mailboxes that are theirs wherever plMail runs.

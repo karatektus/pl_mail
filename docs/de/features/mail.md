@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:6bd929c958a1938b2095617dc32081f1c89bf99c -->
+<!-- translated-from: features/mail.md sha1:ce9c89806caf518b3252645af3036f14f80f2d28 -->
 
 # Mail
 
@@ -1528,7 +1528,8 @@ abgelegte Mail ist dein Anbieter, der bezweifelt, dass sie von dem kommt, der si
 Der Kreis neben jedem Absender zeigt ein Bild, wenn plMail eins hat, und sonst den Anfangsbuchstaben.
 In der Reihenfolge, in der plMail sucht:
 
-1. **Jemand auf diesem Server** zeigt das Profilbild, das er sich selbst ausgesucht hat.
+1. **Jemand auf diesem Server** zeigt das Bild, das er dem Konto gegeben hat, falls es eins hat (siehe
+   [Bild](accounts.md#bild)), und sonst das Profilbild, das er sich selbst ausgesucht hat.
 2. **Einer deiner Kontakte** zeigt das Foto auf seiner Karte, egal ob du es hier hinzugefügt hast
    oder ob es aus deinem CardDAV-, Google- oder Outlook-Adressbuch kam.
 3. **Das Logo einer Firma** (BIMI), das ihre Domain für ihre Mails veröffentlicht. Nur an einer Mail,
@@ -1940,6 +1941,14 @@ Die letzten beiden sind beide „eine eigene Signatur“; der Unterschied ist, o
 deshalb wird ein leeres Feld nicht als „erben“ gelesen — eine private Adresse, die ohne Signatur
 sendet, auf einem dienstlichen Postfach, das mit einem Block unterschreibt, ist der ganze Grund für
 diese Einstellung.
+
+**Eine andere Signatur für Antworten.** Unter der Signatur des Kontos hat **Signatur für Antworten**
+dieselben drei Zustände: Antworten unterschreiben wie neue Mails, bis du **Eine andere verwenden**
+wählst; das öffnet einen Editor mit einer Kopie der Kontosignatur zum Kürzen. Bleibt er leer,
+unterschreiben Antworten mit nichts. **Wie neue Mails unterschreiben** führt zurück. Sie tritt in
+Antworten an die Stelle der Kontosignatur, sodass eine Adresse mit eigener Signatur auch in Antworten
+bei ihrer bleibt. Wechselst du in einer Antwort den **Absender**, kommt die Antwortsignatur der neuen
+Adresse hinein, und **Signatur einfügen** fügt sie ein.
 
 **Die Signatur deiner Organisation.** Sind die Team-Funktionen an, kann die Administration eine
 Signaturvorlage für alle oder für eine Gruppe festlegen, in der du bist, ausgefüllt mit deinem

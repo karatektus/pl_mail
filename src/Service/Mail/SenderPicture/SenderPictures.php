@@ -20,7 +20,8 @@ use Symfony\Contracts\Service\ResetInterface;
 /**
  * Which picture a sender wears, for the reader looking (#639).
  *
- * **The order**, first match wins: another plMail user's profile picture, a
+ * **The order**, first match wins: the picture of the plMail account the
+ * address belongs to (#707), another plMail user's profile picture, a
  * photo on one of the reader's contacts, the domain's BIMI logo, Libravatar or
  * Gravatar, the website's icon — SenderPictureKind's order. The reader's own
  * data outranks anything looked up, and a person outranks their company.
@@ -51,6 +52,9 @@ class SenderPictures implements ResetInterface
     /** @var array<string, array{userId: int, avatar: string}> */
     private array $localUsers = [];
 
+    /** @var array<string, array{accountId: int, picture: string}> */
+    private array $accountPictures = [];
+
     /** @var array<string, array{id: int, photoPath: string}> */
     private array $contacts = [];
 
@@ -73,6 +77,7 @@ class SenderPictures implements ResetInterface
     public function reset(): void
     {
         $this->localUsers     = [];
+        $this->accountPictures = [];
         $this->contacts       = [];
         $this->stored         = [];
         $this->loaded         = [];
@@ -109,7 +114,8 @@ class SenderPictures implements ResetInterface
 
         $emails = array_values($emails);
 
-        $this->localUsers += $this->accounts->profilePicturesByEmail($emails);
+        $this->localUsers      += $this->accounts->profilePicturesByEmail($emails);
+        $this->accountPictures += $this->accounts->accountPicturesByEmail($emails);
         $this->contacts   += $this->contactEmails->photosByEmail($user, $emails);
 
         if (false === $this->lookupsEnabled()) {
@@ -153,6 +159,17 @@ class SenderPictures implements ResetInterface
         }
 
         $this->preload([$email]);
+
+        // The account's own picture before its owner's (#707): it is the
+        // narrower claim, made for this address and its aliases alone.
+        $ofAccount = $this->accountPictures[$email] ?? null;
+
+        if (null !== $ofAccount) {
+            return new SenderPictureView(
+                SenderPictureKind::LocalUser,
+                SenderPictureReference::for(SenderPictureReference::ACCOUNT, $ofAccount['accountId'], $ofAccount['picture']),
+            );
+        }
 
         $local = $this->localUsers[$email] ?? null;
 

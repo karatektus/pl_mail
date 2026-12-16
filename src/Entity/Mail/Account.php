@@ -120,6 +120,25 @@ class Account extends AccountModel
     public ?string $customColor = null;
 
     /**
+     * The picture this account's address and its aliases wear (#707), as the
+     * file name AvatarStorage gave it under pictureStorageKey(); null for the
+     * owner's profile picture, as before.
+     *
+     * Someone with six accounts sees the same face on every one of their own
+     * messages, so a conversation two of them took part in cannot tell which
+     * one wrote. A file name rather than a flag because the name is random per
+     * upload, and SenderPictureReference versions its URL by it.
+     */
+    #[ORM\Column(length: 64, nullable: true)]
+    public ?string $picture = null;
+
+    /** The folder AvatarStorage keeps this account's picture in, apart from any user's. */
+    public static function pictureStorageKey(int $accountId): string
+    {
+        return 'account-' . $accountId;
+    }
+
+    /**
      * What $customColor may hold: `#` and six hex digits. Not the three-digit
      * short form, and not a colour name — one spelling, so two accounts in the
      * same colour store the same string and the picker can mark which one is on.
@@ -959,6 +978,19 @@ class Account extends AccountModel
      * contenteditable, which is to say user input with a paste buffer attached.
      */
     public const string SETTING_SIGNATURE = 'compose.signature';
+
+    /**
+     * The signature a reply from this account signs with, where it differs
+     * from a new message's (#695).
+     *
+     * Same three states as signatureAliasSetting(), read by the key's
+     * PRESENCE: absent means replies sign like new mail, the empty string
+     * means replies sign with nothing — the short "thanks" that should not
+     * carry a full business card — and HTML is the reply's own. It stands
+     * where SETTING_SIGNATURE stands, so an address with a signature of its
+     * own still signs its replies with that one.
+     */
+    public const string SETTING_REPLY_SIGNATURE = 'compose.signature.reply';
 
     /**
      * The per-alias signature override, keyed by alias id.

@@ -48,6 +48,15 @@ use Dom\HTMLDocument;
  * sanitiser's allow-list drops class and data- attributes. Stored signatures
  * are therefore always the inner HTML alone.
  *
+ * A REPLY MAY SIGN DIFFERENTLY (#695)
+ * ────────────────────────────────────
+ * Account::SETTING_REPLY_SIGNATURE takes the account signature's place for
+ * replies, with the same reading by presence: absent falls through to the
+ * account signature, empty signs with nothing. An address with its own
+ * signature keeps it for replies too — the override is about the address,
+ * and an address that wants something shorter for replies can say so there.
+ * Forwards are not replies and are not signed at all (ReplyDraftBuilder).
+ *
  * THE ORGANISATION'S PRESET (#1060)
  * ─────────────────────────────────
  * Last in the chain: where the person writing set nothing — no signature of
@@ -77,7 +86,7 @@ final readonly class SignatureProvider
      * because that is what ComposeType puts in the choice value and what comes
      * back on the POST.
      */
-    public function htmlFor(Account $account, ?string $address): ?string
+    public function htmlFor(Account $account, ?string $address, bool $reply = false): ?string
     {
         $person = $this->person($account);
 
@@ -105,6 +114,16 @@ final readonly class SignatureProvider
             }
         }
 
+        if (true === $reply) {
+            $forReplies = $account->getSetting(Account::SETTING_REPLY_SIGNATURE);
+
+            // Present is an answer, empty included: replies sign with nothing,
+            // and the organisation's preset is not slipped in instead.
+            if (null !== $forReplies) {
+                return $this->orNull($forReplies);
+            }
+        }
+
         return $this->orNull($account->getSetting(Account::SETTING_SIGNATURE))
             ?? (null === $person ? null : $this->presets?->htmlFor($person, $this->sendingAddress($account, $address)));
     }
@@ -124,9 +143,9 @@ final readonly class SignatureProvider
      * The signature for one address, wrapped and ready to sit in a body, or
      * the empty string when there is nothing to sign with.
      */
-    public function blockFor(Account $account, ?string $address): string
+    public function blockFor(Account $account, ?string $address, bool $reply = false): string
     {
-        return $this->block($this->htmlFor($account, $address));
+        return $this->block($this->htmlFor($account, $address, $reply));
     }
 
     /**
@@ -243,11 +262,14 @@ final readonly class SignatureProvider
      * fetch on every change of a dropdown, which would put a network failure
      * in the middle of a keystroke-level interaction.
      *
+     * `$reply` builds it for a reply window, whose From switch must trade in
+     * reply signatures (#695).
+     *
      * @param iterable<Account> $accounts
      *
      * @return array<string, string>
      */
-    public function tokenMap(iterable $accounts): array
+    public function tokenMap(iterable $accounts, bool $reply = false): array
     {
         $map = [];
 
@@ -277,7 +299,7 @@ final readonly class SignatureProvider
                     continue;
                 }
 
-                $map[$account->id . '|' . $address] = $this->blockFor($account, $address);
+                $map[$account->id . '|' . $address] = $this->blockFor($account, $address, $reply);
             }
 
             // An address at a catch-all domain is a From option no row above
@@ -286,7 +308,7 @@ final readonly class SignatureProvider
             // wildcard entry answers for every one of them and the composer
             // falls back to it for a token it does not find by name.
             if ([] !== $account->catchAllDomains) {
-                $map[$account->id . '|*'] = $this->blockFor($account, null);
+                $map[$account->id . '|*'] = $this->blockFor($account, null, $reply);
             }
         }
 
