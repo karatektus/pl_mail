@@ -261,6 +261,7 @@ final class IdentityResolver
             'bccInherited' => true,
             'textSignature' => $this->signatures->toText($signature),
             'htmlSignature' => $signature ?? '',
+            ...$this->replySignature($account, $address),
             'mayDelete' => false,
         ];
     }
@@ -355,6 +356,7 @@ final class IdentityResolver
             'bccInherited' => null === $account->getSetting(Account::defaultBccAliasSetting((int) $alias->id)),
             'textSignature' => $this->signatures->toText($signature),
             'htmlSignature' => $signature ?? '',
+            ...$this->replySignature($account, $alias->address),
             // Only aliases the user added by hand are theirs to remove. Ones
             // discovered from the provider come back on the next sync, and the
             // primary address is what the account sends as.
@@ -404,6 +406,7 @@ final class IdentityResolver
             'bccInherited' => false,
             'textSignature' => $this->signatures->toText($signature),
             'htmlSignature' => $signature ?? '',
+            ...$this->replySignature($account, $account->email),
             'mayDelete' => false,
         ];
     }
@@ -423,5 +426,23 @@ final class IdentityResolver
         }
 
         return array_map(static fn (string $email): array => ['name' => null, 'email' => $email], $addresses);
+    }
+
+    /**
+     * plMail's `replyHtmlSignature` and `replyTextSignature` (#695): what a
+     * reply from this address signs with, which differs from the signature
+     * above when the account has one for replies. Read-only; it is set in
+     * Settings → Signatures.
+     *
+     * @return array{replyTextSignature: string, replyHtmlSignature: string}
+     */
+    private function replySignature(Account $account, ?string $address): array
+    {
+        $html = $this->signatures->htmlFor($account, $address, reply: true);
+
+        return [
+            'replyTextSignature' => $this->signatures->toText($html),
+            'replyHtmlSignature' => $html ?? '',
+        ];
     }
 }

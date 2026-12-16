@@ -7,8 +7,10 @@ namespace App\Controller\Mail;
 use App\Domain\Enum\Mail\SenderPictureStatus;
 use App\Domain\Helper\AvatarStorage;
 use App\Domain\Helper\SenderPictureReference;
+use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Repository\Contacts\Contact\ContactRepository;
+use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\Mail\SenderPicture\SenderPictureRepository;
 use App\Repository\User\User\UserRepository;
 use App\Service\Contacts\ContactPhotoStore;
@@ -53,6 +55,7 @@ final class SenderPictureController extends AbstractController
 {
     public function __construct(
         private readonly UserRepository          $users,
+        private readonly AccountRepository       $accounts,
         private readonly AvatarStorage           $avatars,
         private readonly ContactRepository       $contacts,
         private readonly ContactPhotoStore       $photos,
@@ -70,6 +73,7 @@ final class SenderPictureController extends AbstractController
             SenderPictureReference::USER    => $this->profilePicture($parsed),
             SenderPictureReference::CONTACT => $this->contactPhoto($parsed, $viewer),
             SenderPictureReference::STORED  => $this->storedPicture($parsed),
+            SenderPictureReference::ACCOUNT => $this->accountPicture($parsed),
             default                         => null,
         };
 
@@ -107,6 +111,24 @@ final class SenderPictureController extends AbstractController
         }
 
         return $this->avatars->thumbnailFor((string) $user->id, $user->avatar);
+    }
+
+    /** An account's own picture (#707), stored the way a profile picture is. */
+    private function accountPicture(SenderPictureReference $reference): ?string
+    {
+        $account = $this->accounts->find($reference->id);
+
+        if (null === $account?->picture || false === $reference->names($account->picture)) {
+            return null;
+        }
+
+        $key = Account::pictureStorageKey((int) $account->id);
+
+        if (false === is_file($this->avatars->pathFor($key, $account->picture))) {
+            return null;
+        }
+
+        return $this->avatars->thumbnailFor($key, $account->picture);
     }
 
     private function contactPhoto(SenderPictureReference $reference, User $viewer): ?string

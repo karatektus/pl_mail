@@ -1,4 +1,4 @@
-<!-- translated-from: features/accounts.md sha1:039dd5c5591662f3d84b8cf93418728a1f956e3e -->
+<!-- translated-from: features/accounts.md sha1:698f9be9009c09de02c5b7bdcfc9f0ff51680977 -->
 
 # Konten und Aliase
 
@@ -312,6 +312,17 @@ aber das Konto wurde weiter mit der Adresse angezeigt und versandte weiter mit i
 hinzugefügt worden war — eine Änderung benannte also nichts um. Um ein Konto anders zu nennen, gib ihm
 einen Spitznamen; um eine andere Adresse zu nutzen, füge sie als weiteres Konto oder als
 [Absendeadresse](#absendeadressen) hinzu.
+
+### Bild
+
+Ein Konto kann ein eigenes **Bild** haben, das im Kreis neben jeder Mail von seiner Adresse und von
+seinen Aliasen steht, statt deines Profilbilds. Mit mehreren Konten erkennst du so auf einen Blick,
+welches in einer Unterhaltung, an der mehrere beteiligt waren, eine Mail geschrieben oder bekommen
+hat. Wähle **Bild…** im **⋯**-Menü des Kontos und such eine PNG-, JPEG-, GIF- oder WebP-Datei bis
+4 MB aus; sie wird verkleinert und von dem befreit, was die Kamera hineingeschrieben hat, etwa wo ein
+Foto aufgenommen wurde. **Bild entfernen** kehrt zu deinem Profilbild zurück. Alle auf diesem Server,
+die Mail von dem Konto bekommen, sehen es, so wie sie dein Profilbild sehen, und die Apps zeigen es
+auch.
 
 ### E-Mail, Kalender und Kontakte
 

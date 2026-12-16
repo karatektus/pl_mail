@@ -1,4 +1,6 @@
 account:
+    picture_removed: 'Picture removed. The account shows your profile picture again.'
+    picture_set: 'Picture saved.'
     hidden_off: 'Shown again.'
     hidden_on: 'Hidden. It keeps syncing, and comes back with the same switch.'
     add_title: Add account
@@ -4527,6 +4529,14 @@ settings:
             follow_language: 'The language of plMail (%language%)'
             label: 'Translate into'
     accounts:
+        picture:
+            change: 'Picture for %account%'
+            current: 'Shown for this account''s address and its aliases.'
+            heading: 'Picture'
+            help: 'PNG, JPEG, GIF or WebP, up to 4 MB.'
+            none: 'None yet: your profile picture is shown.'
+            remove: 'Remove picture'
+            upload: 'Choose a picture'
         share:
             open: 'Share'
             title: 'Share %account%'
@@ -6451,6 +6461,15 @@ settings:
         pinned: The Inbox always stays where it is.
         subheading: 'How long names show, whether accounts have a colour dot, and which folders wait behind More.'
     signature:
+        replies:
+            hint: 'Replies from this account sign with this. Addresses with a signature of their own keep it.'
+            inherits: 'Replies sign like new mail.'
+            label: 'Signature for replies'
+            override: 'Use a different one'
+            overriding: 'Replies have their own signature now — edit it below.'
+            revert: 'Sign like new mail'
+            reverted: 'Replies sign like new mail again.'
+            signs_with_nothing: 'Empty, so replies sign with nothing.'
         for_alias: 'Signature for %alias%'
         heading: Signatures
         hint: 'Added to the bottom of every new message, above the quoted reply.'

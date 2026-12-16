@@ -17,6 +17,8 @@ use App\Entity\User\User;
 use App\Form\AccountType;
 use App\Infrastructure\Messaging\Message\PurgeLocalMailMessage;
 use App\Repository\Mail\Account\AccountRepository;
+use App\Domain\Helper\AvatarStorage;
+use App\Domain\Helper\SenderPictureReference;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Gmail\GmailCollection;
 use App\Service\Graph\GraphSubscriptionManager;
@@ -37,6 +39,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -520,6 +523,59 @@ final class AccountController extends AbstractController
         $this->entityManager->flush();
 
         return $this->streamAccountList($request, null === $account->nickname ? 'account.nickname_cleared' : 'account.nickname_set');
+    }
+
+    /**
+     * The picture this account's addresses wear (#707), in a dialog the row's
+     * menu opens: a file to upload, or Remove to go back to the profile
+     * picture.
+     *
+     * A route of its own for nickname()'s reason — edit() refuses OAuth
+     * accounts, and a Gmail account is as likely to want a picture. Stored by
+     * AvatarStorage, which scales it down and drops a photo's metadata, in a
+     * folder of the account's own so that it never touches the owner's
+     * profile picture.
+     */
+    #[Route('/{id}/picture', name: 'picture', methods: ['GET', 'POST'])]
+    public function picture(Request $request, Account $account, AvatarStorage $avatars): Response
+    {
+        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+
+        if ($request->isMethod('GET')) {
+            $this->refuseWhileRemoving($account);
+
+            return $this->render('settings/accounts/_picture_modal.html.twig', [
+                'account'   => $account,
+                'reference' => null === $account->picture
+                    ? null
+                    : SenderPictureReference::for(SenderPictureReference::ACCOUNT, (int) $account->id, $account->picture),
+            ]);
+        }
+
+        $this->assertCsrf($request, 'account-picture' . $account->id);
+
+        $this->refuseWhileRemoving($account);
+
+        $key = Account::pictureStorageKey((int) $account->id);
+
+        if (true === $request->request->getBoolean('remove')) {
+            $avatars->deleteAllFor($key);
+            $account->picture = null;
+            $this->entityManager->flush();
+
+            return $this->streamAccountList($request, 'account.picture_removed');
+        }
+
+        $file = $request->files->get('picture');
+
+        if (false === $file instanceof UploadedFile || false === $file->isValid() || false === $avatars->isAcceptable($file)) {
+            throw new BadRequestHttpException('The picture is missing, too large, or not a PNG, JPEG, GIF or WebP image.');
+        }
+
+        $account->picture = $avatars->store($key, $file);
+        $this->entityManager->flush();
+
+        return $this->streamAccountList($request, 'account.picture_set');
     }
 
     /**

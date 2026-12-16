@@ -179,6 +179,40 @@ final class SignatureSectionTest extends WebTestCase
         self::assertSame(0, $row->filter('[contenteditable]')->count());
     }
 
+    /** #695: the account's replies get the same three states and the same two buttons. */
+    public function testRepliesCanBeGivenASignatureOfTheirOwnAndBeSignedLikeNewMailAgain(): void
+    {
+        $client  = static::createClient();
+        $user    = $this->boot($client);
+        $account = $this->account($user, 'replies@joder.dev');
+
+        $account->setSetting(Account::SETTING_SIGNATURE, '<p>Account wide</p>');
+        $this->em->flush();
+
+        $url     = '/account/' . $account->id . '/signature/reply';
+        $crawler = $client->request('GET', '/settings/signature');
+        $row     = $crawler->filter('[data-signature-replies]');
+
+        self::assertSame('inherits', $row->attr('data-signature-replies'));
+        self::assertSame(0, $row->filter('[contenteditable]')->count());
+
+        $token = $this->csrf($client, $url);
+
+        $client->request('POST', $url, ['_token' => $token, 'override' => '1']);
+        self::assertStringContainsString('Account wide', (string) $this->reload($account)->getSetting(Account::SETTING_REPLY_SIGNATURE));
+
+        $client->request('POST', $url, ['_token' => $token, 'signature' => '<p>Thanks, A.</p>']);
+        self::assertStringContainsString('Thanks, A.', (string) $this->reload($account)->getSetting(Account::SETTING_REPLY_SIGNATURE));
+        self::assertSame('<p>Account wide</p>', $this->reload($account)->getSetting(Account::SETTING_SIGNATURE), 'new mail keeps its own');
+
+        $crawler = $client->request('GET', '/settings/signature');
+
+        self::assertSame('overrides', $crawler->filter('[data-signature-replies]')->attr('data-signature-replies'));
+
+        $client->request('POST', $url, ['_token' => $token, 'inherit' => '1']);
+        self::assertNull($this->reload($account)->getSetting(Account::SETTING_REPLY_SIGNATURE));
+    }
+
     /**
      * Pressing "use a different one" on an address that already has one must
      * not overwrite it with the account's copy — a stale panel can post it.

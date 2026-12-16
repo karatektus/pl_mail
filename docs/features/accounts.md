@@ -282,6 +282,16 @@ account went on being shown, and sending, as the address it was added with, so c
 nothing. To call an account something else, give it a nickname; to use a different address, add it as
 another account or as an [alias](#sending-aliases).
 
+### Picture
+
+An account can have a **picture** of its own, shown in the circle beside every message from its
+address and from its aliases, instead of your profile picture. With several accounts, it is how you
+tell at a glance which one wrote or received a mail in a conversation more than one of them took part
+in. Choose **Picture…** in the account's **⋯** menu and pick a PNG, JPEG, GIF or WebP file of up to
+4 MB; it is scaled down and stripped of what the camera wrote into it, such as where a photo was
+taken. **Remove picture** goes back to your profile picture. Everybody on this server who gets mail
+from the account sees it, as they see your profile picture, and the apps show it too.
+
 ### Mail, calendar and contacts
 
 Each account is used for up to four things — receiving mail, sending mail, its calendars and its

@@ -31,6 +31,9 @@ row shape rather than its own checkbox position:
   key present ''  → an editor, empty, + [Use the account signature]
   key present HTML→ an editor with it,  + [Use the account signature]
 
+The account's signature for replies (#695) has the same three states and the
+same two buttons, read off Account::SETTING_REPLY_SIGNATURE.
+
 Both buttons are plain form posts to SignatureController, so the state after
 the click is whatever the server says it is. The previous design asked a
 checkbox to mean the difference and then had to keep the editor's appearance
@@ -73,6 +76,48 @@ Variables:
                     preview:      path('app_signature_preview', { id: account.id }),
                     previewToken: csrf_token('signature-preview' ~ account.id),
                 } only %}
+
+                {# ── Replies (#695): the alias rows' three states, for the
+                   account's replies. One line while they sign like new mail. #}
+                {% set replySignature = account.getSetting(constant('App\\Entity\\Mail\\Account::SETTING_REPLY_SIGNATURE')) %}
+                <div class="mt-3" data-signature-replies="{{ replySignature is null ? 'inherits' : 'overrides' }}">
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="min-w-0 flex-1 text-sm text-ink">{{ 'settings.signature.replies.label'|trans }}</span>
+
+                        <form method="post"
+                              action="{{ path('app_signature_reply', { id: account.id }) }}"
+                              data-turbo-stream
+                              class="shrink-0">
+                            <input type="hidden" name="_token"
+                                   value="{{ csrf_token('settings-signature-reply' ~ account.id) }}">
+                            <input type="hidden" name="{{ replySignature is null ? 'override' : 'inherit' }}" value="1">
+                            <button type="submit"
+                                    class="rounded-full border border-line px-2.5 py-1 text-xs
+                                           text-ink-muted hover:bg-hover transition-colors">
+                                {{ (replySignature is null ? 'settings.signature.replies.override' : 'settings.signature.replies.revert')|trans }}
+                                <span class="sr-only">{{ account.displayAddress }}</span>
+                            </button>
+                        </form>
+                    </div>
+
+                    {% if replySignature is null %}
+                        <p class="text-xs text-ink-faint mt-0.5">{{ 'settings.signature.replies.inherits'|trans }}</p>
+                    {% else %}
+                        {% include 'settings/_signature_editor.html.twig' with {
+                            id:        'reply-' ~ account.id,
+                            action:    path('app_signature_reply', { id: account.id }),
+                            token:     csrf_token('settings-signature-reply' ~ account.id),
+                            signature: replySignature,
+                            label:     'settings.signature.replies.label'|trans,
+                            preview:      path('app_signature_preview', { id: account.id }),
+                            previewToken: csrf_token('signature-preview' ~ account.id),
+                        } only %}
+
+                        <p class="text-xs text-ink-faint mt-1">
+                            {{ (replySignature is empty ? 'settings.signature.replies.signs_with_nothing' : 'settings.signature.replies.hint')|trans }}
+                        </p>
+                    {% endif %}
+                </div>
 
                 {# ── Per-address overrides, folded away ───────────────────── #}
                 {% if account.aliases|length %}

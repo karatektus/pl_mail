@@ -452,6 +452,18 @@ final class ReplyDraftBuilderTest extends TestCase
         self::assertStringStartsWith('<div><br></div>', trim($html), 'the writing space must lead the body');
     }
 
+    /** #695: a reply opens with the account's reply signature, not its new-mail one. */
+    public function testAReplyIsSignedWithTheReplySignatureWhereTheAccountHasOne(): void
+    {
+        $account = $this->signedAccount('<p>Paul Smith, Acme Ltd, +1 555</p>');
+        $account->setSetting(Account::SETTING_REPLY_SIGNATURE, '<p>— P.</p>');
+
+        $html = (string) $this->builder->reply($this->original(), $account)->bodyHtml;
+
+        self::assertStringContainsString('— P.', $html);
+        self::assertStringNotContainsString('Acme Ltd', $html);
+    }
+
     public function testAnUnsignedAccountAddsNoSignatureBlockAtAll(): void
     {
         self::assertStringNotContainsString(

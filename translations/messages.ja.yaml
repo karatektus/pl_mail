@@ -1,4 +1,6 @@
 account:
+    picture_removed: '画像を削除しました。このアカウントには再びプロフィール画像が表示されます。'
+    picture_set: '画像を保存しました。'
     hidden_off: '再び表示しました。'
     hidden_on: '非表示にしました。同期は続き、同じスイッチで元に戻せます。'
     add_title: 'アカウントを追加'
@@ -4161,6 +4163,14 @@ settings:
             follow_language: 'plMailの言語（%language%）'
             label: '翻訳先'
     accounts:
+        picture:
+            change: '%account% の画像'
+            current: 'このアカウントのアドレスとエイリアスに表示されます。'
+            heading: '画像'
+            help: 'PNG、JPEG、GIF、WebP（4 MB まで）。'
+            none: 'まだありません。プロフィール画像が表示されます。'
+            remove: '画像を削除'
+            upload: '画像を選ぶ'
         share:
             open: '共有'
             title: '%account% を共有'
@@ -5759,6 +5769,15 @@ settings:
         pinned: '受信トレイは常にそのままの位置に表示されます。'
         subheading: '長い名前の表示方法と、アカウントに色の点を付けるかどうか、「その他」の中にしまうフォルダー。'
     signature:
+        replies:
+            hint: 'このアカウントからの返信はこの署名を使います。独自の署名があるアドレスはそれを使い続けます。'
+            inherits: '返信は新規メールと同じ署名を使います。'
+            label: '返信用の署名'
+            override: '別の署名を使う'
+            overriding: '返信に独自の署名が設定されました。下で編集できます。'
+            revert: '新規メールと同じにする'
+            reverted: '返信は再び新規メールと同じ署名を使います。'
+            signs_with_nothing: '空なので、返信には署名を付けません。'
         for_alias: '%alias%の署名'
         heading: '署名'
         hint: '新規メールの末尾、引用した返信の上に追加されます。'

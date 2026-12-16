@@ -42,9 +42,11 @@ final class SignatureExtension extends AbstractExtension
     }
 
     /**
+     * `$reply` for a reply window: its From switch trades reply signatures (#695).
+     *
      * @return array<string, string>
      */
-    public function map(): array
+    public function map(bool $reply = false): array
     {
         $user = $this->security->getUser();
 
@@ -57,6 +59,6 @@ final class SignatureExtension extends AbstractExtension
         // send from are never a From option, so an entry for them is unused.
         $shared = $user instanceof User && null !== $this->shared ? $this->shared->shown($user) : [];
 
-        return $this->signatures->tokenMap([...$this->accountRepository->findForUserOrdered($user), ...$shared]);
+        return $this->signatures->tokenMap([...$this->accountRepository->findForUserOrdered($user), ...$shared], $reply);
     }
 }

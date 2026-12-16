@@ -127,6 +127,46 @@ final class SignatureController extends AbstractController
     }
 
     /**
+     * Set, seed or clear the account's signature for replies (#695) — the same
+     * three posts as an address's own, for the same three states.
+     */
+    #[Route('/reply', name: 'reply', methods: ['POST'])]
+    public function setForReplies(Request $request, Account $account): Response
+    {
+        $this->assertCsrf($request, 'settings-signature-reply' . $account->id);
+        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+
+        if (true === $request->request->getBoolean('inherit')) {
+            $account->unsetSetting(Account::SETTING_REPLY_SIGNATURE);
+            $this->em->flush();
+
+            return $this->streamResponse($request, 'settings.signature.replies.reverted');
+        }
+
+        if (true === $request->request->getBoolean('override')) {
+            // Seeded with the account's, so the editor opens on something to
+            // shorten rather than on nothing. Not twice: see setForAlias().
+            if (null === $account->getSetting(Account::SETTING_REPLY_SIGNATURE)) {
+                $account->setSetting(
+                    Account::SETTING_REPLY_SIGNATURE,
+                    $this->signatures->sanitize((string) $account->getSetting(Account::SETTING_SIGNATURE, '')),
+                );
+                $this->em->flush();
+            }
+
+            return $this->streamResponse($request, 'settings.signature.replies.overriding');
+        }
+
+        $account->setSetting(
+            Account::SETTING_REPLY_SIGNATURE,
+            $this->importer->import((string) $request->request->get('signature', ''))->html,
+        );
+        $this->em->flush();
+
+        return $this->streamResponse($request, 'settings.signature.saved');
+    }
+
+    /**
      * Set, seed or clear one address's own signature. See the class docblock
      * for why all three share a route.
      */

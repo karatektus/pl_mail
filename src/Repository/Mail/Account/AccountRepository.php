@@ -62,6 +62,52 @@ class AccountRepository extends ServiceEntityRepository
     }
 
     /**
+     * The account pictures (#707) worn by each of these addresses, keyed by
+     * the lowercased address: an account's own address and every alias of
+     * it, for accounts with a picture. The oldest account wins where two
+     * claim one address, profilePicturesByEmail()'s rule.
+     *
+     * @param list<string> $emails lowercased addresses
+     *
+     * @return array<string, array{accountId: int, picture: string}>
+     */
+    public function accountPicturesByEmail(array $emails): array
+    {
+        if ([] === $emails) {
+            return [];
+        }
+
+        /** @var list<array{email: string, accountId: int|string, picture: string}> $own */
+        $own = $this->getEntityManager()->createQuery(
+            'SELECT LOWER(a.email) AS email, a.id AS accountId, a.picture AS picture FROM App\Entity\Mail\Account a
+             WHERE a.picture IS NOT NULL AND LOWER(a.email) IN (:emails)'
+        )
+            ->setParameter('emails', $emails)
+            ->getArrayResult();
+
+        /** @var list<array{email: string, accountId: int|string, picture: string}> $aliases */
+        $aliases = $this->getEntityManager()->createQuery(
+            'SELECT LOWER(al.address) AS email, a.id AS accountId, a.picture AS picture FROM App\Entity\Mail\EmailAlias al
+             JOIN al.account a
+             WHERE a.picture IS NOT NULL AND LOWER(al.address) IN (:emails)'
+        )
+            ->setParameter('emails', $emails)
+            ->getArrayResult();
+
+        $rows = [...$own, ...$aliases];
+
+        usort($rows, static fn (array $a, array $b): int => (int) $a['accountId'] <=> (int) $b['accountId']);
+
+        $pictures = [];
+
+        foreach ($rows as $row) {
+            $pictures[$row['email']] ??= ['accountId' => (int) $row['accountId'], 'picture' => (string) $row['picture']];
+        }
+
+        return $pictures;
+    }
+
+    /**
      * Every account a JMAP push channel should be held open for.
      *
      * JMAP, push left on — the same switch the Gmail and Graph subscriptions
