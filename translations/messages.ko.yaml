@@ -2190,6 +2190,7 @@ compose:
     reply_all: '전체 답장'
     save_and_close: '임시보관함에 저장하고 닫기'
     send: 보내기
+    send_and_archive: '보내고 보관'
     send_options: '발송 옵션'
     sending: '보내는 중…'
     signature: '서명 삽입'
@@ -4422,6 +4423,8 @@ settings:
         subheading: '작동하지 않는 기능과 메일에 미치는 영향, 해결 방법을 확인하세요.'
         technical_detail: '기술 정보'
     compose_behavior:
+        send_and_archive: '답장의 보내기 버튼'
+        send_and_archive_hint: '답장이나 대화에서 연 전달 메일에서 보내기 버튼이 하는 동작입니다. 다른 선택은 항상 옆 메뉴에 있습니다. 대화는 메일이 발송된 후에 보관되므로 실행 취소하면 받은편지함에 그대로 남습니다.'
         folded: '접어 두기'
         forward_quote: '전달할 때 인용문 표시'
         forward_quote_hint: '메일을 전달할 때 원문을 접어 둘지, 처음부터 전체 내용을 표시할지 선택하세요.'

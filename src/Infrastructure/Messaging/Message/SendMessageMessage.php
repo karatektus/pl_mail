@@ -24,7 +24,26 @@ readonly class SendMessageMessage
     public function __construct(
         public int                $messageId,
         public ?DateTimeImmutable $sendAt = null,
+        public ?int               $archiveThreadId = null,
     ) {
+    }
+
+    /**
+     * The conversation to archive once this send has gone, or null.
+     *
+     * In the envelope rather than on the row: it is an instruction about this
+     * one send, so an Undo, which drops the envelope, drops it with it, and a
+     * draft sent again later does not inherit it. Read through here because an
+     * envelope serialised before the property existed leaves it uninitialised,
+     * like `sendAt`; such a send archives nothing.
+     */
+    public function threadToArchive(): ?int
+    {
+        if (false === new ReflectionProperty(self::class, 'archiveThreadId')->isInitialized($this)) {
+            return null;
+        }
+
+        return $this->archiveThreadId;
     }
 
     /**

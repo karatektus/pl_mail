@@ -2242,6 +2242,7 @@ compose:
     save_and_close: 保存草稿并关闭
     send: 发送
     send_options: 发送选项
+    send_and_archive: "发送并归档"
     sending: 正在发送…
     signature: 插入签名
     signature_none: 尚未为此地址设置签名
@@ -4483,6 +4484,8 @@ settings:
         send_feedback_hint: '立即关闭窗口，在提示条中倒计时以便撤销；或保持窗口打开，将发送按钮用作取消按钮。'
         send_optimistic: '关闭窗口'
         send_hold: '保持打开'
+        send_and_archive: "回复的发送按钮"
+        send_and_archive_hint: "回复或从会话中打开的转发时，发送按钮的作用。另一个选项始终在旁边的菜单中。邮件发出后才会归档会话，因此撤销后会话仍留在收件箱。"
         heading: '撰写'
         mailto: '邮件链接'
         mailto_app_linux: 'plMail 正以已安装应用的形式运行。将它设为桌面的默认邮件程序后，其他程序中的链接才会来到这里：在桌面设置的“默认应用程序”中选择 plMail，或使用 ~/.local/share/applications 中 plMail 的 .desktop 文件运行 xdg-settings set default-url-scheme-handler mailto。'

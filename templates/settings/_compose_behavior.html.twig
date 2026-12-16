@@ -3,7 +3,8 @@ settings/_compose_behavior.html.twig
 ─────────────────────────────────────────────────────────────────────────────
 How the compose window behaves for this user — whether a forward opens with
 its quoted original folded behind the "show quoted text" pill, what a send
-shows while it is held — and, last, whether this browser hands its mailto:
+shows while it is held, which of Send and Send & archive a reply's Send pill
+is — and, last, whether this browser hands its mailto:
 links to plMail at all.
 
 A plain form that submits on change and redirects, exactly like the clock
@@ -68,7 +69,28 @@ idiom every boolean on the appearance page wears.
     </div>
 </form>
 
-{# Third, and not a setting plMail stores: which program a mailto: link opens
+{# Which of the two the Send pill of a reply is. Only the default: the other
+   is under the pill's chevron either way, see _send_pill.html.twig. #}
+<form method="post" action="{{ path('app_settings_compose_behavior_update') }}" class="mt-4" data-controller="ui--auto-submit">
+    <input type="hidden" name="_token" value="{{ csrf_token('settings-compose-behavior') }}">
+
+    <div class="flex items-start justify-between gap-3">
+        <span class="min-w-0">
+            <span class="block text-xs font-medium text-ink-muted">{{ 'settings.compose_behavior.send_and_archive'|trans }}</span>
+            <span class="block text-[11px] text-ink-faint mt-0.5">{{ 'settings.compose_behavior.send_and_archive_hint'|trans }}</span>
+        </span>
+
+        {{ seg.control('sendAndArchive', [
+            { value: '0', label: 'compose.send'|trans },
+            { value: '1', label: 'compose.send_and_archive'|trans },
+        ], sendAndArchive ? '1' : '0', {
+            label:  'settings.compose_behavior.send_and_archive'|trans,
+            action: 'change->ui--auto-submit#submit',
+        }) }}
+    </div>
+</form>
+
+{# Last, and not a setting plMail stores: which program a mailto: link opens
    is the BROWSER's choice, per browser and per device, so there is nothing to
    post. The button asks the browser (settings--mailto-handler says what it can
    and cannot know about the answer). An installed plMail in Chromium offers

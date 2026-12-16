@@ -239,6 +239,8 @@ final readonly class ConfigBackupUsers
         User::SETTING_INSIGHT_PANE_DISABLED,
         User::SETTING_COMPOSE_FORWARD_QUOTE_COLLAPSED,
         User::SETTING_COMPOSE_SEND_FEEDBACK,
+        // What the Send pill of a reply does. A boolean, no id.
+        User::SETTING_COMPOSE_SEND_AND_ARCHIVE,
         // The order of the compose window's buttons. A choice about one's own
         // screen, action names and no ids, the same on any install.
         User::SETTING_COMPOSE_ACTION_ORDER,

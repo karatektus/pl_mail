@@ -1097,6 +1097,26 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     /** The composer stays open and is its own cancel. */
     public const string SEND_FEEDBACK_HOLD = 'hold';
 
+    /**
+     * Whether the Send pill of a reply sends AND archives the conversation it
+     * answers. Off when unset: Send stays Send for everybody who never chose,
+     * and stored only as true, so the absent key keeps meaning the default.
+     *
+     * Only which of the two the pill does; the other is always under its
+     * chevron. A person who archives on most replies and not on some needs
+     * both within reach, and a setting that took one away would turn every
+     * exception into a trip to the settings page. See SendAndArchive.
+     */
+    public const string SETTING_COMPOSE_SEND_AND_ARCHIVE = 'compose.send_and_archive';
+
+    /** Virtual, out of the settings bag — see SETTING_COMPOSE_SEND_AND_ARCHIVE. */
+    public bool $sendAndArchiveByDefault {
+        get => true === $this->getSetting(self::SETTING_COMPOSE_SEND_AND_ARCHIVE);
+        set (bool $on) {
+            $this->setSetting(self::SETTING_COMPOSE_SEND_AND_ARCHIVE, $on ? true : null);
+        }
+    }
+
     /** Virtual, out of the settings bag — see SETTING_TASKS_ADD_TO. */
     public ?int $tasksAddToListId {
         get {

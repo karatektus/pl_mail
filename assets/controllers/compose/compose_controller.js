@@ -1447,7 +1447,7 @@ export default class extends Controller {
         // is not the footgun the bare key was.
         if (true === event.ctrlKey || true === event.metaKey) {
             event.preventDefault();
-            this._requestSend();
+            this._requestSend(true === event.shiftKey ? this._otherSendButton() : null);
 
             return;
         }
@@ -3367,9 +3367,19 @@ export default class extends Controller {
         return null !== this.toFieldTarget.querySelector('select option:checked');
     }
 
-    /** Ask the form to submit, going through every guard in _handleSubmit. */
-    _requestSend() {
-        this.element.querySelector('form')?.requestSubmit();
+    /**
+     * Ask the form to submit, going through every guard in _handleSubmit.
+     *
+     * With no submitter the server does what the pill does (#1012); with the
+     * chevron's other entry (Send & archive, or Send) it does that.
+     */
+    _requestSend(submitter = null) {
+        this.element.querySelector('form')?.requestSubmit(submitter ?? undefined);
+    }
+
+    /** The chevron's other way to send, or null where a send archives nothing. */
+    _otherSendButton() {
+        return this.element.querySelector('[data-compose-send-other]');
     }
 
     /**

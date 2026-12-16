@@ -12,8 +12,10 @@ use App\Infrastructure\Messaging\Message\SendMessageMessage;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\Message\MessageSendRepository;
 use App\Service\Imap\MessageSendService;
+use App\Service\Mail\SendAndArchive;
 use App\Service\Mail\SendOutcomeNotifier;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Throwable;
 
@@ -70,6 +72,8 @@ readonly class SendMessageHandler
         private MessageSendService $sendService,
         private EntityManagerInterface $em,
         private SendOutcomeNotifier $outcomes,
+        private SendAndArchive $sendAndArchive,
+        private LoggerInterface $logger,
     ) {}
 
     public function __invoke(SendMessageMessage $msg): void
@@ -188,6 +192,43 @@ readonly class SendMessageHandler
         // known, rather than at the eight-second mark where it was merely
         // assumed. See SendOutcomeNotifier.
         $this->outcomes->sent($message);
+
+        $this->archiveAnswered($msg);
+    }
+
+    /**
+     * Send & archive: file the conversation the mail answered, now that it has
+     * gone. See SendAndArchive.
+     *
+     * A failure here is logged and swallowed. The mail is out, and an
+     * exception leaving this handler would hand the envelope back to the
+     * retry ladder — whose next attempt finds the message already sent and
+     * stops, so the conversation would stay in the Inbox anyway, after a
+     * retry that looked like a failed send.
+     */
+    private function archiveAnswered(SendMessageMessage $msg): void
+    {
+        $threadId = $msg->threadToArchive();
+
+        if (null === $threadId) {
+            return;
+        }
+
+        $sent = $this->messageRepository->find($msg->messageId);
+
+        if (null === $sent) {
+            return;
+        }
+
+        try {
+            $this->sendAndArchive->archiveAfterSend($sent, $threadId);
+        } catch (Throwable $failure) {
+            $this->logger->warning('SendAndArchive: the mail went, the conversation was not archived', [
+                'message' => $msg->messageId,
+                'thread'  => $threadId,
+                'error'   => $failure->getMessage(),
+            ]);
+        }
     }
 
     /**

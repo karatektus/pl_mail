@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:e329dee7bf5bc8322166921753ecf32bf992ac38 -->
+<!-- translated-from: features/mail.md sha1:f1c99118fe71e35eeaad3a408ded82db51c1ce91 -->
 
 # Mail
 
@@ -1758,6 +1758,24 @@ hast, bleibt. Ein Entwurf, den du wieder öffnest, behält das Bcc, mit dem er g
 
 Die JMAP-Identitäten tragen dieselbe Liste als `bcc`, damit die Apps Mail an dieselben Stellen
 kopieren können.
+
+### Senden & archivieren
+
+Wenn du auf eine Konversation antwortest, bietet der Pfeil neben **Senden** auch **Senden &
+archivieren** an: Die Antwort geht raus, und die Konversation wandert aus dem Posteingang ins
+**Archiv**. Eine Weiterleitung bietet es auch an, wenn du sie aus einer Konversation geöffnet hast,
+und archiviert dann die weitergeleitete Konversation. Eine neue Mail hat nichts zu archivieren und
+bietet es nicht an.
+
+Archiviert wird die Konversation **erst, wenn die Mail wirklich raus ist**, nicht beim Klick. In den
+zehn Sekunden von **Senden rückgängig machen** liegt sie noch im Posteingang; nimmst du das Senden
+zurück, bleibt sie dort, und ein Senden, das scheitert, archiviert nichts.
+
+Wenn du nach den meisten Antworten archivierst, mach es zum Knopf selbst, unter **Einstellungen →
+Lesen & Schreiben → Verfassen → Senden-Knopf bei Antworten**. Der Knopf heißt dann **Senden &
+archivieren**, und das einfache **Senden** steht im Menü des Pfeils, so ist beides immer einen
+Klick entfernt. Auf der Tastatur tut Strg+Enter (⌘+Enter auf dem Mac), was der Knopf tut, und
+Strg+Umschalt+Enter (⌘+Umschalt+Enter) das andere. Ein **geplantes** Senden archiviert nie.
 
 ### Später senden
 

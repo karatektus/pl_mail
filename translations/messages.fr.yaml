@@ -2509,6 +2509,7 @@ compose:
     save_and_close: Enregistrer le brouillon et fermer
     send: Envoyer
     send_options: Options d’envoi
+    send_and_archive: "Envoyer et archiver"
     sending: "Envoi…"
     signature: Insérer la signature
     signature_none: Aucune signature définie pour cette adresse
@@ -5150,6 +5151,8 @@ settings:
         send_feedback_hint: 'Fermer la fenêtre tout de suite et décompter l’annulation dans une notification, ou garder la fenêtre ouverte et faire de son propre bouton Envoyer le bouton d’annulation.'
         send_optimistic: La fermer
         send_hold: La garder ouverte
+        send_and_archive: "Bouton Envoyer des réponses"
+        send_and_archive_hint: "Ce que fait Envoyer sur une réponse, ou sur un transfert ouvert depuis une conversation. L’autre choix reste toujours dans le menu à côté. La conversation est archivée une fois le message parti : Annuler la laisse dans la boîte de réception."
         heading: 'Rédaction'
         mailto: 'Liens e-mail'
         mailto_app_linux: 'plMail fonctionne comme application installée. Les liens des autres programmes arrivent ici une fois qu''il est la messagerie par défaut de votre bureau : choisissez plMail sous Applications par défaut dans les réglages de votre bureau, ou lancez xdg-settings set default-url-scheme-handler mailto avec le fichier .desktop de plMail dans ~/.local/share/applications.'

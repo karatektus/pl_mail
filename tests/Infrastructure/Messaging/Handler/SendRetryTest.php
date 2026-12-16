@@ -37,6 +37,7 @@ use App\Service\Mail\DraftAttachmentService;
 use App\Service\Mail\MailChangeRecorder;
 use App\Service\Mail\MailSenderRegistry;
 use App\Service\Mail\RawMessageResolver;
+use App\Service\Mail\SendAndArchive;
 use App\Service\Mail\SendOutcomeNotifier;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -451,6 +452,8 @@ final class SendRetryTest extends KernelTestCase
             $service,
             $this->em,
             $this->notifier(),
+            $container->get(SendAndArchive::class),
+            new NullLogger(),
         );
     }
 
