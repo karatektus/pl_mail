@@ -151,6 +151,7 @@ final class RouteAccessSweepTest extends WebTestCase
     private const array SCALARS = [
         'app_alias_delete'                       => ['aliasId' => 'alias'],
         'app_alias_name'                         => ['aliasId' => 'alias'],
+        'app_alias_other_name'                   => ['aliasId' => 'alias'],
         'app_alias_primary'                      => ['aliasId' => 'alias'],
         'app_alias_status'                       => ['aliasId' => 'alias'],
         'app_compose_defaults_bcc_alias'         => ['aliasId' => 'alias'],

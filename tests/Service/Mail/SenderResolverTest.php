@@ -77,16 +77,18 @@ final class SenderResolverTest extends TestCase
     }
 
     /**
-     * The address half is everything after the first separator, because an
-     * address may contain one and the id may not.
+     * A third part is one of the address's other names (#764), not more of
+     * the address: an alias row or a mail server takes no `|` in an address,
+     * and a name may hold any number of them, since only the first two
+     * separate anything.
      */
-    public function testTheAddressIsWhateverFollowsTheFirstSeparator(): void
+    public function testAThirdPartIsANameAndNotPartOfTheAddress(): void
     {
         $account = $this->account();
 
         self::assertSame(
-            'odd|address@example.test',
-            $this->resolver->addressFor('7|odd|address@example.test', $account, $this->user),
+            'alias@example.test',
+            $this->resolver->addressFor('7|alias@example.test|Sales | EMEA', $account, $this->user),
         );
     }
 
