@@ -10,8 +10,14 @@ use Throwable;
 /**
  * When the user's own mail provider took delivery of a message.
  *
- * Read from the newest `Received:` header, which the receiving server writes
- * itself, with its own clock, at the top of the message.
+ * Read from the newest `Received:` header that yields a date. This is a
+ * best-effort timestamp: the newest hop was normally written by the receiving
+ * server with its own clock, but if its date cannot be read, falling back to
+ * an older parseable hop may use an intermediate relay's clock, not the final
+ * provider's. A date recovered from a folded header or an older hop is stored
+ * as providerAcceptedAt; when no hop yields a date, the field stays NULL. A
+ * header we cannot read is no verdict on the ones below it: the next hop may
+ * well name a time we can parse.
  *
  * WHY NOT THE DATE THE MESSAGE ALREADY CARRIES. Message::$receivedAt is the
  * right date to show and to sort by, and the wrong one to measure from. On
@@ -25,7 +31,11 @@ use Throwable;
  * could see.
  *
  * The header's last `;` separates the route from the date (RFC 5322 §3.6.7);
- * what follows may end in a comment — "(PDT)" — which is dropped.
+ * what follows may end in a comment — "(PDT)" — which is dropped. The header
+ * may also be folded over several lines (RFC 5322 §2.2.3); the CRLF is not
+ * part of the value and has to come out before the date is read, or a fold
+ * that lands inside the date leaves DateTimeImmutable with a "\r\n" it will
+ * not parse.
  */
 final class ProviderAcceptTime
 {
@@ -36,22 +46,44 @@ final class ProviderAcceptTime
     {
         $received = $headers['received'] ?? null;
 
-        // Several hops is the normal case, newest first.
-        if (true === is_array($received)) {
-            $received = $received[0] ?? null;
+        if (true === is_string($received)) {
+            $received = [$received];
         }
 
-        if (false === is_string($received)) {
+        if (false === is_array($received)) {
             return null;
         }
 
-        $semicolon = strrpos($received, ';');
+        // Several hops is the normal case, newest first. Returning the first
+        // parseable hop is best-effort: a fallback may be an intermediate
+        // relay's clock, not necessarily the final mail provider's.
+        foreach ($received as $hop) {
+            $parsed = self::fromHop($hop);
+
+            if (null !== $parsed) {
+                return $parsed;
+            }
+        }
+
+        return null;
+    }
+
+    private static function fromHop(mixed $hop): ?DateTimeImmutable
+    {
+        if (false === is_string($hop)) {
+            return null;
+        }
+
+        // RFC 5322 §2.2.3: the CRLF of a fold is not part of the value.
+        $hop = (string) preg_replace('/\r?\n[ \t]+/', ' ', $hop);
+
+        $semicolon = strrpos($hop, ';');
 
         if (false === $semicolon) {
             return null;
         }
 
-        $date = trim((string) preg_replace('/\([^()]*\)/', '', substr($received, $semicolon + 1)));
+        $date = trim((string) preg_replace('/\([^()]*\)/', '', substr($hop, $semicolon + 1)));
 
         if ('' === $date) {
             return null;
