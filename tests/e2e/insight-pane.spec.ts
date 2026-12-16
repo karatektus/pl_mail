@@ -89,6 +89,63 @@ test.describe("the Happening soon pane", () => {
         expect((insightsBox?.y ?? 0) + (insightsBox?.height ?? 0)).toBeLessThanOrEqual((below?.y ?? 0) + 1);
     });
 
+    /**
+     * #1176: in a column its share is a ceiling, not a size. It used to take
+     * the whole share it was given, so one parcel sat on top of half a column
+     * of nothing while the list below was squeezed. Its header row is gone by
+     * default too, the ✕ and the menu floating in at the corner.
+     */
+    test("in a column it is as tall as what it holds, and the pane below takes the rest", async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        landParcel("E2E parcel that fits", -60);
+
+        await useWorkspace(page, col("insights", "list"));
+        const insights = pane(page, "insights");
+        await expect(insights.locator("[data-insight-card]")).toHaveText(/E2E parcel that fits/);
+
+        const body = await page.locator("[data-layout--workspace-target='body']").boundingBox();
+        const insightsBox = await insights.boundingBox();
+        const listBox = await pane(page, "list").boundingBox();
+
+        // Half the column is its share; one row is far less than that.
+        expect(insightsBox?.height ?? 0).toBeLessThan((body?.height ?? 0) / 4);
+        expect(listBox?.height ?? 0).toBeGreaterThan((body?.height ?? 0) * 0.7);
+
+        // No header row: the card is the first thing in the pane, and the
+        // controls are still there to press.
+        await expect(insights).toHaveAttribute("data-pane-bare", "");
+        const card = await insights.locator("[data-insight-card]").boundingBox();
+        expect((card?.y ?? 0) - (insightsBox?.y ?? 0)).toBeLessThan(16);
+        await insights.hover();
+        await expect(insights.locator("[data-pane-menu-button]")).toBeVisible();
+    });
+
+    test("unticking No header in edit mode brings the header back, and it stays", async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        landParcel("E2E parcel with a header", -60);
+
+        await useWorkspace(page, col("insights", "list"));
+        const insights = pane(page, "insights");
+        await expect(insights.locator("[data-insight-card]")).toHaveText(/E2E parcel with a header/);
+        await expect(insights).toHaveAttribute("data-pane-bare", "");
+
+        await page.getByRole("button", { name: "Layout" }).click();
+        await page.locator(".layout-presets").getByRole("button", { name: /Edit this workspace/ }).click();
+        const box = insights.locator(":scope > .layout-edit-card [data-edit-header]");
+        await expect(box).toBeChecked();
+        await box.locator("xpath=..").click();
+        await expect(box).not.toBeChecked();
+
+        const saved = page.waitForResponse((r) => r.url().endsWith("/layout/workspaces") && "POST" === r.request().method());
+        await page.getByRole("button", { name: "Save workspace" }).click();
+        await saved;
+
+        await page.reload();
+        await expect(insights.locator("[data-insight-card]")).toHaveText(/E2E parcel with a header/);
+        await expect(insights).not.toHaveAttribute("data-pane-bare", "");
+        await expect(insights.getByRole("heading", { name: "Happening soon" })).toBeVisible();
+    });
+
     test("goes wherever it is put, in a workspace without the mail too", async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
         landParcel("E2E parcel to the side", -60);

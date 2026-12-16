@@ -152,6 +152,12 @@ export default class extends Controller {
     /** The panes a conversation may open over (#997, Workspace::MESSAGE_HOSTS). */
     static MESSAGE_HOSTS = ["calendar", "contacts", "tasks"];
 
+    /**
+     * The panes drawn without their header unless the layout asks for it
+     * back with `header` on the node (#1176, PaneKind::dropsHeader()).
+     */
+    static HEADERLESS = ["insights"];
+
     /** The order a split or the tray offers new panes in, when it has to pick. */
     static OFFER = ["message", "calendar", "contacts", "tasks", "list", "insights"];
 
@@ -633,6 +639,28 @@ export default class extends Controller {
 
         this.#setMessageIn(key, event.currentTarget.checked);
         this.#render();
+    }
+
+    /**
+     * The card's "No header" in edit mode (#1176): part of the draft. Ticked
+     * is the kind's default, so it is stored as the header asked back for,
+     * and only then — LayoutPane::$header.
+     */
+    headerInEdit(event) {
+        const key = event.currentTarget.closest("[data-layout-pane]")?.dataset.layoutPane;
+        const node = key ? this.#paneNode(key) : null;
+
+        if (null === node || null === this.editing) {
+            return;
+        }
+
+        if (event.currentTarget.checked) {
+            delete node.header;
+        } else {
+            node.header = true;
+        }
+
+        this.#arrange();
     }
 
     /** The card's "Keep a bar while a conversation is open" in edit mode (#997). */
@@ -1520,8 +1548,10 @@ export default class extends Controller {
             setKey(other.node, at);
             swapDemand(other.node, target.node);
         } else {
-            // Something new in this place: on screen, whatever was here was.
+            // Something new in this place: on screen, whatever was here was,
+            // and drawn as its kind is by default.
             delete target.node.demand;
+            delete target.node.header;
         }
 
         setKey(target.node, kind);
@@ -1613,12 +1643,17 @@ export default class extends Controller {
         }
 
         const demand = true === this.#paneNode(kind)?.demand;
+        const header = true === this.#paneNode(kind)?.header;
         this.#remove(kind);
         const pane = paneNode(kind);
         const rest = this.#workspace().layout;
 
         if (demand) {
             pane.demand = true;
+        }
+
+        if (header) {
+            pane.header = true;
         }
         this.#workspace().layout = normalise(split(horizontal ? "row" : "col", before ? [pane, rest] : [rest, pane], before ? [0.3, 0.7] : [0.7, 0.3]));
         this.focusKind = kind;
@@ -1701,6 +1736,15 @@ export default class extends Controller {
         }
 
         return best;
+    }
+
+    /**
+     * Whether the pane of `key` is drawn with its header row
+     * (LayoutPane::showsHeader()). A pane this workspace does not place
+     * answers as its kind would by default.
+     */
+    #showsHeader(key) {
+        return false === this.constructor.HEADERLESS.includes(kindOf(key)) || true === this.#paneNode(key)?.header;
     }
 
     /** The pane node of `key` in the active workspace, or null. */
@@ -3093,6 +3137,7 @@ export default class extends Controller {
                 slot.dataset.paneState = state;
             }
 
+            slot.toggleAttribute("data-pane-bare", false === this.#showsHeader(key));
             this.#drawBar(slot, key);
         });
         this.#drawToggles();
@@ -3174,9 +3219,13 @@ export default class extends Controller {
             return state;
         });
 
+        // A cell sized to what it holds (#fits) grows by nothing, so it is
+        // left out of what the open cells' shares are scaled over, as a
+        // folded one is: the room it leaves goes to the rest.
+        const fits = this.#fits(el, cells, states);
         const shares = cells.map((cell) => Number(cell.dataset.share ?? parseFloat(cell.style.flexGrow)) || 0);
-        const open = shares.reduce((sum, share, i) => ("open" === states[i] ? sum + share : sum), 0);
-        const scale = states.some((state) => "open" !== state) && open > 0 ? 1 / open : 1;
+        const open = shares.reduce((sum, share, i) => ("open" === states[i] && false === fits[i] ? sum + share : sum), 0);
+        const scale = (states.some((state) => "open" !== state) || fits.includes(true)) && open > 0 ? 1 / open : 1;
 
         cells.forEach((cell, i) => {
             cell.style.flexGrow = ("open" === states[i] ? shares[i] * scale : shares[i]).toFixed(4);
@@ -3199,11 +3248,43 @@ export default class extends Controller {
             }
         });
 
+        // The ceiling of each pane sized to what it holds: its share of what
+        // the split has left once the dividers still standing are taken out.
+        const gutters = children.filter((child) => child.classList.contains("layout-divider") && false === child.hasAttribute("data-divider-folded")).length;
+
+        cells.forEach((cell, i) => {
+            if (fits[i]) {
+                cell.toggleAttribute("data-cell-fit", true);
+                cell.style.setProperty("--fit-max", `calc((100% - ${gutters} * var(--spacing-gutter)) * ${(shares[i] / (open + shares[i])).toFixed(4)})`);
+            } else {
+                cell.removeAttribute("data-cell-fit");
+                cell.style.removeProperty("--fit-max");
+            }
+        });
+
         if (states.every((state) => "folded" === state)) {
             return "folded";
         }
 
         return states.every((state) => "folded" === state || "min" === state) ? "min" : "open";
+    }
+
+    /**
+     * Which cells of a split are drawn at the height of what their pane holds,
+     * with their share as the ceiling rather than the size (#1176): a pane
+     * marked `data-pane-fit` (Happening soon), open, in a column, beside at
+     * least one other open cell to take the room it leaves. Across a row its
+     * height is the row's whatever it holds, and alone among bars the room it
+     * left would stand empty under it. Not in edit mode, where every pane is
+     * shown at its share to be sized, and not at full width.
+     */
+    #fits(split, cells, states) {
+        const column = "col" === split.dataset.dir && null === this.editing && null === this.maxKind;
+
+        return cells.map((cell, i) => column
+            && "open" === states[i]
+            && true === cell.firstElementChild?.matches("[data-pane-fit]")
+            && states.some((state, j) => j !== i && "open" === state && false === cells[j].firstElementChild?.matches("[data-pane-fit]")));
     }
 
     /**
@@ -3618,6 +3699,8 @@ export default class extends Controller {
             card.querySelector("[data-edit-icon]")?.replaceWith(icon);
             card.querySelector("[data-edit-name]").textContent = this.#name(kind);
             card.querySelector("[data-edit-demand]").checked = true === this.#paneNode(kind)?.demand;
+            card.querySelector("[data-edit-header-row]").toggleAttribute("data-switch-off", false === this.constructor.HEADERLESS.includes(kindOf(kind)));
+            card.querySelector("[data-edit-header]").checked = false === this.#showsHeader(kind);
             const hosting = this.#workspace().messageIn === kind;
             card.querySelector("[data-edit-message-in-row]").toggleAttribute("data-switch-off", false === this.constructor.MESSAGE_HOSTS.includes(kindOf(kind)));
             card.querySelector("[data-edit-message-in]").checked = hosting;
@@ -3803,6 +3886,10 @@ export default class extends Controller {
         if (source.existing) {
             if (true === this.#paneNode(source.kind)?.demand) {
                 pane.demand = true;
+            }
+
+            if (true === this.#paneNode(source.kind)?.header) {
+                pane.header = true;
             }
 
             this.#remove(source.kind);
@@ -4057,20 +4144,25 @@ function paneNode(key) {
     return id ? { t: "pane", kind, id } : { t: "pane", kind };
 }
 
-/** A pane's on-demand flag goes with it when a swap rewrites two leaves. */
+/**
+ * A pane's flags go with it when a swap rewrites two leaves: on demand, and
+ * its header asked back (#1176).
+ */
 function swapDemand(a, b) {
-    const [first, second] = [true === a.demand, true === b.demand];
+    for (const flag of ["demand", "header"]) {
+        const [first, second] = [true === a[flag], true === b[flag]];
 
-    if (second) {
-        a.demand = true;
-    } else {
-        delete a.demand;
-    }
+        if (second) {
+            a[flag] = true;
+        } else {
+            delete a[flag];
+        }
 
-    if (first) {
-        b.demand = true;
-    } else {
-        delete b.demand;
+        if (first) {
+            b[flag] = true;
+        } else {
+            delete b[flag];
+        }
     }
 }
 

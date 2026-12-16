@@ -3581,6 +3581,8 @@ layout:
         message_bar_help: "Off: the parley takes the whole deck, an’ its back arrow brings the deck back"
         message_in_help: "Parleys open over this deck ’stead o’ the list, an’ it comes back when ye close ’em"
         name: "Name o' the deck"
+        no_header: "No header"
+        no_header_help: "The deck’s ✕ an’ menu show at its corner when yer pointer be over it"
         on_demand_help: "Stowed till its button up top hails it"
         percent_high: "%n%% tall"
         percent_wide: "%n%% broad"

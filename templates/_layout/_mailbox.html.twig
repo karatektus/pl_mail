@@ -464,10 +464,16 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
                layout--workspace places the pane and points it at
                `data-layout-src`. insight--pane is on the section, which a
                reload of the frame keeps, so it is there to hear
-               `insights.changed` even when the frame loaded empty. #}
+               `insights.changed` even when the frame loaded empty.
+
+               `data-pane-fit` (#1176): in a column of panes its share is a
+               ceiling rather than a size, so two parcels take two rows'
+               height and the panes beside it the rest (layout--workspace
+               #foldSplit, "A pane sized to what it holds" in app.css). #}
             {% set insightsBody %}
                 <section class="layout-pane flex flex-col min-w-0 min-h-0" {{ workspace.attrs(kinds.insights) }} {{ maxKind == 'insights' ? 'data-maxed' }} {{ firstTab == 'insights' ? 'data-tab-current' }}
                          data-pane-empty
+                         data-pane-fit
                          data-layout-src="{{ path('app_insight_pane') }}"
                          data-controller="insight--pane"
                                      data-insight--pane-token-value="{{ csrf_token('insight-dismiss') }}"

@@ -3703,6 +3703,8 @@ layout:
         message_bar_help: "Aus: Die Unterhaltung nimmt den ganzen Bereich ein, ihr Zurück-Pfeil holt den Bereich wieder"
         message_in_help: "Unterhaltungen öffnen sich über diesem Bereich statt über der Liste, und er kommt zurück, wenn du sie schließt"
         name: "Name des Arbeitsbereichs"
+        no_header: "Ohne Kopfzeile"
+        no_header_help: "Das ✕ und das Menü des Bereichs erscheinen an seiner Ecke, wenn der Zeiger darüber ist"
         on_demand_help: "Ausgeblendet, bis ihn seine Schaltfläche in der oberen Leiste zeigt"
         percent_high: "%n%% hoch"
         percent_wide: "%n%% breit"

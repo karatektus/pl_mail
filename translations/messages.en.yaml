@@ -3699,6 +3699,8 @@ layout:
         message_bar_help: "Off: the conversation takes the whole pane, and its back arrow brings the pane back"
         message_in_help: "Conversations open over this pane instead of over the list, and it comes back when they are closed"
         name: "Workspace name"
+        no_header: "No header"
+        no_header_help: "The pane’s ✕ and menu show at its corner when the pointer is over it"
         on_demand_help: "Hidden until its button in the top bar shows it"
         percent_high: "%n%% high"
         percent_wide: "%n%% wide"
