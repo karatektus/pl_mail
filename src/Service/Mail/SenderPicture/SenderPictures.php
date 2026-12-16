@@ -114,8 +114,9 @@ class SenderPictures implements ResetInterface
 
         $emails = array_values($emails);
 
-        $this->localUsers      += $this->accounts->profilePicturesByEmail($emails);
-        $this->accountPictures += $this->accounts->accountPicturesByEmail($emails);
+        $own                    = $this->accounts->picturesByEmail($emails);
+        $this->localUsers      += $own['users'];
+        $this->accountPictures += $own['accounts'];
         $this->contacts   += $this->contactEmails->photosByEmail($user, $emails);
 
         if (false === $this->lookupsEnabled()) {

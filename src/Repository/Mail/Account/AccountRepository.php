@@ -9,6 +9,7 @@ use App\Entity\Mail\Account;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -24,84 +25,66 @@ class AccountRepository extends ServiceEntityRepository
     }
 
     /**
-     * The profile picture of the plMail user behind each of these addresses
-     * (#639): lower-cased address => [user id, avatar file name]. An address
-     * is a user's when one of their accounts is that address.
+     * The pictures plMail itself holds for each of these addresses, keyed by
+     * the lower-cased address, in two maps:
      *
-     * Across users on purpose. A colleague on the same server is a sender
-     * like any other, and the picture they chose for themselves is the one
-     * they would want shown on their mail — it is what the top bar shows them.
+     * - `users`: the profile picture of the plMail user behind the address
+     *   (#639), when one of their accounts is that address. Across users on
+     *   purpose: a colleague on the same server is a sender like any other,
+     *   and the picture they chose for themselves is the one they would want
+     *   shown on their mail — it is what the top bar shows them.
+     * - `accounts`: the account's own picture (#707), worn by its address and
+     *   every alias of it, for accounts with a picture.
+     *
+     * The oldest user or account wins where two claim one address.
+     *
+     * One query for all three ways in, because this runs for every page with
+     * a sender row on it and the list pages have a query budget
+     * (ThreadListQueryBudgetTest): #707 adding its two as queries of their
+     * own put the label and search lists over theirs. SQL for the UNION,
+     * which DQL cannot say.
      *
      * @param list<string> $emails lower-cased
      *
-     * @return array<string, array{userId: int, avatar: string}>
+     * @return array{
+     *     users: array<string, array{userId: int, avatar: string}>,
+     *     accounts: array<string, array{accountId: int, picture: string}>,
+     * }
      */
-    public function profilePicturesByEmail(array $emails): array
+    public function picturesByEmail(array $emails): array
     {
+        $pictures = ['users' => [], 'accounts' => []];
+
         if ([] === $emails) {
-            return [];
+            return $pictures;
         }
 
-        /** @var list<array{email: string, userId: int|string, avatar: string}> $rows */
-        $rows = $this->getEntityManager()->createQuery(
-            'SELECT LOWER(a.email) AS email, u.id AS userId, u.avatar AS avatar FROM App\Entity\Mail\Account a
-             JOIN a.usr u
-             WHERE u.avatar IS NOT NULL AND LOWER(a.email) IN (:emails)
-             ORDER BY u.id ASC'
-        )
-            ->setParameter('emails', $emails)
-            ->getArrayResult();
-
-        $pictures = [];
+        /** @var list<array{kind: string, email: string, owner: int|string, file: string}> $rows */
+        $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(
+            'SELECT \'users\' AS kind, LOWER(a.email) AS email, u.id AS owner, u.avatar AS file
+               FROM account a
+               JOIN "user" u ON u.id = a.usr_id
+              WHERE u.avatar IS NOT NULL AND LOWER(a.email) IN (:emails)
+             UNION ALL
+             SELECT \'accounts\', LOWER(a.email), a.id, a.picture
+               FROM account a
+              WHERE a.picture IS NOT NULL AND LOWER(a.email) IN (:emails)
+             UNION ALL
+             SELECT \'accounts\', LOWER(al.address), a.id, a.picture
+               FROM email_alias al
+               JOIN account a ON a.id = al.account_id
+              WHERE a.picture IS NOT NULL AND LOWER(al.address) IN (:emails)
+             ORDER BY owner',
+            ['emails' => $emails],
+            ['emails' => ArrayParameterType::STRING],
+        );
 
         foreach ($rows as $row) {
-            $pictures[$row['email']] ??= ['userId' => (int) $row['userId'], 'avatar' => (string) $row['avatar']];
-        }
-
-        return $pictures;
-    }
-
-    /**
-     * The account pictures (#707) worn by each of these addresses, keyed by
-     * the lowercased address: an account's own address and every alias of
-     * it, for accounts with a picture. The oldest account wins where two
-     * claim one address, profilePicturesByEmail()'s rule.
-     *
-     * @param list<string> $emails lowercased addresses
-     *
-     * @return array<string, array{accountId: int, picture: string}>
-     */
-    public function accountPicturesByEmail(array $emails): array
-    {
-        if ([] === $emails) {
-            return [];
-        }
-
-        /** @var list<array{email: string, accountId: int|string, picture: string}> $own */
-        $own = $this->getEntityManager()->createQuery(
-            'SELECT LOWER(a.email) AS email, a.id AS accountId, a.picture AS picture FROM App\Entity\Mail\Account a
-             WHERE a.picture IS NOT NULL AND LOWER(a.email) IN (:emails)'
-        )
-            ->setParameter('emails', $emails)
-            ->getArrayResult();
-
-        /** @var list<array{email: string, accountId: int|string, picture: string}> $aliases */
-        $aliases = $this->getEntityManager()->createQuery(
-            'SELECT LOWER(al.address) AS email, a.id AS accountId, a.picture AS picture FROM App\Entity\Mail\EmailAlias al
-             JOIN al.account a
-             WHERE a.picture IS NOT NULL AND LOWER(al.address) IN (:emails)'
-        )
-            ->setParameter('emails', $emails)
-            ->getArrayResult();
-
-        $rows = [...$own, ...$aliases];
-
-        usort($rows, static fn (array $a, array $b): int => (int) $a['accountId'] <=> (int) $b['accountId']);
-
-        $pictures = [];
-
-        foreach ($rows as $row) {
-            $pictures[$row['email']] ??= ['accountId' => (int) $row['accountId'], 'picture' => (string) $row['picture']];
+            if ('users' === $row['kind']) {
+                $pictures['users'][$row['email']] ??= ['userId' => (int) $row['owner'], 'avatar' => (string) $row['file']];
+            } else {
+                $pictures['accounts'][$row['email']] ??= ['accountId' => (int) $row['owner'], 'picture' => (string) $row['file']];
+            }
         }
 
         return $pictures;

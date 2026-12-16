@@ -31,6 +31,10 @@ const SOURCE = "E2E Read Me";
 
 test.describe("answering an invitation", () => {
     test.beforeEach(async ({ page }) => {
+        // Its own mail first: the invitation hangs on "E2E Read Me" in the
+        // inbox, and the worker's inbox is whatever the spec before left —
+        // all-mail.spec.ts ends by archiving everything in All Mail.
+        seed("seed-mail");
         seed("seed-invite");
 
         // The pane open beside the mail, on the week — the view a slot is
