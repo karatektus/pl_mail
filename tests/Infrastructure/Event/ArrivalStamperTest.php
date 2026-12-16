@@ -102,6 +102,77 @@ final class ArrivalStamperTest extends KernelTestCase
         self::assertNull($message->arrivedIn);
     }
 
+    /**
+     * A provider that hands over no Received: still delivered the mail. Where
+     * it was filed is a fact of the sync and is written down even when no
+     * time can be read; the column is what an arrivals_only subscription is
+     * told from, and a missing date is no reason to stay silent.
+     */
+    public function testASyncedMessageWithoutAReceivedHeaderStillSaysItArrived(): void
+    {
+        $message = $this->message(['subject' => 'No Received'], gmailLabels: ['INBOX']);
+
+        $this->origin->during(SyncTrigger::Push, fn () => $this->em->persist($message));
+
+        self::assertNull($message->providerAcceptedAt);
+        self::assertSame(SyncTrigger::Push, $message->arrivedBy);
+        self::assertSame(ArrivalPlace::Inbox, $message->arrivedIn);
+    }
+
+    public function testASyncedMessageWithAnUnreadableDateStillSaysItArrived(): void
+    {
+        $message = $this->message(['received' => 'by mx.example.test; some time last week, probably'], gmailLabels: ['INBOX']);
+
+        $this->origin->during(SyncTrigger::Idle, fn () => $this->em->persist($message));
+
+        self::assertNull($message->providerAcceptedAt);
+        self::assertSame(ArrivalPlace::Inbox, $message->arrivedIn);
+    }
+
+    public function testASyncedMessageWithAFoldedReceivedDateIsStillStampedAndArrived(): void
+    {
+        $message = $this->message(
+            ['received' => "from a.example.test by smtp.provider.example with ESMTPS;\r\n Mon, 14 Dec 2026\r\n 14:58:35 +0000"],
+            gmailLabels: ['INBOX'],
+        );
+
+        $this->origin->during(SyncTrigger::Idle, fn () => $this->em->persist($message));
+
+        self::assertNotNull($message->providerAcceptedAt);
+        self::assertSame('2026-12-14 14:58:35', gmdate('Y-m-d H:i:s', $message->providerAcceptedAt->getTimestamp()));
+        self::assertSame(ArrivalPlace::Inbox, $message->arrivedIn);
+    }
+
+    /**
+     * The backfill walks mail stored before any of this existed and knows no
+     * sync ran for it (arrived_by stays empty). A row whose headers name no
+     * time must not be given an arrival that was never recorded.
+     */
+    public function testTheBackfillDoesNotInventAnArrivalForTimelessMail(): void
+    {
+        $old = $this->message(['subject' => 'stored before arrival stamping'], gmailLabels: ['INBOX']);
+        $this->em->persist($old);
+        $this->em->flush();
+
+        $this->connection->executeStatement(
+            'UPDATE message SET provider_accepted_at = NULL, arrived_in = NULL WHERE id = ?',
+            [$old->id],
+        );
+        $this->em->clear();
+
+        self::getContainer()->get(MessageArrivalBackfillTask::class)->run(new SymfonyStyle(new ArrayInput([]), new BufferedOutput()));
+
+        $row = $this->connection->fetchAssociative(
+            'SELECT provider_accepted_at, arrived_in, arrived_by FROM message WHERE id = ?',
+            [$old->id],
+        );
+
+        self::assertIsArray($row);
+        self::assertNull($row['provider_accepted_at']);
+        self::assertNull($row['arrived_in']);
+        self::assertNull($row['arrived_by']);
+    }
+
     /** One sync's trigger must not be left behind for whatever is stored next. */
     public function testTheTriggerEndsWithTheSyncEvenWhenTheSyncThrows(): void
     {
