@@ -195,6 +195,79 @@ final class ReplyFromAddressTest extends WebTestCase
         self::assertSame($account->id . '|sales@joder.dev', $this->selectedFrom($crawler));
     }
 
+    // ── other names (#764) ──────────────────────────────────────────────────
+
+    /** One From option per name, and the one picked is the name the draft keeps and reopens on. */
+    public function testADraftWrittenUnderAnotherNameOfTheAddressKeepsThatName(): void
+    {
+        $client  = static::createClient();
+        $user    = $this->boot($client);
+        $account = $this->account($user, 'me@joder.dev');
+        $alias   = $this->alias($account, 'a@joder.dev', 'A');
+
+        $alias->addOtherName('Arnaud');
+        $this->em->flush();
+
+        $crawler = $client->request('GET', '/compose/new', server: self::DOCK_FRAME);
+        $options = $crawler->filter('select[name="compose[account]"]')->text();
+
+        self::assertStringContainsString('A <a@joder.dev>', $options);
+        self::assertStringContainsString('Arnaud <a@joder.dev>', $options);
+
+        $this->save($client, $account->id . '|a@joder.dev|Arnaud');
+
+        $draft = $this->lastDraft($account);
+
+        self::assertSame('a@joder.dev', $draft->fromAddress);
+        self::assertSame('Arnaud', $draft->fromName);
+
+        $crawler = $client->request('GET', '/compose/edit/' . $draft->id, server: self::DOCK_FRAME);
+
+        self::assertSame($account->id . '|a@joder.dev|Arnaud', $this->selectedFrom($crawler));
+    }
+
+    /** A name the address does not send under is not a name the mail goes out under. */
+    public function testANameTheAddressDoesNotHaveFallsBackToItsOwn(): void
+    {
+        $client  = static::createClient();
+        $user    = $this->boot($client);
+        $account = $this->account($user, 'me@joder.dev');
+        $this->alias($account, 'a@joder.dev', 'A');
+
+        $this->save($client, $account->id . '|a@joder.dev|The Bank');
+
+        $drafts = (int) $this->em->createQuery(
+            'SELECT COUNT(m.id) FROM ' . Message::class . ' m WHERE m.account = :account AND m.fromName = :name',
+        )->setParameter('account', $account->id)->setParameter('name', 'The Bank')->getSingleScalarResult();
+
+        self::assertSame(0, $drafts);
+    }
+
+    // ── a typed catch-all address (#93) ─────────────────────────────────────
+
+    /** The From menu offers a field for an address at the account's catch-all domain, and only then. */
+    public function testTheFromMenuOffersTypingAnAddressOnlyForACatchAllAccount(): void
+    {
+        $client  = static::createClient();
+        $user    = $this->boot($client);
+        $account = $this->account($user, 'me@joder.dev');
+
+        $crawler = $client->request('GET', '/compose/new', server: self::DOCK_FRAME);
+
+        self::assertSame(0, $crawler->filter('[data-from-typed]')->count());
+
+        $account->catchAllDomains = ['shop.test', 'joder.dev'];
+        $this->em->flush();
+
+        $crawler = $client->request('GET', '/compose/new', server: self::DOCK_FRAME);
+        $row     = $crawler->filter(sprintf('[data-from-typed][data-account="%d"]', $account->id));
+
+        self::assertSame(1, $row->count());
+        self::assertSame(['shop.test', 'joder.dev'], $row->filter('select[data-from-domain] option')->each(
+            static fn ($option): string => (string) $option->attr('value'),
+        ));
+    }
+
     // ── the change signal ────────────────────────────────────────────────────
 
     /**

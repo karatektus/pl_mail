@@ -13,6 +13,7 @@ use App\Domain\Enum\Mail\SendRight;
 use App\Entity\User\User;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Service\Mail\DraftAddressFields;
+use App\Service\Mail\SenderResolver;
 use App\Service\Mail\SendPermission;
 use App\Service\Mail\SharedMailboxPreferences;
 use Doctrine\ORM\QueryBuilder;
@@ -28,6 +29,7 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -365,10 +367,58 @@ class ComposeType extends AbstractType
                     'account' => $account,
                     'label'   => $this->fromLabel($alias->address, $account->senderNameFor($alias->address)),
                 ];
+
+                // Each other name is an option of its own, under its address
+                // (#764), whose token carries the name — SenderResolver.
+                foreach ($alias->otherNames as $name) {
+                    $choices[SenderResolver::namedToken($account, $alias->address, $name)] = [
+                        'account' => $account,
+                        'label'   => $this->fromLabel($alias->address, $name),
+                    ];
+                }
             }
         }
 
         return $choices + $this->sharedChoices($user);
+    }
+
+    /**
+     * The accounts at which an address may be typed into From (#93), for the
+     * row at the foot of the From menu: one entry per account of the user's
+     * own that sends and has catch-all domains.
+     *
+     * Only the person's own accounts. A shared mailbox lists the addresses a
+     * member may use (SendPermission::addressesFor()), and an address typed
+     * at its domain is not among them; ComposeType's submit check would refuse
+     * it, so the menu does not offer it.
+     *
+     * The typed address goes back as an ordinary "accountId|address" token
+     * and is admitted by catchAllOption(), the same check a reply from a
+     * catch-all address already passes, so nothing here decides who may send
+     * as what.
+     *
+     * @return list<array{token: string, label: string, name: string, domains: list<string>}>
+     */
+    private function catchAllFrom(UserInterface $user): array
+    {
+        $entries = [];
+
+        foreach ($this->accountRepository->findForUserOrdered($user) as $account) {
+            if ($account->usr !== $user || false === $account->sendEnabled || [] === $account->catchAllDomains) {
+                continue;
+            }
+
+            $entries[] = [
+                'token'   => (string) $account->id,
+                'label'   => (string) ($account->nickname ?? $account->displayAddress ?? $account->email ?? ''),
+                // The name such an address sends under: it has no alias row,
+                // so the account's (Account::senderNameFor()).
+                'name'    => (string) ($account->name ?? ''),
+                'domains' => $account->catchAllDomains,
+            ];
+        }
+
+        return $entries;
     }
 
     /**
@@ -460,6 +510,11 @@ class ComposeType extends AbstractType
             $contact,
             null === $draft ? null : (DraftAddressFields::storedNames($draft)[mb_strtolower((string) $contact->email)] ?? null),
         );
+    }
+
+    public function buildView(FormView $view, FormInterface $form, array $options): void
+    {
+        $view->vars['catch_all_from'] = null !== $options['user'] ? $this->catchAllFrom($options['user']) : [];
     }
 
     public function configureOptions(OptionsResolver $resolver): void

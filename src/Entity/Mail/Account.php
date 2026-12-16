@@ -1123,6 +1123,31 @@ class Account extends AccountModel
         }
     }
 
+    /**
+     * Whether a reply opens on this account's default address rather than on
+     * the address the mail was sent to (#700) — Gmail's "When replying to a
+     * message: Always reply from default address".
+     *
+     * Off by default, which is the behaviour ReplyFromResolver describes: an
+     * address somebody was given is the one their answer comes from. On, for
+     * the account whose provider still lists an address it no longer sends
+     * from — a forwarding-only address that one large provider drops mail
+     * from — where disabling the alias was the only way out, and also took it
+     * out of the From menu for the time it was wanted on purpose.
+     *
+     * The default address is the one a new message opens on, the account's
+     * primary. Picking another From by hand is still possible on every reply.
+     */
+    public const string SETTING_REPLY_FROM_DEFAULT = 'compose.reply_from_default';
+
+    /** Virtual, out of the settings bag — see SETTING_REPLY_FROM_DEFAULT. */
+    public bool $repliesFromDefault {
+        get => true === $this->getSetting(self::SETTING_REPLY_FROM_DEFAULT, false);
+        set(bool $on) {
+            $this->setSetting(self::SETTING_REPLY_FROM_DEFAULT, $on ? true : null);
+        }
+    }
+
     /** Virtual, out of the settings bag — see SETTING_FOLLOW_OUTLOOK_CATEGORIES. */
     public bool $followsOutlookCategories {
         get => true === $this->isMicrosoft() && true === $this->getSetting(self::SETTING_FOLLOW_OUTLOOK_CATEGORIES, false);
@@ -2072,13 +2097,28 @@ class Account extends AccountModel
      * rule the From selector labels its options by, so what the selector shows
      * is what the recipient sees. An address with no alias row (a catch-all
      * address, an account not yet seeded) has only the account's name to use.
+     *
+     * `$chosen` is a name somebody picked for this address in the From menu
+     * (#764). It is used when the address may send under it — its own name or
+     * one of its other names — and ignored otherwise, so a name taken off the
+     * address since a draft was written falls back to the address's name
+     * rather than going out unchecked. A draft carries its name in
+     * Message::$fromName, which is what the send passes here.
      */
-    public function senderNameFor(?string $address): ?string
+    public function senderNameFor(?string $address, ?string $chosen = null): ?string
     {
         $address = strtolower(trim((string) $address));
 
         foreach ($this->aliases as $alias) {
-            if ($alias->address === $address && null !== $alias->displayName) {
+            if ($alias->address !== $address) {
+                continue;
+            }
+
+            if (true === $alias->sendsUnder($chosen)) {
+                return $chosen;
+            }
+
+            if (null !== $alias->displayName) {
                 return $alias->displayName;
             }
         }

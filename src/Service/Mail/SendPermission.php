@@ -33,7 +33,7 @@ final readonly class SendPermission
      * when they set one; otherwise, and on behalf, it is the mailbox's —
      * on behalf, the member's name goes in Sender instead (senderOf()).
      */
-    public function senderNameFor(User $user, Account $account, ?string $address): ?string
+    public function senderNameFor(User $user, Account $account, ?string $address, ?string $chosen = null): ?string
     {
         if ($account->usr !== $user && SendRight::As === $this->modeFor($user, $account)) {
             $own = $this->ownName($user, $account);
@@ -43,7 +43,7 @@ final readonly class SendPermission
             }
         }
 
-        return $account->senderNameFor($address);
+        return $account->senderNameFor($address, $chosen);
     }
 
     /**

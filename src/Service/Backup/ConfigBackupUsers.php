@@ -356,6 +356,9 @@ final readonly class ConfigBackupUsers
         // host: the mailbox is a catch-all for the same domains wherever
         // plMail reads it from.
         Account::SETTING_CATCH_ALL_DOMAINS,
+        // Whether replies open on the default address (#700): a standing
+        // choice about the person's own addresses, true wherever they read.
+        Account::SETTING_REPLY_FROM_DEFAULT,
         // Whether labels on this IMAP account are written as keywords (#221
         // step 2): a standing choice its owner made, and the same server keeps
         // the keywords wherever plMail reads it from.
@@ -944,6 +947,7 @@ final readonly class ConfigBackupUsers
             $exported[] = [
                 'address'     => $alias->address,
                 'displayName' => $alias->displayName,
+                'otherNames'  => $alias->otherNames,
                 'status'      => $alias->status->value,
                 'source'      => $alias->source->value,
                 // The two per-alias overrides travel INSIDE the alias rather

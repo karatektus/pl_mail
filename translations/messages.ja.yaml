@@ -1789,6 +1789,12 @@ all_mail:
     empty: '迷惑メールとゴミ箱以外のメールはありません。'
 
 alias:
+    other_name_added: '名前を追加しました。差出人メニューに専用の行として表示されます。'
+    other_name_refused: 'その名前は空か、このアドレスで既に使われているか、上限を超えています。'
+    other_name_removed: '名前を削除しました。'
+    other_name_saved: '名前を保存しました。'
+    reply_from_default_off: '保存しました。返信はメールが送られたアドレスから開きます。'
+    reply_from_default_on: '保存しました。このアカウントの返信は既定のアドレスから開きます。'
     added: 'アドレスを追加しました。'
     catch_all_added: 'キャッチオールドメインを追加しました。'
     catch_all_duplicate: 'そのドメインは、このアカウントですでにキャッチオールに設定されています。'
@@ -2548,6 +2554,10 @@ compose:
         draft: '下書きのみ：送信は、このメールボックスから送信できる人が行います'
         on_behalf: 'メールボックスの代理で送信：受信者にはあなたの名前も表示されます'
     from_pick: '送信元のアドレスを選択'
+    from_typed: '%account% の別のアドレス'
+    from_typed_domain: 'ドメイン'
+    from_typed_placeholder: 'name'
+    from_typed_use: '使う'
     from_shared: '共有メールボックス'
     from_via: '%label% · %account%経由'
     image: '画像を挿入'
@@ -4332,6 +4342,16 @@ settings:
         type:
             oauth: '%provider%（OAuth）'
     aliases:
+        other_name_add: '名前を追加'
+        other_name_add_for: '%alias% の別の差出人名'
+        other_name_for: '%alias% のその他の差出人名'
+        other_name_placeholder: '別の名前…'
+        other_name_remove: '名前 %name% を削除'
+        reply_from_default:
+            default: '既定のアドレス'
+            hint: '返信をどのアドレスから開くか。既定のアドレスは %address% です。差出人欄で別のアドレスを選ぶこともできます。'
+            label: '返信元'
+            received: '受信したアドレス'
         add: '追加'
         add_placeholder: '別のアドレスを追加…'
         catch_all:

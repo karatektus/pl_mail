@@ -12,6 +12,7 @@ use App\Entity\Mail\Account;
 use App\Entity\Mail\EmailAlias;
 use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
+use App\Jmap\Mail\IdentityResolver;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
@@ -49,6 +50,16 @@ use Doctrine\ORM\EntityManagerInterface;
  * A client that knows nothing of the flag gets the spec's meaning from bcc
  * alone. replyTo is still refused rather than accepted-and-dropped: plMail has
  * nowhere to keep one.
+ *
+ * ANOTHER NAME FOR AN ADDRESS (#764)
+ *
+ * Creating an identity for an address the account already has, under a name
+ * that address does not send under yet, adds that name to it — which is what
+ * the web's "Other names" does — rather than being refused as a duplicate. The
+ * new identity's id is the one IdentityResolver publishes for the name.
+ * Updating such an identity's `name` renames it, and destroying it takes the
+ * name off; its signature and Bcc are the address's, and a patch to them
+ * changes them for every name of the address, as the settings page does.
  */
 final class IdentitySetMethod implements JmapMethod
 {
@@ -139,8 +150,11 @@ final class IdentitySetMethod implements JmapMethod
                 // Bcc must not leave the alias behind.
                 $bcc = $this->bccIn($properties);
 
-                if (null !== $this->aliasRepository->findOneByAccountAndAddress($account, $address)) {
-                    throw new MethodException('invalidProperties', sprintf('"%s" is already an identity on this account.', $address));
+                $existing = $this->aliasRepository->findOneByAccountAndAddress($account, $address);
+
+                if (null !== $existing) {
+                    $created[$creationId] = $this->createName($account, $existing, $properties, $bcc, $creationId, $context);
+                    continue;
                 }
             } catch (MethodException $exception) {
                 $notCreated[$creationId] = $exception->toError();
@@ -201,7 +215,10 @@ final class IdentitySetMethod implements JmapMethod
                 continue;
             }
 
-            $alias = $this->findAlias($account, $context->resolveId($id) ?? $id);
+            $resolved = $context->resolveId($id) ?? $id;
+            $alias    = $this->findAlias($account, $resolved);
+            $named    = null === $alias ? $this->findNamed($account, $resolved) : null;
+            $alias  ??= $named[0] ?? null;
 
             if (null === $alias) {
                 $notUpdated[$id] = ['type' => 'notFound', 'description' => 'No such Identity in this account.'];
@@ -213,20 +230,37 @@ final class IdentitySetMethod implements JmapMethod
                 // silently repointing an identity at a different mailbox.
                 $this->rejectUnsupported($patch, ['name', 'htmlSignature', 'textSignature', 'bcc', 'bccInherited']);
                 $bcc = $this->bccIn($patch);
+
+                // A rename of another name, refused before anything is
+                // written: an empty name, the address's own, or one it has.
+                if (null !== $named && true === array_key_exists('name', $patch)
+                    && false === $alias->renameOtherName($named[1], $this->nameOrNull($patch['name']))) {
+                    throw new MethodException('invalidProperties', 'That name is empty, or this address already sends under it.');
+                }
             } catch (MethodException $exception) {
                 $notUpdated[$id] = $exception->toError();
                 continue;
             }
 
-            if (true === array_key_exists('name', $patch)) {
+            if (null === $named && true === array_key_exists('name', $patch)) {
                 $alias->displayName = $this->nameOrNull($patch['name']) ?? '';
+
+                if (null !== $alias->displayName) {
+                    $alias->removeOtherName($alias->displayName);
+                }
             }
 
             $this->applySignature($account, $alias, $patch);
             $this->applyBcc($account, $alias, $bcc);
 
             $this->stateManager->recordUpdated($account->id, JmapObjectType::Identity, (string) $alias->id);
-            $updated[$id] = null;
+
+            // A renamed name has a new id: the old one names nothing now, and
+            // a client is told which to use instead (RFC 8620 §5.3 lets an
+            // update answer with properties the server changed).
+            $updated[$id] = null !== $named && true === array_key_exists('name', $patch)
+                ? ['id' => IdentityResolver::nameIdentityId($alias, (string) EmailAlias::cleanName((string) $patch['name']))]
+                : null;
         }
     }
 
@@ -252,6 +286,17 @@ final class IdentitySetMethod implements JmapMethod
         foreach ($destroy as $id) {
             $id = (string) $id;
             $alias = $this->findAlias($account, $context->resolveId($id) ?? $id);
+
+            // Another name of an address: taken off, whoever the address came
+            // from — the names are plMail's own and no sync brings one back.
+            $named = null === $alias ? $this->findNamed($account, $context->resolveId($id) ?? $id) : null;
+
+            if (null !== $named) {
+                $named[0]->removeOtherName($named[1]);
+                $this->stateManager->recordDestroyed($account->id, JmapObjectType::Identity, $id);
+                $destroyed[] = $id;
+                continue;
+            }
 
             if (null === $alias) {
                 $notDestroyed[$id] = ['type' => 'notFound', 'description' => 'No such Identity in this account.'];
@@ -494,6 +539,67 @@ final class IdentitySetMethod implements JmapMethod
         }
 
         return $name;
+    }
+
+    /**
+     * Add a name to an address the account already has, from a create that
+     * names that address (#764). Refused when the create names no name, or
+     * one the address already sends under — that create would be a duplicate,
+     * which is what it was always refused as.
+     *
+     * @param array<string,mixed>                $properties
+     * @param 'inherit'|'own'|list<string>|null $bcc
+     *
+     * @return array{id: string, mayDelete: true}
+     */
+    private function createName(Account $account, EmailAlias $alias, array $properties, string|array|null $bcc, string $creationId, JmapContext $context): array
+    {
+        $name = EmailAlias::cleanName($this->nameOrNull($properties['name'] ?? null));
+
+        if (null === $name || true === $alias->sendsUnder($name) || ($name === $account->name && null === $alias->displayName)) {
+            throw new MethodException('invalidProperties', sprintf('"%s" is already an identity on this account.', $alias->address));
+        }
+
+        if (false === $alias->addOtherName($name)) {
+            throw new MethodException('invalidProperties', sprintf(
+                '"%s" already has %d other names, which is as many as it may have.',
+                $alias->address,
+                EmailAlias::MAX_OTHER_NAMES,
+            ));
+        }
+
+        $this->applySignature($account, $alias, $properties);
+        $this->applyBcc($account, $alias, $bcc);
+
+        $id = IdentityResolver::nameIdentityId($alias, $name);
+
+        $this->stateManager->recordCreated($account->id, JmapObjectType::Identity, $id);
+        $context->recordCreatedId($creationId, $id);
+
+        return ['id' => $id, 'mayDelete' => true];
+    }
+
+    /**
+     * The alias and name a name identity's id names, when the alias still has
+     * that name. See IdentityResolver::nameIdentityParts().
+     *
+     * @return array{0: EmailAlias, 1: string}|null
+     */
+    private function findNamed(Account $account, string $id): ?array
+    {
+        $parts = IdentityResolver::nameIdentityParts($id);
+
+        if (null === $parts) {
+            return null;
+        }
+
+        $alias = $this->findAlias($account, $parts[0]);
+
+        if (null === $alias || false === in_array($parts[1], $alias->otherNames, true)) {
+            return null;
+        }
+
+        return [$alias, $parts[1]];
     }
 
     private function findAlias(Account $account, string $id): ?EmailAlias

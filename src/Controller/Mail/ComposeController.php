@@ -424,6 +424,7 @@ class ComposeController extends AbstractController
                 $message,
                 $account,
                 $this->senders->addressFor($token, $account, $this->getUser()),
+                $this->senders->nameFor($token, $account, $this->getUser()),
             );
 
             $refusal = $this->acceptSealed($request, $message, sending: false);
@@ -503,6 +504,7 @@ class ComposeController extends AbstractController
                 $message,
                 $account,
                 $this->senders->addressFor($token, $account, $this->getUser()),
+                $this->senders->nameFor($token, $account, $this->getUser()),
             );
 
             // Drafts only (#1008): the draft is kept in the mailbox, for somebody
@@ -627,6 +629,7 @@ class ComposeController extends AbstractController
             $message,
             $account,
             $this->senders->addressFor($token, $account, $this->getUser()),
+            $this->senders->nameFor($token, $account, $this->getUser()),
         );
 
         // Drafts only (#1008): the draft is kept in the mailbox, for somebody

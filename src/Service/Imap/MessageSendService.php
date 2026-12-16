@@ -560,11 +560,14 @@ class MessageSendService
         // back to the account's. This read the account's name unconditionally,
         // so the From selector offered "Mr and Mrs Smith <family@…>" and the
         // mail went out as the account holder. A member of a shared mailbox
-        // sends under their own name for it when they set one (#1004).
+        // sends under their own name for it when they set one (#1004). The
+        // name the draft carries is passed as the one picked: an address with
+        // other names (#764) sends under whichever the From menu chose, and
+        // senderNameFor() drops one the address no longer has.
         $writer   = $message->sentBy;
         $fromName = (null !== $writer && null !== $this->permission
-            ? $this->permission->senderNameFor($writer, $account, $fromAddress)
-            : $account->senderNameFor($fromAddress)) ?? '';
+            ? $this->permission->senderNameFor($writer, $account, $fromAddress, $message->fromName)
+            : $account->senderNameFor($fromAddress, $message->fromName)) ?? '';
 
         $email = new Email()
             ->from(new Address($fromAddress, $fromName))

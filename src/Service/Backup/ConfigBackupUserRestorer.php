@@ -628,6 +628,17 @@ final readonly class ConfigBackupUserRestorer
                 $this->text($row, 'displayName'),
             );
 
+            // The address's other names (#764), through the same method the
+            // settings page adds them with, so a file is held to the same
+            // rules — trimmed, no duplicates, no more than the limit.
+            $otherNames = $row['otherNames'] ?? [];
+
+            foreach (true === is_array($otherNames) ? $otherNames : [] as $name) {
+                if (true === is_string($name)) {
+                    $alias->addOtherName($name);
+                }
+            }
+
             $account->aliases->add($alias);
 
             $this->entityManager->persist($alias);

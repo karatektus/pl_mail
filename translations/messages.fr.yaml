@@ -1946,6 +1946,12 @@ all_mail:
     empty: "Aucun message hors du spam et de la corbeille."
 
 alias:
+    other_name_added: 'Nom ajouté. Il a sa propre ligne dans le menu De.'
+    other_name_refused: 'Ce nom est vide, déjà utilisé pour cette adresse, ou de trop.'
+    other_name_removed: 'Nom supprimé.'
+    other_name_saved: 'Nom enregistré.'
+    reply_from_default_off: 'Enregistré. Les réponses partent de l''adresse à laquelle le message a été envoyé.'
+    reply_from_default_on: 'Enregistré. Les réponses de ce compte partent de son adresse par défaut.'
     added: 'Adresse ajoutée.'
     catch_all_added: 'Domaine fourre-tout ajouté.'
     catch_all_duplicate: 'Ce domaine est déjà un fourre-tout sur ce compte.'
@@ -2815,6 +2821,10 @@ compose:
         draft: 'Brouillons seulement : quelqu''un qui peut envoyer depuis la boîte les envoie'
         on_behalf: 'Envoie au nom de la boîte : les destinataires voient aussi votre nom'
     from_pick: Choisissez une adresse d’expédition
+    from_typed: 'Autre adresse pour %account%'
+    from_typed_domain: 'Domaine'
+    from_typed_placeholder: 'nom'
+    from_typed_use: 'Utiliser'
     from_shared: 'Boîtes partagées'
     from_via: '%label% · via %account%'
     image: Insérer une image
@@ -4748,6 +4758,16 @@ settings:
         type:
             oauth: '%provider% (OAuth)'
     aliases:
+        other_name_add: 'Ajouter le nom'
+        other_name_add_for: 'Autre nom d''expéditeur pour %alias%'
+        other_name_for: 'Autre nom d''expéditeur pour %alias%'
+        other_name_placeholder: 'Un autre nom…'
+        other_name_remove: 'Supprimer le nom %name%'
+        reply_from_default:
+            default: 'L''adresse par défaut'
+            hint: 'L''adresse depuis laquelle une réponse s''ouvre. L''adresse par défaut est %address%. Une autre peut toujours être choisie dans De.'
+            label: 'Répondre depuis'
+            received: 'L''adresse de réception'
         add: 'Ajouter'
         add_placeholder: 'Ajouter une autre adresse…'
         catch_all:

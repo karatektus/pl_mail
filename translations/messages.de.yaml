@@ -1952,6 +1952,12 @@ all_mail:
     empty: "Keine Mail außerhalb von Spam und Papierkorb."
 
 alias:
+    other_name_added: 'Name hinzugefügt. Er ist eine eigene Zeile im Absender-Menü.'
+    other_name_refused: 'Der Name ist leer, für diese Adresse schon vergeben oder einer zu viel.'
+    other_name_removed: 'Name entfernt.'
+    other_name_saved: 'Name gespeichert.'
+    reply_from_default_off: 'Gespeichert. Antworten gehen von der Adresse aus, an die die Mail ging.'
+    reply_from_default_on: 'Gespeichert. Antworten von diesem Konto gehen von seiner Standardadresse aus.'
     added: 'Adresse hinzugefügt.'
     catch_all_added: 'Catch-all-Domain hinzugefügt.'
     catch_all_duplicate: 'Diese Domain ist in diesem Konto bereits als Catch-all eingetragen.'
@@ -2813,6 +2819,10 @@ compose:
         draft: 'Nur Entwürfe: Gesendet werden sie von jemandem, der aus dem Postfach senden darf'
         on_behalf: 'Sendet im Auftrag des Postfachs: Empfänger sehen auch deinen Namen'
     from_pick: Wähle eine Absenderadresse
+    from_typed: 'Andere Adresse für %account%'
+    from_typed_domain: 'Domain'
+    from_typed_placeholder: 'name'
+    from_typed_use: 'Verwenden'
     from_shared: 'Geteilte Postfächer'
     from_via: '%label% · über %account%'
     image: Bild einfügen
@@ -4718,6 +4728,16 @@ settings:
         type:
             oauth: '%provider% (OAuth)'
     aliases:
+        other_name_add: 'Name hinzufügen'
+        other_name_add_for: 'Weiterer Absendername für %alias%'
+        other_name_for: 'Anderer Absendername für %alias%'
+        other_name_placeholder: 'Weiterer Name…'
+        other_name_remove: 'Den Namen %name% entfernen'
+        reply_from_default:
+            default: 'Die Standardadresse'
+            hint: 'Von welcher Adresse eine Antwort ausgeht. Die Standardadresse ist %address%. Unter Von kannst du trotzdem eine andere wählen.'
+            label: 'Antworten von'
+            received: 'Die Adresse, an die sie ging'
         add: 'Hinzufügen'
         add_placeholder: 'Weitere Adresse hinzufügen…'
         catch_all:

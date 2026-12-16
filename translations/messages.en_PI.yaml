@@ -1858,6 +1858,12 @@ all_mail:
     empty: "Not a bottle aboard outside Spam an' the bin."
 
 alias:
+    other_name_added: 'Name hoisted. It be a line o'' its own in the From menu.'
+    other_name_refused: 'That name be empty, already flown fer this address, or one too many.'
+    other_name_removed: 'Name struck off.'
+    other_name_saved: 'Name stowed.'
+    reply_from_default_off: 'Stowed. Replies set sail from the address the post were sent to.'
+    reply_from_default_on: 'Stowed. Replies from this account set sail from its home port address.'
     added: 'Address added, arr!'
     catch_all_added: 'Catch-all harbour added, arr!'
     catch_all_duplicate: 'That harbour already catches all for this crew member.'
@@ -2698,6 +2704,10 @@ compose:
         draft: 'Drafts only: a hand who may send from it sends ''em'
         on_behalf: 'Sails on behalf o'' the mailbox: the crew see yer name too'
     from_pick: Pick the colours ye sail under
+    from_typed: 'Another address fer %account%'
+    from_typed_domain: 'Domain'
+    from_typed_placeholder: 'name'
+    from_typed_use: 'Use it'
     from_shared: 'Shared chests'
     from_via: '%label% · by way o'' %account%'
     image: Paste in a likeness
@@ -4574,6 +4584,16 @@ settings:
         type:
             oauth: '%provider% (OAuth)'
     aliases:
+        other_name_add: 'Hoist name'
+        other_name_add_for: 'Another sender name fer %alias%'
+        other_name_for: 'Other sender name fer %alias%'
+        other_name_placeholder: 'Another name…'
+        other_name_remove: 'Strike off the name %name%'
+        reply_from_default:
+            default: 'The home port address'
+            hint: 'Which address a reply sets sail from. The home port address be %address%. Ye can still pick another in From.'
+            label: 'Reply from'
+            received: 'The address it were sent to'
         add: 'Add'
         add_placeholder: 'Add another address…'
         catch_all:
