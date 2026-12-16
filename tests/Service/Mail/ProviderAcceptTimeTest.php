@@ -62,22 +62,6 @@ final class ProviderAcceptTimeTest extends TestCase
             '2026-12-14 14:58:35',
         ];
 
-        yield 'the newest hop names no date, the next one does' => [
-            [
-                'from a.example.test by mx.example.test with ESMTPS id 1a2b3c',
-                'from prev.example.test ([192.0.2.11]) by mx.example.test with esmtps; Mon, 14 Dec 2026 14:55:01 +0000',
-            ],
-            '2026-12-14 14:55:01',
-        ];
-
-        yield 'the newest hop has an unreadable date, the next one does not' => [
-            [
-                'from a.example.test by mx.example.test with ESMTPS; some time last week, probably',
-                'from prev.example.test ([192.0.2.11]) by mx.example.test with esmtps; Mon, 14 Dec 2026 14:55:01 +0000',
-            ],
-            '2026-12-14 14:55:01',
-        ];
-
         yield 'the newest hop is folded and readable, so it beats the older one' => [
             [
                 "from a.example.test by smtp.provider.example with ESMTPS;\r\n\tMon, 14 Dec 2026\r\n 14:58:35 +0000",
@@ -114,9 +98,15 @@ final class ProviderAcceptTimeTest extends TestCase
         yield 'no date part'           => [['received' => 'by mx.example.test with SMTP']];
         yield 'a date that is not one' => [['received' => 'by mx.example.test; some time last week, probably']];
         yield 'an empty list'          => [['received' => []]];
-        yield 'several hops, none with a date' => [['received' => [
-            'by mx.example.test with SMTP id 1a2b3c',
-            'by prev.example.test; some time last week, probably',
+        // The hop below was written by the server that handed the mail
+        // over: its clock would count that server's wait as plMail's.
+        yield 'the newest hop names no date, an older one does' => [['received' => [
+            'from a.example.test by mx.example.test with ESMTPS id 1a2b3c',
+            'from prev.example.test ([192.0.2.11]) by mx.example.test with esmtps; Mon, 14 Dec 2026 14:55:01 +0000',
+        ]]];
+        yield 'the newest hop has an unreadable date, an older one does not' => [['received' => [
+            'from a.example.test by mx.example.test with ESMTPS; some time last week, probably',
+            'from prev.example.test ([192.0.2.11]) by mx.example.test with esmtps; Mon, 14 Dec 2026 14:55:01 +0000',
         ]]];
     }
 }

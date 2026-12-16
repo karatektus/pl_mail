@@ -10,14 +10,15 @@ use Throwable;
 /**
  * When the user's own mail provider took delivery of a message.
  *
- * Read from the newest `Received:` header that yields a date. This is a
- * best-effort timestamp: the newest hop was normally written by the receiving
- * server with its own clock, but if its date cannot be read, falling back to
- * an older parseable hop may use an intermediate relay's clock, not the final
- * provider's. A date recovered from a folded header or an older hop is stored
- * as providerAcceptedAt; when no hop yields a date, the field stays NULL. A
- * header we cannot read is no verdict on the ones below it: the next hop may
- * well name a time we can parse.
+ * Read from the newest `Received:` header, which the receiving server writes
+ * itself, with its own clock, at the top of the message.
+ *
+ * ONLY THE NEWEST HOP. When its date cannot be read the answer is "unknown",
+ * not the hop below it: that one was written by the server that handed the
+ * mail over, and its clock leaves out exactly the delay — greylisting, a
+ * provider's own queue — that Admin → Performance must not count as plMail's.
+ * No time is better than a time that blames plMail for somebody else's wait.
+ * Whether the message arrived does not hang on this; see ArrivalStamper.
  *
  * WHY NOT THE DATE THE MESSAGE ALREADY CARRIES. Message::$receivedAt is the
  * right date to show and to sort by, and the wrong one to measure from. On
@@ -46,26 +47,12 @@ final class ProviderAcceptTime
     {
         $received = $headers['received'] ?? null;
 
-        if (true === is_string($received)) {
-            $received = [$received];
+        // Several hops is the normal case, newest first.
+        if (true === is_array($received)) {
+            $received = $received[0] ?? null;
         }
 
-        if (false === is_array($received)) {
-            return null;
-        }
-
-        // Several hops is the normal case, newest first. Returning the first
-        // parseable hop is best-effort: a fallback may be an intermediate
-        // relay's clock, not necessarily the final mail provider's.
-        foreach ($received as $hop) {
-            $parsed = self::fromHop($hop);
-
-            if (null !== $parsed) {
-                return $parsed;
-            }
-        }
-
-        return null;
+        return self::fromHop($received);
     }
 
     private static function fromHop(mixed $hop): ?DateTimeImmutable
