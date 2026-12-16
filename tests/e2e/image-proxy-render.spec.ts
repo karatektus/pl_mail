@@ -76,6 +76,45 @@ test.describe("image proxy · renders inside the opaque frame", () => {
     });
 
     /**
+     * #1168: the notice had a flex basis of 0, so in a narrow pane it never
+     * pushed the actions onto a line of their own and was squeezed to a word
+     * per line beside three long links. Now the notice keeps its width, the
+     * "always" choices wait in a menu, and the bar stays a line or two tall.
+     * Narrowed by hand so the test does not depend on the pane layout around it.
+     */
+    test("in a narrow pane the images bar stays compact", async ({ page }) => {
+        await page.goto("/mail/inbox");
+        await mailRow(page, SUBJECT).click();
+
+        const bar = page.locator(".mail-message-body").first().getByTestId("images-bar");
+        await expect(bar).toBeVisible();
+
+        const notice = bar.locator("[data-notice-bar-text]");
+        const lineHeight = await notice.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+
+        for (const width of [420, 300]) {
+            await bar.evaluate((el: HTMLElement, w) => {
+                el.style.width = `${w}px`;
+            }, width);
+
+            const box = (await notice.boundingBox())!;
+            expect(box.width, `${width}px`).toBeGreaterThanOrEqual(220);
+            expect(box.height, `${width}px`).toBeLessThanOrEqual(2 * lineHeight + 1);
+            // The notice and at most one row of actions under it: that row,
+            // the row gap, the padding and the border.
+            const actions = (await bar.locator("[data-notice-bar-actions]").boundingBox())!;
+            expect(actions.height, `${width}px`).toBeLessThanOrEqual(32);
+            expect((await bar.boundingBox())!.height, `${width}px`).toBeLessThanOrEqual(box.height + actions.height + 6 + 16 + 2 + 1);
+        }
+
+        // The standing choices are a press away, not gone.
+        await expect(bar.getByTestId("always-show-images")).toBeHidden();
+        await bar.getByTestId("images-more").click();
+        await expect(bar.getByTestId("always-show-images")).toBeVisible();
+        await expect(bar.getByTestId("always-show-images-domain")).toBeVisible();
+    });
+
+    /**
      * Regression guard: a `<picture>` source went to the frame with the
      * sender's URL on it, because only `<img src>` was proxied. The browser
      * draws a matching source instead of the `<img>`, the frame's `img-src`

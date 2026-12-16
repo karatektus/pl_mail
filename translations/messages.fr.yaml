@@ -3622,6 +3622,7 @@ message:
         always: 'Toujours afficher les images de %sender%'
         always_domain: 'Toujours afficher les images de tout %domain%'
         blocked: '{1}1 image a été bloquée pour que cette lecture reste privée|]1,Inf[ %count% images ont été bloquées pour que cette lecture reste privée'
+        more: "Autres façons d'afficher les images"
         show_once: Afficher les images
         stop_trusting: Ne plus afficher
         trusted: 'Les images sont toujours affichées pour %sender%'

@@ -3283,6 +3283,7 @@ message:
         always: '%sender%からの画像を常に表示'
         always_domain: '%domain%の全員からの画像を常に表示'
         blocked: '{1}プライバシー保護のため、1件の画像をブロックしました|]1,Inf[ プライバシー保護のため、%count%件の画像をブロックしました'
+        more: '画像のその他の表示方法'
         show_once: '画像を表示'
         stop_trusting: '表示しない'
         trusted: '%sender%からの画像は常に表示されます'
