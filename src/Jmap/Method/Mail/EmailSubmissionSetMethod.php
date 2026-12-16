@@ -284,9 +284,10 @@ final class EmailSubmissionSetMethod implements JmapMethod
      * composer, which already resolved an alias of its own — exactly as it
      * was.
      *
-     * fromName follows the address: MessageSendService builds the From display
+     * fromName follows the identity: MessageSendService builds the From display
      * name with Account::senderNameFor(), and the local copy carries the same
-     * one, so an alias with a name of its own shows it here and on the wire.
+     * one, so an alias with a name of its own shows it here and on the wire,
+     * and an identity for one of its other names (#764) sends under that.
      */
     private function applyIdentity(Account $account, Message $message, mixed $identityId): string
     {
@@ -312,7 +313,9 @@ final class EmailSubmissionSetMethod implements JmapMethod
         }
 
         $message->fromAddress = $address;
-        $message->fromName    = $account->senderNameFor($address);
+        // The identity's name: an address with other names (#764) has one
+        // identity per name, and the one the client picked is the one sent.
+        $message->fromName    = $account->senderNameFor($address, $this->identityResolver->nameFor($account, $identityId));
 
         return $address;
     }

@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:a3607a263aca31da0191896d6ed1627340bcf67f -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:ceaaf8cf27e006a2187adeab0e4c8e9ca2c55ea3 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -1649,6 +1649,20 @@ Antwort öffnet — leite sie also nicht selbst aus An und Cc ab.
   nächsten wieder anbietest.
 - Bei einem Entwurf ist es die Adresse, von der der Entwurf bereits geschrieben ist — damit
   öffnest du ihn wieder.
+- Ist das Konto so eingestellt, dass es von seiner Standardadresse antwortet (Settings → Aliases,
+  **Antworten von**), ist es bei einer Nachricht, die für einen Alias ankam, `null`, und die Antwort
+  bleibt bei der primären Identität.
+
+**Eine Adresse kann mehrere Identitäten haben, eine pro Name.** Ein Alias mit weiteren Namen in
+Settings → Aliases steht in `Identity/get` einmal unter seinem eigenen Namen, mit der Alias-ID, und
+einmal pro weiterem Namen, mit einer ID der Form `41-n`, gefolgt vom base64url des Namens. Sie
+teilen sich `email`, Signatur und `bcc`; nur `name` unterscheidet sich, und die Mail geht unter dem
+`name` der Identität hinaus, mit der sie abgeschickt wird. `Identity/set` mit einem `create`, das
+eine Adresse nennt, die das Konto schon hat, und einen `name`, unter dem sie noch nicht sendet, fügt
+diesen Namen hinzu und antwortet mit der neuen ID; ein Update von `name` an einer solchen Identität
+benennt sie um und antwortet mit ihrer neuen `id`, denn die alte bezeichnet jetzt nichts mehr;
+`destroy` nimmt den Namen weg. Wer Signatur oder `bcc` an einer von ihnen ändert, ändert sie für
+die Adresse und damit für alle ihre Namen.
 
 **Sag beim Speichern, von welcher Identität ein Entwurf geschrieben ist.** RFC 8621 nennt die
 Identität nur an der Submission; ein Entwurf hätte sonst bis zum Senden keinen Absender, und einer,

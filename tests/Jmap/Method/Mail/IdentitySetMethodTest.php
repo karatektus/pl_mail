@@ -239,6 +239,56 @@ final class IdentitySetMethodTest extends JmapTestCase
         $this->handle(['create' => 'not a map']);
     }
 
+    // ── other names (#764) ────────────────────────────────────────────────
+
+    /** An address the account has, under a name it does not send under yet, gains that name. */
+    public function testCreatingAnIdentityForAKnownAddressUnderANewNameAddsTheName(): void
+    {
+        $alias = $this->alias('a@example.test', displayName: 'A');
+
+        $result  = $this->handle(['create' => ['n1' => ['email' => 'a@example.test', 'name' => 'Arnaud']]]);
+        $created = ((array) $result['created'])['n1'];
+
+        self::assertSame(['Arnaud'], $alias->otherNames);
+        self::assertNotSame((string) $alias->id, $created['id'], 'the name has an identity of its own');
+
+        $listed = $this->identityById($created['id']);
+
+        self::assertSame('Arnaud', $listed['name']);
+        self::assertSame('a@example.test', $listed['email']);
+        self::assertSame('A', $this->identityById((string) $alias->id)['name'], 'the address keeps its own identity');
+    }
+
+    /** A rename answers with the new id, because the old one now names nothing. */
+    public function testRenamingANameIdentityGivesItANewId(): void
+    {
+        $alias = $this->alias('a@example.test', displayName: 'A');
+        $alias->addOtherName('Arnaud');
+        $this->em->flush();
+
+        $old    = $this->idOfName('Arnaud');
+        $result = $this->handle(['update' => [$old => ['name' => 'Arnie']]]);
+        $new    = ((array) $result['updated'])[$old]['id'];
+
+        self::assertSame(['Arnie'], $alias->otherNames);
+        self::assertSame('Arnie', $this->identityById($new)['name']);
+        self::assertSame($new, $this->idOfName('Arnie'));
+    }
+
+    public function testDestroyingANameIdentityTakesTheNameOffAndKeepsTheAddress(): void
+    {
+        $alias = $this->alias('a@example.test', EmailAliasSource::Provider, displayName: 'A');
+        $alias->addOtherName('Arnaud');
+        $this->em->flush();
+
+        $id     = $this->idOfName('Arnaud');
+        $result = $this->handle(['destroy' => [$id]]);
+
+        self::assertSame([$id], $result['destroyed']);
+        self::assertSame([], $alias->otherNames);
+        self::assertCount(1, $this->account->aliases, 'the address itself stays, even one the provider gave');
+    }
+
     // ── update ────────────────────────────────────────────────────────────
 
     public function testUpdateChangesTheDisplayName(): void
@@ -578,6 +628,17 @@ final class IdentitySetMethodTest extends JmapTestCase
         }
 
         self::fail(sprintf('Identity/get does not list "%s"', $id));
+    }
+
+    private function idOfName(string $name): string
+    {
+        foreach ($this->get->handle(['accountId' => $this->accountId()], $this->context())['list'] as $identity) {
+            if ($identity['name'] === $name) {
+                return (string) $identity['id'];
+            }
+        }
+
+        self::fail(sprintf('Identity/get lists no identity named "%s"', $name));
     }
 
     private function alias(

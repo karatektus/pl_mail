@@ -1,4 +1,4 @@
-<!-- translated-from: features/accounts.md sha1:da39bac7c02b1c63edb366fa9353737d8ca62044 -->
+<!-- translated-from: features/accounts.md sha1:039dd5c5591662f3d84b8cf93418728a1f956e3e -->
 
 # Konten und Aliase
 
@@ -625,6 +625,13 @@ des Kontos nennt — eine Liste, ein Bcc, von dem der Server keine Spur gelassen
 primären beantwortet. Antwortest du auf eine Mail, die du selbst geschickt hast, bleibt die
 Adresse, von der du sie geschickt hast. Die Auswahl ist weiterhin da, um das zu ändern.
 
+**Antworten von** unter jedem Konto ändert das: **Die Standardadresse** öffnet jede Antwort mit der
+primären Adresse des Kontos, wie Gmails „Immer von Standardadresse antworten“. Das ist für eine
+Adresse, die dein Anbieter noch führt, von der du aber nicht mehr sendest — etwa eine reine
+Weiterleitungsadresse —, und die du trotzdem in der From-Auswahl behalten willst, für die seltene
+Mail, die du absichtlich von ihr schickst. Antwortest du auf eine Mail, die du selbst geschickt
+hast, bleibt es bei der Adresse, von der du sie geschickt hast, denn die hast du selbst gewählt.
+
 ### Der Name, unter dem eine Adresse sendet
 
 Unter jeder Adresse steht ein Feld für den **Absendernamen**: das, was die Empfängerin neben der
@@ -632,6 +639,15 @@ Adresse sieht. Bleibt es leer, sendet die Adresse unter dem Namen des Kontos, un
 das Feld ausgegraut. Eine Familienadresse in einem privaten Konto kann „Herr und Frau Schmidt“
 heißen, während das Konto „Jan Schmidt“ bleibt. Die From-Auswahl zeigt denselben Namen, mit dem die
 Mail hinausgeht.
+
+Eine Adresse kann unter **mehreren Namen** senden. Gib unter dem Absendernamen einen weiteren in
+**Weiterer Name…** ein und drück **Name hinzufügen**: Die From-Auswahl listet die Adresse dann einmal pro
+Name, und die Mail geht unter dem hinaus, den du gewählt hast — heute „A“, morgen „Arnaud“, ohne
+etwas umzubenennen. Ein Entwurf merkt sich den Namen, unter dem er geschrieben wurde. Die Namen
+teilen sich Signatur, Standard-Bcc und Lesebestätigung der Adresse, denn die gehören zur Adresse.
+Ändere einen Namen in seinem Feld und speichere ihn, oder entferne ihn mit dem Kreuz; bis zu zehn
+pro Adresse. Apps sehen jeden Namen als eigene Identität, sodass auch ihre Absenderauswahl sie
+listet.
 
 ### Catch-all-Domains
 
@@ -652,9 +668,14 @@ und eine Einladung, die sie nennt, wird dir nicht angeboten. Nennt eine Mail euc
 keinen Zustellvermerk, kann plMail nicht unterscheiden, welche deine war, und behandelt beide als
 dich.
 
-Drei Dinge tut es nicht. Es gilt für genau eine Domain — `example.com` deckt `mail.example.com`
-nicht ab. Es gilt für Antworten und Weiterleitungen; eine neue Nachricht geht weiterhin von einer
-Adresse aus der Liste oben aus. Und für Gmail- und Outlook-Konten wird es nicht angeboten, denn die
+Auch eine **neue Nachricht** kann von einer solchen Adresse ausgehen: Ganz unten in der
+From-Auswahl nimmt **Andere Adresse für …** den Teil vor dem `@` entgegen, mit der Domain daneben
+(eine Liste, wenn das Konto mehrere hat), und **Verwenden** macht sie zum Absender. Sie unterschreibt mit
+der Signatur des Kontos und sendet unter seinem Namen, wie eine Antwort von einer solchen Adresse,
+und ein Entwurf behält sie, wenn du ihn wieder öffnest.
+
+Zwei Dinge tut es nicht. Es gilt für genau eine Domain — `example.com` deckt `mail.example.com`
+nicht ab. Und für Gmail- und Outlook-Konten wird es nicht angeboten, denn die
 senden nur über Adressen, die der Anbieter selbst kennt, und schreiben jede andere um oder lehnen
 sie ab. plMail prüft nicht, ob die Domain wirklich ein Catch-all ist oder ob dein Anbieter dich von
 dort senden lässt: Das ist eine Sache zwischen dir und dem Anbieter, und ein falscher Eintrag zeigt

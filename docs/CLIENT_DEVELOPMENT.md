@@ -1505,6 +1505,18 @@ the same answer the web composer opens a reply on, so do not work it out from To
   after that it is `forbiddenFrom`. Show it in your From picker beside the listed ones for this one
   message, and do not store it as something to offer on the next.
 - On a draft it is the address the draft is already written from, which is what to reopen it on.
+- When the account is set to reply from its default address (Settings → Aliases, **Reply from**),
+  it is `null` for mail that came in for an alias, and the reply stays on the primary identity.
+
+**An address can have several identities, one per name.** An alias with other names in Settings →
+Aliases is listed in `Identity/get` once under its own name, with the alias id, and once per other
+name, with an id of the form `41-n` followed by the base64url of the name. They share `email`,
+signature and `bcc`; only `name` differs, and the mail goes out under the `name` of the identity it
+is submitted with. `Identity/set` with a `create` naming an address the account already has and a
+`name` it does not send under yet adds that name, and answers with the new id; an update of `name`
+on such an identity renames it and answers with its new `id`, since the old one now names nothing;
+`destroy` takes the name off. Changing the signature or `bcc` on any of them changes them for the
+address, and so for all of its names.
 
 **Say which identity a draft is written from when you save it.** RFC 8621 names the identity on the
 submission only, so a draft would otherwise have no sender until it is sent, and one written from an

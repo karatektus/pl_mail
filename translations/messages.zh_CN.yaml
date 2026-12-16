@@ -1799,6 +1799,12 @@ admin:
 all_mail:
     empty: 除垃圾邮件和废纸篓外，没有邮件。
 alias:
+    other_name_added: '已添加名称。它在发件人菜单中单独占一行。'
+    other_name_refused: '该名称为空、已用于此地址，或超出数量上限。'
+    other_name_removed: '已删除名称。'
+    other_name_saved: '已保存名称。'
+    reply_from_default_off: '已保存。回复将使用邮件收件的地址。'
+    reply_from_default_on: '已保存。此账户的回复将使用其默认地址。'
     added: 地址已添加。
     catch_all_added: 全收域名已添加。
     catch_all_duplicate: 此域名已是该账户的全收域名。
@@ -2553,6 +2559,10 @@ compose:
         draft: '仅草稿：由可以从该邮箱发送的人发送'
         on_behalf: '代表该邮箱发送：收件人也会看到你的名字'
     from_pick: 请选择发件地址
+    from_typed: '%account% 的其他地址'
+    from_typed_domain: '域名'
+    from_typed_placeholder: 'name'
+    from_typed_use: '使用'
     from_shared: '共享邮箱'
     from_via: '%label% · 经由 %account%'
     image: 插入图片
@@ -4304,6 +4314,16 @@ settings:
         type:
             oauth: '%provider% (OAuth)'
     aliases:
+        other_name_add: '添加名称'
+        other_name_add_for: '%alias% 的另一个发件人名称'
+        other_name_for: '%alias% 的其他发件人名称'
+        other_name_placeholder: '另一个名称…'
+        other_name_remove: '删除名称 %name%'
+        reply_from_default:
+            default: '默认地址'
+            hint: '回复使用哪个地址。默认地址是 %address%。仍可在发件人中选择其他地址。'
+            label: '回复地址'
+            received: '收件的地址'
         add: '添加'
         add_placeholder: '添加其他地址…'
         catch_all:

@@ -212,6 +212,40 @@ final class ReplyFromResolverTest extends TestCase
         self::assertSame('sales@example.test', $this->resolver->addressFor($original, $original->account));
     }
 
+    /**
+     * Reply from the default address (#700): mail to an alias, at a catch-all
+     * domain or found only in the delivery headers all leave the window on the
+     * primary address.
+     */
+    public function testAnAccountThatRepliesFromItsDefaultAddressIgnoresWhereTheMailWent(): void
+    {
+        $toAlias                                = $this->original(to: ['sales@example.test']);
+        $toAlias->account->repliesFromDefault = true;
+
+        self::assertNull($this->resolver->addressFor($toAlias, $toAlias->account));
+
+        $caught                                = $this->original(to: ['anything@shop.test'], account: $this->catchAllAccount());
+        $caught->account->repliesFromDefault = true;
+
+        self::assertNull($this->resolver->addressFor($caught, $caught->account));
+
+        $delivered                                = $this->original(to: ['list@elsewhere.test']);
+        $delivered->headers                       = ['Delivered-To' => 'sales@example.test'];
+        $delivered->account->repliesFromDefault = true;
+
+        self::assertNull($this->resolver->addressFor($delivered, $delivered->account));
+    }
+
+    /** The one exception: your own mail was sent as somebody you chose to be. */
+    public function testRepliesFromTheDefaultAddressStillKeepTheAddressYourOwnMailWentFrom(): void
+    {
+        $original                                = $this->original(to: ['customer@elsewhere.test']);
+        $original->fromAddress                   = 'sales@example.test';
+        $original->account->repliesFromDefault = true;
+
+        self::assertSame('sales@example.test', $this->resolver->addressFor($original, $original->account));
+    }
+
     /** A mailbox whose own address is at its catch-all domain, as with Purelymail and Soverin. */
     private function mailboxAtTheCatchAllDomain(): Account
     {

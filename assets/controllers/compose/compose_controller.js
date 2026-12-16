@@ -159,7 +159,7 @@ export default class extends Controller {
         }
 
         // Close from-dropdown when clicking outside
-        this._boundCloseDropdown = this._closeFromDropdown.bind(this);
+        this._boundCloseDropdown = this._onDocumentClickForFrom.bind(this);
 
         // Fullscreen on a phone — both the dock and an inline reply.
         this._mq = window.matchMedia(this.constructor.MOBILE_QUERY);
@@ -1963,15 +1963,74 @@ export default class extends Controller {
     }
 
     selectAccount(event) {
-        const btn      = event.currentTarget;
-        const value    = btn.dataset.value;
-        const label    = btn.dataset.label;
+        const btn = event.currentTarget;
+
+        this._chooseFrom(btn.dataset.value, btn.dataset.label);
+    }
+
+    /**
+     * Send as an address typed at one of an account's catch-all domains (#93).
+     *
+     * The token is the ordinary "accountId|address" one, added to the hidden
+     * select as an option of its own, because the form posts the select and a
+     * value it has no option for is not posted at all. The server decides
+     * whether the address may be sent as — ComposeType::catchAllOption(), the
+     * same check a reply from such an address passes — so all this checks is
+     * that what was typed is a local part at all. A `|` is refused here
+     * because the token is split on it.
+     */
+    useTypedFrom(event) {
+        const row    = event.currentTarget.closest('[data-from-typed]');
+        const input  = row?.querySelector('[data-from-local]');
+        const domain = row?.querySelector('[data-from-domain]')?.value ?? '';
+        const local  = String(input?.value ?? '').trim().toLowerCase();
+
+        if (null === row || '' === domain || false === /^[a-z0-9.!#$%&'*+/=?^_`{}~-]+$/.test(local)
+            || local.startsWith('.') || local.endsWith('.') || local.includes('..')) {
+            input?.setAttribute('aria-invalid', 'true');
+            input?.focus();
+
+            return;
+        }
+
+        input.removeAttribute('aria-invalid');
+
+        const address = `${local}@${domain}`;
+        const value   = `${row.dataset.account}|${address}`;
+        const name    = row.dataset.name ?? '';
+        const label   = '' !== name ? `${name} <${address}>` : address;
+
+        if (false === [...this.accountSelectTarget.options].some((option) => option.value === value)) {
+            this.accountSelectTarget.add(new Option(label, value));
+        }
+
+        input.value = '';
+        this._chooseFrom(value, label);
+    }
+
+    /**
+     * A click anywhere closes the From menu, except in the row where an
+     * address is being typed: that row is inside the menu, and closing it on
+     * the first click into its field would make it impossible to type in.
+     */
+    _onDocumentClickForFrom(event) {
+        if (this.hasFromDropdownTarget && this.fromDropdownTarget.contains(event?.target ?? null)
+            && null !== event.target.closest('[data-from-typed]')) {
+            document.addEventListener('click', this._boundCloseDropdown, { capture: true, once: true });
+
+            return;
+        }
+
+        this._closeFromDropdown();
+    }
+
+    _chooseFrom(value, label) {
         const previous = this.accountSelectTarget.value;
 
         this.accountSelectTarget.value = value;
         this.fromLabelTarget.textContent = label;
 
-        this.fromDropdownTarget.querySelectorAll('button').forEach(b => {
+        this.fromDropdownTarget.querySelectorAll('button[data-value]').forEach(b => {
             const selected = b.dataset.value === value;
             b.classList.toggle('bg-accent-soft', selected);
             b.classList.toggle('text-accent', selected);
@@ -1989,12 +2048,25 @@ export default class extends Controller {
 
     // ── Default Bcc ───────────────────────────────────────────────────
 
+    /**
+     * The keys a From token is looked up under, most particular first: the
+     * token itself; the account and address alone, since an option for one of
+     * an address's other names (#764) carries the name as a third part and
+     * signs and copies exactly as the address does; and the account's
+     * catch-all wildcard, for an address no row names.
+     */
+    _fromKeys(token) {
+        const parts = String(token).split('|');
+
+        return [String(token), parts.slice(0, 2).join('|'), `${parts[0]}|*`];
+    }
+
     /** The default Bcc list of one From token. See DefaultBccProvider::tokenMap(). */
     _defaultBccFor(token) {
-        const map      = this.hasDefaultBccValue ? this.defaultBccValue : {};
-        const wildcard = `${String(token).split('|')[0]}|*`;
+        const map = this.hasDefaultBccValue ? this.defaultBccValue : {};
+        const key = this._fromKeys(token).find((candidate) => undefined !== map?.[candidate]);
 
-        return map?.[token] ?? map?.[wildcard] ?? [];
+        return undefined !== key ? map[key] : [];
     }
 
     /**
@@ -2071,10 +2143,11 @@ export default class extends Controller {
 
         // An address at a catch-all domain has no entry of its own — the
         // server cannot list every local part — so it signs with the account's
-        // wildcard entry, `<accountId>|*`. See SignatureProvider::tokenMap().
-        const wildcard = `${String(token).split('|')[0]}|*`;
+        // wildcard entry, `<accountId>|*`. See SignatureProvider::tokenMap()
+        // and _fromKeys().
+        const key = this._fromKeys(token).find((candidate) => undefined !== map?.[candidate]);
 
-        return map?.[token] ?? map?.[wildcard] ?? '';
+        return undefined !== key ? map[key] : '';
     }
 
     _currentSignature() {

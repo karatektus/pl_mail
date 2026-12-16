@@ -562,12 +562,26 @@ from that alias, without you picking it; mail that names none of the account's a
 Bcc the server left no trace of — is answered from the primary one. Answering mail you sent yourself
 keeps the address you sent it from. The selector is still there to change it.
 
+**Reply from** under each account changes that: **The default address** opens every reply on the
+account's primary address, as Gmail's "Always reply from default address" does. It is for an address
+your provider still lists but you no longer send from — a forwarding-only address, say — which you
+want kept in the From selector for the odd mail you do send from it on purpose. Answering mail you
+sent yourself still keeps the address you sent it from, since you picked that one.
+
 ### The name an address sends under
 
 Under each address is a field for the **sender name**: what the recipient sees beside the address.
 Left empty, the address sends under the account's name, which is what the field shows greyed out. A
 family address on a personal account can be "Mr and Mrs Smith" while the account stays "John
 Smith". The From selector shows the same name the mail goes out with.
+
+One address can send under **several names**. Type another one into **Another name…** below the
+sender name and press **Add name**: the From selector then lists the address once per name, and the
+mail goes out under the one you picked — "A" one day and "Arnaud" the next, without renaming
+anything. A draft remembers the name it was written under. The names share the address's signature,
+default Bcc and read-receipt setting, because those belong to the address. Change a name in its
+field and save it, or take it off with the cross; up to ten per address. Apps see each name as an
+identity of its own, so their From picker lists them too.
 
 ### Catch-all domains
 
@@ -586,9 +600,13 @@ addresses at that domain in To and Cc. Anna stays in your reply-all, her mail is
 rather than as her, and an invitation naming her is not offered to you. Where a mail names both of
 you and carries no delivery record, plMail cannot tell which was yours and treats both as you.
 
-Three things it does not do. It is one domain exactly — `example.com` does not cover
-`mail.example.com`. It applies to replies and forwards; a new message is still sent from an address
-on the list above. And it is not offered for Gmail or Outlook accounts, which send only as addresses
+A **new message** can go out from such an address too: at the foot of the From selector, **Another
+address for …** takes the part before the `@`, with the domain beside it (a list when the account
+has several), and **Use** makes it the sender. It signs with the account's signature and sends under
+the account's name, like a reply from such an address, and a draft keeps it when it is opened again.
+
+Two things it does not do. It is one domain exactly — `example.com` does not cover
+`mail.example.com`. And it is not offered for Gmail or Outlook accounts, which send only as addresses
 the provider itself knows about and rewrite or refuse any other. plMail does not check that the
 domain really is a catch-all, or that your provider lets you send from it: that is between you and
 the provider, and a wrong entry shows up as a refused or rewritten sender on the first reply.
