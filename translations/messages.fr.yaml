@@ -681,6 +681,10 @@ admin:
                 explanation: >-
                     Le courrier HTML utilisant des éléments que le nettoyage ne connaissait pas — certaines confirmations de réservation, par exemple — pouvait s’afficher avec un corps vide. Ceci lit chaque message HTML et nettoie à nouveau la copie d’affichage de ceux qui contiennent un tel élément.
                 summary: 'Restaurer le courrier HTML affiché vide à cause d’éléments inconnus'
+            safe_html_wide_screen_media:
+                explanation: >-
+                    Un e-mail HTML conçu d'abord pour le téléphone, qui active sa mise en page bureau par une règle d'écran de largeur minimale, s'affichait en mise en page mobile dans le volet de lecture d'un ordinateur : les colonnes côte à côte s'empilaient et des boutons étaient repoussés sur un côté. Cela nettoie de nouveau la copie d'affichage de ces messages avec les règles corrigées.
+                summary: 'Rétablir la mise en page bureau des e-mails HTML conçus d''abord pour le téléphone'
             safe_html_xhtml_namespace:
                 explanation: >-
                     Le courrier HTML qui déclare l’espace de noms XHTML, comme beaucoup de modèles de lettres d’information, était enregistré sans sa feuille de style : espacements, styles des liens et mise en page des images étaient perdus. Ceci nettoie à nouveau la copie d’affichage de ces messages avec les règles corrigées.

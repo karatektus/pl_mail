@@ -1,0 +1,112 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Service\Mail;
+
+use App\Entity\Mail\Message;
+use App\Service\Mail\MailBodySanitizer;
+use App\Service\Mail\WideScreenLayout;
+use Dom\HTMLDocument;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+/**
+ * A mail built for the phone first keeps its phone layout and gets its
+ * desktop layout where the frame is wide enough.
+ *
+ * The template lays out one column with plain rules and switches two columns
+ * on inside `@media only screen and (min-width:640px)`. The plain rules are
+ * inlined, the wide-screen ones are kept on the elements and become a media
+ * query when the message is shown.
+ *
+ * Through the real sanitizer, because the claim is about what is stored.
+ */
+final class WideScreenMailTest extends KernelTestCase
+{
+    private const string PHONE_FIRST = '<html><head><style>'
+        . '.col{display:block;padding:4px}'
+        . '@media only screen and (min-width:640px){.x{width:1px}.col{display:table-cell;width:300px !important;color:red}}'
+        . '@media only screen and (max-width:639px){.col{display:none}}'
+        . '</style></head><body>'
+        . '<div class="col" id="a">One</div><div class="col" id="b" style="width:200px">Two</div>'
+        . '</body></html>';
+
+    private MailBodySanitizer $sanitizer;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+
+        $this->sanitizer = self::getContainer()->get(MailBodySanitizer::class);
+    }
+
+    /** The phone layout is what is inlined; nothing for a wide screen is. */
+    public function testThePlainRulesAreInlinedAndTheWideScreenRulesAreNot(): void
+    {
+        $document = $this->document($this->sanitize(self::PHONE_FIRST));
+
+        self::assertSame('display: block; padding: 4px', $document->getElementById('a')?->getAttribute('style'));
+    }
+
+    /**
+     * The wide-screen rule is kept on the element it matches. A colour is left
+     * out, for the dark reading pane; the element's own width stays its own
+     * unless the rule says !important, which this one does.
+     */
+    public function testTheWideScreenRuleIsKeptOnTheElement(): void
+    {
+        $document = $this->document($this->sanitize(self::PHONE_FIRST));
+
+        self::assertSame('640{display:table-cell;width:300px}', $document->getElementById('a')?->getAttribute('data-plmail-wide'));
+        self::assertSame('640{display:table-cell;width:300px}', $document->getElementById('b')?->getAttribute('data-plmail-wide'));
+    }
+
+    /** The element's own style outranks a rule that is not !important. */
+    public function testTheElementsOwnStyleOutranksAPlainRule(): void
+    {
+        $document = $this->document($this->sanitize(
+            '<html><head><style>@media (min-width:640px){p{display:table-cell;width:300px}}</style></head>'
+            . '<body><p id="t" style="width:200px">x</p></body></html>',
+        ));
+
+        self::assertSame('640{display:table-cell}', $document->getElementById('t')?->getAttribute('data-plmail-wide'));
+    }
+
+    /** No minimum-width query, no attribute: a narrow-screen rule is still left out. */
+    public function testANarrowScreenRuleLeavesNoTrace(): void
+    {
+        $safe = $this->sanitize(
+            '<html><head><style>@media (max-width:620px){p{display:none}}</style></head><body><p>x</p></body></html>',
+        );
+
+        self::assertStringNotContainsString('data-plmail-wide', $safe);
+    }
+
+    /** Shown, the kept rule applies from its width up and nowhere else. */
+    public function testTheShownBodyCarriesTheRuleAsAMediaQuery(): void
+    {
+        $shown = WideScreenLayout::apply($this->sanitize(self::PHONE_FIRST));
+
+        self::assertStringStartsWith(
+            '<style>@media (min-width:640px){[data-plmail-w="0"]{display:table-cell !important;width:300px !important}}'
+            . '@media (min-width:640px){[data-plmail-w="1"]{display:table-cell !important;width:300px !important}}</style>',
+            $shown,
+        );
+        self::assertSame('0', $this->document($shown)->getElementById('a')?->getAttribute('data-plmail-w'));
+    }
+
+    private function sanitize(string $html): string
+    {
+        $message           = new Message();
+        $message->bodyHtml = $html;
+
+        $this->sanitizer->sanitize($message);
+
+        return (string) $message->bodyHtmlSafe;
+    }
+
+    private function document(string $html): HTMLDocument
+    {
+        return HTMLDocument::createFromString($html, LIBXML_NOERROR, 'UTF-8');
+    }
+}
