@@ -4525,6 +4525,9 @@ settings:
             subheading: À quel point l’arrière-plan transparaît à travers vos panneaux.
         heading: Apparence
         import: Importer un thème
+        import_hint: 'Accepte un export plMail ou un thème de couleurs VS Code (.json ou .jsonc).'
+        import_invalid: "Fichier non reconnu. Choisissez un export plMail ou un thème de couleurs VS Code."
+        import_too_large: "Choisissez un fichier de thème de 1 Mo maximum."
         layout:
             boxed: Encadrée
             flat: À plat
@@ -4612,6 +4615,8 @@ settings:
             dark: Sombre
             dusk: Crépuscule
             heading: Thème
+            imported: 'Thème importé : %name%'
+            imported_unnamed: 'Thème importé'
             more: 'Plus de thèmes'
             light: Clair
             nord: Nord
@@ -5715,6 +5720,7 @@ settings:
             tab_icon: "onglet icône favicon nouveaux non lus nombre épinglé espace de travail"
             templates: "réponses types extraits"
             theme: "sombre clair mode nuit couleurs dark"
+            theme_import: "VS Code éditeur couleurs palette JSON JSONC export"
             two_factor: "2fa totp otp authentificateur double facteur"
             typography: "police texte taille"
             whats_new: "changements mise à jour version"
