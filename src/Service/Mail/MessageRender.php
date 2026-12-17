@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Mail;
 
-use App\Entity\Mail\TrustedImageSender;
+use App\Entity\Mail\SenderException;
 
 /**
  * Everything a template needs to render one message body safely, decided once.
@@ -51,6 +51,7 @@ final class MessageRender
          * it (#807); null when it may not. See MessageRenderer::trustableDomain().
          */
         public readonly ?string          $trustableDomain = null,
+        public readonly ?string          $shownAsSentBy = null,
     ) {
     }
 
@@ -69,17 +70,33 @@ final class MessageRender
 
     /** Whether that entry is a whole domain, for the line under the message. */
     public bool $trustedByDomain {
-        get => null !== $this->trustedBy && str_starts_with($this->trustedBy, TrustedImageSender::DOMAIN_PREFIX);
+        get => null !== $this->trustedBy && str_starts_with($this->trustedBy, SenderException::DOMAIN_PREFIX);
     }
 
     /** Whether that entry is a pattern, which the line names as it was written. */
     public bool $trustedByPattern {
-        get => null !== $this->trustedBy && TrustedImageSender::isPatternEntry($this->trustedBy);
+        get => null !== $this->trustedBy && SenderException::isPatternEntry($this->trustedBy);
     }
 
     /** The domain the entry covers, without its `*@`. */
     public ?string $trustedDomain {
-        get => true === $this->trustedByDomain ? substr((string) $this->trustedBy, strlen(TrustedImageSender::DOMAIN_PREFIX)) : null;
+        get => true === $this->trustedByDomain ? substr((string) $this->trustedBy, strlen(SenderException::DOMAIN_PREFIX)) : null;
+    }
+
+    /** Whether a dark reading pane starts this message as sent (SenderExceptionPurpose::AsSent). */
+    public bool $startsAsSent {
+        get => null !== $this->shownAsSentBy;
+    }
+
+    /** The entry's domain when a whole domain is shown as sent, else null. */
+    public ?string $shownAsSentDomain {
+        get => null !== $this->shownAsSentBy && str_starts_with($this->shownAsSentBy, SenderException::DOMAIN_PREFIX)
+            ? substr($this->shownAsSentBy, strlen(SenderException::DOMAIN_PREFIX))
+            : null;
+    }
+
+    public bool $shownAsSentByPattern {
+        get => null !== $this->shownAsSentBy && SenderException::isPatternEntry($this->shownAsSentBy);
     }
 
     public bool $hasWarning {

@@ -103,6 +103,35 @@ test("Show as sent puts the mail on white, and Show dark brings it back", async 
     await expect(toggle).toHaveText(/Show as sent/);
 });
 
+test("Always show as sent keeps the sender on white from the start, and Stop brings it back", async ({ page }) => {
+    // The commit table's sender only, so no other test's message starts as sent.
+    let { host, frame, toggle } = await open(page, TABLE);
+    const always = host.getByTestId("dark-reading-always");
+
+    await expect(always).toBeHidden();
+    await toggle.click();
+    await expect(always).toBeVisible();
+    await always.click();
+
+    await expect(host.getByTestId("dark-reading-remembered")).toContainText("commits@e2e.test");
+
+    ({ host, frame, toggle } = await open(page, TABLE));
+
+    await expect(frame.locator("html")).toHaveAttribute("data-plmail-render", "original");
+    await expect(frame.locator("body")).toHaveCSS("background-color", WHITE);
+    await expect(toggle).toHaveText(/Show dark/);
+
+    // Show dark still turns this one message, the line stays.
+    await toggle.click();
+    await expect(frame.locator("html")).toHaveAttribute("data-plmail-render", "restyled");
+
+    await host.getByTestId("dark-reading-forget").click();
+    await expect(host.getByTestId("dark-reading-remembered")).toHaveCount(0);
+
+    ({ frame } = await open(page, TABLE));
+    await expect(frame.locator("html")).toHaveAttribute("data-plmail-render", "restyled");
+});
+
 test("switched off, a dark theme reads mail on the light sheet as before", async ({ page }) => {
     await appearance(page, { darkReading: "0" });
 

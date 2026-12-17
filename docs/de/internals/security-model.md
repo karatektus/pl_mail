@@ -1,4 +1,4 @@
-<!-- translated-from: internals/security-model.md sha1:298e53eac4f7c166b68211773d5e15cb20b322ab -->
+<!-- translated-from: internals/security-model.md sha1:87cc2a19132111a9d5918691f711efd72d4d9c88 -->
 # Sicherheitsmodell
 
 Verschlüsselung ruhender Daten und die Prüfung, die den Start ohne brauchbaren Schlüssel
@@ -1184,7 +1184,7 @@ unangetastet, ebenso `data:`-URIs, die keine Anfrage stellen.
 zu werden: Jede bereits gespeicherte Nachricht wurde sanitisiert, bevor es dies gab — eine
 Blockade beim Ingest schützte also nur künftige Post; und die Antwort hängt davon ab, *wer
 fragt*, denn „Bilder dieser Absenderin immer anzeigen“ gilt pro Benutzerin
-(`trusted_image_sender`). Eine gespeicherte Form kann keine Antwort tragen, die je nach
+(`sender_exception`, Zweck `images`). Eine gespeicherte Form kann keine Antwort tragen, die je nach
 Lesender anders ausfällt.
 
 **Ein Eintrag ist eine Adresse, ein Muster oder eine Domain** (#807), alle in derselben Spalte

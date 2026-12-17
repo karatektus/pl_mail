@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:3abb69b8e596028987546d3e57098ab4a7391419 -->
+<!-- translated-from: features/appearance.md sha1:822b6e12080b6d0d1201f1afe00e5ad34328b143 -->
 
 # Darstellung
 
@@ -28,6 +28,14 @@ einem Newsletter) werden die Farben invertiert und die Bilder zurückgedreht. Ei
 angepassten Nachricht, **Wie gesendet anzeigen**, zeigt sie so, wie sie gesendet wurde, auf Weiß, bis du
 sie wieder öffnest. **Immer hell** behält das helle Sheet in jedem Theme. Ein helles Theme verändert
 keine Mail.
+
+Wird eine Nachricht wie gesendet angezeigt, bietet dieselbe Zeile **… immer wie gesendet anzeigen**
+für den Absender und **Alle von … immer wie gesendet anzeigen** für seine Domain an (nicht für
+gmail.com und Ähnliche, und nicht im Spam). Deren Mail öffnet sich dann gleich wie gesendet, unter
+einer Zeile, die das sagt, mit **Nicht mehr wie gesendet anzeigen** daneben; **Dunkel anzeigen**
+macht eine einzelne Nachricht trotzdem dunkel. Die Liste steht unter **Einstellungen → Lesen &
+Schreiben → Lesen → Wie gesendet**, wo sich Einträge auch eintippen lassen: Adressen, Muster wie
+`news+*@example.com` oder eine ganze Domain als `*@example.com`.
 
 **Layout** ist **Flach** oder **Kacheln**. Flach setzt Kopf- und Seitenleiste direkt auf den
 Hintergrund und lässt nur den Hauptbereich als Karte stehen; Kacheln lässt jede Fläche als

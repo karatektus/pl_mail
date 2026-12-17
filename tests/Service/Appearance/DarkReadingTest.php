@@ -101,4 +101,21 @@ final class DarkReadingTest extends KernelTestCase
             self::assertStringContainsString(sprintf('data-plmail-dark="%s"', $expected), $root[1]);
         }
     }
+
+    public function testASenderShownAsSentStartsTheFrameAsSent(): void
+    {
+        self::bootKernel();
+        $twig = static::getContainer()->get(Environment::class);
+
+        $html = static fn (bool $asSent): string => $twig->render('mail/_frame_document.html.twig', [
+            'render' => ['csp' => "default-src 'none'", 'frameScript' => '', 'startsAsSent' => $asSent],
+            'body'   => '<p>Hello</p>',
+        ]);
+
+        self::assertSame(1, preg_match('/<html([^>]*)>/', $html(true), $root));
+        self::assertStringContainsString('data-plmail-as-sent', $root[1]);
+
+        self::assertSame(1, preg_match('/<html([^>]*)>/', $html(false), $root));
+        self::assertStringNotContainsString('data-plmail-as-sent', $root[1]);
+    }
 }

@@ -188,6 +188,7 @@ final class SettingsNavigation
         'reading_writing' => ['fa-solid fa-pen', [
             'reading' => [
                 ['card-images', 'settings.images.heading', 'settings.search.keywords.images'],
+                ['card-as-sent', 'settings.as_sent.heading', 'settings.search.keywords.as_sent'],
                 ['card-sender-pictures', 'settings.sender_pictures.heading', 'settings.search.keywords.sender_pictures'],
                 ['card-mark-read', 'settings.mark_read.heading', 'settings.search.keywords.mark_read'],
                 ['card-conversation-order', 'settings.conversation_order.heading', 'settings.search.keywords.conversation_order'],
