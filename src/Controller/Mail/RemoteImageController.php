@@ -7,8 +7,9 @@ namespace App\Controller\Mail;
 use App\Controller\ChecksCsrf;
 use App\Controller\RendersTurboStreams;
 use App\Entity\Mail\Message;
+use App\Entity\Mail\SenderExceptionPurpose;
 use App\Entity\User\User;
-use App\Repository\Mail\TrustedImageSender\TrustedImageSenderRepository;
+use App\Repository\Mail\SenderException\SenderExceptionRepository;
 use App\Security\Voter\OwnershipVoter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -39,7 +40,7 @@ final class RemoteImageController extends AbstractController
     use RendersTurboStreams;
 
     public function __construct(
-        private readonly TrustedImageSenderRepository $trustedSenders,
+        private readonly SenderExceptionRepository $trustedSenders,
     ) {}
 
     #[Route('/mail/images/trust/{id}', name: 'app_mail_images_trust', methods: ['POST'])]
@@ -48,7 +49,7 @@ final class RemoteImageController extends AbstractController
         $user = $this->assertOwned($message);
         $this->assertCsrf($request, 'images-trust' . $message->id);
 
-        $this->trustedSenders->trust($user, $message->fromAddress);
+        $this->trustedSenders->trust($user, SenderExceptionPurpose::Images, $message->fromAddress);
 
         return $this->renderTurboStream('mail/_message_body.stream.html.twig', [
             'message' => $message,
@@ -66,7 +67,7 @@ final class RemoteImageController extends AbstractController
         $user = $this->assertOwned($message);
         $this->assertCsrf($request, 'images-trust-domain' . $message->id);
 
-        $this->trustedSenders->trustDomain($user, $message->fromAddress);
+        $this->trustedSenders->trustDomain($user, SenderExceptionPurpose::Images, $message->fromAddress);
 
         return $this->renderTurboStream('mail/_message_body.stream.html.twig', [
             'message' => $message,
@@ -79,7 +80,7 @@ final class RemoteImageController extends AbstractController
         $user = $this->assertOwned($message);
         $this->assertCsrf($request, 'images-distrust' . $message->id);
 
-        $this->trustedSenders->distrust($user, $message->fromAddress);
+        $this->trustedSenders->distrust($user, SenderExceptionPurpose::Images, $message->fromAddress);
 
         return $this->renderTurboStream('mail/_message_body.stream.html.twig', [
             'message' => $message,

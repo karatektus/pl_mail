@@ -303,7 +303,22 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                                 {% block body %}
                                                     {% include 'settings/_images.html.twig' with {
                                                         alwaysShow: app.user.alwaysShowImages,
-                                                        senders:    trusted_image_senders(),
+                                                        senders:    sender_exceptions('images'),
+                                                    } only %}
+                                                {% endblock %}
+                                            {% endembed %}
+
+                                            {# How a sender's mail looks on a dark reading
+                                               pane, remembered per sender like the images
+                                               allowlist above it, in the same table. #}
+                                            {% embed 'settings/_card.html.twig' with {
+                                                id:         'card-as-sent',
+                                                heading:    'settings.as_sent.heading'|trans,
+                                                subheading: 'settings.as_sent.subheading'|trans,
+                                            } %}
+                                                {% block body %}
+                                                    {% include 'settings/_as_sent.html.twig' with {
+                                                        entries: sender_exceptions('as_sent'),
                                                     } only %}
                                                 {% endblock %}
                                             {% endembed %}

@@ -24,7 +24,7 @@ import { Controller } from "@hotwired/stimulus";
  *   here  → frame  "original"     "Show as sent" / "Show dark" was clicked
  */
 export default class extends Controller {
-    static targets = ["frame", "status", "original", "originalLabel"];
+    static targets = ["frame", "status", "original", "originalLabel", "originalRow", "always"];
     static values  = { minHeight: { type: Number, default: 80 } };
 
     connect() {
@@ -171,12 +171,18 @@ export default class extends Controller {
      * Drawn here, outside the frame, like the images bar: the frame says what
      * it did, and only this page can draw the control that undoes it — a
      * button inside the mail would be one the mail could forge. Per message
-     * and for this visit only, like the phone apps' toggle.
+     * and for this visit, like the phone apps' toggle, unless the reader keeps
+     * it for the sender (SenderExceptionPurpose::AsSent), which the frame then
+     * starts from.
      */
     showRender(adapted, original) {
         if (!this.hasOriginalTarget) return;
 
         this.originalTarget.hidden = !(adapted || original);
+        if (this.hasOriginalRowTarget) this.originalRowTarget.hidden = !(adapted || original);
+
+        // "Always show … as sent" is offered once the reader has seen it so.
+        this.alwaysTargets.forEach((form) => { form.hidden = !original; });
         this.originalTarget.setAttribute("aria-pressed", original ? "true" : "false");
 
         if (this.hasOriginalLabelTarget) {

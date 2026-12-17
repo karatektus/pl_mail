@@ -6,9 +6,10 @@ namespace App\Service\Mail;
 
 use App\Domain\Helper\AddressHelper;
 use App\Entity\Mail\Message;
+use App\Entity\Mail\SenderExceptionPurpose;
 use App\Entity\User\User;
 use App\Repository\Mail\Contact\ContactRepository;
-use App\Repository\Mail\TrustedImageSender\TrustedImageSenderRepository;
+use App\Repository\Mail\SenderException\SenderExceptionRepository;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
@@ -16,10 +17,11 @@ use Symfony\Contracts\Service\ResetInterface;
  * per conversation.
  *
  * Opening a thread renders every message, and each asked on its own whether
- * its sender is on the image allowlist (MessageRenderer) and whether the reader
- * has ever written to them (the category report). Two point queries per
- * message; a ten-message thread spent twenty queries learning the same few
- * answers. prime() asks both for every sender of the thread in two IN() reads.
+ * its sender is on the image allowlist or the shown-as-sent list
+ * (MessageRenderer) and whether the reader has ever written to them (the
+ * category report). Point queries per message; a ten-message thread spent
+ * thirty queries learning the same few answers. prime() asks them all for
+ * every sender of the thread in one IN() read each.
  *
  * ONLY PRIMED ANSWERS ARE REMEMBERED. An address nobody primed goes straight to
  * the repository every time, exactly as before. That keeps a write path honest:
@@ -32,14 +34,14 @@ use Symfony\Contracts\Service\ResetInterface;
  */
 final class ThreadSenderFacts implements ResetInterface
 {
-    /** @var array<string, array<string, ?string>> user id => normalised address => the entry trusting it, or null */
+    /** @var array<string, array<string, array<string, ?string>>> user id => purpose => normalised address => the entry matching it, or null */
     private array $trusted = [];
 
     /** @var array<string, array<string, bool>> user id => lowercased email => correspondent */
     private array $correspondents = [];
 
     public function __construct(
-        private readonly TrustedImageSenderRepository $trustedSenders,
+        private readonly SenderExceptionRepository $trustedSenders,
         private readonly ContactRepository $contacts,
     ) {
     }
@@ -73,10 +75,12 @@ final class ThreadSenderFacts implements ResetInterface
             }
         }
 
-        $trusted = $this->trustedSenders->findTrustedAmong($user, array_keys($addresses));
+        foreach (SenderExceptionPurpose::cases() as $purpose) {
+            $trusted = $this->trustedSenders->findTrustedAmong($user, $purpose, array_keys($addresses));
 
-        foreach (array_keys($addresses) as $address) {
-            $this->trusted[$key][$address] = $trusted[$address] ?? null;
+            foreach (array_keys($addresses) as $address) {
+                $this->trusted[$key][$purpose->value][$address] = $trusted[$address] ?? null;
+            }
         }
 
         $correspondents = $this->contacts->findCorrespondentsAmong($user, array_keys($emails));
@@ -86,25 +90,34 @@ final class ThreadSenderFacts implements ResetInterface
         }
     }
 
-    /** TrustedImageSenderRepository::isTrusted(), from the primed set when there is one. */
-    public function isTrusted(User $user, ?string $address): bool
+    /** SenderExceptionRepository::isTrusted(), from the primed set when there is one. */
+    public function isTrusted(User $user, SenderExceptionPurpose $purpose, ?string $address): bool
     {
-        return null !== $this->entryTrusting($user, $address);
+        return null !== $this->entryTrusting($user, $purpose, $address);
     }
 
     /**
-     * TrustedImageSenderRepository::entryTrusting(), from the primed set when
+     * SenderExceptionRepository::entryTrusting(), from the primed set when
      * there is one. array_key_exists rather than ??, because a primed null —
      * "asked, and nobody trusts this sender" — is an answer, not a miss.
      */
-    public function entryTrusting(User $user, ?string $address): ?string
+    public function entryTrusting(User $user, SenderExceptionPurpose $purpose, ?string $address): ?string
     {
-        $primed  = $this->trusted[$user->getUserIdentifier()] ?? [];
+        $primed  = $this->trusted[$user->getUserIdentifier()][$purpose->value] ?? [];
         $address = AddressHelper::email($address);
 
         return array_key_exists($address, $primed)
             ? $primed[$address]
-            : $this->trustedSenders->entryTrusting($user, $address);
+            : $this->trustedSenders->entryTrusting($user, $purpose, $address);
+    }
+
+    /**
+     * SenderExceptionRepository::hasEntry(), never primed: asked only for a
+     * sender some narrower entry already matched, which is rare.
+     */
+    public function hasEntry(User $user, SenderExceptionPurpose $purpose, string $entry): bool
+    {
+        return $this->trustedSenders->hasEntry($user, $purpose, $entry);
     }
 
     /** ContactRepository::isCorrespondent(), from the primed set when there is one. */

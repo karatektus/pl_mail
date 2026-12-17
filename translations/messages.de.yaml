@@ -3517,6 +3517,13 @@ message:
         smime_unreadable: "Diese Nachricht ist mit S/MIME für ein Zertifikat verschlüsselt, das plMail nicht hat. Importiere es unter Einstellungen → Verschlüsselung oder öffne die Nachricht in einem Mailprogramm, das es hat."
         smime_unsupported: "Diese Nachricht ist mit einem Verfahren verschlüsselt, das plMail nicht öffnen kann; unterstützt wird nur AES."
     dark_reading:
+        always: '%sender% immer wie gesendet anzeigen'
+        always_domain: 'Alle von %domain% immer wie gesendet anzeigen'
+        forget: 'Nicht mehr wie gesendet anzeigen'
+        forget_domain: 'Alle von %domain% nicht mehr wie gesendet anzeigen'
+        remembered: 'Wird für %sender% immer wie gesendet angezeigt'
+        remembered_domain: 'Wird für alle von %domain% immer wie gesendet angezeigt'
+        remembered_pattern: 'Wird für Absender passend zu %pattern% immer wie gesendet angezeigt'
         show_as_sent: 'Wie gesendet anzeigen'
         show_dark: 'Dunkel anzeigen'
     filter_check:
@@ -4255,6 +4262,15 @@ settings:
         refresh: 'Vom Anbieter aktualisieren'
         subheading: 'Adressen, unter denen dieses Konto sendet und empfängt.'
         system: 'System'
+    as_sent:
+        add_label: 'Absender hinzufügen, die wie gesendet angezeigt werden'
+        clear: 'Alle entfernen'
+        clear_confirm: '{1}Mail dieses Absenders wieder dunkel anzeigen?|]1,Inf[Mail aller %count% Absender wieder dunkel anzeigen?'
+        empty: 'Noch niemand. Die Schaltfläche „… immer wie gesendet anzeigen“ über einer Nachricht im dunklen Lesebereich fügt den Absender hier hinzu.'
+        heading: 'Wie gesendet'
+        hint: 'Mail dieser Absender öffnet sich im dunklen Lesebereich so, wie sie gesendet wurde, auf Weiß. Adressen, Muster wie news+*@example.com oder eine ganze Domain als *@example.com; mehrere auf einmal, getrennt durch Kommas oder Leerzeichen.'
+        rejected: '{1}Weder Adresse noch Domain, daher nicht hinzugefügt: %entries%|]1,Inf[Weder Adressen noch Domains, daher nicht hinzugefügt: %entries%'
+        subheading: 'Absender, deren Mail im dunklen Lesebereich so bleibt, wie sie gesendet wurde.'
     clock:
         heading: Uhrzeitformat
         subheading: Ob Zeiten im 12- oder 24-Stunden-Format geschrieben werden und wo die aktuelle Uhrzeit steht. Gespeichert wird nichts anders — es ändern sich nur die Ziffern.
@@ -5639,6 +5655,7 @@ settings:
             ai: "ki künstliche intelligenz zusammenfassung schreibhilfe modell ai übersetzung übersetzen translation"
             aliases: "alias identität absender von adresse gmail gmailify abholen doppelt zusammenführen"
             app_passwords: "imap smtp programm thunderbird token api jmap"
+            as_sent: 'dunkel lesen wie gesendet original hell weiß newsletter absender domain'
             calendars: "caldav ics abonnieren feed"
             clock: "12 24 stunden uhrzeit format am pm"
             compose_behaviour: "mailto e-mail-links standard-mailprogramm weiterleiten zitat senden"

@@ -24,6 +24,13 @@ with its pictures turned back. A button above every adapted message, **Show as s
 message as it was sent, on white, until you open it again. **Always light** keeps the light sheet in
 every theme. A light theme never changes anyone's mail.
 
+Once a message is shown as sent, the same row offers **Always show** the sender **as sent**, and
+**Always show everyone at** the sender's domain **as sent** (not offered for gmail.com and the like,
+nor in Spam). Their mail then opens as sent from the start, under a line that says so with **Stop
+showing as sent** beside it; **Show dark** still turns one message dark. The list is under
+**Settings → Reading & writing → Reading → Shown as sent**, where entries can also be typed in:
+addresses, patterns such as `news+*@example.com`, or a whole domain as `*@example.com`.
+
 **Layout** is **Flat** or **Boxed**. Flat puts the top bar and sidebar straight on the background
 and keeps only the main pane boxed; Boxed floats every panel as a card. Choosing one moves the
 sliders below it to that layout's own numbers, so the two never end up describing a state neither

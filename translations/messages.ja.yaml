@@ -3210,6 +3210,13 @@ message:
         smime_unreadable: 'このメールは、plMailが持っていない証明書宛てにS/MIMEで暗号化されています。「設定 → 暗号化」でインポートするか、その証明書を持つメールソフトでメールを開いてください。'
         smime_unsupported: 'このメールはplMailが開けない暗号方式で暗号化されています。対応しているのはAESのみです。'
     dark_reading:
+        always: '%sender% を常に送信時のまま表示'
+        always_domain: '%domain% の全員を常に送信時のまま表示'
+        forget: '送信時のままの表示をやめる'
+        forget_domain: '%domain% の全員について、送信時のままの表示をやめる'
+        remembered: '%sender% は常に送信時のまま表示されます'
+        remembered_domain: '%domain% の全員は常に送信時のまま表示されます'
+        remembered_pattern: '%pattern% に一致する差出人は常に送信時のまま表示されます'
         show_as_sent: '送信時の表示で見る'
         show_dark: 'ダークで表示'
     filter_check:
@@ -3869,6 +3876,15 @@ settings:
         refresh: 'プロバイダーから更新'
         subheading: 'このアカウントが送受信に使うアドレスです。'
         system: 'システム'
+    as_sent:
+        add_label: '送信時のまま表示する差出人を追加'
+        clear: 'すべて削除'
+        clear_confirm: '{1}この差出人のメールを再びダーク表示にしますか？|]1,Inf[%count% 件の差出人のメールを再びダーク表示にしますか？'
+        empty: 'まだありません。ダークな閲覧ペインでメッセージ上部の「常に送信時のまま表示」ボタンを押すと、差出人がここに追加されます。'
+        heading: '送信時のまま表示'
+        hint: '閲覧ペインがダークのとき、これらの差出人のメールは送信時のまま白い背景で開きます。アドレス、news+*@example.com のようなパターン、または *@example.com の形でドメイン全体。カンマかスペースで区切って複数まとめて追加できます。'
+        rejected: '{1}アドレスでもドメインでもないため追加しませんでした: %entries%|]1,Inf[アドレスでもドメインでもないため追加しませんでした: %entries%'
+        subheading: 'ダークな閲覧ペインでも送信時のまま表示する差出人。'
     clock:
         heading: '時計'
         subheading: '時刻を12時間制と24時間制のどちらで表記するか、現在時刻をどこに表示するかを設定します。保存内容は変わらず、表示される数字だけが変わります。'
@@ -4961,6 +4977,7 @@ settings:
             ai: 'ai 人工知能 アシスタント 要約 文章作成 モデル 翻訳 summary writing help model translation translate'
             aliases: 'エイリアス 差出人 送信元 アドレス alias identity sender from address gmail gmailify 収集 重複 統合 collect duplicate merge'
             app_passwords: 'アプリパスワード imap smtp クライアント thunderbird トークン api jmap'
+            as_sent: 'ダーク 閲覧 送信時のまま 元の表示 白 ニュースレター 差出人 ドメイン dark reading show as sent original'
             calendars: 'カレンダー caldav ics 購読 フィード subscribe feed'
             clock: '時計 時刻 12 24 時間 午前 午後 形式 hour am pm time format'
             compose_behaviour: '作成 mailto メールリンク デフォルト メールプログラム 転送 引用 送信 email links default forward quote send'

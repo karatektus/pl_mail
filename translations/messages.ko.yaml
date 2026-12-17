@@ -3145,6 +3145,13 @@ message:
         smime_unreadable: '이 메일은 S/MIME으로 암호화되었으며 plMail에 필요한 인증서가 없습니다. 설정 → 암호화에서 인증서를 가져오거나 인증서가 있는 메일 앱에서 여세요.'
         smime_unsupported: '지원하지 않는 방식으로 암호화된 메일입니다. AES 방식만 지원합니다.'
     dark_reading:
+        always: '%sender% 메일을 항상 보낸 그대로 보기'
+        always_domain: '%domain%의 모든 메일을 항상 보낸 그대로 보기'
+        forget: '보낸 그대로 보기 중지'
+        forget_domain: '%domain%의 모든 메일에 대해 보낸 그대로 보기 중지'
+        remembered: '%sender% 메일은 항상 보낸 그대로 표시됩니다'
+        remembered_domain: '%domain%의 모든 메일은 항상 보낸 그대로 표시됩니다'
+        remembered_pattern: '%pattern%와 일치하는 발신자의 메일은 항상 보낸 그대로 표시됩니다'
         show_as_sent: '보낸 그대로 보기'
         show_dark: '어둡게 보기'
     filter_check:
@@ -3795,6 +3802,15 @@ settings:
         refresh: '제공업체에서 새로 불러오기'
         subheading: '이 계정으로 메일을 주고받을 때 사용하는 주소입니다.'
         system: 시스템
+    as_sent:
+        add_label: '보낸 그대로 볼 발신자 추가'
+        clear: '모두 삭제'
+        clear_confirm: '{1}이 발신자의 메일을 다시 어둡게 표시할까요?|]1,Inf[발신자 %count%명의 메일을 다시 어둡게 표시할까요?'
+        empty: '아직 없습니다. 어두운 읽기 창에서 메시지 위의 "항상 보낸 그대로 보기" 버튼을 누르면 발신자가 여기에 추가됩니다.'
+        heading: '보낸 그대로 보기'
+        hint: '읽기 창이 어두울 때 이 발신자들의 메일은 보낸 그대로 흰 바탕에 열립니다. 주소, news+*@example.com 같은 패턴, 또는 *@example.com 형식의 도메인 전체. 쉼표나 공백으로 구분해 여러 개를 한 번에 추가할 수 있습니다.'
+        rejected: '{1}주소나 도메인이 아니어서 추가하지 않았습니다: %entries%|]1,Inf[주소나 도메인이 아니어서 추가하지 않았습니다: %entries%'
+        subheading: '어두운 읽기 창에서도 보낸 그대로 표시할 발신자.'
     clock:
         heading: 시계
         subheading: '12시간제와 24시간제 중 하나를 선택하고 현재 시각을 표시할 위치를 정하세요. 저장된 시각은 그대로 유지됩니다.'
@@ -4879,6 +4895,7 @@ settings:
             ai: 'AI 인공지능 요약 작성 도움 모델 번역'
             aliases: '별칭 발신자 보내는 주소 Gmail 지메일 Gmailify 가져오기 중복 병합'
             app_passwords: 'IMAP SMTP 메일 앱 클라이언트 Thunderbird 썬더버드 토큰 API JMAP'
+            as_sent: '어두운 읽기 보낸 그대로 원본 밝은 흰색 뉴스레터 발신자 도메인'
             calendars: 'CalDAV ICS 구독 피드'
             clock: '12시간제 24시간제 오전 오후 시간 형식'
             compose_behaviour: 'mailto 이메일 링크 기본 메일 프로그램 전달 인용 발송 보내기 취소 발송취소 1분'
