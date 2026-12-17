@@ -111,6 +111,15 @@ final class ThreadSenderFacts implements ResetInterface
             : $this->trustedSenders->entryTrusting($user, $purpose, $address);
     }
 
+    /**
+     * SenderExceptionRepository::hasEntry(), never primed: asked only for a
+     * sender some narrower entry already matched, which is rare.
+     */
+    public function hasEntry(User $user, SenderExceptionPurpose $purpose, string $entry): bool
+    {
+        return $this->trustedSenders->hasEntry($user, $purpose, $entry);
+    }
+
     /** ContactRepository::isCorrespondent(), from the primed set when there is one. */
     public function isCorrespondent(User $user, string $email): bool
     {

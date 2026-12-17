@@ -156,6 +156,12 @@ class SenderExceptionRepository extends ServiceEntityRepository
         return $entries;
     }
 
+    /** Whether a user's list for a purpose holds this exact entry, as stored. */
+    public function hasEntry(User $user, SenderExceptionPurpose $purpose, string $entry): bool
+    {
+        return null !== $this->findOneBy(['usr' => $user, 'purpose' => $purpose, 'address' => $entry]);
+    }
+
     /** The sender of a message, trusted. */
     public function trust(User $user, SenderExceptionPurpose $purpose, ?string $address): void
     {

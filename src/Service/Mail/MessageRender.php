@@ -52,6 +52,12 @@ final class MessageRender
          */
         public readonly ?string          $trustableDomain = null,
         public readonly ?string          $shownAsSentBy = null,
+        /**
+         * The domain whose "everyone at" entry Stop would remove with the
+         * rest (#1181): the entry shown, or one beside a narrower entry that
+         * is. Null when no domain entry covers the sender.
+         */
+        public readonly ?string          $shownAsSentStopDomain = null,
     ) {
     }
 

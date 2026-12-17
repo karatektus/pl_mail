@@ -3213,6 +3213,7 @@ message:
         always: '%sender% を常に送信時のまま表示'
         always_domain: '%domain% の全員を常に送信時のまま表示'
         forget: '送信時のままの表示をやめる'
+        forget_domain: '%domain% の全員について、送信時のままの表示をやめる'
         remembered: '%sender% は常に送信時のまま表示されます'
         remembered_domain: '%domain% の全員は常に送信時のまま表示されます'
         remembered_pattern: '%pattern% に一致する差出人は常に送信時のまま表示されます'

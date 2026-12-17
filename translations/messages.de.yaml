@@ -3520,6 +3520,7 @@ message:
         always: '%sender% immer wie gesendet anzeigen'
         always_domain: 'Alle von %domain% immer wie gesendet anzeigen'
         forget: 'Nicht mehr wie gesendet anzeigen'
+        forget_domain: 'Alle von %domain% nicht mehr wie gesendet anzeigen'
         remembered: 'Wird für %sender% immer wie gesendet angezeigt'
         remembered_domain: 'Wird für alle von %domain% immer wie gesendet angezeigt'
         remembered_pattern: 'Wird für Absender passend zu %pattern% immer wie gesendet angezeigt'

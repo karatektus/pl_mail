@@ -3398,6 +3398,7 @@ message:
         always: 'Always show %sender% as it were sent'
         always_domain: 'Always show every hand at %domain% as it were sent'
         forget: 'Stop showin'' it as sent'
+        forget_domain: 'Stop showin'' every hand at %domain% as it were sent'
         remembered: 'Always shown as it were sent fer %sender%'
         remembered_domain: 'Always shown as it were sent fer every hand at %domain%'
         remembered_pattern: 'Always shown as it were sent fer senders matchin'' %pattern%'

@@ -3199,6 +3199,7 @@ message:
         always: '始终按原样显示 %sender% 的邮件'
         always_domain: '始终按原样显示 %domain% 的所有邮件'
         forget: '不再按原样显示'
+        forget_domain: '不再按原样显示 %domain% 的所有邮件'
         remembered: '%sender% 的邮件始终按原样显示'
         remembered_domain: '%domain% 的所有邮件始终按原样显示'
         remembered_pattern: '匹配 %pattern% 的发件人的邮件始终按原样显示'

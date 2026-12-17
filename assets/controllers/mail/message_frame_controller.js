@@ -172,7 +172,8 @@ export default class extends Controller {
      * it did, and only this page can draw the control that undoes it — a
      * button inside the mail would be one the mail could forge. Per message
      * and for this visit, like the phone apps' toggle, unless the reader keeps
-     * it for the sender (ShownAsSent), which the frame then starts from.
+     * it for the sender (SenderExceptionPurpose::AsSent), which the frame then
+     * starts from.
      */
     showRender(adapted, original) {
         if (!this.hasOriginalTarget) return;

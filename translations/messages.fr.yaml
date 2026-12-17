@@ -3533,6 +3533,7 @@ message:
         always: 'Toujours afficher %sender% tel qu’envoyé'
         always_domain: 'Toujours afficher tout %domain% tel qu’envoyé'
         forget: 'Ne plus afficher tel qu’envoyé'
+        forget_domain: 'Ne plus afficher tout %domain% tel qu’envoyé'
         remembered: 'Toujours affiché tel qu’envoyé pour %sender%'
         remembered_domain: 'Toujours affiché tel qu’envoyé pour tout %domain%'
         remembered_pattern: 'Toujours affiché tel qu’envoyé pour les expéditeurs correspondant à %pattern%'

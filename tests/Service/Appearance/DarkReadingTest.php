@@ -10,6 +10,10 @@ use App\Entity\User\User;
 use App\Service\Appearance\AppearanceRenderer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Twig\Environment;
 
@@ -117,5 +121,33 @@ final class DarkReadingTest extends KernelTestCase
 
         self::assertSame(1, preg_match('/<html([^>]*)>/', $html(false), $root));
         self::assertStringNotContainsString('data-plmail-as-sent', $root[1]);
+    }
+
+    public function testStopNamesTheDomainWhenItWouldTakeTheDomainOff(): void
+    {
+        self::bootKernel();
+        $twig    = static::getContainer()->get(Environment::class);
+        $request = new Request();
+        $request->setSession(new Session(new MockArraySessionStorage()));
+        static::getContainer()->get(RequestStack::class)->push($request);
+
+        $html = static fn (?string $stopDomain): string => $twig->render('mail/_dark_reading_toggle.html.twig', [
+            'render'  => [
+                'startsAsSent'          => true,
+                'shownAsSentBy'         => 'news@shop.example',
+                'shownAsSentDomain'     => null,
+                'shownAsSentByPattern'  => false,
+                'shownAsSentStopDomain' => $stopDomain,
+                'inSpam'                => false,
+                'trustableDomain'       => 'shop.example',
+            ],
+            'message' => ['id' => 1, 'fromAddress' => 'news@shop.example'],
+        ]);
+
+        self::assertSame(1, preg_match('/data-testid="dark-reading-forget"[^>]*>(.*?)<\/button>/s', $html('shop.example'), $stop));
+        self::assertSame('Stop showing everyone at shop.example as sent', trim($stop[1]));
+
+        self::assertSame(1, preg_match('/data-testid="dark-reading-forget"[^>]*>(.*?)<\/button>/s', $html(null), $stop));
+        self::assertSame('Stop showing as sent', trim($stop[1]));
     }
 }

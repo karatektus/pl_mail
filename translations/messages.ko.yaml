@@ -3148,6 +3148,7 @@ message:
         always: '%sender% 메일을 항상 보낸 그대로 보기'
         always_domain: '%domain%의 모든 메일을 항상 보낸 그대로 보기'
         forget: '보낸 그대로 보기 중지'
+        forget_domain: '%domain%의 모든 메일에 대해 보낸 그대로 보기 중지'
         remembered: '%sender% 메일은 항상 보낸 그대로 표시됩니다'
         remembered_domain: '%domain%의 모든 메일은 항상 보낸 그대로 표시됩니다'
         remembered_pattern: '%pattern%와 일치하는 발신자의 메일은 항상 보낸 그대로 표시됩니다'

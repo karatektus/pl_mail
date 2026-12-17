@@ -3516,6 +3516,7 @@ message:
         always: 'Always show %sender% as sent'
         always_domain: 'Always show everyone at %domain% as sent'
         forget: 'Stop showing as sent'
+        forget_domain: 'Stop showing everyone at %domain% as sent'
         remembered: 'Always shown as sent for %sender%'
         remembered_domain: 'Always shown as sent for everyone at %domain%'
         remembered_pattern: 'Always shown as sent for senders matching %pattern%'

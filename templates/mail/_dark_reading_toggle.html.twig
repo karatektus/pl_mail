@@ -12,7 +12,8 @@ is: a button the mail could draw for itself would be worth nothing.
 While a message is shown as sent, the row also offers to remember it for the
 sender or the sender's domain (SenderExceptionPurpose::AsSent), as the images bar does for
 pictures; a sender already on that list gets the line that says so and a way
-off it instead. Not in Spam, where the images bar offers nothing durable
+off it instead. Stop takes off every entry covering the sender, so when one
+of them is the domain's, the button names the domain. Not in Spam, where the images bar offers nothing durable
 either. Both are forms that redraw the body, like the images bar's.
 
 Included inside a mail--message-frame controller, in both places a frame is
@@ -39,7 +40,13 @@ the frame, right-aligned, because the link preview owns its bottom edge.
         <form method="post" action="{{ path('app_mail_as_sent_forget', {'id': message.id}) }}" data-turbo="true">
             <input type="hidden" name="_token" value="{{ csrf_token('as-sent-forget' ~ message.id) }}">
             <button type="submit" data-testid="dark-reading-forget"
-                    class="font-medium text-link hover:underline cursor-pointer">{{ 'message.dark_reading.forget'|trans }}</button>
+                    class="font-medium text-link hover:underline cursor-pointer">
+                {%- if render.shownAsSentStopDomain -%}
+                    {{ 'message.dark_reading.forget_domain'|trans({'%domain%': render.shownAsSentStopDomain}) }}
+                {%- else -%}
+                    {{ 'message.dark_reading.forget'|trans }}
+                {%- endif -%}
+            </button>
         </form>
     {% elseif not render.inSpam and message.fromAddress %}
         <form method="post" action="{{ path('app_mail_as_sent_remember', {'id': message.id}) }}" data-turbo="true"
