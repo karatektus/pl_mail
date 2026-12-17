@@ -63,9 +63,13 @@ final readonly class QuoteCollapser
      * compose-side "··· (show quoted text)" affordance: quiet, not a loud
      * button. The "···" is the visible affordance; the accessible name comes
      * from aria-label, swapped by the frame script as the state flips.
+     *
+     * A block of its own width, not inline: Outlook draws its divider as an
+     * inline-block `<hr>` 98% wide, and an inline pill after it was pushed into
+     * the last 2% of that line, where nobody saw it.
      */
     private const string BUTTON_STYLE =
-        'display:inline-block;margin:0.4em 0;padding:0.05em 0.6em;'
+        'display:block;width:fit-content;margin:0.4em 0;padding:0.05em 0.6em;'
         . 'font:inherit;font-size:0.85em;line-height:1.5;letter-spacing:0.08em;'
         . 'color:#6b7280;background:transparent;border:1px solid #d1d5db;'
         . 'border-radius:9999px;cursor:pointer;user-select:none;';
