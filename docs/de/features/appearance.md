@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:822b6e12080b6d0d1201f1afe00e5ad34328b143 -->
+<!-- translated-from: features/appearance.md sha1:0111571c97bf1fe0145ef2390e8c98de598a59b9 -->
 
 # Darstellung
 
@@ -25,8 +25,8 @@ kurz das falsche zeigt.
 auf dem du Mails liest. **Wie das Theme**, die Vorgabe, macht es ebenfalls dunkel: Eine Nachricht
 ohne eigene Farben bekommt die Schrift des Themes auf dessen Sheet, und bei einer gestalteten (etwa
 einem Newsletter) werden die Farben invertiert und die Bilder zurückgedreht. Ein Knopf über jeder
-angepassten Nachricht, **Wie gesendet anzeigen**, zeigt sie so, wie sie gesendet wurde, auf Weiß, bis du
-sie wieder öffnest. **Immer hell** behält das helle Sheet in jedem Theme. Ein helles Theme verändert
+angepassten Nachricht, **Wie gesendet anzeigen**, zeigt sie so, wie sie gesendet wurde, auf Weiß, und
+sie öffnet sich weiter so, bis du bei ihr **Dunkel anzeigen** drückst. **Immer hell** behält das helle Sheet in jedem Theme. Ein helles Theme verändert
 keine Mail.
 
 Wird eine Nachricht wie gesendet angezeigt, bietet dieselbe Zeile **… immer wie gesendet anzeigen**

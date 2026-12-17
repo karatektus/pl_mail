@@ -3223,12 +3223,14 @@ message:
         always: '%sender%의 이미지 항상 표시'
         always_domain: '%domain% 도메인에서 보낸 이미지 항상 표시'
         blocked: '{1}열람 여부가 알려지지 않도록 이미지 1개를 차단했습니다|]1,Inf[ 열람 여부가 알려지지 않도록 이미지 %count%개를 차단했습니다'
+        kept: '이 메일의 이미지를 표시합니다.'
         more: '이미지 표시 방법 더 보기'
         show_once: '이미지 표시'
         stop_trusting: '이미지 자동 표시 끄기'
         trusted: '%sender%의 이미지는 항상 표시합니다.'
         trusted_domain: '%domain% 도메인의 모든 발신자 이미지를 항상 표시합니다'
         trusted_pattern: '%pattern%에 해당하는 발신자의 이미지를 항상 표시합니다'
+        unkeep: '다시 차단'
     original:
         copied: 복사했습니다.
         copy: '클립보드에 복사'

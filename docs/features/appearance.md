@@ -21,7 +21,8 @@ one on load.
 on. **Follow theme**, the default, makes it dark too: a message with no colours of its own gets the
 theme's text on the theme's sheet, and a designed one (a newsletter, say) has its colours inverted
 with its pictures turned back. A button above every adapted message, **Show as sent**, shows that
-message as it was sent, on white, until you open it again. **Always light** keeps the light sheet in
+message as it was sent, on white, and it keeps opening that way until you press **Show dark** on
+it. **Always light** keeps the light sheet in
 every theme. A light theme never changes anyone's mail.
 
 Once a message is shown as sent, the same row offers **Always show** the sender **as sent**, and

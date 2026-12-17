@@ -3612,12 +3612,14 @@ message:
         always: 'Always show images from %sender%'
         always_domain: 'Always show images from everyone at %domain%'
         blocked: '{1}1 image was blocked to keep this read private|]1,Inf[ %count% images were blocked to keep this read private'
+        kept: 'Images are shown for this message'
         more: 'More ways to show images'
         show_once: Show images
         stop_trusting: Stop showing
         trusted: 'Images are always shown for %sender%'
         trusted_domain: 'Images are always shown for everyone at %domain%'
         trusted_pattern: 'Images are always shown for senders matching %pattern%'
+        unkeep: 'Block them again'
     original:
         copied: Copied
         copy: Copy to clipboard

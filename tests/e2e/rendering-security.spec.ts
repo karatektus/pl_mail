@@ -134,6 +134,27 @@ test.describe("K-06 · remote images", () => {
      * frame and forgotten; this one is a row in the database, so the test that
      * matters is the one after the reload.
      */
+    test("'Show images' on one message is kept for that message", async ({ page }) => {
+        const hits = await watchRemoteHost(page);
+        const kept = page.waitForResponse((response) => response.url().includes("/mail/images/keep/"));
+
+        let body = await openMessage(page, SUBJECTS.remote);
+        await body.getByTestId("show-images").click();
+        expect((await kept).status()).toBe(204);
+
+        // Reopened: no bar, the images load, and the line says it is this
+        // message only, with the way back.
+        body = await openMessage(page, SUBJECTS.remote);
+        await expect(body.getByTestId("images-bar")).toHaveCount(0);
+        await expect(body.getByTestId("images-kept")).toBeVisible();
+        await expect(body.getByTestId("images-trusted")).toHaveCount(0);
+
+        expect(hits, `a kept message must not contact ${REMOTE_HOST}`).toHaveLength(0);
+
+        await body.getByTestId("images-unkeep").click();
+        await expect(body.getByTestId("images-bar")).toBeVisible({ timeout: 15_000 });
+    });
+
     test("'always for this sender' survives a reload", async ({ page }) => {
         const hits = await watchRemoteHost(page);
 

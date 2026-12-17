@@ -119,7 +119,12 @@ final readonly class MessageRenderer
         // the safe reading of a disagreement is the cautious one. The same goes
         // for the blanket setting: it widens the allowlist, so it stops where
         // the allowlist stops.
-        $allow = (true === $trusted || true === $own || true === $everyone || true === $forceImages) && false === $inSpam;
+        // "Show images" pressed on this very message, kept for it. Stops at
+        // Spam like the rest: it was asked of this message, not of a provider
+        // that has since filed it as spam.
+        $keptHere = true === $message->imagesShown;
+
+        $allow = (true === $trusted || true === $own || true === $everyone || true === $keptHere || true === $forceImages) && false === $inSpam;
 
         // The blocker settles what the body may load; the collapser then folds
         // its trailing reply-history behind a "Show quoted text" toggle. Both
@@ -146,6 +151,8 @@ final readonly class MessageRenderer
             trustableDomain: $inSpam ? null : self::trustableDomain($message->fromAddress),
             shownAsSentBy:   $asSentBy,
             shownAsSentStopDomain: $this->asSentStopDomain($user, $asSentBy, $message->fromAddress),
+            imagesShownHere: $keptHere && false === $inSpam,
+            shownAsSentHere: true === $message->shownAsSent,
         );
     }
 

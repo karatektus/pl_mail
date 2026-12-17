@@ -3476,12 +3476,14 @@ message:
         always: 'Always show the pictures from %sender%'
         always_domain: 'Always show the pictures from the whole crew at %domain%'
         blocked: '{1}1 picture was held back so none may spy yer reading|]1,Inf[ %count% pictures were held back so none may spy yer reading'
+        kept: 'Pictures be shown fer this message'
         more: 'More ways to show the pictures'
         show_once: Show the pictures
         stop_trusting: Hold them back again
         trusted: 'Pictures from %sender% are always shown'
         trusted_domain: 'Pictures from the whole crew at %domain% are always shown'
         trusted_pattern: 'Pictures from senders matchin'' %pattern% are always shown'
+        unkeep: 'Hold them back again'
     original:
         copied: Copied
         copy: Copy to the slate

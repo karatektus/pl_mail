@@ -1155,8 +1155,9 @@ There is no setting; this is on for everybody.
 Pictures that a message loads from the sender's servers are blocked until you ask for them: a
 picture fetched when you open a message tells its sender that, and when, you read it. The message
 says how many it held back, with two ways to show them — **Show images** for this message only, and
-**Always show images from** the sender, which remembers that sender for your account. A trusted
-sender's messages say so under the body, with **Stop showing** to take it back. Mail you sent
+**Always show images from** the sender, which remembers that sender for your account. A message
+whose images you showed keeps showing them when you open it again, with **Block them again** under
+the body; a trusted sender's messages say so there instead, with **Stop showing** to take it back. Mail you sent
 yourself shows its pictures without asking.
 
 Some senders never use the same address twice: Stripe's receipts come from

@@ -124,6 +124,22 @@ class Message extends MessageModel
     #[ORM\Column(nullable: true, enumType: MessageCategory::class)]
     public ?MessageCategory $category = null;
 
+    /**
+     * "Show images" was pressed on this message: its remote images load every
+     * time it is opened, not only on that visit. One message, where the
+     * allowlist is for a sender; not in Spam, where the allowlist stops too.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    public bool $imagesShown = false;
+
+    /**
+     * "Show as sent" was pressed on this message on a dark reading pane: it
+     * opens as sent until "Show dark" is pressed on it, as a sender on the
+     * shown-as-sent list does (#1181).
+     */
+    #[ORM\Column(options: ['default' => false])]
+    public bool $shownAsSent = false;
+
     /** The primary copy's UID in $mailbox; null where it has none (yet). */
     public ?int $imapUid {
         get => $this->primaryLocation()?->imapUid;

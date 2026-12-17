@@ -103,6 +103,28 @@ test("Show as sent puts the mail on white, and Show dark brings it back", async 
     await expect(toggle).toHaveText(/Show as sent/);
 });
 
+test("Show as sent on one message is kept for that message, and Show dark undoes it", async ({ page }) => {
+    let { host, frame, toggle } = await open(page, QUOTED);
+
+    let kept = page.waitForResponse((response) => response.url().includes("/mail/as-sent/message/"));
+    await toggle.click();
+    expect((await kept).status()).toBe(204);
+
+    ({ host, frame, toggle } = await open(page, QUOTED));
+
+    await expect(frame.locator("html")).toHaveAttribute("data-plmail-render", "original");
+    await expect(toggle).toHaveText(/Show dark/);
+    // One message, not the sender: no "Always shown as sent for …" line.
+    await expect(host.getByTestId("dark-reading-remembered")).toHaveCount(0);
+
+    kept = page.waitForResponse((response) => response.url().includes("/mail/as-sent/message/"));
+    await toggle.click();
+    expect((await kept).status()).toBe(204);
+
+    ({ frame } = await open(page, QUOTED));
+    await expect(frame.locator("html")).toHaveAttribute("data-plmail-render", "restyled");
+});
+
 test("Always show as sent keeps the sender on white from the start, and Stop brings it back", async ({ page }) => {
     // The commit table's sender only, so no other test's message starts as sent.
     let { host, frame, toggle } = await open(page, TABLE);

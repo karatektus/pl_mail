@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus";
+import { keepChoice } from "../../keep_choice.js";
 
 /**
  * The parent side of the sandboxed reading frame.
@@ -171,9 +172,8 @@ export default class extends Controller {
      * Drawn here, outside the frame, like the images bar: the frame says what
      * it did, and only this page can draw the control that undoes it — a
      * button inside the mail would be one the mail could forge. Per message
-     * and for this visit, like the phone apps' toggle, unless the reader keeps
-     * it for the sender (SenderExceptionPurpose::AsSent), which the frame then
-     * starts from.
+     * and kept for that message, unless the reader keeps it for the sender
+     * (SenderExceptionPurpose::AsSent); the frame starts from either.
      */
     showRender(adapted, original) {
         if (!this.hasOriginalTarget) return;
@@ -192,8 +192,12 @@ export default class extends Controller {
         }
     }
 
+    /** Turns this message, and keeps the choice for it (keep_choice.js). */
     toggleOriginal() {
-        this.post({ plmail: "original", on: this.originalTarget.getAttribute("aria-pressed") !== "true" });
+        const on = this.originalTarget.getAttribute("aria-pressed") !== "true";
+
+        this.post({ plmail: "original", on });
+        keepChoice(this.originalTarget, { on: on ? "1" : "0" });
     }
 
     /** Called by the images bar (see remote_images_controller). */

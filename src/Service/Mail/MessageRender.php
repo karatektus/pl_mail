@@ -58,6 +58,10 @@ final class MessageRender
          * is. Null when no domain entry covers the sender.
          */
         public readonly ?string          $shownAsSentStopDomain = null,
+        /** "Show images" was pressed on this message and is kept for it. */
+        public readonly bool             $imagesShownHere = false,
+        /** "Show as sent" was pressed on this message and is kept for it. */
+        public readonly bool             $shownAsSentHere = false,
     ) {
     }
 
@@ -89,9 +93,12 @@ final class MessageRender
         get => true === $this->trustedByDomain ? substr((string) $this->trustedBy, strlen(SenderException::DOMAIN_PREFIX)) : null;
     }
 
-    /** Whether a dark reading pane starts this message as sent (SenderExceptionPurpose::AsSent). */
+    /**
+     * Whether a dark reading pane starts this message as sent: its sender is
+     * on the list (SenderExceptionPurpose::AsSent), or it was shown so itself.
+     */
     public bool $startsAsSent {
-        get => null !== $this->shownAsSentBy;
+        get => null !== $this->shownAsSentBy || $this->shownAsSentHere;
     }
 
     /** The entry's domain when a whole domain is shown as sent, else null. */

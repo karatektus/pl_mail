@@ -11,6 +11,7 @@ use App\Entity\Mail\SenderExceptionPurpose;
 use App\Entity\User\User;
 use App\Repository\Mail\SenderException\SenderExceptionRepository;
 use App\Security\Voter\OwnershipVoter;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,7 +32,26 @@ final class ShownAsSentController extends AbstractController
 
     public function __construct(
         private readonly SenderExceptionRepository $exceptions,
+        private readonly EntityManagerInterface    $em,
     ) {}
+
+    /**
+     * "Show as sent" or "Show dark" on one message, kept for that message. The
+     * frame has already turned by the time this lands, so the answer is empty.
+     * Show dark on a message whose sender is on the list turns it for the
+     * visit only: the list is undone with Stop, not here.
+     */
+    #[Route('/mail/as-sent/message/{id}', name: 'app_mail_as_sent_message', methods: ['POST'])]
+    public function message(Request $request, Message $message): Response
+    {
+        $this->assertOwned($message);
+        $this->assertCsrf($request, 'ajax');
+
+        $message->shownAsSent = '1' === (string) $request->request->get('on');
+        $this->em->flush();
+
+        return new Response(null, Response::HTTP_NO_CONTENT);
+    }
 
     #[Route('/mail/as-sent/remember/{id}', name: 'app_mail_as_sent_remember', methods: ['POST'])]
     public function remember(Request $request, Message $message): Response
