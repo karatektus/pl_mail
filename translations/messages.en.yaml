@@ -3513,6 +3513,13 @@ message:
         smime_unreadable: "This message is encrypted with S/MIME for a certificate plMail does not have. Import it in Settings → Encryption, or open the message in a mail program that holds it."
         smime_unsupported: "This message is encrypted with a cipher plMail cannot open; only AES is supported."
     dark_reading:
+        always: 'Always show %sender% as sent'
+        always_domain: 'Always show everyone at %domain% as sent'
+        forget: 'Stop showing as sent'
+        forget_domain: 'Stop showing everyone at %domain% as sent'
+        remembered: 'Always shown as sent for %sender%'
+        remembered_domain: 'Always shown as sent for everyone at %domain%'
+        remembered_pattern: 'Always shown as sent for senders matching %pattern%'
         show_as_sent: 'Show as sent'
         show_dark: 'Show dark'
     filter_check:
@@ -3605,12 +3612,14 @@ message:
         always: 'Always show images from %sender%'
         always_domain: 'Always show images from everyone at %domain%'
         blocked: '{1}1 image was blocked to keep this read private|]1,Inf[ %count% images were blocked to keep this read private'
+        kept: 'Images are shown for this message'
         more: 'More ways to show images'
         show_once: Show images
         stop_trusting: Stop showing
         trusted: 'Images are always shown for %sender%'
         trusted_domain: 'Images are always shown for everyone at %domain%'
         trusted_pattern: 'Images are always shown for senders matching %pattern%'
+        unkeep: 'Block them again'
     original:
         copied: Copied
         copy: Copy to clipboard
@@ -4263,6 +4272,15 @@ settings:
         refresh: 'Refresh from provider'
         subheading: 'Addresses this account sends and receives as.'
         system: 'system'
+    as_sent:
+        add_label: 'Add senders shown as sent'
+        clear: 'Remove all'
+        clear_confirm: '{1}Let this sender''s mail go dark again?|]1,Inf[Let mail from all %count% senders go dark again?'
+        empty: 'Nobody yet. The "Always show … as sent" button above a message on a dark reading pane adds its sender here.'
+        heading: 'Shown as sent'
+        hint: 'Mail from these senders opens as it was sent, on white, when the reading pane is dark. Addresses, patterns such as news+*@example.com, or a whole domain as *@example.com; several at once, separated by commas or spaces.'
+        rejected: '{1}Not an address or a domain, so not added: %entries%|]1,Inf[Not addresses or domains, so not added: %entries%'
+        subheading: 'Senders whose mail stays as it was sent on a dark reading pane.'
     clock:
         heading: Clock
         subheading: Whether times are written on a twelve- or twenty-four-hour clock, and where the current time is shown. Nothing is stored differently — only the digits change.
@@ -5613,6 +5631,7 @@ settings:
             ai: "ai artificial intelligence summary writing help model translation translate"
             aliases: "alias identity sender from address gmail gmailify collect duplicate twice merge"
             app_passwords: "imap smtp client thunderbird token api jmap"
+            as_sent: 'dark reading show as sent original light white newsletter senders domain'
             calendars: "caldav ics subscribe feed"
             clock: "12 24 hour am pm time format"
             compose_behaviour: "mailto email links default mail program forward quote send"

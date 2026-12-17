@@ -7,7 +7,8 @@ namespace App\Service\Mail;
 use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Helper\PersonalMailDomains;
 use App\Entity\Mail\Message;
-use App\Entity\Mail\TrustedImageSender;
+use App\Entity\Mail\SenderException;
+use App\Entity\Mail\SenderExceptionPurpose;
 use App\Entity\User\User;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -87,9 +88,12 @@ final readonly class MessageRenderer
     {
         $user      = $this->security->getUser();
         $trustedBy = $user instanceof User
-            ? $this->trustedSenders->entryTrusting($user, $message->fromAddress)
+            ? $this->trustedSenders->entryTrusting($user, SenderExceptionPurpose::Images, $message->fromAddress)
             : null;
         $trusted   = null !== $trustedBy;
+        $asSentBy  = $user instanceof User
+            ? $this->trustedSenders->entryTrusting($user, SenderExceptionPurpose::AsSent, $message->fromAddress)
+            : null;
         $inSpam    = self::hasRole($message, LabelRole::Spam);
 
         // Mail the reader wrote. Being asked whether to trust yourself is a
@@ -115,7 +119,12 @@ final readonly class MessageRenderer
         // the safe reading of a disagreement is the cautious one. The same goes
         // for the blanket setting: it widens the allowlist, so it stops where
         // the allowlist stops.
-        $allow = (true === $trusted || true === $own || true === $everyone || true === $forceImages) && false === $inSpam;
+        // "Show images" pressed on this very message, kept for it. Stops at
+        // Spam like the rest: it was asked of this message, not of a provider
+        // that has since filed it as spam.
+        $keptHere = true === $message->imagesShown;
+
+        $allow = (true === $trusted || true === $own || true === $everyone || true === $keptHere || true === $forceImages) && false === $inSpam;
 
         // The blocker settles what the body may load; the collapser then folds
         // its trailing reply-history behind a "Show quoted text" toggle. Both
@@ -140,6 +149,10 @@ final readonly class MessageRenderer
             frameScript:   $this->frameScript->source(),
             text:          $message->bodyHtmlSafe ? null : $message->bodyText,
             trustableDomain: $inSpam ? null : self::trustableDomain($message->fromAddress),
+            shownAsSentBy:   $asSentBy,
+            shownAsSentStopDomain: $this->asSentStopDomain($user, $asSentBy, $message->fromAddress),
+            imagesShownHere: $keptHere && false === $inSpam,
+            shownAsSentHere: true === $message->shownAsSent,
         );
     }
 
@@ -181,6 +194,26 @@ final readonly class MessageRenderer
      * all and would block our own proxy along with everything else.
      */
     /**
+     * The domain Stop would take off the shown-as-sent list along with the
+     * entry shown (#1181), so its button can say so. Looked up only when a
+     * narrower entry is the one shown, which is the rare case.
+     */
+    private function asSentStopDomain(mixed $user, ?string $shownBy, ?string $address): ?string
+    {
+        $domainEntry = SenderException::domainEntryFor($address);
+
+        if (null === $shownBy || null === $domainEntry || false === $user instanceof User) {
+            return null;
+        }
+
+        if ($shownBy !== $domainEntry && false === $this->trustedSenders->hasEntry($user, SenderExceptionPurpose::AsSent, $domainEntry)) {
+            return null;
+        }
+
+        return substr($domainEntry, strlen(SenderException::DOMAIN_PREFIX));
+    }
+
+    /**
      * The domain "Always show images from everyone at …" may offer (#807).
      *
      * Not for a provider where anyone can get an address (PersonalMailDomains):
@@ -190,13 +223,13 @@ final readonly class MessageRenderer
      */
     public static function trustableDomain(?string $address): ?string
     {
-        $entry = TrustedImageSender::domainEntryFor($address);
+        $entry = SenderException::domainEntryFor($address);
 
         if (null === $entry) {
             return null;
         }
 
-        $domain = substr($entry, strlen(TrustedImageSender::DOMAIN_PREFIX));
+        $domain = substr($entry, strlen(SenderException::DOMAIN_PREFIX));
 
         return true === PersonalMailDomains::contains($domain) ? null : $domain;
     }

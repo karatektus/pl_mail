@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:3abb69b8e596028987546d3e57098ab4a7391419 -->
+<!-- translated-from: features/appearance.md sha1:0111571c97bf1fe0145ef2390e8c98de598a59b9 -->
 
 # Darstellung
 
@@ -25,9 +25,17 @@ kurz das falsche zeigt.
 auf dem du Mails liest. **Wie das Theme**, die Vorgabe, macht es ebenfalls dunkel: Eine Nachricht
 ohne eigene Farben bekommt die Schrift des Themes auf dessen Sheet, und bei einer gestalteten (etwa
 einem Newsletter) werden die Farben invertiert und die Bilder zurückgedreht. Ein Knopf über jeder
-angepassten Nachricht, **Wie gesendet anzeigen**, zeigt sie so, wie sie gesendet wurde, auf Weiß, bis du
-sie wieder öffnest. **Immer hell** behält das helle Sheet in jedem Theme. Ein helles Theme verändert
+angepassten Nachricht, **Wie gesendet anzeigen**, zeigt sie so, wie sie gesendet wurde, auf Weiß, und
+sie öffnet sich weiter so, bis du bei ihr **Dunkel anzeigen** drückst. **Immer hell** behält das helle Sheet in jedem Theme. Ein helles Theme verändert
 keine Mail.
+
+Wird eine Nachricht wie gesendet angezeigt, bietet dieselbe Zeile **… immer wie gesendet anzeigen**
+für den Absender und **Alle von … immer wie gesendet anzeigen** für seine Domain an (nicht für
+gmail.com und Ähnliche, und nicht im Spam). Deren Mail öffnet sich dann gleich wie gesendet, unter
+einer Zeile, die das sagt, mit **Nicht mehr wie gesendet anzeigen** daneben; **Dunkel anzeigen**
+macht eine einzelne Nachricht trotzdem dunkel. Die Liste steht unter **Einstellungen → Lesen &
+Schreiben → Lesen → Wie gesendet**, wo sich Einträge auch eintippen lassen: Adressen, Muster wie
+`news+*@example.com` oder eine ganze Domain als `*@example.com`.
 
 **Layout** ist **Flach** oder **Kacheln**. Flach setzt Kopf- und Seitenleiste direkt auf den
 Hintergrund und lässt nur den Hauptbereich als Karte stehen; Kacheln lässt jede Fläche als

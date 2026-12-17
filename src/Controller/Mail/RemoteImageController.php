@@ -7,9 +7,11 @@ namespace App\Controller\Mail;
 use App\Controller\ChecksCsrf;
 use App\Controller\RendersTurboStreams;
 use App\Entity\Mail\Message;
+use App\Entity\Mail\SenderExceptionPurpose;
 use App\Entity\User\User;
-use App\Repository\Mail\TrustedImageSender\TrustedImageSenderRepository;
+use App\Repository\Mail\SenderException\SenderExceptionRepository;
 use App\Security\Voter\OwnershipVoter;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -39,8 +41,41 @@ final class RemoteImageController extends AbstractController
     use RendersTurboStreams;
 
     public function __construct(
-        private readonly TrustedImageSenderRepository $trustedSenders,
+        private readonly SenderExceptionRepository $trustedSenders,
+        private readonly EntityManagerInterface    $em,
     ) {}
+
+    /**
+     * "Show images" on one message, kept for that message. The images are
+     * already in the frame by the time this lands (the button posts into it
+     * first), so there is nothing to draw: the answer is empty.
+     */
+    #[Route('/mail/images/keep/{id}', name: 'app_mail_images_keep', methods: ['POST'])]
+    public function keep(Request $request, Message $message): Response
+    {
+        $this->assertOwned($message);
+        $this->assertCsrf($request, 'ajax');
+
+        $message->imagesShown = true;
+        $this->em->flush();
+
+        return new Response(null, Response::HTTP_NO_CONTENT);
+    }
+
+    /** "Hide them again" under a message whose images were kept for it. */
+    #[Route('/mail/images/unkeep/{id}', name: 'app_mail_images_unkeep', methods: ['POST'])]
+    public function unkeep(Request $request, Message $message): Response
+    {
+        $this->assertOwned($message);
+        $this->assertCsrf($request, 'images-unkeep' . $message->id);
+
+        $message->imagesShown = false;
+        $this->em->flush();
+
+        return $this->renderTurboStream('mail/_message_body.stream.html.twig', [
+            'message' => $message,
+        ]);
+    }
 
     #[Route('/mail/images/trust/{id}', name: 'app_mail_images_trust', methods: ['POST'])]
     public function trust(Request $request, Message $message): Response
@@ -48,7 +83,7 @@ final class RemoteImageController extends AbstractController
         $user = $this->assertOwned($message);
         $this->assertCsrf($request, 'images-trust' . $message->id);
 
-        $this->trustedSenders->trust($user, $message->fromAddress);
+        $this->trustedSenders->trust($user, SenderExceptionPurpose::Images, $message->fromAddress);
 
         return $this->renderTurboStream('mail/_message_body.stream.html.twig', [
             'message' => $message,
@@ -66,7 +101,7 @@ final class RemoteImageController extends AbstractController
         $user = $this->assertOwned($message);
         $this->assertCsrf($request, 'images-trust-domain' . $message->id);
 
-        $this->trustedSenders->trustDomain($user, $message->fromAddress);
+        $this->trustedSenders->trustDomain($user, SenderExceptionPurpose::Images, $message->fromAddress);
 
         return $this->renderTurboStream('mail/_message_body.stream.html.twig', [
             'message' => $message,
@@ -79,7 +114,7 @@ final class RemoteImageController extends AbstractController
         $user = $this->assertOwned($message);
         $this->assertCsrf($request, 'images-distrust' . $message->id);
 
-        $this->trustedSenders->distrust($user, $message->fromAddress);
+        $this->trustedSenders->distrust($user, SenderExceptionPurpose::Images, $message->fromAddress);
 
         return $this->renderTurboStream('mail/_message_body.stream.html.twig', [
             'message' => $message,

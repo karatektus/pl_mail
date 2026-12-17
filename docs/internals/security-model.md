@@ -1078,7 +1078,7 @@ request.
 **It runs at render time, not at ingest**, for two reasons that are worth keeping: every
 message already in the database was sanitized before this existed, so an ingest-time block
 would protect only future mail; and the answer depends on *who is asking*, because
-"always show images from this sender" is per user (`trusted_image_sender`). A stored form
+"always show images from this sender" is per user (`sender_exception`, purpose `images`). A stored form
 cannot carry an answer that varies by reader.
 
 **An entry is an address, a pattern or a domain** (#807), all in the one `address` column:

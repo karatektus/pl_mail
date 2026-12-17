@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus";
+import { keepChoice } from "../../keep_choice.js";
 
 /**
  * The parent side of the sandboxed reading frame.
@@ -24,7 +25,7 @@ import { Controller } from "@hotwired/stimulus";
  *   here  → frame  "original"     "Show as sent" / "Show dark" was clicked
  */
 export default class extends Controller {
-    static targets = ["frame", "status", "original", "originalLabel"];
+    static targets = ["frame", "status", "original", "originalLabel", "originalRow", "always"];
     static values  = { minHeight: { type: Number, default: 80 } };
 
     connect() {
@@ -171,12 +172,17 @@ export default class extends Controller {
      * Drawn here, outside the frame, like the images bar: the frame says what
      * it did, and only this page can draw the control that undoes it — a
      * button inside the mail would be one the mail could forge. Per message
-     * and for this visit only, like the phone apps' toggle.
+     * and kept for that message, unless the reader keeps it for the sender
+     * (SenderExceptionPurpose::AsSent); the frame starts from either.
      */
     showRender(adapted, original) {
         if (!this.hasOriginalTarget) return;
 
         this.originalTarget.hidden = !(adapted || original);
+        if (this.hasOriginalRowTarget) this.originalRowTarget.hidden = !(adapted || original);
+
+        // "Always show … as sent" is offered once the reader has seen it so.
+        this.alwaysTargets.forEach((form) => { form.hidden = !original; });
         this.originalTarget.setAttribute("aria-pressed", original ? "true" : "false");
 
         if (this.hasOriginalLabelTarget) {
@@ -186,8 +192,12 @@ export default class extends Controller {
         }
     }
 
+    /** Turns this message, and keeps the choice for it (keep_choice.js). */
     toggleOriginal() {
-        this.post({ plmail: "original", on: this.originalTarget.getAttribute("aria-pressed") !== "true" });
+        const on = this.originalTarget.getAttribute("aria-pressed") !== "true";
+
+        this.post({ plmail: "original", on });
+        keepChoice(this.originalTarget, { on: on ? "1" : "0" });
     }
 
     /** Called by the images bar (see remote_images_controller). */

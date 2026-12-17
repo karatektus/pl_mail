@@ -3530,6 +3530,13 @@ message:
         smime_unreadable: Ce message est chiffré avec S/MIME pour un certificat que plMail n’a pas. Importez-le dans Paramètres → Chiffrement, ou ouvrez le message dans un logiciel de messagerie qui le possède.
         smime_unsupported: Ce message est chiffré avec un algorithme que plMail ne sait pas ouvrir ; seul AES est pris en charge.
     dark_reading:
+        always: 'Toujours afficher %sender% tel qu’envoyé'
+        always_domain: 'Toujours afficher tout %domain% tel qu’envoyé'
+        forget: 'Ne plus afficher tel qu’envoyé'
+        forget_domain: 'Ne plus afficher tout %domain% tel qu’envoyé'
+        remembered: 'Toujours affiché tel qu’envoyé pour %sender%'
+        remembered_domain: 'Toujours affiché tel qu’envoyé pour tout %domain%'
+        remembered_pattern: 'Toujours affiché tel qu’envoyé pour les expéditeurs correspondant à %pattern%'
         show_as_sent: 'Afficher tel qu''envoyé'
         show_dark: 'Afficher en sombre'
     filter_check:
@@ -3622,12 +3629,14 @@ message:
         always: 'Toujours afficher les images de %sender%'
         always_domain: 'Toujours afficher les images de tout %domain%'
         blocked: '{1}1 image a été bloquée pour que cette lecture reste privée|]1,Inf[ %count% images ont été bloquées pour que cette lecture reste privée'
+        kept: 'Les images sont affichées pour ce message'
         more: "Autres façons d'afficher les images"
         show_once: Afficher les images
         stop_trusting: Ne plus afficher
         trusted: 'Les images sont toujours affichées pour %sender%'
         trusted_domain: 'Les images sont toujours affichées pour tout %domain%'
         trusted_pattern: 'Les images sont toujours affichées pour les expéditeurs correspondant à %pattern%'
+        unkeep: 'Bloquer à nouveau'
     original:
         copied: Copié
         copy: Copier dans le presse-papiers
@@ -4285,6 +4294,15 @@ settings:
         refresh: 'Actualiser depuis le fournisseur'
         subheading: 'Les adresses sous lesquelles ce compte envoie et reçoit.'
         system: 'système'
+    as_sent:
+        add_label: 'Ajouter des expéditeurs affichés tels qu’envoyés'
+        clear: 'Tout retirer'
+        clear_confirm: '{1}Afficher de nouveau en sombre le courrier de cet expéditeur ?|]1,Inf[Afficher de nouveau en sombre le courrier des %count% expéditeurs ?'
+        empty: 'Personne pour l’instant. Le bouton « Toujours afficher … tel qu’envoyé » au-dessus d’un message sur un volet de lecture sombre ajoute son expéditeur ici.'
+        heading: 'Tel qu’envoyé'
+        hint: 'Le courrier de ces expéditeurs s’ouvre tel qu’il a été envoyé, sur fond blanc, quand le volet de lecture est sombre. Adresses, motifs comme news+*@example.com ou un domaine entier sous la forme *@example.com ; plusieurs à la fois, séparés par des virgules ou des espaces.'
+        rejected: '{1}Ni une adresse ni un domaine, donc non ajouté : %entries%|]1,Inf[Ni des adresses ni des domaines, donc non ajoutés : %entries%'
+        subheading: 'Les expéditeurs dont le courrier reste tel qu’envoyé sur un volet de lecture sombre.'
     categories:
         add: "Ajouter"
         built_in: "Intégré"
@@ -5676,6 +5694,7 @@ settings:
             ai: "ia intelligence artificielle résumé aide rédaction modèle ai traduction traduire translation"
             aliases: "alias identité expéditeur adresse gmail gmailify relever double fusionner"
             app_passwords: "imap smtp client thunderbird jeton api jmap"
+            as_sent: 'lecture sombre tel qu’envoyé original clair blanc newsletter expéditeurs domaine'
             calendars: "caldav ics abonner flux"
             clock: "12 24 heures format am pm"
             compose_behaviour: "mailto liens e-mail messagerie par défaut transférer citation envoyer"

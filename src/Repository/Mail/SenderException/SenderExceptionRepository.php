@@ -2,17 +2,20 @@
 
 declare(strict_types=1);
 
-namespace App\Repository\Mail\TrustedImageSender;
+namespace App\Repository\Mail\SenderException;
 
 use App\Domain\Helper\AddressHelper;
-use App\Entity\Mail\TrustedImageSender;
+use App\Entity\Mail\SenderException;
+use App\Entity\Mail\SenderExceptionPurpose;
 use App\Entity\User\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
- * The allowlist behind "Always show images from …".
+ * The per-sender exceptions: "Always show images from …" (#807) and "Always
+ * show … as sent" (#1181). Every method takes the purpose, and reads or
+ * writes that list only.
  *
  * An address is trusted by an entry for itself, by a pattern that matches it
  * (`invoice+*@stripe.com`) or by one for its domain (`*@stripe.com`, #807).
@@ -21,18 +24,18 @@ use Doctrine\Persistence\ManagerRegistry;
  * tried in PHP, only when an address is left that nothing else trusts. A user
  * has a handful of them at most; they are typed in by hand.
  *
- * @extends ServiceEntityRepository<TrustedImageSender>
+ * @extends ServiceEntityRepository<SenderException>
  */
-class TrustedImageSenderRepository extends ServiceEntityRepository
+class SenderExceptionRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
-        parent::__construct($registry, TrustedImageSender::class);
+        parent::__construct($registry, SenderException::class);
     }
 
-    public function isTrusted(User $user, ?string $address): bool
+    public function isTrusted(User $user, SenderExceptionPurpose $purpose, ?string $address): bool
     {
-        return null !== $this->entryTrusting($user, $address);
+        return null !== $this->entryTrusting($user, $purpose, $address);
     }
 
     /**
@@ -40,9 +43,9 @@ class TrustedImageSenderRepository extends ServiceEntityRepository
      * else a pattern, else its domain's, else null. The narrowest wins, being
      * the one the line under the message should name.
      */
-    public function entryTrusting(User $user, ?string $address): ?string
+    public function entryTrusting(User $user, SenderExceptionPurpose $purpose, ?string $address): ?string
     {
-        return $this->findTrustedAmong($user, [AddressHelper::email($address)])[AddressHelper::email($address)] ?? null;
+        return $this->findTrustedAmong($user, $purpose, [AddressHelper::email($address)])[AddressHelper::email($address)] ?? null;
     }
 
     /**
@@ -52,7 +55,7 @@ class TrustedImageSenderRepository extends ServiceEntityRepository
      *
      * @return array<string, string> trusted address => the entry that trusts it
      */
-    public function findTrustedAmong(User $user, array $addresses): array
+    public function findTrustedAmong(User $user, SenderExceptionPurpose $purpose, array $addresses): array
     {
         $candidates = [];
 
@@ -62,7 +65,7 @@ class TrustedImageSenderRepository extends ServiceEntityRepository
             }
 
             $candidates[$address] = true;
-            $domain               = TrustedImageSender::domainEntryFor($address);
+            $domain               = SenderException::domainEntryFor($address);
 
             if (null !== $domain) {
                 $candidates[$domain] = true;
@@ -75,7 +78,7 @@ class TrustedImageSenderRepository extends ServiceEntityRepository
 
         $stored = [];
 
-        foreach ($this->findBy(['usr' => $user, 'address' => array_keys($candidates)]) as $sender) {
+        foreach ($this->findBy(['usr' => $user, 'purpose' => $purpose, 'address' => array_keys($candidates)]) as $sender) {
             $stored[$sender->address] = true;
         }
 
@@ -93,17 +96,17 @@ class TrustedImageSenderRepository extends ServiceEntityRepository
                 continue;
             }
 
-            $patterns ??= $this->findPatterns($user);
+            $patterns ??= $this->findPatterns($user, $purpose);
 
             foreach ($patterns as $pattern) {
-                if (true === TrustedImageSender::patternMatches($pattern, $address)) {
+                if (true === SenderException::patternMatches($pattern, $address)) {
                     $trusted[$address] = $pattern;
 
                     continue 2;
                 }
             }
 
-            $domain = TrustedImageSender::domainEntryFor($address);
+            $domain = SenderException::domainEntryFor($address);
 
             if (null !== $domain && isset($stored[$domain])) {
                 $trusted[$address] = $domain;
@@ -119,16 +122,18 @@ class TrustedImageSenderRepository extends ServiceEntityRepository
      *
      * @return list<string>
      */
-    private function findPatterns(User $user): array
+    private function findPatterns(User $user, SenderExceptionPurpose $purpose): array
     {
         return array_map(
             static fn (array $row): string => (string) $row['address'],
             $this->createQueryBuilder('trusted')
                 ->select('trusted.address')
                 ->andWhere('trusted.usr = :user')
+                ->andWhere('trusted.purpose = :purpose')
                 ->andWhere("trusted.address LIKE '%*%'")
                 ->andWhere("trusted.address NOT LIKE '*@%'")
                 ->setParameter('user', $user)
+                ->setParameter('purpose', $purpose)
                 ->getQuery()
                 ->getArrayResult(),
         );
@@ -139,35 +144,41 @@ class TrustedImageSenderRepository extends ServiceEntityRepository
      * of those covers the most, then patterns, then addresses, each
      * alphabetical.
      *
-     * @return list<TrustedImageSender>
+     * @return list<SenderException>
      */
-    public function findForUser(User $user): array
+    public function findForUser(User $user, SenderExceptionPurpose $purpose): array
     {
-        $entries = $this->findBy(['usr' => $user], ['address' => 'ASC']);
-        $rank    = static fn (TrustedImageSender $entry): int => $entry->isDomain ? 0 : ($entry->isPattern ? 1 : 2);
+        $entries = $this->findBy(['usr' => $user, 'purpose' => $purpose], ['address' => 'ASC']);
+        $rank    = static fn (SenderException $entry): int => $entry->isDomain ? 0 : ($entry->isPattern ? 1 : 2);
 
-        usort($entries, static fn (TrustedImageSender $a, TrustedImageSender $b): int => $rank($a) <=> $rank($b));
+        usort($entries, static fn (SenderException $a, SenderException $b): int => $rank($a) <=> $rank($b));
 
         return $entries;
     }
 
+    /** Whether a user's list for a purpose holds this exact entry, as stored. */
+    public function hasEntry(User $user, SenderExceptionPurpose $purpose, string $entry): bool
+    {
+        return null !== $this->findOneBy(['usr' => $user, 'purpose' => $purpose, 'address' => $entry]);
+    }
+
     /** The sender of a message, trusted. */
-    public function trust(User $user, ?string $address): void
+    public function trust(User $user, SenderExceptionPurpose $purpose, ?string $address): void
     {
         if (null === $address || false === AddressHelper::isValidEmail($address)) {
             return;
         }
 
-        $this->add($user, $address);
+        $this->add($user, $purpose, $address);
     }
 
     /** Everyone at the sender's domain, trusted. */
-    public function trustDomain(User $user, ?string $address): void
+    public function trustDomain(User $user, SenderExceptionPurpose $purpose, ?string $address): void
     {
-        $entry = TrustedImageSender::domainEntryFor($address);
+        $entry = SenderException::domainEntryFor($address);
 
         if (null !== $entry) {
-            $this->add($user, $entry);
+            $this->add($user, $purpose, $entry);
         }
     }
 
@@ -181,16 +192,17 @@ class TrustedImageSenderRepository extends ServiceEntityRepository
      * exception and a no-op, not a 500 in front of someone who did nothing
      * wrong.
      */
-    public function add(User $user, string $input): bool
+    public function add(User $user, SenderExceptionPurpose $purpose, string $input): bool
     {
-        $entry = TrustedImageSender::entryFor($input);
+        $entry = SenderException::entryFor($input);
 
         if (null === $entry) {
             return false;
         }
 
-        $entity          = new TrustedImageSender();
+        $entity          = new SenderException();
         $entity->usr     = $user;
+        $entity->purpose = $purpose;
         $entity->address = $entry;
 
         $manager = $this->getEntityManager();
@@ -212,7 +224,7 @@ class TrustedImageSenderRepository extends ServiceEntityRepository
      * Removing only the one named would leave the images loading, which is
      * the opposite of what was asked.
      */
-    public function distrust(User $user, ?string $address): void
+    public function distrust(User $user, SenderExceptionPurpose $purpose, ?string $address): void
     {
         $address = AddressHelper::email($address);
 
@@ -220,25 +232,25 @@ class TrustedImageSenderRepository extends ServiceEntityRepository
             return;
         }
 
-        $entries = array_filter([$address, TrustedImageSender::domainEntryFor($address)]);
+        $entries = array_filter([$address, SenderException::domainEntryFor($address)]);
 
-        foreach ($this->findPatterns($user) as $pattern) {
-            if (true === TrustedImageSender::patternMatches($pattern, $address)) {
+        foreach ($this->findPatterns($user, $purpose) as $pattern) {
+            if (true === SenderException::patternMatches($pattern, $address)) {
                 $entries[] = $pattern;
             }
         }
 
-        foreach ($this->findBy(['usr' => $user, 'address' => array_values($entries)]) as $existing) {
+        foreach ($this->findBy(['usr' => $user, 'purpose' => $purpose, 'address' => array_values($entries)]) as $existing) {
             $this->getEntityManager()->remove($existing);
         }
 
         $this->getEntityManager()->flush();
     }
 
-    /** One entry off the settings card. Someone else's id removes nothing. */
-    public function removeEntry(User $user, int $id): void
+    /** One entry off a settings card. Someone else's id, or another list's, removes nothing. */
+    public function removeEntry(User $user, SenderExceptionPurpose $purpose, int $id): void
     {
-        $existing = $this->findOneBy(['usr' => $user, 'id' => $id]);
+        $existing = $this->findOneBy(['usr' => $user, 'purpose' => $purpose, 'id' => $id]);
 
         if (null !== $existing) {
             $this->getEntityManager()->remove($existing);
@@ -246,11 +258,11 @@ class TrustedImageSenderRepository extends ServiceEntityRepository
         }
     }
 
-    /** Every sender a user trusts with remote images, forgotten. */
-    public function deleteForUser(User $user): void
+    /** Every exception a user has made for one purpose, forgotten. */
+    public function deleteForUser(User $user, SenderExceptionPurpose $purpose): void
     {
         $this->getEntityManager()->createQuery(
-            'DELETE FROM ' . TrustedImageSender::class . ' trusted WHERE trusted.usr = :user',
-        )->setParameter('user', $user)->execute();
+            'DELETE FROM ' . SenderException::class . ' trusted WHERE trusted.usr = :user AND trusted.purpose = :purpose',
+        )->setParameter('user', $user)->setParameter('purpose', $purpose)->execute();
     }
 }
