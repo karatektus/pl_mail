@@ -160,6 +160,11 @@ export default class extends Controller {
             form.addEventListener('input', this._boundAutosave);
         }
 
+        // What "untouched" is measured against — see _contentLength(). Taken
+        // before anything can type into it: a template fills the subject
+        // later, and that is the user's doing.
+        this._openedSubject = this.hasSubjectTarget ? this.subjectTarget.value.trim() : '';
+
         // Mirror subject into header title
         const subjectInput = this.element.querySelector('[name$="[subject]"]');
         if (null !== subjectInput) {
@@ -3616,14 +3621,17 @@ export default class extends Controller {
      *
      * Counting the subject does not weaken what the threshold is FOR. Its job
      * is to stop a composer that was merely opened from littering the Drafts
-     * list — and a composer that was merely opened has an empty subject. The
-     * only drafts this newly saves are ones with something deliberately typed
-     * in them.
+     * list — so the subject counts only once it differs from the one the
+     * window opened with. A reply opens as "Re: …" and a forward as
+     * "Fwd: …", and when any subject counted, the close gate in saveDraft()
+     * never held for them: Reply, then the X, left a "Re: …" draft in Drafts
+     * with nothing written in it (#1216).
      */
     _contentLength() {
-        const subject = this.hasSubjectTarget ? this.subjectTarget.value.trim().length : 0;
+        const subject = this.hasSubjectTarget ? this.subjectTarget.value.trim() : '';
+        const written = subject === this._openedSubject ? 0 : subject.length;
 
-        return subject + this._typedLength();
+        return written + this._typedLength();
     }
 
     /**

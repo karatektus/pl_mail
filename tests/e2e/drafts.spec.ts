@@ -27,6 +27,33 @@ async function composeDraft(page: Page, subject: string): Promise<void> {
     );
 }
 
+const INLINE = "#compose_inline";
+
+/** Opens Reply or Forward on the seeded read mail, inline in its conversation. */
+async function openInline(page: Page, action: "Reply" | "Forward"): Promise<void> {
+    await page.goto("/mail/inbox");
+    await mailRow(page, INBOX_SUBJECTS.read).click();
+    await page.getByRole("link", { name: action, exact: true }).first().click();
+    await expect(page.locator(`${INLINE} .compose-window`)).toBeVisible();
+}
+
+/**
+ * Records every draft save the page makes. "Nothing was saved" needs a
+ * witness that outlives the click — waitForResponse would only see a save
+ * inside its own timeout.
+ */
+function watchDraftSaves(page: Page): string[] {
+    const saves: string[] = [];
+
+    page.on("request", (request) => {
+        if (request.method() === "POST" && request.url().includes("/compose/draft")) {
+            saves.push(request.url());
+        }
+    });
+
+    return saves;
+}
+
 // The seeded inbox is read-only here — only the drafts these tests write need
 // resetting — so seed-mail runs once and clear-drafts runs per test.
 test.beforeAll(() => {
@@ -106,6 +133,50 @@ test.describe("drafts list", () => {
         // The conversation is untouched — only its draft is gone.
         await page.goto("/mail/inbox");
         await expect(mailRow(page, INBOX_SUBJECTS.read)).toBeVisible();
+    });
+
+    /**
+     * Regression guard (#1216): Reply, then the X, left a "Re: …" draft with
+     * nothing written in it. The close gate in saveDraft() refuses a window
+     * with nothing written, and "written" counted the subject — which a reply
+     * opens with already filled in. It counts now only once it differs from
+     * the subject the window opened with.
+     */
+    for (const action of ["Reply", "Forward"] as const) {
+        test(`closing an untouched ${action.toLowerCase()} leaves no draft`, async ({ page }) => {
+            const drafts = watchDraftSaves(page);
+
+            await openInline(page, action);
+            await page.locator(INLINE).getByRole("button", { name: "Save draft and close" }).click();
+            await expect(page.locator(`${INLINE} .compose-window`)).toHaveCount(0);
+            await page.waitForLoadState("networkidle");
+
+            expect(drafts).toEqual([]);
+
+            await page.goto("/mail/drafts");
+            await expect(
+                page.locator("#message-list li").filter({ hasText: INBOX_SUBJECTS.read }),
+            ).toHaveCount(0);
+        });
+    }
+
+    test("a reply whose subject was changed is kept as a draft on close", async ({ page }) => {
+        await openInline(page, "Reply");
+
+        const inline = page.locator(INLINE);
+        await inline.getByRole("button", { name: "Show From, Cc, Bcc and subject" }).click();
+        await inline.locator('[data-compose--compose-target="subject"]').fill("Changed reply subject");
+
+        const saved = page.waitForResponse((r: Response) =>
+            r.url().includes("/compose/draft") && r.request().method() === "POST"
+        );
+        await inline.getByRole("button", { name: "Save draft and close" }).click();
+        await saved;
+
+        await page.goto("/mail/drafts");
+        await expect(
+            page.locator("#message-list li").filter({ hasText: "Changed reply subject" }),
+        ).toBeVisible();
     });
 
     /**
