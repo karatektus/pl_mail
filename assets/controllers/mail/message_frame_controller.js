@@ -24,7 +24,7 @@ import { Controller } from "@hotwired/stimulus";
  *   here  → frame  "original"     "Show as sent" / "Show dark" was clicked
  */
 export default class extends Controller {
-    static targets = ["frame", "status", "original", "originalLabel"];
+    static targets = ["frame", "status", "original", "originalLabel", "originalRow"];
     static values  = { minHeight: { type: Number, default: 80 } };
 
     connect() {
@@ -53,11 +53,29 @@ export default class extends Controller {
         // change goes through.
         this.themeObserver = new MutationObserver(() => this.postTheme());
         this.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
+
+        this.pinUnderHead();
     }
 
     disconnect() {
         window.removeEventListener("message", this.onMessage);
         this.themeObserver?.disconnect();
+        this.headObserver?.disconnect();
+    }
+
+    /**
+     * The height of the message's sticky header, for the "Show as sent" row to
+     * stick right below it. Measured: labels and a narrow pane change it.
+     */
+    pinUnderHead() {
+        const head = this.element.closest("[data-message-view]")?.querySelector("[data-message-head]");
+
+        if (!head || !this.hasOriginalRowTarget) return;
+
+        this.headObserver = new ResizeObserver(() => {
+            this.element.style.setProperty("--message-head-height", `${head.getBoundingClientRect().height}px`);
+        });
+        this.headObserver.observe(head);
     }
 
     handleMessage(event) {
@@ -177,6 +195,7 @@ export default class extends Controller {
         if (!this.hasOriginalTarget) return;
 
         this.originalTarget.hidden = !(adapted || original);
+        if (this.hasOriginalRowTarget) this.originalRowTarget.hidden = !(adapted || original);
         this.originalTarget.setAttribute("aria-pressed", original ? "true" : "false");
 
         if (this.hasOriginalLabelTarget) {
