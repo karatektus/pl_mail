@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:586ce18a0fccc995068cac2f2b0af19c57aade54 -->
+<!-- translated-from: features/mail.md sha1:24347e164c476777ece95ffc0fd88f3eeb417dd2 -->
 
 # Mail
 
@@ -2074,6 +2074,10 @@ Eine Weiterleitung öffnet mit dem Original hinter der Kapsel **Zitierten Text a
 es lieber gleich ausgeklappt siehst: Der Schalter steht unter **Einstellungen → Lesen & Schreiben →
 Verfassen** — eingeklappt bleibt die Vorgabe. So oder so zählt das Zitat als Inhalt der Nachricht:
 Eine Weiterleitung ohne ein eigenes Wort darüber wird nicht als leere Mail hinterfragt.
+
+Das eingeklappte Zitat ist ein Block: Der Cursor bleibt außerhalb, und darüber steht immer eine
+Zeile zum Schreiben, egal wie viel du löschst. Um das Zitat zu entfernen, klick auf das **×** in der Kapsel
+**Zitierten Text anzeigen** (Strg+Z holt es zurück), oder klapp es aus und lösch, was darin steht.
 
 ### Immer Bcc an
 

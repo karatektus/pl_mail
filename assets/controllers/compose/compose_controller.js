@@ -184,6 +184,10 @@ export default class extends Controller {
                 this._collapseQuotedContent();
             }
 
+            // A draft can come back with its quote first: the line its
+            // writer deleted is not in what was saved (#1210).
+            this._keepLineAboveQuote();
+
             // A window with nobody to send to starts in To: the recipient is
             // the one thing the mail cannot leave without, and it is the
             // first field of the form. That is a new message from Compose as
@@ -213,6 +217,17 @@ export default class extends Controller {
             this.bodyTarget.addEventListener('paste',    this._boundBodyPaste);
             this.bodyTarget.addEventListener('drop',     this._boundBodyDrop);
             this.bodyTarget.addEventListener('dragover', this._boundBodyDragOver);
+
+            // After every edit: an emptied quote goes, and a line stays above
+            // the one that is left (#1210).
+            this._boundKeepLineAboveQuote = (event) => {
+                this._dropEmptiedQuote(event);
+                this._keepLineAboveQuote();
+            };
+            this.bodyTarget.addEventListener('input', this._boundKeepLineAboveQuote);
+
+            this._boundGuardQuoteDelete = this._guardQuoteDelete.bind(this);
+            this.bodyTarget.addEventListener('beforeinput', this._boundGuardQuoteDelete);
 
             this._connectImageEditor();
         }
@@ -981,6 +996,8 @@ export default class extends Controller {
             this.bodyTarget.removeEventListener('paste',    this._boundBodyPaste);
             this.bodyTarget.removeEventListener('drop',     this._boundBodyDrop);
             this.bodyTarget.removeEventListener('dragover', this._boundBodyDragOver);
+            this.bodyTarget.removeEventListener('input', this._boundKeepLineAboveQuote);
+            this.bodyTarget.removeEventListener('beforeinput', this._boundGuardQuoteDelete);
             this.bodyTarget.removeEventListener('input', this._boundBodyHistory);
         }
 
@@ -1670,6 +1687,21 @@ export default class extends Controller {
     /**
      * Wraps every top-level blockquote and forwarded-message div in a
      * collapsible toggle so the compose window doesn't grow unbounded.
+     *
+     * The box is sealed (`contenteditable="false"`), not just its button
+     * (#1210). Only the button used to be, so the box itself was ordinary
+     * text: the caret could stand in it in front of the button, and whatever
+     * was typed or pasted there went into the box. Send's emptiness check
+     * takes the box out before counting, so it asked "This message has no
+     * text" about lines the writer could read. Deleting the quote was the
+     * usual way in — the line above went, the box stayed because its button
+     * cannot be deleted, and everything typed after that went in with it.
+     * Sealed, the caret cannot enter it and a delete takes it whole.
+     *
+     * Unfolded, the quote itself is editable, so it can still be trimmed; the
+     * box around it stays sealed, so the button's side of it never becomes
+     * somewhere to write. In front of the box is outside it, and
+     * _keepLineAboveQuote() keeps a line there to write in.
      */
     _collapseQuotedContent() {
         const editor = this.bodyTarget;
@@ -1691,44 +1723,68 @@ export default class extends Controller {
 
             const wrapper = document.createElement('div');
             wrapper.dataset.quoteWrapped = '1';
+            wrapper.contentEditable = 'false';
             wrapper.style.cssText = 'margin-top: 0.5em;';
+
+            // One chip, drawn by the rule that draws the recipient chips
+            // (.quote-chip beside .ts-control .item in tom-select.css), with
+            // its × inside it. It was two outlined pills of its own, styled
+            // inline, which looked like nothing else in the window.
+            const chip = document.createElement('span');
+            chip.contentEditable = 'false';
+            chip.dataset.quoteChip = '1';
+            chip.className = 'quote-chip';
 
             const toggle = document.createElement('button');
             toggle.type = 'button';
-            toggle.contentEditable = 'false';
             toggle.dataset.quoteToggle = '1';
-            toggle.textContent = `··· (${this._t('quoteShow', 'show quoted text')})`;
-            toggle.style.cssText = [
-                'display: inline-block',
-                'margin-bottom: 0.4em',
-                'padding: 0.1em 0.6em',
-                'font-size: 0.75em',
-                'border: 1px solid #d1d5db',
-                'border-radius: 9999px',
-                'background: transparent',
-                'color: #6b7280',
-                'cursor: pointer',
-                'user-select: none',
-            ].join(';');
-
-            // Prevent clicks on the toggle from moving the editor cursor.
-            toggle.addEventListener('mousedown', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-            });
+            toggle.className = 'quote-chip-label';
+            toggle.textContent = `··· ${this._t('quoteShow', 'show quoted text')}`;
 
             toggle.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
                 const isHidden = node.style.display === 'none';
                 node.style.display = isHidden ? '' : 'none';
+
+                if (isHidden) {
+                    node.contentEditable = 'true';
+                } else {
+                    node.removeAttribute('contenteditable');
+                }
+
                 toggle.textContent = isHidden
-                    ? `··· (${this._t('quoteHide', 'hide quoted text')})`
-                    : `··· (${this._t('quoteShow', 'show quoted text')})`;
+                    ? `··· ${this._t('quoteHide', 'hide quoted text')}`
+                    : `··· ${this._t('quoteShow', 'show quoted text')}`;
             });
 
+            // The way to delete the quote on purpose. Sealed, it cannot be
+            // selected with the writer's text any more — select-all stops at
+            // the box — and a caret's Backspace or Delete beside it is
+            // refused (_guardQuoteDelete), so it needs a control of its own.
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.dataset.quoteRemove = '1';
+            remove.className = 'remove';
+            remove.textContent = '×';
+            remove.title = this._t('quoteRemove', 'remove quoted text');
+            remove.setAttribute('aria-label', remove.title);
+
+            remove.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                this._removeQuote(wrapper);
+            });
+
+            // Clicks on the chip must not move the editor's caret.
+            chip.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+
+            chip.append(toggle, remove);
             node.parentNode.insertBefore(wrapper, node);
-            wrapper.appendChild(toggle);
+            wrapper.appendChild(chip);
             wrapper.appendChild(node);
 
             // Start collapsed.
@@ -1808,7 +1864,229 @@ export default class extends Controller {
             }
         }
 
-        return editor.firstChild;
+        // Nothing but the folded quote. This used to return the box itself,
+        // which put the caret inside it, in front of its button (#1210); the
+        // line connect() keeps above it is where the caret goes instead.
+        this._keepLineAboveQuote();
+
+        const box = editor.querySelector(':scope > [data-quote-wrapped]');
+        const line = box?.previousElementSibling ?? null;
+
+        return null === line ? editor.firstChild : line;
+    }
+
+    /** A new empty line in front of `node`, in the editor's own line shape (a <div>, #807). */
+    _lineBefore(node) {
+        const line = document.createElement('div');
+
+        line.appendChild(document.createElement('br'));
+        node.before(line);
+
+        return line;
+    }
+
+    /**
+     * A caret's Backspace or Delete never takes the folded quote (#1210).
+     *
+     * Sealing the quote made it something a delete takes whole, and Chrome
+     * takes it from places it should not: Backspace in an empty first line
+     * removed the line and the quote with it, while the range Chrome
+     * announced for that delete was the empty line alone — so the announced
+     * range cannot be what this goes by, and the caret's position is.
+     * Cancelled: a delete at the very start of the body (there is nothing
+     * before it to delete), backwards from the line just below the quote,
+     * and forwards from the line just above it. A selection is the writer
+     * saying what goes, and is left to the browser: selecting the quote and
+     * deleting it still deletes it.
+     */
+    _guardQuoteDelete(event) {
+        if (false === event.inputType.startsWith('delete')) {
+            return;
+        }
+
+        const selection = window.getSelection();
+
+        if (null === selection || 0 === selection.rangeCount || false === selection.isCollapsed) {
+            return;
+        }
+
+        const backward = event.inputType.endsWith('Backward');
+        const forward = event.inputType.endsWith('Forward');
+
+        if (false === backward && false === forward) {
+            return;
+        }
+
+        const line = this._topLevelBlock(selection.anchorNode);
+
+        if (null === line || this.bodyTarget.querySelector(':scope > [data-quote-wrapped]') === null) {
+            return;
+        }
+
+        const edge = document.createRange();
+
+        if (backward) {
+            edge.setStart(line, 0);
+            edge.setEnd(selection.anchorNode, selection.anchorOffset);
+        } else {
+            edge.setStart(selection.anchorNode, selection.anchorOffset);
+            edge.setEnd(line, line.childNodes.length);
+        }
+
+        // Not at the line's edge: the delete stays inside the line.
+        if ('' !== edge.toString() || null !== edge.cloneContents().querySelector('img')) {
+            return;
+        }
+
+        const neighbour = this._blockBeside(line, backward ? 'previousSibling' : 'nextSibling');
+        const sealed = neighbour instanceof Element && neighbour.matches('[data-quote-wrapped]');
+
+        if (true === sealed || (true === backward && null === neighbour)) {
+            event.preventDefault();
+        }
+    }
+
+    /**
+     * Delete a folded quote, box and all, as one undoable step.
+     *
+     * Through the editor's own delete rather than node.remove(): that keeps
+     * it on the undo stack, so Ctrl+Z brings the quote back — with its
+     * buttons, which are the same nodes and keep their listeners.
+     *
+     * The selection runs from the end of the line above to the start of an
+     * empty line put in after the box, not around the box alone. A selection
+     * that ends after a sealed block has no caret position to end at when the
+     * block is last in the editor, so Chrome collapsed it to the end of the
+     * line above and the "delete" was a Backspace: the last character the
+     * writer typed went, and the quote stayed. The empty line rather than
+     * whatever follows, because the delete joins the two ends: joined to the
+     * signature, its first line would have run on from the writer's last.
+     */
+    _removeQuote(box) {
+        this._keepLineAboveQuote();
+
+        const above = this._blockBeside(box, 'previousSibling');
+
+        if (null === above) {
+            return;
+        }
+
+        const below = document.createElement('div');
+
+        below.appendChild(document.createElement('br'));
+        box.after(below);
+
+        const selection = window.getSelection();
+        const range = document.createRange();
+
+        range.selectNodeContents(above);
+        range.collapse(false);
+        range.setEnd(below, 0);
+
+        this.bodyTarget.focus({ preventScroll: true });
+        selection.removeAllRanges();
+        selection.addRange(range);
+        document.execCommand('delete');
+
+        this._afterBodyEdit();
+    }
+
+    /**
+     * An unfolded quote edited down to nothing takes its box with it.
+     *
+     * The other way to delete the quote on purpose: unfold it, select what is
+     * in it, delete. Without this, the box stayed behind with nothing in it,
+     * a "hide quoted text" pill over an empty space. Only the quote the edit
+     * was in, so a quote that arrived empty is not swept away by a keystroke
+     * elsewhere, and never one still waiting for its decrypted original
+     * (data-quote-sealed, filled in by the encryption controller).
+     */
+    _dropEmptiedQuote(event) {
+        const box = event.target instanceof Element ? event.target.closest('[data-quote-wrapped]') : null;
+        const quote = box?.querySelector(':scope > [data-quoted], :scope > blockquote, :scope > div[style*="border-top"]') ?? null;
+
+        if (null === quote || null !== quote.querySelector('img, [data-quote-sealed]') || '' !== quote.textContent.trim()) {
+            return;
+        }
+
+        this._removeQuote(box);
+    }
+
+    /** The child of the editor that holds `node`, or null outside it. */
+    _topLevelBlock(node) {
+        let current = node;
+
+        while (null !== current && current.parentNode !== this.bodyTarget) {
+            current = current.parentNode;
+        }
+
+        return current;
+    }
+
+    /** The next block in `direction`, past the whitespace between blocks. */
+    _blockBeside(node, direction) {
+        let current = node[direction];
+
+        while (current?.nodeType === Node.TEXT_NODE && '' === current.textContent.trim()) {
+            current = current[direction];
+        }
+
+        return current;
+    }
+
+    /**
+     * Keep a line above the folded quote when nothing else is (#1210).
+     *
+     * The writer asked for the caret to be able to stand in front of the
+     * quote and still be outside it. Next to a sealed block at the top of an
+     * editor there is no such place without a line: Chrome has no caret
+     * position in front of a non-editable first block, so a click there lands
+     * nowhere and typed keys do nothing at all — not even a beforeinput to
+     * catch. Making the line on the first key was tried for that reason, and
+     * there is no first key to catch. So the line is kept instead: on open,
+     * and after every edit, which is how it goes — deleting the quote's
+     * neighbour, selecting from the top and cutting.
+     *
+     * Only above the first block. Below the quote is where the signature and
+     * a bottom-posted answer go, and both make their own line.
+     */
+    _keepLineAboveQuote() {
+        if (false === this.hasBodyTarget) {
+            return;
+        }
+
+        // The reply arrives as indented server HTML: whitespace-only text
+        // between blocks is layout, not a line.
+        let first = this.bodyTarget.firstChild;
+
+        while (first?.nodeType === Node.TEXT_NODE && '' === first.textContent.trim()) {
+            first = first.nextSibling;
+        }
+
+        if (false === (first instanceof Element && first.matches('[data-quote-wrapped]'))) {
+            return;
+        }
+
+        const line = this._lineBefore(first);
+
+        // Backspace on the last line above the quote removes it and leaves
+        // the caret at the top level of the editor, where it is drawn nowhere
+        // and the next Delete takes the quote with it. The caret goes into
+        // the new line — but only from there: a caret anywhere else is the
+        // writer's, and stays.
+        const selection = window.getSelection();
+        const anchor = selection?.anchorNode ?? null;
+        const stranded = anchor === this.bodyTarget
+            || (anchor?.parentNode === this.bodyTarget && anchor.nodeType === Node.TEXT_NODE && '' === anchor.textContent.trim());
+
+        if (true === stranded && true === selection.isCollapsed) {
+            const range = document.createRange();
+
+            range.setStart(line, 0);
+            range.collapse(true);
+            selection.removeAllRanges();
+            selection.addRange(range);
+        }
     }
 
     // ── Minimize ──────────────────────────────────────────────────────

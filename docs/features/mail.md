@@ -1894,6 +1894,10 @@ see it spread out from the start, **Settings → Reading & writing → Compose**
 the default, and either way the quote counts as the message's content: sending a forward without a
 word of your own above it is not questioned as an empty mail.
 
+The folded quote is one block: the cursor stays outside it, and there is always a line above it to
+write in, however much you delete. To take the quote out, click the **×** in the **show quoted
+text** chip (Ctrl+Z puts it back), or unfold it and delete what is in it.
+
 ### Always Bcc
 
 To send a copy of every mail to another mailbox of yours (as a backup, or as proof it left), set

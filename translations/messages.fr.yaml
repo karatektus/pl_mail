@@ -2726,6 +2726,7 @@ compose:
         normal: Normale
     quote:
         hide: masquer le texte cité
+        remove: supprimer le texte cité
         show: afficher le texte cité
     resize:
         hint: Faites glisser pour redimensionner. Double-cliquez pour la taille standard.
