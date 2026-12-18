@@ -1,0 +1,12 @@
+account.deactivated: 관리자가 이 계정을 비활성화했습니다. 관리자에게 다시 활성화해 달라고 요청하세요. 계정 데이터는 유지됩니다.
+account.removed: 삭제된 계정으로는 로그인할 수 없습니다.
+oidc.unavailable: 현재 통합 로그인을 사용할 수 없습니다. 비밀번호로 로그인하거나 관리자에게 확인을 요청하세요.
+oidc.denied: 로그인 서비스가 plMail 접근을 거부했습니다.
+oidc.failed: 서비스를 통한 로그인을 완료할 수 없습니다. 다시 시도하세요.
+oidc.no_email: 로그인 서비스가 이메일 주소를 전달하지 않아 계정을 찾을 수 없습니다.
+oidc.email_unverified: 로그인 서비스에서 확인한 이메일 주소만 연결할 수 있습니다. 관리자에게 문의하세요.
+oidc.ambiguous: 이 이메일 주소의 계정이 여러 개 있습니다. 관리자에게 문의하세요.
+oidc.no_account: 연결할 plMail 계정이 없습니다. 관리자에게 현재 이메일 주소로 계정을 만들어 달라고 요청하세요.
+oidc.linked_elsewhere: 이 이메일 주소는 이미 다른 사용자와 연결되어 있습니다. 관리자에게 문의하세요.
+oidc.unavailable_sso_only: 현재 통합 로그인을 사용할 수 없습니다. 잠시 후 다시 시도하거나 관리자에게 문의하세요.
+login.password_disabled: 이 서버는 비밀번호 로그인을 사용하지 않습니다. 통합 로그인으로 접속하세요.

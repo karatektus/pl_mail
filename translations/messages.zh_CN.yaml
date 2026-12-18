@@ -3773,6 +3773,7 @@ message:
         always: '始终显示来自 %sender% 的图片'
         always_domain: '始终显示来自 %domain% 所有人的图片'
         blocked: '{1}为保护阅读隐私，已屏蔽 1 张图片|]1,Inf[ 为保护阅读隐私，已屏蔽 %count% 张图片'
+        more: '更多显示图片的方式'
         show_once: '显示图片'
         stop_trusting: '停止自动显示'
         trusted: '始终显示来自 %sender% 的图片'

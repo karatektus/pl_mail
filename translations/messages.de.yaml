@@ -4094,6 +4094,7 @@ message:
         always: 'Bilder von %sender% immer anzeigen'
         always_domain: 'Bilder von allen bei %domain% immer anzeigen'
         blocked: '{1}1 Bild wurde blockiert, damit dieser Aufruf privat bleibt|]1,Inf[ %count% Bilder wurden blockiert, damit dieser Aufruf privat bleibt'
+        more: 'Weitere Möglichkeiten, Bilder anzuzeigen'
         show_once: Bilder anzeigen
         stop_trusting: Nicht mehr anzeigen
         trusted: 'Bilder von %sender% werden immer angezeigt'

@@ -138,6 +138,7 @@ test.describe("K-06 · remote images", () => {
         const hits = await watchRemoteHost(page);
 
         let body = await openMessage(page, SUBJECTS.remote);
+        await body.getByTestId("images-more").click();
         await body.getByTestId("always-show-images").click();
 
         // The Turbo Stream swaps the body for its re-decided self: the offer is
@@ -181,6 +182,7 @@ test.describe("K-06 · remote images", () => {
         const hits = await watchRemoteHost(page);
 
         let body = await openMessage(page, SUBJECTS.remote);
+        await body.getByTestId("images-more").click();
         await body.getByTestId("always-show-images-domain").click();
 
         await expect(body.getByTestId("images-trusted")).toContainText("everyone at e2e.test");
