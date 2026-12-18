@@ -398,6 +398,13 @@ arrived, rather than being copied.
 A thread of fewer than two messages is refused, at the endpoint and in the template. A "summary" of
 one message costs half a minute of GPU to say something reading the message says faster.
 
+Drafts are not messages here (#1224). `ThreadTranscript::forMessages()` leaves them out, and
+`ThreadSummariser::hasEnoughToSummarise()` counts the thread's messages that are not drafts rather
+than `messageCount`, which counts them. Before, a mail and the reply still being written passed
+as a conversation of two, and the model reported the unsent reply as said. The template asks
+the same gate through `ai_summarisable(thread)`, so the button and the endpoint agree, and a draft
+saved again leaves the transcript's hash, and with it a stored summary, as it was.
+
 ## Translating a message
 
 `MessageTranslator` is `ThreadSummariser`'s ordinary path for one message (#713): on demand from the

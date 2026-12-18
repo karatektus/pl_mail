@@ -455,6 +455,13 @@ final class MessageThreader
      * Keep a single-message draft thread's subject in step with the draft.
      * No-op once the thread holds anything else — a reply draft must never
      * rename the conversation it hangs off.
+     *
+     * The thread's messages, not `messageCount` (#1223). A reply draft arrives
+     * with its thread already set, and DraftPersister recounts only after this
+     * has run, so on the draft's first save the counter still said one — the
+     * message being answered — and every reply written here renamed its
+     * conversation to "Re: …" in the list. Asking the association is one
+     * query on a save, and it cannot be out of step.
      */
     public function resyncDraftThreadSubject(Message $message): void
     {
@@ -464,8 +471,10 @@ final class MessageThreader
             return;
         }
 
-        if ($thread->messageCount > 1) {
-            return;
+        foreach ($thread->messages as $other) {
+            if ($other !== $message) {
+                return;
+            }
         }
 
         $thread->subject = $message->subject;

@@ -123,6 +123,7 @@ final class HalfDeletedThreadTest extends WebTestCase
         self::assertCount(0, $inboxRow->filter('[data-action="click->mail--message-row#restore"]'));
         self::assertStringContainsString('Live reply', $inboxRow->text(), 'the snippet is the live mail\'s');
         self::assertCount(0, $inboxRow->filter('[data-draft-badge]'), 'sent mail is not called a draft');
+        self::assertCount(0, $inboxRow->filter('[data-row-draft-mark]'), 'a draft in the bin is no pending draft (#1223)');
         self::assertStringNotContainsString('?bin=1', (string) $inboxRow->filter('a[href*="/mail/thread/"]')->attr('href'));
 
         $binRow = $this->row('/mail/trash', $thread);

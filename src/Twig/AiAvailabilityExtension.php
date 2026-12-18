@@ -6,8 +6,10 @@ namespace App\Twig;
 
 use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Ai\AiFeature;
+use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
 use App\Service\Ai\AiPermissions;
+use App\Service\Ai\ThreadSummariser;
 use App\Service\Policy\PolicyResolver;
 use Symfony\Bundle\SecurityBundle\Security;
 use Twig\Extension\AbstractExtension;
@@ -16,6 +18,7 @@ use Twig\TwigFunction;
 /**
  * `ai_writing_help_enabled()` — whether the composer should offer to help.
  * `ai_summary_enabled()`      — whether the reading pane should offer a summary.
+ * `ai_summarisable(thread)`   — whether this conversation is long enough for one.
  * `ai_categorisation_enabled()` — whether sorting by assistant can be chosen.
  * `ai_settings_available()`   — whether the AI settings section exists at all.
  *
@@ -45,6 +48,7 @@ final class AiAvailabilityExtension extends AbstractExtension
         return [
             new TwigFunction('ai_writing_help_enabled', $this->writingHelp(...)),
             new TwigFunction('ai_summary_enabled', $this->summary(...)),
+            new TwigFunction('ai_summarisable', $this->summarisable(...)),
             new TwigFunction('ai_contact_help_enabled', $this->contactHelp(...)),
             new TwigFunction('ai_categorisation_enabled', $this->categorisation(...)),
             new TwigFunction('ai_settings_available', $this->settingsAvailable(...)),
@@ -99,6 +103,17 @@ final class AiAvailabilityExtension extends AbstractExtension
         $user = $this->security->getUser();
 
         return $this->permissions->allows($user instanceof User ? $user : null, AiFeature::Summary);
+    }
+
+    /**
+     * Whether this conversation has enough in it to summarise: the endpoint's
+     * own gate, asked by the button that leads to it (#1224). The template
+     * compared `messageCount` itself, which counts drafts, and would have kept
+     * offering a summary the endpoint now refuses.
+     */
+    public function summarisable(MessageThread $thread): bool
+    {
+        return ThreadSummariser::hasEnoughToSummarise($thread);
     }
 
     /**
