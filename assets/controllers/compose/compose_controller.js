@@ -3342,9 +3342,14 @@ export default class extends Controller {
      * Move the inline draft into the floating dock. The draft has to be saved
      * first so the dock can load it by id — saveDraft() rewrites sendUrlValue
      * to /compose/send/{id}, which is where the id comes from.
+     *
+     * `allowEmpty`, because a reply popped out before anything is written in
+     * it still needs that row. It used to get one only because its "Re: …"
+     * subject counted as writing; once it no longer did (#1216), popping out
+     * an untouched reply saved nothing and the dock never opened.
      */
     async popOut() {
-        await this.saveDraft(null, { force: true });
+        await this.saveDraft(null, { force: true, allowEmpty: true });
 
         const id = this.sendUrlValue.match(/\/send\/(\d+)/)?.[1];
         const dock = document.querySelector('turbo-frame#compose_dock');
