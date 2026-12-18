@@ -1,4 +1,8 @@
 account:
+    picture_removed: '사진을 삭제했습니다. 이 계정에 다시 프로필 사진이 표시됩니다.'
+    picture_set: '사진을 저장했습니다.'
+    hidden_off: '다시 표시합니다.'
+    hidden_on: '숨겼습니다. 동기화는 계속되며 같은 스위치로 다시 표시할 수 있습니다.'
     add_title: '계정 추가'
     added: '계정을 추가했습니다.'
     colour_set: '계정 색상을 변경했습니다.'
@@ -76,6 +80,11 @@ account:
             legend: '이 계정에서 사용할 기능'
             tasks_microsoft: '(Microsoft To Do)'
     primary_set: '기본 발신 계정을 변경했습니다.'
+    refused:
+        domain: '%domains% 주소의 메일함만 추가할 수 있습니다.'
+        limit: '이 계정에서 추가할 수 있는 메일함 수(%count%개)에 도달했습니다.|이 계정에서 추가할 수 있는 메일함 수(%count%개)에 도달했습니다.'
+        oauth_off: '이 계정에서는 Google 또는 Microsoft 로그인으로 메일함을 추가하는 기능이 꺼져 있습니다.'
+        own_off: '이 계정에서는 직접 메일함을 추가하는 기능이 꺼져 있습니다.'
     removal_started: '계정과 plMail에 저장된 메일을 삭제하고 있습니다. 메일 서버에는 사본이 남습니다.'
     removed: '계정을 삭제했습니다.'
     service:
@@ -128,6 +137,104 @@ account:
         smtp: SMTP
     updated: '계정을 수정했습니다.'
 admin:
+    mailboxes:
+        key:
+            heading: '암호화 키'
+            waiting_owner: '%owner% 님이 이 주소의 키를 이미 가지고 있으며, 메일함과 공유해 달라는 요청을 받았습니다. 그때까지 구성원은 이 주소로 온 암호화된 메일을 읽을 수 없습니다.'
+            none: '이 메일함에는 아직 키가 없어 이곳으로 온 암호화된 메일을 아무도 읽을 수 없습니다. 키를 만들거나 기존 키를 가져오세요.'
+            make: '키 만들기'
+            import: '기존 키 가져오기'
+            import_key: '개인 키(ASCII armor 형식)'
+            import_passphrase: '키의 암호 문구'
+            import_submit: 가져오기
+            origin:
+                adopted: '소유자가 공유함'
+                generated: '여기서 만듦'
+                imported: 가져옴
+            expires: '%date%에 만료'
+            export: '공개 키'
+            holders: '키를 가진 사람'
+            receiving_fingerprint: '이 사람이 키를 받을 때 쓰는 키의 지문'
+            state:
+                holds: '보유 중'
+                waiting: '대기 중'
+                no_key: '아직 암호화를 잠금 해제하지 않음'
+            not_held: '이 키를 직접 가지고 있지 않으므로 전달할 수 없습니다. 소유자나 키를 가진 관리자가 전달할 수 있습니다.'
+            hand_over: '%count%명에게 키 전달|%count%명에게 키 전달'
+            replace: '키 교체'
+            replace_help: '새 메일에 쓸 새 키입니다. 이전 키는 그대로 남으므로 이전 메일도 계속 열 수 있습니다. 키를 가진 모든 사람이 새 키를 받습니다.'
+            replace_submit: '새 키 만들기'
+            publish:
+                heading: 게시
+                intro: '외부 사람이 주소로 메일함의 키를 찾을 수 있게 합니다. 공개 키만 밖으로 나갑니다.'
+                wkd: '이 설치본의 Web Key Directory'
+                wkd_new: '아직 게시되지 않음'
+                wkd_start: 게시
+                wkd_stop: '게시 중지'
+                wkd_include: '새 주소도 게시'
+                wkd_confirm: '%addresses% 주소에 대해 메일함의 키를 이 설치본의 Web Key Directory에 게시할까요? 그러면 누구나 이 주소로 키를 찾을 수 있습니다. 나중에 추가한 주소는 다시 게시할 때만 게시됩니다.'
+                wkd_on: '메일함의 키를 Web Key Directory에 게시했습니다.'
+                wkd_off: '메일함의 키를 더 이상 Web Key Directory에 게시하지 않습니다.'
+                button: '%host%에 게시'
+                again: '확인 링크 다시 보내기'
+                refresh: '다시 확인'
+                confirm: '메일함의 키를 %host%에 게시할까요? 그러면 누구나 메일함 주소로 키를 찾을 수 있으며, 키 서버는 키를 사실상 지우지 않습니다. %host%가 각 주소로 링크를 보냅니다. 링크는 공유 메일함에 도착하며 구성원 누구나 열 수 있습니다.'
+                sent: '키 서버가 응답했습니다. 메일함으로 확인 링크를 보냈습니다.'
+                refreshed: '키 서버가 응답했습니다. 아래 상태는 키 서버가 알려 준 내용입니다.'
+                unavailable: '이 설치본은 해당 키 서버에 게시하지 않습니다.'
+                state:
+                    none: '%host%에 게시되지 않음'
+                    unpublished: '%email% — %host%에 있지만 아직 이 주소로는 찾을 수 없음'
+                    pending: '%email% — 대기 중: %host%가 이 주소로 링크를 보냈습니다(공유 메일함에 있음)'
+                    published: '%email% — 게시됨: 누구나 %host%에서 찾을 수 있음'
+                    revoked: '%email% — %host%에서 폐기됨'
+            locked: '이 작업을 하려면 키 모음을 잠금 해제해야 합니다.'
+            failed: '키를 전달하지 못했습니다. 다시 시도하세요.'
+            wrong_passphrase: '이 암호 문구로는 키를 열 수 없습니다.'
+            hardware_key: '이 키는 스마트카드에 있으므로 여기서 사용할 수 없습니다.'
+        access:
+            add: 추가
+            groups: 그룹
+            people: 사용자
+            add_label: '접근 권한을 줄 대상'
+            none: '아직 소유자 외에는 아무도 접근할 수 없습니다.'
+            always_visible: '항상 표시 — 숨길 수 없음'
+            manage_help: '설정, 주소, 다른 사람의 접근 권한. 모든 권한을 포함합니다.'
+            manage: 관리
+            send: 보내기
+            mail: 메일
+            remove: '%name%의 접근 권한 삭제'
+            owner_already: '소유자는 이미 모든 권한을 가지고 있습니다.'
+            intro: '%owner% 님이 이 메일함의 소유자이며 모든 작업을 할 수 있습니다. 여기서 다른 사용자나 그룹에 접근 권한을 주세요. 사용자의 권한은 본인 행과 소속 그룹 행의 권한을 합친 것입니다.'
+            intro_organisation: '이 조직 메일함에는 소유자가 없습니다. 모두 여기 있는 행을 통해 접근합니다. 관리 권한이 있는 사람은 관리자처럼 이 목록을 바꿀 수 있습니다.'
+            open: '접근 권한'
+            title: '%mailbox% 접근 권한'
+        note: '관리자가 설정한 메일함만 공유할 수 있습니다. 각 메일함은 구성원에게 공유 메일함 아래에 별도의 받은편지함으로 표시됩니다.'
+        none: '관리자가 설정한 메일함이 아직 없습니다. 새 메일함으로 추가하거나 사용자에서 각 사용자 페이지를 통해 추가하세요.'
+        not_shared: '공유 안 함'
+        shared_with: '사용자 또는 그룹 %count%곳과 공유|사용자 또는 그룹 %count%곳과 공유'
+        owner: '%name%의 메일함'
+        organisation:
+            add: '새 메일함'
+            add_title: '새 조직 메일함'
+            edit_title: '조직 메일함 변경'
+            note: '이 메일함에는 소유자가 없습니다. 저장한 뒤 사용자나 그룹에 접근 권한을 주세요. 그 뒤로는 관리 권한이 있는 사람이 직접 줄 수 있습니다.'
+            through_sign_in: '대신 조직 로그인 사용'
+            sign_in_title: '조직 로그인을 통한 새 조직 메일함'
+            sign_in_note: '저장하기 전에 제공자에게 메일함을 확인합니다. 소유자는 없으므로 저장한 뒤 사용자에게 접근 권한을 주세요.'
+            owner: '조직 메일함: 소유자 없음'
+            edit: '%mailbox% 변경'
+            remove: '%mailbox% 삭제'
+            remove_confirm: '접근할 수 있는 모든 사람에게서 %mailbox%를 삭제할까요? 메일은 여기서만 삭제되며 서버에서는 삭제되지 않습니다.'
+            convert: '%mailbox%를 조직 메일함으로 만들기'
+            convert_confirm: '%mailbox%를 조직 메일함으로 만들까요? %name% 님은 더 이상 소유자가 아니지만 관리를 포함한 모든 권한으로 계속 사용할 수 있습니다. 캘린더, 할 일 목록, 주소록도 함께 옮겨집니다. 여기서는 되돌릴 수 없습니다.'
+            oauth_google: '메일함 계정으로 Google 로그인'
+            oauth_microsoft: '메일함 계정으로 Microsoft 로그인'
+            oauth_help: 'gmail.com, outlook.com 등 Google 또는 Microsoft 주소용입니다. Google 또는 Microsoft 페이지에서 메일함 계정으로 한 번 로그인합니다. 그곳에서 비밀번호가 바뀌거나 접근 권한이 취소되면 관리자나 관리 권한이 있는 사람이 다시 로그인할 때까지 동기화가 멈춥니다.'
+            reconnect: '다시 로그인'
+            signed_in: '%mailbox%를 조직 메일함으로 설정했습니다. 이제 사용자에게 접근 권한을 주세요.'
+            already: '%mailbox%는 이미 조직 메일함입니다. 대신 해당 행에서 다시 로그인하세요.'
+        heading: '관리자가 설정한 메일함'
     accounts:
         account: 계정
         heading: 계정
@@ -468,6 +575,11 @@ admin:
             proposals:
                 explanation: '기본 탭에서 ‘목요일 3시에 만나요’ 같은 표현을 찾아 일정을 제안합니다. 이미 제안했거나 사용자가 거절한 항목은 건너뜁니다.'
                 summary: '저장된 메일에서 일정을 제안할 날짜 다시 찾기'
+            reactions:
+                explanation: |-
+                    plMail이 리액션을 인식하기 전에 도착한 Gmail 리액션은 ‘attachment’라는 첨부 파일이 있는 메일로 표시되었습니다.
+                    이 작업은 그런 메일을 리액션으로 표시해 답장 대상 메시지에 나타나게 하고 첨부 파일을 삭제합니다. Gmail API로 가져온 리액션은 그 부분을 저장하지 않았으므로 그대로 둡니다.
+                summary: '이 업데이트 전에 받은 Gmail 리액션을 해당 메시지에 표시'
             recipients:
                 explanation: '이전 IMAP 메일의 헤더에서 누락된 받는 사람과 참조 목록을 채웁니다. 기존 수신자는 그대로 둡니다.'
                 summary: '누락된 받는 사람과 참조 목록 채우기'
@@ -650,6 +762,79 @@ admin:
         retry: '다시 시도'
         retry_all: '모두 다시 시도'
         retry_all_confirm: '실패한 작업을 모두 다시 실행할까요?'
+    sign_ins:
+        heading: '조직 로그인'
+        add_microsoft: 'Microsoft 365 추가'
+        add_google: 'Google Workspace 추가'
+        kind_microsoft: 'Microsoft 365 앱'
+        kind_google: 'Google Workspace 서비스 계정'
+        mailbox_count: '메일함 %count%개|메일함 %count%개'
+        with_collections: '캘린더 및 연락처'
+        edit: '로그인 수정'
+        delete: '로그인 삭제'
+        delete_confirm: '로그인 ‘%name%’을(를) 삭제할까요?'
+        in_use: '‘%name%’을(를) 메일함 %count%개에서 사용하고 있습니다. 먼저 메일함을 삭제하세요.|‘%name%’을(를) 메일함 %count%개에서 사용하고 있습니다. 먼저 메일함을 삭제하세요.'
+        none: '아직 조직 로그인이 없습니다. 조직 로그인이 있으면 plMail이 Microsoft 365 또는 Google Workspace의 메일함에 접근할 수 있으므로, 메일함을 쓰는 사람에게 그곳 계정이 필요 없습니다.'
+        note: '이 자격 증명으로 조직이 허용하는 모든 메일함에 접근할 수 있습니다. 이 페이지는 관리자만 볼 수 있으며, 비밀 값은 암호화해 저장하고 다시 표시하지 않습니다.'
+        field:
+            name: 이름
+            name_help: '이 페이지와 메일함 양식에 표시되는 이름입니다.'
+            name_placeholder: 'Contoso Microsoft 365'
+            tenant: 테넌트
+            tenant_help: '디렉터리(테넌트) ID 또는 테넌트가 확인한 도메인입니다.'
+            client_id: '애플리케이션(클라이언트) ID'
+            secret: '클라이언트 암호'
+            key: '서비스 계정 키(JSON)'
+            key_help: 'Google Cloud에서 서비스 계정용으로 받은 JSON 키 파일을 통째로 붙여 넣으세요.'
+            keep_help: '저장된 값을 유지하려면 비워 두세요.'
+            collections: '캘린더와 연락처도 사용'
+            collections_help_google: '도메인 전체 위임에서 캘린더와 연락처 범위도 허용한 경우에만 선택하세요. 허용된 것보다 많은 범위를 요청하는 토큰은 Google이 거부합니다.'
+        error:
+            name_taken: '이 이름의 로그인이 이미 있습니다.'
+            key: '서비스 계정 JSON 키가 아닙니다.'
+            tenant: '테넌트 ID 또는 contoso.onmicrosoft.com 같은 도메인을 입력하세요.'
+        test:
+            button: 테스트
+            title: '‘%name%’ 테스트'
+            address: '메일함 주소'
+            address_help: '이 로그인으로 접근해야 하는 메일함입니다. Google은 이 주소에 대한 위임을 확인합니다.'
+            ok: '제공자가 토큰을 발급했습니다. 로그인이 정상적으로 작동합니다.'
+            refused: '제공자가 거부했습니다: %error% — %message%'
+            unreachable: '제공자에 연결할 수 없습니다: %message%'
+        setup:
+            microsoft_title: 'Microsoft 365 설정하기'
+            microsoft_1: 'Entra 관리 센터에서 앱(단일 테넌트)을 등록하고 클라이언트 암호를 추가합니다.'
+            microsoft_2: 'API 사용 권한에서 Microsoft Graph 애플리케이션 권한 Mail.ReadWrite와 Mail.Send를 추가하고, 캘린더와 연락처용으로 Calendars.ReadWrite와 Contacts.ReadWrite를 추가합니다. 그런 다음 관리자 동의를 부여합니다.'
+            microsoft_3: 'Exchange Online의 애플리케이션 액세스 정책이나 애플리케이션용 RBAC로 앱을 공유 메일함으로 제한하세요. 그러지 않으면 모든 메일함에 접근할 수 있습니다.'
+            microsoft_4: '여기에 테넌트 ID, 애플리케이션 ID, 암호를 입력합니다.'
+            google_title: 'Google Workspace 설정하기'
+            google_1: 'Google Cloud에서 서비스 계정과 그 JSON 키를 만듭니다.'
+            google_2: 'Workspace 관리 콘솔의 보안 → API 제어 → 도메인 전체 위임에서 서비스 계정의 클라이언트 ID를 추가합니다.'
+            google_3: '%scopes% 범위를 허용하고, 필요하면 캘린더와 연락처 범위도 허용합니다. 메일함은 Workspace 사용자(라이선스 사용자 또는 공유 메일함 사용자)여야 합니다.'
+    groups:
+        add: '그룹 추가'
+        delete: '그룹 삭제'
+        delete_confirm: |-
+            그룹 ‘%name%’을(를) 삭제할까요?
+            구성원의 계정은 그대로 남습니다. 그룹 자체에 주어진 것만 사라집니다.
+        edit: '그룹 수정'
+        error:
+            name_taken: '이 이름의 그룹이 이미 있습니다.'
+        field:
+            members: 구성원
+            members_placeholder: '추가할 사용자 검색…'
+            members_sso_help: '이 그룹의 구성원은 SSO(통합 로그인)가 정합니다. 그룹 클레임에 이 그룹이 들어 있는 모든 사람이 구성원이 되며, 로그인할 때마다 갱신됩니다.'
+            name: 이름
+            name_placeholder: 지원팀
+            sso_value: 'SSO 그룹 따르기'
+            sso_value_help: '로그인 제공자가 ‘%claim%’ 클레임에서 쓰는 그룹 이름입니다. 그러면 로그인할 때마다 제공자에게서 구성원을 가져옵니다. 직접 선택하려면 비워 두세요.'
+            sso_value_help_no_claim: '로그인 제공자에게서 구성원을 가져오려면 먼저 관리 → SSO에서 사용자의 그룹이 담긴 클레임을 지정하세요. 직접 선택하려면 비워 두세요.'
+        follows_sso_title: 'SSO의 ‘%value%’ 그룹을 따름'
+        heading: 그룹
+        member_count: '구성원 %count%명|구성원 %count%명'
+        no_members: '아직 구성원이 없음'
+        none: '아직 그룹이 없습니다. 그룹을 쓰면 여러 사람에게 공유 메일함과 정책을 한 번에 줄 수 있습니다.'
+        note: '구성원은 그룹에 주어진 모든 것을 받습니다. 개인에게 한 설정이 그룹 설정보다 우선합니다.'
     insight_reports:
         clear_handled:
             button: '처리한 보고서 삭제'
@@ -928,16 +1113,25 @@ admin:
         page: 페이지
         refresh: 새로고침
     nav:
+        mailboxes: 메일함
+        group:
+            admin: 관리
+            developer: '개발자 도구'
+            team: 팀
         address: 주소
         ai: AI
         backfills: '기존 데이터 보정'
         backup: 백업
         database: 데이터베이스
         demo_stats: '체험판 방문자'
+        groups: 그룹
         insight_reports: '신고된 메일'
         integrations: '서비스 연동'
         logs: 로그
         performance: 성능
+        policies: 정책
+        sign_ins: '조직 로그인'
+        templates: '서식 및 서명'
         push: 푸시
         reset: 초기화
         sender_pictures: '보낸 사람 사진'
@@ -945,6 +1139,7 @@ admin:
         system: 시스템
         updates: 업데이트
         users: 사용자
+        system_mail: '시스템 메일'
     performance:
         hold:
             col:
@@ -1042,6 +1237,71 @@ admin:
             heading: '프로세스별 대기 작업'
             lead: '어떤 프로세스가 얼마나 지연되고 있는지 표시합니다. worker-ingest는 계정별로 한 건씩 여러 작업을 동시에 처리하며, 그 밖의 작업 프로세스는 한 번에 한 건씩 처리합니다.'
             refresh: 새로고침
+    policies:
+        clear: '%name%의 값 삭제'
+        col:
+            for: '%name% 대상'
+        domains_help: '‘이 도메인만’을 선택하면 이 도메인의 메일함만 추가할 수 있습니다.'
+        domains_label: '허용 도메인'
+        domains_placeholder: 'example.com, example.org'
+        domains_save: '도메인 저장'
+        everyone_label: '모든 사람의 %policy%'
+        explain_for: '설명 대상'
+        heading: 정책
+        hint:
+            managed_server_settings: '관리자가 설정해 준 메일함의 서버, 사용자 이름, 비밀번호를 본인이 바꿀 수 있는지 여부입니다.'
+            share_own_mailboxes: '직접 추가한 메일함을 이 plMail의 다른 사람과 공유할 수 있는지 여부입니다. 끄면 새로 공유할 수 없지만, 기존 공유는 소유자가 해제할 때까지 남습니다.'
+            ai: '요약, 글쓰기 도움, 의미 기반 검색.'
+            encryption: '키 만들기와 게시, 암호화해 보내기. 암호화된 메일은 계속 열 수 있습니다.'
+            groupware: '웹, JMAP, DAV의 캘린더, 연락처, 할 일.'
+            integrations: 'Nextcloud, Google Drive 같은 파일 저장소 연결.'
+            labels: '라벨 만들기, 이름 바꾸기, 삭제. 기존 라벨은 계속 붙일 수 있습니다.'
+            max_mailboxes: '한 사람이 가질 수 있는 메일함 수. 이미 가진 메일함은 그대로 남습니다.'
+            oauth: 'Google 또는 Microsoft에 로그인해 메일함을 연결합니다.'
+            own_mailboxes: '직접 메일함을 연결할 수 있는지 여부입니다.'
+            rules: '새 메일을 분류하고 라벨을 붙이고 전달하는 규칙. 끄면 일시 중지됩니다.'
+            signature: '각 메일함의 서명 변경.'
+            templates: '각자 직접 작성하는 서식.'
+        key:
+            managed_server_settings: '관리되는 메일함의 서버 설정 변경'
+            share_own_mailboxes: '내 메일함 공유'
+            ai: 'AI 도우미'
+            encryption: 암호화(PGP)
+            groupware: '캘린더, 연락처, 할 일'
+            integrations: 연동
+            labels: '라벨 만들기 및 편집'
+            mailbox_domains: '허용 도메인'
+            max_mailboxes: '최대 메일함 수'
+            oauth: 'Google 또는 Microsoft로 메일함 추가'
+            own_mailboxes: '내 메일함 추가'
+            rules: '규칙 및 필터'
+            signature: '서명 편집'
+            templates: '내 서식'
+        lead: '사람들이 쓸 수 있는 기능을 정합니다. 모든 사람의 값을 정한 다음, 그룹이나 개인에게 별도의 값을 줄 수 있습니다.'
+        note: '꺼진 기능은 서버도 거부합니다. 웹 앱, JMAP, 앱 모두 해당됩니다. 팀 기능을 끄면 모든 정책이 삭제되지 않고 일시 중지됩니다.'
+        order: '모든 사람 → 그룹(가장 넓은 권한이 우선) → 개인'
+        override:
+            add: '%policy%에 별도의 값 추가'
+            groups: 그룹
+            people: 사용자
+            title: '그룹 또는 개인의 %policy%'
+            who: 대상
+        section:
+            features: 기능
+            mailboxes: 메일함
+        source:
+            default: 기본값
+            everyone: '모든 사람에게 적용'
+            group: '그룹 %names%에서 적용|그룹 %names%에서 적용'
+            user: '이 사람에게 설정됨'
+        value:
+            count: '메일함 %count%개|메일함 %count%개'
+            domains: '이 도메인만'
+            'no': 아니요
+            no_limit: '제한 없음'
+            'off': 끔
+            'on': 켬
+            'yes': 예
     processes:
         empty: '아직 상태 신호가 없습니다. 프로세스가 첫 신호를 보내면 여기에 표시됩니다.'
         heading: 프로세스
@@ -1121,6 +1381,32 @@ admin:
         running_for: '%duration% 동안'
         waiting_since: '대기 시작'
     refresh_hint: '실시간 패널은 10초마다 갱신됩니다'
+    search:
+        label: '관리 검색'
+        placeholder: '페이지 찾기…'
+        keywords:
+            mailboxes: '공유 메일함 팀 정보 지원 접근 구성원 권한 읽기 정리 보내기 대리 발송 관리 shared mailboxes'
+            groups: '팀 부서 구성원 사용자 sso 클레임 groups'
+            policies: '정책 잠금 제한 기능 권한 허용 거부 oauth 메일함 한도 policies'
+            sign_ins: 'microsoft 365 google workspace entra 앱 등록 서비스 계정 위임 공유 메일함 테넌트 oauth'
+            templates: '서식 서명 사전 설정 조직 회사 그룹 모든 사람 답변 templates'
+            users: '사용자 계정 로그인 관리자 초대 비활성화'
+            address: '도메인 url 호스트 이름 리디렉션 공개 기본 주소'
+            integrations: 'oauth google microsoft 제공자 클라이언트 id 암호'
+            sso: '통합 로그인 sso oidc openid 로그인 ID 제공자'
+            push: '알림 firebase fcm 휴대폰 앱'
+            ai: '도우미 모델 ollama llm 요약 번역'
+            sender_pictures: '아바타 gravatar libravatar 사진 로고'
+            backup: '내보내기 복원 구성 백업'
+            updates: '버전 릴리스 업그레이드'
+            system: '프로세스 큐 워커 재시작 상태 유지 관리'
+            performance: '지연 응답 시간 타이밍 느림'
+            database: 'postgres 쿼리 인덱스 구문'
+            backfills: '복구 저장된 데이터 보정'
+            logs: '오류 경고 로그 수준 브라우저 오류'
+            insight_reports: '신고된 메일 분류 피드백'
+            reset: '삭제 지우기 초기화 처음부터'
+            system_mail: '이메일 보낸 사람 noreply 초대 비밀번호 재설정 분실 테스트 보내는 메일'
     sender_pictures:
         always_local: '연락처 사진과 사용자 본인의 프로필 사진은 이미 이 서버에 저장되어 있어 설정과 관계없이 표시됩니다.'
         heading: '보낸 사람 사진'
@@ -1142,6 +1428,8 @@ admin:
             button_label_help: '로그인 버튼에 이 이름과 ‘로그인’이 함께 표시됩니다. 비워 두면 ‘통합 로그인’으로 표시됩니다.'
             client_id: '클라이언트 ID'
             client_secret: '클라이언트 비밀 키'
+            groups_claim: '그룹 클레임'
+            groups_claim_help: '로그인 제공자가 사용자의 그룹을 나열하는 클레임으로, 보통 ‘groups’입니다. ‘realm_access.roles’처럼 점으로 구분한 경로로 중첩된 클레임도 지정할 수 있습니다. 팀 → 그룹에서 SSO를 따르는 그룹은 로그인할 때마다 이 값으로 갱신됩니다. 비워 두면 그룹을 읽지 않습니다.'
             issuer: 발급자
             issuer_help: '검색 문서에 기재된 발급자 URL을 그대로 입력하세요. Authentik에서는 제공업체 페이지의 ‘OpenID Configuration Issuer’ 값입니다.'
             password_login_disabled: '통합 로그인만 허용'
@@ -1232,8 +1520,45 @@ admin:
         page_title: '재시작 중'
         unavailable_heading: '재시작한 항목이 없습니다'
         unavailable_lead: '현재 프로세스가 컨테이너의 기본 프로세스가 아니어서 종료할 수 없습니다. 다음 명령을 실행하세요.'
+    switch:
+        developer_tools:
+            keywords: '성능 데이터베이스 로그 데이터 보정 디버그 개발자'
+            label: '개발자 도구 표시'
+            off_hint: '숨겨져 있습니다. 성능, 데이터베이스, 로그 등은 주소로 계속 열 수 있습니다.'
+        team_features:
+            confirm_off: |-
+                팀 기능을 끌까요?
+                공유 메일함, 그룹, 정책은 삭제되지 않고 일시 중지됩니다. 팀 기능을 다시 켤 때까지 아무도 자기 것이 아닌 메일함에 접근할 수 없습니다.
+            keywords: '그룹 공유 메일함 정책 팀 조직 비즈니스'
+            label: '팀 기능'
+            off_hint: '꺼짐: 각자 자기 메일만 다룹니다. 켜면 그룹, 공유 메일함, 정책이 추가됩니다.'
     tables:
         heading: '테이블 크기'
+    templates:
+        add: '새 서식'
+        everyone: '모든 사람'
+        presets:
+            applies: '%name% 님이 직접 정한 서명이 없으면 %audience%용 서명을 씁니다.'
+            applies_fixed: '%name% 님은 항상 %audience%용 서명을 씁니다. 이 사람은 서명 편집이 꺼져 있습니다.'
+            applies_none: '%name% 님에게 적용되는 사전 설정이 없습니다.'
+            edit: 편집
+            editor_heading: '%audience%용 서명'
+            heading: '서명 사전 설정'
+            hint: '그룹 전체 또는 모든 사람에게 쓰는 서명으로, 각자의 프로필에서 채워집니다: %placeholders%. 직접 서명을 정하지 않은 사람은 이 서명을 씁니다. 서명 편집 정책이 꺼져 있으면 아무도 바꿀 수 없습니다.'
+            none: '사전 설정 없음.'
+            preview_for: '미리 보기 대상'
+            remove: 삭제
+            remove_confirm: '%audience%용 서명을 삭제할까요?'
+            removed: '서명 사전 설정을 삭제했습니다.'
+            saved: '서명 사전 설정을 저장했습니다.'
+            set: '서명 설정'
+        for: 대상
+        heading: '서식 및 서명'
+        lead: '자주 묻는 질문에 팀이 같은 답변을 쓰도록 합니다. 여기서 작성한 서식은 대상이 되는 모든 사람의 서식 선택 목록에 각자의 서식과 함께 표시되며, 관리자만 바꿀 수 있습니다.'
+        none: '아직 서식이 없습니다.'
+        organisation:
+            heading: '조직 서식'
+            hint: '모든 사람용 또는 한 그룹의 구성원용.'
     title: 관리자
     tokens:
         empty: '아직 토큰 갱신 기록이 없습니다.'
@@ -1317,6 +1642,32 @@ admin:
             title: 'plMail %version% 버전을 사용할 수 있습니다'
             body: '현재 %running% 버전을 사용 중입니다. 관리자 → 업데이트에서 변경 사항을 확인하세요.'
     users:
+        mailboxes:
+            organisation:
+                sign_in: '조직 로그인'
+                address: '메일함 주소'
+                address_help: '이 메일의 주인인 Workspace 사용자입니다. 저장하기 전에 이 주소로 Google에 토큰을 요청합니다.'
+                submit: '메일함 추가'
+                refused: '제공자가 이 주소를 거부했습니다: %error% — %message%'
+                unreachable: '제공자에 연결할 수 없습니다: %message%'
+                via: '%name% 경유'
+            back: 뒤로
+            form_note: '%user% 님을 위해 설정합니다. 본인이 따로 설정하지 않아도 표시되고, 본인은 삭제할 수 없으며, 저장된 비밀번호는 아무도 볼 수 없습니다.'
+            hidden_by_user: '본인이 숨김'
+            own: '{0}직접 추가한 메일함이 없습니다.|{1}직접 추가한 메일함이 1개 있습니다.|]1,Inf[직접 추가한 메일함이 %count%개 있습니다.'
+            help: '본인은 이 메일함을 숨길 수는 있지만 삭제할 수는 없습니다.'
+            none: '관리자가 설정한 메일함이 아직 없습니다.'
+            remove_confirm: '%mailbox%를 삭제할까요? 메일은 plMail에서 삭제되며 서버에는 사본이 남습니다.'
+            remove: '%mailbox% 삭제'
+            edit: '%mailbox% 변경'
+            edit_title: '%user%의 메일함'
+            add_title: '%user%의 새 메일함'
+            add: '메일함 추가'
+            title: 메일함
+        policies: 정책
+        sso_groups: 'SSO를 통한 소속: %groups%'
+        team_offer: '여럿이 함께 쓰나요? 팀 기능을 켜면 그룹, 공유 메일함, 정책을 쓸 수 있습니다.'
+        team_offer_button: '팀 기능 켜기'
         add: '사용자 추가'
         console_note: '비밀번호와 2단계 인증 복구는 서버 콘솔에서 각각 app:user:password와 app:user:2fa-disable 명령으로 처리합니다. 브라우저에서 변경할 수 있게 하면 관리자가 모든 사용자의 메일함에 접근할 수 있기 때문입니다.'
         deactivate: '사용 중지'
@@ -1328,11 +1679,17 @@ admin:
         edit: '사용자 수정'
         field:
             email: '이메일 주소'
+            groups: 그룹
+            groups_placeholder: '추가할 그룹 검색…'
             is_admin: 관리자
             is_admin_help: '이 관리 화면에 접근하고 사용자를 관리하며 서비스 제공업체를 설정할 수 있습니다. 다른 사람의 메일은 읽을 수 없습니다.'
             name_first: 이름
             name_last: 성
+            job_title: 직함
+            phone: 전화번호
             password: '초기 비밀번호'
+            invite: '비밀번호를 정하지 않고 초대'
+            invite_help: '본인이 비밀번호를 정할 수 있는 링크(7일간 유효)를 받습니다. 시스템 메일이 설정되어 있으면 메일로 보내고, 그렇지 않으면 사용자 페이지에서 복사합니다.'
             password_help: '첫 로그인 때 본인이 변경하는 임시 비밀번호입니다. 비밀번호를 잊은 경우 서버 콘솔에서 app:user:password 명령으로 초기화하세요.'
         flash:
             deactivated: '계정을 비활성화했습니다. 다시 활성화할 때까지 로그인할 수 없습니다.'
@@ -1342,7 +1699,6 @@ admin:
         heading: 사용자
         last_login: '마지막 접속 %when%'
         never_signed_in: '로그인 기록 없음'
-        no_password_edit: '여기서는 비밀번호를 변경할 수 없습니다. 관리자가 다른 사람의 비밀번호를 설정하면 해당 메일함에 접근할 수 있기 때문입니다. 같은 이유로 2단계 인증 해제도 콘솔에서만 가능합니다.'
         none: '아직 사용자가 없습니다.'
         reactivate: '다시 활성화'
         role:
@@ -1350,12 +1706,59 @@ admin:
         search: '사용자 검색…'
         two_factor_on: '2단계 인증 사용 중'
         two_factor_short: '2단계 인증'
+        no_password_edit: '여기서는 비밀번호를 변경할 수 없습니다. 관리자가 다른 사람의 비밀번호를 설정하면 해당 메일함에 접근할 수 있기 때문입니다. 같은 이유로 2단계 인증 해제도 콘솔에서만 가능합니다.'
+        invite:
+            sent: '초대를 보냈습니다.'
+            copy_from_page: '추가했습니다. 사용자를 열어 초대 링크를 복사하세요.'
+            failed: '추가했지만 초대를 보내지 못했습니다. 사용자를 열어 다시 시도하거나 링크를 복사하세요.'
+        sign_in_link:
+            invitation:
+                title: 초대
+                send: '초대 보내기'
+                resend: '초대 다시 보내기'
+                live: '현재 초대는 %expires%까지 유효합니다.'
+            reset:
+                title: '비밀번호 재설정'
+                send: '재설정 링크 보내기'
+                resend: '새 재설정 링크 보내기'
+                live: '재설정 링크는 %expires%까지 유효합니다.'
+            get_link: '링크 받기'
+            copy: 복사
+            copied: 복사했습니다
+            copy_failed: '복사하지 못했습니다'
+            copy_help: '%expires%까지 한 번만 쓸 수 있습니다. 직접 전달하세요. 이 링크를 가진 사람은 누구나 이 사용자의 비밀번호를 정할 수 있습니다.'
+            sent: '%address%(으)로 보냈습니다.'
+            send_failed: '보내지 못했습니다. 이유는 로그에 있습니다. 대신 링크를 복사할 수 있습니다.'
+            help: '비밀번호는 본인이 정하며, 관리자는 볼 수 없습니다. 새 링크를 만들면 이전 링크를 대체합니다.'
+            help_no_sender: '시스템 메일이 없으면 링크를 복사해 직접 전달하세요. 새 링크를 만들면 이전 링크를 대체합니다.'
+            replace_confirm: '새 링크를 만들면 현재 링크는 더 이상 작동하지 않습니다. 계속할까요?'
     version:
         hint: '현재 실행 중인 버전과 빌드에 사용된 커밋입니다.'
         copy: '빌드 %version% 복사'
+    system_mail:
+        heading: '시스템 메일'
+        intro: '초대와 비밀번호 재설정 링크는 이 서버의 메일함에서 그 메일함의 발신 서버를 통해 나가며, 보낸편지함에 사본이 남습니다. 따로 설정할 메일 서버는 없습니다.'
+        field:
+            sender: '보내는 메일함'
+            sender_help: '관리자가 설정한 메일함과 내 메일함입니다. noreply@ 같은 별칭을 쓰면 답장이 다른 사람의 받은편지함으로 가지 않습니다.'
+        none: '보내는 메일함 없음: 링크는 복사만 가능'
+        save: 저장
+        saved: 저장했습니다.
+        test: '나에게 테스트 보내기'
+        test_sent: '%address%(으)로 테스트를 보냈습니다.'
+        test_failed: '테스트를 보내지 못했습니다. 메일함의 발신 서버가 거부했거나 연결할 수 없었습니다. 자세한 내용은 로그를 확인하세요.'
+        not_set: '보내는 메일함이 설정되지 않았습니다. 로그인 페이지에 ‘비밀번호를 잊으셨나요?’가 표시되지 않으며, 초대와 재설정 링크는 사용자 페이지에서 복사합니다.'
+        no_candidates: '아직 메일을 보낼 메일함이 없습니다. 설정 → 계정에서 내 메일함을 추가하거나, 사용자에서 다른 사람을 위해 메일함을 설정하세요.'
+        follow_up: '사용자 페이지에서 링크를 복사하는 기능은 보내는 메일함이 있든 없든 작동합니다.'
 all_mail:
     empty: '스팸함과 휴지통을 제외한 메일이 없습니다.'
 alias:
+    other_name_added: '이름을 추가했습니다. 보내는 사람 메뉴에 별도의 줄로 표시됩니다.'
+    other_name_refused: '이름이 비어 있거나, 이 주소에 이미 쓰고 있거나, 개수 한도를 넘었습니다.'
+    other_name_removed: '이름을 삭제했습니다.'
+    other_name_saved: '이름을 저장했습니다.'
+    reply_from_default_off: '저장했습니다. 답장은 메일을 받은 주소로 작성됩니다.'
+    reply_from_default_on: '저장했습니다. 이 계정의 답장은 기본 주소로 작성됩니다.'
     added: '주소를 추가했습니다.'
     catch_all_added: '모든 주소 수신 도메인을 추가했습니다.'
     catch_all_duplicate: '이미 이 계정에서 모든 주소의 메일을 받는 도메인입니다.'
@@ -1389,14 +1792,22 @@ attachment:
         cancel: 취소
         place: '문서에 배치'
         hint: '서명을 원하는 곳으로 드래그한 다음 답장에 첨부하세요.'
+        keep_password: '서명한 사본에도 비밀번호 유지'
         download: '서명한 사본 다운로드'
         reply: '서명한 사본을 첨부해 답장'
         protected: '보호된 PDF라 여기서는 서명할 수 없습니다. 내용은 읽을 수 있습니다.'
         unreadable: '이 PDF는 여기서 편집할 수 없습니다. 내용은 읽을 수 있습니다.'
         use_saved: '저장한 서명 사용'
+        placing: '넣을 위치를 페이지에서 클릭하세요. Esc를 누르면 취소됩니다.'
+        remove: 삭제
+        text: 텍스트
+        text_label: '넣을 텍스트(예: 날짜)'
+        today: '오늘 날짜'
     preview:
         download: 다운로드
+        download_unlocked: '잠금 해제된 파일 다운로드'
         failed: 'PDF를 열지 못했습니다. 다운로드는 가능합니다.'
+        fill_window: '창에 맞추기'
         loading: '여는 중…'
         media_failed: '이 파일은 여기서 미리 볼 수 없습니다. 다운로드는 가능합니다.'
         password:
@@ -1410,6 +1821,10 @@ attachment:
         zoom_in: 확대
         zoom_out: 축소
 calendar:
+    shared:
+        section: '공유 메일함의 캘린더'
+        from_mailbox: '공유 메일함 %mailbox%의 캘린더'
+        read_only: '이 공유 캘린더는 볼 수만 있고 바꿀 수는 없습니다.'
     pane:
         scope_all: 전체
         scope_all_hint: '모든 캘린더를 같은 밝기로 표시'
@@ -1547,6 +1962,7 @@ calendar:
         until: '%date%까지'
         your_answer: '내 응답'
     error:
+        shared_alone: '공유 메일함의 캘린더에는 일정을 단독으로만 넣을 수 있습니다. 다른 캘린더의 선택을 해제하세요.'
         instance_create: '반복 일정 중 한 번만 따로 추가할 수 없습니다. 다른 캘린더에 이 회의를 등록하려면 ‘모든 일정’을 선택하세요.'
         invalid_times: '종료 시각은 시작 시각보다 늦어야 합니다.'
         no_copies: '선택한 캘린더가 없어 변경하지 않았습니다. 하나 이상 선택하세요.'
@@ -1866,6 +2282,8 @@ calendar:
         hidden: '캘린더를 숨겼습니다.'
         saved_on_hidden: '숨긴 캘린더(%calendars%)에 일정을 저장했습니다. 확인하려면 캘린더를 다시 표시하세요.'
         shown: '캘린더를 표시했습니다.'
+        soon_off: '다가오는 일정에서 제외했습니다'
+        soon_on: '다가오는 일정에 표시합니다'
         subscriptions_saved: '구독 설정을 저장했습니다.'
         subscriptions_saved_kept: '구독 설정을 저장했습니다. 캘린더가 아닌 메일에서 가져온 일정 %count%개를 기본 캘린더로 옮겼습니다.'
         subscriptions_unchanged: '변경 사항이 없습니다.'
@@ -2006,6 +2424,7 @@ compose:
         normal: 보통
     quote:
         hide: '인용문 숨기기'
+        remove: '인용문 삭제'
         show: '인용문 표시'
     resize:
         hint: '끌어서 크기를 조절하세요. 두 번 클릭하면 기본 크기로 돌아갑니다.'
@@ -2076,6 +2495,7 @@ compose:
         settings: '암호화 설정 열기'
         failed_draft: '암호화된 임시 메일을 열지 못했습니다.'
         no_own_key: '보내는 주소에 본인의 키가 없어 서명하거나 암호화할 수 없습니다.'
+        no_mailbox_key: '아직 아무도 이 공유 메일함의 키를 전달하지 않았으므로 이 메일함에서는 서명하거나 암호화할 수 없습니다. 관리자나 메일함 소유자가 메일함의 접근 권한 페이지에서 전달할 수 있습니다.'
         no_own_certificate: '보내는 주소의 S/MIME 인증서가 없어 S/MIME으로 서명하거나 암호화할 수 없습니다.'
         failed: '메일을 암호화할 수 없어 발송하지 못했습니다.'
         sealed_attachment: '암호화된 첨부파일입니다. 발송 전에는 본인만 열 수 있습니다.'
@@ -2095,8 +2515,25 @@ compose:
     expand: '작성창 확대'
     formatting: '서식 옵션'
     forward: 전달
+    forward_attached:
+        label: '첨부 파일로 전달'
+        missing: '‘%subject%’을(를) 첨부하지 못했습니다. 메일 제공자에서 원본을 가져올 수 없었습니다. 나중에 다시 시도하세요.'
+    size:
+        meter: '약 %size% / %limit% MB'
+        too_large: '이 메일은 약 %size% MB이며, %account%는 최대 %limit% MB까지 받습니다. 첨부 파일을 빼거나 크기를 줄이세요.'
+        too_large_graph: '이 메일은 약 %size% MB이며, Outlook은 Microsoft Graph를 통해 최대 %limit% MB까지 받습니다. 첨부 파일을 빼거나, 설정 → 계정에서 %account%의 ‘SMTP로 발송’을 켜세요.'
     from: '보낸 사람'
+    draft_only_refused: '%mailbox%에서는 임시 메일만 작성할 수 있습니다. 작성한 메일은 이 메일함의 임시보관함에 저장되며, 보낼 수 있는 사람이 보냅니다.'
+    from_mode:
+        as: '메일함 이름으로 보냄'
+        draft: '임시 메일만: 이 메일함에서 보낼 수 있는 사람이 보냄'
+        on_behalf: '메일함을 대신해 보냄: 받는 사람에게 내 이름도 표시됨'
     from_pick: '보내는 주소를 선택하세요.'
+    from_typed: '%account%의 다른 주소'
+    from_typed_domain: 도메인
+    from_typed_placeholder: 이름
+    from_typed_use: 사용
+    from_shared: '공유 메일함'
     from_via: '%label% · %account% 계정으로 발송'
     image: '이미지 삽입'
     image_edit:
@@ -2193,6 +2630,7 @@ compose:
     send_options: '발송 옵션'
     sending: '보내는 중…'
     signature: '서명 삽입'
+    signature_fixed: '관리자가 정한 서명'
     signature_none: '이 주소에 설정된 서명이 없습니다'
     subject_label: 제목
     subject_placeholder: 제목
@@ -2204,6 +2642,8 @@ compose:
     attachment_remove: '첨부파일 삭제'
     template:
         all_accounts: '모든 계정'
+        for_everyone: '모든 사람용'
+        for_group: '%group%용'
         empty: '아직 서식이 없습니다. 설정에서 새로 만들거나 현재 메일을 서식으로 저장하세요.'
         failed: '서식을 불러오지 못했습니다.'
         insert: '서식 삽입'
@@ -2369,6 +2809,14 @@ drafts:
     empty: '임시 저장한 메일이 없습니다.'
     heading: 임시보관함
 encryption:
+    mailbox_key_request:
+        title: '키 공유 요청'
+        body: '%mailboxes%이(가) 이제 다른 사람과 공유됩니다. 구성원도 이곳으로 온 암호화된 메일을 읽을 수 있도록 내 키를 메일함과 공유하세요.|%mailboxes%이(가) 이제 다른 사람과 공유됩니다. 구성원도 이곳으로 온 암호화된 메일을 읽을 수 있도록 내 키를 메일함과 공유하세요.'
+        hand_over: '키 공유'
+        later: 나중에
+        locked: '이 작업을 하려면 키 모음을 잠금 해제해야 합니다.'
+        failed: '키를 공유하지 못했습니다. 다시 시도하세요.'
+        done: '키를 공유했습니다. 이제 구성원이 메일함으로 온 암호화된 메일을 읽을 수 있습니다.'
     decrypted:
         heading: '이 서버에서 복호화한 메일'
         subheading: '계정별로 직접 켜야 합니다. 설정과 관계없이 메일 제공업체는 암호화된 메일을 읽을 수 없습니다.'
@@ -2904,6 +3352,8 @@ layout:
         message_bar_help: '끄면 대화가 창 전체에 표시됩니다. 뒤로 가기 화살표를 누르면 이전 화면으로 돌아갑니다.'
         message_in_help: '목록 대신 이 창에 대화가 열립니다. 대화를 닫으면 원래 화면으로 돌아갑니다.'
         name: '작업 공간 이름'
+        no_header: '머리글 없음'
+        no_header_help: '포인터를 올리면 창 모서리에 ✕와 메뉴가 표시됩니다'
         on_demand_help: '상단의 해당 버튼을 누를 때까지 숨김'
         percent_high: '높이 %n%%'
         percent_wide: '너비 %n%%'
@@ -3057,7 +3507,6 @@ login:
     form:
         email: '이메일 주소'
         forgot_password: '비밀번호를 잊으셨나요?'
-        forgot_password_hint: '비밀번호를 잊으셨다면 관리자에게 재설정을 요청하세요. 2단계 인증 수단도 잃어버렸다면 함께 알려 주세요.'
         needs_script: '로그인하려면 JavaScript가 필요합니다. plMail은 비밀번호를 전송하기 전에 브라우저에서 보호합니다.'
         password: 비밀번호
         prelogin_failed: '로그인 서버에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.'
@@ -3075,6 +3524,62 @@ login:
         link: '계정 만들기'
         prompt: '아직 계정이 없으신가요?'
     tagline: '계정에 로그인하세요.'
+shared_team:
+    you: 나
+    draft_chip: '임시 메일 · %name%'
+    draft_started_by: '%name% 님이 작성 시작'
+    draft_edited_by: '마지막 편집: %name%'
+    answered_chip: '%name% 님이 답장함'
+    answered_as: '%name% 님이 메일함 이름으로 답장함'
+    answered_on_behalf: '%name% 님이 대신 답장함(Sender: %email%)'
+    members_only: '구성원에게만 표시됨'
+    assign:
+        button: '담당자 지정'
+        title: '이 대화의 담당자 지정'
+        nobody: 없음
+        read_only: '보낼 수 있는 구성원만 바꿀 수 있습니다'
+        no_access: '접근 권한 없음'
+        chip_title: '담당: %name%'
+        lost_short: '담당: %name%(더 이상 접근 권한 없음)'
+        lost: '담당자 %name% 님은 더 이상 %mailbox%에 접근할 수 없습니다. 놓치지 않도록 다른 사람을 담당자로 지정하세요.'
+    presence:
+        reading_chip: '%name% 님이 읽는 중'
+        replying_chip: '%name% 님이 답장 중'
+        reading_bar: '%name% 님이 이 대화를 읽고 있습니다.'
+        replying_bar: '%name% 님이 지금 답장을 쓰고 있습니다. 답장하기 전에 확인하세요.'
+mailbox_activity:
+    action:
+        sent: '%what%을(를) %from%(으)로 보냄'
+        send_refused: '%what%을(를) 보내지 못함: 더 이상 %from%에서 보낼 권한이 없음'
+        archived: '%what%을(를) 보관함'
+        trashed: '%what%을(를) 휴지통으로 옮김'
+        restored: '%what%을(를) 받은편지함으로 되돌림'
+        moved: '%what%을(를) %detail%(으)로 옮김'
+        deleted: '%what%을(를) 영구 삭제함'
+        labelled: '%what%에 라벨 %detail%을(를) 붙임'
+        unlabelled: '%what%에서 라벨 %detail%을(를) 뗌'
+        access_given: '%who%에게 접근 권한을 줌: %rights%'
+        access_changed: '%who%의 접근 권한을 바꿈: %rights%'
+        access_removed: '%who%의 접근 권한을 회수함'
+        assigned: '%what%의 담당자를 %detail%(으)로 지정함'
+        unassigned: '%what%에서 담당자 %detail%을(를) 해제함'
+    title: '%mailbox% 활동'
+    open: 활동
+    intro: '이 메일함에서 누가 무엇을 했는지 보여 줍니다. 메일 규칙과 서버에서 한 변경은 표시되지 않습니다.'
+    none: '아직 기록된 내용이 없습니다.'
+    older: '이전 항목'
+    retention: '기록은 %days%일 동안 보관됩니다.'
+    messages: '메일 %count%통|메일 %count%통'
+mailbox:
+    right:
+        send:
+            as: '메일함 이름으로 보내기'
+            draft: '임시 메일만'
+            on_behalf: '대신 보내기'
+            none: '보내기 불가'
+        mail:
+            organize: 정리
+            read: 읽기
 message:
     actions:
         archive: 보관
@@ -3132,6 +3637,7 @@ message:
             valid: '내 키 또는 내가 확인한 키로 암호화된 본문에 서명했습니다'
         locked: '이 브라우저에서 암호화 키가 잠겨 있습니다.'
         no_key: '이 메일을 복호화할 키가 이 브라우저에 없습니다.'
+        waiting_for_key: '아직 아무도 이 공유 메일함의 키를 전달하지 않았습니다. 관리자나 메일함 소유자가 메일함의 접근 권한 페이지에서 전달할 수 있습니다.'
         no_source: '원본 메일이 없어 복호화할 수 없습니다.'
         open_settings: '키 잠금 해제'
         signed:
@@ -3260,6 +3766,11 @@ message:
         spam:
             body: '스팸으로 분류된 메일입니다. 링크나 이미지를 열거나 메일에서 요청하는 행동을 하기 전에 발신자를 확인하세요.'
             title: '스팸함에 있는 메일입니다.'
+    shared:
+        organize: 공유됨
+        organize_hint: '%mailbox%를 읽고 정리할 수 있습니다. 이 메일함에서 답장하는 기능은 아직 없습니다.'
+        read: '공유됨 · 읽기 전용'
+        read_hint: '%mailbox%를 읽을 수 있습니다. 소유자나 관리자가 더 많은 권한을 줄 수 있습니다.'
     translation:
         again: '다시 번역'
         already_in: '이미 %language%로 작성된 메일입니다. 번역할 내용이 없습니다.'
@@ -3425,6 +3936,8 @@ profile:
         avatar_remove: '현재 사진 삭제'
         name_first: 이름
         name_last: 성
+        job_title: 직함
+        phone: 전화번호
 reading_pane:
     placeholder: '대화를 선택하면 여기에 표시됩니다.'
 request_error:
@@ -3589,6 +4102,27 @@ settings:
             follow_language: 'plMail 표시 언어(%language%)'
             label: '번역할 언어'
     accounts:
+        picture:
+            change: '%account% 사진'
+            current: '이 계정의 주소와 별칭에 표시됩니다.'
+            heading: 사진
+            help: 'PNG, JPEG, GIF, WebP, 최대 4MB.'
+            none: '아직 없음: 프로필 사진이 표시됩니다.'
+            remove: '사진 삭제'
+            upload: '사진 선택'
+        share:
+            open: 공유
+            title: '%account% 공유'
+            intro: '이 메일함은 나만 공유할 수 있으며, 이 plMail의 사용자와만 공유됩니다. 언제든 바꾸거나 회수할 수 있으며, 공유받은 사람은 다시 공유할 수 없습니다.'
+            manage_help: '필터, 라벨, 활동. 공유 대상은 포함되지 않습니다.'
+            not_allowed: '관리자가 메일함 공유를 허용하지 않습니다. 아래의 기존 공유는 계속 바꾸거나 회수할 수 있습니다.'
+        more: '%account% 더 보기'
+        show: '%account% 다시 표시'
+        hide: '%account% 숨기기'
+        hidden_explained: '사이드바, 목록, 검색, 새 메일 작성, 알림에서 빠집니다. 동기화는 계속됩니다.'
+        hidden: 숨김
+        managed_explained: '관리자가 설정했습니다. 숨길 수는 있지만 삭제할 수는 없습니다.'
+        managed: 관리됨
         categories:
             off_hint: '꺼짐 — Outlook에서 범주를 추가하거나 삭제해도 여기의 라벨은 그대로입니다. 켜면 이 계정의 모든 폴더를 다시 조회합니다.'
             on_hint: '켜짐 — Outlook에서 범주를 추가하거나 삭제하면 여기에도 라벨 변경이 반영됩니다.'
@@ -3753,9 +4287,20 @@ settings:
             change: '%minutes%분마다 새 메일을 확인합니다. %account% 계정에서 간격을 변경할 수 있습니다.'
             every: '%minutes%분마다'
             heading: '새 메일 확인 간격(분)'
+            intro: 'plMail이 %account% 서버에 새 메일을 확인하는 주기입니다. 즉시 수신을 지원하는 계정은 어차피 새 메일을 바로 받습니다.'
         type:
             oauth: '%provider% (OAuth)'
     aliases:
+        other_name_add: '이름 추가'
+        other_name_add_for: '%alias%의 다른 보내는 사람 이름'
+        other_name_for: '%alias%의 기타 보내는 사람 이름'
+        other_name_placeholder: '다른 이름…'
+        other_name_remove: '이름 %name% 삭제'
+        reply_from_default:
+            default: '기본 주소'
+            hint: '답장을 작성할 때 쓸 주소입니다. 기본 주소는 %address%입니다. 보내는 사람에서 다른 주소를 고를 수도 있습니다.'
+            label: '답장 보낼 주소'
+            received: '메일을 받은 주소'
         add: 추가
         add_placeholder: '다른 주소 추가…'
         catch_all:
@@ -3795,6 +4340,14 @@ settings:
         refresh: '제공업체에서 새로 불러오기'
         subheading: '이 계정으로 메일을 주고받을 때 사용하는 주소입니다.'
         system: 시스템
+    auto_advance:
+        heading: '자동으로 다음 대화로 이동'
+        hint: '열려 있는 대화에서 보관, 삭제, 이동, 다시 알림, 스팸을 실행한 뒤의 동작입니다. 다음은 목록에서 아래에 있는 대화, 이전은 위에 있는 대화입니다. 해당하는 대화가 없으면 목록으로 돌아갑니다.'
+        label: '그다음 표시'
+        list: 목록
+        next: 다음
+        previous: 이전
+        subheading: '읽던 대화가 목록에서 빠진 뒤 읽기 창에 표시할 내용입니다.'
     clock:
         heading: 시계
         subheading: '12시간제와 24시간제 중 하나를 선택하고 현재 시각을 표시할 위치를 정하세요. 저장된 시각은 그대로 유지됩니다.'
@@ -3954,6 +4507,7 @@ settings:
             heading: '강조 색상'
         background:
             heading: 배경
+            preset: 그림
             solid: 단색
             theme: '테마 기본값'
             upload: '이미지 올리기'
@@ -4104,6 +4658,17 @@ settings:
             scale: '글자 크기'
             scaleHint: '화면 전체에 적용됩니다. 메일 작성 창은 발송되는 메일에 반영되므로 별도의 글꼴과 크기를 사용합니다.'
             subheading: '화면에 사용할 글꼴과 글자 크기입니다.'
+    catalogue:
+        server_default: '서버 기본값'
+        refused:
+            color: '색상을 #rrggbb 형식으로 고르세요.'
+            boolean: '켬 또는 끔을 고르세요.'
+            choice: '옵션 중 하나를 고르세요.'
+            decimal: '%min%에서 %max% 사이의 숫자를 입력하세요.'
+            number: '%min%에서 %max% 사이의 정수를 입력하세요.'
+            too_long: '최대 %max%자까지 입력할 수 있습니다.'
+            value: '허용되지 않는 값입니다.'
+            link: '이 설정은 별도 화면에서 바꿉니다.'
     compose_defaults:
         bcc:
             chips:
@@ -4234,6 +4799,8 @@ settings:
         new_title: '새 필터'
         'no': 아니요
         no_actions: '아직 작업이 없습니다'
+        mailbox_heading: '%mailbox%의 필터'
+        mailbox_hint: '{0}이 공유 메일함의 모든 사람에게 적용됩니다. 아직 없습니다.|{1}필터 1개. 각자의 필터 대신 이 공유 메일함의 모든 사람에게 적용됩니다.|]1,Inf[ 필터 %count%개. 각자의 필터 대신 이 공유 메일함의 모든 사람에게 적용됩니다.'
         no_categories: '분류가 없습니다. 먼저 하나 만드세요.'
         no_integrations: '연결된 서비스가 없습니다. 먼저 연동 설정에서 서비스를 연결하세요.'
         of_the_following: '다음 조건 중'
@@ -4321,6 +4888,9 @@ settings:
             body: '모든 계정에 로그인되어 있고 캘린더도 동기화 중입니다. 지금은 조치할 사항이 없습니다. 메일 수신에 문제가 생기면 설정 목록에 ‘계정 상태’가 다시 나타나고 이 페이지에 원인이 표시됩니다.'
             title: '모두 정상입니다'
         issue:
+            account_organisation_sign_in_refused:
+                body: '이 메일함으로 새 메일이 더 이상 들어오지 않습니다. plMail은 조직 로그인 ‘%signIn%’으로 이 메일함에 접근하는데, 제공자가 거부했습니다. 클라이언트 암호가 만료되었거나 동의 또는 위임이 철회되었을 수 있습니다. 이미 내려받은 메일은 안전합니다. 관리자가 관리 → 팀 → 조직 로그인에서 해결하며, 여기서 직접 로그인할 필요는 없습니다.'
+                title: '%account%에 조직 로그인으로 접근할 수 없습니다'
             account_reconnect:
                 body: '이 계정의 새 메일 수신이 중단되어 캘린더 동기화, 수신 필터, 이 주소로 보내기도 중단되었습니다. 이미 받은 메일은 그대로 보관됩니다. 비밀번호를 변경하거나 2단계 인증을 켰거나 서비스의 보안 설정에서 로그인 허용을 취소했을 수 있습니다.'
                 title: '%account% 계정에 다시 로그인해야 합니다'
@@ -4429,6 +4999,10 @@ settings:
         send_feedback_hint: '작성 창을 닫고 하단 알림에서 취소하거나, 작성 창을 열어 두고 보내기 버튼으로 취소할 수 있습니다. 일반 메일은 1분 동안 발송을 보류합니다.'
         send_optimistic: '작성창 닫기'
         send_hold: '작성창 유지'
+        default_reply: '기본 답장'
+        default_reply_hint: '여러 사람에게 보낸 메일에서 먼저 표시할 답장 방식입니다. 다른 방식은 그 옆에 남습니다.'
+        reply: 답장
+        reply_all: '전체 답장'
         heading: '메일 작성'
         mailto: '이메일 링크'
         mailto_app_linux: '설치된 앱으로 실행 중입니다. 다른 프로그램의 메일 링크를 여기서 열려면 데스크톱 설정의 기본 앱에서 plMail을 선택하세요. 또는 ~/.local/share/applications에 있는 plMail의 .desktop 파일을 지정해 xdg-settings set default-url-scheme-handler mailto 명령을 실행하세요.'
@@ -4625,6 +5199,8 @@ settings:
         from: '%name%에서 가져옴'
         heading: 캘린더
         hide: '캘린더 숨기기'
+        soon_add: '다가오는 일정에 표시'
+        soon_remove: '다가오는 일정에서 제외'
         last_synced: '마지막 동기화 %when%'
         make_default: '새 일정을 ‘%name%’에 저장'
         make_default_title: '기본으로 지정'
@@ -4750,6 +5326,13 @@ settings:
         newest: 최신순
         oldest: 오래된순
         subheading: '대화를 열었을 때 어떤 메일을 먼저 표시할지 선택하세요.'
+    reactions:
+        heading: 리액션
+        hint: '각 메시지 아래에 이모지로 답할 수 있는 버튼을 표시합니다. 리액션은 메시지에 포함된 모든 사람에게 메일로 전송되며, 리액션을 지원하지 않는 프로그램에서는 짧은 메일로 표시됩니다.'
+        label: '리액션 보내기'
+        'off': 끔
+        'on': 켬
+        subheading: 'Gmail 방식처럼 메시지 하나에 이모지로 답하는 기능입니다. 받은 리액션은 항상 해당 메시지에 표시됩니다.'
     search_meaning:
         heading: '의미로 검색'
         subheading: '입력한 단어뿐 아니라 의미가 비슷한 메일도 찾습니다. 관리자가 사용 여부를 결정합니다.'
@@ -4771,6 +5354,40 @@ settings:
         subheading: '보낸 사람 옆에 표시할 사진 중 인터넷에서 찾을 항목을 선택하세요.'
         website: '웹사이트 아이콘'
         website_hint: '발신자 웹사이트에서 지정한 아이콘입니다. Gmail 등 공용 메일 서비스 주소는 아이콘으로 개인을 구분할 수 없어 제외합니다.'
+    shared_mailboxes:
+        reconnect_by_manager: '관리자나 이 메일함을 관리하는 사람이 다시 로그인해야 합니다.'
+        organisation: '조직 메일함'
+        access: '%account%에 접근할 수 있는 사람'
+        always_visible: '관리자가 이 메일함을 사이드바에 항상 표시하도록 설정했습니다'
+        colour: 색상
+        colour_custom_help: '직접 고른 색상'
+        colour_owner: '소유자의 색상'
+        edit: '%account%에 대한 내 설정'
+        heading: '나와 공유된 메일함'
+        hidden_off: '메일함을 다시 표시합니다'
+        hidden_on: '메일함을 숨겼습니다'
+        hint: '이름, 색상, 순서, 받은편지함은 나에게만 적용됩니다. 소유자와 다른 구성원의 설정은 그대로입니다.'
+        inbox_in: '%inbox%에도 표시'
+        inbox_label: '%account%의 받은편지함'
+        inbox_none: '공유 메일함 아래에만 표시'
+        inbox_off: '이 메일함의 메일이 더 이상 내 받은편지함에 표시되지 않습니다'
+        inbox_on: '이제 이 메일함의 메일이 내 받은편지함에 표시됩니다'
+        moved: '순서를 저장했습니다'
+        nickname: '내가 부를 이름'
+        nickname_help: '비워 두면 소유자가 정한 이름을 씁니다. 나에게만 보입니다.'
+        owner: '소유자: %owner%'
+        saved: 저장했습니다
+        sender_name: '내 보내는 사람 이름'
+        sender_name_help:
+            as: '이 메일함에서 보낸 메일에 받는 사람이 보게 되는 이름입니다. 비워 두면 메일함 이름을 씁니다.'
+            on_behalf: '‘%name%(메일함 대리)’로 표시됩니다. 비워 두면 내 이름을 씁니다.'
+        signature: '내 서명'
+        signature_help: '이 메일함에서 메일을 쓸 때 사용합니다. 비워 두면 메일함의 서명을 씁니다.'
+        signature_placeholder: '메일함의 서명'
+        subheading: '다른 사람이 나와 공유한 메일함입니다. 여기서 고른 설정은 나에게만 적용됩니다.'
+        tabs:
+            intro: '이 메일함을 여는 모든 사람에게 여기서 정한 탭이 표시됩니다. 대화는 메일함 자체의 분류와 필터에 따라 탭에 들어갑니다.'
+            title: '%mailbox% 받은편지함의 탭'
     swipe_actions:
         heading: '밀어서 실행할 작업'
         hint: '충분히 멀리 밀거나 빠르게 쓸어 넘기면 실행됩니다. 읽음과 별표는 다시 밀어 되돌릴 수 있고 보관과 삭제는 실행 취소할 수 있습니다. 삭제 시 대화는 휴지통으로 이동하며 영구 삭제되지 않습니다.'
@@ -4879,6 +5496,8 @@ settings:
             ai: 'AI 인공지능 요약 작성 도움 모델 번역'
             aliases: '별칭 발신자 보내는 주소 Gmail 지메일 Gmailify 가져오기 중복 병합'
             app_passwords: 'IMAP SMTP 메일 앱 클라이언트 Thunderbird 썬더버드 토큰 API JMAP'
+            auto_advance: '자동 이동 다음 이전 보관 삭제 후 열린 대화 auto advance'
+            reactions: '리액션 이모지 반응 좋아요 하트 엄지 gmail reactions'
             calendars: 'CalDAV ICS 구독 피드'
             clock: '12시간제 24시간제 오전 오후 시간 형식'
             compose_behaviour: 'mailto 이메일 링크 기본 메일 프로그램 전달 인용 발송 보내기 취소 발송취소 1분'
@@ -4911,6 +5530,7 @@ settings:
             search_meaning: '의미 문맥 AI 검색 유사'
             search_scope: '검색 범위 작업 공간 필터'
             sender_pictures: '프로필 사진 아바타 Gravatar Libravatar BIMI 로고 아이콘 보낸 사람'
+            shared_mailboxes: '공유 메일함 팀 받은편지함 별명 색상 숨기기 순서 보내는 사람 이름 서명 메일함 이름으로 보내기 대신 보내기'
             sharing: '링크 공개 예약'
             shortcuts: '키보드 단축키 키'
             sidebar: '너비 넓게 좁게 크기 조절 드래그 긴 이름 잘림 마우스 올리기 미리보기 더보기 폴더 계정 점 색상'
@@ -5053,6 +5673,19 @@ settings:
     shortcuts:
         heading: '키보드 단축키'
         hint: 'c는 메일 쓰기, e는 보관, j와 k는 목록 이동입니다. 입력란에서 글을 쓰는 중에는 작동하지 않습니다. 단축키로 분류한 메일도 실행 취소할 수 있습니다.'
+        keys:
+            default: 기본값
+            field: '%action% 키'
+            hint: '칸을 클릭하고 키를 누르세요. g 다음 i처럼 연속 키를 쓰려면 두 키를 차례로 누릅니다. Backspace를 누르면 그 동작에 키를 지정하지 않고, Esc를 누르면 원래 키를 유지합니다. 창 이동 등의 키는 Alt 또는 ⌘/Ctrl을 누른 채 키를 누릅니다. 키에 있는 Mod는 Mac에서는 ⌘, 그 밖에서는 Ctrl입니다.'
+            none: —
+            refused:
+                invalid: '%action%의 키로 쓸 수 없습니다. 한 글자, 공백으로 구분한 두 글자, 또는 Alt나 ⌘/Ctrl을 누른 채 누르는 키여야 합니다.'
+                prefix: '이 키는 %other%와 겹칩니다. 단독 키는 연속 키의 첫 키로 쓸 수 없습니다.'
+                reserved: '브라우저나 시스템이 이 키를 쓰므로 %action%의 키로 지정할 수 없습니다.'
+                taken: '%other%에 이미 이 키가 지정되어 있습니다. 먼저 그쪽에 다른 키를 지정하세요.'
+            reset: '기본값 사용'
+            reset_all: '모든 키를 기본값으로 되돌리기'
+            summary: '키 지정'
         label: 단축키
         'off': 끔
         'on': 켬
@@ -5076,6 +5709,15 @@ settings:
         pinned: '받은편지함은 항상 같은 위치에 표시됩니다.'
         subheading: '긴 이름 표시 방법, 계정 색상 점, 더보기 안에 표시할 폴더를 설정합니다.'
     signature:
+        replies:
+            hint: '이 계정에서 보내는 답장에 이 서명을 씁니다. 자체 서명이 있는 주소는 그 서명을 유지합니다.'
+            inherits: '답장에는 새 메일과 같은 서명을 씁니다.'
+            label: '답장용 서명'
+            override: '다른 서명 사용'
+            overriding: '이제 답장에 별도 서명을 씁니다. 아래에서 편집하세요.'
+            revert: '새 메일과 같은 서명 사용'
+            reverted: '답장에 다시 새 메일과 같은 서명을 씁니다.'
+            signs_with_nothing: '비어 있으므로 답장에는 서명을 넣지 않습니다.'
         for_alias: '%alias%의 서명'
         heading: 서명
         hint: '새 메일의 본문 끝에 추가합니다. 답장에서는 인용한 원문 위에 들어갑니다.'
@@ -5254,10 +5896,13 @@ shortcuts:
         anywhere: '모든 화면'
         conversation: 대화에서
         list: 목록에서
+        compose: '메일 쓰기'
         panes: '창 및 작업 공간'
         panes_hint: 'Mac에서는 Alt 대신 ⌥를 누르세요. 한 글자 단축키를 꺼도 사용할 수 있습니다.'
     keys:
         archive: 보관
+        archive_next: '보관하고 다음 대화 열기'
+        archive_previous: '보관하고 이전 대화 열기'
         back: '목록으로 돌아가기'
         compose: '새 메일 작성'
         conversation_view: '대화 보기와 개별 메일 보기 전환'
@@ -5278,9 +5923,17 @@ shortcuts:
         next_conversation: '다음 대화 열기'
         open: '강조 표시된 대화 열기'
         pane_close: '현재 창 닫기'
-        pane_focus: '해당 방향의 다음 창으로 포커스 이동'
+        pane_focus_down: '아래 창으로 포커스 이동'
+        pane_focus_left: '왼쪽 창으로 포커스 이동'
+        pane_focus_right: '오른쪽 창으로 포커스 이동'
+        pane_focus_up: '위 창으로 포커스 이동'
         pane_full_width: '전체 너비 전환 또는 원래대로'
-        pane_move: '해당 방향으로 창 옮기기'
+        pane_hide: '창 숨기기'
+        pane_minimise: '창 최소화 및 복원'
+        pane_move_down: '창을 아래로 이동'
+        pane_move_left: '창을 왼쪽으로 이동'
+        pane_move_right: '창을 오른쪽으로 이동'
+        pane_move_up: '창을 위로 이동'
         pane_split_below: '창 아래로 분할'
         pane_split_right: '창 오른쪽으로 분할'
         pin: '고정 또는 고정 해제'
@@ -5295,17 +5948,23 @@ shortcuts:
         select_read: '읽은 메일 선택'
         select_starred: '별표 메일 선택'
         select_unread: '읽지 않은 메일 선택'
+        send: '메일 보내기'
+        settings_palette: '설정 검색'
         snooze: '다시 알림'
         spam: '스팸으로 신고'
         star: '별표 표시 또는 해제'
         undo: '마지막 작업 취소'
         workspace_edit: '작업 공간 수정'
-        workspace_switch: '작업 공간 전환'
+        workspace_switch_to: '작업 공간 %number%(으)로 전환'
+    mod: ⌘/Ctrl
+    no_key: '키 없음'
     or: 또는
     switched_off: '단축키가 꺼져 있습니다. 설정 → 일반 → 화면 배치 및 조작에서 켜세요.'
     then: 다음
     title: '키보드 단축키'
 sidebar:
+    shared:
+        heading: '공유 메일함'
     accounts:
         add: '계정 추가'
         collapse_all: '모든 계정 접기'
@@ -5361,7 +6020,9 @@ snooze:
     unsnooze: '다시 알림 취소'
     until: '다시 알림 시간'
 snoozed:
+    change: 변경
     empty: '다시 알림을 설정한 메일이 없습니다.'
+    note: '%when%까지 다시 알림 대기'
 starred:
     empty: '별표 표시한 메일이 없습니다.'
     heading: 별표편지함
@@ -5370,6 +6031,9 @@ tabs:
     new_count: '새 메일 %count%통'
     primary: 기본
     promotions: 프로모션
+    shared:
+        adopt: '‘%name%’을(를) 내 탭에 추가해 내 필터로도 메일을 분류할 수 있게 하기'
+        hint: '공유 메일함의 탭'
     social: 소셜
     updates: 업데이트
 thread:
@@ -5430,8 +6094,10 @@ thread_row:
         failed: '발송 실패'
         mail_off: '발송되지 않았습니다. 이 계정의 발송 기능이 꺼져 있습니다'
         may_have_sent: '이미 발송됐을 수 있습니다. 다시 보내기 전에 보낸편지함을 확인하세요'
+        no_access: '보내지 못함: 더 이상 이 메일함에서 보낼 수 없음'
         rate_limited: '메일 서비스의 발송 한도로 보내지 못했습니다'
         refused: '메일 서버가 발송을 거부했습니다'
+        too_large: '보내지 못함: 이 계정에서 보내기에는 너무 큼'
         unavailable: '메일 서비스에 연결할 수 없어 보내지 못했습니다'
     remove_label: '%label% 라벨 제거'
     scheduled: '%when% 발송 예약'
@@ -5440,6 +6106,7 @@ thread_row:
         label: '이 대화에서 가능한 작업'
         select: 선택
     star: '이 메일에 별표 표시'
+    starred: '별표 표시됨'
     to: '받는 사람: %recipients%'
     unpin: '고정 해제'
     unread: '읽지 않음'
@@ -5455,8 +6122,10 @@ toast:
     send_failed: '‘%subject%’ 메일을 보내지 못했습니다.'
     send_failed_mail_off: '‘%subject%’ 메일을 보내지 못했습니다. 이 계정의 발신이 꺼져 있습니다.'
     send_failed_may_have_sent: '서버 응답을 받지 못했습니다. ‘%subject%’ 메일이 발송됐을 수 있으니 다시 보내기 전에 보낸편지함을 확인하세요.'
+    send_failed_no_access: '메일을 보내지 못했습니다: %subject%. 더 이상 이 메일함에서 보낼 수 없습니다.'
     send_failed_rate_limited: '‘%subject%’ 메일을 보내지 못했습니다. 메일 서비스에서 발송을 제한하고 있으니 잠시 후 다시 시도하세요.'
     send_failed_refused: '서버가 ‘%subject%’ 메일의 발송을 거부했습니다.'
+    send_failed_too_large: '메일을 보내지 못했습니다: %subject%. 이 계정에서 보내기에는 너무 큽니다.'
     send_failed_unavailable: '서버에 연결할 수 없어 ‘%subject%’ 메일을 보내지 못했습니다.'
     sent: '메일을 보냈습니다.'
     spam_filtered: '스팸함으로 이동했습니다. 앞으로 %sender%에게서 오는 메일도 스팸함으로 보냅니다.'
@@ -5475,6 +6144,7 @@ toolbar:
     actions:
         archive: 보관
         delete: 삭제
+        forward_attached: '첨부 파일로 전달'
         label: '라벨 지정'
         mark_read: '읽음으로 표시'
         mark_unread: '읽지 않음으로 표시'
@@ -5621,6 +6291,11 @@ contacts:
     back: 뒤로
     book_all: '모든 주소록'
     book_local: '동기화하지 않음'
+    shared:
+        section: '공유 메일함의 주소록'
+        from_mailbox: '공유 메일함 %mailbox%의 주소록'
+        read_only: '이 공유 주소록은 볼 수만 있고 바꿀 수는 없습니다.'
+        read_only_from: '공유 메일함 %mailbox%의 주소록, 읽기 전용'
     cancel: 취소
     check_carefully: '꼼꼼히 확인하세요'
     city: 시·군·구
@@ -5907,6 +6582,10 @@ contacts:
         use_as: '항목 선택…'
         you_placed: '직접 분류한 줄입니다'
 tasks:
+    shared:
+        section: '공유 메일함의 목록'
+        from_mailbox: '공유 메일함 %mailbox%의 목록'
+        read_only: '이 공유 목록은 볼 수만 있고 바꿀 수는 없습니다.'
     pane:
         scope_label: '표시할 목록'
         scope_workspace_hint: '현재 작업 공간의 할 일 목록만'
@@ -6042,3 +6721,64 @@ tasks:
         delete: '‘%name%’ 삭제'
         limit: '최대 25MB입니다. 동기화한 목록에서는 다른 앱에 plMail 로그인이 필요한 링크가 전달됩니다.'
         too_large: '이 파일을 첨부할 수 없습니다. 최대 25MB까지 가능합니다.'
+password_reset:
+    back_to_login: '로그인으로 돌아가기'
+    forgot:
+        page_title: '비밀번호 찾기'
+        tagline: '새 비밀번호 정하기'
+        explanation: '로그인할 때 쓰는 주소를 입력하세요. 이곳에 계정이 있으면 새 비밀번호를 정할 수 있는 링크를 그 주소로 보냅니다.'
+        email: '이메일 주소'
+        submit: '재설정 링크 보내기'
+        sent: '%email%의 계정이 이곳에 있으면 새 비밀번호를 정할 수 있는 링크를 보냈습니다. 링크는 1시간 동안 한 번만 쓸 수 있습니다.'
+    invalid:
+        page_title: '이 링크는 더 이상 쓸 수 없습니다'
+        ask_again: '이미 사용했거나 만료된 링크입니다. 새 링크를 요청하세요.'
+        ask_admin: '이미 사용했거나 만료된 링크입니다. 관리자에게 새 링크를 요청하세요.'
+    set:
+        invitation:
+            page_title: 환영합니다
+            tagline: '로그인 설정'
+            explanation: '%email%의 비밀번호를 정하세요. 이 주소와 지금 정하는 비밀번호로 로그인합니다.'
+        reset:
+            page_title: '새 비밀번호'
+            tagline: '새 비밀번호 정하기'
+            explanation: '%email%의 새 비밀번호를 정하세요. 암호화를 쓰고 있다면 이후 키가 잠기며, 설정 → 암호화에서 다시 잠금 해제할 수 있습니다.'
+        submit: '비밀번호 저장'
+        done: '비밀번호를 설정했습니다. 이 비밀번호로 로그인하세요.'
+system_mail:
+    test:
+        subject: 'plMail 테스트 메일'
+        body: |-
+            %name% 님, 안녕하세요.
+
+            %instance%의 plMail에서 보낸 테스트 메일입니다. 시스템 메일이 정상적으로 작동합니다. 초대와 비밀번호 재설정 링크는 이 주소에서 발송됩니다.
+    invitation:
+        subject: '%instance%의 plMail 계정'
+        body: |-
+            %name% 님, 안녕하세요.
+
+            %inviter% 님이 %instance%에 plMail 계정을 만들어 드렸습니다. 아래 링크에서 비밀번호를 정하세요.
+
+            %link%
+
+            링크는 %expires%까지 한 번만 쓸 수 있습니다. 로그인할 때는 %email% 주소를 씁니다.
+    reset:
+        subject: 'plMail 비밀번호 재설정'
+        body: |-
+            %name% 님, 안녕하세요.
+
+            %instance%에서 %email%의 비밀번호 재설정 요청이 있었습니다. 본인이 요청했다면 아래 링크에서 새 비밀번호를 정하세요.
+
+            %link%
+
+            링크는 %expires%까지 한 번만 쓸 수 있습니다. 본인이 요청하지 않았다면 이 메일을 무시하세요. 비밀번호는 바뀌지 않습니다.
+reactions:
+    add: '리액션 추가'
+    chip_label: '%people%: %emoji%'
+    fallback: '%name% 님이 %emoji%(으)로 리액션했습니다'
+    more: '이모지 더 보기'
+    react_with: '%emoji%(으)로 리액션'
+    sent: '리액션을 보냈습니다'
+    too_late: '이미 리액션을 보내서 취소할 수 없습니다.'
+    undone: '리액션을 취소했습니다'
+    you: 나
