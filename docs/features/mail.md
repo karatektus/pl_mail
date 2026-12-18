@@ -1886,7 +1886,8 @@ retargeting — but forwarding always does, and the recipient is the one thing a
 so the field is the first thing under the caret rather than a line of text describing it.
 
 A forward carries the original's attachments with it, already attached and removable like any
-other; pictures that are part of the body stay in the quote. A reply does not carry them.
+other. Pictures that are part of the body stay in the quote, in a forward and in a reply alike; a
+reply does not carry the attachments.
 
 A forward opens with the original folded behind the **show quoted text** pill. If you would rather
 see it spread out from the start, **Settings → Reading & writing → Compose** has the switch — folded stays

@@ -394,12 +394,14 @@ final class ReplyDraftBuilder
         // path reached for the wrong one of the two body fields, two layers
         // away from the sandbox and no longer looking like a security decision.
         //
-        // sanitizeFragment() rather than the already-clean `bodyHtmlSafe`,
+        // The raw field sanitised rather than the already-clean `bodyHtmlSafe`,
         // because that field has its `cid:` references rewritten into app URLs
         // and quoting it would need InlineImageRewriter::toCid() on the way
-        // back out. Sanitising the raw field keeps the quote exactly as
-        // faithful as it was before, minus the parts that execute.
-        $html = $this->sanitizer->sanitizeFragment($original->bodyHtml);
+        // back out. sanitizeQuotedBody() rather than sanitizeFragment(), which
+        // dropped the src of every `cid:` image: the quote lost its embedded
+        // pictures without a trace (#1206). ForwardedAttachments::embed()
+        // copies the parts those references name.
+        $html = $this->sanitizer->sanitizeQuotedBody($original->bodyHtml);
         $text = trim($original->bodyText ?? '');
         $body = '' !== $html ? $html : nl2br(htmlspecialchars($text, ENT_QUOTES, 'UTF-8'));
 

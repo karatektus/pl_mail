@@ -295,6 +295,8 @@ class ComposeController extends AbstractController
             (string) file_get_contents($file->getPathname()),
         );
 
+        $this->embedQuotedImages($original, $draft, $account);
+
         return $this->composeWindow($ctx, $draft, $account);
     }
 
@@ -315,6 +317,22 @@ class ComposeController extends AbstractController
     }
 
     /**
+     * The images the quoted original shows, copied onto a draft that is already
+     * saved (#1206) — saved because the copies are bucketed by message id.
+     *
+     * Saved again when any came along: embed() marks the quote's references as
+     * the draft's own, and the row has to hold the body the window shows even
+     * when the window is closed before its first autosave. One copy for the
+     * forward and every kind of reply, so they cannot come to differ.
+     */
+    private function embedQuotedImages(Message $original, Message $draft, Account $account): void
+    {
+        if (0 < $this->forwardedAttachments->embed($original, $draft)) {
+            $this->drafts->save($draft, $account);
+        }
+    }
+
+    /**
      * The body reply() and replyAll() share, which was the whole of both.
      */
     private function replyWindow(ComposeContext $ctx, Message $original, bool $replyAll = false): Response
@@ -324,6 +342,15 @@ class ComposeController extends AbstractController
         $ctx     = $ctx->withReplyTo($original->id);
         $account = $this->replyAccount($original);
         $draft   = $this->replyDrafts->reply($original, $account, replyAll: $replyAll);
+
+        // The images the quoted original shows come along, as on a forward;
+        // its files do not. A reply to a mail without such images stays
+        // unsaved until its first autosave, as before.
+        if (true === $this->forwardedAttachments->showsImages($original)) {
+            $draft->sentBy = $this->currentUser();
+            $this->drafts->save($draft, $account);
+            $this->embedQuotedImages($original, $draft, $account);
+        }
 
         return $this->composeWindow($ctx, $draft, $account);
     }
@@ -378,11 +405,13 @@ class ComposeController extends AbstractController
         // the bytes are bucketed by message id and a draft the window has
         // merely built does not have one — the window then edits that row
         // instead of creating one on its first autosave. A mail with nothing
-        // to attach stays unsaved, as before.
+        // to copy stays unsaved, as before. The images the body shows come
+        // along too.
         if (true === $this->forwardedAttachments->has($original)) {
             $draft->sentBy = $this->currentUser();
             $this->drafts->save($draft, $account);
             $this->forwardedAttachments->copy($original, $draft);
+            $this->embedQuotedImages($original, $draft, $account);
         }
 
         $form = $this->formFactory->create($draft, $ctx, $this->currentUser());

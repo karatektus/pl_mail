@@ -19,12 +19,14 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * What a forward carries along: the original's real attachments, as files the
- * draft owns, and nothing else.
+ * draft owns, and the images its body shows, as inline parts the draft owns.
  *
  * A forward that drops the invoice it was sent to pass on is the bug this
- * exists for, so the first test is the plain case. The rest pin what must not
- * come along: pictures that are part of the body, and files the compose window
- * would itself have refused.
+ * exists for, so the first test is the plain case. A forward that drops the
+ * screenshot in the body is the second: the quote kept its `cid:` reference
+ * and nothing copied the part it named (#1206). The rest pin what must not come
+ * along: a picture attached a second time, an inline part the body never
+ * shows, and files the compose window would itself have refused.
  */
 final class ForwardedAttachmentsTest extends KernelTestCase
 {
@@ -101,22 +103,6 @@ final class ForwardedAttachmentsTest extends KernelTestCase
         self::assertFalse((bool) $draft->hasAttachments);
     }
 
-    /** A picture in the body is already in the quote; a second copy would show twice. */
-    public function testAnInlineImageIsNotAttached(): void
-    {
-        $original = $this->received();
-        $inline   = $this->receive($original, 'logo.png', 'image/png', 'png bytes');
-        $inline->isInline    = true;
-        $inline->disposition = 'inline';
-        $this->em->flush();
-
-        $draft = $this->message();
-
-        self::assertFalse($this->forwarded->has($original));
-        self::assertSame(0, $this->forwarded->copy($original, $draft));
-        self::assertCount(0, $draft->messageParts);
-    }
-
     public function testEveryAttachmentComesAlongNotJustTheFirst(): void
     {
         $original = $this->received();
@@ -160,6 +146,81 @@ final class ForwardedAttachmentsTest extends KernelTestCase
 
         self::assertSame(1, $this->forwarded->copy($original, $draft));
         self::assertSame('invoice.pdf', $draft->messageParts->first()->filename);
+    }
+
+    /** A picture in the body is part of the body: never a chip, a second copy would show twice. */
+    public function testAnInlineImageIsNotAttached(): void
+    {
+        $original = $this->received();
+        $this->receiveInline($original, 'logo.png', 'logo@example.test', 'png bytes');
+
+        $draft = $this->message();
+
+        self::assertSame(0, $this->forwarded->copy($original, $draft));
+        self::assertCount(0, $draft->messageParts);
+    }
+
+    /**
+     * The screenshot comes along as part of the body, under the content id
+     * the quote already names, and the quote's reference is marked as the
+     * draft's own. The body is the sanitised quote, with `@` escaped, as
+     * ReplyDraftBuilder leaves it.
+     */
+    public function testAnImageTheBodyShowsIsEmbeddedUnderItsOwnContentId(): void
+    {
+        $original = $this->received();
+        $this->receiveInline($original, 'screenshot.png', 'shot@example.test', 'png bytes');
+
+        $draft           = $this->message();
+        $draft->bodyHtml = '<p><img src="cid:shot&#64;example.test" alt="screenshot" /></p>';
+
+        self::assertTrue($this->forwarded->has($original));
+        self::assertSame(1, $this->forwarded->embed($original, $draft));
+
+        self::assertCount(1, $draft->messageParts);
+
+        $copy = $draft->messageParts->first();
+
+        self::assertTrue((bool) $copy->isInline);
+        self::assertSame('inline', $copy->disposition);
+        self::assertSame('shot@example.test', $copy->contentId);
+        self::assertSame('image/png', $copy->contentType);
+        self::assertSame('png bytes', file_get_contents($this->storage->getAbsolutePath((string) $copy->storagePath)));
+        self::assertFalse((bool) $draft->hasAttachments, 'a picture in the body is not a paperclip');
+        self::assertStringContainsString('data-cid="shot@example.test"', (string) $draft->bodyHtml);
+    }
+
+    /**
+     * An inline part the body never references has nowhere to appear in the
+     * quote; embedding it would send a picture the mail never shows.
+     */
+    public function testAnInlinePartTheBodyDoesNotShowIsNotEmbedded(): void
+    {
+        $original           = $this->received();
+        $original->bodyHtml = '<p>No pictures here.</p>';
+        $this->receiveInline($original, 'stray.png', 'stray@example.test', 'png bytes', shownInBody: false);
+
+        $draft = $this->message();
+
+        self::assertFalse($this->forwarded->has($original));
+        self::assertSame(0, $this->forwarded->embed($original, $draft));
+        self::assertCount(0, $draft->messageParts);
+    }
+
+    /** Not copied, so not claimed: the reference stays as the quote had it. */
+    public function testAnImageOverTheComposeLimitStaysUnmarkedInTheQuote(): void
+    {
+        $original   = $this->received();
+        $big        = $this->receiveInline($original, 'big.png', 'big@example.test', 'small on disk');
+        $big->size  = DraftAttachmentService::MAX_BYTES + 1;
+        $this->em->flush();
+
+        $draft           = $this->message();
+        $draft->bodyHtml = '<p><img src="cid:big@example.test" /></p>';
+
+        self::assertSame(0, $this->forwarded->embed($original, $draft));
+        self::assertCount(0, $draft->messageParts);
+        self::assertStringNotContainsString('data-cid', (string) $draft->bodyHtml);
     }
 
     /** An encrypted mail's parts are ciphertext for this mailbox's key alone. */
@@ -222,6 +283,29 @@ final class ForwardedAttachmentsTest extends KernelTestCase
         $message->addMessagePart($part);
         $message->hasAttachments = true;
         $this->em->persist($part);
+        $this->em->flush();
+
+        return $part;
+    }
+
+    /** An image the body shows, as the importer leaves it: inline, with a content id the body names. */
+    private function receiveInline(
+        Message $message,
+        string  $filename,
+        string  $contentId,
+        string  $contents,
+        bool    $shownInBody = true,
+    ): MessagePart {
+        $part              = $this->receive($message, $filename, 'image/png', $contents);
+        $part->isInline    = true;
+        $part->disposition = 'inline';
+        $part->contentId   = $contentId;
+
+        if (true === $shownInBody) {
+            $message->bodyHtml = sprintf('%s<p><img src="cid:%s"></p>', $message->bodyHtml ?? '', $contentId);
+        }
+
+        $message->hasAttachments = false;
         $this->em->flush();
 
         return $part;
