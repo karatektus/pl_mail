@@ -1464,12 +1464,15 @@ export default class extends Controller {
         const clone = this.editorTarget.cloneNode(true);
 
         clone.querySelectorAll(
-            'script, .sf-toolbar, [id^="sfwdt"], [data-frankenphp-hot-reload-preserve], [data-quote-toggle], '
+            'script, .sf-toolbar, [id^="sfwdt"], [data-frankenphp-hot-reload-preserve], [data-quote-toggle], [data-quote-remove], '
             + '[data-image-placeholder]',
         ).forEach((node) => node.remove());
 
         clone.querySelectorAll('[data-quote-wrapped]').forEach((wrapper) => {
             Array.from(wrapper.children).forEach((child) => {
+                // An unfolded quote is editable in the composer (#1210);
+                // that is editor state too.
+                child.removeAttribute('contenteditable');
                 child.style.removeProperty('display');
                 if ('' === child.getAttribute('style')) {
                     child.removeAttribute('style');

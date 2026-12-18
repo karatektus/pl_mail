@@ -253,7 +253,8 @@ final readonly class MailBodySanitizer
             return $html;
         }
 
-        foreach ($body->querySelectorAll('[data-quote-toggle]') as $toggle) {
+        // The remove button beside it (#1210) is the same editor state.
+        foreach ($body->querySelectorAll('[data-quote-toggle], [data-quote-remove]') as $toggle) {
             $toggle->remove();
         }
 

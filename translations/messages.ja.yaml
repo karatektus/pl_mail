@@ -2467,6 +2467,7 @@ compose:
         normal: '標準'
     quote:
         hide: '引用部分を隠す'
+        remove: '引用部分を削除'
         show: '引用部分を表示'
     resize:
         hint: 'ドラッグしてサイズを変更。ダブルクリックで標準サイズに戻ります。'

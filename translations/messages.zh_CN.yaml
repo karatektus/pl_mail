@@ -2472,6 +2472,7 @@ compose:
         normal: 普通
     quote:
         hide: 隐藏引用文字
+        remove: 删除引用文字
         show: 显示引用文字
     resize:
         hint: 拖动以调整大小。双击恢复默认大小。
