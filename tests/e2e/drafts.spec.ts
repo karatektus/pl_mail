@@ -160,6 +160,21 @@ test.describe("drafts list", () => {
         });
     }
 
+    /**
+     * Regression guard: popping a reply out into the dock saves it first, so
+     * the dock can load it by id. Once the "Re: …" subject stopped counting
+     * as writing (#1216), an untouched reply saved nothing there, and the
+     * dock never opened.
+     */
+    test("an untouched reply opens in the compose window", async ({ page }) => {
+        await openInline(page, "Reply");
+        await page.locator(INLINE).getByRole("button", { name: "Open in compose window" }).click();
+
+        await expect(page.locator(`${dock} [data-compose--compose-target="subject"]`)).toHaveValue(
+            `Re: ${INBOX_SUBJECTS.read}`,
+        );
+    });
+
     test("a reply whose subject was changed is kept as a draft on close", async ({ page }) => {
         await openInline(page, "Reply");
 
