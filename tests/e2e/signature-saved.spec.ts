@@ -37,7 +37,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 const PAD = '[data-settings--signature-pad-target="ink"]';
-const STAMP = '[data-mail--pdf-sign-target="stamp"]';
+const STAMP = "[data-stamp]:not([data-ghost])";
 const PAGES = '[data-mail--pdf-viewer-target="stack"] canvas';
 
 /** Draws on whichever pad is on screen, the way a pointer actually would. */
@@ -102,6 +102,10 @@ test.describe("a saved signature", () => {
         await expect(page.locator(PAGES).first()).toBeVisible({ timeout: 20000 });
 
         await page.getByRole("button", { name: "Use saved signature" }).click();
+
+        // Held ready, then put down where the page is clicked (#1198).
+        await expect(page.locator('[data-mail--pdf-sign-target="placing"]')).toBeVisible();
+        await page.locator(PAGES).first().click();
 
         const stamp = page.locator(STAMP);
         await expect(stamp).toBeVisible();

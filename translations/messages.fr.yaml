@@ -1988,17 +1988,22 @@ attachment:
         # is no certificate, and saying otherwise would be a lie about what the
         # software does.
         action: Signer
-        draw: Dessinez votre signature, puis placez-la sur la page.
+        draw: 'Dessinez votre signature, puis cliquez à l''endroit de la page où elle doit aller.'
         clear: Recommencer
         cancel: Annuler
         place: Placer sur la page
-        hint: Faites-la glisser à sa place, puis joignez-la à une réponse.
+        hint: 'Faites glisser un tampon pour l''ajuster, puis joignez la copie à une réponse.'
         keep_password: 'Garder le mot de passe sur la copie signée'
         download: Télécharger la copie signée
         reply: Répondre avec la copie signée
         protected: 'Ouvrez ce PDF avec son mot de passe pour le signer.'
         unreadable: Ce PDF ne peut pas être modifié ici. Sa lecture fonctionne toujours.
         use_saved: Utiliser la signature enregistrée
+        placing: 'Cliquez à l''endroit de la page où il doit aller. Échap pour annuler.'
+        remove: 'Retirer'
+        text: 'Texte'
+        text_label: 'Texte à placer, par exemple une date'
+        today: 'Date du jour'
     preview:
         download: Télécharger
         download_unlocked: 'Télécharger déverrouillé'

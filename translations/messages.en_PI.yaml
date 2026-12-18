@@ -1896,17 +1896,22 @@ attachment:
     download_named: Haul %name% aboard
     sign:
         action: Make yer mark
-        draw: Scrawl yer mark, then slap it on the page.
+        draw: 'Scrawl yer mark, then click where it be goin'' on the page.'
         clear: Scrub it out
         cancel: Belay that
         place: Slap it on
-        hint: Drag it where it belongs, then pin it to a reply.
+        hint: 'Drag a stamp to nudge it, then lash the copy to a reply.'
         keep_password: 'Keep the seal on the marked copy'
         download: Haul down the marked copy
         reply: Answer with the marked copy
         protected: 'Unseal this scroll with its password afore ye mark it.'
         unreadable: This scroll cannot be marked here. Readin' still works.
         use_saved: Use yer stowed mark
+        placing: 'Click on the page where it be goin''. Esc to abandon.'
+        remove: 'Toss overboard'
+        text: 'Words'
+        text_label: 'Words to set down, like a date'
+        today: 'This day''s date'
     preview:
         download: Haul aboard
         download_unlocked: 'Haul it aboard unsealed'
