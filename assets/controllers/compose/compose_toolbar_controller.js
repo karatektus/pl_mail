@@ -36,11 +36,16 @@ export default class extends Controller {
     // Keyed by the <option>'s value, not its label. The labels used to be the
     // keys, which meant they could never be translated: "Small" was both what
     // the German user read and what this map had to be looked up by.
+    //
+    // `command` is what execCommand('fontSize') takes and `keyword` what it
+    // writes. The keyword stays in the editor, where app.css draws it at `em`:
+    // rewriting it there would cut the browser's undo stack off from its own
+    // edit. _cleanHtml() puts the em in what is saved and sent.
     static FONT_SIZES = {
-        small:  '0.8em',
-        normal: '1em',
-        large:  '1.3em',
-        huge:   '1.8em',
+        small:  { command: '1', keyword: 'x-small',  em: '0.8em' },
+        normal: { command: '3', keyword: 'medium',   em: null },
+        large:  { command: '5', keyword: 'x-large',  em: '1.3em' },
+        huge:   { command: '6', keyword: 'xx-large', em: '1.8em' },
     };
 
     static FONT_FAMILIES = {
@@ -189,103 +194,20 @@ export default class extends Controller {
         this._syncHiddenInput();
     }
 
-    // ── Span style injection ──────────────────────────────────────────
-    //
-    // Strategy: rather than always wrapping in a new <span>, we:
-    //   1. Find all existing <span> nodes inside the selection that carry
-    //      the same CSS property and remove that property from them
-    //      (cleaning up empty spans afterwards).
-    //   2. Check whether the *entire* selection is already inside a single
-    //      ancestor <span> with that property — if so, just mutate it.
-    //   3. Otherwise wrap the (extracted) contents in one new <span>.
-    //
-    // For a *collapsed* cursor we look for the nearest ancestor <span>
-    // that has the property set and update it; otherwise we insert a
-    // zero-width-space span so subsequent typing picks up the style.
-
-    _applySpanStyle(property, value) {
-        // Always restore the saved range first — the selection may have been
-        // lost if a picker or dropdown stole focus.
+    /**
+     * A typeface, size or colour, on the selection or on what is typed next.
+     *
+     * Written as CSS: without styleWithCSS these three make <font> tags. It is
+     * a document-wide switch, so it goes back off, or bold would stop being a
+     * <b>.
+     */
+    _execStyle(command, value) {
         this._restoreRange();
-
-        const sel = window.getSelection();
-        if (!sel || sel.rangeCount === 0) { return; }
-
-        const range = sel.getRangeAt(0);
-
-        if (range.collapsed) {
-            // Collapsed cursor: update nearest ancestor span that has this
-            // property, or insert a carrier span for future typing.
-            const ancestor = this._nearestStyledAncestor(range.startContainer, property);
-            if (ancestor) {
-                ancestor.style[property] = value;
-            } else {
-                const span = document.createElement('span');
-                span.style[property] = value;
-                span.innerHTML = '&#8203;'; // zero-width space
-                range.insertNode(span);
-
-                const newRange = document.createRange();
-                newRange.setStart(span.firstChild, 1);
-                newRange.collapse(true);
-                sel.removeAllRanges();
-                sel.addRange(newRange);
-            }
-        } else {
-            // Non-collapsed selection:
-            // Step 1 — strip the property from any existing spans inside the range.
-            this._stripPropertyInRange(range, property);
-
-            // Step 2 — re-fetch range (DOM may have changed) and wrap in one span.
-            const freshRange = sel.getRangeAt(0);
-            const span = document.createElement('span');
-            span.style[property] = value;
-            span.appendChild(freshRange.extractContents());
-
-            // Clean up any now-empty spans we pulled in.
-            this._removeEmptySpans(span);
-
-            freshRange.insertNode(span);
-
-            const newRange = document.createRange();
-            newRange.selectNodeContents(span);
-            sel.removeAllRanges();
-            sel.addRange(newRange);
-        }
-
+        document.execCommand('styleWithCSS', false, 'true');
+        document.execCommand(command, false, value);
+        document.execCommand('styleWithCSS', false, 'false');
+        this._saveRange();
         this._syncHiddenInput();
-    }
-
-    // Walk up from `node` to the editor boundary; return the first <span>
-    // that has `property` set in its inline style.
-    _nearestStyledAncestor(node, property) {
-        let el = (node.nodeType === Node.TEXT_NODE) ? node.parentElement : node;
-        while (el && el !== this.editorTarget) {
-            if (el.tagName === 'SPAN' && el.style[property]) {
-                return el;
-            }
-            el = el.parentElement;
-        }
-        return null;
-    }
-
-    // Remove inline `property` from every <span> descendant of `root`
-    // that intersects `range`, then clean up any spans that become
-    // style-less (and therefore invisible wrappers).
-    _stripPropertyInRange(range, property) {
-        const editor = this.editorTarget;
-        // Collect all spans inside the editor that are fully or partially
-        // within the range.
-        const spans = Array.from(editor.querySelectorAll('span'));
-        for (const span of spans) {
-            if (span.style[property] && range.intersectsNode(span)) {
-                span.style[property] = '';
-                // If the span now has no inline style at all, unwrap it.
-                if (span.getAttribute('style') === '' || span.style.cssText.trim() === '') {
-                    this._unwrapNode(span);
-                }
-            }
-        }
     }
 
     // Replace `node` in the DOM with its own children (unwrap).
@@ -296,16 +218,6 @@ export default class extends Controller {
             parent.insertBefore(node.firstChild, node);
         }
         parent.removeChild(node);
-    }
-
-    // Remove empty <span> elements (no text content, no meaningful children)
-    // from inside `root`.
-    _removeEmptySpans(root) {
-        root.querySelectorAll('span').forEach(span => {
-            if (span.textContent === '' && !span.querySelector('img,br,input')) {
-                span.remove();
-            }
-        });
     }
 
     // ── Formatting actions ────────────────────────────────────────────
@@ -380,7 +292,18 @@ export default class extends Controller {
     insertEmoji(emoji) {
         if ('string' !== typeof emoji || '' === emoji) { return; }
 
-        this._insertAtCaret(document.createTextNode(emoji));
+        this._restoreRange();
+
+        const sel = window.getSelection();
+
+        if (null === sel || 0 === sel.rangeCount || false === this.editorTarget.contains(sel.anchorNode)) {
+            sel?.selectAllChildren(this.editorTarget);
+            sel?.collapseToEnd();
+        }
+
+        document.execCommand('insertText', false, emoji);
+        this._saveRange();
+        this._syncHiddenInput();
     }
 
     /**
@@ -1260,22 +1183,33 @@ export default class extends Controller {
     changeFontFamily(event) {
         const family = this.constructor.FONT_FAMILIES[event.target.value];
         if (family) {
-            this._applySpanStyle('fontFamily', family);
+            this._execStyle('fontName', family);
         }
     }
 
     changeFontSize(event) {
         const size = this.constructor.FONT_SIZES[event.target.value];
-        if (size) {
-            this._applySpanStyle('fontSize', size);
+        if (!size) { return; }
+
+        // Normal is the absence of a size. The browser writes none when the
+        // text already has the one asked for, so the editor has it meanwhile.
+        if (null === size.em) {
+            this.editorTarget.style.fontSize = size.keyword;
         }
+
+        this._execStyle('fontSize', size.command);
+        this.editorTarget.style.removeProperty('font-size');
     }
 
     changeColor(event) {
-        const color = event.target.value;
-        this._applySpanStyle('color', color);
+        this.previewColor(event);
+        this._execStyle('foreColor', event.target.value);
+    }
+
+    /** Every shade the picker is dragged over; only the last one is an edit. */
+    previewColor(event) {
         if (this.hasColorSwatchTarget) {
-            this.colorSwatchTarget.style.backgroundColor = color;
+            this.colorSwatchTarget.style.backgroundColor = event.target.value;
         }
     }
 
@@ -1351,7 +1285,7 @@ export default class extends Controller {
     _cleanHtml() {
         const html = this.editorTarget.innerHTML;
 
-        if (!/sf-toolbar|<script|sfwdt|data-quote-toggle|data-quote-wrapped|data-image-placeholder/i.test(html)) {
+        if (!/sf-toolbar|<script|sfwdt|data-quote-toggle|data-quote-wrapped|data-image-placeholder|<font|font-size: (x|medium)/i.test(html)) {
             return html;
         }
 
@@ -1375,6 +1309,48 @@ export default class extends Controller {
             wrapper.replaceWith(...wrapper.childNodes);
         });
 
+        this._sentStyles(clone);
+
         return clone.innerHTML;
+    }
+
+    /**
+     * What the toolbar's commands wrote, as it is sent: <font>, which typing
+     * after a choice makes, as a <span>, and the size keywords as em. The
+     * quoted mail is somebody else's and stays as it came.
+     */
+    _sentStyles(root) {
+        const quoted = '[data-quoted], blockquote';
+        const sizes = Object.values(this.constructor.FONT_SIZES);
+
+        for (const font of root.querySelectorAll('font')) {
+            if (null !== font.closest(quoted)) { continue; }
+
+            const span = document.createElement('span');
+
+            span.style.cssText = font.style.cssText;
+            span.style.color ||= font.getAttribute('color') ?? '';
+            span.style.fontFamily ||= font.getAttribute('face') ?? '';
+            span.style.fontSize ||= sizes.find((size) => size.command === font.getAttribute('size'))?.keyword ?? '';
+            span.append(...font.childNodes);
+            font.replaceWith(span);
+        }
+
+        for (const span of root.querySelectorAll('span[style*="font-size"]')) {
+            const size = sizes.find((candidate) => candidate.keyword === span.style.fontSize);
+
+            // Inside another size an em would multiply with it.
+            if (undefined === size
+                || null !== span.closest(quoted)
+                || null !== span.parentElement?.closest('[style*="font-size"]')) {
+                continue;
+            }
+
+            span.style.fontSize = size.em ?? '';
+
+            if ('' === span.style.cssText) {
+                span.removeAttribute('style');
+            }
+        }
     }
 }
