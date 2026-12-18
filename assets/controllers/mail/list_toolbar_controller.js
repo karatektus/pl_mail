@@ -247,6 +247,44 @@ export default class extends Controller {
     }
 
     /**
+     * Opens a forward with the ticked rows attached as .eml files (#1199).
+     *
+     * GET /compose/forward-attached, with `conversations[]` or `messages[]` after
+     * what a row is in this list (rowType(), #615); the server picks a
+     * conversation's newest message. Into the dock, the way a mailto: link
+     * fills it (mail--message-frame#openMailto), and to the page when there is
+     * no dock, which the server redirects into one. Ticked rows only.
+     */
+    forwardAttached() {
+        const ids = this._selectedIds();
+
+        if (true === this.#allInView || 0 === ids.length) {
+            return;
+        }
+
+        const key    = "message" === rowType() ? "messages[]" : "conversations[]";
+        const params = new URLSearchParams(ids.map((id) => [key, String(id)]));
+        const url    = `/compose/forward-attached?${params}`;
+        const dock   = document.querySelector("turbo-frame#compose_dock");
+
+        if (null === dock) {
+            window.location.assign(url);
+
+            return;
+        }
+
+        // The same selection twice leaves `src` as it was, and a frame told
+        // to load the URL it already has does not fetch it again.
+        if (dock.getAttribute("src") === url) {
+            dock.reload();
+
+            return;
+        }
+
+        dock.src = url;
+    }
+
+    /**
      * Pins the ticked conversations, or unpins them if every one is pinned
      * already (#654). Ticked rows only: a whole view pinned at once would put
      * the whole view at the top, which is no top at all.

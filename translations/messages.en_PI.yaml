@@ -2707,6 +2707,9 @@ compose:
     expand: Throw open the hatches
     formatting: Fancy lettering
     forward: Pass it along
+    forward_attached:
+        label: 'Pass it along in a bottle'
+        missing: '"%subject%" could not be stowed aboard: the original scroll could not be fetched from the mail port. Try again later.'
     from: From
     draft_only_refused: 'Ye may only draft from %mailbox%. Yer draft be stowed in its Drafts, fer a hand who may send from it to send.'
     from_mode:
@@ -6715,6 +6718,7 @@ toolbar:
     actions:
         archive: Stow in the hold
         delete: Feed to the fishes
+        forward_attached: 'Pass it along in a bottle'
         label: Fly a flag
         mark_read: Mark as read
         mark_unread: Mark as unread

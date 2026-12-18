@@ -4133,9 +4133,22 @@ export default class extends Controller {
         this._dimmed = [];
     }
 
-    /** Whether this window is a forward whose body still carries the quote. */
+    /**
+     * Whether this window is a forward that still carries the original:
+     * quoted in the body, or attached as an .eml (#1199), where the file is
+     * the message and an empty body is the usual case, not a mistake.
+     */
     _forwardCarryingQuote() {
-        if ('forward' !== this.modeValue || false === this.hasBodyTarget) {
+        if ('forward' !== this.modeValue) {
+            return false;
+        }
+
+        if (true === this.hasAttachmentsTarget
+            && null !== this.attachmentsTarget.querySelector('[data-compose-part][data-part-type="message/rfc822"]')) {
+            return true;
+        }
+
+        if (false === this.hasBodyTarget) {
             return false;
         }
 
