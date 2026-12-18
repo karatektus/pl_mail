@@ -74,7 +74,7 @@ It is deliberately not the card's own tag any more: the card is the one part
 of this that does not exist yet when the controller has to be listening.
 #}
 {% macro root(thread) %}
-    {% if ai_summary_enabled() and thread.messageCount > 1 %}
+    {% if ai_summary_enabled() and ai_summarisable(thread) %}
         data-controller="mail--thread-summary"
         data-mail--thread-summary-url-value="{{ path('app_mail_thread_summary', {'id': thread.id}) }}"
         data-mail--thread-summary-stop-url-value="{{ path('app_mail_thread_summary_stop', {'id': thread.id}) }}"
@@ -124,7 +124,7 @@ of the subject line and its label sits on the subject's own baseline, which is
 what keeps it reading as part of that line rather than as a second row.
 #}
 {% macro trigger(thread, summary) %}
-    {% if ai_summary_enabled() and thread.messageCount > 1 %}
+    {% if ai_summary_enabled() and ai_summarisable(thread) %}
         <div class="ml-auto flex shrink-0 items-center gap-1">
             <button type="button"
                     data-mail--thread-summary-target="run"
@@ -159,7 +159,7 @@ or parked in a <template>, so the copy that arrives on a click and the copy
 that is there on reopening cannot drift apart.
 #}
 {% macro card(thread, summary) %}
-    {% if ai_summary_enabled() and thread.messageCount > 1 %}
+    {% if ai_summary_enabled() and ai_summarisable(thread) %}
         {% set isStale = summary is not null and summary.isFresh == false %}
 
         {% set markup %}
