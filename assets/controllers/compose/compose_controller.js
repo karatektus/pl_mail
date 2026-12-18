@@ -104,6 +104,9 @@ export default class extends Controller {
 
     #autosaveTimer = null
 
+    /** The draft save in flight, which the next one waits for — see saveDraft(). */
+    #draftSave = Promise.resolve()
+
     /**
      * The id of the turbo-frame this window was rendered into.
      *
@@ -3461,7 +3464,6 @@ export default class extends Controller {
             return;
         }
 
-        const url    = this.hasDraftUrlValue ? this.draftUrlValue : form.action;
         const status = this.hasSaveStatusTarget ? this.saveStatusTarget : null;
         const body   = new FormData(form);
 
@@ -3477,7 +3479,22 @@ export default class extends Controller {
 
         this._setStatus(this._t('saving', 'Saving…'), 'text-ink-faint');
 
+        // One save at a time, and the URL read only once the one before has
+        // finished. A window's first save goes to the "create" route and
+        // learns its id from the answer (_adoptSavedUrls()); a second save
+        // that started before then went to the create route too, and made a
+        // second draft. The close button does exactly that when it is pressed
+        // just as an autosave is out, and two identical rows stayed in Drafts
+        // (#1221). What is saved is still what was on screen at the call:
+        // the body is read above, before the wait.
+        const previous = this.#draftSave;
+        let finished;
+        this.#draftSave = new Promise((resolve) => { finished = resolve; });
+
         try {
+            await previous;
+
+            const url      = this.hasDraftUrlValue ? this.draftUrlValue : form.action;
             const response = await fetch(url, {
                 method: 'POST',
                 body,
@@ -3520,6 +3537,8 @@ export default class extends Controller {
             }
         } catch (_) {
             this._setStatus(this._t('saveFailed', 'Could not save the draft'), 'text-danger');
+        } finally {
+            finished();
         }
     }
 
