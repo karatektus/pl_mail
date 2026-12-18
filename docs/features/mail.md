@@ -1516,12 +1516,24 @@ to the browser's PDF plugin, which is what keeps the rule above intact: the file
 an attachment, and nothing in it gets to run on plMail's origin. Nothing is sent anywhere to make
 this work; the reading happens on your machine.
 
+**Fill window** in the reader's toolbar makes it take up the whole browser window — not the
+screen, so your tabs and the browser's own bar stay where they are. The dialog's title row goes
+away and the reader's toolbar, which names the file anyway, becomes the only header, with its own
+close button. Press it again to go back. The reader remembers the choice on that device. On a phone
+the reader already fills the screen and the button is not shown.
+
 **A PDF with a password asks for it.** Payslips and bank statements often arrive locked; the reader
 shows a password field where the pages would be, and **Open** draws them. A wrong password says so
 and asks again; **Cancel** leaves the document closed, with the download button still there. The
 password is used in your browser to open the file and goes nowhere else — it is not sent to the
-server and not remembered, so opening the same PDF again asks again. A PDF that only forbids
-printing or copying opens without asking.
+server. The reader keeps it while it is open, so the document can be signed or unlocked without
+typing it again, and forgets it when you close the reader: opening the same PDF again asks again.
+A PDF that only forbids printing or copying opens without asking.
+
+**Download unlocked** (the open padlock in the toolbar) saves the same file with its protection
+taken off: no password to open it, and nothing it forbids. It is offered for every protected PDF,
+including one that opened without a password but forbids printing or copying — plMail ignores
+those restrictions, so you can always print what you were sent. The copy is made in your browser.
 
 ### Signing a PDF
 
@@ -1548,9 +1560,13 @@ without asking you to draw again. It is stored as an image belonging to you, ser
 you can remove it from the same place. It changes nothing about what the signature *means* — it is
 the same picture of a name either way.
 
-A PDF that is password-protected cannot be signed here — the reader says so, and reading it still
-works. Editing one would mean stripping the protection it was given, which is not a decision plMail
-should make quietly on your behalf.
+**A PDF with a password can be signed once it is open.** The reader already has the password you
+typed and uses it. **Keep the password on the signed copy**, beside the two buttons, is ticked to
+begin with: the copy you reply with or download then opens with the same password, which the sender
+knows because they chose it. Untick it to send a plain PDF instead. Either way nothing inside the
+signed copy is restricted. A PDF that only forbids printing or copying is signed like any other, and
+the signed copy is a plain PDF: those restrictions are ignored. Signing before the password has been
+given is not possible — the reader asks you to open the PDF first.
 
 **Save to** on an attachment pushes it out to a connected service — see
 [Files and integrations](integrations.md). This works for Gmail and Microsoft messages whose

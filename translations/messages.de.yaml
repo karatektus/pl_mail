@@ -1995,14 +1995,17 @@ attachment:
         cancel: Abbrechen
         place: Auf die Seite setzen
         hint: Zieh sie an die richtige Stelle und häng sie dann an eine Antwort.
+        keep_password: 'Passwort auf der unterschriebenen Kopie behalten'
         download: Unterschriebene Kopie herunterladen
         reply: Mit unterschriebener Kopie antworten
-        protected: Dieses PDF ist geschützt und kann hier nicht unterschrieben werden. Lesen geht weiterhin.
+        protected: 'Öffne dieses PDF mit seinem Passwort, um es zu unterschreiben.'
         unreadable: Dieses PDF lässt sich hier nicht bearbeiten. Lesen geht weiterhin.
         use_saved: Gespeicherte Unterschrift verwenden
     preview:
         download: Herunterladen
+        download_unlocked: 'Entsperrt herunterladen'
         failed: Dieses PDF konnte nicht geöffnet werden. Du kannst es trotzdem herunterladen.
+        fill_window: 'Fenster füllen'
         loading: Wird geöffnet…
         media_failed: Diese Datei kann hier nicht angezeigt werden. Du kannst sie trotzdem herunterladen.
         password:

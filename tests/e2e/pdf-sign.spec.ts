@@ -384,3 +384,194 @@ test.describe("refusing a signed reply", () => {
         expect(response.status()).toBe(400);
     });
 });
+
+
+/**
+ * A protected document can be signed and unlocked (#1195).
+ *
+ * e2e-locked.pdf is SamplePdf::locked() with the password below, and
+ * e2e-restricted.pdf is SamplePdf::restricted(): no password to open it, but
+ * printing and copying forbidden. Both are seeded by app:test:seed-attachment.
+ *
+ * The downloads are opened in pdf.js in the page rather than taken on trust,
+ * because what matters is how the result behaves for whoever receives it:
+ * whether it asks for a password, and whether it is encrypted at all. A file
+ * that merely starts with %PDF- would pass everything else.
+ */
+test.describe("a protected document", () => {
+    const PASSWORD = "e2e-pdf-password";
+
+    async function openNamed(page: Page, name: RegExp): Promise<void> {
+        await page.goto("/mail/inbox");
+        await page
+            .locator("#message-list li")
+            .filter({ hasText: "E2E Attachment" })
+            .first()
+            .click();
+
+        await page.getByRole("button", { name }).click();
+    }
+
+    async function unlock(page: Page): Promise<void> {
+        const field = page.getByLabel("Password", { exact: true });
+
+        await expect(field).toBeVisible({ timeout: 20000 });
+        await field.fill(PASSWORD);
+        await field.press("Enter");
+        await expect(page.locator(PAGES).first()).toBeVisible({ timeout: 20000 });
+    }
+
+    /** Click, and read back the file the click downloaded. */
+    async function download(page: Page, button: string): Promise<{ name: string; base64: string }> {
+        const pending = page.waitForEvent("download");
+
+        await page.getByRole("button", { name: button, exact: true }).click();
+
+        const saved = await pending;
+        const chunks: Buffer[] = [];
+
+        for await (const chunk of await saved.createReadStream()) {
+            chunks.push(chunk as Buffer);
+        }
+
+        return { name: saved.suggestedFilename(), base64: Buffer.concat(chunks).toString("base64") };
+    }
+
+    /**
+     * How pdf.js sees a file: whether it opens with no password, whether it
+     * opens with the fixture's, and whether it is encrypted once open.
+     */
+    async function inspect(page: Page, base64: string) {
+        return page.evaluate(
+            async ([data, secret]) => {
+                const pdfjs = await import("/pdfjs/6.2.108/build/pdf.min.mjs");
+
+                const tryOpen = async (password: string | undefined) => {
+                    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+                    const task = pdfjs.getDocument({ data: bytes, useWasm: false, password });
+
+                    // No onPassword, on purpose: without one pdf.js REJECTS a
+                    // missing or wrong password instead of waiting for an
+                    // answer, which is exactly the refusal asked about. And
+                    // every destroy() is awaited before the next getDocument —
+                    // the tasks share the reader's worker, and opening on one
+                    // still being destroyed fails with "the worker is being
+                    // destroyed", which the first version of this did.
+                    try {
+                        const doc = await task.promise;
+                        const { info } = await doc.getMetadata();
+                        const encrypted = null !== ((info as { EncryptFilterName?: string | null }).EncryptFilterName ?? null);
+
+                        return { opened: true, encrypted };
+                    } catch {
+                        return { opened: false, encrypted: null };
+                    } finally {
+                        await task.destroy();
+                    }
+                };
+
+                return { bare: await tryOpen(undefined), withPassword: await tryOpen(secret) };
+            },
+            [base64, PASSWORD] as const,
+        );
+    }
+
+    async function signHere(page: Page): Promise<void> {
+        await scribble(page);
+        await page.getByRole("button", { name: "Place on page" }).click();
+        await expect(page.locator(STAMP)).toBeVisible();
+    }
+
+    /** Before the password is given there is nothing to sign with. */
+    test("signing asks for the document to be opened first", async ({ page }) => {
+        await openNamed(page, /e2e-locked\.pdf/);
+        await expect(page.getByLabel("Password", { exact: true })).toBeVisible({ timeout: 20000 });
+
+        await page.getByRole("button", { name: "Sign", exact: true }).click();
+
+        await expect(page.getByText("Open this PDF with its password to sign it.")).toBeVisible();
+        await expect(page.locator(PAD)).toBeHidden();
+    });
+
+    /** The default: the signed copy opens with the same password, and not without it. */
+    test("the signed copy keeps the password by default", async ({ page }) => {
+        await openNamed(page, /e2e-locked\.pdf/);
+        await unlock(page);
+        await signHere(page);
+
+        const keep = page.getByLabel("Keep the password on the signed copy");
+
+        await expect(keep).toBeVisible();
+        await expect(keep).toBeChecked();
+
+        const signed = await download(page, "Download signed copy");
+        const seen = await inspect(page, signed.base64);
+
+        expect(signed.name).toBe("e2e-locked-signed.pdf");
+        expect(seen.bare.opened, "the signed copy opened with no password").toBe(false);
+        expect(seen.withPassword).toEqual({ opened: true, encrypted: true });
+    });
+
+    test("unticked, the signed copy is a plain PDF", async ({ page }) => {
+        await openNamed(page, /e2e-locked\.pdf/);
+        await unlock(page);
+        await signHere(page);
+
+        await page.getByLabel("Keep the password on the signed copy").uncheck();
+
+        const signed = await download(page, "Download signed copy");
+
+        expect((await inspect(page, signed.base64)).bare).toEqual({ opened: true, encrypted: false });
+    });
+
+    /** The point of signing: the reply carries the signed copy, password and all. */
+    test("replying attaches the signed copy of a protected document", async ({ page }) => {
+        await openNamed(page, /e2e-locked\.pdf/);
+        await unlock(page);
+        await signHere(page);
+
+        await page.getByRole("button", { name: "Reply with signed copy" }).click();
+
+        await expect(page.locator(".compose-window").first()).toBeVisible({ timeout: 20000 });
+        await expect(page.getByText("e2e-locked-signed.pdf")).toBeVisible({ timeout: 20000 });
+    });
+
+    test("download unlocked takes the password off", async ({ page }) => {
+        await openNamed(page, /e2e-locked\.pdf/);
+        await unlock(page);
+
+        const unlocked = await download(page, "Download unlocked");
+
+        expect(unlocked.name).toBe("e2e-locked-unlocked.pdf");
+        expect((await inspect(page, unlocked.base64)).bare).toEqual({ opened: true, encrypted: false });
+    });
+
+    /**
+     * The restrictions-only kind: opened without asking, offered unlocked all
+     * the same, and signed into a plain PDF — the restrictions are ignored.
+     * No keep-the-password choice, because there is no password to keep.
+     */
+    test("a document that only forbids printing is unlocked and signed plain", async ({ page }) => {
+        await openNamed(page, /e2e-restricted\.pdf/);
+        await expect(page.locator(PAGES).first()).toBeVisible({ timeout: 20000 });
+
+        const unlocked = await download(page, "Download unlocked");
+
+        expect((await inspect(page, unlocked.base64)).bare).toEqual({ opened: true, encrypted: false });
+
+        await signHere(page);
+        await expect(page.getByLabel("Keep the password on the signed copy")).toBeHidden();
+
+        const signed = await download(page, "Download signed copy");
+
+        expect((await inspect(page, signed.base64)).bare).toEqual({ opened: true, encrypted: false });
+    });
+
+    /** And an ordinary document has nothing to unlock. */
+    test("an unprotected document offers no unlocked download", async ({ page }) => {
+        await openReader(page);
+        await expect(page.locator("[data-pdf-opened]")).toHaveCount(1, { timeout: 20000 });
+
+        await expect(page.getByRole("button", { name: "Download unlocked" })).toBeHidden();
+    });
+});

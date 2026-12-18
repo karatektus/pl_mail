@@ -1832,14 +1832,17 @@ attachment:
         cancel: 'キャンセル'
         place: 'ページに配置'
         hint: '置きたい場所にドラッグして、返信に添付してください。'
+        keep_password: '署名済みのコピーにパスワードを残す'
         download: '署名済みのコピーをダウンロード'
         reply: '署名済みのコピーを添えて返信'
-        protected: 'このPDFは保護されているため、ここでは署名できません。閲覧は引き続きできます。'
+        protected: '署名するには、パスワードでこのPDFを開いてください。'
         unreadable: 'このPDFは、ここでは編集できません。閲覧は引き続きできます。'
         use_saved: '保存済みの署名を使用'
     preview:
         download: 'ダウンロード'
+        download_unlocked: 'ロックを解除してダウンロード'
         failed: 'このPDFを開けませんでした。ダウンロードは引き続きできます。'
+        fill_window: 'ウィンドウいっぱいに表示'
         loading: '開いています…'
         media_failed: 'このファイルは、ここでは表示できません。ダウンロードは引き続きできます。'
         password:
