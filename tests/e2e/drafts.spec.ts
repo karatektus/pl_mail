@@ -180,6 +180,55 @@ test.describe("drafts list", () => {
     });
 
     /**
+     * Regression guard (#1221): a save that started while the window's first
+     * one was still out went to the "create" route as well, because the id
+     * only arrives with the first answer, and Drafts got two identical rows.
+     * The first save is held here until the X has been pressed, which is the
+     * moment that used to race.
+     */
+    test("closing while the first save is out still leaves one draft", async ({ page }) => {
+        let release!: () => void;
+        const held = new Promise<void>((resolve) => { release = resolve; });
+        await page.route(/\/compose\/draft$/, async (route) => {
+            await held;
+            await route.continue();
+        }, { times: 1 });
+
+        const paths: string[] = [];
+        page.on("request", (request) => {
+            if (request.method() === "POST" && request.url().includes("/compose/draft")) {
+                paths.push(new URL(request.url()).pathname);
+            }
+        });
+
+        await page.goto("/mail/inbox");
+        await page.getByRole("link", { name: "Compose" }).click();
+
+        const dockEl = page.locator(dock);
+        const firstSave = page.waitForRequest((r) =>
+            r.url().includes("/compose/draft") && r.method() === "POST"
+        );
+        await dockEl.locator(".ts-control input").first().fill("draftee@example.test");
+        await dockEl.locator(".ts-control input").first().press("Enter");
+        await dockEl.locator('input[name="compose[subject]"]').fill("Raced Draft");
+        await dockEl.locator('[data-compose--compose-toolbar-target="editor"]').fill("Draft body");
+        await firstSave;
+
+        await dockEl.getByRole("button", { name: "Save draft and close" }).click();
+        await expect(dockEl.locator(".compose-window")).toHaveCount(0);
+        release();
+
+        await expect.poll(() => paths.length).toBe(2);
+        expect(paths[0]).toBe("/compose/draft");
+        expect(paths[1]).toMatch(/^\/compose\/draft\/\d+$/);
+
+        await page.goto("/mail/drafts");
+        await expect(
+            page.locator("#message-list li").filter({ hasText: "Raced Draft" }),
+        ).toHaveCount(1);
+    });
+
+    /**
      * The list preview must show what the message SAYS.
      *
      * `bodyText` is already plain text — plainTextBody() strips the markup and
