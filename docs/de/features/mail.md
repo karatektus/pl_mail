@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:ce9c89806caf518b3252645af3036f14f80f2d28 -->
+<!-- translated-from: features/mail.md sha1:cc1e05cfa511555988b4836fbb5651e22339cb84 -->
 
 # Mail
 
@@ -1657,12 +1657,27 @@ in deinem Browser, nicht vom PDF-Plugin des Browsers; genau das hält die Regel 
 Datei wird weiterhin als Anhang ausgeliefert, und nichts darin darf auf plMails Herkunft laufen.
 Dafür wird nichts irgendwohin geschickt — gelesen wird auf deinem Rechner.
 
+**Fenster füllen** in der Werkzeugleiste des Lesers lässt ihn das ganze Browserfenster einnehmen —
+nicht den Bildschirm, deine Tabs und die Leiste des Browsers bleiben, wo sie sind. Die Titelzeile
+des Dialogs verschwindet, und die Werkzeugleiste des Lesers, die den Dateinamen ohnehin zeigt, ist
+der einzige Kopf, mit einem eigenen Schließen-Knopf. Ein zweiter Klick stellt es zurück. Der Leser
+merkt sich die Wahl auf diesem Gerät. Auf dem Handy füllt der Leser den Bildschirm schon, und der
+Knopf erscheint nicht.
+
 **Ein PDF mit Passwort fragt danach.** Gehaltsabrechnungen und Kontoauszüge kommen oft verschlossen
 an; der Leser zeigt dann ein Passwortfeld, wo die Seiten wären, und **Öffnen** zeichnet sie. Ein
 falsches Passwort sagt das und fragt noch einmal; **Abbrechen** lässt das Dokument zu, der
 Download-Knopf bleibt da. Das Passwort öffnet die Datei in deinem Browser und geht nirgendwohin —
-es wird nicht an den Server geschickt und nicht gemerkt, also fragt dasselbe PDF beim nächsten Öffnen
-wieder. Ein PDF, das nur Drucken oder Kopieren verbietet, öffnet sich ohne Frage.
+es wird nicht an den Server geschickt. Solange der Leser offen ist, behält er es, damit du das
+Dokument unterschreiben oder entsperren kannst, ohne es noch einmal einzugeben; schließt du den
+Leser, ist es vergessen, und dasselbe PDF fragt beim nächsten Öffnen wieder. Ein PDF, das nur
+Drucken oder Kopieren verbietet, öffnet sich ohne Frage.
+
+**Entsperrt herunterladen** (das offene Schloss in der Werkzeugleiste) speichert dieselbe Datei
+ohne ihren Schutz: kein Passwort zum Öffnen, und nichts, was sie verbietet. Der Knopf erscheint bei
+jedem geschützten PDF, auch bei einem, das sich ohne Passwort öffnet, aber Drucken oder Kopieren
+verbietet — plMail ignoriert solche Beschränkungen, du kannst also immer drucken, was man dir
+geschickt hat. Die Kopie entsteht in deinem Browser.
 
 ### Ein PDF unterschreiben
 
@@ -1692,9 +1707,15 @@ wird als Bild gespeichert, gehört dir, wird nur an dich ausgeliefert, und du ka
 Stelle wieder entfernen. Was die Unterschrift *bedeutet*, ändert das nicht — es ist so oder so
 dasselbe Bild eines Namens.
 
-Ein passwortgeschütztes PDF lässt sich hier nicht unterschreiben — der Leser sagt das, und lesen
-funktioniert weiterhin. Es zu bearbeiten hieße, den Schutz zu entfernen, den es bekommen hat, und
-das ist keine Entscheidung, die plMail still für dich treffen sollte.
+**Ein PDF mit Passwort lässt sich unterschreiben, sobald es offen ist.** Der Leser hat das
+Passwort, das du eingegeben hast, schon und benutzt es. **Passwort auf der unterschriebenen Kopie
+behalten**, neben den beiden Knöpfen, ist zu Beginn angehakt: Die Kopie, mit der du antwortest oder
+die du herunterlädst, öffnet sich dann mit demselben Passwort, das der Absender selbst
+ausgesucht hat und also kennt. Nimm den Haken weg, um stattdessen ein einfaches PDF zu schicken. So oder so ist in
+der unterschriebenen Kopie nichts beschränkt. Ein PDF, das nur Drucken oder Kopieren verbietet,
+wird wie jedes andere unterschrieben, und die unterschriebene Kopie ist ein einfaches PDF: Solche
+Beschränkungen werden ignoriert. Bevor das Passwort eingegeben ist, geht Unterschreiben nicht — der
+Leser bittet dich, das PDF zuerst zu öffnen.
 
 **Speichern in** auf einem Anhang schiebt ihn hinaus in einen verbundenen Dienst — siehe
 [Dateien und Integrationen](integrations.md). Das funktioniert auch für Gmail- und

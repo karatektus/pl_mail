@@ -1840,14 +1840,17 @@ attachment:
         cancel: 取消
         place: 放到页面上
         hint: 将签名拖到合适位置，然后把文件作为附件回复。
+        keep_password: '签名副本保留密码'
         download: 下载签名副本
         reply: 回复并附上签名副本
-        protected: '此 PDF 受保护，无法在此添加签名，但仍可阅读。'
+        protected: '请先用密码打开此 PDF，再添加签名。'
         unreadable: '此 PDF 无法在此编辑，但仍可阅读。'
         use_saved: 使用已保存的签名
     preview:
         download: 下载
+        download_unlocked: '下载解锁版本'
         failed: '无法打开此 PDF。你仍可下载它。'
+        fill_window: '填满窗口'
         loading: 正在打开…
         media_failed: "无法在此显示该文件。你仍可下载它。"
         password:

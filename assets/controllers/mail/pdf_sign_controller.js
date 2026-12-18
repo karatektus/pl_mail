@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus";
 import { pdfRect, stampAnchor, trimAlpha } from "../../pdf_geometry.js";
+import { protectionFor } from "../../pdf_protection.js";
 import { requestFailed } from "../../request_errors.js";
 
 /**
@@ -43,23 +44,52 @@ import { requestFailed } from "../../request_errors.js";
  * Still lazy either way: a dynamic import is not preloaded, and nobody who
  * merely reads a PDF should pay to parse the library for writing on one.
  *
+ * A PROTECTED DOCUMENT (#1195)
+ *
+ * Opened with the password the reader was given — see documentPassword() on
+ * mail--pdf-viewer. pdf-lib decrypts as it parses and saves in the clear, so
+ * the signed copy gets the password put back before anything is done with it,
+ * unless the reader unticks "Keep the password on the signed copy". Only the
+ * password: every permission is granted, and assets/pdf_protection.js says
+ * why. The reply and the download get the same file.
+ *
+ * A document that only restricts printing or copying opens in pdf.js with no
+ * password asked, because its user password is empty. Those restrictions are
+ * ignored, so its signed copy is a plain PDF. pdf-lib still has to be told the
+ * empty password, which is why an absent one is passed as "" rather than left
+ * out: left out, pdf-lib refuses every encrypted document, empty password or
+ * not.
+ *
+ * **Download unlocked** is the other way out, for any encrypted document,
+ * restricted or password-protected: the file as it arrived, with no
+ * encryption. pdf.js reports the encryption when the document opens (the
+ * mail--pdf-viewer:opened event), so that is when the button is shown.
+ *
  * | Values     |                                                             |
  * |------------|-------------------------------------------------------------|
  * | action     | where the signed copy is posted                              |
  * | token      | the CSRF token for that post                                 |
  * | frame      | the turbo-frame the compose window should land in            |
  * | filename   | what the signed copy is called, for the download only        |
- * | encryptedText | why signing is unavailable on a protected document       |
+ * | unlockedFilename | what the unlocked copy is called                      |
+ * | encryptedText | why signing waits on a document not yet opened with its password |
  * | unreadableText | and why it is unavailable on one that will not parse    |
  * | savedUrl   | the saved signature, when there is one — empty when not      |
+ *
+ * | Targets    |                                                             |
+ * |------------|-------------------------------------------------------------|
+ * | unlocked   | "Download unlocked", shown for an encrypted document         |
+ * | keepField  | the "Keep the password" row, shown when a password opened it |
+ * | keep       | its checkbox                                                 |
  */
 export default class extends Controller {
-    static targets = ["pad", "ink", "stamp", "sheet", "reason", "apply", "form", "file", "frameField"];
+    static targets = ["pad", "ink", "stamp", "sheet", "reason", "apply", "form", "file", "frameField", "unlocked", "keepField", "keep"];
     static values = {
         action: String,
         token: String,
         frame: String,
         filename: String,
+        unlockedFilename: String,
         encryptedText: String,
         unreadableText: String,
         savedUrl: String,
@@ -411,14 +441,53 @@ export default class extends Controller {
             return;
         }
 
-        this._releaseDownload();
-        this._downloadUrl = URL.createObjectURL(new Blob([signed], { type: "application/pdf" }));
+        this.#offer(signed, this.filenameValue);
+    }
 
-        const link = document.createElement("a");
+    // ── Unlocked ──────────────────────────────────────────────────────────
 
-        link.href = this._downloadUrl;
-        link.download = this.filenameValue;
-        link.click();
+    /**
+     * The reader has opened the document: offer what its protection allows.
+     *
+     * "Download unlocked" for anything encrypted, and the keep-the-password
+     * choice only where there is a password to keep.
+     */
+    opened(event) {
+        const { locked = false, encrypted = false } = event.detail ?? {};
+
+        this.unlockedTarget.hidden = true !== encrypted;
+        this.keepFieldTarget.hidden = true !== locked;
+    }
+
+    /**
+     * The document as it arrived, saved again with no encryption.
+     *
+     * Every restriction goes with the encryption: a PDF without /Encrypt has
+     * no permissions to enforce. Not signed, even when a stamp is placed: this
+     * button is about the protection, and folding a signature into it would
+     * hand out a signed copy nobody asked for. Saved in the browser like the
+     * signed copy, so the password is still never sent anywhere.
+     */
+    async downloadUnlocked(event) {
+        event?.preventDefault();
+
+        if (true === this._busy) {
+            return;
+        }
+
+        this._busy = true;
+
+        try {
+            const doc = await this.#openDocument();
+
+            this.#offer(await doc.save(), this.unlockedFilenameValue);
+        } catch (error) {
+            console.error("[pdf-sign]", error);
+            this.reasonTarget.textContent = this.unreadableTextValue;
+            this.reasonTarget.hidden = false;
+        } finally {
+            this._busy = false;
+        }
     }
 
     // ── Private ───────────────────────────────────────────────────────────
@@ -429,31 +498,90 @@ export default class extends Controller {
     }
 
     /**
-     * Why this document cannot be signed, or null when it can.
+     * Why this document cannot be signed yet, or null when it can.
      *
-     * An encrypted PDF loads only with `ignoreEncryption: true`, and saving it
-     * back then silently strips the protection it was given — so the honest
-     * answer is to refuse and say so. Reading is unaffected: pdf.js opens these
-     * quite happily, and the reader stays exactly as useful as it was.
+     * A protected document can be signed once the reader has opened it, and
+     * not before: until then there is no password to open it with. That is
+     * the one case with its own wording, asked of the reader rather than
+     * read off pdf-lib's error, because pdf-lib answers a missing password
+     * and a malformed file with errors that only differ in their message.
      *
-     * Anything else that will not parse gets its own wording. Telling somebody
-     * their document is protected when it is in fact malformed sends them off
-     * looking for a password that does not exist.
+     * Anything else that will not parse gets the other wording. Telling
+     * somebody their document is protected when it is in fact malformed sends
+     * them off looking for a password that does not exist.
      */
     async #refusal() {
-        try {
-            const { PDFDocument } = await import("@cantoo/pdf-lib");
+        if (false === this.viewer.isOpen()) {
+            return this.encryptedTextValue;
+        }
 
-            await PDFDocument.load(this.viewer.documentBytes().slice(0));
+        try {
+            await this.#openDocument();
 
             return null;
         } catch (error) {
             console.error("[pdf-sign]", error);
 
-            return "EncryptedPDFError" === error?.name
-                ? this.encryptedTextValue
-                : this.unreadableTextValue;
+            return this.unreadableTextValue;
         }
+    }
+
+    /**
+     * The document as pdf-lib sees it, decrypted when it was protected.
+     *
+     * A copy of the bytes every time: pdf-lib may hold on to what it is given,
+     * and the reader's original has to stay as it arrived for the next open.
+     * "" for no password, never undefined — see the class docblock.
+     */
+    async #openDocument() {
+        const { PDFDocument } = await import("@cantoo/pdf-lib");
+
+        return PDFDocument.load(this.viewer.documentBytes().slice(0), {
+            password: this.viewer.documentPassword() ?? "",
+        });
+    }
+
+    /**
+     * Put the password back on the signed copy, unless the reader said not to.
+     *
+     * Only the password: pdf_protection.js grants every permission and says
+     * why. A document that opened with no password is left unencrypted,
+     * whatever printing or copying restrictions it carried — protectionFor()
+     * answers null for it.
+     *
+     * The checkbox is the reader's (#1195): on by default, because the sender
+     * chose the password and can open what comes back, and off for whoever
+     * wants a plain copy. It is only shown when there is a password to keep,
+     * so a hidden one is never read as a choice.
+     *
+     * AES-256 whatever the original used, pdf-lib's default. Re-encrypting a
+     * 2005 RC4 file with RC4 would keep a cipher that is broken, for the sake
+     * of viewers older than the ones that already read AES-256.
+     */
+    #protect(doc) {
+        const password = this.viewer.documentPassword();
+
+        if (null === password || (this.hasKeepTarget && false === this.keepTarget.checked)) {
+            return;
+        }
+
+        const options = protectionFor(password);
+
+        if (null !== options) {
+            doc.encrypt(options);
+        }
+    }
+
+    /** Hand bytes to the browser as a download, under the name given. */
+    #offer(bytes, filename) {
+        this._releaseDownload();
+        this._downloadUrl = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+
+        const link = document.createElement("a");
+
+        link.href = this._downloadUrl;
+        link.download = filename;
+        link.click();
     }
 
     /** Sized to what it is shown at, backed at four times that. */
@@ -533,10 +661,10 @@ export default class extends Controller {
         this._busy = true;
 
         try {
-            const { PDFDocument, degrees } = await import("@cantoo/pdf-lib");
+            const { degrees } = await import("@cantoo/pdf-lib");
 
             const slot = this.#slot();
-            const doc = await PDFDocument.load(this.viewer.documentBytes().slice(0));
+            const doc = await this.#openDocument();
             const page = doc.getPages()[this._placement.page - 1];
 
             // Back into client coordinates at the last moment, because that is
@@ -563,6 +691,9 @@ export default class extends Controller {
                 height: anchor.height,
                 rotate: degrees(anchor.rotate),
             });
+
+            // Last, so the stamp is inside what gets encrypted.
+            this.#protect(doc);
 
             return await doc.save();
         } catch (error) {

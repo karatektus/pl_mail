@@ -1984,14 +1984,17 @@ attachment:
         cancel: Cancel
         place: Place on page
         hint: Drag it where it belongs, then attach it to a reply.
+        keep_password: 'Keep the password on the signed copy'
         download: Download signed copy
         reply: Reply with signed copy
-        protected: This PDF is protected, so it cannot be signed here. Reading it still works.
+        protected: 'Open this PDF with its password to sign it.'
         unreadable: This PDF cannot be edited here. Reading it still works.
         use_saved: Use saved signature
     preview:
         download: Download
+        download_unlocked: 'Download unlocked'
         failed: This PDF could not be opened. You can still download it.
+        fill_window: 'Fill window'
         loading: Opening…
         media_failed: This file could not be shown here. You can still download it.
         password:

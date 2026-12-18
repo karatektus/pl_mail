@@ -1993,14 +1993,17 @@ attachment:
         cancel: Annuler
         place: Placer sur la page
         hint: Faites-la glisser à sa place, puis joignez-la à une réponse.
+        keep_password: 'Garder le mot de passe sur la copie signée'
         download: Télécharger la copie signée
         reply: Répondre avec la copie signée
-        protected: Ce PDF est protégé, il ne peut donc pas être signé ici. Sa lecture fonctionne toujours.
+        protected: 'Ouvrez ce PDF avec son mot de passe pour le signer.'
         unreadable: Ce PDF ne peut pas être modifié ici. Sa lecture fonctionne toujours.
         use_saved: Utiliser la signature enregistrée
     preview:
         download: Télécharger
+        download_unlocked: 'Télécharger déverrouillé'
         failed: Ce PDF n’a pas pu être ouvert. Vous pouvez toujours le télécharger.
+        fill_window: 'Remplir la fenêtre'
         loading: Ouverture…
         media_failed: Ce fichier ne peut pas être affiché ici. Vous pouvez toujours le télécharger.
         password:
