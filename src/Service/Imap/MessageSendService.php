@@ -13,6 +13,8 @@ use App\Domain\Enum\Mail\SendRight;
 use App\Domain\Exception\SendFailureException;
 use App\Domain\Exception\SendOutcomeUnknownException;
 use App\Domain\Exception\SendRefusedException;
+use App\Domain\Helper\MimeSize;
+use App\Service\Mail\SendSize\SendSizeLimit;
 use App\Domain\Helper\AttachmentStorageHelper;
 use App\Domain\Helper\MessageIdHelper;
 use App\Domain\Interface\MailDeliveryInterface;
@@ -76,6 +78,7 @@ class MessageSendService
         private readonly DataImageEmbedder       $dataImages = new DataImageEmbedder(),
         private readonly ?SendPermission         $permission = null,
         private readonly ?MailboxActivityLog     $activity = null,
+        private readonly ?SendSizeLimit          $sendSizes = null,
     ) {
     }
 
@@ -147,6 +150,16 @@ class MessageSendService
         }
 
         $email = $this->buildEmail($message, $account);
+
+        // Measured, not estimated: the compose window refused what it could
+        // see coming, but a send can still come from a client that never
+        // asked, or from a draft whose limit was learnt after it was queued.
+        // Not sent to be refused by the server after a full upload (#1205).
+        $limit = $this->sendSizes?->limitFor($account);
+
+        if (null !== $limit && MimeSize::measure($email) > $limit) {
+            throw new SendRefusedException(sprintf('The message is larger than the %d bytes this account accepts.', $limit), SendFailure::TooLarge);
+        }
 
         // Committed before the first attempt, not after the last: a send whose
         // answer is lost is settled by looking for this id in Sent, and the

@@ -33,7 +33,7 @@ import { ORIGINAL_CHOICE, editSignature, hasEdits, noEdits, readEdits, renderIma
  */
 
 export default class extends Controller {
-    static targets = ['toField', 'ccField', 'bccField', 'subject', 'body', 'saveStatus', 'toCollection', 'collapsible', 'minimizeIcon', 'expandIcon', 'ccBtn', 'bccBtn', 'title', 'accountSelect', 'fromBtn', 'fromLabel', 'fromChevron', 'fromDropdown', 'fromRow', 'fields', 'fieldsChevron', 'fileInput', 'imageInput', 'attachments', 'scroller', 'formatBar', 'formatToggle', 'sendBtn', 'sendLabel', 'sendProgress', 'sendDots', 'sendCancelHint', 'errors', 'plainBody', 'plainToggle', 'plainCheck', 'plainWarning', 'plainWarningConfirm', 'sendWarning', 'sendWarningBody', 'sendWarningConfirm', 'richOnly', 'imageSize'];
+    static targets = ['toField', 'ccField', 'bccField', 'subject', 'body', 'saveStatus', 'toCollection', 'collapsible', 'minimizeIcon', 'expandIcon', 'ccBtn', 'bccBtn', 'title', 'accountSelect', 'fromBtn', 'fromLabel', 'fromChevron', 'fromDropdown', 'fromRow', 'fields', 'fieldsChevron', 'fileInput', 'imageInput', 'attachments', 'scroller', 'formatBar', 'formatToggle', 'sendBtn', 'sendLabel', 'sendProgress', 'sendDots', 'sendCancelHint', 'errors', 'plainBody', 'plainToggle', 'plainCheck', 'plainWarning', 'plainWarningConfirm', 'sendWarning', 'sendWarningBody', 'sendWarningConfirm', 'richOnly', 'imageSize', 'sendSize'];
 
     /** Below this the dock window is the whole screen — matches Tailwind's md. */
     static MOBILE_QUERY = '(max-width: 767px)';
@@ -115,6 +115,15 @@ export default class extends Controller {
     #frameId = null
 
     connect() {
+        // The size line follows the strip, which is replaced whole whenever a
+        // file comes or goes (#1205).
+        if (true === this.hasAttachmentsTarget) {
+            this._sendSizeObserver = new MutationObserver(() => this.syncSendSize());
+            this._sendSizeObserver.observe(this.attachmentsTarget, { childList: true, subtree: true });
+        }
+
+        this.syncSendSize();
+
         const input = this.element.querySelector('.compose-to[data-prototype]');
         this._ensureEntry(input);
         this.#frameId = this.element.closest('turbo-frame')?.id ?? null;
@@ -949,6 +958,7 @@ export default class extends Controller {
     }
 
     disconnect() {
+        this._sendSizeObserver?.disconnect();
         clearTimeout(this.#autosaveTimer);
         clearInterval(this._sendingTicker);
         clearTimeout(this._sendHoldTimer);
@@ -2042,8 +2052,105 @@ export default class extends Controller {
         // what they have written.
         this._swapSignature(value);
         this._swapDefaultBcc(previous, value);
+        this.syncSendSize();
 
         this._closeFromDropdown();
+    }
+
+    // ── What the From can send (#1205) ────────────────────────────────
+
+    /**
+     * The size line under the body: nothing while the draft is under half of
+     * what its From can send, "About 12 of 35 MB" above that, and the refusal
+     * Send would give once it is over. Nothing at all for a From whose limit
+     * is not known yet.
+     */
+    syncSendSize() {
+        if (false === this.hasSendSizeTarget) {
+            return;
+        }
+
+        const state = this._sendSizeState();
+
+        if (null === state || state.bytes * 2 < state.limit) {
+            this.sendSizeTarget.hidden = true;
+            this.sendSizeTarget.textContent = '';
+
+            return;
+        }
+
+        this.sendSizeTarget.hidden = false;
+        this.sendSizeTarget.textContent = true === state.over ? state.refusal : this._t('sendSizeMeter', 'About %size% of %limit% MB')
+            .replace('%size%', state.size)
+            .replace('%limit%', state.limitText);
+        this.sendSizeTarget.classList.toggle('text-danger', true === state.over);
+        this.sendSizeTarget.classList.toggle('text-ink-muted', false === state.over);
+    }
+
+    /** The draft against the chosen From's limit, or null when it has none. */
+    _sendSizeState() {
+        const from  = this.hasFromDropdownTarget && this.hasAccountSelectTarget
+            ? [...this.fromDropdownTarget.querySelectorAll('button[data-value]')]
+                .find((button) => button.dataset.value === this.accountSelectTarget.value)
+            : undefined;
+        const limit = Number(from?.dataset.sendLimit ?? 0);
+
+        if (undefined === from || false === limit > 0) {
+            return null;
+        }
+
+        const bytes     = this._estimatedMimeBytes();
+        const over      = bytes > limit;
+        const size      = this._megabytes(bytes);
+        const limitText = this._megabytes(limit);
+        const key       = undefined !== from.dataset.sendViaGraph ? 'sendSizeOverGraph' : 'sendSizeOver';
+        const refusal   = this._t(key, 'This message is about %size% MB, and %account% accepts up to %limit% MB.')
+            .replace('%size%', size)
+            .replace('%limit%', limitText)
+            .replace('%account%', from.dataset.label ?? '');
+
+        return { bytes, limit, over, size, limitText, refusal };
+    }
+
+    /**
+     * The message as the server will count it, from what the window holds.
+     * Roughly App\Domain\Helper\MimeSize::estimate(), kept in step by hand:
+     * the files exactly (base64 in 76-character lines), headers and body
+     * roughly. The server's own estimate decides at Send.
+     */
+    _estimatedMimeBytes() {
+        const base64 = (bytes) => {
+            if (false === bytes > 0) {
+                return 0;
+            }
+
+            const encoded = 4 * Math.ceil(bytes / 3);
+
+            return encoded + 2 * Math.ceil(encoded / 76);
+        };
+
+        let bytes = 4 * 1024;
+
+        if (true === this.hasAttachmentsTarget) {
+            for (const part of this.attachmentsTarget.querySelectorAll('[data-compose-part]')) {
+                bytes += 512 + (part.dataset.partName ?? '').length + base64(Number(part.dataset.partSize ?? 0));
+            }
+        }
+
+        if (true === this.hasBodyTarget) {
+            const html = this.bodyTarget.innerHTML;
+
+            bytes += new TextEncoder().encode(html).length * 1.1;
+        }
+
+        return Math.round(bytes);
+    }
+
+    /** Whole megabytes above ten, one decimal below — SendSizeCheck::megabytes(). */
+    _megabytes(bytes) {
+        const mb = bytes / (1024 * 1024);
+
+        return mb >= 10 ? String(Math.round(mb)) : Math.max(0.1, Math.round(mb * 10) / 10).toFixed(1);
     }
 
     // ── Default Bcc ───────────────────────────────────────────────────
@@ -3473,6 +3580,20 @@ export default class extends Controller {
 
         if (0 === this._recipientCount()) {
             this._reportError(this._t('recipientRequired', 'Add at least one recipient before sending.'));
+
+            return false;
+        }
+
+        // Too large for its From: not a question with "send anyway" on it,
+        // because the server would refuse it anyway. The size line beside
+        // the attachments already says so in red; it is brought into view
+        // rather than said a second time. The server refuses the same if this
+        // is skipped (SendSizeCheck).
+        const size = this._sendSizeState();
+
+        if (null !== size && true === size.over) {
+            this.syncSendSize();
+            this.sendSizeTarget.scrollIntoView({ block: 'nearest' });
 
             return false;
         }

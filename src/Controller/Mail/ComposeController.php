@@ -34,6 +34,7 @@ use App\Service\Mail\MessageEraser;
 use App\Service\Mail\ReplyDraftBuilder;
 use App\Service\Mail\ScheduledSendResolver;
 use App\Service\Mail\SenderResolver;
+use App\Service\Mail\SendSize\SendSizeCheck;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -111,6 +112,7 @@ class ComposeController extends AbstractController
         private readonly RequestStack            $requestStack,
         private readonly SealedDrafts            $sealedDrafts,
         private readonly DefaultBccProvider      $defaultBcc,
+        private readonly SendSizeCheck           $sendSize,
     )
     {
     }
@@ -617,6 +619,15 @@ class ComposeController extends AbstractController
                 return $this->renderWindow($form, $message, $ctx);
             }
 
+            // After the seal, which may have replaced the body (#1205).
+            $tooLarge = $this->sendSize->refusal($message, $account);
+
+            if (null !== $tooLarge) {
+                $form->addError(new FormError($tooLarge));
+
+                return $this->renderWindow($form, $message, $ctx);
+            }
+
             // The row's schedule as it stands, usually none: the envelope is
             // only honoured while the row still says the same. See
             // SendMessageMessage.
@@ -738,6 +749,16 @@ class ComposeController extends AbstractController
 
         if (null !== $refusal) {
             $form->addError(new FormError($refusal));
+
+            return $this->renderWindow($form, $message, $ctx);
+        }
+
+        // A mail held until Monday that is too large is a refusal nobody is
+        // watching for on Monday. See SendSizeCheck.
+        $tooLarge = $this->sendSize->refusal($message, $account);
+
+        if (null !== $tooLarge) {
+            $form->addError(new FormError($tooLarge));
 
             return $this->renderWindow($form, $message, $ctx);
         }

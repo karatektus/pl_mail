@@ -2565,6 +2565,10 @@ compose:
     forward_attached:
         label: '作为附件转发'
         missing: '未能附加“%subject%”：无法从邮件服务商获取原始邮件。请稍后重试。'
+    size:
+        meter: '约 %size% / %limit% MB'
+        too_large: '此邮件约 %size% MB，而 %account% 最多接受 %limit% MB。请移除一个附件或将其缩小。'
+        too_large_graph: '此邮件约 %size% MB，而 Outlook 通过 Microsoft Graph 最多接受 %limit% MB。请移除一个附件，或在 设置 → 账户 中为 %account% 开启“通过 SMTP 发送”。'
     from: 发件人
     draft_only_refused: '你在 %mailbox% 只能写草稿。你的草稿已保存在它的草稿箱中，由可以从该邮箱发送的人发送。'
     from_mode:
@@ -6142,6 +6146,7 @@ thread_row:
         no_access: '未发送：你已不能再从此邮箱发送'
         rate_limited: '未发送：邮件服务商限制了发送频率'
         refused: '未发送：邮件服务器拒绝接收'
+        too_large: '未发送：对此账户来说太大'
         unavailable: '未发送：无法连接邮件服务商'
     remove_label: '移除 %label%'
     scheduled: '定于 %when% 发送'
@@ -6169,6 +6174,7 @@ toast:
     send_failed_no_access: '邮件未能发送：%subject%。你已不能再从此邮箱发送。'
     send_failed_rate_limited: '此邮件未能发送：%subject%。邮件服务商目前限制了发送频率，请几分钟后重试。'
     send_failed_refused: '此邮件未能发送：%subject%。邮件服务器拒绝接收。'
+    send_failed_too_large: '该邮件无法发送：%subject%。它对其账户来说太大。'
     send_failed_unavailable: '此邮件未能发送：%subject%。无法连接邮件服务商。'
     sent: '邮件已发送。'
     spam_filtered: '已移至垃圾邮件。以后来自 %sender% 的邮件也会移至此处。'

@@ -174,7 +174,7 @@ previews behind the same credential as the originals. Something with no preview 
 face crop that was never generated — gets a neutral placeholder rather than a failed request.
 
 Each selected file is attached as a **Copy** or, where the service supports it, as a **Link**. A
-copy pulls the bytes into the draft and counts against the **25 MB per file** attachment ceiling; a
+copy pulls the bytes into the draft and counts against the **150 MB per file** attachment ceiling; a
 link asks the service for a public URL and moves nothing.
 
 Where a service is down, the picker says so where the files would have been. It does not answer
@@ -219,7 +219,7 @@ all of them.
 WebDAV at all.** WebDAV has no public links in the first place. The photo libraries cannot mint a public URL for a single item without creating a shared
 album; Paperless can share a document, but only through a permissioned feature with its own expiry,
 and publishing a filed document is a heavier side effect than attaching a file should have. So there
-is no link fallback on any of the four: over 25 MB, the answer is no.
+is no link fallback on any of the four: over 150 MB, the answer is no.
 
 **OpenCloud refuses public links without a password unless its administrator allows them.** That is
 its default, and plMail does not invent a password the recipient would never see, so a file above

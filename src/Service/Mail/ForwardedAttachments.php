@@ -69,9 +69,9 @@ final readonly class ForwardedAttachments
         $copied = 0;
 
         foreach ($this->attachable($original) as $part) {
-            // The same ceiling an upload gets: the sender's mail server limits
-            // what it relays, and a file the original arrived with can be
-            // larger than anything the compose window would have accepted.
+            // The same ceiling an upload gets, which no mail server goes past.
+            // Whether the forward as a whole fits the sending account is asked
+            // when it is sent (SendSizeCheck, #1205).
             if (null !== $part->size && $part->size > DraftAttachmentService::MAX_BYTES) {
                 $this->logger->warning('ForwardedAttachments: attachment over the compose limit, not copied', [
                     'partId' => $part->id,

@@ -1624,7 +1624,8 @@ whether it is separated by semicolons, commas, new lines or spaces, and with or 
 it. An address already on the field is not added twice, and a
 piece that is not an address stays in the box, reported, for you to correct.
 
-**Attach files** takes files from your machine, capped at **25 MB per file**. **Attach from a
+**Attach files** takes files from your machine, up to **150 MB per file**; how large the whole
+message may be is the sending account's to say (see below). **Attach from a
 service** opens the file picker for any connected service plMail can download from.
 
 Drafts save themselves two seconds after you stop typing, and a draft is created once there are at
@@ -1641,6 +1642,35 @@ reasons come as one question, and **Send anyway** sends.
 
 On a phone the toolbar wraps rather than scrolling out of reach, and the send pill moves up into the
 window's header, where the old button used to be.
+
+### How large a message can be
+
+How much one message can carry is up to the account it is sent from, not a number of plMail's.
+plMail asks each account once a week, in the background, and keeps the answer:
+
+| Account | Where the limit comes from |
+|---|---|
+| Your own mail server (IMAP or POP3 with SMTP) | the `SIZE` its SMTP server announces, read before signing in |
+| Gmail | the `SIZE` Gmail's SMTP server announces, about 35 MB |
+| Outlook, over **Send over SMTP** | the `SIZE` Outlook's SMTP server announces |
+| Outlook, over Microsoft Graph (the default) | **4 MB**, Microsoft's limit for a message sent this way |
+| JMAP | the largest upload the server takes (`maxSizeUpload`) |
+
+The limit counts the message as it goes out. Attachments travel encoded, which makes a file about a
+third larger, so 25 MB of files is a message of about 34 MB.
+
+**Once a message gets close, the window says so**: below the text, "About 30 of 35 MB". Over the
+limit, the line says by how much, and **Send** refuses with the same words instead of sending
+something the server would turn away. For Outlook over Graph it also points at **Send over SMTP**,
+under **Settings → Accounts**, which takes far larger mail.
+
+A server that announces no number, or cannot be reached, holds you to none: the message is sent,
+and if the server refuses it after all, the conversation says **Not sent: too large for this
+account**. A server can also hold one person to less than it announces for everyone; that, too,
+shows only when it refuses.
+
+A single file can be up to **150 MB** — Exchange Online's largest — so no file an account could
+send is refused before it is uploaded.
 
 ### Reply and Reply all
 
@@ -1691,7 +1721,7 @@ a CDN at runtime, so the picker works on an install with no outbound internet ac
 
 The image button, a paste, and a drag-and-drop onto the editor all do the same thing: the picture
 goes **into the body**, where you placed it, rather than beside the message as an attachment. Same
-25 MB ceiling as an attachment, and only images — anything else is refused with a reason on the
+150 MB ceiling as an attachment, and only images — anything else is refused with a reason on the
 status line.
 
 Inline images travel as `cid:` parts of the message, which is what every mail client can resolve, so

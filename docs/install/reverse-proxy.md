@@ -173,6 +173,8 @@ location / {
     proxy_set_header X-Forwarded-Proto $scheme;
     proxy_set_header X-Forwarded-Host $host;
     proxy_set_header X-Forwarded-Port $server_port;
+    # Attachments: PHP takes up to 160M, nginx 1m unless told.
+    client_max_body_size 160m;
 }
 
 location /.well-known/mercure {
@@ -209,7 +211,8 @@ honour and Caddy ignores because Caddy does not buffer in the first place. It do
 read timeout, which is why the block above is still needed.
 
 Attachments go through the same path, so a proxy body-size limit has to clear what PHP itself
-accepts: `upload_max_filesize` is `25M` and `post_max_size` is `60M` in the image.
+accepts: `upload_max_filesize` is `151M` and `post_max_size` is `160M` in the image. nginx's
+`client_max_body_size` defaults to `1m`; set it to `160m` or more.
 
 **The failure mode is a proxy body limit smaller than PHP's.** The upload is refused before Symfony
 sees it, so the message the user gets comes from the proxy and says nothing about attachments.

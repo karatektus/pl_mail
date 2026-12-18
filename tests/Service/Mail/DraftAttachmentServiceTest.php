@@ -96,7 +96,7 @@ final class DraftAttachmentServiceTest extends KernelTestCase
             true,
         );
 
-        self::assertSame('File too large (max 25 MB)', $this->attachments->attach(new Message(), [$file]));
+        self::assertSame('File too large (max 150 MB)', $this->attachments->attach(new Message(), [$file]));
     }
 
     /**
@@ -275,7 +275,7 @@ final class DraftAttachmentServiceTest extends KernelTestCase
         $file = new UploadedFile($this->sparseFile(DraftAttachmentService::MAX_BYTES + 1), 'big.png', null, null, true);
 
         self::assertSame(
-            'File too large (max 25 MB)',
+            'File too large (max 150 MB)',
             $this->attachments->attachInline($this->draft(), $file),
         );
     }

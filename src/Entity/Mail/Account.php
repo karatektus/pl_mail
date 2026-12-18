@@ -1203,6 +1203,39 @@ class Account extends AccountModel
      */
     public const string SETTING_OUTLOOK_SMTP_SEND = 'send.outlook_smtp';
 
+    /**
+     * The largest message, in bytes of MIME, this account's way out was last
+     * found to accept, and when that was asked (#1205). See SendSizeLimit,
+     * which reads, asks and decides; these only keep the answer. Null bytes
+     * with a time is an answer too: the server names no limit.
+     */
+    public const string SETTING_SEND_SIZE_LIMIT = 'send.size_limit';
+    public const string SETTING_SEND_SIZE_CHECKED_AT = 'send.size_limit_checked_at';
+
+    /** Virtual, out of the settings bag — see SETTING_SEND_SIZE_LIMIT. */
+    public ?int $sendSizeLimit {
+        get {
+            $bytes = $this->getSetting(self::SETTING_SEND_SIZE_LIMIT);
+
+            return is_int($bytes) && $bytes > 0 ? $bytes : null;
+        }
+        set(?int $bytes) {
+            $this->setSetting(self::SETTING_SEND_SIZE_LIMIT, null !== $bytes && $bytes > 0 ? $bytes : null);
+        }
+    }
+
+    /** Virtual, out of the settings bag — see SETTING_SEND_SIZE_CHECKED_AT. */
+    public ?DateTimeImmutable $sendSizeCheckedAt {
+        get {
+            $timestamp = $this->getSetting(self::SETTING_SEND_SIZE_CHECKED_AT);
+
+            return is_int($timestamp) ? (new DateTimeImmutable())->setTimestamp($timestamp) : null;
+        }
+        set(?DateTimeImmutable $at) {
+            $this->setSetting(self::SETTING_SEND_SIZE_CHECKED_AT, $at?->getTimestamp());
+        }
+    }
+
     /** Virtual, out of the settings bag — see SETTING_OUTLOOK_SMTP_SEND. */
     public bool $sendsOverOutlookSmtp {
         get => true === $this->isMicrosoft() && true === $this->getSetting(self::SETTING_OUTLOOK_SMTP_SEND, false);

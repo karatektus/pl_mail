@@ -2825,6 +2825,10 @@ compose:
     forward_attached:
         label: 'Als Anhang weiterleiten'
         missing: '„%subject%“ wurde nicht angehängt: Das Original ließ sich nicht vom Mailanbieter abrufen. Versuch es später noch einmal.'
+    size:
+        meter: 'Etwa %size% von %limit% MB'
+        too_large: 'Diese Nachricht ist etwa %size% MB groß, %account% nimmt höchstens %limit% MB an. Entferne einen Anhang oder mach einen kleiner.'
+        too_large_graph: 'Diese Nachricht ist etwa %size% MB groß, und Outlook nimmt über Microsoft Graph höchstens %limit% MB an. Entferne einen Anhang oder schalte für %account% unter Einstellungen → Konten „Über SMTP senden“ ein.'
     from: Von
     draft_only_refused: 'Aus %mailbox% darfst du nur Entwürfe schreiben. Dein Entwurf liegt in seinen Entwürfen, damit jemand, der aus dem Postfach senden darf, ihn sendet.'
     from_mode:
@@ -6904,6 +6908,7 @@ thread_row:
         no_access: 'Nicht gesendet: Du darfst aus diesem Postfach nicht mehr senden'
         rate_limited: 'Nicht gesendet: dein Mailanbieter hat das Senden begrenzt'
         refused: 'Nicht gesendet: der Mailserver hat sie abgelehnt'
+        too_large: 'Nicht gesendet: zu groß für dieses Konto'
         unavailable: 'Nicht gesendet: dein Mailanbieter war nicht erreichbar'
     remove_label: '%label% entfernen'
     scheduled: 'Geplant %when%'
@@ -6932,6 +6937,7 @@ toast:
     send_failed_no_access: 'Die Nachricht konnte nicht gesendet werden: %subject%. Du darfst aus diesem Postfach nicht mehr senden.'
     send_failed_rate_limited: 'Diese Nachricht konnte nicht gesendet werden: %subject%. Dein Mailanbieter begrenzt gerade das Senden; versuch es in ein paar Minuten noch einmal.'
     send_failed_refused: 'Diese Nachricht konnte nicht gesendet werden: %subject%. Der Mailserver hat sie abgelehnt.'
+    send_failed_too_large: 'Diese Nachricht konnte nicht gesendet werden: %subject%. Sie ist zu groß für ihr Konto.'
     send_failed_unavailable: 'Diese Nachricht konnte nicht gesendet werden: %subject%. Dein Mailanbieter war nicht erreichbar.'
     sent: Nachricht gesendet.
     spam_filtered: 'In den Spam verschoben. Künftige Mail von %sender% landet auch dort.'
