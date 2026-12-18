@@ -369,6 +369,11 @@ closes the menu: ui--dropdown closes on a click OUTSIDE it, and a row is inside.
                 {{ m.mrow('click->mail--list-toolbar#markUnreadSelected', 'fa-solid fa-envelope',      'toolbar.actions.mark_unread'|trans) }}
                 {{ m.mrow('click->mail--list-toolbar#openFlyout',         'fa-solid fa-clock',         'toolbar.actions.snooze'|trans, '', 'snooze') }}
                 {{ m.mrow('click->mail--list-toolbar#openFlyout',         'fa-solid fa-tag',           'toolbar.actions.label'|trans,  '', 'label') }}
+                {# The ticked rows as .eml files on a new forward (#1199): a
+                   conversation's newest message, or the email itself in the
+                   email list. Ticked rows only — a whole view is not something
+                   to attach to one mail. #}
+                {{ m.mrow('click->mail--list-toolbar#forwardAttached',    'fa-solid fa-paperclip',     'toolbar.actions.forward_attached'|trans, '', false, true) }}
                 {# Not where the selection is already thrown away. In the bin the move
                    would pull mail back out of it and into Spam; in Spam it is nothing. #}
                 {% if list_scope|default('') not in ['spam', 'trash'] %}

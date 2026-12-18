@@ -237,6 +237,40 @@ final class ReplyDraftBuilder
     }
 
     /**
+     * A forward that carries the originals as .eml files instead of quoting
+     * one (#1199). ForwardAsAttachment attaches them once the draft is saved.
+     *
+     * No quote, and unsigned for the reason forward() is: the files are the
+     * content, and what goes above them is a line or nothing. "Fwd:" and the
+     * subject when there is one message; nothing when there are several, as
+     * no one subject names them and the sender is better placed to write one
+     * than a list of the first.
+     *
+     * Not threaded, like any forward: it starts a conversation of its own.
+     *
+     * @param list<Message> $originals at least one; the first decides the From
+     */
+    public function forwardAsAttachment(array $originals, ?Account $account): Message
+    {
+        $first = $originals[0];
+        $from  = null !== $account ? $this->replyFrom->addressFor($first, $account) : null;
+
+        $draft                 = new Message();
+        $draft->account        = $account;
+        $draft->fromAddress    = $from;
+        $draft->subject        = 1 === count($originals) ? $this->prefixSubject('Fwd', $first->subject) : null;
+        $draft->bodyHtml       = '';
+        $draft->hasAttachments = false;
+        $draft->toAddresses    = [];
+
+        if (null !== $account) {
+            $this->defaultBcc->applyTo($draft, $account, $draft->fromAddress);
+        }
+
+        return $draft;
+    }
+
+    /**
      * Everyone the original reached except the person now answering it.
      *
      * Compared against every address that is the user's in this mail rather

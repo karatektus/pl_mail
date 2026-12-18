@@ -100,6 +100,20 @@ Variables:
             {{ 'compose.forward'|trans }}
         </a>
 
+        {# The message as an .eml instead of a quote (#1199), for when the
+           headers and the structure are the point: a support case, an abuse
+           report. Beside Forward because it is one, and the same right. #}
+        <a href="{{ path('app_compose_forward_attached', composeParams|merge({ messages: [message.id] })) }}"
+           data-turbo-frame="{{ composeFrame }}"
+           data-controller="compose--frame-target"
+           data-turbo-prefetch="false"
+           data-action="click->mail--message-actions#dismiss"
+           data-testid="forward-attached"
+           class="flex items-center gap-2 px-4 py-2 text-ink-soft hover:bg-hover transition-colors">
+            <i class="fa-solid fa-paperclip w-4 text-ink-faint" aria-hidden="true"></i>
+            {{ 'compose.forward_attached.label'|trans }}
+        </a>
+
         <div class="border-t border-line my-1"></div>
 
         {% if rights.mayOrganize %}

@@ -688,8 +688,8 @@ note as it stands ready to edit. What the administrator does with the pile is un
 ## Threads
 
 Replies collapse into one conversation, ordered oldest to newest with the latest message
-expanded. Each message has its own menu: **Star**, **Archive**, **Mark as unread**,
-**Delete this message**, **Print**, and **Show original**.
+expanded. Each message has its own menu: **Forward as attachment**, **Star**, **Archive**,
+**Mark as unread**, **Delete this message**, **Print**, and **Show original**.
 
 To read a conversation from its latest message down, pick **Newest first** under **Settings →
 Reading & writing → Reading → Conversation order**. The newest message is then at the top, still
@@ -732,9 +732,20 @@ With it off, every list has one row per email, dated by that email:
 Nothing is lost by switching: a pin or a snooze made in one view shows in the other (see
 [Pinning](#pinning) and [Snooze](#snooze)).
 
-**Show original** reconstructs the message from the stored header map and the decoded body — no
-raw RFC 822 blob is kept — and prints the SPF, DKIM and DMARC verdicts alongside it where the
-provider recorded an `Authentication-Results` header. Both it and **Print** open in their own tab.
+**Show original** shows the message as it arrived, and prints the SPF, DKIM and DMARC verdicts
+alongside it where the provider recorded an `Authentication-Results` header. Both it and **Print**
+open in their own tab. plMail keeps every message's original as it syncs it; Gmail and Microsoft
+messages are fetched from the provider the first time something needs them. When that fetch fails,
+**Show original** shows a reconstruction from the stored headers and body instead, and says so.
+
+**Forward as attachment** opens a new message with the mail attached as an `.eml` file, named after
+its subject, instead of quoted: the recipient gets the message with all its headers and parts, as
+it arrived — what a support desk or an abuse report asks for. It is in each message's menu, and in
+the list's **More** menu for the ticked rows, one file each. A conversation row attaches its newest
+message; with conversation view off, each email attaches itself. If a message's original cannot be
+fetched, the window says which one and leaves it out rather than attaching a reconstruction. There
+is no size limit on the attached message itself; a message too large for your mail server fails
+when it is sent.
 
 HTML bodies are rendered inline rather than in an iframe. Before that happens the body is put
 through a sanitiser once, at ingest: `cid:` references are rewritten to plMail's own attachment

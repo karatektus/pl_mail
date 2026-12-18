@@ -2822,6 +2822,9 @@ compose:
     expand: Fenster vergrößern
     formatting: Formatierung
     forward: Weiterleiten
+    forward_attached:
+        label: 'Als Anhang weiterleiten'
+        missing: '„%subject%“ wurde nicht angehängt: Das Original ließ sich nicht vom Mailanbieter abrufen. Versuch es später noch einmal.'
     from: Von
     draft_only_refused: 'Aus %mailbox% darfst du nur Entwürfe schreiben. Dein Entwurf liegt in seinen Entwürfen, damit jemand, der aus dem Postfach senden darf, ihn sendet.'
     from_mode:
@@ -6948,6 +6951,7 @@ toolbar:
     actions:
         archive: Archivieren
         delete: Löschen
+        forward_attached: 'Als Anhang weiterleiten'
         label: Label vergeben
         mark_read: Als gelesen markieren
         mark_unread: Als ungelesen markieren

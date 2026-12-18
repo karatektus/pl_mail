@@ -17,6 +17,7 @@ use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\SendMessageMessage;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\Message\MessageSendRepository;
+use App\Repository\Mail\MessageThread\MessageThreadRepository;
 use App\Security\Voter\MailboxVoter;
 use App\Service\Crypto\SealedDrafts;
 use App\Service\Label\LabelChangePropagator;
@@ -26,6 +27,7 @@ use App\Service\Mail\DefaultBccProvider;
 use App\Service\Mail\DraftAddressFields;
 use App\Service\Mail\DraftAttachmentService;
 use App\Service\Mail\DraftPersister;
+use App\Service\Mail\ForwardAsAttachment;
 use App\Service\Mail\ForwardedAttachments;
 use App\Service\Mail\InvalidScheduleException;
 use App\Service\Mail\MessageEraser;
@@ -98,6 +100,8 @@ class ComposeController extends AbstractController
         private readonly DraftPersister          $drafts,
         private readonly DraftAttachmentService  $draftAttachments,
         private readonly ForwardedAttachments    $forwardedAttachments,
+        private readonly ForwardAsAttachment     $forwardAsAttachment,
+        private readonly MessageThreadRepository $threadRepository,
         private readonly DraftAddressFields      $addressFields,
         private readonly SenderResolver          $senders,
         private readonly MessageEraser           $eraser,
@@ -384,6 +388,94 @@ class ComposeController extends AbstractController
         $this->addressFields->hydrate($form, $draft, $this->getUser());
 
         return $this->renderWindow($form, $draft, $ctx);
+    }
+
+    /**
+     * Forward as attachment (#1199): a window with each original attached as
+     * an .eml instead of quoted.
+     *
+     * `messages[]` names emails, `conversations[]` conversations — the two
+     * kinds of row a list shows (#615) — and a conversation stands for its
+     * newest message (ForwardAsAttachment::newestOf()). The message menu sends
+     * one email, the list toolbar whatever is ticked. Not `thread`, which
+     * already names the conversation an inline window belongs to
+     * (ComposeContext) and is read as a single id.
+     *
+     * Reading is the right it needs, as for a plain forward, and the window
+     * starts on the first message's mailbox when the reader may write from
+     * it. Saved before attaching, because the bytes are bucketed by message
+     * id. An original that cannot be had is named in the window rather than
+     * left out without a word.
+     */
+    #[Route('/forward-attached', name: 'forward_attached', methods: ['GET'])]
+    public function forwardAttached(Request $request, ComposeContext $ctx): Response
+    {
+        $originals = $this->forwardOriginals($request);
+
+        if ([] === $originals) {
+            throw $this->createNotFoundException();
+        }
+
+        foreach ($originals as $original) {
+            $this->denyAccessUnlessGranted(MailboxVoter::READ, $original);
+        }
+
+        $account = $this->replyAccount($originals[0]);
+        $draft   = $this->replyDrafts->forwardAsAttachment($originals, $account);
+        $ctx     = $ctx->withMode(ComposeContext::MODE_FORWARD);
+
+        $draft->sentBy = $this->currentUser();
+        $this->drafts->save($draft, $account);
+
+        $missing = $this->forwardAsAttachment->attach($originals, $draft);
+
+        $form = $this->formFactory->create($draft, $ctx, $this->currentUser());
+        $form->get('account')->setData($this->senders->tokenFor($draft, $account));
+        $this->addressFields->hydrate($form, $draft, $this->getUser());
+
+        foreach ($missing as $original) {
+            $form->addError(new FormError($this->translator->trans('compose.forward_attached.missing', [
+                '%subject%' => '' === trim((string) $original->subject) ? $this->translator->trans('mail.no_subject') : $original->subject,
+            ])));
+        }
+
+        return $this->renderWindow($form, $draft, $ctx);
+    }
+
+    /**
+     * The messages a forward-as-attachment link names, in the order it names
+     * them, each once. Ids that name nothing are dropped; the list is capped
+     * at ForwardAsAttachment::MAX_MESSAGES.
+     *
+     * @return list<Message>
+     */
+    private function forwardOriginals(Request $request): array
+    {
+        $ids = static fn (string $key): array => array_slice(array_values(array_unique(array_filter(
+            array_map('intval', array_filter($request->query->all($key), 'is_scalar')),
+            static fn (int $id): bool => $id > 0,
+        ))), 0, ForwardAsAttachment::MAX_MESSAGES);
+
+        $originals = [];
+
+        foreach ($ids('messages') as $id) {
+            $message = $this->messageRepository->find($id);
+
+            if (null !== $message && false === $message->isDraft()) {
+                $originals[$message->id] = $message;
+            }
+        }
+
+        foreach ($ids('conversations') as $id) {
+            $thread  = $this->threadRepository->find($id);
+            $message = null === $thread ? null : $this->forwardAsAttachment->newestOf($thread);
+
+            if (null !== $message) {
+                $originals[$message->id] = $message;
+            }
+        }
+
+        return array_slice(array_values($originals), 0, ForwardAsAttachment::MAX_MESSAGES);
     }
 
     #[Route('/draft', name: 'form_new', methods: ['POST'])]

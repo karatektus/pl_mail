@@ -2811,6 +2811,9 @@ compose:
     expand: Expand
     formatting: Formatting options
     forward: Forward
+    forward_attached:
+        label: 'Forward as attachment'
+        missing: '"%subject%" was not attached: its original could not be fetched from the mail provider. Try again later.'
     from: From
     draft_only_refused: 'You may only draft from %mailbox%. Your draft is saved in its Drafts, for somebody who may send from it to send.'
     from_mode:
@@ -6941,6 +6944,7 @@ toolbar:
     actions:
         archive: Archive
         delete: Delete
+        forward_attached: 'Forward as attachment'
         label: Label as
         mark_read: Mark as read
         mark_unread: Mark as unread

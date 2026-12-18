@@ -2824,6 +2824,9 @@ compose:
     expand: Agrandir
     formatting: Options de mise en forme
     forward: Transférer
+    forward_attached:
+        label: 'Transférer en pièce jointe'
+        missing: '« %subject% » n’a pas été joint : l’original n’a pas pu être récupéré auprès du fournisseur de messagerie. Réessayez plus tard.'
     from: De
     draft_only_refused: 'Vous ne pouvez que rédiger des brouillons depuis %mailbox%. Votre brouillon est enregistré dans ses Brouillons, pour que quelqu''un qui peut envoyer depuis la boîte l''envoie.'
     from_mode:
@@ -6978,6 +6981,7 @@ toolbar:
     actions:
         archive: Archiver
         delete: Supprimer
+        forward_attached: 'Transférer en pièce jointe'
         label: Appliquer le libellé
         mark_read: Marquer comme lu
         mark_unread: Marquer comme non lu

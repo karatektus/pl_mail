@@ -2562,6 +2562,9 @@ compose:
     expand: 展开
     formatting: 格式选项
     forward: 转发
+    forward_attached:
+        label: '作为附件转发'
+        missing: '未能附加“%subject%”：无法从邮件服务商获取原始邮件。请稍后重试。'
     from: 发件人
     draft_only_refused: '你在 %mailbox% 只能写草稿。你的草稿已保存在它的草稿箱中，由可以从该邮箱发送的人发送。'
     from_mode:
@@ -6184,6 +6187,7 @@ toolbar:
     actions:
         archive: '归档'
         delete: '删除'
+        forward_attached: '作为附件转发'
         label: '添加标签'
         mark_read: '标为已读'
         mark_unread: '标为未读'

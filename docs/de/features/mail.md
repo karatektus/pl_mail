@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:b5223371f19d4512709d3604a355e8c2e1fe1764 -->
+<!-- translated-from: features/mail.md sha1:01769a2e16fe50776e31bfcdeee1afd83cf18e9a -->
 
 # Mail
 
@@ -764,8 +764,9 @@ deine Notiz steht dabei zum Ändern bereit. Was die Administration mit dem Stape
 ## Konversationen
 
 Antworten klappen zu einer Konversation zusammen, von alt nach neu sortiert, die letzte
-Nachricht aufgeklappt. Jede Nachricht hat ihr eigenes Menü: **Markieren**, **Archivieren**,
-**Als ungelesen markieren**, **Diese Nachricht löschen**, **Drucken** und **Original anzeigen**.
+Nachricht aufgeklappt. Jede Nachricht hat ihr eigenes Menü: **Als Anhang weiterleiten**,
+**Markieren**, **Archivieren**, **Als ungelesen markieren**, **Diese Nachricht löschen**,
+**Drucken** und **Original anzeigen**.
 
 Um eine Konversation von ihrer neuesten Nachricht an zu lesen, wähle **Neueste zuerst** unter
 **Einstellungen → Lesen & Schreiben → Lesen → Reihenfolge in Konversationen**. Die neueste
@@ -810,11 +811,22 @@ Ist sie aus, hat jede Liste eine Zeile pro E-Mail, mit dem Datum dieser E-Mail:
 Beim Wechseln geht nichts verloren: Eine Anheftung oder Zurückstellung aus der einen Ansicht zeigt
 sich in der anderen (siehe [Anheften](#anheften) und [Zurückstellen](#zurückstellen)).
 
-**Original anzeigen** setzt die Nachricht aus der gespeicherten Header-Zuordnung und dem
-dekodierten Text wieder zusammen — ein roher RFC-822-Blob wird nicht aufbewahrt — und stellt
-die SPF-, DKIM- und DMARC-Urteile daneben, sofern der Anbieter einen
-`Authentication-Results`-Header hinterlassen hat. Sowohl dieser Punkt als auch **Drucken**
-öffnen in einem eigenen Tab.
+**Original anzeigen** zeigt die Nachricht so, wie sie angekommen ist, und stellt die SPF-, DKIM-
+und DMARC-Urteile daneben, sofern der Anbieter einen `Authentication-Results`-Header hinterlassen
+hat. Sowohl dieser Punkt als auch **Drucken** öffnen in einem eigenen Tab. plMail bewahrt beim
+Synchronisieren das Original jeder Nachricht auf; Nachrichten von Gmail und Microsoft werden beim
+ersten Bedarf vom Anbieter geholt. Schlägt das fehl, zeigt **Original anzeigen** stattdessen eine
+Rekonstruktion aus den gespeicherten Headern und dem Text und sagt das auch.
+
+**Als Anhang weiterleiten** öffnet eine neue Nachricht, an der die Mail als `.eml`-Datei hängt,
+benannt nach ihrem Betreff, statt zitiert zu werden: Der Empfänger bekommt die Nachricht mit allen
+Headern und Teilen so, wie sie angekommen ist — das, was ein Support oder eine Missbrauchsmeldung
+verlangt. Der Punkt steht im Menü jeder Nachricht und für die angehakten Zeilen im Menü **Mehr**
+der Liste, eine Datei pro Zeile. Eine Konversationszeile hängt ihre neueste Nachricht an; ist die
+Konversationsansicht aus, hängt jede E-Mail sich selbst an. Lässt sich das Original einer Nachricht
+nicht holen, sagt das Fenster, welche es ist, und lässt sie weg, statt eine Rekonstruktion
+anzuhängen. Für die angehängte Nachricht selbst gibt es keine Größengrenze; eine Nachricht, die für
+deinen Mailserver zu groß ist, scheitert beim Senden.
 
 HTML-Texte werden direkt eingebettet dargestellt und nicht in einem iframe. Vorher läuft der
 Text genau einmal, beim Import, durch einen Sanitizer: `cid:`-Verweise werden auf plMails
