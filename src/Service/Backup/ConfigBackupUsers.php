@@ -440,6 +440,8 @@ final readonly class ConfigBackupUsers
         Account::SETTING_JMAP_STATES => 'the server states the OTHER host had synced up to; carried, the target would ask only for changes since then and never import the mail it does not have',
         Account::SETTING_JMAP_IMPORT => 'where the other host\'s first import had got to, by Email ids for rows this host does not have; the target plans its own',
         Account::SETTING_JMAP_PUSH_SUBSCRIPTION => 'a PushSubscription the server holds for the OTHER host\'s webhook; the target registers its own at its own APP_PUBLIC_URL',
+        Account::SETTING_SEND_SIZE_LIMIT => 'a cache of the largest message the account\'s way out accepted when the other host last asked, like graph.well_known; with no answer kept the target asks again',
+        Account::SETTING_SEND_SIZE_CHECKED_AT => 'when that was asked, and it goes with it: carried alone, a time with no limit reads as "the server names none" for up to a week',
     ];
 
     public function __construct(
