@@ -1,4 +1,4 @@
-<!-- translated-from: install/platforms.md sha1:722fae0fdc1b8af23933b000fd5177ac16bb623d -->
+<!-- translated-from: install/platforms.md sha1:9161a02b9b6a0ae2f9eeb2e17178e3b4e8b6d553 -->
 # Plattform-Hinweise
 
 plMail führt überall dieselben Container aus, deshalb geht es auf dieser Seite fast nur um die
@@ -19,8 +19,8 @@ Unter dem optionalen Profil `push` kommt ein neunter hinzu, ntfy.
 
 Die Zahlen, die tatsächlich irgendwo festgeschrieben sind: PHPs `memory_limit` steht in
 `frankenphp/conf.d/10-app.ini` auf `2G`, jeder Messenger-Worker ist durch `--memory-limit=256M`
-begrenzt und startet sich bei `--time-limit=3600` neu, `upload_max_filesize` ist `25M` und
-`post_max_size` `60M`. Postgres läuft mit `shared_preload_libraries=pg_stat_statements` und im
+begrenzt und startet sich bei `--time-limit=3600` neu, `upload_max_filesize` ist `151M` und
+`post_max_size` `160M`. Postgres läuft mit `shared_preload_libraries=pg_stat_statements` und im
 Übrigen mit dem, was die Vorgaben des Images ihm geben.
 
 **Der typische Fehlerfall ist ein Host, der Speicher überbucht und dann per OOM tötet.** Ein Worker,

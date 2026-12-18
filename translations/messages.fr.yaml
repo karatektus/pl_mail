@@ -2827,6 +2827,10 @@ compose:
     forward_attached:
         label: 'Transférer en pièce jointe'
         missing: '« %subject% » n’a pas été joint : l’original n’a pas pu être récupéré auprès du fournisseur de messagerie. Réessayez plus tard.'
+    size:
+        meter: 'Environ %size% Mo sur %limit% Mo'
+        too_large: 'Ce message fait environ %size% Mo, et %account% accepte au plus %limit% Mo. Retirez une pièce jointe ou réduisez-en une.'
+        too_large_graph: 'Ce message fait environ %size% Mo, et Outlook accepte au plus %limit% Mo par Microsoft Graph. Retirez une pièce jointe ou activez Envoyer via SMTP pour %account% dans Réglages → Comptes.'
     from: De
     draft_only_refused: 'Vous ne pouvez que rédiger des brouillons depuis %mailbox%. Votre brouillon est enregistré dans ses Brouillons, pour que quelqu''un qui peut envoyer depuis la boîte l''envoie.'
     from_mode:
@@ -6913,6 +6917,7 @@ thread_row:
         no_access: 'Non envoyé : vous ne pouvez plus envoyer depuis cette boîte'
         rate_limited: 'Non envoyé : votre fournisseur limitait les envois'
         refused: 'Non envoyé : le serveur de messagerie l’a refusé'
+        too_large: 'Non envoyé : trop volumineux pour ce compte'
         unavailable: 'Non envoyé : votre fournisseur était injoignable'
     remove_label: 'Retirer %label%'
     scheduled: 'Programmé %when%'
@@ -6957,6 +6962,7 @@ toast:
     send_failed_no_access: 'Ce message n''a pas pu être envoyé : %subject%. Vous ne pouvez plus envoyer depuis cette boîte.'
     send_failed_rate_limited: 'Ce message n’a pas pu être envoyé : %subject%. Votre fournisseur limite les envois en ce moment ; réessayez dans quelques minutes.'
     send_failed_refused: 'Ce message n’a pas pu être envoyé : %subject%. Le serveur de messagerie l’a refusé.'
+    send_failed_too_large: 'Ce message n’a pas pu être envoyé : %subject%. Il est trop volumineux pour son compte.'
     send_failed_unavailable: 'Ce message n’a pas pu être envoyé : %subject%. Votre fournisseur était injoignable.'
     sent: Message envoyé.
     spam_filtered: 'Déplacé vers Spam. Le courrier futur de %sender% y ira aussi.'

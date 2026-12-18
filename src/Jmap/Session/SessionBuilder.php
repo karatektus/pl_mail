@@ -22,6 +22,7 @@ use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Embeddable\Appearance;
 use App\Entity\Embeddable\MessageList;
 use App\Entity\Mail\Account;
+use App\Service\Mail\SendSize\SendSizeLimit;
 use App\Entity\User\User;
 use App\Jmap\Account\Holdings;
 use App\Jmap\Account\JmapAccounts;
@@ -96,6 +97,7 @@ final class SessionBuilder
         private readonly ?PreferencesMapper $preferencesMapper = null,
         private readonly ?AiPermissions $aiPermissions = null,
         private readonly ?AppVersion $appVersion = null,
+        private readonly ?SendSizeLimit $sendSizes = null,
     ) {
     }
 
@@ -121,7 +123,7 @@ final class SessionBuilder
             $primaryId ??= $accountId;
 
             $accountCapabilities = [
-                Capability::MAIL => $this->mailAccountCapabilities(),
+                Capability::MAIL => $this->mailAccountCapabilities($account),
                 Capability::SUBMISSION => $this->submissionCapabilities(),
                 Capability::SYNC => $this->syncAccountCapabilities($account),
                 // On every account. The address book is the user's, and
@@ -167,7 +169,7 @@ final class SessionBuilder
             $accountId = (string) $account->id;
 
             $accountCapabilities = [
-                Capability::MAIL => ['mayCreateTopLevelMailbox' => $rights->mayOrganize()] + $this->mailAccountCapabilities(),
+                Capability::MAIL => ['mayCreateTopLevelMailbox' => $rights->mayOrganize()] + $this->mailAccountCapabilities($account),
                 Capability::SYNC => $this->syncAccountCapabilities($account),
                 Capability::KEYS => ['keepsDecryptedMail' => true === $this->decryptedMail?->keeps($account)] + $this->mailboxKeyOf($user, $account),
                 Capability::ACCOUNT => $this->sharedAppearance($user, $account),
@@ -371,13 +373,13 @@ final class SessionBuilder
     /**
      * @return array<string,mixed>
      */
-    private function mailAccountCapabilities(): array
+    private function mailAccountCapabilities(Account $account): array
     {
         return [
             'maxMailboxesPerEmail' => null,
             'maxMailboxDepth' => null,
             'maxSizeMailboxName' => 255,
-            'maxSizeAttachmentsPerEmail' => 50_000_000,
+            'maxSizeAttachmentsPerEmail' => $this->attachmentAllowance($account),
             'emailQuerySortOptions' => ['receivedAt', 'from', 'to', 'subject', 'size'],
             'mayCreateTopLevelMailbox' => true,
             // A plMail key in the standard object: Email/set stores an
@@ -531,6 +533,27 @@ final class SessionBuilder
      *
      * @return array{color: string, darkColor: string}
      */
+    /**
+     * What the account can send in attachments, as RFC 8621 counts them: the
+     * files' own bytes, before encoding (#1205).
+     *
+     * The account's limit is on the whole message, encoded (SendSizeLimit), so
+     * it is turned back into file bytes: less the room for headers and body,
+     * less a third for base64 and its line breaks. An app then refuses a file
+     * the web would, before uploading it. 50 MB — RFC 8621's own example —
+     * where the limit is not known yet, as this said before it was known at all.
+     */
+    private function attachmentAllowance(Account $account): int
+    {
+        $limit = $this->sendSizes?->limitFor($account);
+
+        if (null === $limit) {
+            return 50_000_000;
+        }
+
+        return max(0, intdiv(max(0, $limit - 64 * 1024) * 3 * 76, 4 * 78));
+    }
+
     private function accountAppearance(Account $account): array
     {
         $shades = SenderAvatarExtension::accountShades($account);

@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:01769a2e16fe50776e31bfcdeee1afd83cf18e9a -->
+<!-- translated-from: features/mail.md sha1:27756602686aa933072ac7105c4c4588c1596957 -->
 
 # Mail
 
@@ -1784,7 +1784,8 @@ trennt ihn nicht. Eine Adresse, die schon im Feld steht, kommt nicht doppelt
 hinzu, und was keine Adresse ist, bleibt mit einem Hinweis im Feld stehen, damit du es korrigieren
 kannst.
 
-**Dateien anhängen** nimmt Dateien von deinem Rechner, gedeckelt auf **25 MB je Datei**. **Aus
+**Dateien anhängen** nimmt Dateien von deinem Rechner, bis zu **150 MB je Datei**; wie groß die
+ganze Nachricht sein darf, sagt das sendende Konto (siehe unten). **Aus
 einem Dienst anhängen** öffnet die Dateiauswahl für jeden verbundenen Dienst, aus dem plMail
 herunterladen kann.
 
@@ -1803,6 +1804,35 @@ mit Anhang fragt also nicht. Alle Gründe kommen als eine Frage, und **Trotzdem 
 
 Auf dem Telefon bricht die Werkzeugleiste um, statt aus dem Bild zu scrollen, und die Sendepille
 wandert hinauf in die Kopfzeile des Fensters, dorthin, wo früher der Knopf saß.
+
+### Wie groß eine Nachricht sein darf
+
+Wie viel eine Nachricht tragen darf, bestimmt das Konto, von dem sie gesendet wird, nicht eine Zahl
+von plMail. plMail fragt jedes Konto einmal pro Woche im Hintergrund und merkt sich die Antwort:
+
+| Konto | Woher die Grenze kommt |
+|---|---|
+| Dein eigener Mailserver (IMAP oder POP3 mit SMTP) | das `SIZE`, das sein SMTP-Server ankündigt, gelesen vor der Anmeldung |
+| Gmail | das `SIZE`, das Gmails SMTP-Server ankündigt, etwa 35 MB |
+| Outlook, über **Über SMTP senden** | das `SIZE`, das Outlooks SMTP-Server ankündigt |
+| Outlook, über Microsoft Graph (die Vorgabe) | **4 MB**, Microsofts Grenze für eine auf diesem Weg gesendete Nachricht |
+| JMAP | der größte Upload, den der Server annimmt (`maxSizeUpload`) |
+
+Die Grenze zählt die Nachricht so, wie sie hinausgeht. Anhänge reisen kodiert, das macht eine Datei
+etwa ein Drittel größer, 25 MB an Dateien sind also eine Nachricht von etwa 34 MB.
+
+**Kommt eine Nachricht in die Nähe, sagt das Fenster es**: unter dem Text, „Etwa 30 von 35 MB“.
+Über der Grenze sagt die Zeile, um wie viel, und **Senden** lehnt mit denselben Worten ab, statt
+etwas zu senden, das der Server zurückweisen würde. Bei Outlook über Graph verweist sie außerdem auf
+**Über SMTP senden** unter **Einstellungen → Konten**, das weit größere Mails annimmt.
+
+Ein Server, der keine Zahl nennt oder nicht erreichbar ist, hält dich an keine: Die Nachricht wird
+gesendet, und lehnt der Server sie doch ab, steht in der Unterhaltung **Nicht gesendet: zu groß für
+dieses Konto**. Ein Server kann eine Person auch an weniger halten, als er für alle ankündigt; auch
+das zeigt sich erst, wenn er ablehnt.
+
+Eine einzelne Datei darf bis zu **150 MB** groß sein — das Größte, was Exchange Online nimmt —, damit
+keine Datei, die ein Konto senden könnte, schon vor dem Hochladen abgelehnt wird.
 
 ### Antworten und Allen antworten
 
@@ -1858,7 +1888,7 @@ Installation ganz ohne Weg nach draußen funktioniert.
 
 Der Bildknopf, ein Einfügen aus der Zwischenablage und ein Ziehen-und-Ablegen auf den Editor tun
 alle dasselbe: Das Bild kommt **in den Text**, an die Stelle, an der du es abgelegt hast, und nicht
-als Anhang daneben. Dieselbe Obergrenze von 25 MB wie bei einem Anhang, und nur Bilder — alles
+als Anhang daneben. Dieselbe Obergrenze von 150 MB wie bei einem Anhang, und nur Bilder — alles
 andere wird mit einer Begründung in der Statuszeile abgelehnt.
 
 Eingebettete Bilder reisen als `cid:`-Teile der Nachricht, was jedes Mailprogramm auflösen kann;

@@ -27,6 +27,7 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 final class GmailApiClient
 {
     private const BASE  = 'https://gmail.googleapis.com/gmail/v1/users/me';
+    private const UPLOAD = 'https://gmail.googleapis.com/upload/gmail/v1/users/me';
     private const string BATCH = 'https://www.googleapis.com/batch/gmail/v1';
 
     /**
@@ -76,7 +77,14 @@ final class GmailApiClient
     // ── messages ─────────────────────────────────────────────────────────────
 
     /**
-     * Send a message: the RFC 822 source, base64url without padding (#125).
+     * Send a message: the RFC 822 source as it is (#125).
+     *
+     * Through the upload endpoint, as a multipart upload of the metadata and
+     * the message (#1205). The plain endpoint takes the message base64url'd
+     * inside a JSON body, a third larger on the wire, and Google documents no
+     * size it accepts; the upload endpoint is the one documented for messages
+     * with attachments. The limit a send is held to before it gets here is
+     * Gmail's own, read off its SMTP server (SendSizeLimit).
      *
      * Through assertSuccess() like every other call here, so a quota refusal
      * is a GmailThrottledException — reported to the pacer, and carrying how
@@ -94,19 +102,34 @@ final class GmailApiClient
      *
      * Answers the Gmail id of the sent message, or null if Gmail named none.
      */
-    public function sendRaw(Account $account, string $raw, ?string $threadId = null): ?string
+    public function sendMime(Account $account, string $mime, ?string $threadId = null): ?string
     {
         $token = $this->tokenManager->getValidAccessToken($account);
 
-        $body = ['raw' => $raw];
+        $metadata = [];
 
         if (null !== $threadId && '' !== $threadId) {
-            $body['threadId'] = $threadId;
+            $metadata['threadId'] = $threadId;
         }
 
-        $response = $this->httpClient->request('POST', self::BASE . '/messages/send', [
+        // A boundary the message cannot contain: random, and checked anyway.
+        do {
+            $boundary = 'plmail-' . bin2hex(random_bytes(16));
+        } while (true === str_contains($mime, $boundary));
+
+        $body = sprintf("--%s\r\n", $boundary)
+            . "Content-Type: application/json; charset=UTF-8\r\n\r\n"
+            . json_encode((object) $metadata, JSON_THROW_ON_ERROR) . "\r\n"
+            . sprintf("--%s\r\n", $boundary)
+            . "Content-Type: message/rfc822\r\n\r\n"
+            . $mime . "\r\n"
+            . sprintf("--%s--\r\n", $boundary);
+
+        $response = $this->httpClient->request('POST', self::UPLOAD . '/messages/send', [
             'auth_bearer' => $token,
-            'json'        => $body,
+            'query'       => ['uploadType' => 'multipart'],
+            'headers'     => ['Content-Type' => sprintf('multipart/related; boundary=%s', $boundary)],
+            'body'        => $body,
         ]);
 
         $this->assertSuccess($account, $response, 'messages.send');

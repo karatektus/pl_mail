@@ -87,6 +87,9 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
              confirmNoAttachment: 'compose.confirm.no_attachment'|trans,
              confirmDiscard:   'compose.confirm.discard'|trans,
              tooLarge:         'compose.attach_too_large'|trans({ '%name%': '%s', '%limit%': '%d' }),
+             sendSizeMeter:    'compose.size.meter'|trans,
+             sendSizeOver:     'compose.size.too_large'|trans,
+             sendSizeOverGraph: 'compose.size.too_large_graph'|trans,
              imageFailed:      'compose.image_insert_failed'|trans,
              notAnImage:       'integration.picker.not_an_image'|trans,
              imageSizeResizing: 'compose.image_size.resizing'|trans,
@@ -602,6 +605,11 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                                 data-value="{{ choice.value }}"
                                 data-label="{{ choice.label }}"
                                 {% if _mode %}data-send-mode="{{ _mode }}"{% endif %}
+                                {# What this From can send, and whether it is
+                                   Graph's 4 MB (#1205): compose--compose
+                                   measures the draft against it. #}
+                                {% if choice.attr['data-send-limit'] is defined %}data-send-limit="{{ choice.attr['data-send-limit'] }}"{% endif %}
+                                {% if choice.attr['data-send-via-graph'] is defined %}data-send-via-graph{% endif %}
                                 class="w-full text-left px-4 py-2.5 text-sm
                                        text-ink-soft
                                        hover:bg-accent-soft
@@ -802,6 +810,14 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
             {# `group/attachments`: compose--compose sets data-collapsed here
                while somebody is writing, and the strip folds to its one-line
                summary (see the partial) so the message gets the room. #}
+            {# How large the message is against what its From can send
+               (#1205). Silent below half of it; a refusal over it, which Send
+               then repeats. Filled by compose--compose#syncSendSize. #}
+            <p data-compose--compose-target="sendSize"
+               role="status" aria-live="polite" hidden
+               data-testid="compose-send-size"
+               class="shrink-0 mx-4 mb-1 text-xs text-ink-muted"></p>
+
             <div data-compose--compose-target="attachments" class="shrink-0 group/attachments">
                 {# `live: false` — the chips are already part of the window
                    that is arriving, and animating them here would play a

@@ -2814,6 +2814,10 @@ compose:
     forward_attached:
         label: 'Forward as attachment'
         missing: '"%subject%" was not attached: its original could not be fetched from the mail provider. Try again later.'
+    size:
+        meter: 'About %size% of %limit% MB'
+        too_large: 'This message is about %size% MB, and %account% accepts up to %limit% MB. Remove an attachment or make one smaller.'
+        too_large_graph: 'This message is about %size% MB, and Outlook takes up to %limit% MB through Microsoft Graph. Remove an attachment, or turn on Send over SMTP for %account% under Settings → Accounts.'
     from: From
     draft_only_refused: 'You may only draft from %mailbox%. Your draft is saved in its Drafts, for somebody who may send from it to send.'
     from_mode:
@@ -6875,6 +6879,7 @@ thread_row:
         no_access: 'Not sent: you can no longer send from this mailbox'
         rate_limited: 'Not sent: your mail provider was limiting sends'
         refused: 'Not sent: the mail server refused it'
+        too_large: 'Not sent: too large for this account'
         unavailable: 'Not sent: your mail provider could not be reached'
     remove_label: 'Remove %label%'
     scheduled: 'Scheduled %when%'
@@ -6920,6 +6925,7 @@ toast:
     send_failed_no_access: 'That message could not be sent: %subject%. You can no longer send from this mailbox.'
     send_failed_rate_limited: 'That message could not be sent: %subject%. Your mail provider is limiting sends right now; try again in a few minutes.'
     send_failed_refused: 'That message could not be sent: %subject%. The mail server refused it.'
+    send_failed_too_large: 'That message could not be sent: %subject%. It is too large for its account.'
     send_failed_unavailable: 'That message could not be sent: %subject%. Your mail provider could not be reached.'
     sent: Message sent.
     spam_filtered: 'Moved to Spam. Future mail from %sender% goes there too.'

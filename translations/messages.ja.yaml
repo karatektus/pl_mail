@@ -2560,6 +2560,10 @@ compose:
     forward_attached:
         label: '添付ファイルとして転送'
         missing: '「%subject%」を添付できませんでした。元のメールをメールプロバイダーから取得できませんでした。後でもう一度お試しください。'
+    size:
+        meter: '約 %size% / %limit% MB'
+        too_large: 'このメッセージは約 %size% MB です。%account% が受け付けるのは %limit% MB までです。添付ファイルを外すか、小さくしてください。'
+        too_large_graph: 'このメッセージは約 %size% MB です。Outlook が Microsoft Graph 経由で受け付けるのは %limit% MB までです。添付ファイルを外すか、設定 → アカウントで %account% の「SMTPで送信」をオンにしてください。'
     from: '差出人'
     draft_only_refused: '%mailbox% では下書きのみ作成できます。下書きはその下書きフォルダーに保存され、送信できる人が送信します。'
     from_mode:
@@ -6178,6 +6182,7 @@ thread_row:
         no_access: '未送信：このメールボックスから送信できなくなりました'
         rate_limited: '未送信：メールプロバイダーが送信を制限していました'
         refused: '未送信：メールサーバーに拒否されました'
+        too_large: '未送信：このアカウントには大きすぎます'
         unavailable: '未送信：メールプロバイダーに接続できませんでした'
     remove_label: '%label%を外す'
     scheduled: '%when%に送信予定'
@@ -6206,6 +6211,7 @@ toast:
     send_failed_no_access: 'メッセージを送信できませんでした：%subject%。このメールボックスから送信できなくなりました。'
     send_failed_rate_limited: 'メールを送信できませんでした：%subject%。メールプロバイダーが現在送信を制限しています。数分後にもう一度お試しください。'
     send_failed_refused: 'メールを送信できませんでした：%subject%。メールサーバーに拒否されました。'
+    send_failed_too_large: 'メッセージを送信できませんでした：%subject%。このアカウントには大きすぎます。'
     send_failed_unavailable: 'メールを送信できませんでした：%subject%。メールプロバイダーに接続できませんでした。'
     sent: 'メールを送信しました。'
     spam_filtered: '迷惑メールに移動しました。今後の%sender%からのメールも迷惑メールに入ります。'

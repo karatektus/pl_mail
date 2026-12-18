@@ -45,6 +45,14 @@ enum SendFailure: string
      */
     case NoAccess = 'no_access';
 
+    /**
+     * Larger than the account's way out accepts (#1205): found when the built
+     * message was measured against the account's limit, or said by the server
+     * itself (SMTP 552). Sending it unchanged will not work; fewer or smaller
+     * files will, and for Graph, Send over SMTP.
+     */
+    case TooLarge = 'too_large';
+
     /** Anything else that outlasted the retries — a token that would not refresh, say. */
     case Failed = 'failed';
 }

@@ -39,7 +39,7 @@ final class ApiSenderBccTest extends TestCase
                 return new MockResponse('{"id":"x","payload":{"headers":[]}}', ['http_code' => 200]);
             }
 
-            $captured = json_decode($options['body'], true)['raw'];
+            $captured = ['url' => $url, 'headers' => $options['normalized_headers'], 'body' => $options['body']];
 
             return new MockResponse('{"id":"x"}', ['http_code' => 200]);
         });
@@ -50,12 +50,60 @@ final class ApiSenderBccTest extends TestCase
         $sender = new GmailApiSender(new GmailApiClient($http, $tokens, new GmailQuotaPacer(new MockClock())), $this->createStub(GmailSmtpDelivery::class), new NullLogger(), $this->createStub(MessageThreadingRepository::class));
 
         self::assertTrue($sender->send($this->email(), new Account()));
-        self::assertIsString($captured);
+        self::assertIsArray($captured);
 
-        $mime = base64_decode(strtr($captured, '-_', '+/'));
+        $mime = $this->uploadedMessage($captured);
 
         self::assertMatchesRegularExpression('/^Bcc: hidden@example\.test/m', $mime);
         self::assertStringContainsString('To: visible@example.test', $mime);
+    }
+
+    /**
+     * Gmail's upload endpoint (#1205): the message as it is, beside its
+     * metadata, not base64'd inside JSON — a third smaller on the wire.
+     */
+    public function testGmailGetsTheMessageAsAnUploadBesideItsThread(): void
+    {
+        $captured = null;
+
+        $http = new MockHttpClient(function (string $method, string $url, array $options) use (&$captured): MockResponse {
+            $captured = ['url' => $url, 'headers' => $options['normalized_headers'], 'body' => $options['body']];
+
+            return new MockResponse('{"id":"x"}', ['http_code' => 200]);
+        });
+
+        $tokens = $this->createStub(OAuthTokenManager::class);
+        $tokens->method('getValidAccessToken')->willReturn('token');
+
+        $mime = "From: me@example.test\r\nTo: you@example.test\r\nSubject: Hi\r\n\r\nHello.\r\n";
+
+        new GmailApiClient($http, $tokens, new GmailQuotaPacer(new MockClock()))->sendMime(new Account(), $mime, 'thread-7');
+
+        self::assertIsArray($captured);
+        self::assertStringStartsWith('https://gmail.googleapis.com/upload/gmail/v1/users/me/messages/send?', $captured['url']);
+        self::assertStringContainsString('uploadType=multipart', $captured['url']);
+        self::assertSame($mime, $this->uploadedMessage($captured), 'byte for byte');
+        self::assertStringContainsString('{"threadId":"thread-7"}', $captured['body']);
+    }
+
+    /**
+     * The message/rfc822 part of a multipart/related upload.
+     *
+     * @param array{url: string, headers: array<string, list<string>>, body: string} $captured
+     */
+    private function uploadedMessage(array $captured): string
+    {
+        self::assertMatchesRegularExpression('/boundary=(\S+)/', $captured['headers']['content-type'][0] ?? '');
+        preg_match('/boundary=(\S+)/', $captured['headers']['content-type'][0], $match);
+
+        $boundary = $match[1];
+        $parts    = explode("--{$boundary}\r\n", $captured['body']);
+        $message  = end($parts);
+
+        self::assertStringStartsWith("Content-Type: message/rfc822\r\n\r\n", $message);
+        self::assertStringEndsWith("\r\n--{$boundary}--\r\n", $message);
+
+        return substr($message, strlen("Content-Type: message/rfc822\r\n\r\n"), -strlen("\r\n--{$boundary}--\r\n"));
     }
 
     public function testTheGraphMimeCarriesTheBccHeaderAndSmtpStillDoesNot(): void

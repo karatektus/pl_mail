@@ -1,4 +1,4 @@
-<!-- translated-from: install/reverse-proxy.md sha1:3f3a986e9cbc3dc5ac3d667958e64540e12d5bfb -->
+<!-- translated-from: install/reverse-proxy.md sha1:d61d5a581b0ea3bf1309de547f2f232c7efb4398 -->
 # Hinter einem Reverse-Proxy
 
 Alles, was von außerhalb des eigenen Netzes erreichbar ist, will ein echtes Zertifikat davor, und
@@ -187,6 +187,8 @@ location / {
     proxy_set_header X-Forwarded-Proto $scheme;
     proxy_set_header X-Forwarded-Host $host;
     proxy_set_header X-Forwarded-Port $server_port;
+    # Attachments: PHP takes up to 160M, nginx 1m unless told.
+    client_max_body_size 160m;
 }
 
 location /.well-known/mercure {
@@ -224,8 +226,8 @@ halten sich daran, Caddy ignoriert es, weil Caddy ohnehin nicht puffert. Gegen e
 es nicht — dafür braucht es den Block oben.
 
 Anhänge laufen über denselben Weg, eine Größenbegrenzung für Anfragekörper im Proxy muss also das
-zulassen, was PHP selbst akzeptiert: `upload_max_filesize` ist `25M` und `post_max_size` ist `60M`
-im Image.
+zulassen, was PHP selbst akzeptiert: `upload_max_filesize` ist `151M` und `post_max_size` ist
+`160M` im Image. nginx' `client_max_body_size` steht ab Werk auf `1m`; setze es auf `160m` oder mehr.
 
 **Der typische Fehlerfall ist eine Proxy-Größenbegrenzung, die kleiner ist als die von PHP.** Der
 Upload wird abgewiesen, bevor Symfony ihn sieht, die Meldung, die der Benutzer bekommt, stammt also

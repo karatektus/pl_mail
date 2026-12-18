@@ -2710,6 +2710,10 @@ compose:
     forward_attached:
         label: 'Pass it along in a bottle'
         missing: '"%subject%" could not be stowed aboard: the original scroll could not be fetched from the mail port. Try again later.'
+    size:
+        meter: 'About %size% o'' %limit% MB'
+        too_large: 'This letter weighs about %size% MB, an'' %account% takes no more than %limit% MB. Throw a parcel overboard or make one lighter.'
+        too_large_graph: 'This letter weighs about %size% MB, an'' Outlook takes no more than %limit% MB through Microsoft Graph. Throw a parcel overboard, or turn on Send by SMTP fer %account% under Settings → Accounts.'
     from: From
     draft_only_refused: 'Ye may only draft from %mailbox%. Yer draft be stowed in its Drafts, fer a hand who may send from it to send.'
     from_mode:
@@ -6671,6 +6675,7 @@ thread_row:
         no_access: 'Not sent: ye can no longer send from this mailbox'
         rate_limited: 'Never sailed: yer mail port were rationin'' sailings'
         refused: 'Never sailed: th'' harbour master turned it away'
+        too_large: 'Not sent: too heavy fer this ship'
         unavailable: 'Never sailed: yer mail port could not be reached'
     remove_label: 'Strike %label%'
     scheduled: 'Due %when%'
@@ -6699,6 +6704,7 @@ toast:
     send_failed_no_access: 'That message couldn''t be sent: %subject%. Ye can no longer send from this mailbox.'
     send_failed_rate_limited: 'That message could not be hoisted: %subject%. Yer mail port be rationin'' sailings; try again in a few minutes.'
     send_failed_refused: 'That message could not be hoisted: %subject%. Th'' harbour master turned it away.'
+    send_failed_too_large: 'That letter could not be sent: %subject%. It be too heavy fer its ship.'
     send_failed_unavailable: 'That message could not be hoisted: %subject%. Yer mail port could not be reached.'
     sent: Message away!
     spam_filtered: 'Pumped into th'' bilge. Whatever %sender% sends next goes th'' same way.'

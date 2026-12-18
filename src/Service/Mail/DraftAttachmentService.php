@@ -28,13 +28,22 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final readonly class DraftAttachmentService
 {
     /**
-     * Per-file ceiling for compose attachments. The compose window reads it too
-     * (via ComposeAttachmentController::MAX_ATTACHMENT_BYTES) so it can refuse an
-     * oversized file before it is uploaded.
+     * The most one file may be, whatever it is sent through: a guard on what a
+     * browser may upload, not the limit of any mail server (#1205).
      *
-     * Must stay under upload_max_filesize (frankenphp/conf.d/10-app.ini).
+     * It used to be 25 MB and stood in for every server's limit, which it
+     * fitted none of: servers limit the whole message, counted encoded, and
+     * each account's way out has its own number. That is SendSizeLimit's now,
+     * checked against the whole message when it is sent. This is only the
+     * largest any of them documents — Exchange Online's 150 MB — so that no
+     * file a server would take is refused here first.
+     *
+     * The compose window reads it too (via
+     * ComposeAttachmentController::MAX_ATTACHMENT_BYTES) to refuse a file
+     * before uploading it. Must stay under upload_max_filesize
+     * (frankenphp/conf.d/10-app.ini).
      */
-    public const int MAX_BYTES = 25 * 1024 * 1024;
+    public const int MAX_BYTES = 150 * 1024 * 1024;
 
     /**
      * The images a draft can send smaller (#502): what every browser can
