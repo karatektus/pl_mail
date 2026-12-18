@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:3c9ce277700d80ec2a4780566a3d62bb8f83619b -->
+<!-- translated-from: features/mail.md sha1:a78933c1a7305193113de5dce6b192cfd9ebd0c0 -->
 
 # Mail
 
@@ -573,7 +573,7 @@ der Breite der Liste ab.
 | **Vorschau** | Was eine gestapelte Zeile von der Nachricht zeigt: **Keine**, **Hinter dem Betreff** in dessen eigener Zeile, **Eine Zeile** oder **Zwei Zeilen** darunter. Eine einzeilige Zeile zeigt die Vorschau immer hinter dem Betreff |
 | **Anhänge** | **Ausgeblendet**, eine **Büroklammer** oder **Chips**: bis zu drei Dateien mit Namen unter der Vorschau, dann „+N“. Ein Chip öffnet den Betrachter für PDF, Bild oder Video und lädt alles andere herunter |
 | **Labels** | **Vor dem Betreff** als Chips, als **Punkte** in der Farbe des Labels (der Name erscheint beim Überfahren), in einer **Eigenen Zeile** oder **Ausgeblendet** |
-| **Absender** | **Alle**, die in der Unterhaltung geschrieben haben, oder nur der **Zuletzt** schreibende. In Gesendet und Entwürfe nennt eine Zeile so oder so die Empfänger |
+| **Absender** | **Alle**, die in der Unterhaltung geschrieben haben, oder nur der **Zuletzt** schreibende. In Gesendet und Entwürfe nennt eine Zeile so oder so die Empfänger. Liegt in einer Unterhaltung ein Entwurf, den du noch nicht gesendet hast, enden die Namen mit einem roten **Entwurf**, und die Vorschau ist die des Entwurfs, wie bei Gmail |
 | **Datum** | **Intelligent** — heute die Uhrzeit, in diesem Jahr der Tag, davor das ganze Datum — oder **Datum und Uhrzeit** in jeder Zeile |
 | **Anzahl der Nachrichten** | Die Zahl hinter dem Betreff einer Unterhaltung |
 | **Pfeil für Beantwortet** | Ein Pfeil vor dem Betreff, wenn die neueste Mail der Unterhaltung beantwortet ist. Standardmäßig aus |
@@ -839,7 +839,7 @@ außerhalb der App zu öffnen.
 ### Ein langes Gespräch zusammenfassen
 
 Wo der Assistent eingeschaltet ist — von einer Administratorin, und von dir unter
-**Einstellungen → Assistent** — trägt eine Konversation aus zwei oder mehr Nachrichten am rechten
+**Einstellungen → Assistent** — trägt eine Konversation aus zwei oder mehr Nachrichten, deine Entwürfe nicht mitgezählt, am rechten
 Ende ihrer Betreffzeile einen Knopf **Gespräch zusammenfassen**. Vorher wird nichts
 zusammengefasst, und vorher gibt es auch nichts anzusehen: Die Karte erscheint über den
 Nachrichten, wenn du danach fragst, und nicht früher. Eine
@@ -850,7 +850,9 @@ Stück an, du siehst also, dass etwas passiert. **Anhalten** bricht ab und behä
 Die Zusammenfassung entsteht aus den Nachrichten selbst und aus sonst nichts — nicht aus deinen
 Notizen unter **Einstellungen → Assistent**, die dafür da sind, wie *du* angeschrieben werden
 möchtest, und die in einer Beschreibung fremder Mail nichts zu suchen haben. Ein deutsches Gespräch
-bekommt eine deutsche Zusammenfassung.
+bekommt eine deutsche Zusammenfassung. Deine Entwürfe bleiben draußen: Eine Antwort, die du noch
+nicht gesendet hast, gehört nicht zu dem, was gesagt wurde, und die Zusammenfassung veraltet nicht,
+während du eine schreibst.
 
 #### Wenn das Gespräch zu lang ist, um es ganz zu schicken
 

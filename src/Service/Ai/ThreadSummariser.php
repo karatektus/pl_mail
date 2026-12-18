@@ -278,15 +278,28 @@ final readonly class ThreadSummariser
     /**
      * Whether there is a conversation here at all.
      *
-     * `messageCount` rather than a COUNT(*), because it is the number the pane
-     * has already rendered beside the subject and the two must not disagree
-     * about whether a button appears. It is recomputed on every deletion path
-     * and incremented on ingest, so the worst a drift costs is one refused
-     * summary — not a wrong one.
+     * Its messages without the drafts (#1224), not `messageCount`, which
+     * counts a draft like a sent reply: one mail and the answer still being
+     * written passed for a conversation of two, and the summary reported the
+     * unsent answer as said. ThreadTranscript leaves drafts out by the same
+     * rule, so the gate and the text it lets through agree.
+     *
+     * The pane's button asks this too, through `ai_summarisable()`, so the
+     * button and the endpoint cannot disagree about whether there is anything
+     * to summarise. Reading the collection costs nothing there: the pane has
+     * loaded the messages to draw them.
      */
     public static function hasEnoughToSummarise(MessageThread $thread): bool
     {
-        return self::MIN_MESSAGES <= (int) $thread->messageCount;
+        $said = 0;
+
+        foreach ($thread->messages as $message) {
+            if (false === $message->isDraft()) {
+                $said++;
+            }
+        }
+
+        return self::MIN_MESSAGES <= $said;
     }
 
     /**

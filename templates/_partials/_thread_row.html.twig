@@ -213,6 +213,18 @@ conversation, and the email list shows the conversation's arrival on its emails.
        thread), and the hold belongs to the draft either way. #}
     {% set scheduledId = scheduledAt is not null ? draftMessage.id : null %}
 
+    {# The red "Draft" after the participants (#1223), as Gmail writes it. The
+       snippet beside it is the newest message's, and when that is an unsent
+       reply it read as one that had gone: nothing on the row said otherwise
+       outside the Drafts list. Not in Drafts, where every row is one and the
+       column names the recipients; not in the bin, which has its own badge for
+       a thrown-away draft; not on a scheduled draft, whose clock badge already
+       says more than "Draft" would. #}
+    {% set draftMark = draftMessage
+        and not draft_scope
+        and not bin_view()
+        and scheduledAt is null %}
+
     {% set hasAttachment = row.narrowed ? row.hasAttachments : item.attachmentCount > 0 %}
     {% set senderSeed = latest ? (latest.fromAddress ?: sender) : sender %}
     {# The sender picture (#639) belongs to the newest message somebody ELSE
@@ -282,6 +294,11 @@ conversation, and the email list shows the conversation's arrival on its emails.
     {% set scheduledAt = (item.isDraft and item.sentAt is null)
         ? item.submissionSendAt : null %}
     {% set scheduledId = scheduledAt is not null ? item.id : null %}
+    {# The conversation row's rule, for a draft listed on its own (#615). #}
+    {% set draftMark = item.isDraft
+        and not draft_scope
+        and not bin_view()
+        and scheduledAt is null %}
 
     {% set href = path('app_mail_message', { id: item.id }) %}
     {% set rowId = item.id %}
@@ -661,6 +678,14 @@ be a worse regression than the one this feature fixes.
                         <span data-row-sender-name="everyone">{{ sender }}</span>
                         <span data-row-sender-name="latest">{{ latestSender }}</span>
                     </span>
+
+                    {# Outside the truncated names, so a long participant list
+                       cuts the names short and never the mark. #}
+                    {% if draftMark %}
+                        <span class="shrink-0 text-sm font-normal text-danger" data-row-draft-mark>
+                            {{- 'message.draft'|trans -}}
+                        </span>
+                    {% endif %}
                 </span>
             </div>
 
