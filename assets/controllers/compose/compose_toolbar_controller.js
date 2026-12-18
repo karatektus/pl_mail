@@ -1464,7 +1464,7 @@ export default class extends Controller {
         const clone = this.editorTarget.cloneNode(true);
 
         clone.querySelectorAll(
-            'script, .sf-toolbar, [id^="sfwdt"], [data-frankenphp-hot-reload-preserve], [data-quote-toggle], [data-quote-remove], '
+            'script, .sf-toolbar, [id^="sfwdt"], [data-frankenphp-hot-reload-preserve], [data-quote-chip], [data-quote-toggle], [data-quote-remove], '
             + '[data-image-placeholder]',
         ).forEach((node) => node.remove());
 

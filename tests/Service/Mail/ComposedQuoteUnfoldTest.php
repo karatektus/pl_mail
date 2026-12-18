@@ -34,8 +34,10 @@ final class ComposedQuoteUnfoldTest extends TestCase
         $out = $this->sanitizer->sanitizeComposedBody(
             '<p>Passt!</p>'
             . '<div data-quote-wrapped="1" contenteditable="false" style="margin-top: 0.5em;">'
-            . '<button type="button" data-quote-toggle="1">··· (show quoted text)</button>'
+            . '<span data-quote-chip="1" class="quote-chip" contenteditable="false">'
+            . '<button type="button" data-quote-toggle="1">··· show quoted text</button>'
             . '<button type="button" data-quote-remove="1" aria-label="remove quoted text">×</button>'
+            . '</span>'
             . '<div data-quoted="1" contenteditable="true" style="display: none;">'
             . '<div style="font-size:0.85em;color:#555">On Mon, Oct 19, 2026, Sven wrote:</div>'
             . '<blockquote><p>The original.</p></blockquote>'
@@ -48,6 +50,8 @@ final class ComposedQuoteUnfoldTest extends TestCase
         self::assertStringNotContainsString('data-quote-toggle', $out);
         self::assertStringNotContainsString('show quoted text', $out);
         self::assertStringNotContainsString('data-quote-remove', $out);
+        self::assertStringNotContainsString('data-quote-chip', $out);
+        self::assertStringNotContainsString('<span', $out, 'no empty chip is left behind');
         self::assertStringNotContainsString('×', $out, 'the remove button goes with the fold (#1210)');
         self::assertStringNotContainsString('contenteditable', $out, 'the seal and the unfolded quote are editor state (#1210)');
         self::assertStringContainsString('data-quoted="1"', $out, 'the quote marker stays — it is how the composer folds a reopened draft');
