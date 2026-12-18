@@ -160,6 +160,21 @@ test.describe("drafts list", () => {
         });
     }
 
+    /**
+     * Regression guard: popping a reply out into the dock saves it first, so
+     * the dock can load it by id. Once the "Re: …" subject stopped counting
+     * as writing (#1216), an untouched reply saved nothing there, and the
+     * dock never opened.
+     */
+    test("an untouched reply opens in the compose window", async ({ page }) => {
+        await openInline(page, "Reply");
+        await page.locator(INLINE).getByRole("button", { name: "Open in compose window" }).click();
+
+        await expect(page.locator(`${dock} [data-compose--compose-target="subject"]`)).toHaveValue(
+            `Re: ${INBOX_SUBJECTS.read}`,
+        );
+    });
+
     test("a reply whose subject was changed is kept as a draft on close", async ({ page }) => {
         await openInline(page, "Reply");
 
@@ -177,6 +192,55 @@ test.describe("drafts list", () => {
         await expect(
             page.locator("#message-list li").filter({ hasText: "Changed reply subject" }),
         ).toBeVisible();
+    });
+
+    /**
+     * Regression guard (#1221): a save that started while the window's first
+     * one was still out went to the "create" route as well, because the id
+     * only arrives with the first answer, and Drafts got two identical rows.
+     * The first save is held here until the X has been pressed, which is the
+     * moment that used to race.
+     */
+    test("closing while the first save is out still leaves one draft", async ({ page }) => {
+        let release!: () => void;
+        const held = new Promise<void>((resolve) => { release = resolve; });
+        await page.route(/\/compose\/draft$/, async (route) => {
+            await held;
+            await route.continue();
+        }, { times: 1 });
+
+        const paths: string[] = [];
+        page.on("request", (request) => {
+            if (request.method() === "POST" && request.url().includes("/compose/draft")) {
+                paths.push(new URL(request.url()).pathname);
+            }
+        });
+
+        await page.goto("/mail/inbox");
+        await page.getByRole("link", { name: "Compose" }).click();
+
+        const dockEl = page.locator(dock);
+        const firstSave = page.waitForRequest((r) =>
+            r.url().includes("/compose/draft") && r.method() === "POST"
+        );
+        await dockEl.locator(".ts-control input").first().fill("draftee@example.test");
+        await dockEl.locator(".ts-control input").first().press("Enter");
+        await dockEl.locator('input[name="compose[subject]"]').fill("Raced Draft");
+        await dockEl.locator('[data-compose--compose-toolbar-target="editor"]').fill("Draft body");
+        await firstSave;
+
+        await dockEl.getByRole("button", { name: "Save draft and close" }).click();
+        await expect(dockEl.locator(".compose-window")).toHaveCount(0);
+        release();
+
+        await expect.poll(() => paths.length).toBe(2);
+        expect(paths[0]).toBe("/compose/draft");
+        expect(paths[1]).toMatch(/^\/compose\/draft\/\d+$/);
+
+        await page.goto("/mail/drafts");
+        await expect(
+            page.locator("#message-list li").filter({ hasText: "Raced Draft" }),
+        ).toHaveCount(1);
     });
 
     /**
