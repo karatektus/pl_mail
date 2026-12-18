@@ -1726,29 +1726,20 @@ export default class extends Controller {
             wrapper.contentEditable = 'false';
             wrapper.style.cssText = 'margin-top: 0.5em;';
 
+            // One chip, drawn by the rule that draws the recipient chips
+            // (.quote-chip beside .ts-control .item in tom-select.css), with
+            // its × inside it. It was two outlined pills of its own, styled
+            // inline, which looked like nothing else in the window.
+            const chip = document.createElement('span');
+            chip.contentEditable = 'false';
+            chip.dataset.quoteChip = '1';
+            chip.className = 'quote-chip';
+
             const toggle = document.createElement('button');
             toggle.type = 'button';
-            toggle.contentEditable = 'false';
             toggle.dataset.quoteToggle = '1';
-            toggle.textContent = `··· (${this._t('quoteShow', 'show quoted text')})`;
-            toggle.style.cssText = [
-                'display: inline-block',
-                'margin-bottom: 0.4em',
-                'padding: 0.1em 0.6em',
-                'font-size: 0.75em',
-                'border: 1px solid #d1d5db',
-                'border-radius: 9999px',
-                'background: transparent',
-                'color: #6b7280',
-                'cursor: pointer',
-                'user-select: none',
-            ].join(';');
-
-            // Prevent clicks on the toggle from moving the editor cursor.
-            toggle.addEventListener('mousedown', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-            });
+            toggle.className = 'quote-chip-label';
+            toggle.textContent = `··· ${this._t('quoteShow', 'show quoted text')}`;
 
             toggle.addEventListener('click', (e) => {
                 e.preventDefault();
@@ -1763,8 +1754,8 @@ export default class extends Controller {
                 }
 
                 toggle.textContent = isHidden
-                    ? `··· (${this._t('quoteHide', 'hide quoted text')})`
-                    : `··· (${this._t('quoteShow', 'show quoted text')})`;
+                    ? `··· ${this._t('quoteHide', 'hide quoted text')}`
+                    : `··· ${this._t('quoteShow', 'show quoted text')}`;
             });
 
             // The way to delete the quote on purpose. Sealed, it cannot be
@@ -1773,28 +1764,11 @@ export default class extends Controller {
             // refused (_guardQuoteDelete), so it needs a control of its own.
             const remove = document.createElement('button');
             remove.type = 'button';
-            remove.contentEditable = 'false';
             remove.dataset.quoteRemove = '1';
+            remove.className = 'remove';
             remove.textContent = '×';
             remove.title = this._t('quoteRemove', 'remove quoted text');
             remove.setAttribute('aria-label', remove.title);
-            remove.style.cssText = [
-                'display: inline-block',
-                'margin: 0 0 0.4em 0.35em',
-                'padding: 0.1em 0.5em',
-                'font-size: 0.75em',
-                'border: 1px solid #d1d5db',
-                'border-radius: 9999px',
-                'background: transparent',
-                'color: #6b7280',
-                'cursor: pointer',
-                'user-select: none',
-            ].join(';');
-
-            remove.addEventListener('mousedown', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-            });
 
             remove.addEventListener('click', (e) => {
                 e.preventDefault();
@@ -1802,9 +1776,15 @@ export default class extends Controller {
                 this._removeQuote(wrapper);
             });
 
+            // Clicks on the chip must not move the editor's caret.
+            chip.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+
+            chip.append(toggle, remove);
             node.parentNode.insertBefore(wrapper, node);
-            wrapper.appendChild(toggle);
-            wrapper.appendChild(remove);
+            wrapper.appendChild(chip);
             wrapper.appendChild(node);
 
             // Start collapsed.

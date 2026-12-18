@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:3129e8357e86aaefd121bea37167dd54876dec42 -->
+<!-- translated-from: features/mail.md sha1:3c9ce277700d80ec2a4780566a3d62bb8f83619b -->
 
 # Mail
 
@@ -2075,7 +2075,7 @@ Verfassen** — eingeklappt bleibt die Vorgabe. So oder so zählt das Zitat als 
 Eine Weiterleitung ohne ein eigenes Wort darüber wird nicht als leere Mail hinterfragt.
 
 Das eingeklappte Zitat ist ein Block: Der Cursor bleibt außerhalb, und darüber steht immer eine
-Zeile zum Schreiben, egal wie viel du löschst. Um das Zitat zu entfernen, klick auf das **×** neben
+Zeile zum Schreiben, egal wie viel du löschst. Um das Zitat zu entfernen, klick auf das **×** in der Kapsel
 **Zitierten Text anzeigen** (Strg+Z holt es zurück), oder klapp es aus und lösch, was darin steht.
 
 ### Immer Bcc an

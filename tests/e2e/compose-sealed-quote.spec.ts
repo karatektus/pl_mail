@@ -39,7 +39,7 @@ async function textInBox(page: Page): Promise<string> {
     return page.locator(BOX).evaluate((box) => {
         const clone = box.cloneNode(true) as HTMLElement;
 
-        clone.querySelectorAll("[data-quote-toggle], [data-quote-remove], [data-quoted]").forEach((node) => node.remove());
+        clone.querySelectorAll("[data-quote-chip], [data-quoted]").forEach((node) => node.remove());
 
         return (clone.textContent ?? "").trim();
     });
