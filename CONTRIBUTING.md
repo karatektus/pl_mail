@@ -233,8 +233,17 @@ failure turns into a lockout for every spec after it. PHPUnit forces them back o
 sign-in limit would need the stack started with the variable at 0.
 
 `bin/agent-test [path ...]` does the PHPUnit and PHPStan half of that for the checkout it is run
-from: a stack named after the directory, a free port from 8100, then both tools on the paths given
-(the whole suite and project without any). `bin/agent-test --down` removes that stack again.
+from, then runs both tools on the paths given (the whole suite and project without any). Its stack
+is named after the base branch, not the directory — `plmail_milestone-v0_6_0`, from the
+`origin/milestone/*` or `origin/main` nearest the checkout's merge-base, or `--base=BRANCH` /
+`AGENT_TEST_BASE` — so every worktree on one milestone shares one stack, its image, its database
+and its port. One stack per worktree used to pile up by the hundred, because nothing removed them.
+Run from another worktree, the stack's source mount is moved there and only the containers that
+carry it are recreated. A run holds a lock on its stack, and a second run at the same time takes
+slot `-2`, `-3`, … with its own stack and port instead of sharing a database with a running suite.
+`bin/agent-test --reset` drops the stack's database volume, `--down` removes the stack, and
+`--prune` removes stacks whose base branch is gone from origin, idle extra slots, and the
+per-directory stacks of the old naming. None of them touches a stack a run holds.
 
 The test app is served at `http://127.0.0.1:8001` (override with `TEST_HTTP_PORT`). Individual specs
 reseed their own fixtures, so tests are independent and re-runnable.
