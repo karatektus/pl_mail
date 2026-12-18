@@ -2716,6 +2716,7 @@ compose:
         normal: Normal
     quote:
         hide: hide quoted text
+        remove: remove quoted text
         show: show quoted text
     resize:
         hint: Drag to resize. Double-click for the standard size.

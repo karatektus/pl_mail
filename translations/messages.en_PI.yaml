@@ -2617,6 +2617,7 @@ compose:
         normal: "Ordinary sailin'"
     quote:
         hide: stow the quoted words
+        remove: scuttle the quoted words
         show: unfurl the quoted words
     resize:
         hint: Haul to stretch it. Double-click for the ship’s standard.
