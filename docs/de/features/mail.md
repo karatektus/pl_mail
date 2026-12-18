@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:a1ce66dad0da4665a301ad0126e529c81a865510 -->
+<!-- translated-from: features/mail.md sha1:1f39be8586f3ca379ab9fd2a4e96f08e8b85afe8 -->
 
 # Mail
 
@@ -835,6 +835,10 @@ für die sie galten, und Skripte, iframes und Klassen fallen weg. Ein Formular w
 entfernt: Sein Inhalt bleibt, seine Textfelder und Auswahllisten fallen weg, und die Mail sieht so
 aus, wie ihr Absender sie für ein Mailprogramm ohne Formulare gedacht hat. Links werden gezwungen,
 außerhalb der App zu öffnen.
+
+Eine Webadresse, die der Absender nur ausgeschrieben hat, ist ebenfalls ein Link, in HTML- und in
+reinen Textnachrichten, wenn sie mit `https://`, `http://` oder `www.` beginnt. Ein Name allein, wie
+`example.org`, bleibt Text.
 
 ### Ein langes Gespräch zusammenfassen
 

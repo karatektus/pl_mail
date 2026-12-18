@@ -754,6 +754,9 @@ classes are dropped. A form is taken apart rather than dropped: what is in it st
 fields and menus go, and the mail looks the way its sender meant it to in a mail program without
 forms. Links are forced to open away from the app.
 
+A web address the sender only wrote out is a link too, in HTML and plain-text mail, when it starts
+with `https://`, `http://` or `www.`. A name on its own, like `example.org`, stays text.
+
 ### Summarising a long conversation
 
 Where the assistant is switched on — by an administrator, and by you in **Settings → Assistant** —

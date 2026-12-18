@@ -14,11 +14,16 @@ namespace App\Service\Task;
  * address there, and a replace over the original would have to trust it.
  *
  * Only http, https and a bare `www.`, so `javascript:` is never a candidate: the
- * pattern has to name a scheme to find one, and it names two.
+ * pattern has to name a scheme to find one, and it names two. Those are also the
+ * prefixes GitHub's autolinks go by; `example.org` on its own stays text, because
+ * so would have to `report.md` and a full stop with no space after it.
+ *
+ * Mail uses the same rules: plain-text bodies through linkify(), HTML ones
+ * through App\Service\Mail\BareAddressLinker, which works on addresses().
  */
 final class TextLinkifier
 {
-    private const string ADDRESS = '~\b(?:https?://|www\.)[^\s<>"\']+~iu';
+    private const string ADDRESS = '~(?:\bhttps?://(?=[\pL\pN\[])|(?<![\w.@/-])www\.(?=[\pL\pN]))[^\s<>"\'“”«»\x{200B}]+~iu';
 
     /** What ends a sentence after an address and is not part of it. */
     private const string TRAILING = '.,;:!?';
@@ -32,22 +37,39 @@ final class TextLinkifier
         $html   = '';
         $offset = 0;
 
-        preg_match_all(self::ADDRESS, $text, $matches, PREG_OFFSET_CAPTURE);
-
-        foreach ($matches[0] as [$address, $start]) {
-            $trimmed = $this->withoutTrailing($address);
-
+        foreach ($this->addresses($text) as ['text' => $address, 'href' => $href, 'offset' => $start]) {
             $html .= $this->escape(substr($text, $offset, $start - $offset));
             $html .= sprintf(
                 '<a href="%s" target="_blank" rel="noopener noreferrer" class="text-accent underline">%s</a>',
-                $this->escape($this->href($trimmed)),
-                $this->escape($trimmed),
+                $this->escape($href),
+                $this->escape($address),
             );
 
-            $offset = $start + strlen($trimmed);
+            $offset = $start + strlen($address);
         }
 
         return $html . $this->escape(substr($text, $offset));
+    }
+
+    /**
+     * The addresses in a text, in order. Nothing is escaped, offsets are bytes.
+     *
+     * @return list<array{text: string, href: string, offset: int}>
+     */
+    public function addresses(string $text): array
+    {
+        if (false === preg_match_all(self::ADDRESS, $text, $matches, PREG_OFFSET_CAPTURE)) {
+            return [];
+        }
+
+        $addresses = [];
+
+        foreach ($matches[0] as [$address, $start]) {
+            $trimmed     = $this->withoutTrailing($address);
+            $addresses[] = ['text' => $trimmed, 'href' => $this->href($trimmed), 'offset' => $start];
+        }
+
+        return $addresses;
     }
 
     private function href(string $address): string

@@ -354,7 +354,7 @@ Variables:
     {% elseif render.text %}
         {# No HTML body: plain text needs no sandbox, because there is no markup
            to sandbox. Twig escapes it, so it is text all the way down. #}
-        <pre class="mail-sheet whitespace-pre-wrap break-words font-sans text-sm">{{ render.text }}</pre>
+        <pre class="mail-sheet whitespace-pre-wrap break-words font-sans text-sm">{{ render.text|linkify }}</pre>
     {% endif %}
 
     {% if translation is not null %}

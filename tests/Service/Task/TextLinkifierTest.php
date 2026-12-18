@@ -50,6 +50,9 @@ final class TextLinkifierTest extends TestCase
             'https://example.org/?a=1&b=2',
             '<a href="https://example.org/?a=1&amp;b=2" target="_blank" rel="noopener noreferrer" class="text-accent underline">https://example.org/?a=1&amp;b=2</a>',
         ];
+        yield 'a scheme with nothing after it stays text' => ['https:// and www.', 'https:// and www.'];
+        yield 'a www inside another name stays text' => ['me@www.example.org', 'me@www.example.org'];
+        yield 'a name with no scheme stays text' => ['example.org, report.md', 'example.org, report.md'];
     }
 
     #[DataProvider('cases')]
