@@ -2114,9 +2114,9 @@ export default class extends Controller {
 
     /**
      * The message as the server will count it, from what the window holds.
-     * The same arithmetic as App\Domain\Helper\MimeSize::estimate(), kept in
-     * step by hand: a few kB of headers, the body, and every file as base64
-     * in 76-character lines.
+     * Roughly App\Domain\Helper\MimeSize::estimate(), kept in step by hand:
+     * the files exactly (base64 in 76-character lines), headers and body
+     * roughly. The server's own estimate decides at Send.
      */
     _estimatedMimeBytes() {
         const base64 = (bytes) => {
