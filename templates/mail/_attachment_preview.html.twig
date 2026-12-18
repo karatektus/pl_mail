@@ -106,6 +106,16 @@ password opened it.
                     </button>
                 {% endif %}
 
+                {# Typed text — a date, a place, a name in capitals (#1198). Placed
+                   exactly like a signature: it is drawn into an image first. #}
+                <button type="button"
+                        data-action="mail--pdf-sign#openText"
+                        class="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium
+                               text-ink-soft hover:bg-hover hover:text-ink transition-colors cursor-pointer">
+                    <i class="fa-solid fa-font text-[11px]" aria-hidden="true"></i>
+                    {{ 'attachment.sign.text'|trans }}
+                </button>
+
                 <button type="button"
                         data-action="mail--pdf-sign#open"
                         class="mr-1 inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium
@@ -188,32 +198,55 @@ password opened it.
         </div>
 
         {# ── Pages ───────────────────────────────────────────────────────── #}
+        {# Also the signing layer's surface: while a stamp is armed its ghost
+           follows the pointer here, and the click puts it down (#1198). #}
         <div data-mail--pdf-viewer-target="scroller"
+             data-mail--pdf-sign-target="surface"
+             data-action="pointermove->mail--pdf-sign#hover
+                          pointerleave->mail--pdf-sign#leave
+                          click->mail--pdf-sign#placeAt"
              class="relative flex-1 min-h-0 overflow-auto bg-sunken/40 px-4 py-4">
 
             <div data-mail--pdf-viewer-target="stack" class="mx-auto flex flex-col items-center gap-4"></div>
 
-            {# The placed signature. A SIBLING of the page stack, not a child of
-               it: the reader empties that stack and rebuilds it on every zoom,
-               which took the stamp with it. Positioned against the scroller,
-               which is why the scroller is `relative` — an absolutely
+            {# The placed stamps, and the ghost of the one being placed. A
+               SIBLING of the page stack, not a child of it: the reader empties
+               that stack and rebuilds it on every zoom, which took the stamps
+               with it. `contents`, so each stamp is positioned against the
+               scroller, which is why the scroller is `relative` — an absolutely
                positioned child of a scrolling box scrolls with its content, and
-               the stamp belongs to the page rather than to the window.
+               a stamp belongs to its page rather than to the window. #}
+            <div data-mail--pdf-sign-target="stamps" class="contents"></div>
 
-               Dragged by its body, resized by the corner. #}
-            <div data-mail--pdf-sign-target="stamp"
-                 data-action="pointerdown->mail--pdf-sign#grab
-                              pointermove->mail--pdf-sign#drag
-                              pointerup->mail--pdf-sign#drop
-                              pointercancel->mail--pdf-sign#drop"
-                 hidden
-                 class="absolute z-20 cursor-move touch-none select-none
-                        bg-contain bg-no-repeat bg-center
-                        outline outline-2 outline-offset-2 outline-accent/70">
-                <span data-resize
-                      class="absolute -right-1.5 -bottom-1.5 h-3 w-3 cursor-nwse-resize
-                             rounded-full bg-accent"></span>
-            </div>
+            {# One stamp: dragged by its body, resized by the corner, removed by
+               the ×. Cloned by the controller for every placement. The × sits
+               ABOVE the box rather than on its corner: a date is only a few
+               pixels tall, and on the corner it covered the last digit and the
+               resize handle both. #}
+            <template data-mail--pdf-sign-target="stampTemplate">
+                <div data-stamp
+                     data-action="pointerdown->mail--pdf-sign#grab
+                                  pointermove->mail--pdf-sign#drag
+                                  pointerup->mail--pdf-sign#drop
+                                  pointercancel->mail--pdf-sign#drop"
+                     hidden
+                     class="group/stamp absolute z-20 cursor-move touch-none select-none
+                            bg-contain bg-no-repeat bg-center
+                            outline outline-2 outline-offset-2 outline-accent/70">
+                    <button type="button" data-remove
+                            data-action="mail--pdf-sign#remove"
+                            aria-label="{{ 'attachment.sign.remove'|trans }}"
+                            title="{{ 'attachment.sign.remove'|trans }}"
+                            class="absolute bottom-full -right-2 mb-1.5 flex h-5 w-5 items-center justify-center
+                                   rounded-full bg-accent text-on-accent text-[10px] cursor-pointer
+                                   hover:bg-accent-strong">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </button>
+                    <span data-resize
+                          class="absolute -right-2.5 -bottom-2.5 h-3 w-3 cursor-nwse-resize
+                                 rounded-full bg-accent"></span>
+                </div>
+            </template>
 
             <div data-mail--pdf-viewer-target="status"
                  class="flex flex-col items-center justify-center gap-2 py-12 text-ink-faint"
@@ -269,6 +302,52 @@ password opened it.
         <p data-mail--pdf-sign-target="reason" hidden
            class="shrink-0 border-t border-line bg-warning/10 px-4 py-2 text-xs text-ink-soft"
            aria-live="polite"></p>
+
+        {# ── Placing ─────────────────────────────────────────────────────── #}
+        <p data-mail--pdf-sign-target="placing" hidden
+           class="shrink-0 border-t border-line bg-accent/10 px-4 py-2 text-xs text-ink-soft"
+           aria-live="polite">
+            <i class="fa-solid fa-arrow-pointer mr-1.5" aria-hidden="true"></i>
+            {{ 'attachment.sign.placing'|trans }}
+        </p>
+
+        {# ── The text pad ────────────────────────────────────────────────── #}
+        {# A form so Enter places the text; one line, because a stamp is one
+           line on a form. #}
+        <form data-mail--pdf-sign-target="textPad" hidden
+              data-action="submit->mail--pdf-sign#applyText"
+              class="shrink-0 flex flex-wrap items-center gap-2 border-t border-line bg-surface px-4 py-3">
+            <label for="pdf-sign-text" class="sr-only">{{ 'attachment.sign.text_label'|trans }}</label>
+            <input type="text" id="pdf-sign-text" autocomplete="off" maxlength="200"
+                   placeholder="{{ 'attachment.sign.text_label'|trans }}"
+                   data-mail--pdf-sign-target="text"
+                   data-action="input->mail--pdf-sign#textChanged"
+                   class="{{ fields.input() }} min-w-48 flex-1">
+
+            <button type="button"
+                    data-action="mail--pdf-sign#insertDate"
+                    class="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs text-ink-muted
+                           hover:bg-hover hover:text-ink transition-colors cursor-pointer">
+                <i class="fa-regular fa-calendar text-[11px]" aria-hidden="true"></i>
+                {{ 'attachment.sign.today'|trans }}
+            </button>
+
+            <button type="button"
+                    data-action="mail--pdf-sign#closeText"
+                    class="rounded-lg px-3 py-1.5 text-xs text-ink-muted hover:bg-hover
+                           hover:text-ink transition-colors cursor-pointer">
+                {{ 'attachment.sign.cancel'|trans }}
+            </button>
+
+            <button type="submit"
+                    data-mail--pdf-sign-target="textApply"
+                    disabled
+                    class="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent
+                           disabled:opacity-40 disabled:cursor-not-allowed
+                           hover:bg-accent-strong transition-colors cursor-pointer">
+                {{ 'attachment.sign.place'|trans }}
+            </button>
+        </form>
 
         {# ── The pad ─────────────────────────────────────────────────────── #}
         {# Backed at four times the size it is shown at — see the controller.

@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:cc1e05cfa511555988b4836fbb5651e22339cb84 -->
+<!-- translated-from: features/mail.md sha1:b5223371f19d4512709d3604a355e8c2e1fe1764 -->
 
 # Mail
 
@@ -1682,10 +1682,20 @@ geschickt hat. Die Kopie entsteht in deinem Browser.
 ### Ein PDF unterschreiben
 
 **Unterschreiben** in der Werkzeugleiste des Lesers öffnet ein Feld zum Zeichnen. Zeichne deine
-Unterschrift mit Maus, Trackpad oder Finger, klick auf **Auf die Seite setzen** und zieh sie an die
-richtige Stelle — der Griff in der Ecke ändert die Größe. Danach entweder **Mit unterschriebener
-Kopie antworten**, was eine Antwort mit der fertigen Datei im Anhang öffnet, oder **Unterschriebene
-Kopie herunterladen**.
+Unterschrift mit Maus, Trackpad oder Finger und klick auf **Auf die Seite setzen**: Die Unterschrift
+folgt dann dem Zeiger über die Seiten, und ein Klick setzt sie dort ab, mittig auf den Klick. Esc
+legt sie zurück, ohne sie zu setzen, und Enter setzt sie in die Mitte der Seite, die du gerade
+liest. Einmal gesetzt, lässt sie sich weiter verschieben, der Griff in der Ecke ändert die Größe,
+und das × entfernt sie. Danach entweder **Mit unterschriebener Kopie antworten**, was eine Antwort
+mit der fertigen Datei im Anhang öffnet, oder **Unterschriebene Kopie herunterladen**.
+
+**Text** in derselben Werkzeugleiste setzt eine Zeile getippten Text auf dieselbe Weise — ein Datum
+neben die Unterschrift, einen Ort, einen Namen in Druckbuchstaben. **Heutiges Datum** fügt das Datum
+im Format der Sprache ein, in der plMail angezeigt wird. Text landet etwa in der Größe der Schrift
+eines Formulars. Jedes Setzen kommt auf der Seite hinzu, statt zu ersetzen, was schon dort ist, also
+können Unterschrift und Datum nebeneinander stehen, und die unterschriebene Kopie trägt alle. Wie die
+Unterschrift wird der Text als Bild in die Seite gezeichnet: Er liest und druckt sich wie Text, lässt
+sich in der unterschriebenen Kopie aber nicht markieren oder durchsuchen.
 
 Zwei Dinge gehören klar gesagt.
 

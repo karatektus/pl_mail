@@ -1990,17 +1990,22 @@ attachment:
     download_named: '%name% herunterladen'
     sign:
         action: Unterschreiben
-        draw: Zeichne deine Unterschrift und setze sie dann auf die Seite.
+        draw: 'Zeichne deine Unterschrift und klick dann auf die Stelle der Seite, an die sie gehört.'
         clear: Neu zeichnen
         cancel: Abbrechen
         place: Auf die Seite setzen
-        hint: Zieh sie an die richtige Stelle und häng sie dann an eine Antwort.
+        hint: 'Zieh einen Stempel zum Nachjustieren und häng die Kopie dann an eine Antwort.'
         keep_password: 'Passwort auf der unterschriebenen Kopie behalten'
         download: Unterschriebene Kopie herunterladen
         reply: Mit unterschriebener Kopie antworten
         protected: 'Öffne dieses PDF mit seinem Passwort, um es zu unterschreiben.'
         unreadable: Dieses PDF lässt sich hier nicht bearbeiten. Lesen geht weiterhin.
         use_saved: Gespeicherte Unterschrift verwenden
+        placing: 'Klick auf die Stelle der Seite, an die es gehört. Esc bricht ab.'
+        remove: 'Entfernen'
+        text: 'Text'
+        text_label: 'Text zum Einsetzen, etwa ein Datum'
+        today: 'Heutiges Datum'
     preview:
         download: Herunterladen
         download_unlocked: 'Entsperrt herunterladen'

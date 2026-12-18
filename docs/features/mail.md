@@ -1538,9 +1538,18 @@ those restrictions, so you can always print what you were sent. The copy is made
 ### Signing a PDF
 
 **Sign** in the reader's toolbar opens a pad. Draw your signature with a mouse, a trackpad or a
-finger, press **Place on page**, and drag it where it belongs — the corner handle resizes it. Then
-either **Reply with signed copy**, which opens a reply with the signed file already attached, or
-**Download signed copy**.
+finger and press **Place on page**: the signature then follows the pointer over the pages, and a
+click puts it down there, centred on the click. Esc puts it back without placing it, and Enter puts
+it in the middle of the page you are reading. Once placed it can still be dragged, the corner handle
+resizes it, and the × removes it. Then either **Reply with signed copy**, which opens a reply with
+the signed file already attached, or **Download signed copy**.
+
+**Text** in the same toolbar places a line of typed text the same way — a date beside the signature,
+a place, a name in capitals. **Today's date** fills in the date in the format of the language plMail
+is shown in. Text lands at about the size of a form's own print. Each placement adds to the page
+rather than replacing what is there, so a signature and a date can sit side by side, and the signed
+copy carries all of them. Like the signature, the text is drawn into the page as a picture: it reads
+and prints like text, but cannot be selected or searched in the signed copy.
 
 Two things are worth being plain about.
 

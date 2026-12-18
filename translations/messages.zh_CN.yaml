@@ -1835,17 +1835,22 @@ attachment:
     download_named: "下载 %name%"
     sign:
         action: 签名
-        draw: 请手写签名，然后将其放到页面上。
+        draw: '画出你的签名，然后点击页面上要放置的位置。'
         clear: 重新开始
         cancel: 取消
         place: 放到页面上
-        hint: 将签名拖到合适位置，然后把文件作为附件回复。
+        hint: '拖动印章进行调整，然后将副本附加到回复中。'
         keep_password: '签名副本保留密码'
         download: 下载签名副本
         reply: 回复并附上签名副本
         protected: '请先用密码打开此 PDF，再添加签名。'
         unreadable: '此 PDF 无法在此编辑，但仍可阅读。'
         use_saved: 使用已保存的签名
+        placing: '点击页面上要放置的位置。按 Esc 取消。'
+        remove: '移除'
+        text: '文本'
+        text_label: '要放置的文本，例如日期'
+        today: '今天的日期'
     preview:
         download: 下载
         download_unlocked: '下载解锁版本'
