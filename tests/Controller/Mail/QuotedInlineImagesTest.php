@@ -125,6 +125,11 @@ final class QuotedInlineImagesTest extends WebTestCase
         self::assertCount(1, $draft->messageParts, 'the image, and nothing else');
         self::assertStringContainsString(sprintf('src="/mail/attachment/%d"', $draft->messageParts->first()->id), $body);
         self::assertFalse((bool) $draft->hasAttachments);
+        self::assertSame(
+            'true',
+            $crawler->filter('[data-compose--compose-opened-saved-value]')->attr('data-compose--compose-opened-saved-value'),
+            'the window is told its draft was saved for it, so closing it untouched deletes it again',
+        );
     }
 
     /** The recipient's half of the bug: the image leaves as a related part the body names. */
@@ -203,10 +208,11 @@ final class QuotedInlineImagesTest extends WebTestCase
         $account  = $original->account;
         $before   = count($this->em->getRepository(Message::class)->findBy(['account' => $account]));
 
-        $client->request('GET', '/compose/reply/' . $original->id, server: self::DOCK_FRAME);
+        $crawler = $client->request('GET', '/compose/reply/' . $original->id, server: self::DOCK_FRAME);
 
         self::assertResponseIsSuccessful();
         self::assertCount($before, $this->em->getRepository(Message::class)->findBy(['account' => $account]));
+        self::assertCount(0, $crawler->filter('[data-compose--compose-opened-saved-value]'), 'no saved draft to delete on close');
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────

@@ -100,6 +100,10 @@ export default class extends Controller {
         signatures: { type: Object, default: {} },
         // Every From option's default Bcc list (#692), on the same tokens.
         defaultBcc: { type: Object, default: {} },
+        // The request that opened this window saved its draft, to hold the
+        // files or pictures a reply or forward copies (#1206). Closed with
+        // nothing done to it, that draft is deleted again — see close().
+        openedSaved: { type: Boolean, default: false },
     }
 
     #autosaveTimer = null
@@ -120,8 +124,17 @@ export default class extends Controller {
     connect() {
         // The size line follows the strip, which is replaced whole whenever a
         // file comes or goes (#1205).
+        // Untouched until anything at all is done in the window: a key, a
+        // changed field, a file added or taken off. Wider than _contentLength()
+        // on purpose — a recipient picked or a copied file removed is work
+        // somebody would expect to find in Drafts.
+        this._openedSavedUntouched = true === this.openedSavedValue;
+
         if (true === this.hasAttachmentsTarget) {
-            this._sendSizeObserver = new MutationObserver(() => this.syncSendSize());
+            this._sendSizeObserver = new MutationObserver(() => {
+                this._openedSavedUntouched = false;
+                this.syncSendSize();
+            });
             this._sendSizeObserver.observe(this.attachmentsTarget, { childList: true, subtree: true });
         }
 
@@ -161,6 +174,13 @@ export default class extends Controller {
             form.action = this.sendUrlValue;
             form.addEventListener('submit', this._boundHandleSubmit);
             form.addEventListener('input', this._boundAutosave);
+
+            if (true === this._openedSavedUntouched) {
+                const touched = () => { this._openedSavedUntouched = false; };
+
+                form.addEventListener('input', touched, { once: true });
+                form.addEventListener('change', touched, { once: true });
+            }
         }
 
         // What "untouched" is measured against — see _contentLength(). Taken
@@ -3203,11 +3223,23 @@ export default class extends Controller {
         return false === body && false === plain && false === subject;
     }
 
-    async close() {
+    async close(event = null) {
         document.body.style.overflow = '';
 
         const frame = this.element.closest('turbo-frame');
         const id    = this._messageId();
+
+        // A reply or forward whose draft the server saved only to hold the
+        // copies it made, closed with nothing done to it: deleted, so it
+        // leaves no draft, as an untouched window without copies does
+        // (#1216). Only from the close button — `event` is its click. The
+        // other callers close a window whose draft is spoken for: the trash
+        // button has already deleted it, and a send has turned it into mail.
+        if (null !== event && null !== id && true === this._closesUntouched()) {
+            await this.#deleteDraft(id);
+
+            return;
+        }
 
         // In-place draft: the frame IS the row, so put the row markup back
         // rather than leaving a hole in the conversation. Rendered server
@@ -3251,6 +3283,24 @@ export default class extends Controller {
             return;
         }
 
+        await this.#deleteDraft(id);
+    }
+
+    /**
+     * Whether close() deletes the window's draft rather than keeping it: the
+     * server saved it on opening (`openedSaved`), nothing has been done in the
+     * window since, and nothing is written in it.
+     */
+    _closesUntouched() {
+        return true === this._openedSavedUntouched && 0 === this._contentLength();
+    }
+
+    /**
+     * Delete the draft everywhere and take the window and its row away — the
+     * trash button's work once it has asked, and close()'s for a draft nobody
+     * touched.
+     */
+    async #deleteDraft(id) {
         clearTimeout(this.#autosaveTimer);
 
         const frame  = this.element.closest('turbo-frame');
@@ -3466,6 +3516,13 @@ export default class extends Controller {
         // subject was refused here even once the threshold above had let it
         // through, and the save never happened. See _contentLength().
         if (false === allowEmpty && 0 === this._contentLength() && null === this._messageId()) {
+            return;
+        }
+
+        // The same window when the server saved it on opening: close() deletes
+        // that draft, and the close button calls this first — a save sent now
+        // would race the delete, and could arrive after it.
+        if (false === allowEmpty && true === this._closesUntouched()) {
             return;
         }
 

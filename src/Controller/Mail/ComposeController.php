@@ -90,6 +90,20 @@ class ComposeController extends AbstractController
      */
     private const int CANCEL_WINDOW_MS = 8_000;
 
+    /**
+     * The window's draft was saved by the request that opened it, to hold the
+     * files or pictures a forward or reply copies — not because anything was
+     * written. Closed untouched, the composer deletes it again (#1206): an
+     * untouched reply or forward leaves no draft (#1216), and a draft the
+     * server made only to hang copies off is no exception to that.
+     *
+     * A render-time extra rather than part of the context, on purpose: only
+     * the first render of the window is the one the server saved for. Any
+     * later render — a validation error, a cancelled send — is of a draft
+     * somebody has since worked on, and must not be deleted on close.
+     */
+    private const string OPENED_SAVED = 'openedSaved';
+
     public function __construct(
         private readonly EntityManagerInterface  $em,
         private readonly MessageRepository       $messageRepository,
@@ -346,13 +360,15 @@ class ComposeController extends AbstractController
         // The images the quoted original shows come along, as on a forward;
         // its files do not. A reply to a mail without such images stays
         // unsaved until its first autosave, as before.
-        if (true === $this->forwardedAttachments->showsImages($original)) {
-            $draft->sentBy = $this->currentUser();
-            $this->drafts->save($draft, $account);
-            $this->embedQuotedImages($original, $draft, $account);
+        if (false === $this->forwardedAttachments->showsImages($original)) {
+            return $this->composeWindow($ctx, $draft, $account);
         }
 
-        return $this->composeWindow($ctx, $draft, $account);
+        $draft->sentBy = $this->currentUser();
+        $this->drafts->save($draft, $account);
+        $this->embedQuotedImages($original, $draft, $account);
+
+        return $this->composeWindow($ctx, $draft, $account, [self::OPENED_SAVED => true]);
     }
 
     /**
@@ -370,14 +386,18 @@ class ComposeController extends AbstractController
         return $this->window->defaultAccountFor($this->currentUser());
     }
 
-    /** A built draft, dressed as the window that edits it. */
-    private function composeWindow(ComposeContext $ctx, Message $draft, Account $account): Response
+    /**
+     * A built draft, dressed as the window that edits it.
+     *
+     * @param array<string, mixed> $extra render-time variables, as renderWindow() takes them
+     */
+    private function composeWindow(ComposeContext $ctx, Message $draft, Account $account, array $extra = []): Response
     {
         $form = $this->formFactory->create($draft, $ctx, $this->currentUser());
         $form->get('account')->setData($this->senders->tokenFor($draft, $account));
         $this->addressFields->hydrate($form, $draft, $this->getUser());
 
-        return $this->renderWindow($form, $draft, $ctx);
+        return $this->renderWindow($form, $draft, $ctx, $extra);
     }
 
     #[Route('/forward/{id}', name: 'forward', methods: ['GET'])]
@@ -407,18 +427,17 @@ class ComposeController extends AbstractController
         // instead of creating one on its first autosave. A mail with nothing
         // to copy stays unsaved, as before. The images the body shows come
         // along too.
+        $saved = false;
+
         if (true === $this->forwardedAttachments->has($original)) {
             $draft->sentBy = $this->currentUser();
             $this->drafts->save($draft, $account);
             $this->forwardedAttachments->copy($original, $draft);
             $this->embedQuotedImages($original, $draft, $account);
+            $saved = true;
         }
 
-        $form = $this->formFactory->create($draft, $ctx, $this->currentUser());
-        $form->get('account')->setData($this->senders->tokenFor($draft, $account));
-        $this->addressFields->hydrate($form, $draft, $this->getUser());
-
-        return $this->renderWindow($form, $draft, $ctx);
+        return $this->composeWindow($ctx, $draft, $account, [self::OPENED_SAVED => $saved]);
     }
 
     /**
