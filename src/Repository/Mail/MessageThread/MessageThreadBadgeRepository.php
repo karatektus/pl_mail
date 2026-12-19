@@ -22,6 +22,14 @@ use Symfony\Component\Security\Core\User\UserInterface;
  */
 class MessageThreadBadgeRepository extends ServiceEntityRepository
 {
+    /**
+     * restrictToNew() as a count over rows that are already unread (#1142):
+     * the rest of what makes a thread new, inside a CASE, so one grouped read
+     * answers both the badge and the dot. `lastMessageAt >= :newSince` is
+     * false for a NULL, which is the IS NOT NULL restrictToNew() spells out.
+     */
+    private const string NEW_COUNT = 'COUNT(DISTINCT CASE WHEN t.listedAt IS NULL AND t.lastMessageAt >= :newSince THEN t.id ELSE NULL END)';
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, MessageThread::class);
@@ -82,15 +90,37 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
      */
     public function countUnreadPerRole(UserInterface $user, ?array $accountIds = null): array
     {
+        return $this->countUnreadAndNewPerRole($user, new \DateTimeImmutable(), $accountIds)['unread'];
+    }
+
+    /**
+     * countUnreadPerRole() and countNewPerRole() in one read (#1142).
+     *
+     * The sidebar asks both on every page and on every counts request — the
+     * request every change in every tab sets off — and they were two scans
+     * of the same join that differed by one clause: a new thread is an unread
+     * one that has not been listed and arrived inside the window
+     * (restrictToNew()). So the WHERE is the unread one, and "new" is a
+     * second COUNT over the rows of it that also pass that clause. Same
+     * exclusions on both, as the two queries had.
+     *
+     * @param list<int>|null $accountIds a workspace's accounts (#783); null is all
+     *
+     * @return array{unread: array<string,int>, new: array<string,int>} by role value
+     */
+    public function countUnreadAndNewPerRole(UserInterface $user, \DateTimeImmutable $now, ?array $accountIds = null): array
+    {
         $qb = $this->createQueryBuilder('t')
             ->select('l.role AS role', 'COUNT(DISTINCT t.id) AS unreadCount')
+            ->addSelect(self::NEW_COUNT . ' AS newCount')
             ->join('t.account', 'a')
             ->join('t.labels', 'l')
             ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->andWhere('l.role IS NOT NULL')
             ->andWhere('t.unreadCount > 0')
             ->setParameter('user', $user)
+            ->setParameter('newSince', MessageThread::newSince($now))
             ->groupBy('l.role');
 
         MessageThreadListCriteria::narrowToAccounts($qb, $accountIds);
@@ -108,18 +138,20 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
 
         $this->excludeHeldFromInbox($qb);
 
-        $rows = $qb->getQuery()->getArrayResult();
+        $counts = ['unread' => [], 'new' => []];
 
-        $counts = [];
-
-        foreach ($rows as $row) {
+        foreach ($qb->getQuery()->getArrayResult() as $row) {
             $role = $row['role'];
 
             if ($role instanceof LabelRole) {
                 $role = $role->value;
             }
 
-            $counts[(string) $role] = (int) $row['unreadCount'];
+            $counts['unread'][(string) $role] = (int) $row['unreadCount'];
+
+            if (0 < (int) $row['newCount']) {
+                $counts['new'][(string) $role] = (int) $row['newCount'];
+            }
         }
 
         return $counts;
@@ -142,6 +174,41 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
         $qb = $this->inboxPerAccount($user, 'unreadCount')
             ->andWhere('t.unreadCount > 0')
             ->andWhere('t.binned = false');
+
+        return $this->foldPerAccount($qb, 'unreadCount');
+    }
+
+    /**
+     * Conversations holding unread mail in the Inbox of mailboxes shared with
+     * the reader (#597), per mailbox: the badge on each row of the sidebar's
+     * Shared mailboxes. countUnreadInboxPerAccount()'s question, asked by the
+     * accounts rather than their owner, since the reader owns none of them —
+     * and without the owner's own `hidden`, which is not the reader's choice.
+     *
+     * @param list<int> $accountIds
+     *
+     * @return array<int, int> account id => conversations holding unread mail
+     */
+    public function countUnreadInboxOfAccounts(array $accountIds): array
+    {
+        if ([] === $accountIds) {
+            return [];
+        }
+
+        $qb = $this->createQueryBuilder('t')
+            ->select('a.id AS accountId', 'COUNT(DISTINCT t.id) AS unreadCount')
+            ->join('t.account', 'a')
+            ->join('t.labels', 'l')
+            ->where('a.id IN (:accounts)')
+            ->andWhere('a.mailEnabled = true')
+            ->andWhere('l.role = :inbox')
+            ->andWhere('t.unreadCount > 0')
+            ->andWhere('t.binned = false')
+            ->setParameter('accounts', $accountIds)
+            ->setParameter('inbox', LabelRole::Inbox)
+            ->groupBy('a.id');
+
+        $this->excludeHeldFromInbox($qb);
 
         return $this->foldPerAccount($qb, 'unreadCount');
     }
@@ -170,8 +237,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
             ->select('a.id AS accountId', 'COUNT(DISTINCT t.id) AS ' . $alias)
             ->join('t.account', 'a')
             ->join('t.labels', 'l')
-            ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->where(MessageThreadListCriteria::inboxReaders())
             ->andWhere('l.role = :inbox')
             ->setParameter('user', $user)
             ->setParameter('inbox', LabelRole::Inbox)
@@ -204,15 +270,30 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
      */
     public function countUnreadPerUserLabel(UserInterface $user, ?Account $account = null, ?array $accountIds = null): array
     {
+        return $this->countUnreadAndNewPerUserLabel($user, new \DateTimeImmutable(), $account, $accountIds)['unread'];
+    }
+
+    /**
+     * countUnreadPerUserLabel() and countNewPerUserLabel() in one read
+     * (#1142), for the reason countUnreadAndNewPerRole() gives.
+     *
+     * @param list<int>|null $accountIds a workspace's accounts (#783); null is all
+     *
+     * @return array{unread: array<int,int>, new: array<int,int>} by label id
+     */
+    public function countUnreadAndNewPerUserLabel(UserInterface $user, \DateTimeImmutable $now, ?Account $account = null, ?array $accountIds = null): array
+    {
         $qb = $this->createQueryBuilder('t')
             ->select('l.id AS labelId', 'COUNT(DISTINCT t.id) AS unreadCount')
+            ->addSelect(self::NEW_COUNT . ' AS newCount')
             ->join('t.account', 'a')
             ->join('t.labels', 'l')
             ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->andWhere('l.role IS NULL')
             ->andWhere('t.unreadCount > 0')
             ->setParameter('user', $user)
+            ->setParameter('newSince', MessageThread::newSince($now))
             ->groupBy('l.id');
 
         // Narrowed for the folder list under one account, where a count across
@@ -229,12 +310,14 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
         // spare here — a trashed thread simply stops counting.
         MessageThreadListCriteria::excludeTrashed($qb);
 
-        $rows = $qb->getQuery()->getArrayResult();
+        $counts = ['unread' => [], 'new' => []];
 
-        $counts = [];
+        foreach ($qb->getQuery()->getArrayResult() as $row) {
+            $counts['unread'][(int) $row['labelId']] = (int) $row['unreadCount'];
 
-        foreach ($rows as $row) {
-            $counts[(int) $row['labelId']] = (int) $row['unreadCount'];
+            if (0 < (int) $row['newCount']) {
+                $counts['new'][(int) $row['labelId']] = (int) $row['newCount'];
+            }
         }
 
         return $counts;
@@ -266,7 +349,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
             ->select('COUNT(DISTINCT t.id)')
             ->join('t.account', 'a')
             ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->andWhere('t.unreadCount > 0')
             ->andWhere(
                 't.id IN ('
@@ -303,7 +386,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
             ->select('COUNT(DISTINCT t.id)')
             ->join('t.account', 'a')
             ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->andWhere('t.unreadCount > 0')
             ->andWhere(
                 't.id IN ('
@@ -328,18 +411,42 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
      */
     public function countUnreadForStarred(UserInterface $user, ?array $accountIds = null): int
     {
+        return $this->countUnreadAndNewForStarred($user, new \DateTimeImmutable(), $accountIds)['unread'];
+    }
+
+    /**
+     * countUnreadForStarred() and countNewForStarred() in one read (#1142).
+     *
+     * One difference between the two is kept rather than smoothed over: the
+     * unread badge has always counted a starred conversation in the bin, and
+     * the dot has not. So the bin test is inside the "new" count, not in the
+     * WHERE.
+     *
+     * @param list<int>|null $accountIds a workspace's accounts (#783); null is all
+     *
+     * @return array{unread: int, new: int}
+     */
+    public function countUnreadAndNewForStarred(UserInterface $user, \DateTimeImmutable $now, ?array $accountIds = null): array
+    {
         $qb = $this->createQueryBuilder('t')
-            ->select('COUNT(DISTINCT t.id)')
+            ->select('COUNT(DISTINCT t.id) AS unreadCount')
+            ->addSelect(
+                'COUNT(DISTINCT CASE WHEN t.binned = false AND t.listedAt IS NULL AND t.lastMessageAt >= :newSince'
+                . ' THEN t.id ELSE NULL END) AS newCount',
+            )
             ->join('t.account', 'a')
             ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
             ->andWhere('t.starredAt IS NOT NULL')
             ->andWhere('t.unreadCount > 0')
-            ->setParameter('user', $user);
+            ->setParameter('user', $user)
+            ->setParameter('newSince', MessageThread::newSince($now));
 
         MessageThreadListCriteria::narrowToAccounts($qb, $accountIds);
 
-        return (int) $qb->getQuery()->getSingleScalarResult();
+        $row = $qb->getQuery()->getSingleResult();
+
+        return ['unread' => (int) $row['unreadCount'], 'new' => (int) $row['newCount']];
     }
 
     /**
@@ -462,8 +569,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
             ->select('t.category AS category', 'IDENTITY(t.userCategory) AS userCategory', 'COUNT(DISTINCT t.id) AS newCount')
             ->join('t.account', 'a')
             ->join('t.labels', 'l')
-            ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->where(MessageThreadListCriteria::inboxReaders())
             ->andWhere('l.role = :inbox')
             ->groupBy('t.category')
             ->addGroupBy('t.userCategory')
@@ -473,6 +579,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
         $this->restrictToNew($qb, $now);
         MessageThreadListCriteria::excludeTrashed($qb);
         MessageThreadListCriteria::narrowToAccounts($qb, $accountIds);
+        MessageThreadListCriteria::selectTabCategory($qb);
 
         return MessageThreadListCriteria::foldByTab($qb->getQuery()->getResult(), 'newCount', MessageThreadListCriteria::switchedOffBy($user));
     }
@@ -519,8 +626,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
             ->join('t.account', 'a')
             ->join('t.labels', 'l')
             ->join(Message::class, 'm', 'WITH', 'm.thread = t')
-            ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->where(MessageThreadListCriteria::inboxReaders())
             ->andWhere('l.role = :inbox')
             ->setParameter('user', $user)
             ->setParameter('inbox', LabelRole::Inbox);
@@ -528,6 +634,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
         $this->restrictToNew($qb, $now);
         MessageThreadListCriteria::excludeTrashed($qb);
         MessageThreadListCriteria::narrowToAccounts($qb, $accountIds);
+        MessageThreadListCriteria::selectTabCategory($qb, grouped: false);
 
         // Newest message per thread. COALESCE hydrates as a "Y-m-d H:i:s"
         // string, which orders chronologically as a plain string compare.
@@ -549,7 +656,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
             }
 
             $threads[$id] = [
-                'category'  => MessageThreadListCriteria::tabKeyOf($row['category'], $row['userCategory'] ?? null, $absorbed),
+                'category'  => MessageThreadListCriteria::tabKeyOf($row['category'], MessageThreadListCriteria::tabCategoryOf($row), $absorbed),
                 'arrivedAt' => $row['arrivedAt'],
                 'name'      => $name,
                 'at'        => $at,
@@ -600,41 +707,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
      */
     public function countNewPerRole(UserInterface $user, \DateTimeImmutable $now, ?array $accountIds = null): array
     {
-        $qb = $this->createQueryBuilder('t')
-            ->select('l.role AS role', 'COUNT(DISTINCT t.id) AS newCount')
-            ->join('t.account', 'a')
-            ->join('t.labels', 'l')
-            ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
-            ->andWhere('l.role IS NOT NULL')
-            ->setParameter('user', $user)
-            ->groupBy('l.role');
-
-        $this->restrictToNew($qb, $now);
-        MessageThreadListCriteria::narrowToAccounts($qb, $accountIds);
-
-        $qb->andWhere(
-            $qb->expr()->orX(
-                'l.role = :trashRole',
-                't.binned = false',
-            ),
-        )->setParameter('trashRole', LabelRole::Trash);
-
-        $this->excludeHeldFromInbox($qb);
-
-        $counts = [];
-
-        foreach ($qb->getQuery()->getArrayResult() as $row) {
-            $role = $row['role'];
-
-            if ($role instanceof LabelRole) {
-                $role = $role->value;
-            }
-
-            $counts[(string) $role] = (int) $row['newCount'];
-        }
-
-        return $counts;
+        return $this->countUnreadAndNewPerRole($user, $now, $accountIds)['new'];
     }
 
     /**
@@ -644,27 +717,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
      */
     public function countNewPerUserLabel(UserInterface $user, \DateTimeImmutable $now, ?Account $account = null): array
     {
-        $qb = $this->createQueryBuilder('t')
-            ->select('l.id AS labelId', 'COUNT(DISTINCT t.id) AS newCount')
-            ->join('t.account', 'a')
-            ->join('t.labels', 'l')
-            ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
-            ->andWhere('l.role IS NULL')
-            ->setParameter('user', $user)
-            ->groupBy('l.id');
-
-        $this->restrictToNew($qb, $now);
-        MessageThreadListCriteria::narrowToAccount($qb, $account);
-        MessageThreadListCriteria::excludeTrashed($qb);
-
-        $counts = [];
-
-        foreach ($qb->getQuery()->getArrayResult() as $row) {
-            $counts[(int) $row['labelId']] = (int) $row['newCount'];
-        }
-
-        return $counts;
+        return $this->countUnreadAndNewPerUserLabel($user, $now, $account)['new'];
     }
 
     /**
@@ -674,19 +727,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
      */
     public function countNewForStarred(UserInterface $user, \DateTimeImmutable $now, ?array $accountIds = null): int
     {
-        $qb = $this->createQueryBuilder('t')
-            ->select('COUNT(DISTINCT t.id)')
-            ->join('t.account', 'a')
-            ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
-            ->andWhere('t.starredAt IS NOT NULL')
-            ->setParameter('user', $user);
-
-        $this->restrictToNew($qb, $now);
-        MessageThreadListCriteria::narrowToAccounts($qb, $accountIds);
-        MessageThreadListCriteria::excludeTrashed($qb);
-
-        return (int) $qb->getQuery()->getSingleScalarResult();
+        return $this->countUnreadAndNewForStarred($user, $now, $accountIds)['new'];
     }
 
     /**

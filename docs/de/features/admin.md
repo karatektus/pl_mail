@@ -1,16 +1,44 @@
-<!-- translated-from: features/admin.md sha1:eb7f8b188df6d1b94898f7d928d197e108cd29e3 -->
+<!-- translated-from: features/admin.md sha1:5229418b6b8d224764f04e41ca04b5588f2cb536 -->
 
 # Administration
 
 Als Administrator angemeldet, öffnet **Administration** im Benutzermenü ein Panel, das sagt,
-was die Instanz gerade tut. Es sind sechs Abschnitte: **System**, **Datenbank**, **Protokolle**,
-**Integrationen**, **Benutzer** und **Zurücksetzen**.
+was die Instanz gerade tut und wo sie eingestellt wird. Seine Abschnitte stehen in einem Baum aus
+drei Gruppen: **Verwaltung**, **Team** und **Entwicklerwerkzeuge**.
 
 ![Das Admin-Dashboard](../screenshots/admin.png)
 
 Nichts hier liest die Mail irgendeiner Person. Administrator zu sein gewährt das Panel, die
 Benutzerliste und die Anbieterkonfiguration und sonst nichts — keine Route in diesem Bereich
 fasst ein Konto oder eine Nachricht an.
+
+## Zurechtfinden
+
+**Verwaltung** ist das, womit eine Instanz betrieben wird: **Benutzer**, **Adresse**,
+[**Systemmail**](#systemmail), **Integrationen**, **SSO**, **Push**, **KI**, **Absenderbilder**,
+**Sicherung**, **Aktualisierungen** und **System**. Die Gruppe ist immer da.
+
+**Team** und **Entwicklerwerkzeuge** haben jeweils einen Schalter in ihrer Überschrift.
+
+- **Team-Funktionen** entscheidet, ob die Instanz als Team arbeitet. Aus – so beginnt jede
+  Instanz – ist plMail, was es immer war: Leute, die jeweils ihre eigene Mail haben. An zeigt
+  unter dieser Überschrift [**Gruppen**](#gruppen), [**Richtlinien**](#richtlinien),
+  [**Postfächer**](#postfächer) und [**Organisations-Anmeldungen**](#organisations-anmeldungen). **Benutzer** bietet denselben Schalter unten auf
+  der Seite an. Beim Ausschalten fragt plMail nach, weil das jede Freigabe, jede Gruppe und jede
+  Richtlinie auf einmal pausiert. Pausiert heißt nicht gelöscht: Solange der Schalter aus ist,
+  erreicht niemand ein Postfach, das nicht das eigene ist, und wieder eingeschaltet ist alles da,
+  was vorher da war.
+- **Entwicklerwerkzeuge zeigen** listet **Leistung**, **Datenbank**, **Nachträge**,
+  **Protokolle**, **Gemeldete Mails** und **Zurücksetzen** – die Seiten, die du öffnest, wenn du
+  einem Fehler nachgehst, nicht um die Instanz zu betreiben. Aus nimmt sie nur aus dem Baum: Jede
+  öffnet weiter unter ihrer Adresse (`/admin?section=logs`), und der Baum zeigt die, die du
+  geöffnet hast. Eine neue Instanz beginnt mit ausgeblendeten Werkzeugen; eine auf v0.6.0
+  aktualisierte behält sie, weil sie sie vorher schon hatte.
+
+Das Feld über dem Baum filtert ihn, nach Namen und nach den Wörtern, unter denen eine Seite auch
+bekannt ist – `oidc` findet **SSO**, `Neustart` findet **System**. **⌘K** (Strg K) findet dieselben
+Seiten von überall in plMail, nach deinen eigenen Einstellungen, und findet auch beide Schalter:
+`team` führt zur Überschrift mit dem Schalter.
 
 ## Der Versions-Chip
 
@@ -930,6 +958,25 @@ ein Bild per MD5 oder SHA-256 einer Adresse, jede Größe von 1 bis 512 Pixeln u
 des Programms, wenn es kein Bild gibt. Jede Client-IP bekommt höchstens 600 Anfragen in zehn Minuten. Eine Konfigurationssicherung
 enthält den Schalter und die Entscheidung jedes Benutzers.
 
+## Systemmail
+
+Woher plMails eigene Mail kommt: Einladungen und Links zum Zurücksetzen des Passworts. Wähle unter
+**Senden von** ein Postfach und eine seiner Adressen: Ein Alias wie `noreply@` hält Antworten aus
+dem Posteingang einer Person heraus. Die Liste enthält die Postfächer, die eine Administratorin
+eingerichtet hat, und deine eigenen, nie das eigene Postfach einer anderen Person. Die Mail geht über
+den eigenen Postausgang dieses Postfachs hinaus, so wie Mail, die du schreibst, und eine Kopie landet
+in seinem Ordner Gesendet. Ein eigener Mailserver muss nicht eingerichtet werden, und `MAILER_DSN`
+spielt keine Rolle ([Konfiguration](../install/configuration.md)).
+
+**Test an mich senden** schickt vom gespeicherten Absender eine kurze Nachricht an deine eigene
+Adresse, in deiner Sprache, und sagt, ob sie hinausging.
+
+Die Seite gibt es, ob Teamfunktionen an sind oder nicht: Ein Haushalt braucht einen Link zum
+Zurücksetzen so sehr wie ein Team. Ohne Absender wird nichts gemailt: Die Anmeldeseite zeigt kein
+**Passwort vergessen?**, und Links für Einladungen und zum Zurücksetzen kopierst du stattdessen auf
+der Seite der Person (unten). Ein Absender zählt nicht mehr als solcher, wenn sein Postfach entfernt
+wird, das Senden ausgeschaltet bekommt oder die Adresse verliert.
+
 ## Benutzer
 
 Eine durchsuchbare, seitenweise Liste aller, die sich anmelden können, mit dem Zeitpunkt der
@@ -940,22 +987,74 @@ mindestens zwölf Zeichen und ein Häkchen **Administrator**. Die Untergrenze f�
 absichtlich höher, als du sie für dich selbst wählen würdest: Wer dieses Passwort wählt, ist
 nicht die Person, die es benutzen wird, die Länge ist also das einzige verfügbare Mittel.
 
-Drei Dinge kann eine Administratorin bewusst nicht tun, alle aus einem Grund — eine
-Admin-Sitzung darf kein zweiter Weg in jedes Postfach dieser Installation werden:
+Setze das Häkchen **Einladen statt Passwort festlegen** und lass das Passwort leer, dann wählt die
+Person ihr eigenes über einen Einmallink, sieben Tage gültig. Ist [Systemmail](#systemmail)
+eingerichtet, bekommt sie den Link per Mail, in deiner Sprache, bis sie eine eigene wählt; sonst
+öffnest du sie und kopierst den Link, um ihn selbst weiterzugeben.
 
-- **Das Passwort eines bestehenden Benutzers ändern.** Das Feld gibt es beim Anlegen und nicht
-  beim Bearbeiten. Wer sich noch nie angemeldet hat, hat keine Mail, sein erstes Passwort zu
-  setzen gibt also nichts preis; es danach zu ändern schon. Und selbst das erste gilt nur
-  einmal: Bei der ersten Anmeldung muss die Person ein eigenes wählen, das von dir getippte ist
-  danach kein Weg mehr hinein. Ein vergessenes Passwort setzt du mit `app:user:password` auf der
-  Konsole zurück; auch das ergibt ein solches Einmal-Passwort.
+### Links für Einladung und Zurücksetzen
+
+Das Bearbeitungsformular jeder anderen Person hat einen Kasten **Einladung**, solange sie nie ein
+Passwort hatte, und danach einen Kasten **Passwort zurücksetzen**. **Einladung senden** oder **Link
+zum Zurücksetzen senden** mailt ihr einen Link vom Absender der Systemmail. **Link holen** zeigt den
+Link zum Kopieren, mit oder ohne Absender. In beiden Fällen gilt:
+
+- Der Link gilt einmal: eine Einladung sieben Tage, ein Zurücksetzen eine Stunde.
+- Ein neuer Link ersetzt den vorigen derselben Art, es gilt also der zuletzt gesendete oder
+  kopierte.
+- Wählt die Person ihr Passwort, enden alle ihre Links, und sie wird auf jedem Gerät abgemeldet,
+  das sie angemeldet hielt.
+
+Ein kopierter Link ist ein Weg hinein für jeden, der ihn hat, dich eingeschlossen, bis er benutzt
+wird oder abläuft. Das ist der Preis dafür, die Konsole nicht zu brauchen. Drei Dinge stehen
+weiterhin im Weg: Der zweite Faktor der Person wird weiter abgefragt, ihre Schlüssel sind durch ein
+Passwort gesperrt, das niemand mit ihr gewählt hat (siehe
+[Verschlüsselung](encryption.md#nach-einem-passwort-reset)), und sie merkt es, weil ihr altes
+Passwort nicht mehr geht. Auf deinem eigenen Formular erscheint der Kasten nicht; dein eigenes
+Passwort ist unter **Einstellungen → Sicherheit**.
+
+Zwei Dinge kann eine Administratorin weiterhin nicht tun, aus einem Grund — eine Admin-Sitzung darf
+kein zweiter Weg in jedes Postfach dieser Installation werden:
+
 - **Jemandem den zweiten Faktor abnehmen.** Das ist `app:user:2fa-disable` auf der Konsole, und
   nur dort.
-- **Die Mail von irgendjemandem lesen.** Nichts in diesem Bereich fasst ein Konto oder eine
-  Nachricht an.
+- **Die Mail von irgendjemandem lesen.** Nichts in diesem Bereich fasst eine Nachricht an, und die
+  einzigen Konten, die er anfasst, sind die Postfächer, die eine Administratorin einrichtet (unten);
+  deren Passwörter zeigt er nie.
 
 Das Suchfeld filtert nach Adresse und Name, ab dem ersten Zeichen. Es ist ein einfacher
 Teilstring-Vergleich, `an` findet also sowohl Anna als auch Yohanna.
+
+### Postfächer für eine Person
+
+Solange die Team-Funktionen an sind, hat das Bearbeiten-Formular jeder Person eine Karte
+**Postfächer**. **Postfach hinzufügen** richtet ein Postfach für sie ein, mit demselben Formular wie
+**Einstellungen → Konten → Konto hinzufügen**, und auch **Verbindung testen** funktioniert dort. Die
+Person besitzt es wie jedes andere Postfach; es ist als **verwaltet** markiert, und das heißt:
+
+- es erscheint bei ihr, ohne dass sie etwas einrichten muss,
+- das gespeicherte Passwort sieht niemand, auch du nicht: Lässt du das Feld beim Bearbeiten leer,
+  bleibt es,
+- sie kann es nicht entfernen, nur ausblenden,
+- seine Servereinstellungen kann sie nur ändern, wo die Richtlinie **Servereinstellungen verwalteter
+  Postfächer ändern** an ist (sie ist aus, bis du sie änderst),
+- Spitzname, Farbe, Absendername und Signatur ändert sie weiter selbst.
+
+Ein Postfach über eine [Organisations-Anmeldung](#organisations-anmeldungen) wird nie für eine
+Person eingerichtet: Es gehört der Organisation, ist also ein
+[Organisationspostfach](#organisationspostfächer) und wird unter **Team → Postfächer** eingerichtet.
+Eines, das vorher für eine Person hinzugefügt wurde, bleibt ihres; die Schaltfläche *… zum
+Organisationspostfach machen* in seiner Zeile unter [Postfächer](#postfächer) verschiebt es.
+
+Ein verwaltetes Postfach zählt nicht zur **Höchstzahl an Postfächern**, und **Eigene Postfächer
+hinzufügen** auf **Nein** hält dich nicht davon ab, eines einzurichten. Die Karte listet die
+verwalteten Postfächer, mit dem Stift für die Servereinstellungen und dem Papierkorb zum Entfernen;
+die Postfächer, die die Person selbst hinzugefügt hat, werden nur gezählt, denn die zu ändern ist
+nicht deine Sache. Ein Postfach, das seine Besitzerin ausgeblendet hat, sagt das in seiner Zeile.
+
+Solange die Team-Funktionen aus sind, ist ein verwaltetes Postfach ein gewöhnliches: Die Besitzerin
+kann es bearbeiten und entfernen, und die Karte ist nicht da. Die Markierung bleibt erhalten und
+gilt wieder, sobald die Team-Funktionen wieder an sind. Die Konfigurationssicherung enthält sie.
 
 ### Ein Konto abschalten
 
@@ -1004,6 +1103,338 @@ statt den Rest des Formulars zu speichern und das Häkchen kaputt aussehen zu la
 
 Dein **eigenes** Passwort änderst du gar nicht hier, sondern unter
 [Sicherheit](security.md#dein-passwort-ändern), in den eigenen Einstellungen.
+
+## Gruppen
+
+Unter **Team**, solange die Team-Funktionen an sind. Eine Gruppe ist ein Name und die Personen
+darin, damit du ein geteiltes Postfach oder eine Richtlinie zwanzig Leuten in einem Schritt geben
+kannst statt in zwanzig. Eine Person kann in mehreren Gruppen sein und bekommt alles, was jede
+davon bekommt, zusätzlich zu dem, was ihr allein gegeben wird. Unterscheidet sich eine Richtlinie
+zwischen ihren Gruppen, gilt der großzügigste Wert; eine Einstellung für die Person selbst geht
+allen ihren Gruppen vor.
+
+**Gruppe hinzufügen** fragt nach einem Namen und danach, wer drin ist: Tipp bei **Mitglieder** einen
+Namen oder eine Adresse ein und wähle die Person, dann wird sie zum Chip; das × am Chip nimmt sie
+wieder heraus. Namen sind eindeutig, egal in welcher Schreibweise: Es gibt ein „Support“, nicht ein
+„Support“ und ein „support“. Das Bearbeiten-Formular jeder Person unter **Benutzer** hat dasselbe
+Feld für ihre Gruppen, du kannst also von beiden Seiten aus jemanden in seine Gruppen setzen.
+
+### Gruppen aus dem Single Sign-on
+
+Eine Gruppe kann stattdessen einer Gruppe bei deinem Anmeldeanbieter folgen. Gib unter
+**Administration → SSO** an, in welchem Claim die Gruppen einer Person stehen – meist `groups`,
+oder ein Pfad mit Punkten wie `realm_access.roles` für einen verschachtelten –, und trag bei
+**Einer Gruppe aus dem Single Sign-on folgen** den Namen der Gruppe so ein, wie der Anbieter ihn
+schickt. Ab dann entscheidet der Anbieter, wer drin ist: Bei jeder Anmeldung über den Anbieter
+setzt plMail die Person in die Gruppen, die ihr Claim nennt, und nimmt sie aus denen heraus, die er
+nicht mehr nennt. Groß- und Kleinschreibung spielt beim Vergleich keine Rolle.
+
+Eine Gruppe, die dem Anbieter folgt, zeigt ihre Mitglieder als Chips, die sich nicht ändern lassen,
+und das Bearbeiten-Formular einer Person nennt solche Gruppen nur als Text: Eine Änderung hier würde
+bei der nächsten Anmeldung wieder verschwinden. Gruppen, deren Mitglieder du selbst auswählst, rührt eine Anmeldung nie an.
+
+### Solange die Team-Funktionen aus sind
+
+Gruppen bleiben mit ihren Mitgliedern erhalten und geben nichts. Sie stehen nicht im Baum, ihre
+Seiten öffnen sich nicht, und nichts, was einer Gruppe gegeben wurde, zählt. Schaltest du die
+Team-Funktionen wieder ein, sind sie wieder da wie vorher. Anmeldungen über den Anbieter halten die
+Mitgliedschaften in der Zwischenzeit aktuell.
+
+Wird eine Person entfernt, verlässt sie alle ihre Gruppen. Wird eine Gruppe gelöscht, verlieren
+ihre Mitglieder nur die Gruppe: Ihre Konten, ihre eigenen Zugriffe und ihre anderen Gruppen
+bleiben.
+
+## Richtlinien
+
+Unter **Team**, solange die Team-Funktionen an sind. Eine Richtlinie legt fest, was Leute mit plMail
+tun dürfen: als Wert für alle, statt dem eine Gruppe oder eine einzelne Person einen eigenen
+bekommen kann:
+
+| Richtlinie | Werte |
+|---|---|
+| **Eigene Postfächer hinzufügen** | Ja · Nur diese Domains · Nein |
+| **Postfächer mit Google oder Microsoft hinzufügen** | An · Aus |
+| **Höchstzahl an Postfächern** | Keine Grenze oder 1 bis 25 |
+| **Servereinstellungen verwalteter Postfächer ändern** | An · Aus |
+| **Eigene Postfächer teilen** | An · Aus |
+| **KI-Assistent**, **Regeln und Filter**, **Eigene Vorlagen**, **Labels anlegen und bearbeiten**, **Verschlüsselung (PGP)**, **Integrationen**, **Kalender, Kontakte und Aufgaben**, **Signatur bearbeiten** | An · Aus |
+
+Alles ist an und ohne Grenze, bis du es änderst — außer **Servereinstellungen verwalteter Postfächer
+ändern**, das aus ist: Ein Postfach, das du für jemanden einrichtest, behält die Server, die du ihm
+gegeben hast (siehe [Postfächer für eine Person](#postfächer-für-eine-person)). **Eigene Postfächer
+teilen** entscheidet, wer ein selbst hinzugefügtes Postfach teilen darf (siehe
+[Das eigene Postfach teilen](accounts.md#das-eigene-postfach-teilen)); ausgeschaltet verhindert es
+neue Freigaben, und die bestehenden bleiben, bis die Person, der das Postfach gehört, sie entfernt.
+Solange die Team-Funktionen aus sind, ist es wie jede Richtlinie für alle an. Bei **Nur diese Domains** nimmt das Feld
+**Erlaubte Domains** darunter die Domains, unter denen Postfächer hinzugefügt werden dürfen, durch Kommas getrennt.
+
+Zuerst kommt der Wert für alle, dann die Gruppen der Person, dann ein Wert für die Person allein;
+jeder ersetzt den davor. Unter mehreren Gruppen gilt der **großzügigste** Wert: Wer zusätzlich zu
+Support in Praktikum steckt, verliert nichts, was Support erlaubt. Um ein Mitglied einer großzügigen
+Gruppe einzuschränken, gib dieser Person einen eigenen Wert. Das **+** unter einer Richtlinie setzt
+einen Wert für eine Gruppe oder Person; das × an ihrem Chip nimmt ihn wieder weg, dann gilt der Wert
+darüber.
+
+**Erklären für** wählt eine Person, mit Name und Adresse, und das Ende der Zeile jeder Richtlinie
+sagt, was sie für diese Person ergibt und woher: „Aus · aus Gruppe Praktikum“, „An · für diese Person gesetzt“. Dieselbe Liste steht im
+Bearbeiten-Formular jeder Person unter **Benutzer**, bei **Richtlinien**.
+
+Eine ausgeschaltete Funktion ist weg, nicht nur versteckt: Ihre Einstellungsseiten verschwinden
+aus dem Baum und aus ⌘K, ihre Knöpfe aus der Mailansicht, und der Server lehnt sie ab – eine
+gespeicherte Seite antwortet mit 403, und die Apps bekommen für ihre Methoden JMAPs `forbidden`.
+**Konto hinzufügen** verschwindet, sobald jemand kein weiteres Postfach hinzufügen darf, und ein
+Postfach außerhalb der Domains oder über der Grenze wird mit Begründung abgelehnt – in den
+Einstellungen, im Einrichtungsassistenten und nach einer OAuth-Anmeldung gleichermaßen. Postfächer,
+die jemand schon hat, bleiben, wenn eine Grenze unter ihre Zahl sinkt; neue kommen nicht dazu.
+
+### Solange die Team-Funktionen aus sind
+
+Jede Richtlinie steht auf ihrem Standard: alles an, keine Grenze. Gelöscht wird nichts, und
+schaltest du die Team-Funktionen wieder ein, sind die Werte wieder da wie vorher. Die
+Konfigurationssicherung nimmt sie mit, eigene Werte nach Gruppenname und E-Mail-Adresse.
+
+## Postfächer
+
+Unter **Team**, solange die Team-Funktionen an sind. Jedes Postfach, das die Administration
+eingerichtet hat: für jemanden (siehe [Postfächer für eine Person](#postfächer-für-eine-person)),
+mit der Person, der es gehört, oder für niemanden im Besonderen (siehe
+[Organisationspostfächer](#organisationspostfächer)), und wie vielen Personen und Gruppen es
+jeweils freigegeben ist. Nur diese lassen sich hier teilen: Ein Postfach, das jemand selbst
+hinzugefügt hat, gehört dieser Person und ist nicht deins zum Weitergeben. Sie kann es selbst teilen
+(siehe [Das eigene Postfach teilen](accounts.md#das-eigene-postfach-teilen)); diese Freigaben stehen
+nicht hier, du siehst und änderst sie nicht, und du hältst keine Kopie des Schlüssels eines solchen
+Postfachs. Eine Zeile mit einem Problem nennt
+es unter ihrem Namen, etwa eine Anmeldung, die nicht mehr funktioniert, oder einen Abgleich, der
+immer wieder scheitert.
+
+**Zugriff** an einem Postfach listet, wer außer der Person, der es gehört, es erreichen darf, und
+**Zugriff geben für** fügt eine Person oder eine Gruppe hinzu. Jede davon bekommt:
+
+| Einstellung | Werte |
+|---|---|
+| **E-Mail** | **Lesen** sieht die Mail · **Organisieren** markiert, verschiebt, archiviert, löscht und labelt sie außerdem |
+| **Senden** | **Kein Senden** · **Nur Entwürfe** (Entwürfe und Antworten auf seine Mails schreiben, die jemand mit Senderecht sendet) · **Im Auftrag** (die Person als `Sender:`, das Postfach als `From:`) · **Senden als** |
+| **Verwalten** | die Einstellungen und Adressen des Postfachs und den Zugriff anderer; schließt alles ein |
+| **Immer sichtbar** | die Person kann es nicht ausblenden |
+
+Eine Änderung wird gespeichert, sobald du sie machst. Die Rechte einer Person ergeben sich aus ihrer
+eigenen Zeile und denen ihrer Gruppen zusammen, auf jeder Zeile gewinnt das höhere: Wer selbst
+**Lesen** hat und über Support **Organisieren**, darf organisieren. Die Person, der das Postfach
+gehört, hat alle Rechte und bekommt keine Zeile. Das × an einer Zeile nimmt den Zugriff wieder weg;
+das wirkt ab der nächsten Seite, die die Person öffnet.
+
+Ein geteiltes Postfach erscheint bei den Personen, denen es freigegeben ist, in der Seitenleiste
+unter **Geteilte Postfächer**, unter ihren eigenen Konten, als eigener Posteingang mit seinen
+Ordnern. In ihren gemeinsamen Posteingang wird es nicht gemischt. Siehe
+[Geteilte Postfächer](mail.md#geteilte-postfächer).
+
+Der erste Zugriff, den du vergibst, macht die Labels des Postfachs zu seinen eigenen statt zu denen
+der Person, der es gehört, und sie bleiben seine, auch wenn der Zugriff wieder entzogen wird. Siehe
+[Labels in einem geteilten Postfach](mail.md#labels-in-einem-geteilten-postfach).
+
+### Organisationspostfächer
+
+Ein Organisationspostfach gehört niemandem: ein Team-Posteingang wie `support@` oder `buero@`. Alle,
+die es erreichen, du eingeschlossen, tun das über eine Zeile in seiner **Zugriff**-Liste, und
+niemand ist Eigentümer.
+
+- **Neues Postfach** oben in der Liste richtet eines ein, mit demselben Formular wie **Konto
+  hinzufügen**, oder, sobald es eine unter [Organisations-Anmeldungen](#organisations-anmeldungen)
+  gibt, **Stattdessen über eine Organisations-Anmeldung**. Es steht dann als
+  *Organisationspostfach: gehört niemandem* in der Liste; gib als Nächstes Personen oder Gruppen
+  Zugriff.
+- **Stattdessen über eine Organisations-Anmeldung** richtet ein Microsoft-365- oder
+  Google-Workspace-Postfach ohne Passwort ein: Anmeldung wählen, Adresse eingeben. Bevor etwas
+  gespeichert wird, fragt plMail Google nach einem Token für diese Adresse oder liest den Posteingang
+  des Microsoft-Postfachs; eine Delegierung oder Zugriffsrichtlinie, die es nicht abdeckt, steht also
+  gleich im Formular. Es wird wie ein Gmail- oder Microsoft-Konto verbunden (Push, Ordner, Senden).
+  Kalender und Kontakte kommen nur, wenn sie gewährt wurden: bei Google so, wie die Anmeldung es
+  sagt, bei Microsoft so, wie die Berechtigungen der App im Token es sagen. Aufgaben (Microsoft To Do,
+  Google Tasks) gehören einer Person und werden nicht angeboten. Niemand meldet sich dafür beim
+  Anbieter an, und niemandem wird daran **Neu anmelden** oder **Über SMTP senden** angeboten. Nur
+  hier lässt sich ein Postfach über eine Organisations-Anmeldung hinzufügen.
+- **Mit Google als das Postfach anmelden** und **Mit Microsoft als das Postfach anmelden** im selben
+  Formular sind für eine Adresse bei gmail.com oder outlook.com oder jedes Google- oder
+  Microsoft-Postfach, dessen Passwort du hast. Du meldest dich einmal als das Postfach an, auf der
+  Seite von Google oder Microsoft; plMail fragt nach Mail, Senden, Kalendern und Kontakten. Es gehört
+  niemandem, auch dir nicht, und niemand, mit dem es geteilt ist, meldet sich je bei Google oder
+  Microsoft an. Eine Adresse, die schon ein Organisationspostfach ist, wird abgelehnt: Melde jenes
+  stattdessen neu an.
+- **Die Gebäude-Schaltfläche** an einem Postfach, das du für eine Person eingerichtet hast, macht es
+  zum Organisationspostfach. Die Person ist dann nicht mehr Eigentümer und behält es mit allen
+  Rechten, **Verwalten** eingeschlossen. Seine Labels und Filter werden die des Postfachs, wie beim
+  ersten Teilen, und seine Kalender, Aufgabenlisten und Adressbücher gehen mit. Das lässt sich hier
+  nicht rückgängig machen.
+- **Der Stift** ändert seine Servereinstellungen; **der Mülleimer** entfernt es für alle auf einmal.
+  Die Mails werden hier gelöscht, nicht auf dem Server.
+
+Eine Anmeldung bei Google oder Microsoft gehört zu diesem Google- oder Microsoft-Konto: Ändert sich
+dort das Passwort oder entzieht jemand plMail den Zugriff, gleicht es nicht mehr ab. Seine Zeile hier
+sagt das dann, mit **Neu anmelden**, und seine Mitglieder sehen dasselbe unter **Einstellungen →
+E-Mail-Konten → Mit dir geteilt**, wo auch alle mit **Verwalten** es neu anmelden können. Die anderen
+erfahren, dass die Administration oder jemand, der es verwaltet, das tun muss. Eine
+[Organisations-Anmeldung](#organisations-anmeldungen) hat kein solches Passwort, das sich ändern
+könnte; für Postfächer in Microsoft 365 und Google Workspace ist sie deshalb die beständigere Wahl.
+
+Wer **Verwalten** an einem Organisationspostfach hat, bearbeitet seine **Zugriff**-Liste ebenfalls,
+unter **Einstellungen → E-Mail-Konten → Mit dir geteilt**, mit denselben Zeilen und Rechten wie hier.
+Alle mit **Verwalten** können **Verwalten** vergeben und entziehen, auch sich selbst. Nichts wird
+weitergereicht: Die Liste ist die ganze Antwort, egal wie eine Zeile hineinkam. Der Schlüssel des
+Postfachs bleibt bei der Administration. Am eigenen Postfach einer Person öffnet **Verwalten** die
+Zugriff-Liste nie: Das tust nur du.
+
+Ein Organisationspostfach hat noch kein **Spam melden** und keine Posteingangs-Tabs, wie für
+Mitglieder jedes geteilten Postfachs; seine Mails kommen trotzdem über **Verschieben nach** in seinen
+**Spam**-Ordner. Probleme mit seiner Verbindung stehen in dieser Liste statt auf der Statusseite einer
+Person. Niemand meldet sich als das Postfach an: plMail führt dafür ein Konto,
+das sich über keinen Weg anmelden kann (Web, App, JMAP, CalDAV/CardDAV, Single Sign-on) und nirgends
+unter den Personen aufgeführt oder mitgezählt wird. Die Konfigurationssicherung trägt es mit seinem
+Postfach.
+
+### Aktivität
+
+Jedes geteilte Postfach führt ein Protokoll, wer darin was getan hat. **Aktivität**, neben
+**Zugriff**, öffnet es: das Neueste zuerst, nach Tagen, fünfzig Einträge auf einmal und **Ältere**
+für mehr. Wer ein Postfach verwaltet, findet dasselbe Protokoll unter **Einstellungen → Konten →
+Mit dir geteilt**.
+
+Es hält fest:
+
+- **Mail:** Senden (mit der Absenderadresse, unter der es hinausging), Sendungen, die abgelehnt
+  wurden, weil die Person das Recht verloren hatte, Archivieren, in den Papierkorb und zurück,
+  Verschieben in einen Ordner, endgültiges Löschen und Labels hinzufügen oder entfernen.
+- **Zuweisen:** eine Unterhaltung, die jemandem zugewiesen oder wieder abgenommen wurde (siehe
+  [Wer dran ist](mail.md#wer-dran-ist-und-wer-geantwortet-hat)).
+- **Zugriff:** hier gegeben, geändert (mit den Rechten, die er jetzt hat) oder entzogen.
+
+Jeder Eintrag nennt die Person, die es getan hat, mit dem Namen, den sie damals hatte, auch nachdem
+ihr Konto gelöscht ist. Ein Postfach zeichnet nur auf, solange es geteilt ist und die
+Team-Funktionen an sind, und nur, was Personen tun: Mailregeln und Änderungen auf dem Server stehen
+nicht darin. Einträge werden 365 Tage aufbewahrt.
+
+### Schlüssel
+
+Unter den Zugriffszeilen zeigt **Schlüssel** den Schlüssel des Postfachs: seinen Fingerabdruck,
+woher er kommt, einen Link auf seinen öffentlichen Schlüssel und alle, die ihn haben — die Person,
+der es gehört, Mitglieder und Administration —, mit den letzten 16 Stellen des Schlüssels, auf den
+ihre Kopie versiegelt ist. Jede Zeile steht auf **Hat ihn**, **Wartet** oder **Hat die
+Verschlüsselung noch nicht entsperrt**. Vergleich die Stellen mit der Person, wenn du sicher sein
+willst, dass die Liste stimmt: Ein Server, der jemanden einschmuggelt, müsste ihn hier zeigen.
+
+- **Solange die Person, der das Postfach gehört, einen Schlüssel für seine Adresse hat**, sagt die
+  Seite das und wartet: Die Person wird gebeten, ihn freizugeben (siehe
+  [Geteilte Postfächer](encryption.md#geteilte-postfächer)). Ein zweiter Schlüssel würde die Mails
+  des Postfachs auf zwei verteilen.
+- **Ohne jeden Schlüssel** erstellt **Schlüssel erstellen** einen in deinem Browser, und
+  **Vorhandenen Schlüssel mitbringen** nimmt einen privaten Schlüssel (armored) und seine
+  Passphrase.
+- **Zugriff geben** übergibt der neuen Person den Schlüssel im selben Schritt aus deinem Browser,
+  wenn du ihn hast und sie die Verschlüsselung einmal entsperrt hat. Dasselbe passiert, wenn du die
+  Mitglieder einer Person oder Gruppe änderst. Wer noch wartet, bekommt ihn mit **Schlüssel an …
+  übergeben**, sobald es geht.
+- **Schlüssel ersetzen** erstellt einen neuen für neue Mails; der alte bleibt, damit alte Mails
+  weiter aufgehen. Der neue Schlüssel wird überall veröffentlicht, wo der alte war.
+- **Veröffentlichen** stellt den öffentlichen Schlüssel des Postfachs dorthin, wo andere ihn über
+  die Adresse finden:
+  - **Web Key Directory dieser Installation**, für die Adressen des Postfachs auf den Domains, für
+    die die Installation spricht (`APP_WKD_DOMAINS`). Veröffentlicht werden nur die Adressen, die
+    es beim Klick auf **Veröffentlichen** hat; eine später hinzugekommene steht als *noch nicht
+    veröffentlicht* da, bis du sie auch veröffentlichst. Eine Adresse, mit der sich jemand
+    anmeldet, veröffentlicht nie das Postfach.
+  - **keys.openpgp.org** und jeder andere Schlüsselserver, den die Installation führt und der
+    Uploads annimmt. Der Server schickt jeder Adresse einen Bestätigungslink, der im geteilten
+    Postfach landet; jedes Mitglied kann ihn öffnen. **Erneut prüfen** fragt, was der Server jetzt
+    hat.
+
+All das passiert in deinem Browser, der zuerst nach deinem Passwort fragt, wenn deine Schlüssel
+gesperrt sind; der Server prüft nur, was zurückkommt. Hast du den Schlüssel selbst nicht, sagt die
+Seite das: Dann muss die Person, der das Postfach gehört, oder jemand aus der Administration, der
+ihn hat, ihn übergeben.
+
+### Solange die Team-Funktionen aus sind
+
+Die Zeilen bleiben erhalten und geben nichts: Niemand außer der Person, der es gehört, erreicht ein
+Postfach, der Abschnitt **Geteilte Postfächer** ist weg, und die Seite öffnet sich nicht.
+Schaltest du die Team-Funktionen wieder ein, ist jede Freigabe wieder da wie vorher. Wird eine
+Person entfernt, verschwinden ihre Zeilen; wird eine Gruppe gelöscht, die der Gruppe. Die
+Konfigurationssicherung nimmt die Zeilen mit, nach den Adressen der Person, der das Postfach gehört,
+und des Postfachs und nach der Adresse der Person oder dem Namen der Gruppe. Auch die Kopien des
+Schlüssels eines Postfachs bleiben und werden niemandem gegeben; die Konfigurationssicherung nimmt
+die Schlüssel und alle Kopien mit, weiterhin versiegelt.
+
+## Vorlagen & Signaturen
+
+**Admin → Team → Vorlagen & Signaturen** gibt Teams dieselben Antworten auf häufige Fragen.
+
+**Vorlagen der Organisation** schreibst du für alle oder für die Mitglieder einer Gruppe. Jede
+Überschrift auf der Seite — **Alle**, dann jede Gruppe — hat **Neue Vorlage**, und eine Vorlage
+öffnet sich im selben Editor, in dem alle ihre eigenen schreiben, mit **Für** statt des Ordners.
+Sie erscheinen in der Vorlagenauswahl aller, für die sie gedacht sind, neben den eigenen, und nur
+die Administration kann sie ändern. Siehe [Vorlagen](templates.md#vorlagen-deiner-organisation).
+
+Eine **Signatur**-Variable in einer Vorlage der Organisation unterschreibt mit der eigenen Signatur
+der Person, die sie einfügt, nie mit deiner: Die Signatur einer Person für alle auszuwählen, gibt
+es nicht.
+
+**Signaturvorlagen** sind eine Signatur für alle und höchstens eine pro Gruppe, mit Platzhaltern,
+die aus dem Profil jeder Person ausgefüllt werden: `{name}`, `{email}` (die Adresse, von der die
+Mail ausgeht), `{title}` und `{phone}`. Position und Telefonnummer stehen im Profil — jede Person
+trägt sie unter **Einstellungen → Profil** ein, oder du auf ihrer Seite unter **Benutzer**.
+**Signatur festlegen** öffnet den Signatur-Editor; **Entfernen** nimmt die Vorlage weg. **Vorschau
+für** zeigt jede Signaturvorlage ausgefüllt für die Person, die du wählst, und sagt, mit welcher sie
+unterschreibt: Die Vorlage einer Gruppe geht der für alle vor, und von mehreren Gruppen die erste
+nach Namen.
+
+Was eine Signaturvorlage tut, hängt von der Richtlinie **Signatur bearbeiten** ab:
+
+- **An:** Sie ist eine Vorgabe. Wer für das Konto oder die Adresse keine eigene Signatur gesetzt
+  hat, unterschreibt mit ihr; die eigene geht weiter vor. Eine Adresse, die bewusst ohne Signatur
+  sendet, bleibt ohne.
+- **Aus:** Sie ist fest. Die Person unterschreibt mit ihr, egal was sie gespeichert hatte, und das
+  Schreibfenster zeigt **Signatur von der Administration festgelegt**.
+
+### Solange die Team-Funktionen aus sind
+
+Die Seite öffnet sich nicht, niemandem werden die Vorlagen angeboten, und niemand unterschreibt mit
+einer Signaturvorlage. Beides bleibt erhalten und ist wieder da, wenn die Team-Funktionen wieder
+eingeschaltet werden. Wird eine Gruppe gelöscht, verschwinden ihre Vorlagen und ihre
+Signaturvorlage. Die Konfigurationssicherung nimmt sie mit, nach dem Namen der Gruppe (und dem der
+Vorlage), und Position und Telefonnummer jeder Person mit dem übrigen Profil.
+
+## Organisations-Anmeldungen
+
+**Admin → Team → Organisations-Anmeldungen** hält die Zugangsdaten, mit denen plMail die Postfächer
+einer Microsoft-365- oder Google-Workspace-Organisation erreicht. Wer diese Postfächer nutzt,
+meldet sich nur bei plMail an: Ein eigenes Microsoft- oder Google-Konto ist nicht nötig, und die
+persönliche Anmeldung von niemandem ist beteiligt.
+
+- **Microsoft 365 hinzufügen** nimmt eine Entra-App-Registrierung: den Mandanten (seine ID oder
+  eine bestätigte Domain), die Anwendungs-ID und einen geheimen Clientschlüssel. Die App braucht die
+  Microsoft-Graph-*Anwendungs*berechtigungen `Mail.ReadWrite` und `Mail.Send`, für Kalender und
+  Kontakte dazu `Calendars.ReadWrite` und `Contacts.ReadWrite`, mit Administratorzustimmung.
+  Anwendungsberechtigungen erreichen jedes Postfach im Mandanten; beschränke die App deshalb in
+  Exchange Online auf die geteilten Postfächer, mit einer Anwendungszugriffsrichtlinie oder RBAC für
+  Anwendungen.
+- **Google Workspace hinzufügen** nimmt den JSON-Schlüssel eines Dienstkontos, vollständig
+  eingefügt. Gib in der Workspace-Admin-Konsole unter **Sicherheit → API-Steuerung → Domainweite
+  Delegierung** der Client-ID des Dienstkontos den Scope `https://mail.google.com/`, und die Kalender-
+  und Kontakt-Scopes, wenn du **Auch Kalender und Kontakte** ankreuzt. Kreuze es nur an, wenn die
+  Delegierung sie gewährt: Google verweigert ein Token, das mehr verlangt. Das Postfach muss ein
+  Workspace-Nutzer sein.
+
+Postfächer fügst du auf der Seite einer Person hinzu: siehe [Postfächer für eine Person](#postfächer-für-eine-person).
+
+Geheimnisse werden verschlüsselt gespeichert und nie wieder angezeigt: Wer eine Anmeldung bearbeitet
+und das Geheimnis leer lässt, behält das gespeicherte. **Testen** fragt den Anbieter nach einem
+Token, bei Google für die angegebene Postfach-Adresse, weil die Delegierung pro Nutzer geprüft wird,
+und zeigt die Antwort des Anbieters. Jede Zeile zeigt, wie viele Postfächer die Anmeldung nutzen;
+eine genutzte lässt sich nicht löschen.
+
+### Solange die Team-Funktionen aus sind
+
+Die Seite öffnet sich nicht. Die Anmeldungen bleiben erhalten. Die Konfigurationssicherung nimmt sie
+mit, Geheimnisse eingeschlossen, nach Namen, und das Konto jedes Postfachs nennt die Anmeldung, die
+es nutzt.
 
 ## Sicherung
 
@@ -1142,6 +1573,29 @@ erwarten.
 Berechtigung.** Es kopiert eine Client-ID und ein Secret und sonst nichts; der Scope oder die
 delegierte Berechtigung muss weiterhin beim Anbieter ergänzt werden, sonst scheitert das
 Verbinden bei der Zustimmung.
+
+**Ausgeblendete Entwicklerwerkzeuge sind nicht gesperrt.** Der Schalter entscheidet nur, was der
+Baum und ⌘K anbieten. Jede Seite dahinter öffnet weiter unter ihrer Adresse, für jede
+Administratorin, und die Seite zum Zurücksetzen ist eine davon.
+
+**Eine Gruppe aus dem Single Sign-on ändert sich nur, wenn sich ihre Mitglieder anmelden.** Der
+Anbieter kann plMail nicht mitteilen, dass jemand eine Gruppe verlassen hat, also bleibt die Person
+hier drin bis zu ihrer nächsten Anmeldung über den Anbieter. Um jemandem den Zugriff sofort zu
+nehmen, schalte das Konto unter **Benutzer** ab. Eine Gruppe, deren Claim-Wert du änderst, oder eine
+handverwaltete Gruppe, die du auf Single Sign-on umstellst, behält ihre jetzigen Mitglieder, bis
+sich jedes davon anmeldet.
+
+**Team-Funktionen auszuschalten merken alle auf einmal.** Wer ein geteiltes Postfach offen hatte,
+verliert es mit der nächsten Seite, und eine Nachricht, die daraus noch in der Warteschlange lag,
+wird abgelehnt, wenn sie hinausgehen würde. Gelöscht wird nichts, aber nichts davon funktioniert,
+bis der Schalter wieder an ist.
+
+**Eine ausgeschaltete Richtlinie lässt die Daten, wo sie sind.** Verschlüsselung auszuschalten
+verhindert neue Schlüssel, Veröffentlichen und verschlüsseltes Senden, aber verschlüsselt
+angekommene Mail öffnet sich weiter. Regeln auszuschalten pausiert sie; eingeschaltet laufen sie
+wieder. Kalender, Kontakte und Aufgaben auszuschalten nimmt ihre Bereiche auch aus jedem
+Arbeitsbereich, in dem sie angedockt waren; wieder eingeschaltet sind die Bereiche zurück, sofern die Person
+den Arbeitsbereich in der Zwischenzeit nicht umgebaut hat.
 
 **Die letzte Administratorin oder dich selbst kannst du nicht entfernen.** Beides wird abgelehnt
 statt mit einer Warnung versehen, was gelegentlich wie ein kaputter Knopf aussieht. Dasselbe Paar

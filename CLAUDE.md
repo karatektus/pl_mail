@@ -32,10 +32,14 @@ holds what agents got wrong here before.
 bin/agent-test tests/Path/To/SomeTest.php src/Path/To/Changed.php
 ```
 
-starts this checkout's own test stack and runs PHPUnit and PHPStan on those paths. `--no-stan`,
-`--stan-only`, and `--down` to remove the stack before deleting the worktree. Run the tests the
-change touches; the full browser suite runs on CI. For a browser spec, the script prints the
-stack's port: see CONTRIBUTING.md → Tests for `E2E_BASE_URL` and `E2E_COMPOSE`.
+runs PHPUnit and PHPStan on those paths, on a test stack shared by every worktree with the same
+base branch (`plmail_milestone-v0_6_0`, found from the merge-base; `--base=BRANCH` or
+`AGENT_TEST_BASE` to override). A stack last used by another worktree is moved to this one, keeping
+its image, database and port. A run holds a lock; a second run at the same time gets slot `-2` with
+its own stack. `--no-stan`, `--stan-only`; `--reset` drops the stack's database, `--down` removes
+the stack, `--prune` removes stacks of branches gone from origin and idle extra slots. Run the
+tests the change touches; the full browser suite runs on CI. For a browser spec, the script prints
+the stack's name and port: see CONTRIBUTING.md → Tests for `E2E_BASE_URL` and `E2E_COMPOSE`.
 
 ## Merging
 

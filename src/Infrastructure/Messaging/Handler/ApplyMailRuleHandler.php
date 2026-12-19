@@ -55,7 +55,7 @@ final readonly class ApplyMailRuleHandler
     {
         $rule = $this->ruleRepository->find($message->ruleId);
 
-        if (null === $rule || null === $rule->usr) {
+        if (null === $rule || null === $rule->actingUser) {
             return;
         }
 
@@ -120,7 +120,9 @@ final readonly class ApplyMailRuleHandler
         while (true) {
             // The user can be null only if it was deleted mid-run; the rule
             // row goes with it (cascade), so there is nothing left to apply.
-            $user = $rule->usr;
+            // A mailbox's own rule (#1016) walks its owner's mail, and
+            // appliesTo() below keeps it to that mailbox.
+            $user = $rule->actingUser;
 
             if (null === $user) {
                 return $rule;

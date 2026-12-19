@@ -23,7 +23,8 @@ class MessageThreadSnoozeRepository extends ServiceEntityRepository
     }
 
     /**
-     * How many of the user's conversations are snoozed right now.
+     * How many of the user's conversations are snoozed right now, whole or
+     * through one of their emails.
      *
      * Counts the column rather than the Snoozed label, because the column is
      * what the wake sweep acts on: a thread whose time has passed but which
@@ -40,9 +41,17 @@ class MessageThreadSnoozeRepository extends ServiceEntityRepository
             ->select('COUNT(t.id)')
             ->join('t.account', 'a')
             ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
-            ->andWhere('t.snoozedUntil IS NOT NULL')
-            ->andWhere('t.snoozedUntil > :now')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
+            // Or holding an email snoozed on its own (#615, #1142). Those keep
+            // their conversation's column empty and their own wake time, and
+            // counting the column alone left somebody who snoozes from the
+            // email list with mail in Snoozed and no Snoozed row to reach it
+            // by. Both sides stay on their partial snoozed_until indexes.
+            ->andWhere(
+                '(t.snoozedUntil IS NOT NULL AND t.snoozedUntil > :now) OR t.id IN ('
+                    . 'SELECT IDENTITY(snoozedEmail.thread) FROM ' . Message::class . ' snoozedEmail'
+                    . ' WHERE snoozedEmail.snoozedUntil IS NOT NULL AND snoozedEmail.snoozedUntil > :now)',
+            )
             ->setParameter('user', $user)
             ->setParameter('now', new \DateTimeImmutable())
             ->getQuery()

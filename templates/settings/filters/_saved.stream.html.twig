@@ -17,7 +17,7 @@ of the rule that was just written.
                      src="{{ path('app_settings_filters_list') }}"
                      class="block">
             <div id="settings-filter-list">
-                {% include 'settings/_filters.html.twig' with { rules: rules, labels: labels } %}
+                {% include 'settings/filters/_all.html.twig' %}
             </div>
         </turbo-frame>
     </template>

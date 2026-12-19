@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:c23ee12bd21ddffe3eacac72f86c86e24a4df872 -->
+<!-- translated-from: features/mail.md sha1:9345372681afcea2d253ecbceb5b06314b0d98df -->
 
 # Mail
 
@@ -163,6 +163,180 @@ Posteingang, den du offen hast. Jedes Konto behält unter **Konten** seinen eige
 Konfigurationssicherung enthält die Gruppen und welche Konten in jeder sind. Apps auf dem Telefon
 können sie über JMAP lesen (`UnifiedInbox/get`); angeordnet werden sie nur hier.
 
+## Geteilte Postfächer
+
+Ein Postfach, das deine Administration oder die Person, der es gehört (siehe
+[Das eigene Postfach teilen](accounts.md#das-eigene-postfach-teilen)), für dich freigegeben hat, steht in der Seitenleiste unter
+**Geteilte Postfächer**, unter deinen eigenen Konten. Es ist ein eigener Posteingang: Ein Druck darauf
+öffnet den Posteingang dieses Postfachs, und sein Pfeil klappt seine Ordner auf, wie bei deinen
+eigenen Konten. Seine Zeile zeigt, wie viele Unterhaltungen in seinem Posteingang Ungelesenes
+enthalten. Die Suche findet seine Mails zusammen mit deinen. Zu deinem gemeinsamen **Posteingang**
+gehört es nur, wenn du es dorthin legst (siehe unten), zu **Markiert**, **Ungelesen** oder deinen
+Ordnern nie. Den Abschnitt gibt es nur, solange etwas für dich freigegeben ist.
+
+Was du darin tun darfst, hängt vom Zugriff ab, den du bekommen hast (siehe
+[Postfächer](admin.md#postfächer)):
+
+| Zugriff | Was du tun kannst |
+|---|---|
+| Mail: **Lesen** | Seine Listen, Ordner, Unterhaltungen und Anhänge lesen. Nichts, was du tust, ändert es: Eine Unterhaltung zu öffnen markiert sie nicht als gelesen. |
+| Mail: **Organisieren** | Außerdem seine Mails archivieren, löschen, wiederherstellen, zurückstellen, anheften und markieren, als gelesen oder ungelesen markieren, mit Labels versehen und in seine Ordner verschieben und all das rückgängig machen; außerdem seine Labels anlegen, umbenennen, umfärben oder löschen. |
+| Senden: **Nur Entwürfe** | Außerdem auf seine Mails antworten und daraus schreiben, als Entwürfe in seinen **Entwürfen**; jemand mit Senderecht sendet sie. |
+| Senden: **Im Auftrag** oder **Senden als** | Außerdem daraus senden (siehe [Aus einem geteilten Postfach senden](#aus-einem-geteilten-postfach-senden)) und seine Mails als gelesen oder ungelesen markieren, auch wenn Mail auf Lesen steht. |
+
+Über einer Unterhaltung in einem geteilten Postfach steht das — **Geteilt · nur lesen** oder
+**Geteilt** —, und sie zeigt nur die Aktionen, die du ausführen darfst. Gelesen, Markierungen,
+Anheften und Zurückstellen gehören dem Postfach, alle, die es teilen, sehen also dasselbe.
+
+**Spam melden** bleibt der Person vorbehalten, der das Postfach gehört, außer in einem
+Organisationspostfach. Seine eigenen Tabs erscheinen in deinem Posteingang, sobald du es in einen
+legst: siehe [Tabs geteilter Postfächer](#tabs-geteilter-postfächer).
+
+Ein **Organisationspostfach** gehört niemandem (siehe
+[Organisationspostfächer](admin.md#organisationspostfächer)). Es zeigt *Organisationspostfach*, wo
+ein anderes die Person nennt, der es gehört. Hast du **Verwalten** daran, öffnet die
+Personen-Schaltfläche daneben unter **Einstellungen → E-Mail-Konten → Mit dir geteilt** seine
+Zugriff-Liste, und du kannst Zugriff vergeben und entziehen wie die Administration.
+
+In einem Organisationspostfach gibt es **Spam melden** für alle mit **Organisieren**: Es verschiebt
+die Unterhaltung in den Spam des Postfachs, den alle sehen, die es teilen. Den Filter, der die
+nächste Mail des Absenders abfängt, gibt es nur mit **Verwalten**, und er ist der Filter des
+Postfachs, nicht deiner. Mit **Verwalten** steht eine abgelaufene Anmeldung oder eine Synchronisierung,
+die immer wieder scheitert, auch als Karte auf deiner [Zustandsseite](health.md), mit
+**Neu anmelden**, wo das Postfach per Anmeldung bei Google oder Microsoft verbunden wurde.
+
+Ein Organisationspostfach hat **eigene Posteingangs-Tabs**: Alle, die es öffnen, sehen dieselbe
+Leiste, egal was ihre eigenen Einstellungen sagen. Wer **Verwalten** hat, stellt sie mit der
+Tab-Schaltfläche daneben unter **Einstellungen → E-Mail-Konten → Mit dir geteilt** ein: ob es Tabs
+hat, wie seine Mail sortiert wird, welche eingebauten Tabs an sind, ihre Reihenfolge und die eigenen
+Tabs des Postfachs, in die seine eigenen
+[Filter](filters.md#die-filter-eines-geteilten-postfachs) ablegen. Wer **Organisieren** hat, verschiebt seine Konversationen zwischen seinen Tabs;
+eine auf einen deiner Tabs zu ziehen legt sie in den gleichnamigen Tab des Postfachs, und das wird
+abgelehnt, wenn das Postfach keinen hat. Wird das Postfach einer Person zum Organisationspostfach,
+nimmt es seine Tabs mit: die Tab-Einstellungen der Person und ihre Tabs, in denen seine Mail lag.
+
+Seine Kalender, Aufgabenlisten und Adressbücher werden mit ihm geteilt: siehe
+[Kalender geteilter Postfächer](calendar.md#kalender-geteilter-postfächer),
+[Aufgabenlisten geteilter Postfächer](tasks.md#aufgabenlisten-geteilter-postfächer) und
+[Adressbücher geteilter Postfächer](contacts.md#adressbücher-geteilter-postfächer).
+
+### Labels in einem geteilten Postfach
+
+Die Labels und Ordner eines geteilten Postfachs gehören ihm selbst, nicht einer einzelnen Person.
+Alle, mit denen es geteilt ist, sehen sie unter dem Postfach in der Seitenleiste, und sie bleiben,
+wenn jemandem der Zugriff entzogen wird.
+
+Wird ein Postfach zum ersten Mal geteilt, werden die Labels, die seine Besitzerin oder sein Besitzer
+darin hatte, zu Labels des Postfachs. Ein Label, das auch auf anderen Konten verwendet wird, wird
+geteilt: Das Postfach bekommt ein eigenes mit diesem Namen, samt seinen Mails, und auf den anderen
+Konten bleibt das eigene Label. Auch die Regeln der Besitzerin oder des Besitzers gehen an das
+Postfach (siehe unten).
+
+Mit **Organisieren** versiehst du seine Mails mit seinen Labels und nimmst sie wieder ab, nutzt
+**Verschieben nach** und legst seine Labels an, benennst sie um, färbst sie um oder löschst sie. Mit
+**Lesen** siehst du sie und öffnest ihre Listen. Ein eigenes Label kann nicht auf die Mails eines
+geteilten Postfachs, und das gilt auch für die Person, der es gehört: Auch sie nutzt dort die Labels
+des Postfachs. Deine eigenen Regeln und Benachrichtigungsschalter dürfen trotzdem eines seiner
+Labels nennen.
+
+### Regeln in einem geteilten Postfach
+
+Auch die Filter eines geteilten Postfachs gehören ihm selbst. Sie laufen für alle auf seinen Mails,
+die persönlichen Filter von niemandem, auch nicht die der Person, der es gehört. Wird das Postfach
+zum ersten Mal geteilt, gehen ihre Filter nur für dieses Postfach an es über. Ihre Filter für alle
+Konten werden darauf kopiert und zeigen auf seine Labels, und die Originale bleiben ihr für ihre
+anderen Konten.
+
+Wer **Verwalten** darf, findet die Filter des Postfachs unter **Einstellungen → Filter** unter den
+eigenen und legt sie dort an, bearbeitet, sortiert, pausiert, wendet an oder löscht sie. Ein Filter
+des Postfachs nutzt dessen Labels; das Einsortieren in einen Posteingangs-Tab und das Speichern in
+eine Verbindung bleiben der Person vorbehalten, der es gehört. Ein Filter, der beim Melden von Spam
+entsteht, mit **Diesen Absender immer in den Spam** oder der ganzen Domain, gehört ebenfalls dem
+Postfach. Siehe
+[Filter](filters.md#die-filter-eines-geteilten-postfachs).
+
+### Aus einem geteilten Postfach senden
+
+Mit einem Senderecht steht das Postfach in der **Von**-Liste des Editors, unter **Geteilte
+Postfächer** nach deinen eigenen Adressen. Jeder Eintrag sagt, wie er sendet:
+
+- **Sendet als das Postfach**: Empfänger sehen nur das Postfach, unter seinem Namen oder dem
+  Absendernamen, den du dafür eingestellt hast (unten).
+- **Sendet im Auftrag des Postfachs**: Das Postfach steht in Von und du in Sender, die meisten
+  Mailprogramme zeigen also „*dein Name* im Auftrag von *das Postfach*“.
+
+- **Nur Entwürfe**: Du schreibst aus dem Postfach, gesendet wird es aber von jemandem, der daraus
+  senden darf. **Senden** lässt deinen Entwurf in den **Entwürfen** des Postfachs und sagt das.
+
+Es stehen nur die Adressen des Postfachs da, die dein Zugriff erlaubt. Auf seine Mails antworten
+braucht mindestens **Nur Entwürfe** und beginnt mit dem Postfach. Darfst du es nur lesen, kannst du
+seine Mails trotzdem weiterleiten, von deiner eigenen Adresse.
+
+Entwürfe gehören dem Postfach: Sie liegen in seinen **Entwürfen** für alle, die es teilen, und bleiben
+dort, wenn jemand den Zugriff verliert. Alle mit **Nur Entwürfe** oder einem Senderecht können sie
+öffnen und ändern; senden, planen und ein Senden rückgängig machen braucht ein Senderecht. Wer einen
+Entwurf sendet, den jemand anderes geschrieben hat, sendet ihn unter dem eigenen Namen.
+
+Das Recht wird noch einmal geprüft, wenn die Mail wirklich hinausgeht. Ein Senden, das noch im
+Rückgängig-Fenster wartet oder für später geplant ist, von jemandem, der nicht mehr aus dem Postfach —
+oder von der gewählten Adresse — senden darf, wird nicht gesendet, und der Entwurf sagt **Nicht
+gesendet: Du darfst aus diesem Postfach nicht mehr senden**. Dasselbe passiert, wenn deine
+Administration die Team-Funktionen ausschaltet. Wird dir der Zugriff auf ein Postfach genommen,
+lassen deine offenen Tabs es ohne Neuladen weg; eine Nachricht, die du gerade schreibst, bleibt offen,
+und beim Senden steht da, warum sie nicht hinausgehen kann.
+
+### Wer dran ist und wer geantwortet hat
+
+In einem geteilten Postfach sehen alle, mit denen es geteilt ist, und die Person, der es gehört, wer
+sich um eine Unterhaltung kümmert und wer was beantwortet hat. Nichts davon geht in die Mail.
+
+- Solange jemand eine Unterhaltung offen hat, sehen die anderen **Alex liest** an ihrer Zeile und
+  einen Hinweis in der Unterhaltung; solange die Person darauf antwortet, **Alex antwortet**, mit
+  *Schau nach, bevor du auch antwortest*. Das verschwindet, wenn sie sie schließt, und von selbst
+  nach einer halben Minute, wenn ihr Browser still wird. Dich selbst siehst du nie.
+- **Zuweisen** in der Werkzeugleiste einer Unterhaltung gibt sie einer Person: der, der das Postfach
+  gehört, oder jemandem, der daraus senden darf. Alle, die senden dürfen, können das ändern oder auf
+  **Niemandem** zurücksetzen; die anderen sehen, wem sie zugewiesen ist. Die Liste zeigt den Namen
+  neben der Unterhaltung, und die [Aktivität](admin.md#aktivität) des Postfachs hält fest, wer sie
+  wem zugewiesen hat.
+- Hat diese Person keinen Zugriff mehr, wird der Name zur Warnung, und die Unterhaltung sagt, dass
+  sie jemand anderem zugewiesen werden sollte, damit sie nicht liegen bleibt. Wird eine Person
+  gelöscht, ist ihre Unterhaltung wieder niemandem zugewiesen.
+
+- Eine Unterhaltung, deren neueste Mail aus plMail gesendet wurde, zeigt in der Liste **Beantwortet
+  von** und den Vornamen der Person. In der Unterhaltung steht unter dieser Mail **Beantwortet von
+  Chris Weber, als das Postfach** oder **im Auftrag (Sender: …)**, mit dem Hinweis *nur Mitglieder
+  sehen das*.
+- Ein Entwurf sagt, wer ihn **begonnen** und wer ihn **zuletzt bearbeitet** hat, wenn das jemand
+  anderes war. In der Liste steht er als **Entwurf ·** und der Vorname der Person, die ihn begonnen
+  hat. Entwürfe von bevor plMail das festgehalten hat, gelten als von der Person begonnen, die sie
+  zuletzt gespeichert hat.
+
+Ein Postfach, das nicht geteilt ist oder nicht mehr geteilt wird, zeigt nichts davon.
+
+### Deine eigenen Einstellungen für ein geteiltes Postfach
+
+**Einstellungen → Konten → Mit dir geteilt** listet jedes Postfach, das mit dir geteilt ist. Was du dort
+wählst, gilt nur für dich: Die Person, der es gehört, und alle anderen, mit denen es geteilt ist,
+behalten ihre Einstellungen.
+
+- **Name und Farbe** (der Stift): wie deine Seitenleiste, deine Listen und seine Punkte es nennen und
+  färben. Ein leerer Name oder **Farbe des Eigentümers** nimmt wieder die der Person, der es gehört.
+- **Reihenfolge**: Die Pfeile schieben es im Abschnitt **Geteilte Postfächer** nach oben oder unten.
+- **Posteingang**: **Auch in Posteingang** (oder einem deiner anderen Posteingänge) listet seine Mails
+  auch dort, zusammen mit deinen eigenen Konten, und zählt sie in dessen Zahl und Tabs mit. Seine
+  Zeilen tragen dann seine Farbe, damit du sie von deinen eigenen Mails unterscheiden kannst.
+- **Ausblenden** (das Auge): nimmt es aus deiner Seitenleiste, deinen Posteingängen und deiner Suche.
+  In den Einstellungen bleibt es, damit du es wieder einblenden kannst. Ein Postfach mit Schloss
+  lässt sich nicht ausblenden: Deine Administration hält es für dich sichtbar.
+- **Absendername und Signatur** (der Stift, wenn du daraus senden darfst): Sendest du als das
+  Postfach, ist dein Absendername der Name in Von; im Auftrag ist er der Name in Sender, und leer nimmt
+  deinen eigenen Namen. Deine Signatur fügt der Editor ein, wenn du aus dem Postfach schreibst; leer
+  nimmt die des Postfachs. Ein ausgeblendetes Postfach steht nicht in deiner Von-Liste.
+- **Aktivität** (die Uhr, wenn du es verwaltest): wer im Postfach was getan hat – Senden, Löschen,
+  Verschieben, Archivieren, Labels und Zugriff –, ein Jahr lang aufbewahrt. Siehe
+  [Aktivität](admin.md#aktivität).
+
 ## Tabs
 
 Der Posteingang ist in die fünf Gmail-Kategorien aufgeteilt — **Allgemein**, **Soziale
@@ -296,7 +470,19 @@ und verschiebt Mail zwischen ihnen. Andere Mail-Apps, die sich per JMAP verbinde
 immer gesehen haben: die fünf eingebauten Kategorien, eine Konversation aus deinem Sendungen-Tab in
 dem eingebauten Tab, in dem sie sonst läge. Gmail selbst weiß nichts von deinen Tabs.
 
-### plMail sagen, dass es danebenlag
+### Tabs geteilter Postfächer
+
+Ein geteiltes Postfach, das du in einen deiner Posteingänge gelegt hast (siehe
+[Geteilte Postfächer](#geteilte-postfächer)), bringt seine Tabs mit: Seine Mail liegt in dem Tab, in
+den die Filter der Person, der es gehört, sie abgelegt haben, und dieser Tab steht in deiner Leiste,
+solange er Mail enthält, hinter deinen eigenen. Ein eigener Tab mit demselben Namen ist dort derselbe
+Tab: Deine **Rechnungen** enthalten deine Rechnungen und die des geteilten Postfachs.
+
+Deine eigenen Filter können nicht in den Tab eines geteilten Postfachs ablegen, und deine eigene Mail
+kannst du nicht darauf ziehen. Das **+** neben seinem Namen, **Zu meinen Tabs hinzufügen**, legt mit
+einem Klick einen eigenen Tab mit diesem Namen an und öffnet ihn; ab dann ist es ein Tab, und deine
+Filter können hineinablegen.
+
 
 Öffne bei einer Nachricht das **an …**-Klappmenü: Die unterste Zeile fragt, ob sie im falschen Tab
 liegt. Wähl aus, wohin sie gehört, und drück **Melden**. Es verschiebt sich nichts — das hier ist
@@ -387,7 +573,7 @@ der Breite der Liste ab.
 | **Vorschau** | Was eine gestapelte Zeile von der Nachricht zeigt: **Keine**, **Hinter dem Betreff** in dessen eigener Zeile, **Eine Zeile** oder **Zwei Zeilen** darunter. Eine einzeilige Zeile zeigt die Vorschau immer hinter dem Betreff |
 | **Anhänge** | **Ausgeblendet**, eine **Büroklammer** oder **Chips**: bis zu drei Dateien mit Namen unter der Vorschau, dann „+N“. Ein Chip öffnet den Betrachter für PDF, Bild oder Video und lädt alles andere herunter |
 | **Labels** | **Vor dem Betreff** als Chips, als **Punkte** in der Farbe des Labels (der Name erscheint beim Überfahren), in einer **Eigenen Zeile** oder **Ausgeblendet** |
-| **Absender** | **Alle**, die in der Unterhaltung geschrieben haben, oder nur der **Zuletzt** schreibende. In Gesendet und Entwürfe nennt eine Zeile so oder so die Empfänger |
+| **Absender** | **Alle**, die in der Unterhaltung geschrieben haben, oder nur der **Zuletzt** schreibende. In Gesendet und Entwürfe nennt eine Zeile so oder so die Empfänger. Liegt in einer Unterhaltung ein Entwurf, den du noch nicht gesendet hast, enden die Namen mit einem roten **Entwurf**, und die Vorschau ist die des Entwurfs, wie bei Gmail |
 | **Datum** | **Intelligent** — heute die Uhrzeit, in diesem Jahr der Tag, davor das ganze Datum — oder **Datum und Uhrzeit** in jeder Zeile |
 | **Anzahl der Nachrichten** | Die Zahl hinter dem Betreff einer Unterhaltung |
 | **Pfeil für Beantwortet** | Ein Pfeil vor dem Betreff, wenn die neueste Mail der Unterhaltung beantwortet ist. Standardmäßig aus |
@@ -578,8 +764,9 @@ deine Notiz steht dabei zum Ändern bereit. Was die Administration mit dem Stape
 ## Konversationen
 
 Antworten klappen zu einer Konversation zusammen, von alt nach neu sortiert, die letzte
-Nachricht aufgeklappt. Jede Nachricht hat ihr eigenes Menü: **Markieren**, **Archivieren**,
-**Als ungelesen markieren**, **Diese Nachricht löschen**, **Drucken** und **Original anzeigen**.
+Nachricht aufgeklappt. Jede Nachricht hat ihr eigenes Menü: **Als Anhang weiterleiten**,
+**Markieren**, **Archivieren**, **Als ungelesen markieren**, **Diese Nachricht löschen**,
+**Drucken** und **Original anzeigen**.
 
 Um eine Konversation von ihrer neuesten Nachricht an zu lesen, wähle **Neueste zuerst** unter
 **Einstellungen → Lesen & Schreiben → Lesen → Reihenfolge in Konversationen**. Die neueste
@@ -624,11 +811,22 @@ Ist sie aus, hat jede Liste eine Zeile pro E-Mail, mit dem Datum dieser E-Mail:
 Beim Wechseln geht nichts verloren: Eine Anheftung oder Zurückstellung aus der einen Ansicht zeigt
 sich in der anderen (siehe [Anheften](#anheften) und [Zurückstellen](#zurückstellen)).
 
-**Original anzeigen** setzt die Nachricht aus der gespeicherten Header-Zuordnung und dem
-dekodierten Text wieder zusammen — ein roher RFC-822-Blob wird nicht aufbewahrt — und stellt
-die SPF-, DKIM- und DMARC-Urteile daneben, sofern der Anbieter einen
-`Authentication-Results`-Header hinterlassen hat. Sowohl dieser Punkt als auch **Drucken**
-öffnen in einem eigenen Tab.
+**Original anzeigen** zeigt die Nachricht so, wie sie angekommen ist, und stellt die SPF-, DKIM-
+und DMARC-Urteile daneben, sofern der Anbieter einen `Authentication-Results`-Header hinterlassen
+hat. Sowohl dieser Punkt als auch **Drucken** öffnen in einem eigenen Tab. plMail bewahrt beim
+Synchronisieren das Original jeder Nachricht auf; Nachrichten von Gmail und Microsoft werden beim
+ersten Bedarf vom Anbieter geholt. Schlägt das fehl, zeigt **Original anzeigen** stattdessen eine
+Rekonstruktion aus den gespeicherten Headern und dem Text und sagt das auch.
+
+**Als Anhang weiterleiten** öffnet eine neue Nachricht, an der die Mail als `.eml`-Datei hängt,
+benannt nach ihrem Betreff, statt zitiert zu werden: Der Empfänger bekommt die Nachricht mit allen
+Headern und Teilen so, wie sie angekommen ist — das, was ein Support oder eine Missbrauchsmeldung
+verlangt. Der Punkt steht im Menü jeder Nachricht und für die angehakten Zeilen im Menü **Mehr**
+der Liste, eine Datei pro Zeile. Eine Konversationszeile hängt ihre neueste Nachricht an; ist die
+Konversationsansicht aus, hängt jede E-Mail sich selbst an. Lässt sich das Original einer Nachricht
+nicht holen, sagt das Fenster, welche es ist, und lässt sie weg, statt eine Rekonstruktion
+anzuhängen. Für die angehängte Nachricht selbst gibt es keine Größengrenze; eine Nachricht, die für
+deinen Mailserver zu groß ist, scheitert beim Senden.
 
 HTML-Texte werden direkt eingebettet dargestellt und nicht in einem iframe. Vorher läuft der
 Text genau einmal, beim Import, durch einen Sanitizer: `cid:`-Verweise werden auf plMails
@@ -641,7 +839,7 @@ außerhalb der App zu öffnen.
 ### Ein langes Gespräch zusammenfassen
 
 Wo der Assistent eingeschaltet ist — von einer Administratorin, und von dir unter
-**Einstellungen → Assistent** — trägt eine Konversation aus zwei oder mehr Nachrichten am rechten
+**Einstellungen → Assistent** — trägt eine Konversation aus zwei oder mehr Nachrichten, deine Entwürfe nicht mitgezählt, am rechten
 Ende ihrer Betreffzeile einen Knopf **Gespräch zusammenfassen**. Vorher wird nichts
 zusammengefasst, und vorher gibt es auch nichts anzusehen: Die Karte erscheint über den
 Nachrichten, wenn du danach fragst, und nicht früher. Eine
@@ -652,7 +850,9 @@ Stück an, du siehst also, dass etwas passiert. **Anhalten** bricht ab und behä
 Die Zusammenfassung entsteht aus den Nachrichten selbst und aus sonst nichts — nicht aus deinen
 Notizen unter **Einstellungen → Assistent**, die dafür da sind, wie *du* angeschrieben werden
 möchtest, und die in einer Beschreibung fremder Mail nichts zu suchen haben. Ein deutsches Gespräch
-bekommt eine deutsche Zusammenfassung.
+bekommt eine deutsche Zusammenfassung. Deine Entwürfe bleiben draußen: Eine Antwort, die du noch
+nicht gesendet hast, gehört nicht zu dem, was gesagt wurde, und die Zusammenfassung veraltet nicht,
+während du eine schreibst.
 
 #### Wenn das Gespräch zu lang ist, um es ganz zu schicken
 
@@ -1113,6 +1313,30 @@ offen ist und immer dann, wenn Strg, Alt oder ⌘ gedrückt ist.
 Sie sind für alle eingeschaltet. Unter **Einstellungen → Allgemein → Layout & Bedienung** schaltest du sie
 für dich aus.
 
+**Eigene Tasten wählen.** In derselben Karte listet **Tasten wählen** jede Aktion mit ihrer Taste.
+Klick in ein Feld und drück die Taste, die du willst, oder zwei Tasten nacheinander für eine Folge
+wie `g`, dann `i`. Die Rücktaste lässt eine Aktion ohne Taste. Eine Taste, die schon eine andere
+Aktion hat, wird abgelehnt, mit einem Satz, der diese Aktion nennt; ebenso eine einzelne Taste, die
+zugleich eine Folge beginnen würde, etwa `g` allein. **Standard nehmen** setzt eine Aktion zurück,
+**Alle Tasten auf den Standard** alle. Die Liste unter **?** zeigt immer deine eigenen Tasten. Nur
+`↓`/`↑`, `Enter` und `Escape` lassen sich nicht ändern. Deine Tasten gelten in jedem Browser, und eine
+Konfigurationssicherung nimmt sie mit.
+
+Die Tasten, die man mit Alt oder ⌘ hält, stehen in derselben Liste: die Tasten der Bereiche und
+Arbeitsbereiche, **Einstellungen durchsuchen** (⌘K) und **Nachricht senden** (⌘ Enter beim
+Schreiben). Halt die Zusatztaste und drück die Taste im Feld. Das Feld zeigt sie so, wie deine
+Tastatur sie beschriftet — ⌥1 oder ⌘ Enter auf dem Mac, Alt 1 oder Strg Enter unter Windows und
+Linux —, und eine mit ⌘ gewählte Taste geht auf dem anderen mit Strg, so gilt sie auf beiden.
+Eine Taste mit Alt ist ihr Platz auf der Tastatur, nicht das Zeichen, das ⌥ auf dem Mac damit tippt.
+Tasten, die dein Browser oder System für sich behält, etwa ⌘W, ⌘T, ⌘R und Tab, werden abgelehnt.
+Diese Tasten gehen, ob die Einzeltasten-Kürzel an oder aus sind.
+
+Zwei Aktionen haben keine Taste, bis du ihnen eine gibst: **Archivieren und die nächste öffnen** und
+**Archivieren und die vorherige öffnen**. Sie archivieren die geöffnete Unterhaltung und öffnen die
+darunter oder darüber, egal was unter **Einstellungen → Lesen & Schreiben → Lesen → Automatisch
+weiter** für die Knöpfe eingestellt ist. Gib einer davon zum Beispiel `n`, dann bleibt `e` ein
+einfaches Archivieren, das die Liste zeigt. Ist keine Unterhaltung offen, archivieren sie wie `e`.
+
 ### Als Spam markieren
 
 Der Spam-Knopf steht neben **Löschen**: unter den Knöpfen einer Zeile, in der Werkzeugleiste
@@ -1235,6 +1459,19 @@ schließt die Wahl eines Ordners sie und zeigt die neue Liste, wie es immer war.
 Bereich Nachricht im Arbeitsbereich ist, steht der Posteingang daneben, mit der Unterhaltung
 markiert, wenn sie auf dieser Seite ist.
 
+**Wenn eine Konversation die Liste verlässt.** Archivieren, Löschen, Verschieben nach,
+Zurückstellen und Spam nehmen eine geöffnete Konversation aus der Liste, aus der du sie geöffnet
+hast. Was der Bereich danach zeigt, entscheidest du unter **Einstellungen → Lesen & Schreiben →
+Lesen → Automatisch weiter**: **Die Liste**, so wie plMail es immer gemacht hat und voreingestellt,
+**Nächste**, die Konversation darunter in der Liste, oder **Vorherige**, die darüber. Darunter ist
+die Richtung, in die `j` geht, und in einer Liste mit der neuesten Mail oben ist es die ältere.
+Gibt es in dieser Richtung keine Konversation mehr, oder steht die, die du gelesen hast, nicht in
+der Liste daneben (du hast sie über ihre Adresse geöffnet oder seitdem einen anderen Ordner
+gewählt), kommt die Liste zurück. Als ungelesen markieren führt immer zur Liste: die Konversation
+bleibt darin, und sie dort zu sehen ist meist der Sinn. Die Tasten, die diese Schaltflächen drücken
+(`e`, `#`, `!`, `b`, `v`), folgen derselben Wahl. Die Schaltflächen an einer Zeile und die Leiste
+über einer Auswahl öffnen nichts.
+
 **Tasten und angehakte Zeilen.** Neben der Liste können eine Auswahl und eine geöffnete
 Unterhaltung gleichzeitig zu sehen sein. Eine Taste gilt trotzdem zuerst der Auswahl: `e` mit zwei
 angehakten Zeilen archiviert diese zwei und lässt die Unterhaltung offen, die du gerade liest.
@@ -1306,7 +1543,8 @@ abgelegte Mail ist dein Anbieter, der bezweifelt, dass sie von dem kommt, der si
 Der Kreis neben jedem Absender zeigt ein Bild, wenn plMail eins hat, und sonst den Anfangsbuchstaben.
 In der Reihenfolge, in der plMail sucht:
 
-1. **Jemand auf diesem Server** zeigt das Profilbild, das er sich selbst ausgesucht hat.
+1. **Jemand auf diesem Server** zeigt das Bild, das er dem Konto gegeben hat, falls es eins hat (siehe
+   [Bild](accounts.md#bild)), und sonst das Profilbild, das er sich selbst ausgesucht hat.
 2. **Einer deiner Kontakte** zeigt das Foto auf seiner Karte, egal ob du es hier hinzugefügt hast
    oder ob es aus deinem CardDAV-, Google- oder Outlook-Adressbuch kam.
 3. **Das Logo einer Firma** (BIMI), das ihre Domain für ihre Mails veröffentlicht. Nur an einer Mail,
@@ -1367,6 +1605,16 @@ Konversation bleibt. In der Konversationsliste zurückstellen stellt jede E-Mail
 **Zurückholen** nimmt alles zurück, was die E-Mail weggelegt hat; eine E-Mail, die zurückgestellt ist,
 weil ihre ganze Konversation es ist, holt also die ganze Konversation zurück.
 
+Eine geöffnete zurückgestellte Konversation sagt es unter ihrem Betreff: **Zurückgestellt bis**
+und Tag und Uhrzeit, an denen sie wiederkommt, dazu **Ändern**, das das Zurückstellen-Menü öffnet,
+und **Zurückholen**. Der Uhr-Knopf in ihrer Leiste ist gedrückt dargestellt. Eine einzeln
+zurückgestellte E-Mail zeigt ihre eigene Weckzeit.
+
+Die Zeile **Zurückgestellt** in der Seitenleiste erscheint mit dem ersten Zurückstellen und
+verschwindet, wenn das letzte geweckt wird — in jedem offenen Tab und ohne Neuladen, ob das
+Zurückstellen hier, in einem anderen Tab oder auf dem Handy geschah und ob es eine ganze
+Konversation oder eine einzelne E-Mail ist.
+
 Die Liste Zurückgestellt ist nach der letzten Nachricht der Konversation sortiert, wie jede
 andere Liste auch, und nicht nach der Weckzeit.
 
@@ -1424,20 +1672,45 @@ in deinem Browser, nicht vom PDF-Plugin des Browsers; genau das hält die Regel 
 Datei wird weiterhin als Anhang ausgeliefert, und nichts darin darf auf plMails Herkunft laufen.
 Dafür wird nichts irgendwohin geschickt — gelesen wird auf deinem Rechner.
 
+**Fenster füllen** in der Werkzeugleiste des Lesers lässt ihn das ganze Browserfenster einnehmen —
+nicht den Bildschirm, deine Tabs und die Leiste des Browsers bleiben, wo sie sind. Die Titelzeile
+des Dialogs verschwindet, und die Werkzeugleiste des Lesers, die den Dateinamen ohnehin zeigt, ist
+der einzige Kopf, mit einem eigenen Schließen-Knopf. Ein zweiter Klick stellt es zurück. Der Leser
+merkt sich die Wahl auf diesem Gerät. Auf dem Handy füllt der Leser den Bildschirm schon, und der
+Knopf erscheint nicht.
+
 **Ein PDF mit Passwort fragt danach.** Gehaltsabrechnungen und Kontoauszüge kommen oft verschlossen
 an; der Leser zeigt dann ein Passwortfeld, wo die Seiten wären, und **Öffnen** zeichnet sie. Ein
 falsches Passwort sagt das und fragt noch einmal; **Abbrechen** lässt das Dokument zu, der
 Download-Knopf bleibt da. Das Passwort öffnet die Datei in deinem Browser und geht nirgendwohin —
-es wird nicht an den Server geschickt und nicht gemerkt, also fragt dasselbe PDF beim nächsten Öffnen
-wieder. Ein PDF, das nur Drucken oder Kopieren verbietet, öffnet sich ohne Frage.
+es wird nicht an den Server geschickt. Solange der Leser offen ist, behält er es, damit du das
+Dokument unterschreiben oder entsperren kannst, ohne es noch einmal einzugeben; schließt du den
+Leser, ist es vergessen, und dasselbe PDF fragt beim nächsten Öffnen wieder. Ein PDF, das nur
+Drucken oder Kopieren verbietet, öffnet sich ohne Frage.
+
+**Entsperrt herunterladen** (das offene Schloss in der Werkzeugleiste) speichert dieselbe Datei
+ohne ihren Schutz: kein Passwort zum Öffnen, und nichts, was sie verbietet. Der Knopf erscheint bei
+jedem geschützten PDF, auch bei einem, das sich ohne Passwort öffnet, aber Drucken oder Kopieren
+verbietet — plMail ignoriert solche Beschränkungen, du kannst also immer drucken, was man dir
+geschickt hat. Die Kopie entsteht in deinem Browser.
 
 ### Ein PDF unterschreiben
 
 **Unterschreiben** in der Werkzeugleiste des Lesers öffnet ein Feld zum Zeichnen. Zeichne deine
-Unterschrift mit Maus, Trackpad oder Finger, klick auf **Auf die Seite setzen** und zieh sie an die
-richtige Stelle — der Griff in der Ecke ändert die Größe. Danach entweder **Mit unterschriebener
-Kopie antworten**, was eine Antwort mit der fertigen Datei im Anhang öffnet, oder **Unterschriebene
-Kopie herunterladen**.
+Unterschrift mit Maus, Trackpad oder Finger und klick auf **Auf die Seite setzen**: Die Unterschrift
+folgt dann dem Zeiger über die Seiten, und ein Klick setzt sie dort ab, mittig auf den Klick. Esc
+legt sie zurück, ohne sie zu setzen, und Enter setzt sie in die Mitte der Seite, die du gerade
+liest. Einmal gesetzt, lässt sie sich weiter verschieben, der Griff in der Ecke ändert die Größe,
+und das × entfernt sie. Danach entweder **Mit unterschriebener Kopie antworten**, was eine Antwort
+mit der fertigen Datei im Anhang öffnet, oder **Unterschriebene Kopie herunterladen**.
+
+**Text** in derselben Werkzeugleiste setzt eine Zeile getippten Text auf dieselbe Weise — ein Datum
+neben die Unterschrift, einen Ort, einen Namen in Druckbuchstaben. **Heutiges Datum** fügt das Datum
+im Format der Sprache ein, in der plMail angezeigt wird. Text landet etwa in der Größe der Schrift
+eines Formulars. Jedes Setzen kommt auf der Seite hinzu, statt zu ersetzen, was schon dort ist, also
+können Unterschrift und Datum nebeneinander stehen, und die unterschriebene Kopie trägt alle. Wie die
+Unterschrift wird der Text als Bild in die Seite gezeichnet: Er liest und druckt sich wie Text, lässt
+sich in der unterschriebenen Kopie aber nicht markieren oder durchsuchen.
 
 Zwei Dinge gehören klar gesagt.
 
@@ -1459,9 +1732,15 @@ wird als Bild gespeichert, gehört dir, wird nur an dich ausgeliefert, und du ka
 Stelle wieder entfernen. Was die Unterschrift *bedeutet*, ändert das nicht — es ist so oder so
 dasselbe Bild eines Namens.
 
-Ein passwortgeschütztes PDF lässt sich hier nicht unterschreiben — der Leser sagt das, und lesen
-funktioniert weiterhin. Es zu bearbeiten hieße, den Schutz zu entfernen, den es bekommen hat, und
-das ist keine Entscheidung, die plMail still für dich treffen sollte.
+**Ein PDF mit Passwort lässt sich unterschreiben, sobald es offen ist.** Der Leser hat das
+Passwort, das du eingegeben hast, schon und benutzt es. **Passwort auf der unterschriebenen Kopie
+behalten**, neben den beiden Knöpfen, ist zu Beginn angehakt: Die Kopie, mit der du antwortest oder
+die du herunterlädst, öffnet sich dann mit demselben Passwort, das der Absender selbst
+ausgesucht hat und also kennt. Nimm den Haken weg, um stattdessen ein einfaches PDF zu schicken. So oder so ist in
+der unterschriebenen Kopie nichts beschränkt. Ein PDF, das nur Drucken oder Kopieren verbietet,
+wird wie jedes andere unterschrieben, und die unterschriebene Kopie ist ein einfaches PDF: Solche
+Beschränkungen werden ignoriert. Bevor das Passwort eingegeben ist, geht Unterschreiben nicht — der
+Leser bittet dich, das PDF zuerst zu öffnen.
 
 **Speichern in** auf einem Anhang schiebt ihn hinaus in einen verbundenen Dienst — siehe
 [Dateien und Integrationen](integrations.md). Das funktioniert auch für Gmail- und
@@ -1508,7 +1787,8 @@ trennt ihn nicht. Eine Adresse, die schon im Feld steht, kommt nicht doppelt
 hinzu, und was keine Adresse ist, bleibt mit einem Hinweis im Feld stehen, damit du es korrigieren
 kannst.
 
-**Dateien anhängen** nimmt Dateien von deinem Rechner, gedeckelt auf **25 MB je Datei**. **Aus
+**Dateien anhängen** nimmt Dateien von deinem Rechner, bis zu **150 MB je Datei**; wie groß die
+ganze Nachricht sein darf, sagt das sendende Konto (siehe unten). **Aus
 einem Dienst anhängen** öffnet die Dateiauswahl für jeden verbundenen Dienst, aus dem plMail
 herunterladen kann.
 
@@ -1527,6 +1807,52 @@ mit Anhang fragt also nicht. Alle Gründe kommen als eine Frage, und **Trotzdem 
 
 Auf dem Telefon bricht die Werkzeugleiste um, statt aus dem Bild zu scrollen, und die Sendepille
 wandert hinauf in die Kopfzeile des Fensters, dorthin, wo früher der Knopf saß.
+
+### Wie groß eine Nachricht sein darf
+
+Wie viel eine Nachricht tragen darf, bestimmt das Konto, von dem sie gesendet wird, nicht eine Zahl
+von plMail. plMail fragt jedes Konto einmal pro Woche im Hintergrund und merkt sich die Antwort:
+
+| Konto | Woher die Grenze kommt |
+|---|---|
+| Dein eigener Mailserver (IMAP oder POP3 mit SMTP) | das `SIZE`, das sein SMTP-Server ankündigt, gelesen vor der Anmeldung |
+| Gmail | das `SIZE`, das Gmails SMTP-Server ankündigt, etwa 35 MB |
+| Outlook, über **Über SMTP senden** | das `SIZE`, das Outlooks SMTP-Server ankündigt |
+| Outlook, über Microsoft Graph (die Vorgabe) | **4 MB**, Microsofts Grenze für eine auf diesem Weg gesendete Nachricht |
+| JMAP | der größte Upload, den der Server annimmt (`maxSizeUpload`) |
+
+Die Grenze zählt die Nachricht so, wie sie hinausgeht. Anhänge reisen kodiert, das macht eine Datei
+etwa ein Drittel größer, 25 MB an Dateien sind also eine Nachricht von etwa 34 MB.
+
+**Kommt eine Nachricht in die Nähe, sagt das Fenster es**: unter dem Text, „Etwa 30 von 35 MB“.
+Über der Grenze sagt die Zeile, um wie viel, und **Senden** lehnt mit denselben Worten ab, statt
+etwas zu senden, das der Server zurückweisen würde. Bei Outlook über Graph verweist sie außerdem auf
+**Über SMTP senden** unter **Einstellungen → Konten**, das weit größere Mails annimmt.
+
+Ein Server, der keine Zahl nennt oder nicht erreichbar ist, hält dich an keine: Die Nachricht wird
+gesendet, und lehnt der Server sie doch ab, steht in der Unterhaltung **Nicht gesendet: zu groß für
+dieses Konto**. Ein Server kann eine Person auch an weniger halten, als er für alle ankündigt; auch
+das zeigt sich erst, wenn er ablehnt.
+
+Eine einzelne Datei darf bis zu **150 MB** groß sein — das Größte, was Exchange Online nimmt —, damit
+keine Datei, die ein Konto senden könnte, schon vor dem Hochladen abgelehnt wird.
+
+### Antworten und Allen antworten
+
+**Antworten** geht an den Absender, oder an die **Reply-To**-Adresse, wenn die Mail eine nennt.
+**Allen antworten** geht an dieselbe Person und setzt alle anderen, an die die Mail ging, in **An**
+und **Cc**, in **Cc**. Deine eigenen Adressen bleiben draußen: deine Aliasse und die Adresse, unter
+der die Mail dich erreicht hat.
+
+**Allen antworten gibt es nur, wo es jemanden hinzufügt.** Bei einer Mail nur an dich, oder an dich
+zweimal unter zwei deiner eigenen Adressen, würde es dieselbe Antwort bauen wie **Antworten**, also
+steht es nicht da. Wo es angeboten wird, öffnet eine Antwort in der Unterhaltung mit ausgeklappten
+Adressfeldern, damit du siehst, wer in Kopie steht, bevor du sendest.
+
+Welche der beiden zuerst kommt, wählst du unter **Einstellungen → Lesen & Schreiben → Verfassen →
+Standardantwort**: **Antworten**, der Standard, oder **Allen antworten**. Das ändert die Reihenfolge,
+am Ende der Unterhaltung und im **⋮**-Menü einer Nachricht; die andere Antwort steht immer daneben.
+Die Tasten bleiben, was sie sagen: `r` antwortet, `a` antwortet allen.
 
 ### Text einfügen
 
@@ -1565,7 +1891,7 @@ Installation ganz ohne Weg nach draußen funktioniert.
 
 Der Bildknopf, ein Einfügen aus der Zwischenablage und ein Ziehen-und-Ablegen auf den Editor tun
 alle dasselbe: Das Bild kommt **in den Text**, an die Stelle, an der du es abgelegt hast, und nicht
-als Anhang daneben. Dieselbe Obergrenze von 25 MB wie bei einem Anhang, und nur Bilder — alles
+als Anhang daneben. Dieselbe Obergrenze von 150 MB wie bei einem Anhang, und nur Bilder — alles
 andere wird mit einer Begründung in der Statuszeile abgelehnt.
 
 Eingebettete Bilder reisen als `cid:`-Teile der Nachricht, was jedes Mailprogramm auflösen kann;
@@ -1692,6 +2018,21 @@ deshalb wird ein leeres Feld nicht als „erben“ gelesen — eine private Adre
 sendet, auf einem dienstlichen Postfach, das mit einem Block unterschreibt, ist der ganze Grund für
 diese Einstellung.
 
+**Eine andere Signatur für Antworten.** Unter der Signatur des Kontos hat **Signatur für Antworten**
+dieselben drei Zustände: Antworten unterschreiben wie neue Mails, bis du **Eine andere verwenden**
+wählst; das öffnet einen Editor mit einer Kopie der Kontosignatur zum Kürzen. Bleibt er leer,
+unterschreiben Antworten mit nichts. **Wie neue Mails unterschreiben** führt zurück. Sie tritt in
+Antworten an die Stelle der Kontosignatur, sodass eine Adresse mit eigener Signatur auch in Antworten
+bei ihrer bleibt. Wechselst du in einer Antwort den **Absender**, kommt die Antwortsignatur der neuen
+Adresse hinein, und **Signatur einfügen** fügt sie ein.
+
+**Die Signatur deiner Organisation.** Sind die Team-Funktionen an, kann die Administration eine
+Signaturvorlage für alle oder für eine Gruppe festlegen, in der du bist, ausgefüllt mit deinem
+Namen, der Absendeadresse und Position und Telefonnummer aus **Einstellungen → Profil**. Wo du keine
+eigene Signatur gesetzt hast, unterschreibst du mit ihr. Ist die Richtlinie **Signatur bearbeiten**
+für dich aus, unterschreibst du immer mit ihr, und das Schreibfenster zeigt **Signatur von der
+Administration festgelegt**. Siehe [Admin](admin.md#vorlagen--signaturen).
+
 Im Schreibfenster wird die Signatur für dich eingesetzt, oberhalb des zitierten Textes, bei einer
 neuen Nachricht ebenso wie bei einer Antwort, mit einem leeren Absatz davor — damit der Cursor im
 Schreibraum steht und nicht mitten im Gruß. Eine **Weiterleitung** bleibt bewusst ohne Signatur —
@@ -1729,12 +2070,17 @@ immer, und genau sie fehlt einer Weiterleitung ja noch. Also steht dort das Feld
 Zeile, die davon erzählt.
 
 Eine Weiterleitung nimmt die Anhänge des Originals mit, schon angehängt und wie jeder andere
-entfernbar; Bilder, die zum Text gehören, bleiben im Zitat. Eine Antwort nimmt sie nicht mit.
+entfernbar. Bilder, die zum Text gehören, bleiben im Zitat, bei einer Weiterleitung wie bei einer
+Antwort; die Anhänge nimmt eine Antwort nicht mit.
 
 Eine Weiterleitung öffnet mit dem Original hinter der Kapsel **Zitierten Text anzeigen**. Wenn du
 es lieber gleich ausgeklappt siehst: Der Schalter steht unter **Einstellungen → Lesen & Schreiben →
 Verfassen** — eingeklappt bleibt die Vorgabe. So oder so zählt das Zitat als Inhalt der Nachricht:
 Eine Weiterleitung ohne ein eigenes Wort darüber wird nicht als leere Mail hinterfragt.
+
+Das eingeklappte Zitat ist ein Block: Der Cursor bleibt außerhalb, und darüber steht immer eine
+Zeile zum Schreiben, egal wie viel du löschst. Um das Zitat zu entfernen, klick auf das **×** in der Kapsel
+**Zitierten Text anzeigen** (Strg+Z holt es zurück), oder klapp es aus und lösch, was darin steht.
 
 ### Immer Bcc an
 
@@ -1855,6 +2201,41 @@ Zwei Dinge engen das weiter ein, beide in dieselbe Richtung:
   Schweigen, denn die legitime Fassung dieser Form ist ein Massenversender, der an seiner
   Bounce-Adresse sammelt.
 
+## Reaktionen
+
+In Gmail kann man auf eine Nachricht mit einem einzelnen Emoji antworten. Für alle anderen ist diese
+Antwort eine gewöhnliche Mail – ein großes Emoji und eine Zeile wie *Elena reacted via Gmail* –, sie
+trägt das Emoji aber zusätzlich in einer Form, die sagt, auf welche Nachricht es antwortet. plMail
+liest diese Form.
+
+**Reaktionen, die du bekommst,** erscheinen unter der Nachricht, auf die sie antworten, als kleine
+Chips: das Emoji, wie viele es gewählt haben, und ihre Namen, wenn du darauf zeigst. Die Mail der
+Reaktion selbst wird nicht als eigene Nachricht gezeigt. Eine Reaktion, deren Nachricht nicht in der
+Unterhaltung ist – du hast sie gelöscht, oder sie war nie in diesem Postfach –, bleibt eine Mail,
+denn sie zu verstecken hieße, sie zu verlieren. Das ist immer an.
+
+**Reaktionen senden** ist eine Einstellung, **Einstellungen → Lesen & Schreiben → Lesen → Reaktionen
+→ Reaktionen senden**, und sie ist **standardmäßig aus**. Aus gibt es keinen Weg, eine zu senden:
+keinen Knopf im Web und keinen in den Apps. An bekommt jede Nachricht, auf die du reagieren darfst,
+darunter einen Smiley-Knopf mit sechs häufigen Emoji und **Weitere Emoji** für die ganze Auswahl; ein
+Klick auf einen Chip, den jemand anderes gewählt hat, sendet dasselbe Emoji.
+
+Eine Reaktion ist eine echte Mail. Sie geht an alle, an die die Nachricht ging, von der Adresse, an
+die die Nachricht kam, und wird vorher so lange zurückgehalten, wie du es unter
+[Senden rückgängig machen](#senden-rückgängig-machen) eingestellt hast, mit **Rückgängig** in der
+Einblendung, wie eine geschriebene Mail; steht das auf **Aus**, geht sie sofort. Gmail zeigt
+sie als Reaktion, jedes andere Programm die Ersatz-Mail. plMail hält Gmails eigene Grenzen ein, der
+Knopf fehlt also:
+
+- bei Mail von einer Mailingliste,
+- bei Mail mit mehr als 20 Leuten in An und Cc,
+- bei Mail, die du nur in Bcc oder über eine Weiterleitung bekommen hast,
+- sobald du 20 Reaktionen auf dieselbe Nachricht gesendet hast,
+- bei verschlüsselter Mail, bei Entwürfen und bei Reaktionen selbst,
+- in einem geteilten Postfach, aus dem du nicht senden darfst.
+
+Reaktionen aus Outlook werden noch nicht gelesen, und eine Reaktion lässt sich nicht zurücknehmen.
+
 ## Wenn Mail nicht ankommt
 
 Eine abgelehnte Nachricht kommt als **Delivery Status Notification** zurück — eine maschinell
@@ -1891,8 +2272,17 @@ wird.
 
 ## Senden rückgängig machen
 
-Auf Senden zu drücken reiht die Nachricht mit **zehn Sekunden** Verzögerung ein. Was das Fenster
-währenddessen tut, wählst du unter **Einstellungen → Lesen & Schreiben → Verfassen → Beim Senden**:
+Auf Senden zu drücken hält die Nachricht einen Moment zurück, bevor sie rausgeht, damit ein falscher
+Empfänger, ein vergessener Anhang oder ein Tippfehler noch auffallen kann. Wie lange, wählst du unter
+**Einstellungen → Lesen & Schreiben → Verfassen → Senden rückgängig machen**: **Aus**, **5 s**,
+**10 s** (die Vorgabe), **20 s** oder **30 s**. **Rückgängig** wird zwei Sekunden kürzer angeboten,
+damit ein Klick im letzten Moment nicht mit der Mail um die Wette läuft; bei **Aus** geht die Mail
+sofort, und es gibt nichts rückgängig zu machen. Für längeres Zurückhalten ist
+[Später senden](#später-senden) da. Dieselbe Zeit gilt für eine [Reaktion](#reaktionen), und die
+Apps lesen sie auch.
+
+Was das Fenster währenddessen tut, wählst du ebenfalls, unter **Einstellungen → Lesen & Schreiben →
+Verfassen → Beim Senden**:
 
 - **Schließen**, die Vorgabe. Das Fenster schließt sich, sobald der Server die Nachricht hat, und
   eine Einblendung **Wird gesendet…** mit einem Knopf **Rückgängig** zählt den Abbruch herunter.
@@ -1923,7 +2313,7 @@ der sie war, und der Editor öffnet sich dort wieder, wo er stand.
 Verlierst du — drückst du Rückgängig in den letzten Momenten, nachdem der Auftrag die Nachricht
 bereits an sich genommen hat —, wird dir das klar gesagt: *Zu spät — diese Nachricht war schon
 gesendet.* Du bekommst keine bearbeitbare Kopie von Post, die schon draußen ist. Weil das angebotene
-Fenster acht Sekunden gegen zehn Sekunden Rückhaltung ist, ist Verlieren selten und nicht die Regel.
+Fenster zwei Sekunden vor der Rückhaltung endet, ist Verlieren selten und nicht die Regel.
 
 ## Wenn das Senden scheitert
 
@@ -1967,6 +2357,10 @@ nicht raus.
 - [JMAP](../internals/jmap.md) — dieselben Operationen, wie ein Client sie sieht.
 
 ## Fallstricke
+
+**Eine Reaktion ist eine Mail an alle in der Nachricht.** Sie fühlt sich an wie ein Klick, aber wer
+ein Programm ohne Reaktionen nutzt, bekommt eine Mail mit einem großen Emoji darin. Deshalb ist das
+Senden aus, bis du es einschaltest.
 
 **Eine Adresse unter „Immer Bcc an“ kann verhindern, dass eine Mail verschlüsselt wird.** Das
 Schreibfenster verschlüsselt von selbst nur, wenn jeder Empfänger einen Schlüssel hat, und S/MIME

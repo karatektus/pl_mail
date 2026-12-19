@@ -8,6 +8,7 @@ use App\Controller\ChecksCsrf;
 use App\Domain\DTO\Calendar\CalendarSource;
 use App\Domain\Enum\Integration\Provider;
 use App\Domain\Enum\Integration\ServiceKind;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\CalendarSyncException;
 use App\Entity\Calendar\Calendar;
 use App\Entity\Integration\Integration;
@@ -18,12 +19,14 @@ use App\Infrastructure\Messaging\Message\SyncCalendarMessage;
 use App\Repository\Calendar\Calendar\CalendarRepository;
 use App\Repository\Integration\Integration\IntegrationRepository;
 use App\Repository\Mail\Account\AccountRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Security\Voter\OwnershipVoter;
+use App\Service\Calendar\SharedCalendars;
 use App\Service\Calendar\Subscription\CalDavConnector;
-use App\Service\Layout\WorkspaceScope;
 use App\Service\Calendar\Subscription\CalendarDiscoverer;
 use App\Service\Calendar\Subscription\CalendarSourceLister;
 use App\Service\Calendar\Subscription\CalendarSubscriber;
+use App\Service\Layout\WorkspaceScope;
 use App\Service\Push\PushTeardown;
 use App\Service\User\UserTimezoneResolver;
 use Doctrine\ORM\EntityManagerInterface;
@@ -77,6 +80,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  */
 #[Route('/settings/calendars', name: 'app_settings_calendar_')]
 #[IsGranted('IS_AUTHENTICATED')]
+#[RequiresFeature(PolicyKey::Groupware)]
 final class CalendarSettingsController extends AbstractController
 {
     use ChecksCsrf;
@@ -94,6 +98,7 @@ final class CalendarSettingsController extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly PushTeardown           $pushTeardown,
         private readonly WorkspaceScope         $workspaceScope,
+        private readonly SharedCalendars        $shared,
     ) {
     }
 
@@ -201,6 +206,57 @@ final class CalendarSettingsController extends AbstractController
 
         return $this->calendarListStream(
             true === $calendar->isVisible ? 'calendar.toast.shown' : 'calendar.toast.hidden',
+        );
+    }
+
+    /**
+     * Show or hide a shared mailbox's calendar for this member only (#1020).
+     * The owner's show/hide above is the owner's; this one is kept on the
+     * member, so neither hides a calendar from the other.
+     */
+    #[Route('/{id}/toggle-shared', name: 'toggle_shared', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function toggleShared(Request $request, int $id): Response
+    {
+        $user   = $this->currentUser();
+        $shared = $this->shared->find($user, $id);
+
+        if (null === $shared) {
+            throw $this->createNotFoundException();
+        }
+
+        $this->assertCsrf($request, 'calendar-shared-visibility' . $id);
+
+        $user->setSharedCalendarHidden($id, $shared->visible);
+        $this->em->flush();
+        $this->shared->reset();
+
+        return $this->calendarListStream(
+            true === $shared->visible ? 'calendar.toast.hidden' : 'calendar.toast.shown',
+        );
+    }
+
+    /**
+     * Let a shared mailbox's calendar into this member's Happening soon, or
+     * take it out (#1029). Theirs alone, like the show/hide above.
+     */
+    #[Route('/{id}/toggle-shared-soon', name: 'toggle_shared_soon', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function toggleSharedSoon(Request $request, int $id): Response
+    {
+        $user   = $this->currentUser();
+        $shared = $this->shared->find($user, $id);
+
+        if (null === $shared) {
+            throw $this->createNotFoundException();
+        }
+
+        $this->assertCsrf($request, 'calendar-shared-soon' . $id);
+
+        $user->setSharedCalendarSoon($id, false === $shared->inSoon);
+        $this->em->flush();
+        $this->shared->reset();
+
+        return $this->calendarListStream(
+            true === $shared->inSoon ? 'calendar.toast.soon_off' : 'calendar.toast.soon_on',
         );
     }
 

@@ -268,7 +268,8 @@ the words people use for a thing without knowing its name: **dark** finds **Them
 two-factor authentication, **imap** finds app passwords and accounts. Case and accents do not
 matter. A card found by such a word says which word it was.
 
-**⌘K** on a Mac, **Ctrl+K** elsewhere, opens the same search from anywhere in plMail. **↑** and
+**⌘K** on a Mac, **Ctrl+K** elsewhere, opens the same search from anywhere in plMail, unless you
+put it on another key under **Keyboard shortcuts → Choose the keys**. **↑** and
 **↓** move through the results and **Enter** opens one: the page loads and the card is outlined
 for a moment so you can see where it is. While you are typing in a mail or a text box the
 shortcut is left to the editor and the browser, so press it from anywhere else.

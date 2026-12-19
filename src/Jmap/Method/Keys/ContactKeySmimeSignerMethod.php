@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Jmap\Method\Keys;
 
 use App\Domain\Enum\Crypto\MessageCrypto;
+use App\Domain\Enum\Policy\PolicyKey;
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Mail\Message\MessageRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Crypto\ContactCertificates;
 use App\Service\Demo\DemoMode;
 
@@ -40,6 +43,7 @@ use App\Service\Demo\DemoMode;
  * Answers: {state, signer} — signer is the certificate's SHA-256 fingerprint,
  * or null when the certificate could not be read.
  */
+#[RequiresFeature(PolicyKey::Encryption)]
 final class ContactKeySmimeSignerMethod implements JmapMethod
 {
     public function __construct(
@@ -57,7 +61,7 @@ final class ContactKeySmimeSignerMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account     = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
+        $account     = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null, AccountNeed::Read);
         $emailId     = $context->resolveId((string) ($arguments['emailId'] ?? '')) ?? (string) ($arguments['emailId'] ?? '');
         $certificate = $arguments['certificate'] ?? null;
         $chain       = $arguments['chain'] ?? '';

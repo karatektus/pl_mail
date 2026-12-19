@@ -91,7 +91,8 @@ final class UserAccounts implements ResetInterface
 
     /**
      * The ones whose mail is switched on — the same set, same order, minus the
-     * accounts the user has paused or keeps for calendar and contacts alone.
+     * accounts the user has paused or keeps for calendar and contacts alone,
+     * and minus the ones the user hid (#988).
      *
      * @return list<Account>
      */
@@ -99,7 +100,7 @@ final class UserAccounts implements ResetInterface
     {
         return array_values(array_filter(
             $this->all($user),
-            static fn (Account $account): bool => true === $account->mailEnabled,
+            static fn (Account $account): bool => true === $account->mailEnabled && false === $account->hidden,
         ));
     }
 
@@ -117,7 +118,8 @@ final class UserAccounts implements ResetInterface
      */
     public function inMail(UserInterface $user): array
     {
-        $all = $this->all($user);
+        // A mailbox its owner hid (#988) is left out whatever it holds.
+        $all = array_values(array_filter($this->all($user), static fn (Account $account): bool => false === $account->hidden));
 
         $mailOff = array_filter($all, static fn (Account $account): bool => false === $account->mailEnabled);
 

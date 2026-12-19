@@ -1,4 +1,8 @@
 account:
+    picture_removed: 'Portrait struck off. The account wears yer own likeness again.'
+    picture_set: 'Portrait stowed.'
+    hidden_off: 'Back on deck.'
+    hidden_on: 'Stowed below. She keeps syncin'', an'' the same lever brings her back.'
     add_title: Sign on a new crew member
     added: Crew member signed on, arr!
     colour_set: Th' colours be changed
@@ -76,6 +80,11 @@ account:
             legend: 'Sail this ship for'
             tasks_microsoft: '(Microsoft To Do)'
     primary_set: A new flagship be named
+    refused:
+        domain: 'Ye may only bring aboard mailboxes at %domains%.'
+        limit: 'Ye''ve reached yer limit o'' %count% mailbox.|Ye''ve reached yer limit o'' %count% mailboxes.'
+        oauth_off: 'Bringin'' aboard mailboxes through Google or Microsoft be forbidden for ye.'
+        own_off: 'Bringin'' aboard yer own mailboxes be forbidden for ye.'
     removal_started: 'Scuttlin’ this ship. Her letters go overboard below decks; the far port keeps its copy.'
     removed: Crew member put ashore
     service:
@@ -129,6 +138,104 @@ account:
     updated: Ship's papers amended
 
 admin:
+    mailboxes:
+        key:
+            heading: 'Cipher key'
+            waiting_owner: '%owner% already has a key for this address an'' has been asked to share it with the mailbox. Till then, the crew can''t read sealed letters sent here.'
+            none: 'This mailbox has no key yet, so nobody can read sealed letters sent to it. Forge one, or bring aboard one ye have.'
+            make: 'Forge a key'
+            import: 'Bring aboard an existin'' key'
+            import_key: 'Private key (armored)'
+            import_passphrase: 'Its passphrase'
+            import_submit: 'Bring it aboard'
+            origin:
+                adopted: 'Shared by the cap''n'
+                generated: 'Forged here'
+                imported: 'Brought aboard'
+            expires: 'expires %date%'
+            export: 'Public key'
+            holders: 'Who holds the key'
+            receiving_fingerprint: 'Fingerprint o'' the key this hand receives it with'
+            state:
+                holds: 'Holds it'
+                waiting: 'Waitin'''
+                no_key: 'Ain''t unlocked the ciphers yet'
+            not_held: 'Ye don''t hold this key yerself, so ye can''t pass it on. The cap''n or a quartermaster who holds it can.'
+            hand_over: 'Hand the key to %count% hand|Hand the key to %count% hands'
+            replace: 'Replace the key'
+            replace_help: 'A new key for new letters. The old one stays, so old letters still open. Everyone who holds the key gets the new one.'
+            replace_submit: 'Forge a new key'
+            publish:
+                heading: "Postin' it"
+                intro: "So sailors abroad find the chest's key by its port. Only the public half leaves the ship."
+                wkd: "This vessel's Web Key Directory"
+                wkd_new: "not posted yet"
+                wkd_start: "Post it"
+                wkd_stop: "Take it down"
+                wkd_include: "Post the new ports too"
+                wkd_confirm: "Post the chest's key in this vessel's Web Key Directory fer %addresses%? Any sailor can then find it by these ports. Ports added later be posted only when ye post again."
+                wkd_on: "The chest's key be in the Web Key Directory now."
+                wkd_off: "The chest's key be out o' the Web Key Directory."
+                button: "Post to %host%"
+                again: "Send the confirmin' links again"
+                refresh: "Look again"
+                confirm: "Post the chest's key to %host%? Any sailor will then find it by the chest's ports, an' a key server forgets nothin'. %host% sends each port a link; it lands in the shared chest, an' any crew member can open it."
+                sent: "The key server answered; it sent the chest its confirmin' links."
+                refreshed: "The key server answered; below be what it said."
+                unavailable: "This vessel don't post to that key server."
+                state:
+                    none: "Not posted on %host%"
+                    unpublished: "%email% — on %host%, but nobody finds it by this port yet"
+                    pending: "%email% — waitin': %host% sent this port a link, in the shared chest"
+                    published: "%email% — posted: any sailor finds it on %host%"
+                    revoked: "%email% — revoked on %host%"
+            locked: 'Yer keyring has to be unlocked fer this.'
+            failed: 'The key couldn''t be handed over. Try again.'
+            wrong_passphrase: 'That passphrase don''t open the key.'
+            hardware_key: 'That key lives on a smartcard an'' can''t be used here.'
+        access:
+            add: 'Add'
+            groups: 'Crews'
+            people: 'Hands'
+            add_label: 'Let in'
+            none: 'Nobody but the owner may open it yet.'
+            always_visible: 'Always on deck — can''t be stowed'
+            manage_help: 'Settings, addresses an'' who else be aboard. Includes everythin''.'
+            manage: 'Command'
+            send: 'Sending'
+            mail: 'Bottles'
+            remove: 'Take %name% off the chest'
+            owner_already: 'The owner has every right already.'
+            intro: '%owner% owns this chest and may do anything. Let other hands or crews in here; a hand''s rights add up across their own row and their crews.'
+            intro_organisation: 'No hand owns this crew chest: every hand reaches it through a row here. Whoever has Manage can change this list, same as the captain.'
+            open: 'Access'
+            title: 'Who may open %mailbox%'
+        note: 'Only chests the captain rigged can be shared. Each one shows for its hands under Shared chests, as a hold of its own.'
+        none: 'No bottle chest rigged by the captain yet. Add one with New chest, or on a hand''s page under Users.'
+        not_shared: 'not shared'
+        shared_with: 'shared with %count% hand or crew|shared with %count% hands or crews'
+        owner: 'Belongs to %name%'
+        organisation:
+            add: 'New chest'
+            add_title: 'New crew chest'
+            edit_title: 'Change crew chest'
+            note: 'This chest belongs to no hand. After saving, let hands or crews in; those with Manage can then do that themselves.'
+            through_sign_in: 'Through a crew sign-in instead'
+            sign_in_title: 'New crew chest through a crew sign-in'
+            sign_in_note: 'The provider is asked for the chest before anything is stowed. No hand owns it; let hands in afterwards.'
+            owner: 'Crew chest: no hand owns it'
+            edit: 'Change %mailbox%'
+            remove: 'Scuttle %mailbox%'
+            remove_confirm: 'Scuttle %mailbox% for every hand that reaches it? Its bottles are sunk here, not on the server.'
+            convert: 'Make %mailbox% a crew chest'
+            convert_confirm: 'Make %mailbox% a crew chest? %name% stops owning it and keeps it with every right, Manage included. Its calendars, task lists and address books sail with it. No undoing it here.'
+            oauth_google: 'Sign in with Google as the chest'
+            oauth_microsoft: 'Sign in with Microsoft as the chest'
+            oauth_help: 'For a gmail.com, outlook.com or other Google or Microsoft address: ye sign in once, as the chest, on Google''s or Microsoft''s page. If its password changes there or the access be revoked, it stops syncin'' till the captain or a hand who manages it signs in again.'
+            reconnect: 'Sign in again'
+            signed_in: '%mailbox% be rigged as a crew chest. Let hands in next.'
+            already: '%mailbox% be a crew chest already. Sign it in again from its line instead.'
+        heading: 'Bottle chests rigged by the captain'
     accounts:
         account: 'Crew member'
         heading: 'Th'' crew'
@@ -519,6 +626,12 @@ admin:
                 explanation: >-
                     Reads stored post on the Main deck again fer dates written in sentences — "let’s meet Thursday at three bells" — an’ offers ’em as calendar proposals. A message with a proposal already, or one ye threw overboard, be left alone.
                 summary: 'Read stored post again fer dates to propose'
+            reactions:
+                explanation: >-
+                    Gmail reactions that came aboard afore plMail knew ’em were shown as a letter with a cargo called "attachment".
+
+                    This marks ’em as reactions, so they be drawn on the letter they answer, an’ throws the cargo overboard. Reactions fetched through the Gmail API never kept that part an’ stay as they be.
+                summary: 'Show Gmail reactions from afore this update on their letter'
             recipients:
                 explanation: >-
                     Post synced over IMAP afore a fix stored no To an’ Cc lists, though the headers were kept. This fills the empty lists from them headers. Recipients already there be left as they are.
@@ -720,6 +833,77 @@ admin:
         retry: 'Try again'
         retry_all: 'Try the lot again'
         retry_all_confirm: 'Cast every lost bottle back out to sea?'
+    sign_ins:
+        heading: 'Fleet sign-ins'
+        add_microsoft: 'Hoist Microsoft 365'
+        add_google: 'Hoist Google Workspace'
+        kind_microsoft: 'Microsoft 365 app'
+        kind_google: 'Google Workspace service hand'
+        mailbox_count: '%count% mailbox|%count% mailboxes'
+        with_collections: 'charts and contacts'
+        edit: 'Amend sign-in'
+        delete: 'Scuttle sign-in'
+        delete_confirm: 'Scuttle the sign-in “%name%”?'
+        in_use: '“%name%” serves %count% mailbox. Cast the mailbox off first.|“%name%” serves %count% mailboxes. Cast them off first.'
+        none: 'No fleet sign-ins yet, matey. One lets plMail board mailboxes in Microsoft 365 or Google Workspace, so the crew that uses them needs no berth there.'
+        note: 'These papers open every mailbox the fleet allows. Only captains see this page, and secrets be locked away and never shown again.'
+        field:
+            name: 'Name'
+            name_help: 'How this page and the mailbox form show it.'
+            name_placeholder: 'Contoso Microsoft 365'
+            tenant: 'Tenant'
+            tenant_help: 'The directory (tenant) ID, or a domain the tenant has verified.'
+            client_id: 'Application (client) ID'
+            secret: 'Client secret'
+            key: 'Service hand key (JSON)'
+            key_help: 'The JSON key file Google Cloud gave ye for the service hand, pasted whole.'
+            keep_help: 'Leave empty to keep the stored one.'
+            collections: 'Charts and contacts too'
+            collections_help_google: 'Tick only if the domain-wide delegation also grants the calendar and contacts scopes: Google refuses a token that asks for more than was granted.'
+        error:
+            name_taken: 'There be a sign-in with this name already.'
+            key: 'That be no service account JSON key.'
+            tenant: 'Enter the tenant ID or a domain such as contoso.onmicrosoft.com.'
+        test:
+            button: 'Test'
+            title: 'Test “%name%”'
+            address: 'Mailbox address'
+            address_help: 'A mailbox the sign-in should reach. Google checks the delegation for this address.'
+            ok: 'The provider handed over a token: the sign-in be seaworthy.'
+            refused: 'The provider refused: %error% — %message%'
+            unreachable: 'The provider could not be hailed: %message%'
+        setup:
+            microsoft_title: 'Rigging Microsoft 365'
+            microsoft_1: 'In the Entra admin centre, register an app (single tenant) and add a client secret.'
+            microsoft_2: 'Under API permissions, add the Microsoft Graph application permissions Mail.ReadWrite and Mail.Send, and Calendars.ReadWrite and Contacts.ReadWrite for charts and contacts. Then grant admin consent.'
+            microsoft_3: 'Keep the app to the shared mailboxes with an application access policy or RBAC for applications in Exchange Online; else it boards every mailbox.'
+            microsoft_4: 'Enter the tenant ID, the application ID and the secret here.'
+            google_title: 'Rigging Google Workspace'
+            google_1: 'In Google Cloud, make a service account and a JSON key for it.'
+            google_2: 'In the Workspace admin console, under Security → API controls → Domain-wide delegation, add the service account’s client ID.'
+            google_3: 'Grant it %scopes%, and the calendar and contacts scopes if ye want those. The mailbox must be a Workspace user (a licence or a shared mailbox user).'
+    groups:
+        add: 'Muster a crew'
+        delete: 'Disband crew'
+        delete_confirm: "Disband the crew “%name%”?\nIts hands keep their bunks. Only what the crew itself was given goes overboard."
+        edit: 'Edit crew'
+        error:
+            name_taken: 'There be a crew by that name already.'
+        field:
+            members: 'Hands'
+            members_placeholder: 'Search for hands to sign on…'
+            members_sso_help: 'Single sign-on decides who sails in this crew: every hand whose groups claim names it, brought up to date at each boarding.'
+            name: 'Name'
+            name_placeholder: 'Lookouts'
+            sso_value: 'Follow a crew from single sign-on'
+            sso_value_help: 'A crew as yer provider names it in the “%claim%” claim. Its hands then come from the provider at each boarding. Leave it empty to pick ''em yerself.'
+            sso_value_help_no_claim: 'To take hands from yer sign-in provider, first say under The ship → SSO which claim lists a hand''s crews. Leave it empty to pick ''em yerself.'
+        follows_sso_title: 'Follows “%value%” from single sign-on'
+        heading: 'Crews'
+        member_count: '%count% hand|%count% hands'
+        no_members: 'No hands yet'
+        none: 'No crews yet. A crew hands shared mailboxes an'' policies to many sailors at once.'
+        note: 'Hands get all their crew be given. Orders for one sailor beat their crew''s.'
     insight_reports:
         clear_handled:
             button: 'Sink th'' settled reports'
@@ -1018,16 +1202,25 @@ admin:
         page: 'Page'
         refresh: 'Refresh'
     nav:
+        mailboxes: 'Bottle chests'
+        group:
+            admin: 'The ship'
+            developer: 'Shipwright''s tools'
+            team: 'Crew'
         address: Home port
         ai: Oracle
         backfills: 'Backfills'
         backup: "Ship's papers"
         database: Database
         demo_stats: 'Trial hands'
+        groups: 'Crews'
         insight_reports: 'Reported letters'
         integrations: 'Friendly ports'
         logs: Ship's log
         performance: Speed
+        policies: 'Ship''s articles'
+        sign_ins: 'Fleet sign-ins'
+        templates: 'Templates & signatures'
         push: "Signal flags"
         reset: "Scuttle"
         sender_pictures: 'Sender likenesses'
@@ -1035,6 +1228,7 @@ admin:
         system: Ship
         updates: "New sails"
         users: Th' crew roster
+        system_mail: "Ship's post"
     performance:
         hold:
             col:
@@ -1132,6 +1326,71 @@ admin:
             heading: "What each hand has waitin'"
             lead: "Which hand be behind, an' by how much. worker-ingest works several mail jobs at once, one per account; ev'ry other hand takes one job at a time."
             refresh: 'Look again'
+    policies:
+        clear: 'Strike the rule fer %name%'
+        col:
+            for: 'Fer %name%'
+        domains_help: 'With “Only these ports”, the crew may bring aboard mailboxes at these domains only.'
+        domains_label: 'Allowed ports'
+        domains_placeholder: 'example.com, example.org'
+        domains_save: 'Save ports'
+        everyone_label: '%policy% fer all hands'
+        explain_for: 'Explain fer'
+        heading: 'Ship''s articles'
+        hint:
+            managed_server_settings: 'Whether hands may change the server, name an'' password o'' a mailbox the captain rigged fer them.'
+            share_own_mailboxes: 'Whether hands may share a chest they rigged themselves with another hand on this plMail. Turned off, no new shares; the old ones stay till their owner takes ''em away.'
+            ai: 'Summaries, writin'' help an'' searchin'' by meanin''.'
+            encryption: 'Forgin'' an'' postin'' keys an'' sendin'' in secret code. Coded mail still opens.'
+            groupware: 'The calendar, shipmates an'' tasks, on the web, over JMAP an'' over DAV.'
+            integrations: 'Lines to cargo holds such as Nextcloud or Google Drive.'
+            labels: 'Paintin'', renamin'' an'' scrapin'' labels. Usin'' them as they be stays.'
+            max_mailboxes: 'How many mailboxes one sailor may hold. Them they already have stay.'
+            oauth: 'Bringin'' aboard a Google or Microsoft mailbox by signin'' in there.'
+            own_mailboxes: 'Whether the crew may bring aboard mailboxes o'' their own.'
+            rules: 'Rules that stow, label an'' pass on new mail. Struck, they rest.'
+            signature: 'Changin'' the mark under each mailbox.'
+            templates: 'Templates a sailor writes fer themselves.'
+        key:
+            managed_server_settings: 'Change the rigging o'' captain''s mailboxes'
+            share_own_mailboxes: 'Share own chests'
+            ai: 'The ship''s oracle'
+            encryption: 'Secret code (PGP)'
+            groupware: 'Calendar, shipmates an'' tasks'
+            integrations: 'Integrations'
+            labels: 'Paint an'' repaint labels'
+            mailbox_domains: 'Allowed ports'
+            max_mailboxes: 'Most mailboxes'
+            oauth: 'Bring aboard mailboxes with Google or Microsoft'
+            own_mailboxes: 'Bring aboard own mailboxes'
+            rules: 'Rules an'' filters'
+            signature: 'Change yer mark'
+            templates: 'Own templates'
+        lead: 'Decide what the crew may lay hands on. Set a rule for all hands, then give a crew or one sailor a rule o'' their own.'
+        note: 'What be forbidden, the ship refuses too: on the web, over JMAP an'' in the apps. Strikin'' the crew colours pauses every article without throwin'' it overboard.'
+        order: 'All hands → crews (the kindest wins) → the sailor'
+        override:
+            add: 'Add a rule o'' their own fer %policy%'
+            groups: 'Crews'
+            people: 'Sailors'
+            title: '%policy% fer a crew or sailor'
+            who: 'Fer'
+        section:
+            features: 'Ship''s gear'
+            mailboxes: 'Mailboxes'
+        source:
+            default: 'ship''s default'
+            everyone: 'fer all hands'
+            group: 'from crew %names%|from crews %names%'
+            user: 'set fer this sailor'
+        value:
+            count: '%count% mailbox|%count% mailboxes'
+            domains: 'Only these ports'
+            'no': 'Nay'
+            no_limit: 'No limit'
+            'off': 'Nay'
+            'on': 'Aye'
+            'yes': 'Aye'
     processes:
         empty: 'No heartbeats yet — hands report here after their first beat.'
         heading: 'Hands on deck'
@@ -1219,6 +1478,32 @@ admin:
         running_for: 'for %duration%'
         waiting_since: 'Waitin'' since'
     refresh_hint: 'Live panels be redrawn every 10s'
+    search:
+        label: 'Search the cap''n''s quarters'
+        placeholder: 'Find a page…'
+        keywords:
+            mailboxes: 'shared bottle chests crew access hands rights read stow send as on behalf manage'
+            groups: 'crews teams departments hands people sso claim'
+            policies: 'policies articles lock restrict features permissions allow deny oauth mailboxes limit'
+            sign_ins: 'microsoft 365 google workspace entra app registration service account delegation shared mailbox tenant oauth fleet'
+            templates: 'templates signatures presets crew fleet group everyone answers'
+            users: 'hands crew accounts sign aboard cap''n invite maroon'
+            address: 'domain url hostname redirect public base port'
+            integrations: 'oauth google microsoft provider client id secret'
+            sso: 'single sign-on oidc openid login identity provider'
+            push: 'notifications firebase fcm spyglass phone app'
+            ai: 'assistant model ollama llm summary translation'
+            sender_pictures: 'avatars gravatar libravatar portraits flags'
+            backup: 'export restore configuration stash'
+            updates: 'version release upgrade refit'
+            system: 'processes queues workers restart health maintenance'
+            performance: 'delay latency timings slow'
+            database: 'postgres queries indexes statements hold'
+            backfills: 'repair stored data'
+            logs: 'errors warnings log level ship''s log browser errors'
+            insight_reports: 'reported mail categorisation feedback'
+            reset: 'delete wipe scuttle start over'
+            system_mail: "email sender noreply invitation invite password reset forgot test outgoing"
     sender_pictures:
         always_local: 'Likenesses on the crew''s cards an'' their own portraits be shown either way: they be aboard this ship already.'
         heading: 'Sender likenesses'
@@ -1240,6 +1525,8 @@ admin:
             button_label_help: 'Th'' boardin'' button reads "Board with …" an'' this name. Empty says "yer fleet''s seal".'
             client_id: 'Client ID'
             client_secret: 'Client secret'
+            groups_claim: 'Crews claim'
+            groups_claim_help: 'The claim yer provider lists a hand''s crews in, usually “groups”. A dotted path such as “realm_access.roles” reaches a nested one. Crews under Crew → Crews that follow single sign-on be brought up to date from it at each boarding. Empty reads no crews.'
             issuer: 'Issuer'
             issuer_help: 'Th'' fleet''s issuer URL, exactly as its discovery document states it. In Authentik it be th'' "OpenID Configuration Issuer" on th'' provider''s page.'
             password_login_disabled: 'Th'' fleet''s seal only'
@@ -1330,8 +1617,43 @@ admin:
         page_title: "Restartin'"
         unavailable_heading: "Naught were restarted"
         unavailable_lead: "This hand ain't the container's main process, so it can't end it. Run this instead:"
+    switch:
+        developer_tools:
+            keywords: 'performance database logs backfills debug developer'
+            label: 'Show the shipwright''s tools'
+            off_hint: 'Stowed away. Performance, Database, Logs an'' the rest can still be reached by their address.'
+        team_features:
+            confirm_off: "Turn crew features off?\nShared mailboxes, groups an' policies be paused, not sunk. No hand can board a mailbox that ain't their own till ye turn crew features back on."
+            keywords: 'groups shared mailboxes policies crew team organisation'
+            label: 'Crew features'
+            off_hint: 'Off: every hand works their own mail. On adds groups, shared mailboxes an'' policies.'
     tables:
         heading: 'Table sizes'
+    templates:
+        add: 'New template'
+        everyone: 'All hands'
+        presets:
+            applies: '%name% signs with the one for %audience% where they set none.'
+            applies_fixed: '%name% always signs with the one for %audience%: Change yer mark be off for them.'
+            applies_none: 'No preset applies to %name%.'
+            edit: 'Edit'
+            editor_heading: 'Signature for %audience%'
+            heading: 'Signature presets'
+            hint: 'One signature for a whole crew, or for all hands, filled from each sailor''s papers: %placeholders%. Hands with no signature of their own sign with it; where the article Change yer mark be off, none can change it.'
+            none: 'No preset.'
+            preview_for: 'Preview for'
+            remove: 'Remove'
+            remove_confirm: 'Strike the signature for %audience%?'
+            removed: 'Signature preset struck.'
+            saved: 'Signature preset stowed.'
+            set: 'Set signature'
+        for: 'For'
+        heading: 'Templates & signatures'
+        lead: 'Give the crews the same answers to the usual questions. Templates written here turn up in the template chest of every hand they be for, beside their own, and only the captains can change them.'
+        none: 'No templates yet.'
+        organisation:
+            heading: 'Fleet templates'
+            hint: 'For all hands, or for the crew of one group.'
     title: 'Cap''n''s quarters'
     tokens:
         empty: 'No token refreshes writ down yet.'
@@ -1424,8 +1746,34 @@ admin:
             title: "plMail %version% be in port"
             body: "Ye be sailin' %running%. Open Admin → New sails to see what changed."
     users:
+        mailboxes:
+            organisation:
+                sign_in: 'Fleet sign-in'
+                address: 'Mailbox address'
+                address_help: 'The Workspace hand whose mail this be. Google be asked for a token as this address before anythin'' be stowed.'
+                submit: 'Hoist mailbox'
+                refused: 'The provider refused this address: %error% — %message%'
+                unreachable: 'The provider could not be hailed: %message%'
+                via: 'through %name%'
+            back: 'Back'
+            form_note: 'Rigged fer %user%. It shows up fer them with no riggin'', they can''t scuttle it, an'' no soul sees the stored password.'
+            hidden_by_user: 'stowed by them'
+            own: '{0}They''ve rigged none o'' their own.|{1}They rigged 1 o'' their own.|]1,Inf[They rigged %count% o'' their own.'
+            help: 'They can stow these, but never scuttle ''em.'
+            none: 'No mailboxes rigged by the captain yet.'
+            remove_confirm: 'Scuttle %mailbox%? Its mail leaves plMail; the server keeps its copy.'
+            remove: 'Scuttle %mailbox%'
+            edit: 'Change %mailbox%'
+            edit_title: 'Mailbox o'' %user%'
+            add_title: 'New mailbox fer %user%'
+            add: 'Rig a mailbox'
+            title: 'Mailboxes'
+        policies: 'Ship''s articles'
+        sso_groups: 'Through single sign-on: %groups%'
+        team_offer: 'Sailin'' together? Crew features add groups, shared mailboxes an'' policies.'
+        team_offer_button: 'Turn on crew features'
         add: Sign on a hand
-        console_note: 'Secret words and second-factor rescues are done from th'' ship''s console, not here — `app:user:password` an'' `app:user:2fa-disable`. A quartermaster who could change either from a browser would be a second way into every hold aboard.'
+        console_note: "A hand's secret word be never set here: send or copy a one-time link from their page, an' they pick a new one themselves. Strikin' a second lock stays a ship's console command, `app:user:2fa-disable`."
         deactivate: Clap in irons
         deactivate_confirm: 'Clap %name% in irons? They''ll board no ship an'' every spyglass already trained on their hold goes dark. Nothin'' o'' theirs be thrown overboard, an'' ye can strike th'' irons here.'
         deactivated: 'In irons'
@@ -1435,12 +1783,18 @@ admin:
         edit: Edit hand
         field:
             email: Bottle address
+            groups: 'Crews'
+            groups_placeholder: 'Search for crews to join…'
             is_admin: Quartermaster
             is_admin_help: 'Reaches this cabin, signs on hands and sets up friendly ports. Reads nobody else''s post.'
             name_first: Given name
             name_last: Family name
+            job_title: 'Rank aboard'
+            phone: 'Speaking tube'
             password: First secret word
-            password_help: 'A one-time word: th'' hand chooses their own th'' first time they come aboard. A forgotten word be reset at th'' console with `app:user:password`.'
+            invite: "Invite 'em instead o' settin' a secret word"
+            invite_help: "They get a link to choose their own password, valid for 7 days: mailed when system mail is set up, otherwise copied from their page."
+            password_help: "A one-time password: they choose their own the first time they sign in. Leave it empty when inviting."
         flash:
             deactivated: 'Clapped in irons. No boardin'' until ye strike them.'
             demote_last_refused: 'That be th'' last quartermaster, so th'' mark stayed as it were — raise another first.'
@@ -1449,7 +1803,6 @@ admin:
         heading: Th' crew roster
         last_login: 'Last sighted %when%'
         never_signed_in: Never came aboard
-        no_password_edit: 'Secret words cannot be changed here. Setting another hand''s word would make a quartermaster''s session a way into their hold — same reason pulling a second factor is a console affair.'
         none: No hands aboard yet.
         reactivate: Strike th' irons
         role:
@@ -1457,15 +1810,62 @@ admin:
         search: Search th' roster…
         two_factor_on: Second factor is set
         two_factor_short: 2FA
+        no_password_edit: "Your own password is changed in Settings → Security."
+        invite:
+            sent: "Invitation sent sailin'."
+            copy_from_page: "Added. Open them to copy their invitation link."
+            failed: "Added, but the invitation could not be sent. Open them to try again or copy the link."
+        sign_in_link:
+            invitation:
+                title: "Invitation"
+                send: "Send th' invitation"
+                resend: "Resend invitation"
+                live: "The current invitation works until %expires%."
+            reset:
+                title: "Password reset"
+                send: "Send reset link"
+                resend: "Send a new reset link"
+                live: "A reset link works until %expires%."
+            get_link: "Fetch th' link"
+            copy: "Copy"
+            copied: "Copied"
+            copy_failed: "Copy failed"
+            copy_help: "Works once, until %expires%. Pass it on yourself: anyone who has it can choose this person's password."
+            sent: "Sent to %address%."
+            send_failed: "Could not be sent; the logs say why. You can copy the link instead."
+            help: "They choose their own password; you never see it. A new link replaces the earlier one."
+            help_no_sender: "Without system mail, copy the link and pass it on yourself. A new link replaces the earlier one."
+            replace_confirm: "A new link stops the current one working. Continue?"
     version:
         hint: The build this ship be sailin' — the release, an' the commit she were built from.
         copy: Copy the build %version% to yer clipboard
+    system_mail:
+        heading: "Ship's post"
+        intro: "Invitations an' password reset links sail from a mailbox aboard this ship, through its own outgoin' port, with a copy stowed in its Sent hold. No second mail server to rig."
+        field:
+            sender: "Send from"
+            sender_help: "Mailboxes an administrator set up, and your own. An alias such as noreply@ keeps replies out of a person's inbox."
+        none: "No sender: links be copied only"
+        save: "Save"
+        saved: "Saved."
+        test: "Fire a test at me"
+        test_sent: "A test be sailin' to %address%."
+        test_failed: "The test never left port. The mailbox's outgoin' server refused it or couldn't be reached; the logs tell the tale."
+        not_set: "No sender is set. \"Forgot password?\" is not shown on the sign-in page, and invitation and reset links are copied from a user's page."
+        no_candidates: "There is no mailbox to send from yet. Add one of your own under Settings → Accounts, or set one up for someone under Users."
+        follow_up: "Copying a link from a user's page works with or without a sender."
 # The All Mail lists — every conversation outside Spam and the bin
 # (LabelRole::AllMail). Their heading is sidebar.nav.all_mail.
 all_mail:
     empty: "Not a bottle aboard outside Spam an' the bin."
 
 alias:
+    other_name_added: 'Name hoisted. It be a line o'' its own in the From menu.'
+    other_name_refused: 'That name be empty, already flown fer this address, or one too many.'
+    other_name_removed: 'Name struck off.'
+    other_name_saved: 'Name stowed.'
+    reply_from_default_off: 'Stowed. Replies set sail from the address the post were sent to.'
+    reply_from_default_on: 'Stowed. Replies from this account set sail from its home port address.'
     added: 'Address added, arr!'
     catch_all_added: 'Catch-all harbour added, arr!'
     catch_all_duplicate: 'That harbour already catches all for this crew member.'
@@ -1496,19 +1896,27 @@ attachment:
     download_named: Haul %name% aboard
     sign:
         action: Make yer mark
-        draw: Scrawl yer mark, then slap it on the page.
+        draw: 'Scrawl yer mark, then click where it be goin'' on the page.'
         clear: Scrub it out
         cancel: Belay that
         place: Slap it on
-        hint: Drag it where it belongs, then pin it to a reply.
+        hint: 'Drag a stamp to nudge it, then lash the copy to a reply.'
+        keep_password: 'Keep the seal on the marked copy'
         download: Haul down the marked copy
         reply: Answer with the marked copy
-        protected: This scroll be sealed, so ye cannot mark it here. Readin' still works.
+        protected: 'Unseal this scroll with its password afore ye mark it.'
         unreadable: This scroll cannot be marked here. Readin' still works.
         use_saved: Use yer stowed mark
+        placing: 'Click on the page where it be goin''. Esc to abandon.'
+        remove: 'Toss overboard'
+        text: 'Words'
+        text_label: 'Words to set down, like a date'
+        today: 'This day''s date'
     preview:
         download: Haul aboard
+        download_unlocked: 'Haul it aboard unsealed'
         failed: This scroll would not unroll. Ye can still haul it aboard.
+        fill_window: 'Fill the spyglass'
         loading: Unrollin'…
         media_failed: This cargo won't show itself here. Ye can still haul it aboard.
         password:
@@ -1522,6 +1930,10 @@ attachment:
         zoom_in: Closer
         zoom_out: Further off
 calendar:
+    shared:
+        section: 'From shared chests'
+        from_mailbox: 'From the shared chest %mailbox%'
+        read_only: 'Ye may look upon this shared calendar, but ye may not change it.'
     # plMail's date-and-time picker; see calendar--when.
     pane:
         scope_all: "All"
@@ -1670,6 +2082,7 @@ calendar:
         until: till %date%
         your_answer: Yer word
     error:
+        shared_alone: 'A shared chest''s calendar takes a happening all on its own. Untick the other calendars, matey.'
         instance_create: >-
             One lone reckonin' cannot be shipped to an almanac on its own. Pick
             "Every reckonin'" to lay this meetin' in another almanac.
@@ -2058,6 +2471,8 @@ calendar:
             Reckonin' logged in %calendars%, which be stowed below — bring that
             almanac on deck to lay eyes on it.
         shown: Almanac brought on deck
+        soon_off: 'Kept out o'' Comin'' soon'
+        soon_on: 'Shown in Comin'' soon'
         subscriptions_saved: Yer choosin' be stowed
         subscriptions_saved_kept: >-
             Yer choosin' be stowed — %count% reckonin(s) that came off a parrot
@@ -2202,6 +2617,7 @@ compose:
         normal: "Ordinary sailin'"
     quote:
         hide: stow the quoted words
+        remove: scuttle the quoted words
         show: unfurl the quoted words
     resize:
         hint: Haul to stretch it. Double-click for the ship’s standard.
@@ -2272,6 +2688,7 @@ compose:
         settings: "Open the cipher settin's"
         failed_draft: "This ciphered draft wouldn't open."
         no_own_key: "Ye hold no key fer this From port, so nothin' can be marked or ciphered from it."
+        no_mailbox_key: "No hand has passed ye this shared chest's key yet, so nothin' can be marked or ciphered from it. The captain or the chest's owner can, on its Access page."
         no_own_certificate: "Ye hold no S/MIME certificate fer this From port, so this letter can't be marked or ciphered the S/MIME way."
         failed: "The letter couldn't be ciphered. Nothin' set sail."
         sealed_attachment: "Ciphered: till the letter sails, only ye can open it."
@@ -2291,8 +2708,25 @@ compose:
     expand: Throw open the hatches
     formatting: Fancy lettering
     forward: Pass it along
+    forward_attached:
+        label: 'Pass it along in a bottle'
+        missing: '"%subject%" could not be stowed aboard: the original scroll could not be fetched from the mail port. Try again later.'
+    size:
+        meter: 'About %size% o'' %limit% MB'
+        too_large: 'This letter weighs about %size% MB, an'' %account% takes no more than %limit% MB. Throw a parcel overboard or make one lighter.'
+        too_large_graph: 'This letter weighs about %size% MB, an'' Outlook takes no more than %limit% MB through Microsoft Graph. Throw a parcel overboard, or turn on Send by SMTP fer %account% under Settings → Accounts.'
     from: From
+    draft_only_refused: 'Ye may only draft from %mailbox%. Yer draft be stowed in its Drafts, fer a hand who may send from it to send.'
+    from_mode:
+        as: 'Sails under the mailbox''s flag'
+        draft: 'Drafts only: a hand who may send from it sends ''em'
+        on_behalf: 'Sails on behalf o'' the mailbox: the crew see yer name too'
     from_pick: Pick the colours ye sail under
+    from_typed: 'Another address fer %account%'
+    from_typed_domain: 'Domain'
+    from_typed_placeholder: 'name'
+    from_typed_use: 'Use it'
+    from_shared: 'Shared chests'
     from_via: '%label% · by way o'' %account%'
     image: Paste in a likeness
     image_edit:
@@ -2389,6 +2823,7 @@ compose:
     send_options: Castin'-off orders
     sending: "Castin' off…"
     signature: Make yer mark
+    signature_fixed: 'Signature set by the captain'
     signature_none: "This name bears no mark yet"
     subject_label: Head
     subject_placeholder: Headin'
@@ -2402,6 +2837,8 @@ compose:
     # are written in Settings → Templates (settings.templates).
     template:
         all_accounts: 'All ships'
+        for_everyone: 'For all hands'
+        for_group: 'For %group%'
         empty: 'No form letters yet. Pen one in the Settings, or stow this message as one.'
         failed: 'That form letter would not come aboard.'
         insert: 'Insert form letter'
@@ -2607,6 +3044,14 @@ drafts:
     heading: Scrolls in the works
 
 encryption:
+    mailbox_key_request:
+        title: 'Yer key be requested'
+        body: '%mailboxes% is shared with the crew now. Share yer key fer it with the mailbox, so they can read sealed letters sent to it too.|%mailboxes% be shared with the crew now. Share yer keys fer them with the mailboxes, so they can read sealed letters sent to them too.'
+        hand_over: 'Share the key'
+        later: 'Later'
+        locked: 'Yer keyring has to be unlocked fer this.'
+        failed: 'The key couldn''t be shared. Try again.'
+        done: 'Key shared. The crew can read sealed letters sent to the mailbox now.'
     decrypted:
         heading: Deciphered letters aboard this ship
         subheading: "Off unless ye choose it, fer each account. Yer post office still can't read yer ciphered letters either way."
@@ -3152,6 +3597,8 @@ layout:
         message_bar_help: "Off: the parley takes the whole deck, an’ its back arrow brings the deck back"
         message_in_help: "Parleys open over this deck ’stead o’ the list, an’ it comes back when ye close ’em"
         name: "Name o' the deck"
+        no_header: "No header"
+        no_header_help: "The deck’s ✕ an’ menu show at its corner when yer pointer be over it"
         on_demand_help: "Stowed till its button up top hails it"
         percent_high: "%n%% tall"
         percent_wide: "%n%% broad"
@@ -3306,7 +3753,6 @@ login:
     form:
         email: Parrot address
         forgot_password: Forgot yer secret word?
-        forgot_password_hint: 'Only th'' quartermaster can mint ye a new one, from th'' ship''s console.'
         needs_script: 'Comin'' aboard needs JavaScript: yer secret word be guarded in th'' browser afore aught be sent.'
         password: Secret word
         prelogin_failed: 'Could not hail th'' ship to bring ye aboard. Check yer line an'' try again.'
@@ -3325,6 +3771,62 @@ login:
         prompt: Not yet on the roster?
     tagline: Come aboard yer own ship
 
+shared_team:
+    you: 'ye'
+    draft_chip: 'Draft · %name%'
+    draft_started_by: 'Begun by %name%'
+    draft_edited_by: 'last scribbled on by %name%'
+    answered_chip: 'Answered by %name%'
+    answered_as: 'Answered by %name%, as the mailbox'
+    answered_on_behalf: 'Answered by %name%, on behalf o'' the mailbox (Sender: %email%)'
+    members_only: 'only the crew see this'
+    assign:
+        button: 'Hand off'
+        title: 'Hand this yarn to a hand'
+        nobody: 'Nobody'
+        read_only: 'Only crew who may send can change this'
+        no_access: 'no access'
+        chip_title: 'Handed to %name%'
+        lost_short: 'Handed to %name%, who be off the ship'
+        lost: 'Handed to %name%, who can no longer board %mailbox%. Hand it to another so it don''t drift away.'
+    presence:
+        reading_chip: '%name% be readin'''
+        replying_chip: '%name% be replyin'''
+        reading_bar: '%name% be readin'' this yarn.'
+        replying_bar: '%name% be scribblin'' a reply right now. Look before ye answer too.'
+mailbox_activity:
+    action:
+        sent: 'sent %what% as %from%'
+        send_refused: 'could not send %what%: nay longer allowed to send from %from%'
+        archived: 'stowed %what% in the hold'
+        trashed: 'tossed %what% overboard'
+        restored: 'hauled %what% back to the inbox'
+        moved: 'moved %what% to %detail%'
+        deleted: 'sank %what% fer good'
+        labelled: 'marked %what% %detail%'
+        unlabelled: 'took the mark %detail% off %what%'
+        access_given: 'gave %who% passage: %rights%'
+        access_changed: 'changed the passage o'' %who%: %rights%'
+        access_removed: 'took away the passage o'' %who%'
+        assigned: 'handed %what% to %detail%'
+        unassigned: 'took %what% back from %detail%'
+    title: 'Goings-on in %mailbox%'
+    open: 'Goings-on'
+    intro: 'Who did what in this chest. Rules o'' the ship and changes made ashore be not listed.'
+    none: 'Naught be logged yet.'
+    older: 'Older'
+    retention: 'Entries be kept fer %days% days.'
+    messages: '%count% message|%count% messages'
+mailbox:
+    right:
+        send:
+            as: 'Send as'
+            draft: 'Draft only'
+            on_behalf: 'On behalf'
+            none: 'No sending'
+        mail:
+            organize: 'Stow'
+            read: 'Read'
 message:
     actions:
         archive: Stow in the hold
@@ -3382,6 +3884,7 @@ message:
             valid: "Signed inside th' seal, with yer own key or one ye verified"
         locked: "Yer keys be locked in this spyglass."
         no_key: "This letter were sealed to a key ye don't have here."
+        waiting_for_key: 'Nobody''s handed ye this shared mailbox''s key yet. A quartermaster or the mailbox''s cap''n can, on its Access page.'
         no_source: "Th' original o' this letter be not to hand, so it can't be unsealed."
         open_settings: "Unlock 'em"
         signed:
@@ -3522,6 +4025,11 @@ message:
         spam:
             body: "This bottle was fished from the bilge. Its links and pictures be treacherous — treat aught it asks of ye as a stranger's demand."
             title: This bottle sits in the bilge
+    shared:
+        organize: 'Shared'
+        organize_hint: 'Ye may read and stow %mailbox%. Replyin'' from it comes later.'
+        read: 'Shared · just lookin'''
+        read_hint: 'Ye may read %mailbox%. Its captain or the harbourmaster can grant ye more.'
     translation:
         again: "Translate 'er again"
         already_in: 'This message already be in %language%. There be naught to translate.'
@@ -3718,6 +4226,8 @@ profile:
         avatar_remove: Strike the current likeness
         name_first: First name
         name_last: Family name
+        job_title: 'Rank aboard'
+        phone: 'Speaking tube'
 
 # The reading pane beside the message list (Settings → Reading & writing → Reading turns it on).
 # `handle` is what a screen reader calls the divider between the two; the
@@ -3896,6 +4406,27 @@ settings:
             follow_language: "Th' tongue o' plMail (%language%)"
             label: 'Translate into'
     accounts:
+        picture:
+            change: 'Portrait fer %account%'
+            current: 'Flown fer this account''s address and its aliases.'
+            heading: 'Portrait'
+            help: 'PNG, JPEG, GIF or WebP, up to 4 MB.'
+            none: 'None yet: yer own likeness be shown.'
+            remove: 'Strike off portrait'
+            upload: 'Pick a portrait'
+        share:
+            open: 'Share'
+            title: 'Share %account%'
+            intro: 'Only ye share this chest, an'' only with hands on this plMail. Change or take away any o'' these whenever ye like; no hand ye share it with can pass it on.'
+            manage_help: 'Its filters, labels an'' log, but never who it be shared with.'
+            not_allowed: 'The captain won''t let ye share yer chests. Ye can still change or take away the shares below.'
+        more: 'More riggin'' fer %account%'
+        show: 'Bring %account% back on deck'
+        hide: 'Stow %account%'
+        hidden_explained: 'Kept out o'' the sidebar, the lists, search, Compose an'' the bells. She keeps syncin''.'
+        hidden: 'Stowed'
+        managed_explained: 'Rigged by yer captain. Ye can stow it, but not scuttle it.'
+        managed: 'Captain''s'
         categories:
             off_hint: 'Off: a category hoisted or struck in Outlook changes no flags here. Turning it on charts every folder of this account once more.'
             on_hint: 'On: a category hoisted or struck in Outlook hoists or strikes the flag here.'
@@ -4086,10 +4617,21 @@ settings:
         sync_interval:
             change: 'Checked for bottles every %minutes% min — change the watch for %account%'
             every: 'Every %minutes% min'
-            heading: 'Check for bottles every … min'
+            heading: 'Check for bottles'
+            intro: 'How often plMail hails the server o'' %account% fer new bottles. Accounts with instant delivery get their bottles at once anyway.'
         type:
             oauth: '%provider% (OAuth)'
     aliases:
+        other_name_add: 'Hoist name'
+        other_name_add_for: 'Another sender name fer %alias%'
+        other_name_for: 'Other sender name fer %alias%'
+        other_name_placeholder: 'Another name…'
+        other_name_remove: 'Strike off the name %name%'
+        reply_from_default:
+            default: 'The home port address'
+            hint: 'Which address a reply sets sail from. The home port address be %address%. Ye can still pick another in From.'
+            label: 'Reply from'
+            received: 'The address it were sent to'
         add: 'Add'
         add_placeholder: 'Add another address…'
         catch_all:
@@ -4129,6 +4671,14 @@ settings:
         hint: 'Letters from these senders open as they were sent, on white, when the readin'' pane be dark. Addresses, patterns such as news+*@example.com, or a whole domain as *@example.com; several at once, split by commas or spaces.'
         rejected: '{1}Not an address nor a domain, so not added: %entries%|]1,Inf[Not addresses nor domains, so not added: %entries%'
         subheading: 'Senders whose letters stay as they were sent on a dark pane.'
+    auto_advance:
+        heading: 'Sail on'
+        hint: 'After Archive, Delete, Move to, Snooze or Spam on an open parley. Next be the one below it in the list, Previous the one above. The list comes back when there be none.'
+        label: 'Then show'
+        list: 'The list'
+        next: 'Next'
+        previous: 'Previous'
+        subheading: 'What the spyglass deck shows once the parley ye be readin'' has left the list.'
     clock:
         heading: Th' glass
         subheading: Whether th' hours be writ in twelves or in four-and-twenty, an' where th' hour o' now be hung. Naught be stored different — only th' figures change.
@@ -4295,6 +4845,7 @@ settings:
             heading: Accent colour
         background:
             heading: Backdrop
+            preset: 'Paintin'''
             solid: One flat hue
             theme: Theme default
             upload: Hoist an image
@@ -4445,6 +4996,17 @@ settings:
             scale: Text size
             scaleHint: Applies to the whole ship. The writin' desk keeps its own hand an' size — those sail out with the message.
             subheading: The hand an' the size the ship be lettered in.
+    catalogue:
+        server_default: 'What the ship''s server says'
+        refused:
+            color: 'Pick a colour as #rrggbb, arr.'
+            boolean: 'Pick aye or nay.'
+            choice: 'Pick one o'' the choices, matey.'
+            decimal: 'Give a number from %min% to %max%, matey.'
+            number: 'Give a whole number from %min% to %max%.'
+            too_long: 'No more than %max% letters, savvy.'
+            value: 'That be not accepted.'
+            link: 'That be changed on its own deck.'
     compose_defaults:
         bcc:
             chips:
@@ -4575,6 +5137,8 @@ settings:
         new_title: New sieve
         no: Nay
         no_actions: No orders yet
+        mailbox_heading: '%mailbox%’s standing orders'
+        mailbox_hint: '{0}They hold for the whole crew of this shared ship. None yet.|{1}1 order. It holds for the whole crew of this shared ship, over their own.|]1,Inf[ %count% orders. They hold for the whole crew of this shared ship, over their own.'
         no_categories: 'No holds yet — build one first.'
         no_integrations: 'No ports moored — make fast to one in Friendly ports first.'
         of_the_following: o the followin
@@ -4705,6 +5269,9 @@ settings:
                     console — set th' consent screen's publishin' status to In
                     production.
                 title: "%account% wants signin' on again — an' will again in a week"
+            account_organisation_sign_in_refused:
+                body: 'No new mail be reachin'' this mailbox. plMail boards it with the fleet sign-in “%signIn%”, and the provider turned it away: a client secret may have run out, or consent or delegation was taken back. The mail already aboard be safe. A captain fixes it under Admin → Team → Fleet sign-ins; nothin'' here needs ye to sign in.'
+                title: '%account% can''t be boarded through its fleet sign-in'
             account_reconnect:
                 body: >-
                     No fresh post be comin'' in fer this one, an'' neither be
@@ -4930,6 +5497,14 @@ settings:
         send_feedback_hint: "Close the window straight away and count the undo down in a toast, or keep the window open and let its own Send button be the belay."
         send_optimistic: "Close it"
         send_hold: "Keep it open"
+        undo_send: "Call back a sent letter"
+        undo_send_hint: "How long a sent letter be held in port afore she sails, so ye can still call her back. Off sends her straight away, with no Undo."
+        undo_send_off: "Off"
+        undo_send_seconds: "%seconds% s"
+        default_reply: 'Default answer'
+        default_reply_hint: 'Which answer stands first on a letter sent to a whole crew. T''other stays alongside.'
+        reply: 'Answer'
+        reply_all: 'Answer all hands'
         heading: 'Scribblin'''
         mailto: 'Letter links'
         mailto_app_linux: 'plMail be sailin'' as an installed app. Letters from other ships come aboard once it be yer desktop''s default mail program: pick plMail under Default Applications in yer desktop''s settings, or run xdg-settings set default-url-scheme-handler mailto with plMail''s .desktop file from ~/.local/share/applications.'
@@ -5166,6 +5741,8 @@ settings:
         from: Off %name%
         heading: Almanacs
         hide: Stow this almanac below
+        soon_add: 'Show in Comin'' soon'
+        soon_remove: 'Keep out o'' Comin'' soon'
         last_synced: 'Last hauled %when%'
         make_default: Make "%name%" the almanac new reckonin's land on
         make_default_title: Set as the one in use
@@ -5308,6 +5885,13 @@ settings:
         newest: 'Freshest first'
         oldest: 'Oldest first'
         subheading: 'Which message o'' an open conversation be first on deck.'
+    reactions:
+        heading: 'Reactions'
+        hint: 'Puts a button under every letter to answer it with an emoji. Each one sails as a letter to everybody aboard it; ships that know naught of reactions show it as a short note.'
+        label: 'Send reactions'
+        'off': 'Nay'
+        'on': 'Aye'
+        subheading: 'Emoji answers to a single letter, the way Gmail sends ''em. Reactions ye receive always show on the letter they answer.'
     search_meaning:
         heading: "Search by meanin’"
         subheading: "Besides the words ye typed, also finds letters about what ye meant. Yer captain decides whether it be aboard."
@@ -5329,6 +5913,40 @@ settings:
         subheading: 'Which likenesses beside a sender may be looked fer across the seas.'
         website: 'Port icons'
         website_hint: 'The icon a sender''s port hoists fer itself. Never fer addresses at great harbours like Gmail, whose icon says naught o'' the sailor.'
+    shared_mailboxes:
+        reconnect_by_manager: 'The captain or a hand who manages it has to sign it in again.'
+        organisation: 'Crew chest'
+        access: 'Who reaches %account%'
+        always_visible: 'A quartermaster keeps this chest on yer chart'
+        colour: 'Colour'
+        colour_custom_help: 'A colour o'' yer own'
+        colour_owner: 'The cap''n''s colour'
+        edit: 'Yer settings fer %account%'
+        heading: 'Chests shared with ye'
+        hidden_off: 'Chest back on deck'
+        hidden_on: 'Chest stowed'
+        hint: 'Name, colour, order an'' hold be yers alone: the cap''n an'' the rest o'' the crew keep theirs.'
+        inbox_in: 'Also in %inbox%'
+        inbox_label: 'Hold fer %account%'
+        inbox_none: 'Only under Shared chests'
+        inbox_off: 'Its letters no longer wash up in yer hold'
+        inbox_on: 'Its letters now wash up in yer hold'
+        moved: 'Order set'
+        nickname: 'Yer name fer it'
+        nickname_help: 'Leave it blank fer the cap''n''s name. Only ye see it.'
+        owner: 'Cap''n: %owner%'
+        saved: 'Stowed away'
+        sender_name: 'Yer sender name'
+        sender_name_help:
+            as: 'The crew see this name on what ye send from the mailbox. Blank uses the mailbox''s name.'
+            on_behalf: 'Shown as "%name% on behalf o'' the mailbox". Blank uses yer own name.'
+        signature: 'Yer signature'
+        signature_help: 'Used when ye write from this mailbox. Empty uses the mailbox''s signature.'
+        signature_placeholder: 'The mailbox''s signature'
+        subheading: 'Chests other hands share with ye. What ye choose here be yers alone.'
+        tabs:
+            intro: 'Every hand who opens this chest sees the tabs set here. Its yarns be stowed in ''em by the chest''s own sortin'' and filters.'
+            title: 'Inbox tabs o'' %mailbox%'
     swipe_actions:
         heading: "Swipe deeds"
         hint: >-
@@ -5442,9 +6060,11 @@ settings:
             aliases: "alias identity sender from address gmail gmailify haul twice merge"
             app_passwords: "imap smtp client thunderbird token api jmap"
             as_sent: 'dark reading show as sent original light white newsletter senders domain'
-            calendars: "caldav ics subscribe feed"
+            auto_advance: 'auto advance next previous archive delete after open'
+            reactions: 'reactions emoji react like heart thumbs up gmail'
+            calendars: "caldav ics subscribe feed comin soon shared chest"
             clock: "12 24 hour am pm time format"
-            compose_behaviour: "mailto email links default mail program forward quote send"
+            compose_behaviour: "mailto email links default mail program forward quote send reply all default answer crew undo send delay cancel recall"
             contacts: "carddav address book"
             conversation_view: 'threads yarns conversations single letters groupin'' flat list'
             dark_reading: 'dark night mode bottle letter readin'' invert original white'
@@ -5474,6 +6094,7 @@ settings:
             search_meaning: "semantic meaning ai search similar"
             search_scope: "search scope berth space filter"
             sender_pictures: 'avatar picture photo gravatar libravatar bimi logo icon sender likeness flag'
+            shared_mailboxes: 'shared chest crew hold nickname colour stow order sender name signature send as on behalf'
             sharing: "link public booking"
             shortcuts: "keyboard hotkeys keys"
             sidebar: 'width wide narrow resize haul long names cut short hover more folders berth dots colours'
@@ -5645,6 +6266,19 @@ settings:
     shortcuts:
         heading: "Keyboard shortcuts"
         hint: "c to scribble, e to stow, j an' k to walk the list. They only act while ye be not typin' into somethin', an' post stowed this way can be hauled back like any other."
+        keys:
+            default: "Default"
+            field: "Key fer %action%"
+            hint: "Click a field an' press the key, or two keys one after t'other fer a sequence like g then i. Backspace leaves an action keyless, Escape keeps the one it had. Hold Alt or ⌘/Ctrl with a key fer the cabins' keys an' such; Mod be ⌘ on a Mac an' Ctrl elsewhere."
+            none: "—"
+            refused:
+                invalid: "That can't be a key fer %action%: one character, two with a space betwixt 'em, or a key held with Alt or ⌘/Ctrl."
+                prefix: "That key would foul %other%: a key on its own can't also start a sequence."
+                reserved: "Yer browser or ship keeps that key fer itself, so it can't be one fer %action%."
+                taken: "%other% already has that key. Give it another one first, matey."
+            reset: "Use default"
+            reset_all: "All keys back to their defaults"
+            summary: "Choose yer keys"
         label: "Shortcuts"
         'off': "Nay"
         'on': "Aye"
@@ -5668,6 +6302,15 @@ settings:
         pinned: The Inbox always stays where it be.
         subheading: 'How long names show, whether berths fly a colour dot, and which folders be stowed behind More.'
     signature:
+        replies:
+            hint: 'Replies from this account sign off with this. Addresses with a mark o'' their own keep it.'
+            inherits: 'Replies sign off like new letters.'
+            label: 'Signature fer replies'
+            override: 'Use a different one'
+            overriding: 'Replies have their own mark now — scribble on it below.'
+            revert: 'Sign off like new letters'
+            reverted: 'Replies sign off like new letters again.'
+            signs_with_nothing: 'Empty, so replies sign off with nothin''.'
         for_alias: 'Yer mark fer %alias%'
         heading: Yer marks
         hint: 'Set at the foot o'' every new scroll, above the quoted words.'
@@ -5850,10 +6493,13 @@ shortcuts:
         anywhere: "Anywhere"
         conversation: "In a yarn"
         list: "In a list"
+        compose: "Scribblin'"
         panes: "Cabins an' decks"
         panes_hint: "Alt be ⌥ on a Mac. These work even with single-key orders off."
     keys:
         archive: "Stow in the hold"
+        archive_next: "Stow it an' open the next"
+        archive_previous: "Stow it an' open the one afore"
         back: "Back to the list"
         compose: "Scribble a new message"
         conversation_view: 'Switch ''twixt whole yarns an'' single letters'
@@ -5874,9 +6520,17 @@ shortcuts:
         next_conversation: "Open the next yarn"
         open: "Open the marked yarn"
         pane_close: "Batten the cabin"
-        pane_focus: "Look to the next cabin that way"
+        pane_focus_down: "Look to the cabin below"
+        pane_focus_left: "Look to the cabin to port"
+        pane_focus_right: "Look to the cabin to starboard"
+        pane_focus_up: "Look to the cabin above"
         pane_full_width: "Full beam, an' back"
-        pane_move: "Shift the cabin that way"
+        pane_hide: "Stow the cabin"
+        pane_minimise: "Batten down the cabin, an' back"
+        pane_move_down: "Shift the cabin down"
+        pane_move_left: "Shift the cabin to port"
+        pane_move_right: "Shift the cabin to starboard"
+        pane_move_up: "Shift the cabin up"
         pane_split_below: "Split the cabin below"
         pane_split_right: "Split the cabin to starboard"
         pin: 'Nail to the mast or pry it off'
@@ -5891,18 +6545,24 @@ shortcuts:
         select_read: "Choose read"
         select_starred: "Choose marked"
         select_unread: "Choose unread"
+        send: "Send the message"
+        settings_palette: "Search the ship's settings"
         snooze: "Snooze"
         spam: "Mark as bilge"
         star: "Mark or unmark"
         undo: "Undo the last deed"
         workspace_edit: "Refit the deck"
-        workspace_switch: "Change decks"
+        workspace_switch_to: "Change to deck %number%"
+    mod: "⌘/Ctrl"
+    no_key: "no key"
     or: "or"
     switched_off: "Shortcuts be struck fer ye. Raise 'em under Settings → General → Riggin' an' helm."
     then: "then"
     title: "Keyboard shortcuts"
 
 sidebar:
+    shared:
+        heading: 'Shared chests'
     accounts:
         add: Sign on a crew member
         collapse_all: 'Batten down all accounts'
@@ -5960,7 +6620,9 @@ snooze:
     until: Let it drift till
 
 snoozed:
+    change: 'Change course'
     empty: Naught kept below deck.
+    note: 'Below deck till %when%'
 
 starred:
     empty: Naught marked with an X.
@@ -5971,6 +6633,9 @@ tabs:
     new_count: '%count% fresh'
     primary: Main deck
     promotions: Peddlers
+    shared:
+        adopt: 'Add “%name%” to me own tabs, so me filters can stow mail there'
+        hint: 'From a shared chest'
     social: Shipmates
     updates: Dispatches
 
@@ -6032,8 +6697,10 @@ thread_row:
         failed: Never sailed
         mail_off: 'Not sent: sendin’ be becalmed for this account'
         may_have_sent: 'May have sailed: search th'' Sent hold afore firin'' again'
+        no_access: 'Not sent: ye can no longer send from this mailbox'
         rate_limited: 'Never sailed: yer mail port were rationin'' sailings'
         refused: 'Never sailed: th'' harbour master turned it away'
+        too_large: 'Not sent: too heavy fer this ship'
         unavailable: 'Never sailed: yer mail port could not be reached'
     remove_label: 'Strike %label%'
     scheduled: 'Due %when%'
@@ -6042,6 +6709,7 @@ thread_row:
         label: Things ye can do wi' this bottle
         select: Pick it
     star: Mark this bottle with an X
+    starred: 'Marked with an X'
     to: 'Bound for: %recipients%'
     unpin: 'Pry it off the mast'
     unread: Unread by any soul
@@ -6058,8 +6726,10 @@ toast:
     send_failed: 'That message could not be hoisted: %subject%'
     send_failed_mail_off: 'That letter could not be sent: %subject%. Sendin’ be becalmed for its account.'
     send_failed_may_have_sent: '%subject% may have sailed, but no word came back. Search th'' Sent hold before ye fire it again.'
+    send_failed_no_access: 'That message couldn''t be sent: %subject%. Ye can no longer send from this mailbox.'
     send_failed_rate_limited: 'That message could not be hoisted: %subject%. Yer mail port be rationin'' sailings; try again in a few minutes.'
     send_failed_refused: 'That message could not be hoisted: %subject%. Th'' harbour master turned it away.'
+    send_failed_too_large: 'That letter could not be sent: %subject%. It be too heavy fer its ship.'
     send_failed_unavailable: 'That message could not be hoisted: %subject%. Yer mail port could not be reached.'
     sent: Message away!
     spam_filtered: 'Pumped into th'' bilge. Whatever %sender% sends next goes th'' same way.'
@@ -6079,6 +6749,7 @@ toolbar:
     actions:
         archive: Stow in the hold
         delete: Feed to the fishes
+        forward_attached: 'Pass it along in a bottle'
         label: Fly a flag
         mark_read: Mark as read
         mark_unread: Mark as unread
@@ -6238,6 +6909,11 @@ contacts:
     back: Back
     book_all: 'Every hold'
     book_local: 'Kept aboard'
+    shared:
+        section: 'From shared chests'
+        from_mailbox: 'From the shared chest %mailbox%'
+        read_only: 'Ye may look upon this shared address book, but ye may not change it.'
+        read_only_from: 'From the shared chest %mailbox%, for lookin'' only'
     cancel: 'Belay that'
     check_carefully: 'Mind this one'
     city: 'Port town'
@@ -6524,6 +7200,10 @@ contacts:
         use_as: 'Use as…'
         you_placed: 'Ye berthed this line'
 tasks:
+    shared:
+        section: 'From shared chests'
+        from_mailbox: 'From the shared chest %mailbox%'
+        read_only: 'Ye may look upon this shared list, but ye may not change it.'
     pane:
         scope_label: "Which lists"
         scope_workspace_hint: "Only the lists o’ this deck"
@@ -6659,3 +7339,48 @@ tasks:
         delete: 'Scuttle “%name%”'
         limit: 'Up to 25 MB. On a synced list, other apps get a link that needs a plMail sign-in.'
         too_large: 'That file could not be taken. Files can be up to 25 MB.'
+
+password_reset:
+    back_to_login: "Back to boardin'"
+    forgot:
+        page_title: "Forgot yer secret word"
+        tagline: "Pick a new secret word"
+        explanation: "Enter the address you sign in with. If it has an account here, a link to choose a new password is mailed to it."
+        email: "Email address"
+        submit: "Send th' reset link"
+        sent: "If %email% has an account here, a link to choose a new password is on its way. It works once, for one hour."
+    invalid:
+        page_title: "This link be sunk"
+        ask_again: "It was already used, or it ran out. Ask for a new one."
+        ask_admin: "It was already used, or it ran out. Ask your administrator for a new one."
+    set:
+        invitation:
+            page_title: "Welcome aboard"
+            tagline: "Rig yer boardin' pass"
+            explanation: "Choose a password for %email%. You sign in with this address and the password you choose now."
+        reset:
+            page_title: "New secret word"
+            tagline: "Choose a new password"
+            explanation: "Choose a new password for %email%. If you use encryption, your keys are locked afterwards and are unlocked again in Settings → Encryption."
+        submit: "Stow th' secret word"
+        done: "Yer secret word be set. Board with it."
+system_mail:
+    test:
+        subject: "plMail test bottle"
+        body: "Hello %name%,\n\nthis is a test from plMail on %instance%. System mail works: invitations and password reset links go out from this address."
+    invitation:
+        subject: "Yer plMail berth on %instance%"
+        body: "Hello %name%,\n\n%inviter% set up a plMail account for you on %instance%. Choose your password here:\n\n%link%\n\nThe link works once, until %expires%. You sign in with %email%."
+    reset:
+        subject: "Reset yer plMail secret word"
+        body: "Hello %name%,\n\nsomebody asked to reset the password for %email% on %instance%. If that was you, choose a new one here:\n\n%link%\n\nThe link works once, until %expires%. If it was not you, ignore this mail: your password stays as it is."
+reactions:
+    add: 'Hoist a reaction'
+    chip_label: '%emoji% from %people%'
+    fallback: '%name% hoisted a %emoji% at ye'
+    more: 'More emoji'
+    react_with: 'Answer with %emoji%'
+    sent: 'Reaction away'
+    too_late: 'Too late: yer reaction has sailed.'
+    undone: 'Reaction hauled back'
+    you: 'Ye'

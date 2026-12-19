@@ -1,0 +1,40 @@
+{#
+The organisation templates, by audience, each audience with "New template".
+Links open the editor in the frame above (`template-editor`).
+
+  audiences  list<OrganisationTemplateGroup>
+#}
+{% for audience in audiences %}
+    <div class="px-4 py-3 border-b border-line last:border-b-0" data-audience="{{ audience.key }}">
+        <div class="flex items-center gap-3">
+            <i class="fa-solid {{ audience.group ? 'fa-user-group' : 'fa-building' }} w-4 text-center text-ink-faint" aria-hidden="true"></i>
+            <span class="flex-1 min-w-0 text-sm font-medium text-ink truncate">
+                {{ audience.group ? audience.group.name : 'admin.templates.everyone'|trans }}
+            </span>
+            <a href="{{ path('app_admin_templates_new', { for: audience.key }) }}"
+               data-turbo-frame="template-editor"
+               class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-xs font-medium text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors">
+                <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
+                {{ 'admin.templates.add'|trans }}
+            </a>
+        </div>
+
+        {% if audience.templates is not empty %}
+            <ul class="mt-2 ml-7 space-y-0.5">
+                {% for template in audience.templates %}
+                    <li>
+                        <a href="{{ path('app_admin_templates_edit', { id: template.id }) }}"
+                           data-turbo-frame="template-editor"
+                           data-organisation-template="{{ template.id }}"
+                           class="flex items-center gap-2 min-h-8 px-2 rounded-lg text-sm text-ink-muted hover:bg-hover hover:text-ink transition-colors">
+                            <i class="fa-regular fa-file-lines w-4 text-center text-ink-faint" aria-hidden="true"></i>
+                            <span class="truncate">{{ template.name }}</span>
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="mt-1 ml-7 text-xs text-ink-faint">{{ 'admin.templates.none'|trans }}</p>
+        {% endif %}
+    </div>
+{% endfor %}

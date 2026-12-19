@@ -1,0 +1,157 @@
+{#
+admin/policy/_policies_frame.html.twig — Admin → Team → Policies (#596).
+
+One row per policy, as a Settings page draws a choice: the name and what it
+covers on the left, the value for everyone in a slot of fixed width on the
+right, and under them the groups and people with a value of their own and
+what it comes to for the person picked in "Explain for". Every form carries
+`explain`, so a save keeps the same person explained.
+
+Rows rather than a table: a table sizes its columns by their contents, so a
+chip added or a longer value moved every column on each save.
+#}
+{# Layout classes belong on the placeholder in admin/index.html.twig — see
+   tests/Infrastructure/Templating/TurboFrameClassesTest.php. #}
+<turbo-frame id="admin-policies">
+    {% import '_partials/_segmented.html.twig' as seg %}
+    {% set explainId = subject ? subject.id : 0 %}
+
+    <div class="px-4 space-y-1">
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-faint">
+            {{ 'admin.policies.heading'|trans }}
+        </h3>
+        <p class="text-sm text-ink-muted max-w-prose">{{ 'admin.policies.lead'|trans }}</p>
+    </div>
+
+    {% if subject %}
+        <form method="get" action="{{ path('app_admin_policy_index') }}"
+              data-controller="ui--auto-submit"
+              class="flex flex-wrap items-center gap-2 px-4 text-sm">
+            <label for="policy-explain" class="text-ink-soft">{{ 'admin.policies.explain_for'|trans }}</label>
+            <select id="policy-explain" name="explain"
+                    data-action="change->ui--auto-submit#submit"
+                    class="h-8 px-2 rounded-lg text-sm bg-field border border-field-border text-ink">
+                {% for user in users %}
+                    <option value="{{ user.id }}" {{ user.id == subject.id ? 'selected' }}>{{ user.name }} · {{ user.email }}</option>
+                {% endfor %}
+            </select>
+            <span class="text-xs text-ink-faint">{{ 'admin.policies.order'|trans }}</span>
+        </form>
+    {% endif %}
+
+    {% set sections = {
+        mailboxes: keys|filter(k => not k.isFeature),
+        features:  keys|filter(k => k.isFeature),
+    } %}
+
+    {% for section, sectionKeys in sections %}
+        <section class="rounded-pane border border-line bg-pane-soft overflow-hidden" data-policy-section="{{ section }}">
+            <h4 class="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-ink-faint border-b border-line">
+                {{ ('admin.policies.section.' ~ section)|trans }}
+            </h4>
+
+            {% for key in sectionKeys %}
+                {% set current = everyone[key.value] ?? key.defaultValue %}
+                {% set name = key.labelKey|trans %}
+                <div class="px-4 py-3 border-b border-line last:border-b-0" data-policy="{{ key.value }}">
+                    <div class="flex flex-wrap sm:flex-nowrap items-start gap-x-4 gap-y-2">
+                        <div class="flex-1 min-w-0">
+                            <span class="block text-sm font-medium text-ink" id="policy-{{ key.value }}-label">{{ name }}</span>
+                            <span class="block text-xs text-ink-faint mt-0.5">{{ ('admin.policies.hint.' ~ key.value)|trans }}</span>
+                        </div>
+
+                        {# A fixed slot, so a change of value never moves anything
+                           beside it. The choice saves itself, like a Settings
+                           switch; the limit keeps a select for its seven values. #}
+                        <form method="post" action="{{ path('app_admin_policy_everyone', { key: key.value }) }}"
+                              data-controller="ui--auto-submit" class="w-full sm:w-80 shrink-0 flex sm:justify-end">
+                            <input type="hidden" name="_token" value="{{ csrf_token('admin-policy') }}">
+                            <input type="hidden" name="explain" value="{{ explainId }}">
+                            {% if key.choices|length > 3 %}
+                                <select name="value" data-action="change->ui--auto-submit#submit"
+                                        aria-labelledby="policy-{{ key.value }}-label"
+                                        class="h-8 w-40 px-2 rounded-lg text-sm bg-field border border-field-border text-ink">
+                                    {% for value in key.choices %}
+                                        <option value="{{ value }}" {{ value == current ? 'selected' }}>{{ key.valueLabelKey(value)|trans({ '%count%': value|default(0) }) }}</option>
+                                    {% endfor %}
+                                </select>
+                            {% else %}
+                                {% set options = [] %}
+                                {% for value in key.choices %}
+                                    {% set options = options|merge([{ value: value, label: key.valueLabelKey(value)|trans }]) %}
+                                {% endfor %}
+                                {{ seg.control('value', options, current, {
+                                    label:  'admin.policies.everyone_label'|trans({ '%policy%': name }),
+                                    width:  key.choices|length > 2 ? 'w-full sm:w-80' : 'w-28',
+                                    action: 'change->ui--auto-submit#submit',
+                                }) }}
+                            {% endif %}
+                        </form>
+                    </div>
+
+                    {# The list "only these domains" refers to, always under its
+                       row so choosing it does not push the page down. #}
+                    {% if key.value == 'own_mailboxes' %}
+                        <form method="post" action="{{ path('app_admin_policy_everyone', { key: 'mailbox_domains' }) }}"
+                              class="mt-2 flex flex-wrap items-center gap-2">
+                            <input type="hidden" name="_token" value="{{ csrf_token('admin-policy') }}">
+                            <input type="hidden" name="explain" value="{{ explainId }}">
+                            <label class="text-xs text-ink-soft" for="policy-domains">{{ 'admin.policies.domains_label'|trans }}</label>
+                            <input id="policy-domains" name="value" value="{{ domains }}"
+                                   placeholder="{{ 'admin.policies.domains_placeholder'|trans }}"
+                                   class="h-8 px-2 flex-1 min-w-48 max-w-sm rounded-lg text-sm bg-field border border-field-border text-ink">
+                            <button type="submit"
+                                    class="h-8 px-3 rounded-lg text-sm text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors">
+                                {{ 'admin.policies.domains_save'|trans }}
+                            </button>
+                            <span class="basis-full text-xs text-ink-faint">{{ 'admin.policies.domains_help'|trans }}</span>
+                        </form>
+                    {% endif %}
+
+                    <div class="mt-2 flex flex-wrap items-center gap-1.5 min-h-6">
+                        {% for setting in overrides[key.value] ?? [] %}
+                            {% set owner = setting.group ? 'g:' ~ setting.group.id : 'u:' ~ setting.usr.id %}
+                            {% set ownerName = setting.group ? setting.group.name : setting.usr.name %}
+                            <form method="post" action="{{ path('app_admin_policy_clear', { key: key.value, owner: owner }) }}"
+                                  class="inline-flex items-center gap-1 h-6 pl-2 pr-1 rounded-full text-xs
+                                         {{ setting.group ? 'bg-accent/15 text-accent' : 'bg-hover text-ink-soft' }}"
+                                  {% if setting.usr %}title="{{ setting.usr.email }}"{% endif %}>
+                                <input type="hidden" name="_token" value="{{ csrf_token('admin-policy') }}">
+                                <input type="hidden" name="explain" value="{{ explainId }}">
+                                <i class="fa-solid {{ setting.group ? 'fa-user-group' : 'fa-user' }} text-[10px]" aria-hidden="true"></i>
+                                <span>{{ ownerName }}: {{ key.valueLabelKey(setting.value)|trans({ '%count%': setting.value|default(0) }) }}</span>
+                                <button type="submit" class="h-4 w-4 flex items-center justify-center rounded-full hover:bg-hover"
+                                        aria-label="{{ 'admin.policies.clear'|trans({ '%name%': ownerName }) }}">
+                                    <i class="fa-solid fa-xmark text-[10px]" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                        {% endfor %}
+                        <button type="button"
+                                data-controller="ui--modal"
+                                data-ui--modal-src-value="{{ path('app_admin_policy_override', { key: key.value, explain: explainId }) }}"
+                                data-ui--modal-title-value="{{ 'admin.policies.override.title'|trans({ '%policy%': name }) }}"
+                                data-action="click->ui--modal#open"
+                                class="h-6 w-6 flex items-center justify-center rounded-full text-ink-faint
+                                       border border-dashed border-field-border hover:bg-hover transition-colors"
+                                title="{{ 'admin.policies.override.add'|trans({ '%policy%': name }) }}"
+                                aria-label="{{ 'admin.policies.override.add'|trans({ '%policy%': name }) }}">
+                            <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
+                        </button>
+
+                        {% if effective %}
+                            <span class="ml-auto text-xs text-ink-faint" data-policy-explained title="{{ subject.email }}">
+                                {{ 'admin.policies.col.for'|trans({ '%name%': subject.name }) }}:
+                                {% include 'admin/policy/_effective.html.twig' with { key: key, result: effective.get(key) } only %}
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </section>
+    {% endfor %}
+
+    <p class="px-4 text-xs text-ink-faint">
+        <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+        {{ 'admin.policies.note'|trans }}
+    </p>
+</turbo-frame>

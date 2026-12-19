@@ -64,6 +64,9 @@ dozen other reasons while the conversation was open.
        the list, a reload or a bookmark would otherwise leave an empty column
        next to the message. The Inbox is the one list that always exists. #}
     data-mail--mail-pane-inbox-url-value="{{ path('app_mail_inbox') }}"
+    {# What the pane opens once the conversation in it has left the list —
+       see App\Domain\Enum\Mail\AutoAdvance and mail--mail-pane#leaveAfter. #}
+    data-mail--mail-pane-advance-value="{{ app.user ? app.user.autoAdvance.value : 'list' }}"
     {# Two whole URLs rather than a base the controller appends an action to.
        A route is the router's to spell, and `path()` cannot be asked for a
        prefix — building one by trimming the end off a generated path is a
@@ -461,10 +464,16 @@ csrf token. Both measured: see App\Twig\ListFragmentGlobal.
                layout--workspace places the pane and points it at
                `data-layout-src`. insight--pane is on the section, which a
                reload of the frame keeps, so it is there to hear
-               `insights.changed` even when the frame loaded empty. #}
+               `insights.changed` even when the frame loaded empty.
+
+               `data-pane-fit` (#1176): in a column of panes its share is a
+               ceiling rather than a size, so two parcels take two rows'
+               height and the panes beside it the rest (layout--workspace
+               #foldSplit, "A pane sized to what it holds" in app.css). #}
             {% set insightsBody %}
                 <section class="layout-pane flex flex-col min-w-0 min-h-0" {{ workspace.attrs(kinds.insights) }} {{ maxKind == 'insights' ? 'data-maxed' }} {{ firstTab == 'insights' ? 'data-tab-current' }}
                          data-pane-empty
+                         data-pane-fit
                          data-layout-src="{{ path('app_insight_pane') }}"
                          data-controller="insight--pane"
                                      data-insight--pane-token-value="{{ csrf_token('insight-dismiss') }}"
@@ -660,6 +669,9 @@ which of the two is happening.
                unread_filter says whether this list can be narrowed to unread
                mail at all (#901): the controllers that read `?unread` are
                the ones that hand `unread_only` down, on or off. #}
+            {# `selectable`: a shared mailbox the reader may only read has
+               nothing to select for (#597). Every list of one names its
+               account. #}
             {% include '_partials/_list_toolbar.html.twig' with {
                 page:             page     ?? 1,
                 total:            total    ?? 0,
@@ -668,6 +680,7 @@ which of the two is happening.
                 list_scope_value: block('list_view_value'),
                 unread_only:      unread_only ?? false,
                 unread_filter:    unread_only is defined,
+                selectable:       account is not defined or account is null or mailbox_rights(account).mayFlag,
             } %}
         {% endblock %}
 

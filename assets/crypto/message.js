@@ -42,16 +42,19 @@ const BLANK = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAA
  * @param {import("./keyring.js").Keyring} ring  an open keyring
  * @param {{fingerprint: string, publicKey: string, status: string, pinned: boolean}[]} contactKeys
  *        the keys the person holds for the sender (ContactKeyController::sender)
- * @param {{smimeSignerUrl?: ?string, sender?: string}} [options]
+ * @param {{smimeSignerUrl?: ?string, sender?: string, mailbox?: ?number}} [options]
  *        where to ask what an S/MIME signature inside means
  *        (ContactKeyController::smimeSigner); without it, a signature by
  *        anybody but the person is only "untrusted". And the From address,
- *        to tell the sender's own attached key from anybody else's.
+ *        to tell the sender's own attached key from anybody else's. And,
+ *        for mail in a shared mailbox, its account id: opened with the
+ *        mailbox's keys alone (#1033).
  * @returns {Promise<{html: ?string, text: ?string, attachments: object[], signature: ?{state: string, signer: ?string}, subject: ?string, mime: Uint8Array, senderKey: ?{fingerprint: string, armored: string, state: string}}>}
- * @throws {Error} no_ciphertext, no_key, no_certificate (S/MIME, and no
+ * @throws {Error} no_ciphertext, no_key, waiting_for_key (a shared mailbox
+ *         whose key this person holds no copy of yet), no_certificate (S/MIME, and no
  *         certificate of the person's opens it), unsupported_cipher
  */
-export async function openEncrypted(raw, ring, contactKeys = [], { smimeSignerUrl = null, sender = "" } = {}) {
+export async function openEncrypted(raw, ring, contactKeys = [], { smimeSignerUrl = null, sender = "", mailbox = null } = {}) {
     const { default: PostalMime } = await import("postal-mime");
     const outer = await PostalMime.parse(raw);
     const enveloped = findEnveloped(outer);
@@ -61,10 +64,10 @@ export async function openEncrypted(raw, ring, contactKeys = [], { smimeSignerUr
         return openSmime(enveloped, ring, smimeSignerUrl, known);
     }
 
-    return openPgp(outer, ring, contactKeys, known);
+    return openPgp(outer, ring, contactKeys, known, mailbox);
 }
 
-async function openPgp(outer, ring, contactKeys, known) {
+async function openPgp(outer, ring, contactKeys, known, mailbox) {
     const openpgp = await import("openpgp");
     const [armored, inline] = findCiphertext(outer);
 
@@ -74,11 +77,13 @@ async function openPgp(outer, ring, contactKeys, known) {
 
     let decrypted;
     const verificationKeys = await ring.verificationKeys(contactKeys);
+    // Outside the try: "waiting for the key" is its own answer, not no_key.
+    const decryptionKeys = await ring.decryptionKeys({ mailbox });
 
     try {
         decrypted = await openpgp.decrypt({
             message: await openpgp.readMessage({ armoredMessage: armored }),
-            decryptionKeys: await ring.decryptionKeys(),
+            decryptionKeys,
             verificationKeys,
             format: "binary",
         });

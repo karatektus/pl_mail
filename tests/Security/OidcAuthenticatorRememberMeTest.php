@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Security;
 
 use App\Repository\Oidc\OidcConfig\OidcConfigRepository;
+use App\Repository\User\Group\GroupRepository;
 use App\Repository\User\User\UserRepository;
 use App\Security\OidcAuthenticator;
 use App\Service\OAuth\OAuthStateStore;
@@ -14,6 +15,7 @@ use App\Service\Oidc\OidcDiscovery;
 use App\Service\Oidc\OidcIdentity;
 use App\Service\Oidc\OidcSettings;
 use App\Service\Oidc\OidcUserResolver;
+use App\Service\User\GroupSync;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -30,6 +32,7 @@ use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
 use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPassport;
 use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
 use Symfony\Component\Security\Http\EventListener\CheckRememberMeConditionsListener;
+use App\Service\Crypto\MailboxKeys;
 
 /**
  * Signing in through the provider is remembered, which is what keeps the
@@ -123,6 +126,7 @@ final class OidcAuthenticatorRememberMeTest extends TestCase
             self::createStub(EntityManagerInterface::class),
             self::createStub(UrlGeneratorInterface::class),
             new NullLogger(),
+            new GroupSync(self::createStub(GroupRepository::class), $settings, self::createStub(EntityManagerInterface::class), new NullLogger(), new \ReflectionClass(MailboxKeys::class)->newInstanceWithoutConstructor()),
         );
     }
 }

@@ -4,18 +4,21 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Task;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\CalendarStateTokenException;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Account\OwnedChanges;
-use App\Repository\Task\TaskRepository;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
+use App\Repository\Task\TaskRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Task\Change\TaskChangeReader;
 
 /**
  * "Task/changes" (#870), from task_change_log.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final readonly class TaskChangesMethod implements JmapMethod
 {
     public function __construct(
@@ -44,12 +47,12 @@ final readonly class TaskChangesMethod implements JmapMethod
         }
 
         try {
-            $delta = $this->changes->taskChanges((int) $context->user->id, $sinceState, $maxChanges);
+            $delta = $this->changes->taskChanges((int) $owner->actingUser($context->user)->id, $sinceState, $maxChanges);
         } catch (CalendarStateTokenException $e) {
             throw new MethodException('cannotCalculateChanges', $e->getMessage());
         }
 
-        $ownerOf = $this->tasks->ownerAccountIdsOf($context->user, OwnedChanges::idsToPlace($delta->created, $delta->updated));
+        $ownerOf = $this->tasks->ownerAccountIdsOf($owner->actingUser($context->user), OwnedChanges::idsToPlace($delta->created, $delta->updated));
 
         return [
             'accountId'      => $owner->id(),

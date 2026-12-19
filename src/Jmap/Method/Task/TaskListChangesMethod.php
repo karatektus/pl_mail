@@ -4,17 +4,20 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Task;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\CalendarStateTokenException;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Account\OwnedChanges;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Task\Change\TaskChangeReader;
 
 /**
  * "TaskList/changes" (#870), from task_change_log.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final readonly class TaskListChangesMethod implements JmapMethod
 {
     public function __construct(
@@ -42,12 +45,12 @@ final readonly class TaskListChangesMethod implements JmapMethod
         }
 
         try {
-            $delta = $this->changes->listChanges((int) $context->user->id, $sinceState, $maxChanges);
+            $delta = $this->changes->listChanges((int) $owner->actingUser($context->user)->id, $sinceState, $maxChanges);
         } catch (CalendarStateTokenException $e) {
             throw new MethodException('cannotCalculateChanges', $e->getMessage());
         }
 
-        $ownerOf = $this->accounts->taskListOwners($context->user);
+        $ownerOf = $this->accounts->taskListOwners($owner->actingUser($context->user));
 
         return [
             'accountId'      => $owner->id(),

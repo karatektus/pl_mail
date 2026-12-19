@@ -26,7 +26,7 @@ async function firstAccount(page: Page): Promise<{ row: Locator; id: string; add
     const id = /\/mail\/account\/(\d+)/.exec((await link.getAttribute("href")) ?? "")?.[1] ?? "";
     const row = page.locator(`#settings-account-list li[data-account-id="${id}"]`);
 
-    await expect(row.locator("[data-account-rename]"), "the sidebar's account has no row to rename it from").toBeVisible();
+    await expect(row.locator("[data-account-menu]"), "the sidebar's account has no row to rename it from").toBeVisible();
 
     return {
         row,
@@ -36,12 +36,16 @@ async function firstAccount(page: Page): Promise<{ row: Locator; id: string; add
 }
 
 async function rename(row: Locator, nickname: string): Promise<void> {
+    // In the row's ⋯ menu since #988, which opens a dialog for it.
+    await row.locator("[data-account-menu]").click();
     await row.locator("[data-account-rename]").click();
 
-    const field = row.locator('input[name="nickname"]');
+    const form = row.page().locator("form[data-account-nickname-form]");
+    const field = form.locator('input[name="nickname"]');
     await expect(field).toBeVisible();
     await field.fill(nickname);
-    await row.locator('form[action$="/nickname"] button[type="submit"]').click();
+    await form.locator('button[type="submit"]').click();
+    await expect(form).toBeHidden();
 }
 
 /** The desktop sidebar's link; the phone drawer has a copy of its own. */

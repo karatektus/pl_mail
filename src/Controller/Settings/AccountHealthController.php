@@ -8,6 +8,7 @@ use App\Controller\ChecksCsrf;
 use App\Entity\Calendar\Calendar;
 use App\Entity\Mail\Account;
 use App\Infrastructure\Messaging\Message\SyncCalendarMessage;
+use App\Security\Voter\MailboxVoter;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Monitoring\QueueMonitor;
 use Doctrine\ORM\EntityManagerInterface;
@@ -65,11 +66,18 @@ final class AccountHealthController extends AbstractController
     #[Route('/reconnect/{id}', name: 'reconnect', methods: ['GET'])]
     public function reconnect(Account $account): RedirectResponse
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+        // Its owner, or for an organisation mailbox whoever manages it
+        // (#1096): the card is on their page, and nobody else's.
+        if (false === $this->isGranted(OwnershipVoter::OWN, $account)
+            && (false === $account->isOrganisation || false === $this->isGranted(MailboxVoter::MANAGE, $account))) {
+            throw $this->createAccessDeniedException();
+        }
 
         $provider = $account->oauthProvider;
 
-        if (null === $provider) {
+        if (null === $provider || null !== $account->organisationSignIn) {
+            // An account on an organisation sign-in (#1084) has nothing of
+            // the person's to re-consent to either.
             // A password account has nothing to re-consent to; its repair is
             // the ordinary edit form. Reaching this by hand is not worth a
             // friendly page.

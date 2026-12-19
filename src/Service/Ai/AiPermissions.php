@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Service\Ai;
 
 use App\Entity\Ai\AiFeature;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\User\User;
+use App\Service\Policy\PolicyResolver;
 
 /**
- * The one place the two answers are ANDed together.
+ * The one place the answers are ANDed together.
  *
  * There are two switches for every AI feature and they are not peers. The
  * installation's — AiSettings, set by an administrator — is a CEILING: it names
@@ -40,8 +42,10 @@ use App\Entity\User\User;
  */
 final readonly class AiPermissions
 {
-    public function __construct(private AiAssistant $ai)
-    {
+    public function __construct(
+        private AiAssistant    $ai,
+        private PolicyResolver $policies,
+    ) {
     }
 
     public function allows(?User $user, AiFeature $feature): bool
@@ -60,6 +64,14 @@ final readonly class AiPermissions
         // serialised by a build from before anybody could say no is exactly
         // this case, and it is dropped rather than embedded.
         if (null === $user) {
+            return false;
+        }
+
+        // The third gate (#596): an administrator can switch the assistant
+        // off for a group or a person while it stays on for the instance.
+        // Between the two above because it is the administrator's answer too —
+        // no preference of the person's gets past it.
+        if (false === $this->policies->allows($user, PolicyKey::Ai)) {
             return false;
         }
 

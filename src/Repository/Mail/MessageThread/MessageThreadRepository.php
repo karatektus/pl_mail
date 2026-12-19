@@ -154,8 +154,7 @@ class MessageThreadRepository extends ServiceEntityRepository
                 'SUM(CASE WHEN t.unreadCount > 0 THEN 1 ELSE 0 END) AS unreadCount',
             )
             ->join('t.account', 'a')
-            ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->where(MessageThreadListCriteria::inboxReaders())
             ->andWhere('EXISTS (SELECT il.id FROM ' . Label::class . ' il WHERE il.role = :inbox AND il MEMBER OF t.labels)')
             ->groupBy('t.category')
             ->addGroupBy('t.userCategory')
@@ -164,6 +163,7 @@ class MessageThreadRepository extends ServiceEntityRepository
 
         MessageThreadListCriteria::excludeTrashed($qb);
         MessageThreadListCriteria::narrowToAccounts($qb, $accountIds);
+        MessageThreadListCriteria::selectTabCategory($qb);
 
         $rows     = $qb->getQuery()->getResult();
         $absorbed = MessageThreadListCriteria::switchedOffBy($user);
@@ -196,8 +196,7 @@ class MessageThreadRepository extends ServiceEntityRepository
             ->select('t.category AS category', 'IDENTITY(t.userCategory) AS userCategory', 'COUNT(DISTINCT t.id) AS threadCount')
             ->join('t.account', 'a')
             ->join('t.labels', 'l')
-            ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
+            ->where(MessageThreadListCriteria::inboxReaders())
             ->andWhere('l.role = :inbox')
             ->andWhere('t.unreadCount > 0')
             ->groupBy('t.category')
@@ -207,6 +206,7 @@ class MessageThreadRepository extends ServiceEntityRepository
 
         MessageThreadListCriteria::excludeTrashed($qb);
         MessageThreadListCriteria::narrowToAccounts($qb, $accountIds);
+        MessageThreadListCriteria::selectTabCategory($qb);
 
         return MessageThreadListCriteria::foldByTab($qb->getQuery()->getResult(), 'threadCount', MessageThreadListCriteria::switchedOffBy($user));
     }
@@ -625,4 +625,20 @@ class MessageThreadRepository extends ServiceEntityRepository
 
         return array_map(intval(...), $ids);
     }
+
+    /**
+     * Takes every conversation away from a person being removed (#1051): a
+     * soft delete cascades nothing, and a tombstone is nobody to give mail to.
+     */
+    public function clearAssignee(User $user): int
+    {
+        return (int) $this->createQueryBuilder('t')
+            ->update()
+            ->set('t.assignee', 'NULL')
+            ->where('t.assignee = :user')
+            ->setParameter('user', $user)
+            ->getQuery()
+            ->execute();
+    }
+
 }

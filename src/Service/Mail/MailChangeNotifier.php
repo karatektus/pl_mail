@@ -6,6 +6,7 @@ namespace App\Service\Mail;
 
 use App\Domain\Helper\ThrowableSeverity;
 use App\Infrastructure\Mercure\UserUpdate;
+use App\Repository\Mail\AccountAccess\AccountAccessRepository;
 use App\Repository\User\User\UserRepository;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
@@ -55,6 +56,7 @@ final readonly class MailChangeNotifier
         private HubInterface    $hub,
         private UserRepository  $users,
         private LoggerInterface $logger,
+        private ?AccountAccessRepository $access = null,
     ) {
     }
 
@@ -69,17 +71,24 @@ final readonly class MailChangeNotifier
         }
 
         try {
-            $owners = $this->users->findOwnersOfAccounts(array_map('intval', array_keys($changed)));
-            $latest = [];
+            $ids     = array_map('intval', array_keys($changed));
+            $owners  = $this->users->findOwnersOfAccounts($ids);
+            // Everybody a shared mailbox reaches hears of its changes too
+            // (#1004), not only its owner; a mailbox nobody owns has only them.
+            $members = $this->access?->findMemberIds($ids) ?? [];
+            $latest  = [];
 
             foreach ($changed as $accountId => $states) {
-                $userId = $owners[(int) $accountId] ?? null;
+                $sequence = max(0, ...array_map('intval', array_values($states)));
+                $readers  = $members[(int) $accountId] ?? [];
 
-                if (null === $userId) {
-                    continue;
+                if (null !== ($owners[(int) $accountId] ?? null)) {
+                    $readers[] = $owners[(int) $accountId];
                 }
 
-                $latest[$userId] = max($latest[$userId] ?? 0, ...array_map('intval', array_values($states)));
+                foreach ($readers as $userId) {
+                    $latest[$userId] = max($latest[$userId] ?? 0, $sequence);
+                }
             }
 
             foreach ($latest as $userId => $sequence) {

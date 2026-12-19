@@ -19,7 +19,12 @@ test.beforeEach(() => seed("seed-mail"));
 // the same person and expects the sidebar everybody starts with. That
 // includes the account's folders folded away: the tests here expand them,
 // and account-folders.spec.ts's menu test fails behind an expanded account.
+// And the mail: the last test archives everything in All Mail, and a spec
+// that runs next on this worker without seeding found an empty inbox
+// (calendar-invite.spec.ts, 2026-12-12 and 2026-12-16).
 test.afterEach(async ({ page }) => {
+    seed("seed-mail");
+
     await setAllMail(page, false);
 
     const token = await page.locator("meta[name='csrf-token']").getAttribute("content", { timeout: 2000 }).catch(() => null);

@@ -1,4 +1,8 @@
 account:
+    picture_removed: '画像を削除しました。このアカウントには再びプロフィール画像が表示されます。'
+    picture_set: '画像を保存しました。'
+    hidden_off: '再び表示しました。'
+    hidden_on: '非表示にしました。同期は続き、同じスイッチで元に戻せます。'
     add_title: 'アカウントを追加'
     added: 'アカウントを追加しました'
     colour_set: 'アカウントの色を変更しました'
@@ -76,6 +80,11 @@ account:
             legend: 'このアカウントの用途'
             tasks_microsoft: '（Microsoft To Do）'
     primary_set: 'メインアカウントを変更しました'
+    refused:
+        domain: '追加できるのは %domains% のメールボックスだけです。'
+        limit: 'このアカウントのメールボックス上限 %count% 個に達しました。|このアカウントのメールボックス上限 %count% 個に達しました。'
+        oauth_off: 'このアカウントでは Google や Microsoft でのメールボックス追加がオフになっています。'
+        own_off: 'このアカウントでは自分のメールボックスの追加がオフになっています。'
     removal_started: 'アカウントを削除しています。メールはバックグラウンドで削除されます。サーバー上のコピーは残ります。'
     removed: 'アカウントを削除しました'
     service:
@@ -129,6 +138,104 @@ account:
     updated: 'アカウントを更新しました'
 
 admin:
+    mailboxes:
+        key:
+            heading: '暗号化キー'
+            waiting_owner: '%owner% はこのアドレスのキーをすでに持っており、メールボックスと共有するよう依頼済みです。共有されるまで、メンバーはここに届いた暗号化メールを読めません。'
+            none: 'このメールボックスにはまだキーがないため、届いた暗号化メールは誰も読めません。キーを作成するか、既存のキーを取り込んでください。'
+            make: 'キーを作成'
+            import: '既存のキーを取り込む'
+            import_key: '秘密鍵（ASCII 形式）'
+            import_passphrase: 'そのパスフレーズ'
+            import_submit: '取り込む'
+            origin:
+                adopted: '所有者が共有'
+                generated: 'ここで作成'
+                imported: '取り込み済み'
+            expires: '%date% に期限切れ'
+            export: '公開鍵'
+            holders: 'キーを持っている人'
+            receiving_fingerprint: 'この人がキーを受け取る鍵のフィンガープリント'
+            state:
+                holds: '保持'
+                waiting: '待機中'
+                no_key: 'まだ暗号化をロック解除していません'
+            not_held: 'あなた自身はこのキーを持っていないため、渡すことはできません。所有者か、キーを持つ管理者が渡せます。'
+            hand_over: '%count% 人にキーを渡す|%count% 人にキーを渡す'
+            replace: 'キーを置き換える'
+            replace_help: '新しいメール用の新しいキーです。古いキーは残るので、古いメールも引き続き開けます。キーを持つ全員に新しいキーが渡されます。'
+            replace_submit: '新しいキーを作成'
+            publish:
+                heading: "公開"
+                intro: "外部の人がアドレスからメールボックスの鍵を見つけられるようにします。公開されるのは公開鍵だけです。"
+                wkd: "このインストールの Web Key Directory"
+                wkd_new: "未公開"
+                wkd_start: "公開する"
+                wkd_stop: "公開をやめる"
+                wkd_include: "新しいアドレスも公開する"
+                wkd_confirm: "%addresses% について、メールボックスの鍵をこのインストールの Web Key Directory に公開しますか？誰でもこれらのアドレスから見つけられるようになります。後から追加したアドレスは、もう一度公開したときに公開されます。"
+                wkd_on: "メールボックスの鍵を Web Key Directory に公開しました。"
+                wkd_off: "メールボックスの鍵を Web Key Directory から外しました。"
+                button: "%host% に公開"
+                again: "確認リンクを再送する"
+                refresh: "再確認"
+                confirm: "メールボックスの鍵を %host% に公開しますか？誰でもメールボックスのアドレスから見つけられるようになり、鍵サーバーはほとんど忘れません。%host% は各アドレスにリンクを送ります。リンクは共有メールボックスに届き、どのメンバーでも開けます。"
+                sent: "鍵サーバーが応答し、メールボックスに確認リンクを送りました。"
+                refreshed: "鍵サーバーが応答しました。下の状態はその回答です。"
+                unavailable: "このインストールはその鍵サーバーには公開しません。"
+                state:
+                    none: "%host% には未公開"
+                    unpublished: "%email% — %host% にありますが、このアドレスではまだ見つかりません"
+                    pending: "%email% — 待機中：%host% がこのアドレスにリンクを送りました（共有メールボックス内）"
+                    published: "%email% — 公開済み：%host% で誰でも見つけられます"
+                    revoked: "%email% — %host% で失効済み"
+            locked: 'この操作にはキーリングのロック解除が必要です。'
+            failed: 'キーを渡せませんでした。もう一度お試しください。'
+            wrong_passphrase: 'このパスフレーズではキーを開けません。'
+            hardware_key: 'このキーはスマートカード上にあるため、ここでは使えません。'
+        access:
+            add: '追加'
+            groups: 'グループ'
+            people: 'ユーザー'
+            add_label: 'アクセスを付与する相手'
+            none: 'まだ所有者以外はアクセスできません。'
+            always_visible: '常に表示 — 非表示にできません'
+            manage_help: '設定、アドレス、他のメンバーのアクセス。すべてを含みます。'
+            manage: '管理'
+            send: '送信'
+            mail: 'メール'
+            remove: '%name% のアクセスを削除'
+            owner_already: '所有者はすでにすべての権限を持っています。'
+            intro: '%owner% はこのメールボックスの所有者で、すべての操作ができます。ここで他のユーザーやグループにアクセスを付与します。ユーザーの権限は、本人の行と所属グループの行を合算したものです。'
+            intro_organisation: 'この組織メールボックスには所有者がいません。全員がここの行を通じてアクセスします。管理権限を持つ人は、管理者と同じようにこの一覧を変更できます。'
+            open: 'アクセス'
+            title: '%mailbox% へのアクセス'
+        note: '共有できるのは管理者が設定したメールボックスだけです。メンバーには「共有メールボックス」に独立した受信トレイとして表示されます。'
+        none: '管理者が設定したメールボックスはまだありません。「新しいメールボックス」から追加するか、「ユーザー」で各ユーザーのページから追加してください。'
+        not_shared: '共有なし'
+        shared_with: '%count% 件のユーザーまたはグループと共有|%count% 件のユーザーまたはグループと共有'
+        owner: '%name% のメールボックス'
+        organisation:
+            add: '新しいメールボックス'
+            add_title: '新しい組織メールボックス'
+            edit_title: '組織メールボックスを変更'
+            note: 'このメールボックスには所有者がいません。保存後、ユーザーやグループにアクセスを付与してください。管理権限を持つ人は、その後自分で付与できます。'
+            through_sign_in: '代わりに組織サインインを使う'
+            sign_in_title: '組織サインインによる新しい組織メールボックス'
+            sign_in_note: '保存する前に、プロバイダーにこのメールボックスを確認します。所有者はいません。後でユーザーにアクセスを付与してください。'
+            owner: '組織メールボックス：所有者なし'
+            edit: '%mailbox% を変更'
+            remove: '%mailbox% を削除'
+            remove_confirm: 'アクセスできる全員から %mailbox% を削除しますか？メールはここで削除され、サーバー上には残ります。'
+            convert: '%mailbox% を組織メールボックスにする'
+            convert_confirm: '%mailbox% を組織メールボックスにしますか？%name% は所有者ではなくなり、管理を含むすべての権限で引き続き利用できます。カレンダー、タスクリスト、アドレス帳も一緒に移ります。ここでは元に戻せません。'
+            oauth_google: 'メールボックスとして Google でサインイン'
+            oauth_microsoft: 'メールボックスとして Microsoft でサインイン'
+            oauth_help: 'gmail.com、outlook.com など Google または Microsoft のアドレス向けです。Google または Microsoft のページで、メールボックスとして一度だけサインインします。そちらでパスワードが変わったりアクセスが取り消されたりすると、管理者または管理権限を持つ人が再度サインインするまで同期が止まります。'
+            reconnect: '再度サインイン'
+            signed_in: '%mailbox% を組織メールボックスとして設定しました。次にユーザーにアクセスを付与してください。'
+            already: '%mailbox% はすでに組織メールボックスです。その行から再度サインインしてください。'
+        heading: '管理者が設定したメールボックス'
     accounts:
         account: 'アカウント'
         heading: 'アカウント'
@@ -496,6 +603,12 @@ admin:
             proposals:
                 explanation: 'メインに保存されているメールを再度読み取り、「木曜の3時に会いましょう」のように文章中に書かれた日付を探して、カレンダーの提案として表示します。すでに提案があるメールや、破棄した提案があるメールは対象外です。'
                 summary: '保存済みのメールから提案する日付を再読み取り'
+            reactions:
+                explanation: >-
+                    plMail がリアクションに対応する前に届いた Gmail のリアクションは、「attachment」という添付ファイル付きのメールとして表示されていました。
+
+                    これらをリアクションとして記録し、返信先のメッセージに表示されるようにして、添付ファイルを削除します。Gmail API で取得したリアクションはその部分を保存していないため、そのままです。
+                summary: 'このアップデート以前に届いた Gmail のリアクションを対象のメッセージに表示'
             recipients:
                 explanation: '修正前にIMAPで同期されたメールには、ヘッダーは保存されていたものの、宛先とCcの一覧が保存されていませんでした。これは、そのヘッダーから空の一覧を補います。すでにある宛先は、そのまま残ります。'
                 summary: '欠けている宛先とCcの一覧を補完'
@@ -689,6 +802,77 @@ admin:
         retry: '再試行'
         retry_all: 'すべて再試行'
         retry_all_confirm: '失敗したすべてのメッセージを再ディスパッチしますか？'
+    sign_ins:
+        heading: '組織サインイン'
+        add_microsoft: 'Microsoft 365 を追加'
+        add_google: 'Google Workspace を追加'
+        kind_microsoft: 'Microsoft 365 アプリ'
+        kind_google: 'Google Workspace サービスアカウント'
+        mailbox_count: '%count% 件のメールボックス|%count% 件のメールボックス'
+        with_collections: 'カレンダーと連絡先'
+        edit: 'サインインを編集'
+        delete: 'サインインを削除'
+        delete_confirm: 'サインイン「%name%」を削除しますか？'
+        in_use: '「%name%」は %count% 件のメールボックスで使われています。先にメールボックスを削除してください。|「%name%」は %count% 件のメールボックスで使われています。先にそれらを削除してください。'
+        none: '組織サインインはまだありません。これがあると plMail は Microsoft 365 や Google Workspace のメールボックスにアクセスでき、利用者はそこでのアカウントを必要としません。'
+        note: 'この認証情報は組織が許可するすべてのメールボックスに届きます。このページは管理者だけが見られ、シークレットは暗号化して保存され、再表示されません。'
+        field:
+            name: '名前'
+            name_help: 'このページとメールボックスのフォームでの表示名です。'
+            name_placeholder: 'Contoso Microsoft 365'
+            tenant: 'テナント'
+            tenant_help: 'ディレクトリ（テナント）ID、またはテナントが検証済みのドメイン。'
+            client_id: 'アプリケーション（クライアント）ID'
+            secret: 'クライアントシークレット'
+            key: 'サービスアカウントキー（JSON）'
+            key_help: 'Google Cloud がサービスアカウント用に発行した JSON キーファイルを、そのまま貼り付けてください。'
+            keep_help: '保存済みのものを使う場合は空欄のままにします。'
+            collections: 'カレンダーと連絡先も'
+            collections_help_google: 'ドメイン全体の委任でカレンダーと連絡先のスコープも許可している場合にのみチェックしてください。許可された範囲を超えるトークン要求は Google に拒否されます。'
+        error:
+            name_taken: 'この名前のサインインは既にあります。'
+            key: 'これはサービスアカウントの JSON キーではありません。'
+            tenant: 'テナント ID、または contoso.onmicrosoft.com のようなドメインを入力してください。'
+        test:
+            button: 'テスト'
+            title: '「%name%」をテスト'
+            address: 'メールボックスのアドレス'
+            address_help: 'このサインインで届くべきメールボックス。Google はこのアドレスについて委任を確認します。'
+            ok: 'プロバイダーがトークンを発行しました。サインインは機能しています。'
+            refused: 'プロバイダーが拒否しました: %error% — %message%'
+            unreachable: 'プロバイダーに接続できませんでした: %message%'
+        setup:
+            microsoft_title: 'Microsoft 365 の設定'
+            microsoft_1: 'Entra 管理センターでアプリ（シングルテナント）を登録し、クライアントシークレットを追加します。'
+            microsoft_2: '「API のアクセス許可」で Microsoft Graph のアプリケーション許可 Mail.ReadWrite と Mail.Send を、カレンダーと連絡先には Calendars.ReadWrite と Contacts.ReadWrite を追加し、管理者の同意を与えます。'
+            microsoft_3: 'Exchange Online のアプリケーションアクセスポリシーまたはアプリケーション用 RBAC で、アプリを共有メールボックスに限定してください。そうしないとすべてのメールボックスに届きます。'
+            microsoft_4: 'ここにテナント ID、アプリケーション ID、シークレットを入力します。'
+            google_title: 'Google Workspace の設定'
+            google_1: 'Google Cloud でサービスアカウントとその JSON キーを作成します。'
+            google_2: 'Workspace 管理コンソールの「セキュリティ → API の制御 → ドメイン全体の委任」で、サービスアカウントのクライアント ID を追加します。'
+            google_3: '%scopes% と、必要ならカレンダーと連絡先のスコープを許可します。メールボックスは Workspace ユーザー（ライセンスありか共有メールボックスのユーザー）である必要があります。'
+    groups:
+        add: 'グループを追加'
+        delete: 'グループを削除'
+        delete_confirm: "グループ「%name%」を削除しますか？\nメンバーのアカウントはそのまま残ります。グループ自体に与えられたものだけが失われます。"
+        edit: 'グループを編集'
+        error:
+            name_taken: 'この名前のグループはすでにあります。'
+        field:
+            members: 'メンバー'
+            members_placeholder: '追加するユーザーを検索…'
+            members_sso_help: 'このグループのメンバーはシングルサインオンで決まります。グループクレームにこのグループが含まれる全員が、サインインのたびに反映されます。'
+            name: '名前'
+            name_placeholder: 'サポート'
+            sso_value: 'シングルサインオンのグループに従う'
+            sso_value_help: 'プロバイダーが「%claim%」クレームで使うグループ名です。メンバーはサインインのたびにプロバイダーから取得されます。手動で選ぶ場合は空のままにします。'
+            sso_value_help_no_claim: 'サインインプロバイダーからメンバーを取得するには、まず 管理 → SSO でユーザーのグループが入っているクレームを指定してください。手動で選ぶ場合は空のままにします。'
+        follows_sso_title: 'シングルサインオンの「%value%」に従います'
+        heading: 'グループ'
+        member_count: 'メンバー %count% 人|メンバー %count% 人'
+        no_members: 'まだメンバーがいません'
+        none: 'まだグループがありません。グループを使うと、共有メールボックスやポリシーを複数の人にまとめて与えられます。'
+        note: 'メンバーはグループに与えられたものをすべて受け取ります。個人に対する設定はグループの設定より優先されます。'
     insight_reports:
         clear_handled:
             button: '対応済みのレポートを削除'
@@ -967,16 +1151,25 @@ admin:
         page: 'ページ'
         refresh: '更新'
     nav:
+        mailboxes: 'メールボックス'
+        group:
+            admin: '管理'
+            developer: '開発者ツール'
+            team: 'チーム'
         address: 'アドレス'
         ai: 'AI'
         backfills: 'バックフィル'
         backup: 'バックアップ'
         database: 'データベース'
         demo_stats: 'デモの訪問者'
+        groups: 'グループ'
         insight_reports: '報告されたメール'
         integrations: '連携'
         logs: 'ログ'
         performance: 'パフォーマンス'
+        policies: 'ポリシー'
+        sign_ins: '組織サインイン'
+        templates: 'テンプレートと署名'
         push: 'プッシュ'
         reset: 'リセット'
         sender_pictures: '差出人の画像'
@@ -984,6 +1177,7 @@ admin:
         system: 'システム'
         updates: 'アップデート'
         users: 'ユーザー'
+        system_mail: "システムメール"
     performance:
         hold:
             col:
@@ -1081,6 +1275,71 @@ admin:
             heading: '各ワーカーの待機中のもの'
             lead: 'どのプロセスが遅れていて、どのくらい遅れているかを示します。worker-ingestは複数のメールジョブ（アカウントごとに1つ）を同時に実行し、それ以外のワーカーは1度に1つのジョブを処理します。'
             refresh: '更新'
+    policies:
+        clear: '%name% の値を削除'
+        col:
+            for: '%name% の場合'
+        domains_help: '「これらのドメインのみ」では、これらのドメインのメールボックスだけを追加できます。'
+        domains_label: '許可するドメイン'
+        domains_placeholder: 'example.com, example.org'
+        domains_save: 'ドメインを保存'
+        everyone_label: '全員の %policy%'
+        explain_for: '説明の対象'
+        heading: 'ポリシー'
+        hint:
+            managed_server_settings: '管理者が設定したメールボックスのサーバー、ユーザー名、パスワードを本人が変更できるかどうか。'
+            share_own_mailboxes: '自分で追加したメールボックスを、この plMail の他のユーザーと共有できるかどうか。オフにすると新しい共有はできなくなりますが、既存の共有は所有者が削除するまで残ります。'
+            ai: '要約、文章作成の支援、意味による検索。'
+            encryption: '鍵の作成と公開、暗号化しての送信。暗号化されたメールは引き続き開けます。'
+            groupware: 'カレンダー、連絡先、タスク(Web、JMAP、DAV)。'
+            integrations: 'Nextcloud や Google ドライブなどのファイル保存先との連携。'
+            labels: 'ラベルの作成、名前の変更、削除。既存のラベルを付けることはできます。'
+            max_mailboxes: '1 人が持てるメールボックスの数。既存のものは残ります。'
+            oauth: 'Google や Microsoft にサインインしてメールボックスを接続します。'
+            own_mailboxes: '自分のメールボックスを接続できるかどうか。'
+            rules: '新着メールを振り分け、ラベル付けし、転送するルール。オフにすると一時停止します。'
+            signature: '各メールボックスの署名の変更。'
+            templates: '自分用に作るテンプレート。'
+        key:
+            managed_server_settings: '管理対象メールボックスのサーバー設定の変更'
+            share_own_mailboxes: '自分のメールボックスを共有'
+            ai: 'AI アシスタント'
+            encryption: '暗号化(PGP)'
+            groupware: 'カレンダー、連絡先、タスク'
+            integrations: '連携'
+            labels: 'ラベルの作成と編集'
+            mailbox_domains: '許可するドメイン'
+            max_mailboxes: 'メールボックスの上限'
+            oauth: 'Google や Microsoft でメールボックスを追加'
+            own_mailboxes: '自分のメールボックスを追加'
+            rules: 'ルールとフィルター'
+            signature: '署名の編集'
+            templates: '自分のテンプレート'
+        lead: '使える機能を決めます。全員の値を設定し、グループや個人に別の値を与えられます。'
+        note: 'オフの機能はサーバーも拒否します(Web アプリ、JMAP、アプリ)。チーム機能をオフにすると、すべてのポリシーは削除されずに一時停止します。'
+        order: '全員 → グループ(最も緩いものが優先)→ 個人'
+        override:
+            add: '%policy% に個別の値を追加'
+            groups: 'グループ'
+            people: 'ユーザー'
+            title: 'グループまたは個人の %policy%'
+            who: '対象'
+        section:
+            features: '機能'
+            mailboxes: 'メールボックス'
+        source:
+            default: '既定値'
+            everyone: '全員に適用'
+            group: 'グループ %names% から|グループ %names% から'
+            user: 'この人に設定'
+        value:
+            count: '%count% 個|%count% 個'
+            domains: 'これらのドメインのみ'
+            'no': 'いいえ'
+            no_limit: '上限なし'
+            'off': 'オフ'
+            'on': 'オン'
+            'yes': 'はい'
     processes:
         empty: 'ハートビートはまだありません。プロセスは、最初のハートビートのあとにここへ報告します。'
         heading: 'プロセス'
@@ -1160,6 +1419,32 @@ admin:
         running_for: '%duration%経過'
         waiting_since: '待機開始'
     refresh_hint: 'ライブパネルは10秒ごとに更新されます'
+    search:
+        label: '管理を検索'
+        placeholder: 'ページを探す…'
+        keywords:
+            mailboxes: '共有メールボックス チーム アクセス メンバー 権限 閲覧 整理 送信 代理 管理'
+            groups: 'チーム 部署 メンバー ユーザー SSO クレーム'
+            policies: 'ポリシー 制限 ロック 機能 権限 許可 禁止 oauth メールボックス 上限 policies'
+            sign_ins: 'microsoft 365 google workspace entra アプリ登録 サービスアカウント 委任 共有メールボックス テナント oauth'
+            templates: 'テンプレート 署名 プリセット 組織 会社 グループ 全員 回答 templates'
+            users: 'ユーザー アカウント サインイン 管理者 招待 無効化'
+            address: 'ドメイン URL ホスト名 リダイレクト 公開 ベース'
+            integrations: 'OAuth Google Microsoft プロバイダー クライアントID シークレット'
+            sso: 'シングルサインオン OIDC OpenID ログイン IDプロバイダー'
+            push: '通知 Firebase FCM スマートフォン アプリ'
+            ai: 'アシスタント モデル Ollama LLM 要約 翻訳'
+            sender_pictures: 'アバター Gravatar Libravatar 写真 ロゴ'
+            backup: 'エクスポート 復元 設定 バックアップ'
+            updates: 'バージョン リリース アップグレード'
+            system: 'プロセス キュー ワーカー 再起動 状態 メンテナンス'
+            performance: '遅延 レイテンシ 時間 遅い'
+            database: 'Postgres クエリ インデックス ステートメント'
+            backfills: '修復 保存データ'
+            logs: 'エラー 警告 ログレベル ブラウザエラー'
+            insight_reports: '報告されたメール 分類 フィードバック'
+            reset: '削除 消去 リセット やり直し'
+            system_mail: "メール 送信者 noreply 招待 パスワード リセット 忘れた テスト 送信"
     sender_pictures:
         always_local: '連絡先に設定された写真と、ユーザー自身のプロフィール画像は、どちらの設定でも表示されます。すでにこのサーバー上にあるためです。'
         heading: '差出人の画像'
@@ -1181,6 +1466,8 @@ admin:
             button_label_help: 'ログインボタンには、この名前と「でログイン」が表示されます。空欄の場合は「シングルサインオン」と表示されます。'
             client_id: 'クライアントID'
             client_secret: 'クライアントシークレット'
+            groups_claim: 'グループクレーム'
+            groups_claim_help: 'プロバイダーがユーザーのグループを列挙するクレームです。通常は「groups」です。「realm_access.roles」のようなドット区切りのパスで入れ子のクレームも指定できます。チーム → グループでシングルサインオンに従うグループは、サインインのたびにここから更新されます。空の場合、グループは読み取りません。'
             issuer: '発行者'
             issuer_help: 'プロバイダーの発行者URLを、ディスカバリードキュメントに記載されているとおりに入力します。Authentikでは、プロバイダーのページにある「OpenID Configuration Issuer」です。'
             password_login_disabled: 'シングルサインオンのみ'
@@ -1271,8 +1558,43 @@ admin:
         page_title: '再起動中'
         unavailable_heading: '何も再起動されませんでした'
         unavailable_lead: 'このプロセスは、コンテナーのメインプロセスではないため、終了できません。代わりに、次を実行してください。'
+    switch:
+        developer_tools:
+            keywords: 'パフォーマンス データベース ログ バックフィル デバッグ 開発者'
+            label: '開発者ツールを表示'
+            off_hint: '非表示です。パフォーマンス、データベース、ログなどはアドレスから引き続き開けます。'
+        team_features:
+            confirm_off: "チーム機能をオフにしますか？\n共有メールボックス、グループ、ポリシーは削除されず一時停止されます。再びオンにするまで、誰も自分以外のメールボックスにアクセスできません。"
+            keywords: 'グループ 共有メールボックス ポリシー チーム 組織 ビジネス'
+            label: 'チーム機能'
+            off_hint: 'オフ：各自が自分のメールで作業します。オンにするとグループ、共有メールボックス、ポリシーが使えます。'
     tables:
         heading: 'テーブルのサイズ'
+    templates:
+        add: '新しいテンプレート'
+        everyone: '全員'
+        presets:
+            applies: '%name% は、自分の署名がない場合に %audience% 向けの署名を使います。'
+            applies_fixed: '%name% は常に %audience% 向けの署名を使います（「署名の編集」がオフ）。'
+            applies_none: '%name% に適用される署名プリセットはありません。'
+            edit: '編集'
+            editor_heading: '%audience% 向けの署名'
+            heading: '署名プリセット'
+            hint: 'グループ全体または全員に共通の署名で、各自のプロフィールから補完されます: %placeholders%。自分の署名を設定していない人はこれで署名します。「署名の編集」ポリシーがオフの場合は誰も変更できません。'
+            none: 'プリセットなし。'
+            preview_for: 'プレビュー対象'
+            remove: '削除'
+            remove_confirm: '%audience% 向けの署名を削除しますか？'
+            removed: '署名プリセットを削除しました。'
+            saved: '署名プリセットを保存しました。'
+            set: '署名を設定'
+        for: '対象'
+        heading: 'テンプレートと署名'
+        lead: 'よくある質問に、チームで同じ回答を使えるようにします。ここで作成したテンプレートは、対象となる全員のテンプレート選択に本人のものと並んで表示され、変更できるのは管理者だけです。'
+        none: 'テンプレートはまだありません。'
+        organisation:
+            heading: '組織のテンプレート'
+            hint: '全員向け、または一つのグループのメンバー向け。'
     title: '管理'
     tokens:
         empty: 'トークンの更新はまだ記録されていません。'
@@ -1356,8 +1678,34 @@ admin:
             title: 'plMail %version%が利用可能です'
             body: '現在%running%を実行中です。変更内容は「管理 → アップデート」で確認できます。'
     users:
+        mailboxes:
+            organisation:
+                sign_in: '組織サインイン'
+                address: 'メールボックスのアドレス'
+                address_help: 'このメールの持ち主である Workspace ユーザー。保存する前に、このアドレスとして Google にトークンを要求します。'
+                submit: 'メールボックスを追加'
+                refused: 'プロバイダーがこのアドレスを拒否しました: %error% — %message%'
+                unreachable: 'プロバイダーに接続できませんでした: %message%'
+                via: '%name% 経由'
+            back: '戻る'
+            form_note: '%user% のために設定します。本人の設定なしで表示され、本人は削除できず、保存されたパスワードは誰にも見えません。'
+            hidden_by_user: '本人が非表示'
+            own: '{0}本人が追加したメールボックスはありません。|{1}本人が追加したメールボックス: 1 個|]1,Inf[本人が追加したメールボックス: %count% 個'
+            help: '本人はこれらを非表示にできますが、削除はできません。'
+            none: '管理者が設定したメールボックスはまだありません。'
+            remove_confirm: '%mailbox% を削除しますか？メールは plMail から削除され、サーバーのコピーは残ります。'
+            remove: '%mailbox% を削除'
+            edit: '%mailbox% を変更'
+            edit_title: '%user% のメールボックス'
+            add_title: '%user% の新しいメールボックス'
+            add: 'メールボックスを追加'
+            title: 'メールボックス'
+        policies: 'ポリシー'
+        sso_groups: 'シングルサインオンによる所属：%groups%'
+        team_offer: 'チームで使いますか？チーム機能でグループ、共有メールボックス、ポリシーが使えます。'
+        team_offer_button: 'チーム機能をオンにする'
         add: 'ユーザーを追加'
-        console_note: 'パスワードと2段階認証のリカバリーは、ここではなく、サーバーのコンソール（`app:user:password`と`app:user:2fa-disable`）で行います。ブラウザーからどちらかを変更できる管理者は、このインストールのすべてのメールボックスへの第二の侵入経路になってしまいます。'
+        console_note: "既存ユーザーのパスワードをここで設定することはありません。そのユーザーのページから一回限りのリンクを送るかコピーすれば、本人が新しいパスワードを決めます。二要素認証の解除は引き続きサーバーコンソールのコマンド `app:user:2fa-disable` で行います。"
         deactivate: '無効にする'
         deactivate_confirm: '%name%を無効にしますか？ログインできなくなり、すでに接続しているメールクライアントも停止します。このユーザーのデータは何も削除されず、ここで再び有効にできます。'
         deactivated: '無効'
@@ -1367,12 +1715,18 @@ admin:
         edit: 'ユーザーを編集'
         field:
             email: 'メールアドレス'
+            groups: 'グループ'
+            groups_placeholder: '追加するグループを検索…'
             is_admin: '管理者'
             is_admin_help: 'このパネルにアクセスし、ユーザーを管理し、プロバイダーを設定できます。他の人のメールは読めません。'
             name_first: '名'
             name_last: '姓'
+            job_title: '役職'
+            phone: '電話番号'
             password: '初期パスワード'
-            password_help: 'ワンタイムパスワードです。初回のログイン時に、本人が自分のパスワードを設定します。忘れたパスワードは、サーバーのコンソールで`app:user:password`を使ってリセットします。'
+            invite: "パスワードを設定せずに招待する"
+            invite_help: "自分でパスワードを決めるためのリンク（7日間有効）が届きます。システムメールが設定されていればメールで、なければそのユーザーのページでコピーします。"
+            password_help: "一時パスワードです。初回サインイン時に本人が自分のパスワードを決めます。招待する場合は空のままにしてください。"
         flash:
             deactivated: '無効にしました。再び有効にするまで、ログインできません。'
             demote_last_refused: '最後の管理者のため、チェックボックスはそのままにしました。先に他の人を管理者にしてください。'
@@ -1381,7 +1735,6 @@ admin:
         heading: 'ユーザー'
         last_login: '最終アクセス: %when%'
         never_signed_in: '未ログイン'
-        no_password_edit: 'ここからパスワードは変更できません。他の人のパスワードを設定できると、管理者のセッションがその人のメールボックスへの侵入経路になってしまいます。2段階目の認証の削除がコンソールのコマンドである理由と同じです。'
         none: 'ユーザーはまだいません。'
         reactivate: '有効に戻す'
         role:
@@ -1389,14 +1742,61 @@ admin:
         search: 'ユーザーを検索…'
         two_factor_on: '2段階認証がオンです'
         two_factor_short: '2FA'
+        no_password_edit: "自分のパスワードは 設定 → セキュリティ で変更します。"
+        invite:
+            sent: "招待を送りました。"
+            copy_from_page: "追加しました。開いて招待リンクをコピーしてください。"
+            failed: "追加しましたが、招待を送れませんでした。開いて再送するか、リンクをコピーしてください。"
+        sign_in_link:
+            invitation:
+                title: "招待"
+                send: "招待を送る"
+                resend: "招待を再送する"
+                live: "現在の招待は %expires% まで有効です。"
+            reset:
+                title: "パスワード再設定"
+                send: "再設定リンクを送る"
+                resend: "新しい再設定リンクを送る"
+                live: "再設定リンクは %expires% まで有効です。"
+            get_link: "リンクを取得"
+            copy: "コピー"
+            copied: "コピーしました"
+            copy_failed: "コピーできませんでした"
+            copy_help: "%expires% まで、一度だけ使えます。ご自身で渡してください。このリンクを持つ人は誰でもこのユーザーのパスワードを決められます。"
+            sent: "%address% に送りました。"
+            send_failed: "送れませんでした。理由はログにあります。代わりにリンクをコピーできます。"
+            help: "パスワードは本人が決め、あなたには見えません。新しいリンクは以前のものを置き換えます。"
+            help_no_sender: "システムメールがない場合は、リンクをコピーしてご自身で渡してください。新しいリンクは以前のものを置き換えます。"
+            replace_confirm: "新しいリンクを作ると、現在のリンクは使えなくなります。続けますか？"
     version:
         hint: 'このインストールが実行しているビルドです。リリースと、ビルド元のコミットを示します。'
         copy: 'ビルド%version%をコピー'
+    system_mail:
+        heading: "システムメール"
+        intro: "招待とパスワード再設定のリンクは、このサーバー上のメールボックスから、その送信サーバーを通して送られ、送信済みフォルダーにコピーが残ります。別のメールサーバーを設定する必要はありません。"
+        field:
+            sender: "送信元"
+            sender_help: "管理者が設定したメールボックスと、あなた自身のもの。noreply@ のようなエイリアスなら、返信が誰かの受信トレイに入りません。"
+        none: "送信元なし：リンクはコピーのみ"
+        save: "保存"
+        saved: "保存しました。"
+        test: "自分にテストを送る"
+        test_sent: "%address% にテストを送りました。"
+        test_failed: "テストを送れませんでした。メールボックスの送信サーバーが拒否したか、接続できませんでした。詳しくはログを確認してください。"
+        not_set: "送信元が設定されていません。サインインページに「パスワードをお忘れですか？」は表示されず、招待と再設定のリンクはユーザーのページでコピーします。"
+        no_candidates: "送信に使えるメールボックスがまだありません。設定 → アカウントで自分のものを追加するか、ユーザーで誰かのために設定してください。"
+        follow_up: "ユーザーのページでのリンクのコピーは、送信元の有無にかかわらず使えます。"
 
 all_mail:
     empty: '迷惑メールとゴミ箱以外のメールはありません。'
 
 alias:
+    other_name_added: '名前を追加しました。差出人メニューに専用の行として表示されます。'
+    other_name_refused: 'その名前は空か、このアドレスで既に使われているか、上限を超えています。'
+    other_name_removed: '名前を削除しました。'
+    other_name_saved: '名前を保存しました。'
+    reply_from_default_off: '保存しました。返信はメールが送られたアドレスから開きます。'
+    reply_from_default_on: '保存しました。このアカウントの返信は既定のアドレスから開きます。'
     added: 'アドレスを追加しました。'
     catch_all_added: 'キャッチオールドメインを追加しました。'
     catch_all_duplicate: 'そのドメインは、このアカウントですでにキャッチオールに設定されています。'
@@ -1427,19 +1827,27 @@ attachment:
     download_named: '%name%をダウンロード'
     sign:
         action: '署名'
-        draw: '署名を描いて、ページ上に配置してください。'
+        draw: '署名を描いてから、ページ上の置きたい場所をクリックしてください。'
         clear: 'やり直す'
         cancel: 'キャンセル'
         place: 'ページに配置'
-        hint: '置きたい場所にドラッグして、返信に添付してください。'
+        hint: 'スタンプはドラッグして調整し、コピーを返信に添付します。'
+        keep_password: '署名済みのコピーにパスワードを残す'
         download: '署名済みのコピーをダウンロード'
         reply: '署名済みのコピーを添えて返信'
-        protected: 'このPDFは保護されているため、ここでは署名できません。閲覧は引き続きできます。'
+        protected: '署名するには、パスワードでこのPDFを開いてください。'
         unreadable: 'このPDFは、ここでは編集できません。閲覧は引き続きできます。'
         use_saved: '保存済みの署名を使用'
+        placing: '置きたい場所をページ上でクリックしてください。Esc でキャンセル。'
+        remove: '削除'
+        text: 'テキスト'
+        text_label: '配置するテキスト（日付など）'
+        today: '今日の日付'
     preview:
         download: 'ダウンロード'
+        download_unlocked: 'ロックを解除してダウンロード'
         failed: 'このPDFを開けませんでした。ダウンロードは引き続きできます。'
+        fill_window: 'ウィンドウいっぱいに表示'
         loading: '開いています…'
         media_failed: 'このファイルは、ここでは表示できません。ダウンロードは引き続きできます。'
         password:
@@ -1454,6 +1862,10 @@ attachment:
         zoom_out: '縮小'
 
 calendar:
+    shared:
+        section: '共有メールボックスから'
+        from_mailbox: '共有メールボックス %mailbox% から'
+        read_only: 'この共有カレンダーは閲覧のみで、変更はできません。'
     pane:
         scope_all: 'すべて'
         scope_all_hint: 'すべてのカレンダーを同じように表示'
@@ -1591,6 +2003,7 @@ calendar:
         until: '%date%まで'
         your_answer: 'あなたの回答'
     error:
+        shared_alone: '共有メールボックスのカレンダーには、ほかのカレンダーと同時に予定を追加できません。ほかのカレンダーのチェックを外してください。'
         instance_create: '1回分だけを単独でカレンダーに追加することはできません。この予定を別のカレンダーに追加するには、「すべての予定」を選択してください。'
         invalid_times: '時間が正しくありません。終了は開始より後にする必要があります。'
         no_copies: '何も選択されていないため、何も変更されませんでした。少なくとも1つのカレンダーにチェックを入れてください。'
@@ -1910,6 +2323,8 @@ calendar:
         hidden: 'カレンダーを非表示にしました'
         saved_on_hidden: '予定を、非表示の%calendars%に保存しました。表示するには、そのカレンダーを表示してください。'
         shown: 'カレンダーを表示しました'
+        soon_off: '「まもなく」から外しました'
+        soon_on: '「まもなく」に表示します'
         subscriptions_saved: '購読を保存しました'
         subscriptions_saved_kept: '購読を保存しました。カレンダーではなくメールから作成された%count%件の予定を、既定のカレンダーに移動しました。'
         subscriptions_unchanged: '変更はありません'
@@ -2052,6 +2467,7 @@ compose:
         normal: '標準'
     quote:
         hide: '引用部分を隠す'
+        remove: '引用部分を削除'
         show: '引用部分を表示'
     resize:
         hint: 'ドラッグしてサイズを変更。ダブルクリックで標準サイズに戻ります。'
@@ -2122,6 +2538,7 @@ compose:
         settings: "暗号化の設定を開く"
         failed_draft: 'この暗号化された下書きを開けませんでした。'
         no_own_key: 'この差出人アドレスの鍵がないため、このアドレスからは署名も暗号化もできません。'
+        no_mailbox_key: "この共有メールボックスの鍵がまだ渡されていないため、ここからは署名も暗号化もできません。管理者かメールボックスの所有者が、そのアクセスページで渡せます。"
         no_own_certificate: 'この差出人アドレスのS/MIME証明書がないため、このメールにはS/MIMEで署名も暗号化もできません。'
         failed: 'メールを暗号化できませんでした。何も送信されていません。'
         sealed_attachment: '暗号化済み。送信されるまで、開けるのはあなただけです。'
@@ -2141,8 +2558,25 @@ compose:
     expand: '展開'
     formatting: '書式設定'
     forward: '転送'
+    forward_attached:
+        label: '添付ファイルとして転送'
+        missing: '「%subject%」を添付できませんでした。元のメールをメールプロバイダーから取得できませんでした。後でもう一度お試しください。'
+    size:
+        meter: '約 %size% / %limit% MB'
+        too_large: 'このメッセージは約 %size% MB です。%account% が受け付けるのは %limit% MB までです。添付ファイルを外すか、小さくしてください。'
+        too_large_graph: 'このメッセージは約 %size% MB です。Outlook が Microsoft Graph 経由で受け付けるのは %limit% MB までです。添付ファイルを外すか、設定 → アカウントで %account% の「SMTPで送信」をオンにしてください。'
     from: '差出人'
+    draft_only_refused: '%mailbox% では下書きのみ作成できます。下書きはその下書きフォルダーに保存され、送信できる人が送信します。'
+    from_mode:
+        as: 'メールボックスとして送信'
+        draft: '下書きのみ：送信は、このメールボックスから送信できる人が行います'
+        on_behalf: 'メールボックスの代理で送信：受信者にはあなたの名前も表示されます'
     from_pick: '送信元のアドレスを選択'
+    from_typed: '%account% の別のアドレス'
+    from_typed_domain: 'ドメイン'
+    from_typed_placeholder: 'name'
+    from_typed_use: '使う'
+    from_shared: '共有メールボックス'
     from_via: '%label% · %account%経由'
     image: '画像を挿入'
     image_edit:
@@ -2239,6 +2673,7 @@ compose:
     send_options: '送信オプション'
     sending: '送信中…'
     signature: '署名を挿入'
+    signature_fixed: '管理者が設定した署名'
     signature_none: 'このアドレスには署名が設定されていません'
     subject_label: '件名'
     subject_placeholder: '件名'
@@ -2250,6 +2685,8 @@ compose:
     attachment_remove: '添付ファイルを削除'
     template:
         all_accounts: 'すべてのアカウント'
+        for_everyone: '全員向け'
+        for_group: '%group% 向け'
         empty: 'テンプレートがまだありません。設定で作成するか、このメールをテンプレートとして保存してください。'
         failed: 'そのテンプレートを読み込めませんでした。'
         insert: 'テンプレートを挿入'
@@ -2420,6 +2857,14 @@ drafts:
     heading: '下書き'
 
 encryption:
+    mailbox_key_request:
+        title: 'キーの共有が求められています'
+        body: '%mailboxes% は他の人と共有されるようになりました。メンバーも届いた暗号化メールを読めるよう、キーをメールボックスと共有してください。|%mailboxes% は他の人と共有されるようになりました。メンバーも届いた暗号化メールを読めるよう、キーをメールボックスと共有してください。'
+        hand_over: 'キーを共有'
+        later: '後で'
+        locked: 'この操作にはキーリングのロック解除が必要です。'
+        failed: 'キーを共有できませんでした。もう一度お試しください。'
+        done: 'キーを共有しました。メンバーはメールボックスに届いた暗号化メールを読めるようになりました。'
     decrypted:
         heading: 'このサーバー上の復号済みメール'
         subheading: 'アカウントごとに選択した場合のみ有効です。どちらの場合も、メールプロバイダーが暗号化メールを読むことはできません。'
@@ -2966,6 +3411,8 @@ layout:
         message_bar_help: "オフ: 会話がペイン全体に表示され、戻る矢印でペインに戻ります"
         message_in_help: "会話はリストの代わりにこのペインの上に開き、閉じるとペインが戻ります"
         name: 'ワークスペース名'
+        no_header: 'ヘッダーなし'
+        no_header_help: 'ポインターを重ねると、ペインの角に ✕ とメニューが表示されます'
         on_demand_help: 'トップバーのボタンで表示するまで非表示になります'
         percent_high: '高さ%n%%'
         percent_wide: '幅%n%%'
@@ -3121,7 +3568,6 @@ login:
     form:
         email: 'メールアドレス'
         forgot_password: 'パスワードをお忘れですか？'
-        forgot_password_hint: 'パスワードの復旧はサーバーのコンソールから行います。bin/console app:user:2fa-disableを実行し、管理者が新しいパスワードを設定します。'
         needs_script: 'ログインにはJavaScriptが必要です。パスワードは、送信前にブラウザー内で保護されます。'
         password: 'パスワード'
         prelogin_failed: 'ログインのためにサーバーに接続できませんでした。接続を確認して、もう一度お試しください。'
@@ -3140,6 +3586,62 @@ login:
         prompt: 'アカウントをお持ちでない場合は'
     tagline: 'アカウントにログイン'
 
+shared_team:
+    you: 'あなた'
+    draft_chip: '下書き · %name%'
+    draft_started_by: '%name% が作成'
+    draft_edited_by: '最終編集：%name%'
+    answered_chip: '%name% が返信'
+    answered_as: '%name% がメールボックスとして返信'
+    answered_on_behalf: '%name% が代理で返信（Sender: %email%）'
+    members_only: 'メンバーにのみ表示'
+    assign:
+        button: '割り当て'
+        title: 'この会話を割り当てる'
+        nobody: 'なし'
+        read_only: '送信できるメンバーだけが変更できます'
+        no_access: 'アクセスなし'
+        chip_title: '%name% に割り当て'
+        lost_short: '%name% に割り当て（アクセスなし）'
+        lost: '%name% に割り当てられていますが、%mailbox% へのアクセスがなくなりました。放置されないよう、別の人に割り当ててください。'
+    presence:
+        reading_chip: '%name% が閲覧中'
+        replying_chip: '%name% が返信中'
+        reading_bar: '%name% がこの会話を閲覧しています。'
+        replying_bar: '%name% が今返信を書いています。返信する前に確認してください。'
+mailbox_activity:
+    action:
+        sent: '%what% を %from% として送信しました'
+        send_refused: '%what% を送信できませんでした：%from% から送信する権限がなくなりました'
+        archived: '%what% をアーカイブしました'
+        trashed: '%what% をゴミ箱に移動しました'
+        restored: '%what% を受信トレイに戻しました'
+        moved: '%what% を %detail% に移動しました'
+        deleted: '%what% を完全に削除しました'
+        labelled: '%what% にラベル %detail% を付けました'
+        unlabelled: '%what% からラベル %detail% を外しました'
+        access_given: '%who% にアクセス権を付与しました：%rights%'
+        access_changed: '%who% のアクセス権を変更しました：%rights%'
+        access_removed: '%who% のアクセス権を取り消しました'
+        assigned: '%what% を %detail% に割り当てました'
+        unassigned: '%what% の %detail% への割り当てを外しました'
+    title: '%mailbox% のアクティビティ'
+    open: 'アクティビティ'
+    intro: 'このメールボックスで誰が何をしたか。メールルールやサーバー上の変更は表示されません。'
+    none: 'まだ記録はありません。'
+    older: 'さらに古い項目'
+    retention: '記録は %days% 日間保存されます。'
+    messages: '%count% 件のメッセージ|%count% 件のメッセージ'
+mailbox:
+    right:
+        send:
+            as: '名義で送信'
+            draft: '下書きのみ'
+            on_behalf: '代理送信'
+            none: '送信不可'
+        mail:
+            organize: '整理'
+            read: '閲覧'
 message:
     actions:
         archive: 'アーカイブ'
@@ -3197,6 +3699,7 @@ message:
             valid: '暗号化の内側で、あなた自身の鍵または確認済みの鍵で署名されています'
         locked: 'このブラウザーでは鍵がロックされています。'
         no_key: 'このメールは、ここにはない鍵宛てに暗号化されています。'
+        waiting_for_key: 'この共有メールボックスのキーはまだ誰からも渡されていません。管理者またはメールボックスの所有者が、アクセスページから渡せます。'
         no_source: 'このメールの原本がないため、復号できません。'
         open_settings: 'ロックを解除'
         signed:
@@ -3336,6 +3839,11 @@ message:
         spam:
             body: 'このメールは迷惑メールに振り分けられました。リンクや画像は危険です。このメールの依頼は、見知らぬ人からの依頼として扱ってください。'
             title: 'このメールは迷惑メールにあります'
+    shared:
+        organize: '共有'
+        organize_hint: '%mailbox% を閲覧・整理できます。ここからの返信はまだできません。'
+        read: '共有・閲覧のみ'
+        read_hint: '%mailbox% を閲覧できます。所有者または管理者が権限を追加できます。'
     translation:
         again: 'もう一度翻訳'
         already_in: 'このメールはすでに%language%です。翻訳する必要はありません。'
@@ -3508,6 +4016,8 @@ profile:
         avatar_remove: '現在の画像を削除'
         name_first: '名'
         name_last: '姓'
+        job_title: '役職'
+        phone: '電話番号'
 
 reading_pane:
     placeholder: 'スレッドを選択すると、ここに表示されます'
@@ -3681,6 +4191,27 @@ settings:
             follow_language: 'plMailの言語（%language%）'
             label: '翻訳先'
     accounts:
+        picture:
+            change: '%account% の画像'
+            current: 'このアカウントのアドレスとエイリアスに表示されます。'
+            heading: '画像'
+            help: 'PNG、JPEG、GIF、WebP（4 MB まで）。'
+            none: 'まだありません。プロフィール画像が表示されます。'
+            remove: '画像を削除'
+            upload: '画像を選ぶ'
+        share:
+            open: '共有'
+            title: '%account% を共有'
+            intro: 'このメールボックスを共有できるのはあなただけで、共有先はこの plMail のユーザーに限られます。いつでも変更・削除できます。共有された人がさらに共有することはできません。'
+            manage_help: 'フィルター、ラベル、アクティビティ。共有先の変更は含みません。'
+            not_allowed: '管理者により、メールボックスの共有は許可されていません。以下の共有の変更や削除は引き続きできます。'
+        more: '%account% のその他の操作'
+        show: '%account% を再び表示する'
+        hide: '%account% を非表示にする'
+        hidden_explained: 'サイドバー、一覧、検索、作成画面、通知には表示されません。同期は続きます。'
+        hidden: '非表示'
+        managed_explained: '管理者が設定したメールボックスです。非表示にはできますが、削除はできません。'
+        managed: '管理対象'
         categories:
             off_hint: 'オフ: Outlookでカテゴリーを付けたり外したりしても、ここのラベルは変わりません。オンにすると、このアカウントのすべてのフォルダーが改めて一覧表示されます。'
             on_hint: 'オン: Outlookでカテゴリーを付けたり外したりすると、ここでもラベルが付いたり外れたりします。'
@@ -3844,10 +4375,21 @@ settings:
         sync_interval:
             change: '新着メールを%minutes%分ごとに確認中 — %account%の間隔を変更'
             every: '%minutes%分ごと'
-            heading: '新着メールの確認間隔（分）'
+            heading: '新着メールの確認'
+            intro: 'plMail が %account% のサーバーに新着メールを確認する間隔です。即時配信の有効なアカウントは、いずれにしてもすぐに受信します。'
         type:
             oauth: '%provider%（OAuth）'
     aliases:
+        other_name_add: '名前を追加'
+        other_name_add_for: '%alias% の別の差出人名'
+        other_name_for: '%alias% のその他の差出人名'
+        other_name_placeholder: '別の名前…'
+        other_name_remove: '名前 %name% を削除'
+        reply_from_default:
+            default: '既定のアドレス'
+            hint: '返信をどのアドレスから開くか。既定のアドレスは %address% です。差出人欄で別のアドレスを選ぶこともできます。'
+            label: '返信元'
+            received: '受信したアドレス'
         add: '追加'
         add_placeholder: '別のアドレスを追加…'
         catch_all:
@@ -3887,6 +4429,14 @@ settings:
         hint: '閲覧ペインがダークのとき、これらの差出人のメールは送信時のまま白い背景で開きます。アドレス、news+*@example.com のようなパターン、または *@example.com の形でドメイン全体。カンマかスペースで区切って複数まとめて追加できます。'
         rejected: '{1}アドレスでもドメインでもないため追加しませんでした: %entries%|]1,Inf[アドレスでもドメインでもないため追加しませんでした: %entries%'
         subheading: 'ダークな閲覧ペインでも送信時のまま表示する差出人。'
+    auto_advance:
+        heading: '自動的に次へ'
+        hint: '開いているスレッドをアーカイブ、削除、移動、スヌーズ、迷惑メール報告した後の動作です。「次」は一覧でその下にあるスレッド、「前」は上にあるスレッドです。該当するスレッドがなければ一覧に戻ります。'
+        label: 'その後に表示'
+        list: '一覧'
+        next: '次'
+        previous: '前'
+        subheading: '読んでいるスレッドが一覧からなくなった後に、閲覧ウィンドウに表示するもの。'
     clock:
         heading: '時計'
         subheading: '時刻を12時間制と24時間制のどちらで表記するか、現在時刻をどこに表示するかを設定します。保存内容は変わらず、表示される数字だけが変わります。'
@@ -4046,6 +4596,7 @@ settings:
             heading: 'アクセントカラー'
         background:
             heading: '背景'
+            preset: '画像'
             solid: '単色'
             theme: 'テーマのデフォルト'
             upload: '画像をアップロード'
@@ -4196,6 +4747,17 @@ settings:
             scale: '文字サイズ'
             scaleHint: 'インターフェース全体に適用されます。作成ウィンドウには独自のフォントとサイズがあり、メールとともに送信されます。'
             subheading: 'インターフェースで使用する書体とサイズ。'
+    catalogue:
+        server_default: 'サーバーの既定'
+        refused:
+            color: '色を #rrggbb の形式で選んでください。'
+            boolean: 'オンかオフを選んでください。'
+            choice: 'いずれかの選択肢を選んでください。'
+            decimal: '%min% から %max% までの数値を入力してください。'
+            number: '%min% から %max% までの整数を入力してください。'
+            too_long: '%max% 文字以内にしてください。'
+            value: 'この値は受け付けられません。'
+            link: 'これは専用の画面で変更します。'
     compose_defaults:
         bcc:
             chips:
@@ -4326,6 +4888,8 @@ settings:
         new_title: '新規フィルター'
         'no': 'いいえ'
         no_actions: 'アクションがありません'
+        mailbox_heading: '%mailbox% のフィルタ'
+        mailbox_hint: '{0}この共有メールボックスの全員に適用されます。まだありません。|{1}フィルタ 1 件。この共有メールボックスの全員に、各自のフィルタの代わりに適用されます。|]1,Inf[ フィルタ %count% 件。この共有メールボックスの全員に、各自のフィルタの代わりに適用されます。'
         no_categories: 'カテゴリーがありません。先に作成してください。'
         no_integrations: '接続されているサービスがありません。先に「連携」で設定してください。'
         of_the_following: '次のうち'
@@ -4413,6 +4977,9 @@ settings:
             body: 'アカウントはログイン済みで、カレンダーも同期されており、対応が必要なものはありません。メールが届かなくなった場合は、「アカウントの状態」が設定リストに再び表示され、このページに原因が表示されます。'
             title: 'すべて正常です'
         issue:
+            account_organisation_sign_in_refused:
+                body: 'このメールボックスに新しいメールが届かなくなりました。plMail は組織サインイン「%signIn%」でアクセスしていますが、プロバイダーに拒否されました。クライアントシークレットの期限切れや、同意・委任の取り消しが考えられます。ダウンロード済みのメールは安全です。管理者が「管理 → チーム → 組織サインイン」で修正します。あなたがサインインする必要はありません。'
+                title: '%account% に組織サインインでアクセスできません'
             account_reconnect:
                 body: 'このアカウントの新着メールが届かなくなり、それに依存するすべての機能（カレンダーの同期、受信時に実行されるフィルター、このアドレスからの送信）も止まっています。ダウンロード済みのメールは安全で、そのまま残っています。パスワードの変更、2段階認証の有効化、プロバイダーのセキュリティページでのログイン取り消しなどで発生します。'
                 title: '%account%の再ログインが必要です'
@@ -4529,6 +5096,14 @@ settings:
         send_feedback_hint: 'ウィンドウをすぐに閉じ、トーストで元に戻すまでのカウントダウンを表示するか、ウィンドウを開いたままにして送信ボタン自体を取り消しボタンにします。'
         send_optimistic: '閉じる'
         send_hold: '開いたままにする'
+        undo_send: '送信を取り消せる時間'
+        undo_send_hint: '送信したメールを実際に送るまで保留する時間です。この間は取り消せます。オフにするとすぐに送信され、元に戻すは表示されません。'
+        undo_send_off: 'オフ'
+        undo_send_seconds: '%seconds% 秒'
+        default_reply: '既定の返信'
+        default_reply_hint: '複数の人に送られたメールで、どちらの返信を先に表示するか。もう一方もその隣に残ります。'
+        reply: '返信'
+        reply_all: '全員に返信'
         heading: '作成'
         mailto: 'メールリンク'
         mailto_app_linux: 'plMailはインストール済みアプリとして動作しています。ほかのプログラムからのリンクは、plMailがデスクトップのデフォルトのメールプログラムになると、ここに届きます。デスクトップの設定の「デフォルトのアプリケーション」でplMailを選ぶか、~/.local/share/applicationsにあるplMailの .desktopファイルを指定してxdg-settings set default-url-scheme-handler mailtoを実行してください。'
@@ -4725,6 +5300,8 @@ settings:
         from: '%name%から'
         heading: 'カレンダー'
         hide: 'カレンダーを非表示'
+        soon_add: '「まもなく」に表示'
+        soon_remove: '「まもなく」から外す'
         last_synced: '最終同期: %when%'
         make_default: '「%name%」を新しい予定の保存先にする'
         make_default_title: 'デフォルトにする'
@@ -4850,6 +5427,13 @@ settings:
         newest: '新しい順'
         oldest: '古い順'
         subheading: '開いた会話でどのメッセージを先に表示するか。'
+    reactions:
+        heading: 'リアクション'
+        hint: '各メッセージの下に、絵文字で返信するボタンを表示します。リアクションはメッセージの全員にメールとして送られ、リアクションに対応していないソフトでは短いメールとして表示されます。'
+        label: 'リアクションを送信'
+        'off': 'オフ'
+        'on': 'オン'
+        subheading: 'Gmail が送るような、1通のメッセージへの絵文字での返信です。受け取ったリアクションは、常に返信先のメッセージに表示されます。'
     search_meaning:
         heading: '意味で検索'
         subheading: '入力した言葉だけでなく、意図した内容に合うメールも見つけます。利用できるかどうかは管理者が決めます。'
@@ -4871,6 +5455,40 @@ settings:
         subheading: '差出人の横にインターネットから検索して表示してよい画像。'
         website: 'Webサイトのアイコン'
         website_hint: '差出人のWebサイトが自身のものとして宣言しているアイコン。Gmailのようなメールプロバイダーのアドレスには使用しません。そのアイコンは本人について何も示さないためです。'
+    shared_mailboxes:
+        reconnect_by_manager: '管理者または管理権限を持つ人が再度サインインする必要があります。'
+        organisation: '組織メールボックス'
+        access: '%account% にアクセスできる人'
+        always_visible: '管理者がこのメールボックスをサイドバーに常に表示しています'
+        colour: '色'
+        colour_custom_help: '自分で選んだ色'
+        colour_owner: '所有者の色'
+        edit: '%account% のあなたの設定'
+        heading: '共有されているメールボックス'
+        hidden_off: 'メールボックスを再表示しました'
+        hidden_on: 'メールボックスを非表示にしました'
+        hint: '名前・色・並び順・受信トレイはあなただけのものです。所有者や他のメンバーの設定は変わりません。'
+        inbox_in: '%inbox% にも表示'
+        inbox_label: '%account% の受信トレイ'
+        inbox_none: '共有メールボックスの下だけ'
+        inbox_off: 'このメールは受信トレイに表示されなくなりました'
+        inbox_on: 'このメールが受信トレイに表示されるようになりました'
+        moved: '並び順を保存しました'
+        nickname: 'あなたが使う名前'
+        nickname_help: '空欄にすると所有者の名前を使います。あなたにだけ表示されます。'
+        owner: '所有者: %owner%'
+        saved: '保存しました'
+        sender_name: 'あなたの差出人名'
+        sender_name_help:
+            as: 'このメールボックスから送信したメールで受信者に表示される名前です。空欄の場合はメールボックスの名前を使います。'
+            on_behalf: '「%name%（メールボックスの代理）」と表示されます。空欄の場合はあなた自身の名前を使います。'
+        signature: 'あなたの署名'
+        signature_help: 'このメールボックスから書くときに使います。空欄の場合はメールボックスの署名を使います。'
+        signature_placeholder: 'メールボックスの署名'
+        subheading: '他の人があなたと共有しているメールボックスです。ここでの設定はあなただけに適用されます。'
+        tabs:
+            intro: 'このメールボックスを開く全員に、ここで設定したタブが表示されます。会話はメールボックス自身の振り分けとフィルターでタブに入ります。'
+            title: '%mailbox% の受信トレイのタブ'
     swipe_actions:
         heading: 'スワイプ操作'
         hint: '十分にドラッグするか素早くフリックすると、スワイプが実行されます。既読とスターは、もう一度スワイプして元に戻せます。アーカイブと削除には「元に戻す」が表示されます。削除はスレッドをゴミ箱へ移動するだけで、完全には削除されません。'
@@ -4980,9 +5598,11 @@ settings:
             aliases: 'エイリアス 差出人 送信元 アドレス alias identity sender from address gmail gmailify 収集 重複 統合 collect duplicate merge'
             app_passwords: 'アプリパスワード imap smtp クライアント thunderbird トークン api jmap'
             as_sent: 'ダーク 閲覧 送信時のまま 元の表示 白 ニュースレター 差出人 ドメイン dark reading show as sent original'
-            calendars: 'カレンダー caldav ics 購読 フィード subscribe feed'
+            auto_advance: '自動 次 前 アーカイブ 削除 開いたスレッド'
+            reactions: 'リアクション 絵文字 いいね ハート gmail'
+            calendars: 'カレンダー caldav ics 購読 フィード subscribe feed まもなく 共有メールボックス'
             clock: '時計 時刻 12 24 時間 午前 午後 形式 hour am pm time format'
-            compose_behaviour: '作成 mailto メールリンク デフォルト メールプログラム 転送 引用 送信 email links default forward quote send'
+            compose_behaviour: '作成 mailto メールリンク デフォルト メールプログラム 転送 引用 送信 email links default forward quote send 全員に返信 既定の返信 reply all 送信取り消し 取り消し 遅延 undo'
             contacts: '連絡先 アドレス帳 carddav address book'
             conversation_view: 'スレッド 会話 個別のメール グループ化 リスト threads threading conversations single emails grouping flat list'
             dark_reading: 'ダーク ダークモード 夜 メール 閲覧 反転 オリジナル 白'
@@ -5012,6 +5632,7 @@ settings:
             search_meaning: '意味 セマンティック 類似 意味で検索 semantic meaning ai search similar'
             search_scope: '検索 範囲 ワークスペース フィルター search scope workspace space filter'
             sender_pictures: '差出人 画像 写真 アバター gravatar libravatar bimi ロゴ アイコン avatar picture photo logo icon sender'
+            shared_mailboxes: '共有 メールボックス チーム 受信トレイ ニックネーム 色 非表示 並び順 差出人名 署名 として送信 代理'
             sharing: '共有 リンク 公開 予約 link public booking'
             shortcuts: 'ショートカット キーボード ホットキー キー keyboard hotkeys keys'
             sidebar: 'サイドバー 幅 広い 狭い サイズ変更 ドラッグ 長い名前 省略 ポイント もっと見る フォルダー アカウント 色 点 width wide narrow resize drag long names truncated cut off hover peek more folders account dots colours colors'
@@ -5154,6 +5775,19 @@ settings:
     shortcuts:
         heading: 'キーボードショートカット'
         hint: 'cで作成、eでアーカイブ、jとkでリスト内を移動します。入力中は動作しません。この方法でメールを整理しても、ほかの操作と同様に元に戻せます。'
+        keys:
+            default: "既定"
+            field: "%action% のキー"
+            hint: "欄をクリックしてキーを押します。g の次に i のような連続キーは、2つのキーを続けて押します。Backspace でキーなし、Esc で元のキーに戻ります。パネルなどのキーは、Alt または ⌘/Ctrl を押しながらキーを押します。Mod は Mac では ⌘、それ以外では Ctrl です。"
+            none: "—"
+            refused:
+                invalid: "%action% のキーにできません。1文字、スペースで区切った2文字、または Alt か ⌘/Ctrl を押しながらのキーにしてください。"
+                prefix: "このキーは %other% と重なります。単独のキーは連続キーの最初のキーと同じにできません。"
+                reserved: "このキーはブラウザーまたはシステムが使うため、%action% には使えません。"
+                taken: "%other% がすでにこのキーを使っています。先にそちらのキーを変えてください。"
+            reset: "既定に戻す"
+            reset_all: "すべてのキーを既定に戻す"
+            summary: "キーを選ぶ"
         label: 'ショートカット'
         'off': 'オフ'
         'on': 'オン'
@@ -5177,6 +5811,15 @@ settings:
         pinned: '受信トレイは常にそのままの位置に表示されます。'
         subheading: '長い名前の表示方法と、アカウントに色の点を付けるかどうか、「その他」の中にしまうフォルダー。'
     signature:
+        replies:
+            hint: 'このアカウントからの返信はこの署名を使います。独自の署名があるアドレスはそれを使い続けます。'
+            inherits: '返信は新規メールと同じ署名を使います。'
+            label: '返信用の署名'
+            override: '別の署名を使う'
+            overriding: '返信に独自の署名が設定されました。下で編集できます。'
+            revert: '新規メールと同じにする'
+            reverted: '返信は再び新規メールと同じ署名を使います。'
+            signs_with_nothing: '空なので、返信には署名を付けません。'
         for_alias: '%alias%の署名'
         heading: '署名'
         hint: '新規メールの末尾、引用した返信の上に追加されます。'
@@ -5356,10 +5999,13 @@ shortcuts:
         anywhere: 'どこでも'
         conversation: 'スレッド内'
         list: '一覧内'
+        compose: "作成"
         panes: 'パネルとワークスペース'
         panes_hint: 'Altは、Macでは⌥です。1キーのショートカットをオフにしていても使えます。'
     keys:
         archive: 'アーカイブ'
+        archive_next: "アーカイブして次を開く"
+        archive_previous: "アーカイブして前を開く"
         back: '一覧に戻る'
         compose: '新規メールを作成'
         conversation_view: 'スレッド表示と個別メール表示を切り替え'
@@ -5380,9 +6026,17 @@ shortcuts:
         next_conversation: '次のスレッドを開く'
         open: 'ハイライトされたスレッドを開く'
         pane_close: 'パネルを閉じる'
-        pane_focus: 'その方向の次のパネルにフォーカス'
+        pane_focus_down: "下のパネルにフォーカス"
+        pane_focus_left: "左のパネルにフォーカス"
+        pane_focus_right: "右のパネルにフォーカス"
+        pane_focus_up: "上のパネルにフォーカス"
         pane_full_width: '全幅表示と元の表示を切り替え'
-        pane_move: 'パネルをその方向に移動'
+        pane_hide: "パネルを非表示"
+        pane_minimise: "パネルを最小化、または元に戻す"
+        pane_move_down: "パネルを下に移動"
+        pane_move_left: "パネルを左に移動"
+        pane_move_right: "パネルを右に移動"
+        pane_move_up: "パネルを上に移動"
         pane_split_below: 'パネルを下に分割'
         pane_split_right: 'パネルを右に分割'
         pin: 'ピン留め／解除'
@@ -5397,18 +6051,24 @@ shortcuts:
         select_read: '既読を選択'
         select_starred: 'スター付きを選択'
         select_unread: '未読を選択'
+        send: "メッセージを送信"
+        settings_palette: "設定を検索"
         snooze: 'スヌーズ'
         spam: '迷惑メールにする'
         star: 'スターを付ける／外す'
         undo: '直前の操作を元に戻す'
         workspace_edit: 'ワークスペースを編集'
-        workspace_switch: 'ワークスペースを切り替え'
+        workspace_switch_to: "ワークスペース %number% に切り替え"
+    mod: "⌘/Ctrl"
+    no_key: "キーなし"
     or: 'または'
     switched_off: 'ショートカットはオフになっています。「設定 → 全般 → レイアウトと操作」でオンにできます。'
     then: '次に'
     title: 'キーボードショートカット'
 
 sidebar:
+    shared:
+        heading: '共有メールボックス'
     accounts:
         add: 'アカウントを追加'
         collapse_all: 'すべてのアカウントを閉じる'
@@ -5466,7 +6126,9 @@ snooze:
     until: 'スヌーズする日時'
 
 snoozed:
+    change: '変更'
     empty: 'スヌーズ中のメールはありません。'
+    note: '%when% までスヌーズ中'
 
 starred:
     empty: 'スター付きのメールはありません。'
@@ -5477,6 +6139,9 @@ tabs:
     new_count: '新着%count%件'
     primary: 'メイン'
     promotions: 'プロモーション'
+    shared:
+        adopt: '「%name%」を自分のタブに追加して、自分のフィルターでメールを振り分けられるようにする'
+        hint: '共有メールボックスから'
     social: 'ソーシャル'
     updates: 'アップデート'
 
@@ -5539,8 +6204,10 @@ thread_row:
         failed: '未送信'
         mail_off: '未送信：このアカウントでは送信がオフになっています'
         may_have_sent: '送信された可能性あり：再送する前に送信済みを確認してください'
+        no_access: '未送信：このメールボックスから送信できなくなりました'
         rate_limited: '未送信：メールプロバイダーが送信を制限していました'
         refused: '未送信：メールサーバーに拒否されました'
+        too_large: '未送信：このアカウントには大きすぎます'
         unavailable: '未送信：メールプロバイダーに接続できませんでした'
     remove_label: '%label%を外す'
     scheduled: '%when%に送信予定'
@@ -5549,6 +6216,7 @@ thread_row:
         label: 'このスレッドの操作'
         select: '選択'
     star: 'このメールにスターを付ける'
+    starred: 'スター付き'
     to: '宛先：%recipients%'
     unpin: 'ピン留めを解除'
     unread: '未読'
@@ -5565,8 +6233,10 @@ toast:
     send_failed: 'メールを送信できませんでした：%subject%'
     send_failed_mail_off: 'メールを送信できませんでした：%subject%。このアカウントでは送信がオフになっています。'
     send_failed_may_have_sent: '%subject%は送信された可能性がありますが、応答が失われました。再送する前に送信済みを確認してください。'
+    send_failed_no_access: 'メッセージを送信できませんでした：%subject%。このメールボックスから送信できなくなりました。'
     send_failed_rate_limited: 'メールを送信できませんでした：%subject%。メールプロバイダーが現在送信を制限しています。数分後にもう一度お試しください。'
     send_failed_refused: 'メールを送信できませんでした：%subject%。メールサーバーに拒否されました。'
+    send_failed_too_large: 'メッセージを送信できませんでした：%subject%。このアカウントには大きすぎます。'
     send_failed_unavailable: 'メールを送信できませんでした：%subject%。メールプロバイダーに接続できませんでした。'
     sent: 'メールを送信しました。'
     spam_filtered: '迷惑メールに移動しました。今後の%sender%からのメールも迷惑メールに入ります。'
@@ -5586,6 +6256,7 @@ toolbar:
     actions:
         archive: 'アーカイブ'
         delete: '削除'
+        forward_attached: '添付ファイルとして転送'
         label: 'ラベルを付ける'
         mark_read: '既読にする'
         mark_unread: '未読にする'
@@ -5740,6 +6411,11 @@ contacts:
     back: '戻る'
     book_all: 'すべてのアドレス帳'
     book_local: '未同期'
+    shared:
+        section: '共有メールボックスから'
+        from_mailbox: '共有メールボックス %mailbox% から'
+        read_only: 'この共有アドレス帳は閲覧のみで、変更はできません。'
+        read_only_from: '共有メールボックス %mailbox% から（閲覧のみ）'
     cancel: 'キャンセル'
     check_carefully: '慎重に確認してください'
     city: '市区町村'
@@ -6027,6 +6703,10 @@ contacts:
         you_placed: 'あなたが振り分けた行'
 
 tasks:
+    shared:
+        section: '共有メールボックスから'
+        from_mailbox: '共有メールボックス %mailbox% から'
+        read_only: 'この共有リストは閲覧のみで、変更はできません。'
     pane:
         scope_label: '表示するタスクリスト'
         scope_workspace_hint: 'このワークスペースのタスクリストのみ'
@@ -6162,3 +6842,48 @@ tasks:
         delete: '「%name%」を削除'
         limit: '最大25MB。同期しているリストでは、他のアプリにはplMailへのログインが必要なリンクが渡されます。'
         too_large: 'このファイルは追加できませんでした。ファイルは最大25MBまでです。'
+
+password_reset:
+    back_to_login: "サインインに戻る"
+    forgot:
+        page_title: "パスワードを忘れた場合"
+        tagline: "新しいパスワードを決める"
+        explanation: "サインインに使うアドレスを入力してください。ここにアカウントがあれば、新しいパスワードを決めるリンクがそのアドレスに届きます。"
+        email: "メールアドレス"
+        submit: "再設定リンクを送る"
+        sent: "%email% のアカウントがここにあれば、新しいパスワードを決めるリンクを送りました。一度だけ、1時間有効です。"
+    invalid:
+        page_title: "このリンクはもう使えません"
+        ask_again: "すでに使われたか、期限が切れています。新しいリンクを請求してください。"
+        ask_admin: "すでに使われたか、期限が切れています。管理者に新しいリンクを依頼してください。"
+    set:
+        invitation:
+            page_title: "ようこそ"
+            tagline: "サインインを設定する"
+            explanation: "%email% のパスワードを決めてください。このアドレスと、いま決めるパスワードでサインインします。"
+        reset:
+            page_title: "新しいパスワード"
+            tagline: "新しいパスワードを決める"
+            explanation: "%email% の新しいパスワードを決めてください。暗号化を使っている場合、鍵はその後ロックされ、設定 → 暗号化 で再びロック解除します。"
+        submit: "パスワードを保存"
+        done: "パスワードを設定しました。そのパスワードでサインインしてください。"
+system_mail:
+    test:
+        subject: "plMail テストメッセージ"
+        body: "%name% さん\n\nこれは %instance% の plMail からのテストです。システムメールは動作しています。招待とパスワード再設定のリンクはこのアドレスから送られます。"
+    invitation:
+        subject: "%instance% の plMail アカウント"
+        body: "%name% さん\n\n%inviter% さんが %instance% にあなたの plMail アカウントを用意しました。こちらでパスワードを決めてください：\n\n%link%\n\nリンクは %expires% まで、一度だけ使えます。サインインには %email% を使います。"
+    reset:
+        subject: "plMail のパスワード再設定"
+        body: "%name% さん\n\n%instance% で %email% のパスワード再設定が依頼されました。ご本人であれば、こちらで新しいパスワードを決めてください：\n\n%link%\n\nリンクは %expires% まで、一度だけ使えます。心当たりがなければこのメールは無視してください。パスワードは変わりません。"
+reactions:
+    add: 'リアクションを追加'
+    chip_label: '%people%：%emoji%'
+    fallback: '%name% さんが %emoji% でリアクションしました'
+    more: 'その他の絵文字'
+    react_with: '%emoji% でリアクション'
+    sent: 'リアクションを送信しました'
+    too_late: '送信済みのため取り消せません。'
+    undone: 'リアクションを取り消しました'
+    you: 'あなた'

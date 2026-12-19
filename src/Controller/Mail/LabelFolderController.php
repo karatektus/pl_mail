@@ -7,6 +7,7 @@ namespace App\Controller\Mail;
 use App\Controller\ChecksCsrf;
 use App\Controller\RendersTurboStreams;
 use App\Domain\Enum\Job\JobKind;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Job\BackgroundJob;
 use App\Entity\Label\Label;
 use App\Entity\Mail\Account;
@@ -15,13 +16,16 @@ use App\Form\LabelDeleteType;
 use App\Infrastructure\Messaging\Message\MakeLabelFolderMessage;
 use App\Infrastructure\Messaging\Message\MakeLabelTagMessage;
 use App\Repository\Label\Label\LabelRepository;
+use App\Repository\Mail\Mailbox\MailboxRepository;
 use App\Repository\Mail\Message\MessageLabelRepository;
+use App\Security\Policy\RequiresFeature;
+use App\Security\Voter\LabelVoter;
+use App\Security\Voter\MailboxVoter;
 use App\Security\Voter\OwnershipVoter;
-use App\Service\Label\LabelDeletion;
-use App\Service\Label\LabelFolderMaker;
 use App\Service\Imap\FolderTree;
 use App\Service\Imap\NewFolderPlace;
-use App\Repository\Mail\Mailbox\MailboxRepository;
+use App\Service\Label\LabelDeletion;
+use App\Service\Label\LabelFolderMaker;
 use App\Service\Label\LabelPlaces;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -43,6 +47,7 @@ use Throwable;
  */
 #[Route('/labels', name: 'app_label_')]
 #[IsGranted('IS_AUTHENTICATED')]
+#[RequiresFeature(PolicyKey::Labels)]
 final class LabelFolderController extends AbstractController
 {
     use ChecksCsrf;
@@ -232,8 +237,7 @@ final class LabelFolderController extends AbstractController
 
     private function assertCanBecomeTag(Label $label, Account $account): void
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $label);
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+        $this->assertFiles($label, $account);
 
         if (false === $this->places->canBecomeTag($label, $account)) {
             throw $this->createNotFoundException();
@@ -297,8 +301,7 @@ final class LabelFolderController extends AbstractController
 
     private function assertCanMake(Label $label, Account $account): void
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $label);
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+        $this->assertFiles($label, $account);
 
         if (false === $this->maker->canMake($label, $account)) {
             throw $this->createNotFoundException();
@@ -314,5 +317,26 @@ final class LabelFolderController extends AbstractController
         }
 
         return $user;
+    }
+
+    /**
+     * Their own label on their own account; or a shared mailbox's own label
+     * on that mailbox, where they may organize (#1014).
+     */
+    private function assertFiles(Label $label, Account $account): void
+    {
+        $this->denyAccessUnlessGranted(LabelVoter::USE, $label);
+
+        if (null !== $label->account) {
+            if ($label->account !== $account) {
+                throw $this->createNotFoundException();
+            }
+
+            $this->denyAccessUnlessGranted(MailboxVoter::ORGANIZE, $account);
+
+            return;
+        }
+
+        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
     }
 }

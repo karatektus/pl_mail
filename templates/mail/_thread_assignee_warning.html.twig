@@ -1,0 +1,15 @@
+{#
+The conversation's assignee no longer reaches its mailbox (#1051): said where
+the conversation starts, so it is given to somebody else rather than lost.
+Always drawn, even empty, for the stream to replace.
+
+Needs: thread.
+#}
+<div id="thread_assignee_warning_{{ thread.id }}">
+    {% if thread.assignee and mailbox_shared(thread.account) and not assignee_has_access(thread) %}
+        <div class="flex items-start gap-2.5 mb-5 px-3 py-2.5 rounded-lg bg-warning/10 text-sm text-warning" data-assignee-lost role="status">
+            <i class="fa-solid fa-triangle-exclamation mt-0.5" aria-hidden="true"></i>
+            <span>{{ 'shared_team.assign.lost'|trans({ '%name%': thread.assignee.name, '%mailbox%': account_label(thread.account) }) }}</span>
+        </div>
+    {% endif %}
+</div>

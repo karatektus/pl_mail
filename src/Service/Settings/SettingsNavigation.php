@@ -7,6 +7,7 @@ namespace App\Service\Settings;
 use App\Domain\DTO\Settings\SettingsArea;
 use App\Domain\DTO\Settings\SettingsCard;
 use App\Domain\DTO\Settings\SettingsPage;
+use App\Domain\Enum\Policy\PolicyKey;
 
 /**
  * The shape of Settings: areas, the pages in each, and the cards on each page
@@ -139,6 +140,7 @@ final class SettingsNavigation
         'mail_accounts' => ['fa-solid fa-at', [
             'accounts' => [
                 ['card-accounts', 'settings.accounts.heading', 'settings.search.keywords.accounts'],
+                ['card-shared-mailboxes', 'settings.shared_mailboxes.heading', 'settings.search.keywords.shared_mailboxes'],
             ],
             'aliases' => [
                 ['card-aliases', 'settings.aliases.heading', 'settings.search.keywords.aliases'],
@@ -187,6 +189,8 @@ final class SettingsNavigation
         ]],
         'reading_writing' => ['fa-solid fa-pen', [
             'reading' => [
+                ['card-auto-advance', 'settings.auto_advance.heading', 'settings.search.keywords.auto_advance'],
+                ['card-reactions', 'settings.reactions.heading', 'settings.search.keywords.reactions'],
                 ['card-images', 'settings.images.heading', 'settings.search.keywords.images'],
                 ['card-as-sent', 'settings.as_sent.heading', 'settings.search.keywords.as_sent'],
                 ['card-sender-pictures', 'settings.sender_pictures.heading', 'settings.search.keywords.sender_pictures'],
@@ -230,6 +234,27 @@ final class SettingsNavigation
                 ['card-integrations', 'settings.integrations.heading', 'settings.search.keywords.integrations'],
             ],
         ]],
+    ];
+
+    /**
+     * The pages that belong to a feature an administrator can switch off
+     * (#596). A page of a switched-off feature leaves the tree and the search,
+     * and opening it answers 403 — its actions are refused anyway, so a page
+     * full of controls that all fail would only be a longer way to learn it.
+     *
+     * Labels is not here: the page also shows and hides the system labels,
+     * which stays the person's to do; only creating and editing is refused.
+     */
+    private const array PAGE_FEATURES = [
+        'encryption'   => PolicyKey::Encryption,
+        'filters'      => PolicyKey::Rules,
+        'signature'    => PolicyKey::Signature,
+        'templates'    => PolicyKey::Templates,
+        'calendars'    => PolicyKey::Groupware,
+        'sharing'      => PolicyKey::Groupware,
+        'contacts'     => PolicyKey::Groupware,
+        'ai'           => PolicyKey::Ai,
+        'integrations' => PolicyKey::Integrations,
     ];
 
     /** @var list<SettingsArea>|null */
@@ -277,6 +302,12 @@ final class SettingsNavigation
     /**
      * The page behind a slug, or null for one that does not exist.
      */
+    /** The feature a page belongs to, or null for a page every person has. */
+    public function featureOf(string $slug): ?PolicyKey
+    {
+        return self::PAGE_FEATURES[$slug] ?? null;
+    }
+
     public function page(string $slug): ?SettingsPage
     {
         foreach ($this->areas() as $area) {

@@ -66,7 +66,12 @@ final class JmapDraftWriter
             : null;
 
         $this->drafts->fileUnderAccount($message, $account);
-        $this->persistDraft($message, $account, $this->senderFor($account, $create));
+        $this->persistDraft(
+            $message,
+            $account,
+            $this->senderFor($account, $create),
+            $this->identities->nameFor($account, $create['identityId'] ?? null),
+        );
 
         // Written after the flush, not before: the storage path is bucketed by
         // message id, and a draft has none until it is persisted. This mirrors
@@ -126,7 +131,9 @@ final class JmapDraftWriter
 
         if (null !== $sender) {
             $message->fromAddress = $sender;
-            $message->fromName    = $account->senderNameFor($sender);
+            // The identity's own name, for one of an address's other names
+            // (#764); the address's name otherwise.
+            $message->fromName    = $account->senderNameFor($sender, $this->identities->nameFor($account, $patch['identityId'] ?? null));
         }
 
         $this->applyReplyContext($message, $patch);
@@ -165,9 +172,9 @@ final class JmapDraftWriter
      * resolving that changes what goes out in the text/plain part of mail sent
      * from an app, which is not a refactoring.
      */
-    private function persistDraft(Message $message, Account $account, ?string $sender = null): void
+    private function persistDraft(Message $message, Account $account, ?string $sender = null, ?string $senderName = null): void
     {
-        $this->drafts->markAsDraft($message, $account, $sender);
+        $this->drafts->markAsDraft($message, $account, $sender, $senderName);
 
         $message->bodyText = $this->plainText($message->bodyHtml);
 

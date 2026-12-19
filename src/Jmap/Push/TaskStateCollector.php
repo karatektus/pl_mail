@@ -50,7 +50,9 @@ final readonly class TaskStateCollector
             $states = $this->states($userId);
 
             foreach ($this->accounts->holdings($user) as $accountId => $held) {
-                if (true === $held->tasks) {
+                // A mailbox shared with them is reported from its owner's
+                // changes, which PushDispatcher passes on to its members.
+                if (true === $held->tasks && false === $held->owner->isShared()) {
                     $changed[$userId][$accountId] = $states;
                 }
             }

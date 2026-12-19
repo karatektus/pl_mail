@@ -1,0 +1,10 @@
+{#
+One policy as it comes out for one person, and why: "Off · from group
+Interns". Shared by the Policies page and the user's edit page (#596).
+#}
+<span class="font-semibold {{ result.restrictive ? 'text-danger' : 'text-ink' }}" data-effective="{{ result.value }}">
+    {{- key.valueLabelKey(result.value)|trans({ '%count%': result.value|default(0) }) -}}
+</span>
+<span class="text-xs text-ink-faint">
+    · {{ result.source.labelKey|trans({ '%names%': result.from|join(', '), '%count%': result.from|length }) }}
+</span>

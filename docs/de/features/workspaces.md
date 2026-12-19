@@ -1,4 +1,4 @@
-<!-- translated-from: features/workspaces.md sha1:c2696c6130b18003625ee8d641427ecfb8305f24 -->
+<!-- translated-from: features/workspaces.md sha1:463d06d53505ed3dbe5d150caded20ccba005ddd -->
 
 # Arbeitsbereiche
 
@@ -63,6 +63,9 @@ einem Pfeil erreicht hast. Ein Bereich, den ein Kürzel unter der Maus wegschieb
 ⌥ ⇧ ← zweimal verschiebt denselben Bereich zweimal —, bis du die Maus wieder bewegst. Keine davon
 wirkt, während du in einem Feld tippst.
 
+Das sind die Tasten, bis du andere wählst: Jede steht in der Liste unter **Einstellungen → Allgemein →
+Layout & Bedienung → Tastenkürzel → Tasten wählen**, und **?** zeigt die, die du gewählt hast.
+
 ## Minimiert, ausgeblendet und bei Bedarf
 
 Einen Bereich, den du nur ab und zu brauchst, musst du nicht schließen und wieder einsetzen.
@@ -119,6 +122,22 @@ ihr Zurück-Pfeil den Bereich zurück.
 
 Mit der Liste in voller Breite und in Fenstern unter 1024 Pixeln öffnen sich Unterhaltungen wie
 bisher an der Stelle der Liste.
+
+## Steht bald an: Größe und Kopfzeile
+
+In einer Spalte von Bereichen ist **Steht bald an** nur so hoch wie das, was er enthält: Zwei Pakete
+brauchen zwei Zeilen, und die Bereiche darüber und darunter bekommen den Rest. Die Größe, die du ihm
+gibst – über die Lücke zwischen den Bereichen oder im Bearbeitungsmodus –, ist die Höhe, die er
+höchstens einnimmt; was nicht hineinpasst, scrollt im Bereich. Neben anderen Bereichen in einer Reihe
+füllt er seinen Anteil wie jeder Bereich, und im Bearbeitungsmodus zeigt er sich in voller Größe,
+damit du sie einstellen kannst.
+
+Außerdem hat er keine Kopfzeile. Sein **✕** (alles wegwischen) und sein **⋯**-Menü erscheinen an
+seiner oberen rechten Ecke, solange die Maus über dem Bereich ist, und der erste Eintrag rückt zur
+Seite, um ihnen Platz zu machen. Auf einem Touchscreen hältst du den Finger irgendwo auf dem Bereich
+gedrückt, um sie zu holen; sie bleiben, bis du außerhalb tippst. Willst du die Kopfzeile zurück,
+nimm im Bearbeitungsmodus auf der Karte des Bereichs den Haken bei **Ohne Kopfzeile** heraus; das
+wird mit dem Arbeitsbereich gespeichert.
 
 ## Arbeitsbereiche
 

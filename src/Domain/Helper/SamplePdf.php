@@ -36,6 +36,13 @@ final readonly class SamplePdf
     private const int PERMISSIONS = -4;
 
     /**
+     * Printing (bit 3) and copying (bit 5) withheld, everything else granted:
+     * -4 with 4 and 16 taken out. What restricted() carries, and the two
+     * restrictions plMail is asked to ignore (#1195).
+     */
+    private const int NO_PRINT_NO_COPY = -24;
+
+    /**
      * A document of plain lines, one page.
      *
      * @param list<string> $lines ASCII only — see escape()
@@ -92,15 +99,39 @@ final readonly class SamplePdf
      */
     public static function locked(string $password): string
     {
+        return self::encrypted($password, self::PERMISSIONS, 'plMail locked page', 'Opened with the password.');
+    }
+
+    /**
+     * One page that opens without a password and forbids printing and copying.
+     *
+     * The other kind of protected PDF (#1195): an empty user password, so
+     * every reader opens it without asking, and permissions that a reader is
+     * meant to enforce. pdf.js reports it as encrypted all the same, which is
+     * what the reader's "Download unlocked" button is shown for.
+     */
+    public static function restricted(): string
+    {
+        return self::encrypted('', self::NO_PRINT_NO_COPY, 'plMail restricted page', 'Printing is forbidden.');
+    }
+
+    /**
+     * The standard security handler, revision 3, over one page of text.
+     *
+     * @param string $password    the user password; empty opens without asking
+     * @param int    $permissions the /P value, as the signed 32-bit integer
+     */
+    private static function encrypted(string $password, int $permissions, string $heading, string $line): string
+    {
         $id    = md5('plMail sample document', true);
         $owner = self::rounds(self::md5Chain(self::pad('plMail sample owner')), self::pad($password));
-        $key   = self::md5Chain(self::pad($password).$owner.pack('V', self::PERMISSIONS).$id);
+        $key   = self::md5Chain(self::pad($password).$owner.pack('V', $permissions).$id);
         $user  = self::rounds($key, md5(self::PASSWORD_PADDING.$id, true)).str_repeat("\0", 16);
 
         // The content stream is object 4, and its bytes are encrypted with a
         // key derived from that number — so it is built for its slot rather
         // than passed through text(), and stays in the slot it was built for.
-        $body = self::textBody('plMail locked page', ['Opened with the password.']);
+        $body = self::textBody($heading, [$line]);
 
         return self::assemble(
             [
@@ -112,7 +143,7 @@ final readonly class SamplePdf
                 '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
                 sprintf(
                     '<< /Filter /Standard /V 2 /R 3 /Length 128 /P %d /O <%s> /U <%s> >>',
-                    self::PERMISSIONS,
+                    $permissions,
                     bin2hex($owner),
                     bin2hex($user),
                 ),

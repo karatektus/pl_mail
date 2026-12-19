@@ -97,7 +97,7 @@ final readonly class RemoteLabelLinker
         }
 
         $name   = (string) array_pop($segments);
-        $parent = [] === $segments ? null : $this->resolver->path($segments, $account->usr);
+        $parent = [] === $segments ? null : $this->resolver->path($segments, $account->labelOwner);
 
         // Moved under itself ("Work" renamed to "Work/Old"): the parent found
         // by name is the label, or one under it, and putting it there would
@@ -123,7 +123,7 @@ final readonly class RemoteLabelLinker
         $followed = $this->splitter->renameOnAccount($label, $account, $name, $parent, $label->color, tellServer: false);
 
         // Its path cache is keyed by full name, and a name just changed.
-        $this->resolver->forgetPaths($account->usr);
+        $this->resolver->forgetPaths($account->labelOwner);
 
         return $followed;
     }

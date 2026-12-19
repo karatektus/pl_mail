@@ -201,7 +201,8 @@ final class GmailApiClientFailureTest extends TestCase
         ]);
 
         try {
-            $client->listHistory($this->account(), '12345');
+            // Nothing is requested until the pages are walked.
+            iterator_to_array($client->historyPages($this->account(), '12345'));
             self::fail('a 404 must not be swallowed');
         } catch (GmailApiException $e) {
             self::assertSame(404, $e->getStatus());

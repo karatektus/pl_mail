@@ -10,25 +10,60 @@ use App\Domain\Enum\Account\MailProvider;
 use App\Domain\Enum\Ai\AiProvider;
 use App\Domain\Enum\Ai\PromptSlot;
 use App\Domain\Enum\Integration\Provider;
+use App\Domain\Enum\Mail\MailRight;
+use App\Domain\Enum\Mail\SendRight;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Enum\System\UpdateChannel;
 use App\Entity\Ai\AiSettings;
 use App\Entity\Integration\IntegrationProviderConfig;
 use App\Entity\Integration\MailProviderConfig;
+use App\Entity\Mail\OrganisationSignIn;
 use App\Entity\Integration\TrustedHost;
+use App\Entity\Mail\Account;
+use App\Entity\Mail\AccountAccess;
+use App\Entity\Mail\SharedMailboxPreference;
+use App\Entity\Template\MailTemplate;
 use App\Entity\Monitoring\LogSettings;
 use App\Entity\Oidc\OidcConfig;
 use App\Entity\Push\FcmConfig;
+use App\Entity\User\Group;
 use App\Repository\Ai\AiSettings\AiSettingsRepository;
 use App\Repository\Integration\IntegrationProviderConfig\IntegrationProviderConfigRepository;
 use App\Repository\Integration\MailProviderConfig\MailProviderConfigRepository;
+use App\Repository\Mail\OrganisationSignIn\OrganisationSignInRepository;
 use App\Repository\Integration\TrustedHost\TrustedHostRepository;
+use App\Repository\Mail\Account\AccountRepository;
+use App\Repository\Mail\AccountAccess\AccountAccessRepository;
+use App\Repository\Mail\SharedMailboxPreference\SharedMailboxPreferenceRepository;
+use App\Repository\Mail\UnifiedInbox\UnifiedInboxRepository;
+use App\Repository\Template\MailTemplate\MailTemplateRepository;
+use App\Repository\Template\SignaturePreset\SignaturePresetRepository;
+use App\Service\Template\SignaturePresets;
+use App\Service\Mail\MailBodySanitizer;
 use App\Repository\Monitoring\LogSettings\LogSettingsRepository;
 use App\Repository\System\SenderPictureSettings\SenderPictureSettingsRepository;
+use App\Repository\System\SystemMailSettings\SystemMailSettingsRepository;
 use App\Repository\System\WorkerSettings\WorkerSettingsRepository;
 use App\Repository\Oidc\OidcConfig\OidcConfigRepository;
+use App\Repository\Policy\PolicySetting\PolicySettingRepository;
 use App\Repository\Push\FcmConfig\FcmConfigRepository;
+use App\Repository\System\InstanceFeatures\InstanceFeaturesRepository;
 use App\Repository\System\UpdateCheck\UpdateCheckRepository;
+use App\Repository\User\Group\GroupRepository;
+use App\Repository\User\User\UserRepository;
+use App\Service\Policy\PolicyEditor;
+use App\Twig\SenderAvatarExtension;
 use Doctrine\ORM\EntityManagerInterface;
+use InvalidArgumentException;
+use App\Domain\Enum\Crypto\MailboxKeyOrigin;
+use App\Domain\Enum\Crypto\MailboxKeyStatus;
+use App\Entity\Crypto\MailboxKey;
+use App\Entity\Crypto\MailboxKeyCopy;
+use App\Repository\Crypto\MailboxKey\MailboxKeyRepository;
+use App\Repository\Crypto\MailboxKeyCopy\MailboxKeyCopyRepository;
+use App\Repository\Crypto\ReceivingKey\ReceivingKeyRepository;
+use DateTimeImmutable;
+use DateTimeInterface;
 
 /**
  * The three tables that hold admin-configured settings, read out in the clear
@@ -118,6 +153,87 @@ final readonly class ConfigBackupDatabase
     public const string SENDER_PICTURE_SETTINGS = 'senderPictureSettings';
 
     /**
+     * The switches in the headings of Administration — team features and
+     * developer tools (#595). Carried so that the groups below come back
+     * meaning what they meant: restored onto an install with team features
+     * off, they would be there and count for nothing.
+     */
+    public const string INSTANCE_FEATURES = 'instanceFeatures';
+
+    /**
+     * The sender of plMail's own mail — Admin → System mail (#97): the
+     * mailbox by its owner's address and its own, and the address it sends
+     * from, since ids mean nothing on another install. One row, but restored
+     * after the users and their mailboxes, which it names; a mailbox this
+     * install does not have leaves no sender.
+     */
+    public const string SYSTEM_MAIL = 'systemMail';
+
+    /**
+     * The groups — Admin → Team → Groups (#979). Keyed by name like the trusted
+     * hosts by host, members by address, since ids mean nothing on another
+     * install. Restored after the users, so somebody the same file brings back
+     * can be put in their groups.
+     */
+    public const string GROUPS = 'groups';
+
+    /**
+     * The policies — Admin → Team → Policies (#596). One entry per stored
+     * value, keyed `<policy>:everyone`, `<policy>:group:<name>` or
+     * `<policy>:user:<address>`, since ids mean nothing on another install.
+     * Restored after the groups and users the overrides belong to.
+     */
+    public const string POLICIES = 'policies';
+
+    /**
+     * The organisation templates — Admin → Team → Templates & signatures
+     * (#1059). Keyed `everyone|<name>` or `group:<group name>|<name>`, since
+     * ids mean nothing on another install; a second template of the same name
+     * for the same audience gets ` #2` and so on in the key, never in the name.
+     * Restored after the groups.
+     */
+    public const string ORGANISATION_TEMPLATES = 'organisationTemplates';
+
+    /**
+     * The signature presets — Admin → Team → Templates & signatures (#1060).
+     * Keyed `everyone` or `group:<group name>`. Restored after the groups.
+     */
+    public const string SIGNATURE_PRESETS = 'signaturePresets';
+
+    /**
+     * Who besides its owner may reach a mailbox — Admin → Team → Mailboxes
+     * (#597). One entry per access row, keyed
+     * `<owner address>|<mailbox address>|user:<address>` or
+     * `…|group:<name>`, since ids mean nothing on another install. Restored
+     * after the users, their mailboxes and the groups the rows name.
+     */
+    public const string MAILBOX_ACCESS = 'mailboxAccess';
+
+    /**
+     * Each member's own settings for a mailbox shared with them (#1000): name,
+     * colour, order, hidden, and which of their inboxes lists it — by its
+     * place among their inboxes. Keyed as MAILBOX_ACCESS with `user:` always,
+     * since only a person keeps settings; restored after the access rows.
+     */
+    public const string SHARED_MAILBOX_PREFERENCES = 'sharedMailboxPreferences';
+
+    /**
+     * Shared mailbox keys (#1032), keyed `<owner address>|<mailbox
+     * address>|<fingerprint>`: the key, locked by a token nobody here can
+     * read, and each holder's copy of that token by their address and the
+     * fingerprint of the receiving key it is wrapped to. Restored after the
+     * users, whose keyrings carry the receiving keys, and the access rows.
+     */
+    public const string MAILBOX_KEYS = 'mailboxKeys';
+
+    /**
+     * Organisation sign-ins — Admin → Team → Organisation sign-ins (#1083),
+     * keyed by name, secrets included as every other credential here is.
+     * Restored before the users, whose accounts name them.
+     */
+    public const string ORGANISATION_SIGN_INS = 'organisationSignIns';
+
+    /**
      * Every key the section carries.
      *
      * Exists so {@see \App\Tests\Service\Backup\ConfigBackupCompletenessTest}
@@ -137,6 +253,16 @@ final readonly class ConfigBackupDatabase
         self::TRUSTED_HOSTS,
         self::WORKER_SETTINGS,
         self::SENDER_PICTURE_SETTINGS,
+        self::INSTANCE_FEATURES,
+        self::SYSTEM_MAIL,
+        self::GROUPS,
+        self::POLICIES,
+        self::ORGANISATION_TEMPLATES,
+        self::SIGNATURE_PRESETS,
+        self::MAILBOX_ACCESS,
+        self::SHARED_MAILBOX_PREFERENCES,
+        self::MAILBOX_KEYS,
+        self::ORGANISATION_SIGN_INS,
     ];
 
     public function __construct(
@@ -150,7 +276,25 @@ final readonly class ConfigBackupDatabase
         private TrustedHostRepository               $trustedHosts,
         private WorkerSettingsRepository            $workerSettings,
         private SenderPictureSettingsRepository     $senderPictureSettings,
+        private InstanceFeaturesRepository          $instanceFeatures,
+        private SystemMailSettingsRepository        $systemMail,
+        private GroupRepository                     $groups,
+        private PolicySettingRepository             $policySettings,
+        private PolicyEditor                        $policyEditor,
+        private UserRepository                      $users,
         private EntityManagerInterface              $entityManager,
+        private AccountRepository                   $accounts,
+        private AccountAccessRepository             $mailboxAccess,
+        private SharedMailboxPreferenceRepository   $sharedPreferences,
+        private UnifiedInboxRepository              $unifiedInboxes,
+        private MailboxKeyRepository                $mailboxKeys,
+        private MailboxKeyCopyRepository            $mailboxKeyCopies,
+        private ReceivingKeyRepository              $receivingKeys,
+        private MailTemplateRepository              $mailTemplates,
+        private MailBodySanitizer                   $sanitizer,
+        private SignaturePresetRepository           $signaturePresets,
+        private SignaturePresets                    $presetEditor,
+        private OrganisationSignInRepository        $organisationSignIns,
     ) {
     }
 
@@ -170,6 +314,16 @@ final readonly class ConfigBackupDatabase
             self::TRUSTED_HOSTS         => $this->exportTrustedHosts(),
             self::WORKER_SETTINGS       => $this->exportWorkerSettings(),
             self::SENDER_PICTURE_SETTINGS => $this->exportSenderPictureSettings(),
+            self::INSTANCE_FEATURES     => $this->exportInstanceFeatures(),
+            self::SYSTEM_MAIL           => $this->exportSystemMail(),
+            self::GROUPS                => $this->exportGroups(),
+            self::POLICIES              => $this->exportPolicies(),
+            self::ORGANISATION_TEMPLATES => $this->exportOrganisationTemplates(),
+            self::SIGNATURE_PRESETS     => $this->exportSignaturePresets(),
+            self::MAILBOX_ACCESS        => $this->exportMailboxAccess(),
+            self::SHARED_MAILBOX_PREFERENCES => $this->exportSharedMailboxPreferences(),
+            self::MAILBOX_KEYS          => $this->exportMailboxKeys(),
+            self::ORGANISATION_SIGN_INS => $this->exportOrganisationSignIns(),
         ];
     }
 
@@ -565,6 +719,7 @@ final readonly class ConfigBackupDatabase
             'scopes'               => $config->scopes,
             'autoCreate'           => $config->autoCreate,
             'requireVerifiedEmail' => $config->requireVerifiedEmail,
+            'groupsClaim'          => $config->groupsClaim,
         ];
     }
 
@@ -595,6 +750,7 @@ final readonly class ConfigBackupDatabase
         // Off only when the backup says so in as many words: a document that
         // lost the key must not come back with the check switched off.
         $config->requireVerifiedEmail = false !== ($values['requireVerifiedEmail'] ?? true);
+        $config->groupsClaim          = $this->string($values, 'groupsClaim');
         // "Single sign-on only" is deliberately not in the backup, and is switched
         // off here. The account links it depends on (who has signed in through
         // the provider) are not restored, so bringing it back would shut a
@@ -611,6 +767,460 @@ final readonly class ConfigBackupDatabase
     /**
      * @param array<string, mixed> $values
      */
+    public function restoreInstanceFeatures(array $values): void
+    {
+        $features = $this->instanceFeatures->currentOrNew();
+
+        $features->teamFeatures   = true === ($values['teamFeatures'] ?? false);
+        $features->developerTools = true === ($values['developerTools'] ?? false);
+
+        if (null === $features->id) {
+            $this->entityManager->persist($features);
+        }
+    }
+
+    /**
+     * One group, matched by name whatever its case.
+     *
+     * Members are added, never taken away — the rule the rest of a restore
+     * keeps: a restore brings back what the file holds and leaves alone what
+     * it does not mention. Somebody named in the file whom this install does
+     * not have (and the same file did not bring back) is skipped.
+     *
+     * @param array<string, mixed> $values
+     */
+    public function restoreGroup(string $name, array $values): void
+    {
+        $group = $this->groups->findOneByNameIgnoringCase($name);
+
+        if (null === $group) {
+            $group = new Group($name);
+            $this->entityManager->persist($group);
+        }
+
+        $group->ssoValue = $this->string($values, 'ssoValue');
+
+        $members = $values['members'] ?? [];
+
+        foreach (is_array($members) ? $members : [] as $email) {
+            if (false === is_string($email) || '' === $email) {
+                continue;
+            }
+
+            $matches = $this->users->findUndeletedByEmailIgnoringCase($email);
+
+            if (1 === count($matches)) {
+                $group->addMember($matches[0]);
+            }
+        }
+    }
+
+    /**
+     * One policy value, for the owner its key names. An owner this install does
+     * not have — a group or person neither here nor brought back by the same
+     * file — is skipped, as a group member is; so is a value this build does
+     * not accept for the policy.
+     *
+     * @param array<string, mixed> $values
+     */
+    public function restorePolicy(string $entry, array $values): void
+    {
+        $parsed = self::parsePolicyEntry($entry);
+        $value  = $values['value'] ?? null;
+
+        if (null === $parsed || false === is_string($value)) {
+            return;
+        }
+
+        [$key, $kind, $name] = $parsed;
+
+        $group = null;
+        $user  = null;
+
+        if ('group' === $kind) {
+            $group = $this->groups->findOneByNameIgnoringCase($name);
+
+            if (null === $group) {
+                return;
+            }
+        }
+
+        if ('user' === $kind) {
+            $matches = $this->users->findUndeletedByEmailIgnoringCase($name);
+
+            if (1 !== count($matches)) {
+                return;
+            }
+
+            $user = $matches[0];
+        }
+
+        try {
+            $this->policyEditor->set($key, $value, $group, $user);
+        } catch (InvalidArgumentException) {
+            return;
+        }
+    }
+
+    /**
+     * One organisation template (#1059): the one of that name for the same
+     * audience is overwritten, or a new one made. A group this install does
+     * not have leaves it out. The body is sanitised again, as every stored
+     * body is on its way in.
+     *
+     * @param array<string, mixed> $values
+     */
+    public function restoreOrganisationTemplate(string $entry, array $values): void
+    {
+        $audience = self::parseOrganisationTemplateEntry($entry);
+        $name     = mb_substr(trim((string) $this->string($values, 'name')), 0, 255);
+
+        if (null === $audience || '' === $name) {
+            return;
+        }
+
+        $group = null;
+
+        if (null !== $audience[1]) {
+            $group = $this->groups->findOneByNameIgnoringCase($audience[1]);
+
+            if (null === $group) {
+                return;
+            }
+        }
+
+        $template = null;
+
+        foreach ($this->mailTemplates->findOrganisation() as $candidate) {
+            if ($candidate->group === $group && $candidate->everyone === (null === $group) && $candidate->name === $name) {
+                $template = $candidate;
+
+                break;
+            }
+        }
+
+        if (null === $template) {
+            $template = new MailTemplate();
+            $this->entityManager->persist($template);
+        }
+
+        $subject = mb_substr(trim((string) $this->string($values, 'subject')), 0, 255);
+
+        $template->usr      = null;
+        $template->group    = $group;
+        $template->everyone = null === $group;
+        $template->name     = $name;
+        $template->subject  = '' === $subject ? null : $subject;
+        $template->body     = $this->sanitizer->sanitizeFragment((string) $this->string($values, 'body'));
+    }
+
+    /**
+     * One signature preset (#1060). A group this install does not have leaves
+     * it out; the body is sanitised again on its way in.
+     *
+     * @param array<string, mixed> $values
+     */
+    public function restoreSignaturePreset(string $entry, array $values): void
+    {
+        $group = null;
+
+        if ('everyone' !== $entry) {
+            if (false === str_starts_with($entry, 'group:')) {
+                return;
+            }
+
+            $group = $this->groups->findOneByNameIgnoringCase(substr($entry, 6));
+
+            if (null === $group) {
+                return;
+            }
+        }
+
+        $this->presetEditor->save($group, $this->sanitizer->sanitizeFragment((string) $this->string($values, 'body')));
+    }
+
+    /**
+     * The audience of an organisation template entry: `everyone|…` →
+     * ['everyone', null], `group:<name>|…` → ['group', name], else null.
+     *
+     * @return array{0: 'everyone'|'group', 1: string|null}|null
+     */
+    public static function parseOrganisationTemplateEntry(string $entry): ?array
+    {
+        $bar = strpos($entry, '|');
+
+        if (false === $bar || $bar === strlen($entry) - 1) {
+            return null;
+        }
+
+        $audience = substr($entry, 0, $bar);
+
+        if ('everyone' === $audience) {
+            return ['everyone', null];
+        }
+
+        if (true === str_starts_with($audience, 'group:') && '' !== trim(substr($audience, 6))) {
+            return ['group', substr($audience, 6)];
+        }
+
+        return null;
+    }
+
+    /**
+     * One access row. A mailbox, person or group this install does not have is
+     * skipped, as a policy for one is; so is a right this build does not know.
+     *
+     * @param array<string, mixed> $values
+     */
+    public function restoreMailboxAccess(string $entry, array $values): void
+    {
+        $parsed = self::parseMailboxAccessEntry($entry);
+        $mail   = MailRight::tryFrom((string) ($values['mail'] ?? ''));
+        $send   = SendRight::tryFrom((string) ($values['send'] ?? ''));
+
+        if (null === $parsed || null === $mail || null === $send) {
+            return;
+        }
+
+        [$ownerEmail, $mailboxEmail, $kind, $name] = $parsed;
+
+        $owners = $this->users->findOwnersByEmailIgnoringCase($ownerEmail);
+
+        if (1 !== count($owners)) {
+            return;
+        }
+
+        $account = $this->accounts->findOneBy(['usr' => $owners[0], 'email' => $mailboxEmail]);
+
+        if (null === $account) {
+            return;
+        }
+
+        if ('group' === $kind) {
+            $group = $this->groups->findOneByNameIgnoringCase($name);
+
+            if (null === $group) {
+                return;
+            }
+
+            $row = $this->mailboxAccess->findOneForGroup($account, $group) ?? AccountAccess::forGroup($account, $group);
+        } else {
+            $members = $this->users->findUndeletedByEmailIgnoringCase($name);
+
+            if (1 !== count($members) || $members[0] === $owners[0]) {
+                return;
+            }
+
+            $row = $this->mailboxAccess->findOneForUser($account, $members[0]) ?? AccountAccess::forUser($account, $members[0]);
+        }
+
+        $addresses = $values['allowedAddresses'] ?? [];
+
+        $row->mailRight        = $mail;
+        $row->sendRight        = $send;
+        $row->manage           = true === ($values['manage'] ?? false);
+        $row->alwaysVisible    = true === ($values['alwaysVisible'] ?? false);
+        $row->allowedAddresses = is_array($addresses) ? array_values(array_filter($addresses, 'is_string')) : [];
+
+        // Shared, so its labels are its own (#1014). Its labels came back with
+        // their owner already, and its folders' bindings come with the next
+        // sync, which then files them under the mailbox's labels.
+        $account->ownsLabels = true;
+
+        $this->entityManager->persist($row);
+    }
+
+    /**
+     * One member's settings for a mailbox shared with them (#1000). Skipped,
+     * as an access row is, for a mailbox or person this install does not have;
+     * an inbox place they no longer have puts it in none.
+     *
+     * @param array<string, mixed> $values
+     */
+    public function restoreSharedMailboxPreference(string $entry, array $values): void
+    {
+        $parsed = self::parseMailboxAccessEntry($entry);
+
+        if (null === $parsed || 'user' !== $parsed[2]) {
+            return;
+        }
+
+        [$ownerEmail, $mailboxEmail, , $memberEmail] = $parsed;
+
+        $owners  = $this->users->findOwnersByEmailIgnoringCase($ownerEmail);
+        $members = $this->users->findUndeletedByEmailIgnoringCase($memberEmail);
+
+        if (1 !== count($owners) || 1 !== count($members) || $members[0] === $owners[0]) {
+            return;
+        }
+
+        $account = $this->accounts->findOneBy(['usr' => $owners[0], 'email' => $mailboxEmail]);
+
+        if (null === $account) {
+            return;
+        }
+
+        $row = $this->sharedPreferences->findOneBy(['account' => $account, 'usr' => $members[0]]) ?? new SharedMailboxPreference($account, $members[0]);
+
+        $nickname    = $values['nickname'] ?? null;
+        $colorIndex  = $values['colorIndex'] ?? null;
+        $customColor = $values['customColor'] ?? null;
+        $place       = $values['inbox'] ?? null;
+        $inboxes     = $this->unifiedInboxes->findForUserOrdered($members[0]);
+
+        $row->hidden      = true === ($values['hidden'] ?? false);
+        $row->nickname    = is_string($nickname) && '' !== trim($nickname) ? mb_substr(trim($nickname), 0, Account::NICKNAME_MAX_LENGTH) : null;
+        $row->colorIndex  = is_int($colorIndex) && 0 <= $colorIndex && $colorIndex < SenderAvatarExtension::ACCOUNT_COLOURS ? $colorIndex : null;
+        $row->customColor = is_string($customColor) && 1 === preg_match(Account::CUSTOM_COLOR_PATTERN, $customColor) ? strtolower($customColor) : null;
+        $row->sortOrder   = is_int($values['sortOrder'] ?? null) ? $values['sortOrder'] : 0;
+        $row->inbox       = is_int($place) && isset($inboxes[$place]) ? $inboxes[$place] : null;
+
+        // Sending (#1004). The signature comes back as the account signatures
+        // in the same backup do; both were sanitised when they were saved.
+        $senderName      = $values['senderName'] ?? null;
+        $signature       = $values['signature'] ?? null;
+        $row->senderName = is_string($senderName) && '' !== trim($senderName) ? mb_substr(trim($senderName), 0, 100) : null;
+        $row->signature  = is_string($signature) && '' !== trim($signature) ? $signature : null;
+
+        $this->entityManager->persist($row);
+    }
+
+    /**
+     * One shared mailbox key with the copies of its token. A mailbox this
+     * install does not have is skipped; so is a copy for a person, or a
+     * receiving key, it does not have — an admin hands that one over again.
+     *
+     * @param array<string, mixed> $values
+     */
+    public function restoreMailboxKey(string $entry, array $values): void
+    {
+        $parts = explode('|', $entry);
+
+        if (3 !== count($parts)) {
+            return;
+        }
+
+        [$ownerEmail, $mailboxEmail, $fingerprint] = $parts;
+
+        $owners     = $this->users->findOwnersByEmailIgnoringCase($ownerEmail);
+        $origin     = MailboxKeyOrigin::tryFrom((string) ($values['origin'] ?? ''));
+        $status     = MailboxKeyStatus::tryFrom((string) ($values['status'] ?? ''));
+        $publicKey  = $values['publicKey'] ?? null;
+        $privateKey = $values['privateKey'] ?? null;
+
+        if (1 !== count($owners) || null === $origin || null === $status || false === is_string($publicKey) || false === is_string($privateKey)) {
+            return;
+        }
+
+        $account = $this->accounts->findOneBy(['usr' => $owners[0], 'email' => $mailboxEmail]);
+
+        if (null === $account) {
+            return;
+        }
+
+        $key = $this->mailboxKeys->findOneBy(['account' => $account, 'fingerprint' => strtolower($fingerprint)]);
+
+        if (null === $key) {
+            $expiresAt   = $values['expiresAt'] ?? null;
+            $revocation  = $values['revocationCertificate'] ?? null;
+            $createdBy   = is_string($values['createdBy'] ?? null) ? $this->users->findUndeletedByEmailIgnoringCase($values['createdBy']) : [];
+
+            $key = new MailboxKey(
+                $account,
+                $fingerprint,
+                $publicKey,
+                $privateKey,
+                $origin,
+                is_string($expiresAt) ? (DateTimeImmutable::createFromFormat(DateTimeInterface::ATOM, $expiresAt) ?: null) : null,
+                is_string($revocation) ? $revocation : null,
+                1 === count($createdBy) ? $createdBy[0] : null,
+            );
+            $this->entityManager->persist($key);
+        }
+
+        $key->restoreStatus($status);
+
+        foreach (is_array($values['copies'] ?? null) ? $values['copies'] : [] as $copy) {
+            $holder    = is_array($copy) && is_string($copy['holder'] ?? null) ? $this->users->findUndeletedByEmailIgnoringCase($copy['holder']) : [];
+            $receiving = 1 === count($holder) && is_string($copy['receivingKey'] ?? null)
+                ? $this->receivingKeys->findOneForUserByFingerprint($holder[0], $copy['receivingKey'])
+                : null;
+
+            if (null === $receiving || false === is_string($copy['wrapped'] ?? null)) {
+                continue;
+            }
+
+            $existing = null === $key->id ? null : $this->mailboxKeyCopies->findOneFor($key, $holder[0]);
+
+            null === $existing
+                ? $this->entityManager->persist(new MailboxKeyCopy($key, $receiving, $copy['wrapped'], null))
+                : $existing->rewrap($receiving, $copy['wrapped'], null);
+        }
+    }
+
+    /**
+     * The owner's address, the mailbox's address, member kind and member name
+     * an access entry key carries, or null for one this build cannot read.
+     *
+     * @return array{string, string, 'user'|'group', string}|null
+     */
+    public static function parseMailboxAccessEntry(string $entry): ?array
+    {
+        $parts = explode('|', $entry, 3);
+
+        if (3 !== count($parts) || '' === trim($parts[0]) || '' === trim($parts[1])) {
+            return null;
+        }
+
+        $member = explode(':', $parts[2], 2);
+        $name   = trim($member[1] ?? '');
+
+        if ('' === $name) {
+            return null;
+        }
+
+        return match ($member[0]) {
+            'user'  => [trim($parts[0]), trim($parts[1]), 'user', $name],
+            'group' => [trim($parts[0]), trim($parts[1]), 'group', $name],
+            default => null,
+        };
+    }
+
+    /**
+     * The policy, owner kind and owner name an entry key carries, or null for
+     * one this build cannot read.
+     *
+     * @return array{PolicyKey, 'everyone'|'group'|'user', string}|null
+     */
+    public static function parsePolicyEntry(string $entry): ?array
+    {
+        $parts = explode(':', $entry, 3);
+        $key   = PolicyKey::tryFrom($parts[0]);
+
+        if (null === $key) {
+            return null;
+        }
+
+        if ('everyone' === ($parts[1] ?? null) && 2 === count($parts)) {
+            return [$key, 'everyone', ''];
+        }
+
+        $name = trim($parts[2] ?? '');
+
+        if ('' === $name || false === $key->isOverridable()) {
+            return null;
+        }
+
+        return match ($parts[1] ?? null) {
+            'group' => [$key, 'group', $name],
+            'user'  => [$key, 'user', $name],
+            default => null,
+        };
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
     public function restoreTrustedHost(string $host, array $values): void
     {
         $trusted = $this->trustedHosts->findOneByHost($host);
@@ -621,6 +1231,292 @@ final readonly class ConfigBackupDatabase
         }
 
         $trusted->allowHttp = true === ($values['allowHttp'] ?? false);
+    }
+
+    /**
+     * @return array<string, bool>|null
+     */
+    /** @return array{owner: string, mailbox: string, address: string}|null */
+    private function exportSystemMail(): ?array
+    {
+        $settings = $this->systemMail->current();
+        $account  = $settings?->account;
+
+        if (null === $account || null === $settings->address || null === $account->usr?->email || null === $account->email) {
+            return null;
+        }
+
+        return [
+            'owner'   => $account->usr->email,
+            'mailbox' => $account->email,
+            'address' => $settings->address,
+        ];
+    }
+
+    /**
+     * After the users and their mailboxes (ConfigBackupImporter). A mailbox
+     * that is not here, or a file with no sender, leaves none: an install
+     * that sent from a mailbox it no longer has must not keep a stale one.
+     *
+     * @param array<string, mixed> $values
+     */
+    public function restoreSystemMail(array $values): void
+    {
+        $settings = $this->systemMail->currentOrNew();
+        $owners   = $this->users->findOwnersByEmailIgnoringCase((string) ($values['owner'] ?? ''));
+        $account  = 1 === count($owners)
+            ? $this->accounts->findOneBy(['usr' => $owners[0], 'email' => (string) ($values['mailbox'] ?? '')])
+            : null;
+        $address  = $values['address'] ?? null;
+
+        $settings->account = $account;
+        $settings->address = null !== $account && is_string($address) ? strtolower($address) : null;
+
+        if (null === $settings->id) {
+            $this->entityManager->persist($settings);
+        }
+    }
+
+    private function exportInstanceFeatures(): ?array
+    {
+        $features = $this->instanceFeatures->current();
+
+        if (null === $features) {
+            return null;
+        }
+
+        return [
+            'teamFeatures'   => $features->teamFeatures,
+            'developerTools' => $features->developerTools,
+        ];
+    }
+
+    /**
+     * Sorted members, so that the same group read twice compares equal on the
+     * review page.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function exportOrganisationSignIns(): array
+    {
+        $rows = [];
+
+        foreach ($this->organisationSignIns->findAllOrdered() as $signIn) {
+            $rows[$signIn->name] = [
+                'provider'    => $signIn->provider->value,
+                'tenant'      => $signIn->tenant,
+                'clientId'    => $signIn->clientId,
+                'secret'      => $signIn->secret,
+                'collections' => $signIn->collections,
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * One organisation sign-in (#1083). Flushed at once, because the accounts
+     * restored after it find it by a query. A provider this build does not
+     * know, or a sign-in under the name for another provider, is skipped.
+     *
+     * @param array<string, mixed> $values
+     */
+    public function restoreOrganisationSignIn(string $name, array $values): void
+    {
+        $provider = MailProvider::tryFrom((string) ($values['provider'] ?? ''));
+        $secret   = $this->string($values, 'secret');
+
+        if (null === $provider || null === $secret) {
+            return;
+        }
+
+        $signIn = $this->organisationSignIns->findOneByName($name);
+
+        if (null === $signIn) {
+            $signIn = new OrganisationSignIn($provider, $name);
+            $this->entityManager->persist($signIn);
+        } elseif ($provider !== $signIn->provider) {
+            return;
+        }
+
+        $signIn->tenant      = $this->string($values, 'tenant');
+        $signIn->clientId    = (string) $this->string($values, 'clientId');
+        $signIn->secret      = $secret;
+        $signIn->collections = true === ($values['collections'] ?? false);
+
+        $this->entityManager->flush();
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function exportGroups(): array
+    {
+        $rows = [];
+
+        foreach ($this->groups->findAllOrdered() as $group) {
+            $emails = array_map(static fn ($user): string => (string) $user->email, $group->users());
+            sort($emails);
+
+            $rows[$group->name] = [
+                'ssoValue' => $group->ssoValue,
+                'members'  => $emails,
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function exportMailboxAccess(): array
+    {
+        $rows = [];
+
+        foreach ($this->mailboxAccess->findAllWithOwners() as $row) {
+            $member = null !== $row->grp ? 'group:' . $row->grp->name : 'user:' . $row->usr?->email;
+
+            $rows[$row->account->usr?->email . '|' . $row->account->email . '|' . $member] = [
+                'mail'             => $row->mailRight->value,
+                'send'             => $row->sendRight->value,
+                'manage'           => $row->manage,
+                'alwaysVisible'    => $row->alwaysVisible,
+                'allowedAddresses' => $row->allowedAddresses,
+            ];
+        }
+
+        ksort($rows);
+
+        return $rows;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function exportMailboxKeys(): array
+    {
+        $keys   = $this->mailboxKeys->findAllWithAccounts();
+        $copies = [];
+        $rows   = [];
+
+        foreach ($this->mailboxKeyCopies->findForKeys($keys) as $copy) {
+            $copies[(int) $copy->mailboxKey->id][] = [
+                'holder'       => $copy->usr->email,
+                'receivingKey' => $copy->receivingKey->fingerprint,
+                'wrapped'      => $copy->wrapped,
+            ];
+        }
+
+        foreach ($keys as $key) {
+            $rows[$key->account->usr?->email . '|' . $key->account->email . '|' . $key->fingerprint] = [
+                'publicKey'             => $key->publicKey,
+                'privateKey'            => $key->privateKey,
+                'origin'                => $key->origin->value,
+                'status'                => $key->status->value,
+                'expiresAt'             => $key->expiresAt?->format(DateTimeInterface::ATOM),
+                'revocationCertificate' => $key->revocationCertificate,
+                'createdBy'             => $key->createdBy?->email,
+                'copies'                => $copies[(int) $key->id] ?? [],
+            ];
+        }
+
+        ksort($rows);
+
+        return $rows;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function exportSharedMailboxPreferences(): array
+    {
+        $rows   = [];
+        $places = [];
+
+        foreach ($this->sharedPreferences->findAllWithOwners() as $row) {
+            $member = $row->usr;
+            $key    = (int) $member->id;
+
+            $places[$key] ??= array_map(static fn ($inbox): int => (int) $inbox->id, $this->unifiedInboxes->findForUserOrdered($member));
+            $place          = null === $row->inbox ? false : array_search((int) $row->inbox->id, $places[$key], true);
+
+            $rows[$row->account->usr?->email . '|' . $row->account->email . '|user:' . $member->email] = [
+                'hidden'      => $row->hidden,
+                'nickname'    => $row->nickname,
+                'colorIndex'  => $row->colorIndex,
+                'customColor' => $row->customColor,
+                'sortOrder'   => $row->sortOrder,
+                'inbox'       => false === $place ? null : $place,
+                'senderName'  => $row->senderName,
+                'signature'   => $row->signature,
+            ];
+        }
+
+        ksort($rows);
+
+        return $rows;
+    }
+
+    /**
+     * @return array<string, array<string, string>>
+     */
+    private function exportSignaturePresets(): array
+    {
+        $rows = [];
+
+        foreach ($this->signaturePresets->findAllWithGroups() as $preset) {
+            $rows[null === $preset->group ? 'everyone' : 'group:' . $preset->group->name] ??= ['body' => $preset->body];
+        }
+
+        ksort($rows);
+
+        return $rows;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function exportOrganisationTemplates(): array
+    {
+        $rows = [];
+
+        foreach ($this->mailTemplates->findOrganisation() as $template) {
+            $base = (null === $template->group ? 'everyone' : 'group:' . $template->group->name) . '|' . $template->name;
+            $key  = $base;
+
+            for ($n = 2; true === isset($rows[$key]); ++$n) {
+                $key = $base . ' #' . $n;
+            }
+
+            $rows[$key] = ['name' => $template->name, 'subject' => $template->subject ?? '', 'body' => $template->body];
+        }
+
+        ksort($rows);
+
+        return $rows;
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function exportPolicies(): array
+    {
+        $rows = [];
+
+        foreach ($this->policySettings->findAllWithOwners() as $setting) {
+            $owner = match (true) {
+                null !== $setting->group => 'group:' . $setting->group->name,
+                null !== $setting->usr   => 'user:' . $setting->usr->email,
+                default                  => 'everyone',
+            };
+
+            $rows[$setting->key->value . ':' . $owner] = ['value' => $setting->value];
+        }
+
+        ksort($rows);
+
+        return $rows;
     }
 
     /**

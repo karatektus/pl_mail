@@ -157,6 +157,13 @@ final class AliasController extends AbstractController
         $name = (string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', (string) $request->request->get('name', ''));
 
         $target->displayName = mb_substr(trim($name), 0, 255);
+
+        // A name that becomes the main one is no longer another one: listed
+        // twice, it would be two lines in the From menu saying the same thing.
+        if (null !== $target->displayName) {
+            $target->removeOtherName($target->displayName);
+        }
+
         $this->em->flush();
 
         return $this->streamResponse(
@@ -164,6 +171,61 @@ final class AliasController extends AbstractController
             $account,
             null === $target->displayName ? 'alias.name_cleared' : 'alias.name_set',
         );
+    }
+
+    /**
+     * Whether replies open on the account's default address instead of the
+     * one the mail was sent to (#700). See Account::SETTING_REPLY_FROM_DEFAULT.
+     *
+     * Posted by a switch that submits itself, so an absent field is "off":
+     * an unticked checkbox sends nothing at all.
+     */
+    #[Route('/reply-from-default', name: 'reply_from_default', methods: ['POST'])]
+    public function replyFromDefault(Request $request, Account $account): Response
+    {
+        $this->assertCsrf($request, 'alias-reply-from' . $account->id);
+        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+
+        $account->repliesFromDefault = '1' === $request->request->get('replyFromDefault');
+        $this->em->flush();
+
+        return $this->streamResponse(
+            $request,
+            $account,
+            true === $account->repliesFromDefault ? 'alias.reply_from_default_on' : 'alias.reply_from_default_off',
+        );
+    }
+
+    /**
+     * Another name this address sends under (#764): added, renamed or
+     * removed, by what the form posts.
+     *
+     * One action for the three because they share every guard and the same
+     * answer, and because a rename has to be one write — a remove and an add
+     * would move the name to the end of the From menu.
+     */
+    #[Route('/{aliasId}/other-name', name: 'other_name', methods: ['POST'])]
+    public function otherName(Request $request, Account $account, int $aliasId): Response
+    {
+        $this->assertCsrf($request, 'alias-other-name' . $aliasId);
+        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+        $target = $this->ownedAlias($account, $aliasId);
+
+        $existing = (string) $request->request->get('existing', '');
+        $name     = (string) $request->request->get('name', '');
+
+        if ('' === $existing) {
+            $toast = true === $target->addOtherName($name) ? 'alias.other_name_added' : 'alias.other_name_refused';
+        } elseif (null === EmailAlias::cleanName($name)) {
+            $target->removeOtherName($existing);
+            $toast = 'alias.other_name_removed';
+        } else {
+            $toast = true === $target->renameOtherName($existing, $name) ? 'alias.other_name_saved' : 'alias.other_name_refused';
+        }
+
+        $this->em->flush();
+
+        return $this->streamResponse($request, $account, $toast);
     }
 
     /**

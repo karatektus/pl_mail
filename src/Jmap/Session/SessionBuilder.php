@@ -17,24 +17,40 @@ use App\Domain\Enum\Theme\LogoMotif;
 use App\Domain\Enum\Theme\LogoStyle;
 use App\Domain\Enum\Theme\Theme;
 use App\Domain\Enum\Theme\UnreadEmphasis;
+use App\Domain\DTO\Mail\MailboxRights;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Embeddable\Appearance;
 use App\Entity\Embeddable\MessageList;
 use App\Entity\Mail\Account;
+use App\Service\Mail\SendSize\SendSizeLimit;
 use App\Entity\User\User;
 use App\Jmap\Account\Holdings;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Account\Owner;
 use App\Jmap\Mail\SubmissionEnvelope;
 use App\Jmap\Mapper\AppearanceMapper;
+use App\Jmap\Mapper\MailRuleMapper;
+use App\Jmap\Mapper\PreferencesMapper;
 use App\Jmap\Method\Contact\ContactAutocompleteMethod;
 use App\Jmap\Protocol\Capability;
+use App\Service\Settings\Catalogue\SettingType;
+use App\Service\System\AppVersion;
+use App\Service\Ai\AiPermissions;
 use App\Service\Ai\Job\AiJobFeatureRegistry;
 use App\Service\Calendar\RecurrenceMaterialiser;
 use App\Jmap\Push\FcmSettings;
 use App\Service\Crypto\DecryptedMail;
 use App\Service\Crypto\DecryptedMailPolicy;
+use App\Entity\Crypto\MailboxKeyCopy;
+use App\Service\Crypto\MailboxKeys;
+use App\Service\Crypto\SendingKey;
 use App\Service\Crypto\RecipientKeys;
 use App\Service\Health\AccountHealthInspector;
+use App\Repository\User\User\UserRepository;
+use App\Service\Mail\MailboxAccess;
+use App\Service\Mail\SendPermission;
+use App\Service\Policy\PolicyResolver;
+use App\Service\Mail\SharedMailboxPreferences;
 use App\Service\Mail\ThreadPinService;
 use App\Service\User\DevicePairingService;
 use App\Twig\SenderAvatarExtension;
@@ -71,6 +87,17 @@ final class SessionBuilder
         private readonly ?DecryptedMailPolicy $decryptedMail = null,
         private readonly ?ThreadPinService $pins = null,
         private readonly ?AiJobFeatureRegistry $aiFeatures = null,
+        private readonly ?SharedMailboxPreferences $preferences = null,
+        private readonly ?SendPermission $sendPermission = null,
+        private readonly ?PolicyResolver $policies = null,
+        private readonly ?MailboxAccess $access = null,
+        private readonly ?UserRepository $users = null,
+        private readonly ?SendingKey $sendingKeys = null,
+        private readonly ?MailboxKeys $mailboxKeys = null,
+        private readonly ?PreferencesMapper $preferencesMapper = null,
+        private readonly ?AiPermissions $aiPermissions = null,
+        private readonly ?AppVersion $appVersion = null,
+        private readonly ?SendSizeLimit $sendSizes = null,
     ) {
     }
 
@@ -96,7 +123,7 @@ final class SessionBuilder
             $primaryId ??= $accountId;
 
             $accountCapabilities = [
-                Capability::MAIL => $this->mailAccountCapabilities(),
+                Capability::MAIL => $this->mailAccountCapabilities($account),
                 Capability::SUBMISSION => $this->submissionCapabilities(),
                 Capability::SYNC => $this->syncAccountCapabilities($account),
                 // On every account. The address book is the user's, and
@@ -118,7 +145,7 @@ final class SessionBuilder
                 // the corner mark on its rows, which an app draws itself and
                 // so has to be told (pl_mail_android#132). See
                 // Capability::ACCOUNT.
-                Capability::ACCOUNT => $this->accountAppearance($account),
+                Capability::ACCOUNT => $this->accountAppearance($account) + $this->sharedOwn($user, $account),
             ];
 
             $held = $holdings[$accountId] ?? null;
@@ -127,6 +154,39 @@ final class SessionBuilder
                 'name' => (string) ($account->label ?? $account->email),
                 'isPersonal' => true,
                 'isReadOnly' => false,
+                'accountCapabilities' => $accountCapabilities + (null === $held ? [] : $this->collectionCapabilities($held)),
+            ];
+        }
+
+        // Mailboxes shared with this person (#1068), each an account of its
+        // own after theirs. Not personal, and read-only for someone who may
+        // only read: they can neither file, mark nor write in it. The user's
+        // tabs, unified inboxes and address book are answered by their own
+        // accounts, so they are not repeated here.
+        foreach ($this->jmapAccounts->sharedMailAccounts($user) as $entry) {
+            $account   = $entry['account'];
+            $rights    = $entry['rights'];
+            $accountId = (string) $account->id;
+
+            $accountCapabilities = [
+                Capability::MAIL => ['mayCreateTopLevelMailbox' => $rights->mayOrganize()] + $this->mailAccountCapabilities($account),
+                Capability::SYNC => $this->syncAccountCapabilities($account),
+                Capability::KEYS => ['keepsDecryptedMail' => true === $this->decryptedMail?->keeps($account)] + $this->mailboxKeyOf($user, $account),
+                Capability::ACCOUNT => $this->sharedAppearance($user, $account),
+                Capability::SHARED_MAILBOX => $this->sharedMailboxCapability($user, $account, $rights),
+            ];
+
+            if ($rights->maySend()) {
+                $accountCapabilities[Capability::SUBMISSION] = $this->submissionCapabilities();
+            }
+
+            $held = $holdings[$accountId] ?? null;
+
+            $accounts[$accountId] = [
+                'name' => (string) ($this->preferences?->of($user, $account)->nickname ?? $account->label ?? $account->email),
+                'isPersonal' => false,
+                'isReadOnly' => false === $rights->mayFlag() && false === $rights->mayDraft(),
+                // Its calendars, task lists and address books (#1073).
                 'accountCapabilities' => $accountCapabilities + (null === $held ? [] : $this->collectionCapabilities($held)),
             ];
         }
@@ -194,6 +254,9 @@ final class SessionBuilder
                 // account's entry under the same URN.
                 Capability::SYNC => new \stdClass(),
                 Capability::ACCOUNT => new \stdClass(),
+                // Empty at the top level: the rights are per shared account.
+                Capability::SHARED_MAILBOX => new \stdClass(),
+                Capability::POLICIES => $this->policiesCapabilities($user),
                 Capability::CONTACTS => $this->contactsCapabilities($base),
                 Capability::TEMPLATES => $this->templatesCapabilities(),
                 Capability::KEYS => $this->keysCapabilities(),
@@ -231,6 +294,12 @@ final class SessionBuilder
                 Capability::REMOTE_IMAGES => [
                     'alwaysShowImages' => $user->alwaysShowImages,
                 ],
+                // Whether this person sends reactions (#1151). Email/get's
+                // `canReact` already says it per Email; this is for a client
+                // that wants to know before it asks.
+                Capability::REACTIONS => [
+                    'sendReactions' => $user->sendReactions,
+                ],
                 // Saving an attachment to a connection, from the server
                 // (pl_mail_android#24): Integration/get and /upload. Attaching
                 // from one (pl_mail_android#176) shows previews from
@@ -254,6 +323,19 @@ final class SessionBuilder
                 Capability::NOTIFICATIONS => [
                     'scopePrefixes' => [NotifyScope::CATEGORY_PREFIX, NotifyScope::TAB_PREFIX, NotifyScope::LABEL_PREFIX],
                     'defaultScopes' => [NotifyScope::PRIMARY],
+                ],
+                // The choices and ranges each Preferences property accepts
+                // (#1119), so an app bounds its controls before the first get.
+                Capability::PREFERENCES => ($this->preferencesMapper ?? new PreferencesMapper())->capability($user, $this->aiPermissions),
+                // The filter vocabulary (#1121), so an app builds its editor
+                // from what this server's rules accept.
+                Capability::RULES => MailRuleMapper::capability(),
+                // The settings catalogue (#1030): which kinds of control it
+                // uses, so an app can tell a new one from a broken answer, and
+                // the server's version as the web's footer shows it.
+                Capability::USER_SETTINGS => [
+                    'types'         => array_map(static fn (SettingType $type): string => $type->value, SettingType::cases()),
+                    'serverVersion' => $this->appVersion?->label(),
                 ],
             ],
             'accounts' => $accountsValue,
@@ -291,13 +373,13 @@ final class SessionBuilder
     /**
      * @return array<string,mixed>
      */
-    private function mailAccountCapabilities(): array
+    private function mailAccountCapabilities(Account $account): array
     {
         return [
             'maxMailboxesPerEmail' => null,
             'maxMailboxDepth' => null,
             'maxSizeMailboxName' => 255,
-            'maxSizeAttachmentsPerEmail' => 50_000_000,
+            'maxSizeAttachmentsPerEmail' => $this->attachmentAllowance($account),
             'emailQuerySortOptions' => ['receivedAt', 'from', 'to', 'subject', 'size'],
             'mayCreateTopLevelMailbox' => true,
             // A plMail key in the standard object: Email/set stores an
@@ -451,11 +533,210 @@ final class SessionBuilder
      *
      * @return array{color: string, darkColor: string}
      */
+    /**
+     * What the account can send in attachments, as RFC 8621 counts them: the
+     * files' own bytes, before encoding (#1205).
+     *
+     * The account's limit is on the whole message, encoded (SendSizeLimit), so
+     * it is turned back into file bytes: less the room for headers and body,
+     * less a third for base64 and its line breaks. An app then refuses a file
+     * the web would, before uploading it. 50 MB — RFC 8621's own example —
+     * where the limit is not known yet, as this said before it was known at all.
+     */
+    private function attachmentAllowance(Account $account): int
+    {
+        $limit = $this->sendSizes?->limitFor($account);
+
+        if (null === $limit) {
+            return 50_000_000;
+        }
+
+        return max(0, intdiv(max(0, $limit - 64 * 1024) * 3 * 76, 4 * 78));
+    }
+
     private function accountAppearance(Account $account): array
     {
         $shades = SenderAvatarExtension::accountShades($account);
 
-        return ['color' => $shades['light'], 'darkColor' => $shades['dark']];
+        // `managed` and `hidden` since #988: an administrator set the mailbox
+        // up, so an app offers no way to remove it, and its owner put it away,
+        // so an app leaves it out of what it shows as the web does.
+        return [
+            'color'     => $shades['light'],
+            'darkColor' => $shades['dark'],
+            'managed'   => $account->managed,
+            'hidden'    => $account->hidden,
+        ];
+    }
+
+    /**
+     * Whether the person's own mailbox is shared with anybody right now
+     * (#1105), the web's `mailbox_shared()` for the account menu.
+     *
+     * An app needs it for the one case the policy alone gets wrong: with
+     * "Share own mailboxes" switched off, the web still offers Share… on a
+     * mailbox that already has shares, so the owner can take them away
+     * (AccountShareController::remove() is allowed whatever the policy says).
+     * Without this an app would hide the way out with the way in.
+     *
+     * One read for all of the person's accounts: MailboxAccess::isSharedFor()
+     * answers their own from sharedWith(), which loads them together.
+     *
+     * @return array{shared: bool}
+     */
+    private function sharedOwn(User $user, Account $account): array
+    {
+        return ['shared' => true === $this->access?->isSharedFor($user, $account)];
+    }
+
+    /**
+     * A shared mailbox's own key (#983, #1077): its fingerprint, and whether
+     * this member holds a copy in their keyring (Keyring/get `mailboxKeys`).
+     * Null when the mailbox has no key of its own; held false is the web's
+     * "waiting for the key", which an administrator's browser hands over.
+     *
+     * @return array{mailboxKey: array{fingerprint: string, held: bool}|null}
+     */
+    private function mailboxKeyOf(User $user, Account $account): array
+    {
+        $key = $this->sendingKeys?->mailbox($account);
+
+        return ['mailboxKey' => null === $key ? null : [
+            'fingerprint' => $key->fingerprint,
+            'held'        => [] !== array_filter(
+                $this->mailboxKeys?->copiesFor($user) ?? [],
+                static fn (MailboxKeyCopy $copy): bool => $copy->mailboxKey === $key,
+            ),
+        ]];
+    }
+
+    /**
+     * How a shared mailbox is drawn for this member: its colour, or the one
+     * they picked for it, and whether they put it away (#1068). Never
+     * managed from their side: only the owner or an administrator removes it.
+     *
+     * @return array<string,mixed>
+     */
+    private function sharedAppearance(User $user, Account $account): array
+    {
+        $appearance = $this->accountAppearance($account);
+        $preference = $this->preferences?->of($user, $account);
+
+        if (null !== $preference && (null !== $preference->colorIndex || null !== $preference->customColor)) {
+            $shades                  = SenderAvatarExtension::accountShades($account, $preference->colorIndex, $preference->customColor);
+            $appearance['color']     = $shades['light'];
+            $appearance['darkColor'] = $shades['dark'];
+        }
+
+        $appearance['managed'] = true;
+        $appearance['hidden']  = true === $preference?->hidden;
+
+        return $appearance;
+    }
+
+    /**
+     * What this person may do in a shared mailbox (#1068), the rights the web
+     * checks, spelled out so an app offers only what will be accepted.
+     *
+     * @return array<string,mixed>
+     */
+    private function sharedMailboxCapability(User $user, Account $account, MailboxRights $rights): array
+    {
+        // An organisation mailbox (#1092) has no owner to name: its holder
+        // is nobody.
+        $owner = true === $account->isOrganisation ? null : $account->usr;
+
+        return [
+            'organisation' => $account->isOrganisation,
+            'owner'     => null === $owner ? null : [
+                'id'    => (string) $owner->id,
+                'name'  => self::nameOf($owner),
+                'email' => $owner->email,
+            ],
+            'mail'      => null !== $rights->mail ? $rights->mail->value : ($rights->manage ? 'organize' : null),
+            'send'      => $rights->sendMode()->value,
+            'manage'    => $rights->mayManage(),
+            'mayFlag'   => $rights->mayFlag(),
+            'mayDraft'  => $rights->mayDraft(),
+            'maySend'   => $rights->maySend(),
+            // The mailbox's addresses this person may write from; Identity/get
+            // lists the same ones.
+            'addresses' => null === $this->sendPermission ? [] : $this->sendPermission->addressesFor($user, $account),
+            'senderName' => $this->preferences?->of($user, $account)->senderName,
+            // Everyone on the mailbox (#1070), for the names on presence and
+            // assignment: the owner first, then the members. `mayBeAssigned`
+            // is who Thread/set `assigneeId` accepts.
+            'people'     => $this->peopleOf($account),
+        ];
+    }
+
+    /** @return list<array{id: string, name: string, mayBeAssigned: bool}> */
+    private function peopleOf(Account $account): array
+    {
+        if (null === $this->access || null === $this->users) {
+            return [];
+        }
+
+        $members = $this->access->membersOf($account);
+        $people  = [];
+        $owner   = true === $account->isOrganisation ? null : $account->usr;
+
+        if (null !== $owner) {
+            $people[] = ['id' => (string) $owner->id, 'name' => self::nameOf($owner), 'mayBeAssigned' => true];
+        }
+
+        foreach ($this->users->findBy(['id' => array_keys($members)], ['nameFirst' => 'ASC', 'id' => 'ASC']) as $member) {
+            if (null !== $member->deletedAt) {
+                continue;
+            }
+
+            $people[] = ['id' => (string) $member->id, 'name' => self::nameOf($member), 'mayBeAssigned' => $members[$member->id]->maySend()];
+        }
+
+        return $people;
+    }
+
+    private static function nameOf(User $user): string
+    {
+        $name = trim(sprintf('%s %s', $user->nameFirst ?? '', $user->nameLast ?? ''));
+
+        return '' === $name ? (string) $user->email : $name;
+    }
+
+    /**
+     * What an administrator allows this person (#1069), added up over their
+     * groups: each feature switch, and the rules for adding mailboxes.
+     *
+     * @return array<string,mixed>
+     */
+    private function policiesCapabilities(User $user): array
+    {
+        if (null === $this->policies) {
+            return [];
+        }
+
+        $policies = $this->policies->for($user);
+        $features = [];
+
+        foreach (PolicyKey::listed() as $key) {
+            if ($key->isFeature()) {
+                $features[$key->value] = $policies->allows($key);
+            }
+        }
+
+        return [
+            'features'  => $features,
+            'mailboxes' => [
+                // yes, domains (only those below) or no
+                'add'                   => $policies->value(PolicyKey::OwnMailboxes),
+                'domains'               => $policies->mailboxDomains(),
+                'max'                   => $policies->maxMailboxes(),
+                'oauth'                 => $policies->allows(PolicyKey::OAuth),
+                'managedServerSettings' => $policies->allows(PolicyKey::ManagedServerSettings),
+                // Whether this person may share their own mailboxes (#1094).
+                'shareOwn'              => $policies->allows(PolicyKey::ShareOwnMailboxes),
+            ],
+        ];
     }
 
     private function syncAccountCapabilities(Account $account): array
@@ -602,6 +883,10 @@ final class SessionBuilder
                 'addressKeyToken' => 'plmail/address-key-token',
                 'pairingTransfer' => DevicePairingService::TRANSFER_PURPOSE,
                 'smimeKey'        => 'plmail/smime-key',
+                // A receiving key's token (#983, #1077): what opens the key a
+                // shared mailbox's key copies are encrypted to. As in
+                // assets/crypto/aead.js.
+                'receivingKeyToken' => 'plmail/receiving-key-token',
             ],
             'decryptedMailAllowed'    => true === $this->decryptedMail?->allowedOnInstall(),
             'maxDecryptedMailSize'    => DecryptedMail::MAX_BYTES,

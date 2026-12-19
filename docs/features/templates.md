@@ -124,6 +124,16 @@ named after its subject and filed under the account you are writing from; rename
 Settings. The quoted original under a reply is left out, and the signature is saved as a
 **Signature** variable, not as today's signature in fixed text.
 
+### Templates from your organisation
+
+With team features on, an administrator can write templates for everyone or for a group you are in
+(see [Admin](admin.md#templates--signatures)). They are in the list right after the templates of the
+account you are writing from, under **For everyone** or **For** and the group's name. You insert
+them like your own, but they are not in Settings and you cannot change them.
+
+They are offered even when the policy **Own templates** is off for you; then they are all the list
+has, and it has no **Save this message as a template**.
+
 ## Where to read further
 
 - [Mail](mail.md) — the compose window, signatures, and what Send checks before it sends.

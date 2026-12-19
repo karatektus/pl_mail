@@ -170,11 +170,13 @@ final class AppearanceSetMethod implements JmapMethod
     }
 
     /**
-     * Validates the whole patch, mutating nothing.
+     * Validates the whole patch, mutating nothing. Public because the
+     * settings catalogue (#1132) writes Appearance through these two, so a
+     * value an app sets there is checked exactly as Appearance/set checks it.
      *
      * @param array<string,mixed> $patch
      */
-    private function validate(User $user, array $patch): void
+    public function validate(User $user, array $patch): void
     {
         $current = $this->mapper->forUser($user);
 
@@ -240,7 +242,7 @@ final class AppearanceSetMethod implements JmapMethod
     /**
      * @param array<string,mixed> $patch
      */
-    private function apply(User $user, array $patch): void
+    public function apply(User $user, array $patch): void
     {
         $appearance = $user->appearance;
 

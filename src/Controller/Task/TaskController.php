@@ -9,6 +9,7 @@ use App\Controller\RendersTurboStreams;
 use App\Domain\DTO\Task\TaskDraft;
 use App\Domain\DTO\Task\TaskEdit;
 use App\Domain\DTO\Task\TaskPaneQuery;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Enum\Task\TaskView;
 use App\Domain\Exception\CalendarSyncException;
 use App\Domain\Exception\TaskListReadOnlyException;
@@ -21,10 +22,13 @@ use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\SyncTaskListMessage;
 use App\Repository\Task\TaskListRepository;
 use App\Repository\Task\TaskRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Security\Voter\OwnershipVoter;
+use App\Security\Voter\TaskVoter;
 use App\Service\Calendar\CalendarTimeResolver;
 use App\Service\Demo\DemoMode;
 use App\Service\Layout\WorkspaceScope;
+use App\Service\Task\SharedTaskLists;
 use App\Service\Task\TaskAttachmentStorage;
 use App\Service\Task\TaskEditorSave;
 use App\Service\Task\TaskListProvisioner;
@@ -56,6 +60,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 #[Route('/tasks', name: 'app_tasks_')]
 #[IsGranted('ROLE_USER')]
+#[RequiresFeature(PolicyKey::Groupware)]
 final class TaskController extends AbstractController
 {
     use ChecksCsrf;
@@ -76,6 +81,7 @@ final class TaskController extends AbstractController
         private readonly TaskListTransfer       $transfer,
         private readonly TaskEditorSave         $editor,
         private readonly WorkspaceScope         $workspaceScope,
+        private readonly SharedTaskLists        $shared,
     ) {}
 
     /**
@@ -174,7 +180,7 @@ final class TaskController extends AbstractController
     public function toggle(Request $request, Task $task): Response
     {
         $this->assertCsrf($request, 'tasks_toggle');
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $task);
+        $this->denyAccessUnlessGranted(TaskVoter::EDIT, $task);
 
         try {
             if (true === $task->status->isOpen()) {
@@ -215,7 +221,7 @@ final class TaskController extends AbstractController
     #[Route('/{id}/edit', name: 'edit', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function edit(Request $request, Task $task): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $task);
+        $this->denyAccessUnlessGranted(TaskVoter::READ, $task);
 
         return $this->renderEditor($task, TaskPaneQuery::fromParameters($request->query->all()), $task->taskList);
     }
@@ -247,7 +253,7 @@ final class TaskController extends AbstractController
                 throw $this->createNotFoundException();
             }
 
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $task);
+            $this->denyAccessUnlessGranted(TaskVoter::EDIT, $task);
         }
 
         $list = null === $task ? $this->listFor($request->request->getInt('listId')) : $task->taskList;
@@ -300,7 +306,7 @@ final class TaskController extends AbstractController
     public function delete(Request $request, Task $task): Response
     {
         $this->assertCsrf($request, 'tasks_editor');
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $task);
+        $this->denyAccessUnlessGranted(TaskVoter::EDIT, $task);
 
         $query = TaskPaneQuery::fromParameters($request->request->all());
 
@@ -332,7 +338,7 @@ final class TaskController extends AbstractController
     public function stepTick(Request $request, Task $step): Response
     {
         $this->assertCsrf($request, 'tasks_toggle');
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $step);
+        $this->denyAccessUnlessGranted(TaskVoter::EDIT, $step);
 
         if (null === $step->parent) {
             throw $this->createNotFoundException();
@@ -367,7 +373,7 @@ final class TaskController extends AbstractController
     public function stepDelete(Request $request, Task $step): Response
     {
         $this->assertCsrf($request, 'tasks_editor');
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $step);
+        $this->denyAccessUnlessGranted(TaskVoter::EDIT, $step);
 
         // A task is deleted from its own dialog, which closes; here the dialog
         // stays open on the task, and would draw one that is gone.
@@ -389,7 +395,7 @@ final class TaskController extends AbstractController
     #[Route('/attachment/{id}', name: 'attachment_download', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function attachmentDownload(TaskAttachment $attachment): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $attachment);
+        $this->denyAccessUnlessGranted(TaskVoter::READ, $attachment);
 
         if (null === $attachment->storedName || false === is_file($this->files->path($attachment->storedName))) {
             throw $this->createNotFoundException();
@@ -411,7 +417,7 @@ final class TaskController extends AbstractController
     public function attachmentDelete(Request $request, TaskAttachment $attachment): Response
     {
         $this->assertCsrf($request, 'tasks_editor');
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $attachment);
+        $this->denyAccessUnlessGranted(TaskVoter::EDIT, $attachment);
 
         return $this->changeInDialog($request, $attachment->task, fn () => $this->writer->detach($attachment));
     }
@@ -653,9 +659,16 @@ final class TaskController extends AbstractController
     }
 
     /** One of this user's lists, or where their new tasks land when the id names none of them. */
+    /**
+     * The list a new task goes on: one of the reader's, or a shared mailbox's
+     * they may change (#1023); else where new tasks land.
+     */
     private function listFor(int $id): TaskList
     {
+        $shared = $this->shared->find($this->currentUser(), $id);
+
         return $this->lists->findOwned($this->currentUser(), $id)
+            ?? (true === $shared?->editable ? $shared->list : null)
             ?? $this->provisioner->landingFor($this->currentUser());
     }
 
@@ -737,8 +750,10 @@ final class TaskController extends AbstractController
             'query'   => $query,
             'error'   => $error,
             'zone'    => $this->time->zoneFor($this->currentUser()),
-            // Where a task can be put: a read-only list can take nothing.
-            'lists'   => array_values(array_filter(
+            // Where a task can be put: a read-only list can take nothing. A
+            // shared mailbox's task stays on its list (#1023): its rows are
+            // the mailbox owner's, the reader's lists are theirs.
+            'lists'   => $list->usr !== $this->currentUser() ? [$list] : array_values(array_filter(
                 $this->lists->findForUser($this->currentUser()),
                 static fn (TaskList $each): bool => false === $each->isReadOnly,
             )),

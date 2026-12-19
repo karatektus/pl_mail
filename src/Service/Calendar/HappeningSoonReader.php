@@ -125,6 +125,7 @@ final readonly class HappeningSoonReader
 
     public function __construct(
         private UserCalendars                     $calendars,
+        private SharedCalendars                   $shared,
         private CalendarEventOccurrenceRepository $occurrences,
         private EventSourceLinkRepository         $sourceLinks,
         private EventClusterer                    $clusterer,
@@ -150,7 +151,14 @@ final readonly class HappeningSoonReader
             $calendarIds[] = (int) $calendar->id;
         }
 
-        if (0 === count($calendarIds)) {
+        // A shared mailbox's calendars only once this person has let them in
+        // (#1029); team features off leaves this empty.
+        $sharedIds = array_map(
+            static fn (SharedCalendar $shared): int => (int) $shared->calendar->id,
+            $this->shared->inHappeningSoon($user),
+        );
+
+        if (0 === count($calendarIds) && 0 === count($sharedIds)) {
             return [];
         }
 
@@ -170,7 +178,8 @@ final readonly class HappeningSoonReader
             $calendarIds,
             $from,
             $from->modify(sprintf('+%d days', self::WINDOW_DAYS)),
-            min(self::MAX_SCAN, $limit * count($calendarIds)),
+            min(self::MAX_SCAN, $limit * (count($calendarIds) + count($sharedIds))),
+            $sharedIds,
         ));
 
         $clusters = array_slice($clusters, 0, $limit);

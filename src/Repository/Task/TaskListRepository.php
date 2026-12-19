@@ -99,4 +99,32 @@ class TaskListRepository extends ServiceEntityRepository
     {
         return $this->findOneBy(['usr' => $user, 'id' => $id]);
     }
+
+    /**
+     * The task lists of shared mailboxes (#1023): those whose account is one of
+     * these and which belong to that account's owner. In the owners' order,
+     * mailbox by mailbox.
+     *
+     * @param list<int> $accountIds
+     *
+     * @return list<TaskList>
+     */
+    public function findForSharedAccounts(array $accountIds): array
+    {
+        if ([] === $accountIds) {
+            return [];
+        }
+
+        return $this->createQueryBuilder('list')
+            ->addSelect('account')
+            ->join('list.account', 'account')
+            ->where('account.id IN (:accounts)')
+            ->andWhere('list.usr = account.usr')
+            ->setParameter('accounts', $accountIds)
+            ->orderBy('account.id', 'ASC')
+            ->addOrderBy('list.sortOrder', 'ASC')
+            ->addOrderBy('list.name', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 }

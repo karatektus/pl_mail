@@ -36,6 +36,7 @@ final readonly class InboxTab
         public ?MessageCategory $builtIn,
         public ?int $categoryId,
         public ?string $name,
+        public bool $shared = false,
     ) {
     }
 
@@ -47,6 +48,16 @@ final readonly class InboxTab
     public static function custom(int $categoryId, string $name): self
     {
         return new self(self::CUSTOM_PREFIX . $categoryId, null, $categoryId, $name);
+    }
+
+    /**
+     * A custom tab of a shared mailbox's owner that the reader has none of
+     * their own by that name (#1096): shown in their unified inbox while it
+     * holds mail, with "Add to my tabs" to make it theirs too.
+     */
+    public static function shared(int $categoryId, string $name): self
+    {
+        return new self(self::CUSTOM_PREFIX . $categoryId, null, $categoryId, $name, true);
     }
 
     /**

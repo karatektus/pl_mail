@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jmap\Method\Keys;
 
 use App\Domain\Exception\DecryptedMailRefused;
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Blob\BlobId;
 use App\Jmap\Blob\BlobResolver;
@@ -45,7 +46,7 @@ final class DecryptedMailStoreMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
+        $account = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null, AccountNeed::Read);
         $emails  = $arguments['emails'] ?? null;
 
         if (false === is_array($emails) || count($emails) > 50) {

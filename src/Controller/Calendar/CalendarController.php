@@ -4,22 +4,24 @@ declare(strict_types=1);
 
 namespace App\Controller\Calendar;
 
-use App\Service\Layout\WorkspaceScope;
 use App\Controller\ChecksCsrf;
 use App\Domain\DTO\Calendar\EventCopy;
 use App\Domain\DTO\Layout\LayoutPane;
 use App\Domain\Enum\Calendar\AlertAction;
 use App\Domain\Enum\Calendar\CalendarView;
 use App\Domain\Enum\Calendar\EventStatus;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Helper\DefaultEventStart;
 use App\Domain\Helper\EventColor;
 use App\Entity\Calendar\Calendar;
 use App\Entity\Calendar\CalendarEvent;
 use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\SyncCalendarMessage;
-use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
 use App\Repository\Calendar\Calendar\CalendarRepository;
+use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
 use App\Repository\Calendar\EventSourceLink\EventSourceLinkRepository;
+use App\Security\Policy\RequiresFeature;
+use App\Security\Voter\CalendarVoter;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Calendar\Alert\AlertReader;
 use App\Service\Calendar\CalendarEventWriter;
@@ -28,10 +30,12 @@ use App\Service\Calendar\CalendarRangeReader;
 use App\Service\Calendar\CalendarTimeResolver;
 use App\Service\Calendar\EventClusterer;
 use App\Service\Calendar\EventCopyResolver;
+use App\Service\Calendar\SharedCalendars;
 use App\Service\Calendar\EventDismisser;
 use App\Service\Calendar\EventInstanceEditor;
 use App\Service\Calendar\EventMover;
 use App\Service\Calendar\RecurrenceRuleConverter;
+use App\Service\Layout\WorkspaceScope;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
@@ -82,6 +86,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 #[Route('/calendar', name: 'app_calendar_')]
 #[IsGranted('IS_AUTHENTICATED')]
+#[RequiresFeature(PolicyKey::Groupware)]
 final class CalendarController extends AbstractController
 {
     use ChecksCsrf;
@@ -114,6 +119,7 @@ final class CalendarController extends AbstractController
         private readonly EventSourceLinkRepository $sourceLinks,
         private readonly CalendarEventRepository $calendarEventRepository,
         private readonly WorkspaceScope         $workspaceScope,
+        private readonly SharedCalendars        $shared,
     ) {
     }
 
@@ -157,7 +163,7 @@ final class CalendarController extends AbstractController
         }
 
         if (1 === preg_match('/^\d+$/', $asked)) {
-            $calendar = $this->calendars->findOneForUser($user, (int) $asked);
+            $calendar = $this->calendars->findOneForUser($user, (int) $asked) ?? $this->shared->find($user, (int) $asked)?->calendar;
 
             if (null !== $calendar) {
                 $user->setCalendarPaneFilterFor($paneId, (int) $calendar->id);
@@ -169,7 +175,7 @@ final class CalendarController extends AbstractController
 
         $id = $user->calendarPaneFilterFor($paneId);
 
-        return null === $id ? null : $this->calendars->findOneForUser($user, $id);
+        return null === $id ? null : ($this->calendars->findOneForUser($user, $id) ?? $this->shared->find($user, $id)?->calendar);
     }
 
     /**
@@ -329,7 +335,7 @@ final class CalendarController extends AbstractController
     #[Route('/event/{id}/details', name: 'event_details', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function eventDetails(Request $request, CalendarEvent $event): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $event);
+        $this->denyAccessUnlessGranted(CalendarVoter::READ, $event);
 
         $zone     = $this->time->eventZone($event, $this->currentUser());
         $instance = $this->instances->instance($event, $request->query->getString('instance'));
@@ -360,7 +366,7 @@ final class CalendarController extends AbstractController
     #[Route('/event/{id}/edit', name: 'event_edit', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function eventEdit(Request $request, CalendarEvent $event): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $event);
+        $this->denyAccessUnlessGranted(CalendarVoter::EDIT, $event);
 
         $zone     = $this->time->eventZone($event, $this->currentUser());
         $instance = $this->instances->instance($event, $request->query->getString('instance'));
@@ -496,6 +502,13 @@ final class CalendarController extends AbstractController
         // unchanged reads as a save that did not work.
         if ([] === $targets) {
             return $this->refused($request, $event, $user, ['_' => 'calendar.error.no_copies']);
+        }
+
+        // A shared mailbox's calendar (#1020) takes an event alone: its row is
+        // the mailbox owner's, and one UID cannot be kept in step between
+        // their calendar and the reader's.
+        if (count($targets) > 1 && [] !== array_filter($targets, static fn (EventCopy $target): bool => $target->calendar->usr !== $user)) {
+            return $this->refused($request, $event, $user, ['_' => 'calendar.error.shared_alone']);
         }
 
         $isInstanceScope = self::SCOPE_INSTANCE === $request->request->getString('scope');
@@ -649,7 +662,9 @@ final class CalendarController extends AbstractController
                 // every copy of the meeting onto a single calendar, collapsing
                 // rows that each hold their own remoteId, etag and sync state.
                 calendar:       $target->calendar,
-                user:           $user,
+                // The calendar's owner: on a shared mailbox's calendar, the
+                // mailbox owner, whoever is saving (#1020).
+                user:           $target->calendar->usr ?? $user,
                 title:          $request->request->getString('title') ?: 'Untitled',
                 startsAt:       $copyStart,
                 endsAt:         $copyEnd,
@@ -870,7 +885,7 @@ final class CalendarController extends AbstractController
     #[Route('/event/{id}/delete', name: 'event_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function eventDelete(Request $request, CalendarEvent $event): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $event);
+        $this->denyAccessUnlessGranted(CalendarVoter::EDIT, $event);
         $this->assertCsrf($request, 'calendar_event_delete' . $event->id, '_deleteToken');
 
         $date    = $request->request->getString('date') ?: (new DateTimeImmutable())->format('Y-m-d');
@@ -1101,6 +1116,8 @@ final class CalendarController extends AbstractController
             // its links carry: null is the first. See paneId().
             'paneId'    => $paneId,
             'calendars' => $this->calendars->findForUser($user),
+            // Shared mailboxes' calendars (#1020), for their names and locks.
+            'sharedCalendars' => $this->shared->all($user),
             'range'     => $this->rangeReader->read($user, $view, $anchor, $readOnly),
             'paneOnly'  => $only,
             // The scope control is drawn only where the workspace has one.
@@ -1196,7 +1213,9 @@ final class CalendarController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $event);
+        // Its owner, or a member of the shared mailbox whose calendar it is,
+        // with Organize (#1020).
+        $this->denyAccessUnlessGranted(CalendarVoter::EDIT, $event);
 
         return $event;
     }

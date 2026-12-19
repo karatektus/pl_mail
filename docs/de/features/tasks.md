@@ -1,4 +1,4 @@
-<!-- translated-from: features/tasks.md sha1:01ee817a9eb36663ee8b7afb65327429762208b1 -->
+<!-- translated-from: features/tasks.md sha1:14c85c8c5a9edbe8efc92fc008fa6555b1795cce -->
 
 # Aufgaben
 
@@ -164,6 +164,30 @@ mit demselben Namen und derselben Farbe oder in eine deiner eigenen Listen, und 
 - Was nur andere Apps verstehen, etwa Verknüpfungen zu anderen Elementen in To Do, geht verloren.
 - plMail holt vorher die neuesten Änderungen vom Server. Ist der Server nicht erreichbar, wird nichts verschoben,
   und **Trotzdem übertragen** verschiebt, was plMail seit dem letzten Abgleich hat.
+
+## Aufgabenlisten geteilter Postfächer
+
+Die Aufgabenlisten eines geteilten Postfachs werden mit ihm geteilt: die Listen, die sein Eigentümer
+an diesem Konto führt, etwa seine Microsoft-To-Do-Listen. Sie folgen deinem Zugriff auf das
+Postfach (siehe [Geteilte Postfächer](mail.md#geteilte-postfächer)):
+
+| Zugriff | Was du tun kannst |
+|---|---|
+| Mail: **Lesen** | Die Liste und ihre Aufgaben öffnen, nur lesend: ein Schloss daran, kein schnelles Hinzufügen, kein Abhaken, kein **Speichern**. |
+| Mail: **Organisieren** | Außerdem ihre Aufgaben anlegen, bearbeiten, abhaken, wieder öffnen und löschen, samt Schritten und Dateien. |
+
+Sie stehen unter deinen eigenen Listen, unter **Aus geteilten Postfächern**, jeweils mit dem Namen
+des Postfachs. Öffne eine, um ihre Aufgaben zu sehen: In **Mein Tag** und in allen deinen Listen
+erscheinen sie nicht, die bleiben deine. Umbenennen, Umsortieren, Löschen und Verschieben der Listen
+bleiben beim Eigentümer.
+
+Eine Aufgabe, die du auf die Liste eines geteilten Postfachs legst, gehört wie jede andere darauf
+dem Postfach. Sie wird also dort synchronisiert, wo die Liste synchronisiert wird, und bleibt, wenn
+dein Zugriff endet. Sie bleibt auf dieser Liste: Der Editor verschiebt sie nicht auf eine deiner
+eigenen und keine deiner Aufgaben auf sie.
+
+Schaltest du die Team-Funktionen aus, verschwinden sie mit dem Postfach. Ihre Aufgaben bleiben
+unberührt.
 
 ## Befehle
 

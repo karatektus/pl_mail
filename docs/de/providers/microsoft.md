@@ -1,4 +1,4 @@
-<!-- translated-from: providers/microsoft.md sha1:289bb9ba6ed3b0a8e33dc2f752525fdca0210d90 -->
+<!-- translated-from: providers/microsoft.md sha1:31f3a37c2f51b7159e1f2c4dbc031acee56437ef -->
 
 # Microsoft
 
@@ -213,8 +213,8 @@ docker compose exec php php bin/console app:calendar:push
 ## Über SMTP senden statt über Graph
 
 plMail sendet Microsoft-Mail standardmäßig über `sendMail` von Graph. Jedes Microsoft-Konto kann
-stattdessen über den SMTP-Server von Outlook senden: mit dem Schalter **Über SMTP senden** in der
-Zeile des Kontos unter **Einstellungen → Konten** (das Server-Symbol). Den gibt es, weil Graph nicht
+stattdessen über den SMTP-Server von Outlook senden: mit **Über SMTP senden** im ⋯-Menü des Kontos
+unter **Einstellungen → Konten**. Den gibt es, weil Graph nicht
 für jedes Postfach verlässlich ist. Seit Ende 2026 nimmt Microsoft jeden Versand über Graph von einem
 privaten outlook.com-Konto an, legt ihn unter „Gesendete Elemente“ ab und stellt ihn nie zu, ohne
 Unzustellbarkeitsnachricht, während Webmail und SMTP weiter zustellen

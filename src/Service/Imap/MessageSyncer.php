@@ -1009,7 +1009,8 @@ class MessageSyncer
         // (#221 step 2): the mail arrives wearing them. Off, and they stay in
         // the flag mirror and nowhere else, as before. IMAP's only: a JMAP
         // Email (no folder here) carries its keywords as JMAP does.
-        $owner = $account->usr;
+        // A shared mailbox's own labels once it owns them (#1014).
+        $owner = $account->labelOwner;
 
         if (null !== $mailbox && true === $account->labelsAsKeywords && null !== $owner) {
             foreach (KeywordLabels::namesIn($parsed->flags) as $name) {
@@ -1044,6 +1045,10 @@ class MessageSyncer
         // it by CharsetHelper's rule, whatever the part claimed (#81).
         $message->bodyText = $parsed->textBody;
         $message->bodyHtml = $parsed->htmlBody;
+
+        // A Gmail reaction (#1151): the parser took its part out of the
+        // attachments and said what it was.
+        $message->reaction = $parsed->reaction;
 
         // OpenPGP or S/MIME, decided from the top-level Content-Type and the
         // body — before anything is written, because an encrypted message's

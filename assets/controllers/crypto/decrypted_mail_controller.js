@@ -31,6 +31,9 @@ const EVERY_MS = 5 * 60 * 1000;
 
 export default class extends Controller {
     static values = {
+        // Whether one of the person's own accounts keeps decrypted mail; a
+        // shared mailbox that does is read from the keyring's state (#1033).
+        own: Boolean,
         pendingUrl: String,
         keyring: Object,
     };
@@ -78,6 +81,10 @@ export default class extends Controller {
                 return;
             }
 
+            if (false === this.ownValue && false === ring.holdsMailboxKeepingDecrypted()) {
+                return;
+            }
+
             for (;;) {
                 const response = await fetch(this.pendingUrlValue, { cache: "no-store" });
                 const pending = true === response.ok ? (await response.json()).messages ?? [] : [];
@@ -111,7 +118,7 @@ export default class extends Controller {
                 return false;
             }
 
-            const opened = await openEncrypted(new Uint8Array(await raw.arrayBuffer()), ring);
+            const opened = await openEncrypted(new Uint8Array(await raw.arrayBuffer()), ring, [], { mailbox: message.mailbox ?? null });
             const answer = await fetch(message.upload, {
                 method: "POST",
                 body: opened.mime,

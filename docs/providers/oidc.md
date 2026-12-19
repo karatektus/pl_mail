@@ -58,6 +58,7 @@ with a button to copy it.
 | **Create an account for people plMail has not seen** | Whether somebody the provider lets in, and plMail has never seen, gets a new ordinary account. | off |
 | **Only link an address the provider has verified** | Link an existing account by address only when the provider vouches for the address. | on |
 | **Single sign-on only** | Hide the password form and refuse password sign-ins, so everybody comes in through the provider. See [Making single sign-on the only way in](#making-single-sign-on-the-only-way-in). | off |
+| **Groups claim** | The claim the provider lists a person's groups in, for [groups that follow single sign-on](#groups-from-the-provider). A dotted path reaches a nested one. | empty |
 
 Issuer, client ID and secret are saved together or not at all: the form refuses two of the three,
 because half a provider would look set up here while nothing signed anybody in.
@@ -78,11 +79,29 @@ your environment.
 | `OIDC_AUTO_CREATE` | Create an account for people plMail has not seen | `false` |
 | `OIDC_REQUIRE_VERIFIED_EMAIL` | Only link an address the provider has verified. Only `false`, `0`, `no` or `off` switch it off; blank or anything else leaves it on. | `true` |
 | `OIDC_DISABLE_PASSWORD_LOGIN` | Single sign-on only. Only `true`, `1`, `yes` or `on` switch it on; blank or anything else leaves the password form. | `false` |
+| `OIDC_GROUPS_CLAIM` | Groups claim | blank |
 
 **What is saved under Admin → SSO wins**, and it wins whole: a saved provider uses its own options
 too and reads nothing from these variables. The chip on the page says which is in force — **On**,
 **On, from the environment**, or **Off**. To hand the decision back to the environment, empty the
 issuer and the client ID and tick **Forget the stored client secret**.
+
+## Groups from the provider
+
+With team features on, a group under **Admin → Team → Groups** can follow a group at the provider,
+and its members then come from there. Two things make that work:
+
+1. **Groups claim** on this page names where the provider lists a person's groups. Most providers
+   use `groups`. Keycloak puts realm roles under `realm_access.roles`; a dotted path like that is
+   followed into the nested claim. A claim whose own name contains dots, such as Zitadel's
+   `urn:zitadel:iam:org:project:roles`, is found whole first.
+2. The group's **Follow a group from single sign-on** holds the name as the provider sends it in
+   that claim — `support`, `/support` for a Keycloak group path, and so on. Case does not matter.
+
+At each sign-in through the provider, plMail puts the person into every following group their
+claim names and takes them out of every following group it does not. The claim must reach plMail in
+the ID token or from the userinfo endpoint; in Authentik the default `profile` scope sends
+`groups`, and in Keycloak a **Group Membership** mapper on the client does.
 
 ## Making single sign-on the only way in
 
@@ -183,6 +202,11 @@ the current one; an operator gives it one with `app:user:password` on the consol
 made with, so a new issuer never matches an old subject; each person's next sign-in links their
 account again by its (verified) address. A [configuration backup](../install/config-backup.md) does
 not carry the links either, and they come back the same way.
+
+**A provider that stops sending the groups claim changes nobody's groups.** No claim at all is read
+as "nothing to say", not as "in no group", so a scope or mapper that goes missing does not empty
+every group at the next sign-ins. The log notes each sign-in that arrives without it. A claim that
+arrives empty does take the person out of every group that follows the provider.
 
 **Discovery is cached for an hour.** A provider whose endpoints changed is picked up within the hour,
 or at once after `bin/console cache:pool:clear cache.app`.

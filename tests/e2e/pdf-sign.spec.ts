@@ -24,7 +24,9 @@ test.beforeEach(() => {
 });
 
 const PAGES = '[data-mail--pdf-viewer-target="stack"] canvas';
-const STAMP = '[data-mail--pdf-sign-target="stamp"]';
+/** A placed stamp — not the ghost that follows the pointer while placing. */
+const STAMP = "[data-stamp]:not([data-ghost])";
+const GHOST = "[data-stamp][data-ghost]";
 const PAD = '[data-mail--pdf-sign-target="ink"]';
 
 async function openReader(page: Page): Promise<void> {
@@ -59,15 +61,105 @@ async function scribble(page: Page): Promise<void> {
     await page.mouse.up();
 }
 
+/**
+ * Puts an armed stamp down by clicking a page, at fractions of its box.
+ * Waits for the ghost first: arming is asynchronous (the ink is trimmed, the
+ * saved image fetched), and a click before it is armed places nothing.
+ */
+async function clickPage(page: Page, nth = 0, fx = 0.5, fy = 0.5): Promise<void> {
+    await expect(page.locator('[data-mail--pdf-sign-target="placing"]')).toBeVisible();
+
+    const at = await pointOnPage(page, nth, fx, fy);
+
+    await page.mouse.move(at.x, at.y, { steps: 4 });
+    await page.mouse.click(at.x, at.y);
+}
+
+/**
+ * A point of a page in viewport coordinates, scrolled to the middle of the
+ * reader first. A page is taller than the reader shows, so the point a test
+ * means — the foot of a page, say — is usually below the fold, and
+ * page.mouse would click whatever is drawn there instead.
+ */
+async function pointOnPage(page: Page, nth: number, fx: number, fy: number): Promise<{ x: number; y: number }> {
+    await page.locator(PAGES).nth(nth).evaluate((canvas, f) => {
+        const scroller = canvas.closest('[data-mail--pdf-viewer-target="scroller"]')!;
+        const box = canvas.getBoundingClientRect();
+        const frame = scroller.getBoundingClientRect();
+
+        scroller.scrollTop += box.top + box.height * f - (frame.top + frame.height / 2);
+    }, fy);
+
+    const box = (await page.locator(PAGES).nth(nth).boundingBox())!;
+
+    return { x: box.x + box.width * fx, y: box.y + box.height * fy };
+}
+
+/** Scribble, Place on page, click the middle of page 1. */
+async function signAndPlace(page: Page): Promise<void> {
+    await scribble(page);
+    await page.getByRole("button", { name: "Place on page" }).click();
+    await clickPage(page);
+    await expect(page.locator(STAMP)).toBeVisible();
+}
+
+/** The signed copy's bytes, from "Download signed copy". */
+async function downloadSigned(page: Page): Promise<Buffer> {
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download signed copy" }).click();
+
+    const chunks: Buffer[] = [];
+
+    for await (const chunk of await (await download).createReadStream()) {
+        chunks.push(chunk as Buffer);
+    }
+
+    return Buffer.concat(chunks);
+}
+
+/**
+ * How many stamps the file holds. Every stamp is a PNG with transparency,
+ * which pdf-lib embeds as TWO image XObjects — the colour and its alpha mask —
+ * with the first pointing at the second through /SMask. So the stamps are the
+ * /SMask references, one each. Those dictionaries are in the bytes as written
+ * because a stream is never put into an object stream. The fixture has no
+ * images of its own.
+ */
+function imageCount(bytes: Buffer): number {
+    return (bytes.toString("latin1").match(/\/SMask\s+\d+\s+\d+\s+R/g) ?? []).length;
+}
+
 test.describe("signing a PDF", () => {
-    test("a drawn signature is placed on the page", async ({ page }) => {
+    /**
+     * #1198: Place on page holds the signature ready; nothing is put on the
+     * page until the reader clicks it, and then centred on the click. It used
+     * to be dropped in the middle of the page, and every signature line is at
+     * the foot of one.
+     */
+    test("a drawn signature goes where the page is clicked", async ({ page }) => {
         await openReader(page);
         await scribble(page);
 
         await page.getByRole("button", { name: "Place on page" }).click();
+        await expect(page.locator('[data-mail--pdf-sign-target="placing"]')).toBeVisible();
+        await expect(page.locator(STAMP)).toHaveCount(0);
+
+        const at = await pointOnPage(page, 0, 0.7, 0.8);
+
+        // The ghost follows the pointer before anything is placed.
+        await page.mouse.move(at.x, at.y, { steps: 4 });
+        await expect(page.locator(GHOST)).toBeVisible();
+
+        await page.mouse.click(at.x, at.y);
 
         const stamp = page.locator(STAMP);
         await expect(stamp).toBeVisible();
+        await expect(page.locator(GHOST)).toHaveCount(0);
+        await expect(page.locator('[data-mail--pdf-sign-target="placing"]')).toBeHidden();
+
+        const box = (await stamp.boundingBox())!;
+        expect(Math.abs(box.x + box.width / 2 - at.x)).toBeLessThan(3);
+        expect(Math.abs(box.y + box.height / 2 - at.y)).toBeLessThan(3);
 
         // It carries the ink, rather than being an empty outline: the trim step
         // answers null for a pad nothing was drawn on, and the failure mode is
@@ -90,13 +182,63 @@ test.describe("signing a PDF", () => {
      * coordinates sits still while the document moves under it, which looks
      * right until the moment anybody scrolls.
      */
-    test("the signature scrolls with the document", async ({ page }) => {
+    /**
+     * Esc puts the stamp back. The dialog closes on Escape too, from a
+     * document listener; the controller has to get there first, or Esc closes
+     * the whole reader with the signature in it.
+     */
+    test("escape puts the signature back without closing the reader", async ({ page }) => {
         await openReader(page);
         await scribble(page);
         await page.getByRole("button", { name: "Place on page" }).click();
+        await expect(page.locator('[data-mail--pdf-sign-target="placing"]')).toBeVisible();
+
+        await page.keyboard.press("Escape");
+
+        await expect(page.locator('[data-mail--pdf-sign-target="placing"]')).toBeHidden();
+        await expect(page.locator(PAGES).first()).toBeVisible();
+
+        // And a click on the page afterwards places nothing.
+        await page.locator(PAGES).first().click();
+        await expect(page.locator(STAMP)).toHaveCount(0);
+    });
+
+    /** Enter places it in the middle of the page being read: no pointer needed. */
+    test("enter places the signature without a pointer", async ({ page }) => {
+        await openReader(page);
+        await scribble(page);
+        await page.getByRole("button", { name: "Place on page" }).click();
+        await expect(page.locator('[data-mail--pdf-sign-target="placing"]')).toBeVisible();
+
+        await page.keyboard.press("Enter");
+
+        await expect(page.locator(STAMP)).toBeVisible();
+    });
+
+    /** Dragging still adjusts a placed stamp, for the last millimetre. */
+    test("a placed signature can still be dragged", async ({ page }) => {
+        await openReader(page);
+        await signAndPlace(page);
 
         const stamp = page.locator(STAMP);
-        await expect(stamp).toBeVisible();
+        await stamp.scrollIntoViewIfNeeded();
+        const before = (await stamp.boundingBox())!;
+
+        await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(before.x + before.width / 2 + 80, before.y + before.height / 2 + 40, { steps: 6 });
+        await page.mouse.up();
+
+        const after = (await stamp.boundingBox())!;
+        expect(after.x - before.x).toBeCloseTo(80, -1);
+        expect(after.y - before.y).toBeCloseTo(40, -1);
+    });
+
+    test("the signature scrolls with the document", async ({ page }) => {
+        await openReader(page);
+        await signAndPlace(page);
+
+        const stamp = page.locator(STAMP);
 
         const before = (await stamp.boundingBox())!.y;
 
@@ -115,8 +257,7 @@ test.describe("signing a PDF", () => {
      */
     test("replying attaches the signed copy to a draft", async ({ page }) => {
         await openReader(page);
-        await scribble(page);
-        await page.getByRole("button", { name: "Place on page" }).click();
+        await signAndPlace(page);
 
         await page.getByRole("button", { name: "Reply with signed copy" }).click();
 
@@ -136,8 +277,7 @@ test.describe("signing a PDF", () => {
      */
     test("the signed copy is a PDF that grew", async ({ page }) => {
         await openReader(page);
-        await scribble(page);
-        await page.getByRole("button", { name: "Place on page" }).click();
+        await signAndPlace(page);
 
         const download = page.waitForEvent("download");
         await page.getByRole("button", { name: "Download signed copy" }).click();
@@ -194,18 +334,10 @@ test("the signature lands where it was put on a rotated page", async ({ page }) 
     await scribble(page);
     await page.getByRole("button", { name: "Place on page" }).click();
 
-    const stamp = page.locator(STAMP);
-    await expect(stamp).toBeVisible();
-
-    // Into the upper-left quarter of the page, well clear of the middle so a
-    // near-miss cannot be read as a hit.
-    const target = (await second.boundingBox())!;
-    const box = (await stamp.boundingBox())!;
-
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(target.x + target.width * 0.25, target.y + target.height * 0.25, { steps: 8 });
-    await page.mouse.up();
+    // Clicked into the upper-left quarter of the page, well clear of the
+    // middle so a near-miss cannot be read as a hit.
+    await clickPage(page, 1, 0.25, 0.25);
+    await expect(page.locator(STAMP)).toBeVisible();
 
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download signed copy" }).click();
@@ -382,5 +514,306 @@ test.describe("refusing a signed reply", () => {
         });
 
         expect(response.status()).toBe(400);
+    });
+});
+
+
+/**
+ * A protected document can be signed and unlocked (#1195).
+ *
+ * e2e-locked.pdf is SamplePdf::locked() with the password below, and
+ * e2e-restricted.pdf is SamplePdf::restricted(): no password to open it, but
+ * printing and copying forbidden. Both are seeded by app:test:seed-attachment.
+ *
+ * The downloads are opened in pdf.js in the page rather than taken on trust,
+ * because what matters is how the result behaves for whoever receives it:
+ * whether it asks for a password, and whether it is encrypted at all. A file
+ * that merely starts with %PDF- would pass everything else.
+ */
+test.describe("a protected document", () => {
+    const PASSWORD = "e2e-pdf-password";
+
+    async function openNamed(page: Page, name: RegExp): Promise<void> {
+        await page.goto("/mail/inbox");
+        await page
+            .locator("#message-list li")
+            .filter({ hasText: "E2E Attachment" })
+            .first()
+            .click();
+
+        await page.getByRole("button", { name }).click();
+    }
+
+    async function unlock(page: Page): Promise<void> {
+        const field = page.getByLabel("Password", { exact: true });
+
+        await expect(field).toBeVisible({ timeout: 20000 });
+        await field.fill(PASSWORD);
+        await field.press("Enter");
+        await expect(page.locator(PAGES).first()).toBeVisible({ timeout: 20000 });
+    }
+
+    /** Click, and read back the file the click downloaded. */
+    async function download(page: Page, button: string): Promise<{ name: string; base64: string }> {
+        const pending = page.waitForEvent("download");
+
+        await page.getByRole("button", { name: button, exact: true }).click();
+
+        const saved = await pending;
+        const chunks: Buffer[] = [];
+
+        for await (const chunk of await saved.createReadStream()) {
+            chunks.push(chunk as Buffer);
+        }
+
+        return { name: saved.suggestedFilename(), base64: Buffer.concat(chunks).toString("base64") };
+    }
+
+    /**
+     * How pdf.js sees a file: whether it opens with no password, whether it
+     * opens with the fixture's, and whether it is encrypted once open.
+     */
+    async function inspect(page: Page, base64: string) {
+        return page.evaluate(
+            async ([data, secret]) => {
+                const pdfjs = await import("/pdfjs/6.2.108/build/pdf.min.mjs");
+
+                const tryOpen = async (password: string | undefined) => {
+                    const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+                    const task = pdfjs.getDocument({ data: bytes, useWasm: false, password });
+
+                    // No onPassword, on purpose: without one pdf.js REJECTS a
+                    // missing or wrong password instead of waiting for an
+                    // answer, which is exactly the refusal asked about. And
+                    // every destroy() is awaited before the next getDocument —
+                    // the tasks share the reader's worker, and opening on one
+                    // still being destroyed fails with "the worker is being
+                    // destroyed", which the first version of this did.
+                    try {
+                        const doc = await task.promise;
+                        const { info } = await doc.getMetadata();
+                        const encrypted = null !== ((info as { EncryptFilterName?: string | null }).EncryptFilterName ?? null);
+
+                        return { opened: true, encrypted };
+                    } catch {
+                        return { opened: false, encrypted: null };
+                    } finally {
+                        await task.destroy();
+                    }
+                };
+
+                return { bare: await tryOpen(undefined), withPassword: await tryOpen(secret) };
+            },
+            [base64, PASSWORD] as const,
+        );
+    }
+
+    async function signHere(page: Page): Promise<void> {
+        await signAndPlace(page);
+    }
+
+    /** Before the password is given there is nothing to sign with. */
+    test("signing asks for the document to be opened first", async ({ page }) => {
+        await openNamed(page, /e2e-locked\.pdf/);
+        await expect(page.getByLabel("Password", { exact: true })).toBeVisible({ timeout: 20000 });
+
+        await page.getByRole("button", { name: "Sign", exact: true }).click();
+
+        await expect(page.getByText("Open this PDF with its password to sign it.")).toBeVisible();
+        await expect(page.locator(PAD)).toBeHidden();
+    });
+
+    /**
+     * Text opens its field before the document is checked, so that typing
+     * straight away is not lost (#1198). On a document not yet opened the
+     * field has to go away again, with the same answer as Sign.
+     */
+    test("typed text asks for the document to be opened first", async ({ page }) => {
+        await openNamed(page, /e2e-locked\.pdf/);
+        await expect(page.getByLabel("Password", { exact: true })).toBeVisible({ timeout: 20000 });
+
+        await page.getByRole("button", { name: "Text", exact: true }).click();
+
+        await expect(page.getByText("Open this PDF with its password to sign it.")).toBeVisible();
+        await expect(page.locator('[data-mail--pdf-sign-target="text"]')).toBeHidden();
+    });
+
+    /** And once the reader is open, what is typed straight after the click arrives. */
+    test("typing straight after Text is kept", async ({ page }) => {
+        await openNamed(page, /e2e-locked\.pdf/);
+        await unlock(page);
+
+        await page.getByRole("button", { name: "Text", exact: true }).click();
+        await page.keyboard.type("Berlin");
+
+        await expect(page.locator('[data-mail--pdf-sign-target="text"]')).toHaveValue("Berlin");
+    });
+
+    /** The default: the signed copy opens with the same password, and not without it. */
+    test("the signed copy keeps the password by default", async ({ page }) => {
+        await openNamed(page, /e2e-locked\.pdf/);
+        await unlock(page);
+        await signHere(page);
+
+        const keep = page.getByLabel("Keep the password on the signed copy");
+
+        await expect(keep).toBeVisible();
+        await expect(keep).toBeChecked();
+
+        const signed = await download(page, "Download signed copy");
+        const seen = await inspect(page, signed.base64);
+
+        expect(signed.name).toBe("e2e-locked-signed.pdf");
+        expect(seen.bare.opened, "the signed copy opened with no password").toBe(false);
+        expect(seen.withPassword).toEqual({ opened: true, encrypted: true });
+    });
+
+    test("unticked, the signed copy is a plain PDF", async ({ page }) => {
+        await openNamed(page, /e2e-locked\.pdf/);
+        await unlock(page);
+        await signHere(page);
+
+        await page.getByLabel("Keep the password on the signed copy").uncheck();
+
+        const signed = await download(page, "Download signed copy");
+
+        expect((await inspect(page, signed.base64)).bare).toEqual({ opened: true, encrypted: false });
+    });
+
+    /** The point of signing: the reply carries the signed copy, password and all. */
+    test("replying attaches the signed copy of a protected document", async ({ page }) => {
+        await openNamed(page, /e2e-locked\.pdf/);
+        await unlock(page);
+        await signHere(page);
+
+        await page.getByRole("button", { name: "Reply with signed copy" }).click();
+
+        await expect(page.locator(".compose-window").first()).toBeVisible({ timeout: 20000 });
+        await expect(page.getByText("e2e-locked-signed.pdf")).toBeVisible({ timeout: 20000 });
+    });
+
+    test("download unlocked takes the password off", async ({ page }) => {
+        await openNamed(page, /e2e-locked\.pdf/);
+        await unlock(page);
+
+        const unlocked = await download(page, "Download unlocked");
+
+        expect(unlocked.name).toBe("e2e-locked-unlocked.pdf");
+        expect((await inspect(page, unlocked.base64)).bare).toEqual({ opened: true, encrypted: false });
+    });
+
+    /**
+     * The restrictions-only kind: opened without asking, offered unlocked all
+     * the same, and signed into a plain PDF — the restrictions are ignored.
+     * No keep-the-password choice, because there is no password to keep.
+     */
+    test("a document that only forbids printing is unlocked and signed plain", async ({ page }) => {
+        await openNamed(page, /e2e-restricted\.pdf/);
+        await expect(page.locator(PAGES).first()).toBeVisible({ timeout: 20000 });
+
+        const unlocked = await download(page, "Download unlocked");
+
+        expect((await inspect(page, unlocked.base64)).bare).toEqual({ opened: true, encrypted: false });
+
+        await signHere(page);
+        await expect(page.getByLabel("Keep the password on the signed copy")).toBeHidden();
+
+        const signed = await download(page, "Download signed copy");
+
+        expect((await inspect(page, signed.base64)).bare).toEqual({ opened: true, encrypted: false });
+    });
+
+    /** And an ordinary document has nothing to unlock. */
+    test("an unprotected document offers no unlocked download", async ({ page }) => {
+        await openReader(page);
+        await expect(page.locator("[data-pdf-opened]")).toHaveCount(1, { timeout: 20000 });
+
+        await expect(page.getByRole("button", { name: "Download unlocked" })).toBeHidden();
+    });
+});
+
+/**
+ * Typed text, placed like a signature (#1198): a date beside the signature,
+ * mostly. Drawn into an image, so it shares the placing and flattening code.
+ */
+test.describe("typed text on a PDF", () => {
+    const TEXT = '[data-mail--pdf-sign-target="text"]';
+
+    test("nothing can be placed until something is typed", async ({ page }) => {
+        await openReader(page);
+        await page.getByRole("button", { name: "Text", exact: true }).click();
+
+        await expect(page.locator(TEXT)).toBeFocused();
+        await expect(page.getByRole("button", { name: "Place on page" })).toBeDisabled();
+
+        await page.locator(TEXT).fill("   ");
+        await expect(page.getByRole("button", { name: "Place on page" })).toBeDisabled();
+    });
+
+    /** In the format of the language plMail is shown in, not the browser's. */
+    test("today's date is filled in the interface language's format", async ({ page }) => {
+        await openReader(page);
+        await page.getByRole("button", { name: "Text", exact: true }).click();
+        await page.getByRole("button", { name: "Today's date" }).click();
+
+        const expected = await page.evaluate(() =>
+            new Intl.DateTimeFormat(document.documentElement.lang || undefined, { dateStyle: "medium" }).format(new Date()),
+        );
+
+        await expect(page.locator(TEXT)).toHaveValue(expected);
+        await expect(page.getByRole("button", { name: "Place on page" })).toBeEnabled();
+    });
+
+    /**
+     * Text lands at about the size of a form's print, not a signature's: a
+     * signature is a sixth of the page wide, and a short word sized that way
+     * would be a headline.
+     */
+    test("typed text is placed by a click, at the size of print", async ({ page }) => {
+        await openReader(page);
+        await page.getByRole("button", { name: "Text", exact: true }).click();
+        await page.locator(TEXT).fill("Berlin");
+        await page.locator(TEXT).press("Enter");
+
+        await clickPage(page, 0, 0.3, 0.6);
+
+        const stamp = page.locator(STAMP);
+        await expect(stamp).toBeVisible();
+        await expect(stamp).toHaveAttribute("style", /background-image: url/);
+
+        const sheet = (await page.locator(PAGES).first().boundingBox())!;
+        const box = (await stamp.boundingBox())!;
+
+        // 16 points tall on the page. The fixture's pages are A4 or Letter,
+        // 792 to 842 points tall, so the fraction of the page is bounded
+        // either way, with a point of slack for rounding.
+        expect(box.height / sheet.height).toBeGreaterThan(15 / 842);
+        expect(box.height / sheet.height).toBeLessThan(17 / 792);
+    });
+
+    /**
+     * A signature and a date share the page: each placement adds, and the
+     * signed copy carries every stamp — and none that was removed.
+     */
+    test("a signature and a date go into the copy together, and × removes one", async ({ page }) => {
+        await openReader(page);
+        await signAndPlace(page);
+
+        await page.getByRole("button", { name: "Text", exact: true }).click();
+        await page.getByRole("button", { name: "Today's date" }).click();
+        await page.getByRole("button", { name: "Place on page" }).click();
+        await clickPage(page, 0, 0.5, 0.8);
+
+        await expect(page.locator(STAMP)).toHaveCount(2);
+        expect(imageCount(await downloadSigned(page))).toBe(2);
+
+        await page.locator(STAMP).first().getByRole("button", { name: "Remove" }).click();
+
+        await expect(page.locator(STAMP)).toHaveCount(1);
+        expect(imageCount(await downloadSigned(page))).toBe(1);
+
+        // The last one gone takes the reply and download with it.
+        await page.locator(STAMP).first().getByRole("button", { name: "Remove" }).click();
+        await expect(page.getByRole("button", { name: "Download signed copy" })).toBeHidden();
     });
 });

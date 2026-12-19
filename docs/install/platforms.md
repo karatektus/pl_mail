@@ -17,7 +17,7 @@ optional `push` profile there is a ninth, ntfy.
 
 The numbers that are actually written down: PHP's `memory_limit` is `2G` in
 `frankenphp/conf.d/10-app.ini`, each Messenger worker is bounded by `--memory-limit=256M` and
-recycles at `--time-limit=3600`, and `upload_max_filesize` is `25M` with `post_max_size` at `60M`.
+recycles at `--time-limit=3600`, and `upload_max_filesize` is `151M` with `post_max_size` at `160M`.
 Postgres runs with `shared_preload_libraries=pg_stat_statements` and whatever the image's own
 defaults give it.
 

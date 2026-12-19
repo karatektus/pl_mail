@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller\Settings;
 
+use App\Entity\Mail\Account;
+use App\Entity\Mail\AccountAccess;
+use App\Entity\User\User;
 use App\Repository\System\SenderPictureSettings\SenderPictureSettingsRepository;
 use App\Repository\User\User\UserRepository;
 use App\Service\Settings\SettingsNavigation;
+use App\Service\System\InstanceSwitches;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -69,7 +73,31 @@ final class SettingsPageAnchorsTest extends WebTestCase
             $settings                    = static::getContainer()->get(SenderPictureSettingsRepository::class)->currentOrNew();
             $settings->libravatarEnabled = true;
             $em->persist($settings);
+
+            // A mailbox shared with the reader, for Shared with you (#1000),
+            // which is only drawn while something is.
+            $owner            = new User();
+            $owner->email     = 'anchors-owner-' . uniqid('', true) . '@example.test';
+            $owner->nameFirst = 'Owner';
+            $owner->nameLast  = 'Anchors';
+            $owner->roles     = ['ROLE_USER'];
+            $owner->password  = 'x';
+            $em->persist($owner);
+
+            $mailbox           = new Account();
+            $mailbox->usr      = $owner;
+            $mailbox->email    = 'anchors-' . uniqid('', true) . '@example.test';
+            $mailbox->username = 'anchors';
+            $mailbox->imapHost = 'imap.example.test';
+            $mailbox->authType = 'password';
+            $mailbox->managed  = true;
+            $em->persist($mailbox);
+
+            $reader = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => self::ADMIN_EMAIL]);
+            self::assertInstanceOf(User::class, $reader);
+            $em->persist(AccountAccess::forUser($mailbox, $reader));
             $em->flush();
+            static::getContainer()->get(InstanceSwitches::class)->setTeamFeatures(true);
 
             $crawler = $client->request('GET', '/settings/' . $slug);
         } finally {

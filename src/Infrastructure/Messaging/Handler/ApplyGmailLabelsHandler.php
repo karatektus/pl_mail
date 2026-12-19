@@ -214,7 +214,7 @@ final class ApplyGmailLabelsHandler
 
             $label = $this->labelRepository->find((int) $entry);
 
-            if (null === $label || $label->usr !== $account->usr) {
+            if (null === $label || $label->owner !== (null === $label->role ? $account->labelOwner : $account->usr)) {
                 $this->logger->warning('ApplyGmailLabelsHandler: label not found for user', [
                     'labelId'   => $entry,
                     'accountId' => $account->id,

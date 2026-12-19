@@ -81,6 +81,12 @@ export default class extends Controller {
         src:   String,   // URL to load into the turbo-frame
         title: String,   // Optional title shown in the modal header
         size:  String,   // Optional width preset — see SIZES
+        // Open as soon as the element is on the page: a URL that names one
+        // dialog, such as Settings → Accounts?share=7 (#1105).
+        autoOpen: Boolean,
+        // The query parameter that named it, taken out of the address once it
+        // has opened, so a reload or Back shows the page and not the dialog.
+        autoOpenParam: String,
     }
 
     connect() {
@@ -95,6 +101,21 @@ export default class extends Controller {
 
         if (frame?.querySelector("[data-ui--modal-loading]")) {
             pristineFrame = frame.innerHTML
+        }
+
+        // Once. Turning the value off writes it back to the element, so the
+        // page Turbo caches for Back does not open the dialog a second time.
+        // Next frame, so the body-level dialog has connected too.
+        if (this.autoOpenValue) {
+            this.autoOpenValue = false
+            requestAnimationFrame(() => this.open())
+
+            if (this.autoOpenParamValue) {
+                const url = new URL(window.location.href)
+                url.searchParams.delete(this.autoOpenParamValue)
+                // history.state kept as it is: Turbo's restoration id lives there.
+                history.replaceState(history.state, "", url)
+            }
         }
     }
 
