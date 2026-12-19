@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:a78933c1a7305193113de5dce6b192cfd9ebd0c0 -->
+<!-- translated-from: features/mail.md sha1:2c6f60c70b5d08727d4a6ef152cc653956e011c8 -->
 
 # Mail
 
@@ -2069,7 +2069,8 @@ immer, und genau sie fehlt einer Weiterleitung ja noch. Also steht dort das Feld
 Zeile, die davon erzählt.
 
 Eine Weiterleitung nimmt die Anhänge des Originals mit, schon angehängt und wie jeder andere
-entfernbar; Bilder, die zum Text gehören, bleiben im Zitat. Eine Antwort nimmt sie nicht mit.
+entfernbar. Bilder, die zum Text gehören, bleiben im Zitat, bei einer Weiterleitung wie bei einer
+Antwort; die Anhänge nimmt eine Antwort nicht mit.
 
 Eine Weiterleitung öffnet mit dem Original hinter der Kapsel **Zitierten Text anzeigen**. Wenn du
 es lieber gleich ausgeklappt siehst: Der Schalter steht unter **Einstellungen → Lesen & Schreiben →

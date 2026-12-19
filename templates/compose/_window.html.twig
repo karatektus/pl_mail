@@ -15,6 +15,9 @@ params baked into draftUrl/sendUrl, which is what keeps the named inline form
 ("compose_inline_*" ids) from colliding with the dock's.
 
 Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
+  openedSaved  true only on the render of a reply or forward whose draft the
+               request saved to hold copied files or pictures; see
+               ComposeController::OPENED_SAVED. Absent everywhere else.
 #}
 {# No |default() on any of these any more. ctx used to be an array that might
    arrive half-built, so every read had to name its own fallback — and the
@@ -205,6 +208,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
          data-compose--compose-min-chars-value="{{ min_chars|default(5) }}"
          data-compose--compose-max-attachment-bytes-value="{{ constant('App\\Controller\\Mail\\ComposeAttachmentController::MAX_ATTACHMENT_BYTES') }}"
          {% if thread is not null %}data-compose--compose-thread-value="{{ thread }}"{% endif %}
+         {% if openedSaved|default(false) %}data-compose--compose-opened-saved-value="true"{% endif %}
         {# The schedule URL rides along with the other two because all three go
            stale together. A window opens with no id, the first autosave mints
            one, and the response carries the id-bearing versions of all of them
