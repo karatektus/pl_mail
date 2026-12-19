@@ -6,3 +6,4 @@ white card on a grey page still stands off it as slightly as it was sent, a tint
 tint of the same colour, and text is lightened as far as reading needs, while pictures, emoji, brand
 buttons and parts that were dark already stay as they were sent. **Show as sent** still shows the
 message as it came.
+[#1232](https://github.com/karatektus/pl_mail/issues/1232).
