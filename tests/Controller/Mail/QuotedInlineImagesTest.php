@@ -6,17 +6,23 @@ namespace App\Tests\Controller\Mail;
 
 use App\Domain\Enum\Mail\MessageFlag;
 use App\Domain\Helper\AttachmentStorageHelper;
+use App\Domain\Helper\SamplePdf;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\Mailbox;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessagePart;
 use App\Entity\User\User;
 use App\Repository\User\User\UserRepository;
+use App\Service\Imap\MessageSendService;
 use App\Tests\Support\Mail\OpensComposeWindow;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use ReflectionMethod;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Mime\Email;
 
 /**
  * A forward or a reply shows the images the original's body showed, in the
@@ -32,6 +38,11 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * is four steps in a row — keep the reference, copy the part, mark the quote,
  * save the body again — and the window only shows the image when all four
  * happened. ForwardedAttachmentsTest covers the copying on its own.
+ *
+ * And as far as the wire: the recipient was the other half of the report, and
+ * a draft that shows the picture proves nothing about the MIME built from it.
+ * buildEmail() is private and reached by reflection, as
+ * OutgoingSenderNameAndImagesTest does and for its reasons.
  */
 final class QuotedInlineImagesTest extends WebTestCase
 {
@@ -116,6 +127,88 @@ final class QuotedInlineImagesTest extends WebTestCase
         self::assertFalse((bool) $draft->hasAttachments);
     }
 
+    /** The recipient's half of the bug: the image leaves as a related part the body names. */
+    public function testTheForwardThatLeavesCarriesTheImageItShows(): void
+    {
+        $client   = static::createClient();
+        $original = $this->originalWithScreenshot($this->boot($client));
+
+        $client->request('GET', '/compose/forward/' . $original->id, server: self::DOCK_FRAME);
+
+        $draft = $this->draftCopyOf($original);
+        $wire  = $this->wire($draft);
+
+        self::assertStringContainsString('multipart/related', $wire);
+        self::assertStringNotContainsString('Content-Disposition: attachment', $wire, 'the picture is in the body, not a file');
+        self::assertSame(1, preg_match('~<img[^>]*src="cid:([^"]+)"~', quoted_printable_decode($wire), $reference));
+        self::assertStringContainsString(sprintf('Content-ID: <%s>', $reference[1]), $wire, 'the reference pairs with the embedded part');
+        self::assertStringContainsString(base64_encode('the screenshot'), $wire);
+    }
+
+    /** Reply all goes through the same window as Reply, and must keep the picture as well. */
+    public function testReplyAllCarriesTheImageToo(): void
+    {
+        $client   = static::createClient();
+        $original = $this->originalWithScreenshot($this->boot($client));
+
+        $crawler = $client->request('GET', '/compose/reply-all/' . $original->id, server: self::DOCK_FRAME);
+
+        self::assertResponseIsSuccessful();
+
+        $draft = $this->draftCopyOf($original);
+        $body  = (string) $crawler->filter('input[name$="[bodyHtml]"]')->attr('value');
+
+        self::assertCount(1, $draft->messageParts);
+        self::assertStringContainsString(sprintf('src="/mail/attachment/%d"', $draft->messageParts->first()->id), $body);
+    }
+
+    /** The signed-PDF reply builds its own draft, and carries the picture beside the signed file. */
+    public function testASignedReplyCarriesTheImageBesideTheSignedFile(): void
+    {
+        $client   = static::createClient();
+        $original = $this->originalWithScreenshot($this->boot($client));
+        $pdf      = $this->addPart($original, 'contract.pdf', 'application/pdf', SamplePdf::document('Contract', ['Sign here.']));
+
+        $token = $this->csrf($client, 'reply_signed' . $pdf->id);
+        $path  = (string) tempnam(sys_get_temp_dir(), 'signed');
+        file_put_contents($path, SamplePdf::document('Contract', ['Signed.']));
+
+        $client->request(
+            'POST',
+            '/compose/reply-signed/' . $pdf->id,
+            ['_token' => $token],
+            ['document' => new UploadedFile($path, 'contract.pdf', 'application/pdf', null, true)],
+            self::DOCK_FRAME,
+        );
+
+        self::assertResponseIsSuccessful();
+
+        $draft = $this->draftCopyOf($original);
+        $names = array_map(static fn (MessagePart $part): ?string => $part->filename, $draft->messageParts->toArray());
+
+        sort($names);
+
+        self::assertSame(['contract-signed.pdf', 'screenshot.png'], $names);
+    }
+
+    /**
+     * Saving a reply as it opens is the price of holding a copied picture; a
+     * reply to mail without one pays nothing and stays unsaved until its
+     * first autosave, as before the fix.
+     */
+    public function testAReplyToMailWithoutPicturesIsNotSavedOnOpening(): void
+    {
+        $client   = static::createClient();
+        $original = $this->originalWithScreenshot($this->boot($client), showsScreenshot: false);
+        $account  = $original->account;
+        $before   = count($this->em->getRepository(Message::class)->findBy(['account' => $account]));
+
+        $client->request('GET', '/compose/reply/' . $original->id, server: self::DOCK_FRAME);
+
+        self::assertResponseIsSuccessful();
+        self::assertCount($before, $this->em->getRepository(Message::class)->findBy(['account' => $account]));
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
 
     private function boot(KernelBrowser $client): User
@@ -144,7 +237,7 @@ final class QuotedInlineImagesTest extends WebTestCase
         return $this->em->find(User::class, $user->id);
     }
 
-    private function originalWithScreenshot(User $user): Message
+    private function originalWithScreenshot(User $user, bool $showsScreenshot = true): Message
     {
         $account = new Account();
 
@@ -174,31 +267,15 @@ final class QuotedInlineImagesTest extends WebTestCase
         $original->fromAddress    = 'colleague@example.test';
         $original->hasAttachments = false;
         $original->messageId      = sprintf('<forward-inline-%s@example.test>', uniqid('', true));
-        $original->bodyHtml       = sprintf('<p>This is what I see:</p><p><img src="cid:%s" alt="screenshot"></p>', self::CONTENT_ID);
+        $original->bodyHtml       = true === $showsScreenshot
+            ? sprintf('<p>This is what I see:</p><p><img src="cid:%s" alt="screenshot"></p>', self::CONTENT_ID)
+            : '<p>No picture today.</p>';
         $this->em->persist($original);
         $this->em->flush();
 
-        $contents = 'the screenshot';
-
-        $part              = new MessagePart();
-        $part->message     = $original;
-        $part->contentType = 'image/png';
-        $part->filename    = 'screenshot.png';
-        $part->disposition = 'inline';
-        $part->contentId   = self::CONTENT_ID;
-        $part->size        = strlen($contents);
-        $part->isInline    = true;
-        $part->storagePath = static::getContainer()->get(AttachmentStorageHelper::class)->store(
-            (int) $account->id,
-            (int) $mailbox->id,
-            (int) $original->id,
-            'screenshot.png',
-            $contents,
-        );
-
-        $original->addMessagePart($part);
-        $this->em->persist($part);
-        $this->em->flush();
+        if (true === $showsScreenshot) {
+            $this->addPart($original, 'screenshot.png', 'image/png', 'the screenshot', self::CONTENT_ID);
+        }
 
         return $original;
     }
@@ -220,5 +297,65 @@ final class QuotedInlineImagesTest extends WebTestCase
         self::assertTrue($draft->hasFlag(MessageFlag::DRAFT));
 
         return $draft;
+    }
+
+    /** A stored part, inline when it has a content id the body can name. */
+    private function addPart(
+        Message $message,
+        string  $filename,
+        string  $contentType,
+        string  $contents,
+        ?string $contentId = null,
+    ): MessagePart {
+        $part              = new MessagePart();
+        $part->message     = $message;
+        $part->contentType = $contentType;
+        $part->filename    = $filename;
+        $part->disposition = null === $contentId ? 'attachment' : 'inline';
+        $part->contentId   = $contentId;
+        $part->size        = strlen($contents);
+        $part->isInline    = null !== $contentId;
+        $part->storagePath = static::getContainer()->get(AttachmentStorageHelper::class)->store(
+            (int) $message->account->id,
+            0,
+            (int) $message->id,
+            $filename,
+            $contents,
+        );
+
+        $message->addMessagePart($part);
+        $this->em->persist($part);
+        $this->em->flush();
+
+        return $part;
+    }
+
+    /** The MIME the draft would be sent as. */
+    private function wire(Message $draft): string
+    {
+        $service = static::getContainer()->get(MessageSendService::class);
+        $email   = new ReflectionMethod($service, 'buildEmail')->invoke($service, $draft, $draft->account);
+
+        self::assertInstanceOf(Email::class, $email);
+
+        return $email->toString();
+    }
+
+    /** A token in the session the browser carries, as SharedMailboxTest does it. */
+    private function csrf(KernelBrowser $client, string $id): string
+    {
+        $client->request('GET', '/settings/accounts');
+
+        $stack   = static::getContainer()->get('request_stack');
+        $carrier = new Request();
+        $carrier->setSession($client->getRequest()->getSession());
+        $stack->push($carrier);
+
+        try {
+            return static::getContainer()->get('security.csrf.token_manager')->getToken($id)->getValue();
+        } finally {
+            $client->getRequest()->getSession()->save();
+            $stack->pop();
+        }
     }
 }

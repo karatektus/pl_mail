@@ -116,19 +116,13 @@ final readonly class InlineImageRewriter
                     return $tag;
                 }
 
-                if (1 !== preg_match('/\bsrc\s*=\s*(["\'])(.*?)\1/i', $tag, $src)) {
+                $reference = self::cidSourceOf($tag);
+
+                if (null === $reference) {
                     return $tag;
                 }
 
-                // Decoded first: the sanitiser writes `@` as `&#64;` in an
-                // attribute, and a content id nearly always has one.
-                $reference = trim(html_entity_decode($src[2], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-
-                if (1 !== preg_match('/^cid:\s*<?([^<>\s]+)>?$/i', $reference, $cid)) {
-                    return $tag;
-                }
-
-                $contentId = $byLowercase[strtolower($cid[1])] ?? null;
+                $contentId = $byLowercase[strtolower($reference)] ?? null;
 
                 if (null === $contentId) {
                     return $tag;
@@ -140,6 +134,40 @@ final readonly class InlineImageRewriter
             },
             $html,
         );
+    }
+
+    /**
+     * The content ids the body's `<img>` tags show by `cid:`, lowercased.
+     *
+     * Images only, and that is the point of asking here rather than
+     * InlineAttachmentDetector, which matches a `cid:` anywhere — a CSS
+     * `url(cid:…)` background included. Symfony's Email::prepareParts() pairs
+     * a part with the body only through `<img src="cid:…">` or a `background=`
+     * attribute, which the mail allow-list does not keep; a part it cannot
+     * pair is sent as an ordinary attachment. Copied for a CSS background, the
+     * picture would reach the recipient as a file the mail never shows.
+     *
+     * @return list<string>
+     */
+    public function imageContentIds(?string $html): array
+    {
+        if (null === $html || false === stripos($html, 'cid:')) {
+            return [];
+        }
+
+        preg_match_all(self::IMG, $html, $tags);
+
+        $contentIds = [];
+
+        foreach ($tags[0] as $tag) {
+            $reference = self::cidSourceOf($tag);
+
+            if (null !== $reference) {
+                $contentIds[strtolower($reference)] = true;
+            }
+        }
+
+        return array_keys($contentIds);
     }
 
     /**
@@ -215,5 +243,31 @@ final readonly class InlineImageRewriter
         }
 
         return $urls;
+    }
+
+    /**
+     * The content id an `<img>` tag's src names by `cid:`, or null.
+     *
+     * Decoded first: the sanitiser writes `@` as `&#64;` in an attribute, and
+     * a content id nearly always has one. Unquoted too, because
+     * imageContentIds() reads a received body as its sender wrote it, before
+     * any sanitiser has put quotes round the value.
+     */
+    private static function cidSourceOf(string $tag): ?string
+    {
+        // Not after a hyphen: `\b` alone would read a lazy-loader's
+        // `data-src` as the image's source.
+        if (1 !== preg_match('/(?<![\w-])src\s*=\s*(?:(["\'])(.*?)\1|([^\s"\'>]+))/i', $tag, $src)) {
+            return null;
+        }
+
+        $value     = '' !== ($src[3] ?? '') ? $src[3] : $src[2];
+        $reference = trim(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+
+        if (1 !== preg_match('/^cid:\s*<?([^<>\s]+)>?$/i', $reference, $cid)) {
+            return null;
+        }
+
+        return $cid[1];
     }
 }

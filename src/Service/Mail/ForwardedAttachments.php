@@ -179,18 +179,28 @@ final readonly class ForwardedAttachments
     }
 
     /**
-     * The inline parts the original's body actually shows.
+     * The inline parts the original's body shows as an `<img>`.
      *
-     * Asked of the body rather than taken from isInline alone, the same test
-     * the importer decides isInline with: a part the body never references has
-     * nowhere to appear in the quote, and copying it would send the recipient a
-     * picture embedded in a mail that never shows it.
+     * Asked of the body rather than taken from isInline alone: a part the body
+     * never references has nowhere to appear in the quote, and copying it would
+     * send the recipient a picture embedded in a mail that never shows it.
+     * And of its `<img>` tags rather than of InlineAttachmentDetector, which
+     * the importer decides isInline with and which also counts a CSS
+     * `url(cid:…)` background. The quote's background stays unpaired on the
+     * wire (see InlineImageRewriter::imageContentIds()), so a copy made for it
+     * would reach the recipient as a stray attachment.
      *
      * @return list<MessagePart>
      */
     private function embedded(Message $original): array
     {
         if (true === $original->crypto?->isEncrypted()) {
+            return [];
+        }
+
+        $shown = $this->inlineImages->imageContentIds($original->bodyHtml);
+
+        if ([] === $shown) {
             return [];
         }
 
@@ -201,7 +211,9 @@ final readonly class ForwardedAttachments
                 continue;
             }
 
-            if (false === $this->inlineDetector->isInline($part->contentId, $original->bodyHtml)) {
+            $contentId = strtolower($this->inlineDetector->normalizeContentId($part->contentId));
+
+            if ('' === $contentId || false === in_array($contentId, $shown, true)) {
                 continue;
             }
 

@@ -163,8 +163,8 @@ final class ForwardedAttachmentsTest extends KernelTestCase
     /**
      * The screenshot comes along as part of the body, under the content id
      * the quote already names, and the quote's reference is marked as the
-     * draft's own. The body is the sanitised quote, with `@` escaped, as
-     * ReplyDraftBuilder leaves it.
+     * draft's own. The body has `@` escaped, as the mail allow-list writes it
+     * in an attribute: markEmbedded() must match the reference either way.
      */
     public function testAnImageTheBodyShowsIsEmbeddedUnderItsOwnContentId(): void
     {
@@ -205,6 +205,34 @@ final class ForwardedAttachmentsTest extends KernelTestCase
         self::assertFalse($this->forwarded->has($original));
         self::assertSame(0, $this->forwarded->embed($original, $draft));
         self::assertCount(0, $draft->messageParts);
+    }
+
+    /**
+     * A picture the body uses only as a CSS background is not copied. The
+     * mailer pairs a part with the body through `<img src>` alone, so the copy
+     * would reach the recipient as an attachment nobody sent.
+     */
+    public function testAPartShownOnlyAsACssBackgroundIsNotEmbedded(): void
+    {
+        $original           = $this->received();
+        $original->bodyHtml = '<table><tr><td style="background-image:url(cid:bg@example.test)">Hi</td></tr></table>';
+        $this->receiveInline($original, 'bg.png', 'bg@example.test', 'png bytes', shownInBody: false);
+
+        $draft = $this->message();
+
+        self::assertFalse($this->forwarded->has($original));
+        self::assertSame(0, $this->forwarded->embed($original, $draft));
+        self::assertCount(0, $draft->messageParts);
+    }
+
+    /** As the sender wrote it, before any sanitiser quoted the attribute. */
+    public function testAnUnquotedImageReferenceIsEmbedded(): void
+    {
+        $original           = $this->received();
+        $original->bodyHtml = '<p><img src=cid:shot@example.test alt=x></p>';
+        $this->receiveInline($original, 'screenshot.png', 'Shot@Example.test', 'png bytes', shownInBody: false);
+
+        self::assertSame(1, $this->forwarded->embed($original, $this->message()));
     }
 
     /** Not copied, so not claimed: the reference stays as the quote had it. */

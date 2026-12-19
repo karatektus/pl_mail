@@ -14,7 +14,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  * writes `@` as `&#64;`. An image left unmarked is one toDisplay() passes by,
  * and the editor shows nothing where the picture is — the bug a forward of a
  * screenshot had. One marked that the draft holds no part for would claim a
- * picture that is not there.
+ * picture that is not there. imageContentIds() decides which pictures are
+ * copied in the first place.
  */
 final class InlineImageRewriterTest extends KernelTestCase
 {
@@ -47,6 +48,23 @@ final class InlineImageRewriterTest extends KernelTestCase
         $html = '<img data-cid="shot@example.test" src="cid:shot@example.test" />';
 
         self::assertSame($html, $this->rewriter->markEmbedded($html, ['shot@example.test']));
+    }
+
+    /**
+     * imageContentIds(): what a forward or reply copies. Images only — a CSS
+     * background is left out, because the mailer would send its copy as a
+     * stray attachment — and a lazy-loader's `data-src` is not the source.
+     */
+    public function testOnlyImageSourcesNameTheImagesABodyShows(): void
+    {
+        $html = '<td style="background:url(cid:bg@example.test)">'
+            . '<img src="cid:Shot&#64;Example.test">'
+            . '<img src=cid:bare@example.test>'
+            . '<img data-src="cid:lazy@example.test" src="https://example.test/a.png">'
+            . '<img src="cid:shot@example.test">'
+            . '</td>';
+
+        self::assertSame(['shot@example.test', 'bare@example.test'], $this->rewriter->imageContentIds($html));
     }
 
     /** Marked, the next step is the one that was missing: the editor gets a URL. */
