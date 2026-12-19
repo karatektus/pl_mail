@@ -20,7 +20,8 @@ use Doctrine\ORM\Mapping as ORM;
  * Mailbox is demoted to pure IMAP sync infrastructure and links to the
  * Label it feeds via Mailbox::$label.
  *
- * A Label belongs to the USER, not to an account. Where a label is
+ * A Label belongs to the USER, not to an account — except on a shared
+ * mailbox, whose custom labels are the mailbox's ($account, #1014). Where a label is
  * materialized provider-side is recorded per account on LabelBinding, so one
  * "Receipts" spans every account instead of existing once per account and
  * being re-merged by name at render time. That merge used to live in
@@ -39,6 +40,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: LabelRepository::class)]
 #[ORM\Table(name: 'label')]
 #[ORM\Index(name: 'idx_label_usr', columns: ['usr_id'])]
+#[ORM\Index(name: 'idx_label_account', columns: ['account_id'])]
 #[ORM\HasLifecycleCallbacks]
 class Label
 {
@@ -49,9 +51,41 @@ class Label
     #[ORM\Column]
     public private(set) ?int $id = null;
 
+    /**
+     * The person whose label this is — or null for a shared mailbox's label,
+     * which is $account's instead (#1014). Exactly one of the two is set; a
+     * CHECK constraint in the migration holds the table to it.
+     */
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
     public ?User $usr = null;
+
+    /**
+     * The shared mailbox this label belongs to (#1014): every member sees it,
+     * members who may organize put it on mail and rename it, and it stays when
+     * somebody's access goes. Null for a person's label. Only custom labels;
+     * the system ones stay the owner's.
+     */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
+    public ?Account $account = null;
+
+    /**
+     * The person or the mailbox whose label this is. Setting it sets one of
+     * $usr and $account and clears the other, so the two can't both be set.
+     */
+    public User|Account|null $owner {
+        get => $this->account ?? $this->usr;
+        set {
+            $this->account = $value instanceof Account ? $value : null;
+            $this->usr     = $value instanceof User ? $value : null;
+        }
+    }
+
+    /** Whether it is a shared mailbox's label rather than a person's. */
+    public bool $ofMailbox {
+        get => null !== $this->account;
+    }
 
     #[ORM\ManyToOne(targetEntity: self::class, inversedBy: 'children')]
     #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]

@@ -45,6 +45,15 @@ use App\Entity\Mail\Message;
  * show and the send will take. Null means the message names none of the
  * account's addresses, and the caller stays on the primary one.
  *
+ * WHEN THE ACCOUNT SAYS OTHERWISE
+ *
+ * An account can ask for every reply to open on its default address
+ * (Account::$repliesFromDefault, #700). Steps 2 to 4 are then skipped and null
+ * comes back, which leaves the window on the primary address. Step 1 still
+ * holds: answering a mail you sent continues it as whoever you chose to be
+ * when you sent it, which is a choice made by hand and not an address
+ * somebody else typed.
+ *
  * WHAT IS DELIBERATELY NOT ENOUGH
  *
  * A From at a catch-all domain. Mail from `anna@example.com` to the user is
@@ -59,6 +68,10 @@ final readonly class ReplyFromResolver
 
         if (true === OwnAddressHelper::sentByAccount($original) && true === $account->maySendAs($from)) {
             return $from;
+        }
+
+        if (true === $account->repliesFromDefault) {
+            return null;
         }
 
         $aliases = [];

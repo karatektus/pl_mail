@@ -1,4 +1,4 @@
-<!-- translated-from: features/encryption.md sha1:2bcd09b08f2edd747b570e221cb15786f002efd6 -->
+<!-- translated-from: features/encryption.md sha1:534b7cb0af621c176e3497ab1b17445a3426c4ed -->
 
 # Verschlüsselung
 
@@ -92,8 +92,9 @@ aufbewahren; die Phrase hilft auch dort.
 
 ## Nach einem Passwort-Reset
 
-Wenn eine Administratorin dir ein neues Passwort setzt (`app:user:password`), werden deine
-Schlüssel gesperrt — niemand kennt das alte Passwort, unter dem sie verpackt waren. Meldest du dich
+Wenn du über einen Link zum Zurücksetzen ein neues Passwort wählst oder eine Administratorin dir
+eines setzt (`app:user:password`), werden deine Schlüssel gesperrt — niemand, der das alte Passwort
+kannte, unter dem sie verpackt waren, wurde gefragt. Meldest du dich
 danach an:
 
 - auf einem bekannten Gerät öffnen sich deine Schlüssel von selbst wieder;
@@ -412,6 +413,75 @@ Veröffentlichen setzt voraus, dass die Installation keys.openpgp.org nutzt (`AP
 **Auch auf öffentlichen Schlüsselservern suchen** eingeschaltet ist; sonst wird es nicht angeboten.
 Der Schlüsselserver von Mailvelope wird nur nach Schlüsseln gefragt, nicht beschickt (siehe
 [Fallstricke](#fallstricke)).
+
+## Geteilte Postfächer
+
+Ein Postfach, das über **Admin → Team → Postfächer** geteilt ist, hat einen eigenen Schlüssel, und
+alle, die das Postfach haben, haben eine Kopie davon: die Person, der es gehört, die Personen und
+Gruppen, denen es freigegeben ist, und alle Administratorinnen und Administratoren. Jede Kopie wird
+im Browser der Person auf einen Schlüssel versiegelt, den nur ihr Schlüsselbund öffnet, also hält
+der Server weiterhin nichts, was er lesen kann. Diesen Schlüssel macht dein Schlüsselbund beim
+ersten Entsperren für dich; du siehst ihn nicht.
+
+**Gehört dir das Postfach und hast du schon einen Schlüssel für seine Adresse**, wird dieser
+Schlüssel der des Postfachs, damit Mails, die deine Kontakte darauf verschlüsseln, weiter aufgehen.
+Sobald das Postfach geteilt ist, zeigt jede Seite *Dein Schlüssel wird gebraucht*; **Schlüssel
+freigeben** übergibt ihn (und fragt einmal nach deinem Passwort, wenn deine Schlüssel gesperrt
+sind). Deine eigene Kopie bleibt: Du liest weiter damit, jetzt als eine der Personen, die das
+Postfach haben. **Später** legt die Karte bis zu deinem nächsten Besuch weg.
+
+**Gab es keinen Schlüssel**, erstellt eine Administratorin oder ein Administrator auf der Seite
+**Zugriff** des Postfachs einen oder bringt einen vorhandenen mit. Siehe
+[Postfächer](admin.md#schlüssel).
+
+Wer Zugriff bekommt, bekommt seine Kopie in dem Moment: Der Browser der Administration übergibt sie
+im selben Schritt. Nichts wartet auf einen Tab im Hintergrund, der die Schlüssel meist gesperrt
+vorfände. Wer seine Schlüssel noch nie entsperrt hat, steht als wartend in der Liste und bekommt
+seine Kopie, sobald jemand aus der Administration, der den Schlüssel hat, die Seite öffnet. Wird der
+Zugriff entzogen, geht die Kopie mit.
+
+### Lesen
+
+Verschlüsselte Mails in einem geteilten Postfach gehen mit dem Schlüssel des Postfachs auf, in
+deinem Browser, genau wie deine eigenen. Die Schlüssel der Person, der es gehört, brauchst du nie,
+und der Browser eines Mitglieds sieht sie auch nie. Bis dir jemand deine Kopie übergibt, steht an
+der Nachricht *Den Schlüssel dieses geteilten Postfachs hat dir noch niemand übergeben* statt, dass
+kein Schlüssel passt; bitte die Administration oder die Person, der das Postfach gehört, seine
+Seite **Zugriff** zu öffnen.
+
+Signaturen werden gegen die Schlüssel der Absender geprüft, die das Postfach hat, nicht gegen
+deine. Einen Absenderschlüssel über das Banner der Nachricht zu behalten, ändert das Postfach und
+braucht deshalb das Recht **Organisieren**; mit **Lesen** siehst du das Banner ohne seine Knöpfe.
+
+**Entschlüsselte Mails hier aufbewahren** stellt pro Postfach ein, wer es verwalten darf, unter
+**Einstellungen → Verschlüsselung → Entschlüsselte Mails auf diesem Server**. Ist es an, entschlüsselt der offene Browser jeder Person,
+die den Schlüssel hat, neue Mails im Hintergrund und gibt den Text ab, damit Suche und Vorschau für
+alle funktionieren.
+
+Entwürfe, die als geteiltes Postfach geschrieben werden, werden auf den Schlüssel des Postfachs
+versiegelt, damit eine andere Person mit Schlüssel sie öffnen und fertig schreiben kann.
+
+### Senden
+
+Mails, die du als geteiltes Postfach sendest, werden mit dem Schlüssel des Postfachs signiert,
+nie mit deinem, und auf diesen Schlüssel ebenso verschlüsselt wie auf die der Empfänger, damit alle,
+die das Postfach haben, die gesendete Kopie lesen können. Autocrypt-Header und angehängter
+Schlüssel sind ebenfalls die des Postfachs. Die Schlüssel der Empfänger sind die, die das Postfach
+kennt.
+
+Bis du eine Kopie des Schlüssels hast, lässt sich vom Postfach aus nichts signieren oder
+verschlüsseln; das Schreibfenster sagt das und nimmt nicht stattdessen deinen eigenen Schlüssel.
+Ein Postfach ohne eigenen Schlüssel signiert nur für die Person, der es gehört, mit ihrem Schlüssel
+für die Adresse.
+
+Die Administration kann den Schlüssel des Postfachs auf seiner Zugriffsseite veröffentlichen, im
+Web Key Directory dieser Installation und auf keys.openpgp.org; siehe
+[Postfächer](admin.md#schlüssel). keys.openpgp.org schickt seine Bestätigungslinks an das Postfach,
+wo jedes Mitglied sie öffnen kann.
+
+Wird der Schlüssel des Postfachs zwischen Schreiben und Senden ersetzt – etwa bei geplantem
+Senden –, geht die Mail nicht raus, und du wirst gebeten, sie aus dem Schreibfenster erneut zu
+senden.
 
 ## Auf dem Handy
 

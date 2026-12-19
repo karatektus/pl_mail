@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "./support/test";
 import { acceptConfirm } from "./support/confirm";
+import { accountMenuItem } from "./support/account-menu";
 
 /**
  * The account form's protocol choice (#289).
@@ -74,7 +75,7 @@ async function removeAccount(page: Page, label: string): Promise<void> {
         return;
     }
 
-    await row.getByRole("button", { name: "Remove account" }).first().click();
+    await (await accountMenuItem(row, "Remove account")).click();
     await acceptConfirm(page);
 
     // Removing runs on the bulk worker now (#672): the row greys out at once
@@ -216,7 +217,7 @@ test.describe("account form — incoming protocol", () => {
             await expect(page.getByText("Account added successfully")).toBeVisible();
 
             const row = page.locator("#settings-account-list li").filter({ hasText: new RegExp(label, "i") });
-            await row.locator('[data-ui--modal-src-value$="/edit"]').first().click();
+            await (await accountMenuItem(row, "Edit account")).click();
 
             await expect(modal.getByLabel("POP3", { exact: true })).toBeChecked();
             await expect(modal.getByText("Incoming — POP3")).toBeVisible();
@@ -230,7 +231,7 @@ test.describe("account form — incoming protocol", () => {
             await modal.locator('button[type="submit"]').click();
             await expect(page.locator("#modal " + HOST)).toHaveCount(0);
 
-            await row.locator('[data-ui--modal-src-value$="/edit"]').first().click();
+            await (await accountMenuItem(row, "Edit account")).click();
             await expect(modal.getByLabel("IMAP", { exact: true })).toBeChecked();
             await expect(modal.getByText("Incoming — IMAP")).toBeVisible();
         } finally {

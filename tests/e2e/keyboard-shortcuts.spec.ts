@@ -1,6 +1,6 @@
 import { test, expect } from "./support/test";
 import type { Page } from "@playwright/test";
-import { INBOX_SUBJECTS, mailRow, seed } from "./support/config";
+import { INBOX_SUBJECTS, consoleCommand, login, mailRow, seed, seedUser } from "./support/config";
 import { saveSetting } from "./support/settings";
 
 /**
@@ -351,8 +351,21 @@ test.describe("keyboard shortcuts", () => {
      * Reply-all link is only drawn when there is more than one recipient, and
      * `a` pressed a link that was not there. It replies instead, which is what
      * "all" comes to when all is one person.
+     *
+     * A person of its own, whose account is the address the mail was sent
+     * to. The shared fixture's account has no address of its own, so since
+     * #1139 Reply all there copies in the address the mail went to — rightly:
+     * Reply all is offered where it reaches somebody Reply does not.
      */
     test("a replies even where there is nobody else to reply to", async ({ page }) => {
+        const email = `kbd-a-${Date.now()}-${Math.floor(Math.random() * 1e6)}@plmail.test`;
+
+        seedUser({ email, password: email });
+        consoleCommand(`app:test:seed-mail --email=${email} --own-address --sendable`);
+        // Out of the suite's own session first, or /login only redirects.
+        await page.context().clearCookies();
+        await login(page, email, email);
+
         await inbox(page);
         await mailRow(page, INBOX_SUBJECTS.read).click();
 

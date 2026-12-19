@@ -3,7 +3,10 @@
    partial into the same document, so every id below has to carry it. #}
 {% set _idSuffix = _idSuffix is defined ? _idSuffix : '' %}
 
-{% for account in (onlyInWorkspace ?? true) ? accounts.inWorkspace : accounts %}
+{# `list` is the Shared mailboxes section's (#597): mailboxes of other people,
+   opened and expanded like one's own, without the owner's folder menu. #}
+{% for account in list ?? ((onlyInWorkspace ?? true) ? accounts.inWorkspace : accounts) %}
+    {% set _own = account.usr is same as(app.user) %}
     {% set expanded = app.user.isAccountExpanded(account.id) %}
     {% set frameId  = 'account-folders-' ~ account.id ~ _idSuffix %}
 
@@ -39,7 +42,7 @@
                 href="{{ _href }}"
                 data-ui--sidebar-target="link"
                 data-action="{{ _drawerClose }}"
-                aria-label="{{ 'sidebar.accounts.open'|trans({ '%account%': account.label }) }}"
+                aria-label="{{ 'sidebar.accounts.open'|trans({ '%account%': account_label(account) }) }}"
                 title="{{ account.displayAddress }}"
                 data-nav-tier="row"
                 class="flex items-center gap-2 flex-1 min-w-0"
@@ -72,14 +75,20 @@
                       style="{{ dot.style }}"
                       role="img"
                       title="{{ account.mailEnabled
-                          ? 'sidebar.accounts.colour'|trans({ '%account%': account.label })
-                          : 'sidebar.accounts.colour_disabled'|trans({ '%account%': account.label }) }}"
+                          ? 'sidebar.accounts.colour'|trans({ '%account%': account_label(account) })
+                          : 'sidebar.accounts.colour_disabled'|trans({ '%account%': account_label(account) }) }}"
                       aria-label="{{ account.mailEnabled
-                          ? 'sidebar.accounts.colour'|trans({ '%account%': account.label })
-                          : 'sidebar.accounts.colour_disabled'|trans({ '%account%': account.label }) }}"></span>
+                          ? 'sidebar.accounts.colour'|trans({ '%account%': account_label(account) })
+                          : 'sidebar.accounts.colour_disabled'|trans({ '%account%': account_label(account) }) }}"></span>
                 {% endif %}
-                <span class="truncate text-sm">{{ account.label }}</span>
+                <span class="truncate text-sm">{{ account_label(account) }}</span>
             </a>
+            {# A shared mailbox's unread, since it counts in none of the
+               reader's inboxes (#597). Patched by key like every badge. #}
+            {% if not _own %}
+                {% import '_partials/_sidebar.html.twig' as sidebarMacros %}
+                {{ sidebarMacros.unread_badge(sidebarCounts.forSharedInbox(account), 'shared:' ~ account.id, path('app_mail_account', { account: account.id, unread: 1 })) }}
+            {% endif %}
             {# aria-expanded, because this is a disclosure button and which way
                it will go is not visible to a screen reader — nor, since the
                open account moved into the user's settings, to anything else
@@ -102,7 +111,7 @@
                Both items open the dialog Settings → Accounts → Folders opens;
                New folder opens it on the form for exactly this account. Plain
                IMAP only. #}
-            {% if account.plainImap %}
+            {% if account.plainImap and _own %}
                 {# -mr-2 tucks it into the chevron's own left padding, which
                    is empty: the address keeps the room it had before there was
                    a menu (at the default width "tester@folders.test" fits).
@@ -120,8 +129,8 @@
                             aria-haspopup="menu"
                             data-account-menu
                             data-nav-tier="row"
-                            aria-label="{{ 'sidebar.accounts.menu'|trans({ '%account%': account.label }) }}"
-                            title="{{ 'sidebar.accounts.menu'|trans({ '%account%': account.label }) }}"
+                            aria-label="{{ 'sidebar.accounts.menu'|trans({ '%account%': account_label(account) }) }}"
+                            title="{{ 'sidebar.accounts.menu'|trans({ '%account%': account_label(account) }) }}"
                             class="relative w-4 h-6 flex items-center justify-center rounded text-ink-faint hover:text-ink hover:bg-hover cursor-pointer transition-colors">
                         <i class="fa-solid fa-ellipsis-vertical text-[11px]" aria-hidden="true"></i>
                     </button>
@@ -129,7 +138,7 @@
                        shows through. It hangs straight under its own account
                        row, so the account is named for screen readers only. #}
                     <div data-ui--dropdown-target="menu" hidden role="menu"
-                         aria-label="{{ 'sidebar.accounts.menu'|trans({ '%account%': account.label }) }}"
+                         aria-label="{{ 'sidebar.accounts.menu'|trans({ '%account%': account_label(account) }) }}"
                          class="absolute top-full inset-x-0 mt-0.5 z-40 popover [--popover-alpha:1] [--pane-blur:0px] py-1 text-sm">
                         {% for _item in [
                             { route: 'settings_account_folder_new', icon: 'fa-folder-plus', label: 'sidebar.accounts.new_folder'|trans, marker: 'data-account-folder-new' },
@@ -138,7 +147,7 @@
                             <button type="button" role="menuitem"
                                     data-controller="ui--modal"
                                     data-action="click->ui--dropdown#close click->ui--modal#open {{ _drawerClose }}"
-                                    data-ui--modal-title-value="{{ 'settings.accounts.folders.title'|trans({ '%account%': account.label }) }}"
+                                    data-ui--modal-title-value="{{ 'settings.accounts.folders.title'|trans({ '%account%': account_label(account) }) }}"
                                     data-ui--modal-src-value="{{ path(_item.route, { id: account.id }) }}"
                                     data-ui--modal-size-value="narrow"
                                     {{ _item.marker }}
@@ -152,8 +161,8 @@
             {% endif %}
             <button
                 type="button"
-                aria-label="{{ 'sidebar.accounts.toggle'|trans({ '%account%': account.label }) }}"
-                title="{{ 'sidebar.accounts.toggle'|trans({ '%account%': account.label }) }}"
+                aria-label="{{ 'sidebar.accounts.toggle'|trans({ '%account%': account_label(account) }) }}"
+                title="{{ 'sidebar.accounts.toggle'|trans({ '%account%': account_label(account) }) }}"
                 aria-expanded="{{ expanded ? 'true' : 'false' }}"
                 aria-controls="{{ frameId }}"
                 data-settings--account-expand-target="toggle"

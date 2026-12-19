@@ -10,6 +10,7 @@ use App\Domain\Enum\Mail\MessageFlag;
 use App\Domain\Helper\AddressHelper;
 use App\Domain\Helper\AttachmentStorageHelper;
 use App\Domain\Helper\CharsetHelper;
+use App\Domain\Helper\EmailReaction;
 use App\Domain\Helper\MessageIdHelper;
 use App\Domain\Helper\MimeHeaderHelper;
 use App\Entity\Mail\Account;
@@ -171,6 +172,7 @@ final class GmailMessageBuilder
 
         $message->bodyText = $body->bodyText;
         $message->bodyHtml = $body->bodyHtml;
+        $message->reaction = $body->reaction;
 
         // OpenPGP or S/MIME, before the row is written — see the IMAP builder
         // (MessageSyncer::buildMessage) for why it has to be here, and for why
@@ -294,6 +296,7 @@ final class GmailMessageBuilder
         $bodyHtml    = '';
         $lazyParts   = [];
         $inlineParts = [];
+        $reaction    = null;
 
         $mimeType = strtolower((string)($part['mimeType'] ?? ''));
         $keepAlways = in_array($mimeType, self::ALWAYS_KEEP_MIME, true);
@@ -305,6 +308,11 @@ final class GmailMessageBuilder
                 $bodyText = $this->toUtf8($decoded, $part);
             } elseif ('text/html' === $mimeType) {
                 $bodyHtml = $this->toUtf8($decoded, $part);
+            } elseif (EmailReaction::MIME_TYPE === $mimeType && false === $this->isMarkedAttachment($part)) {
+                // A Gmail reaction (#1151). Small, so always inline here, and
+                // never stored as a part: the emoji is what it says. Gmail
+                // hands the bytes over with the transfer encoding undone.
+                $reaction = EmailReaction::emojiOf($decoded);
             } elseif (true === $keepAlways && '' !== $decoded) {
                 // Bytes are already here, so there is nothing to fetch later —
                 // this is the common shape for an invite, which is small.
@@ -334,9 +342,23 @@ final class GmailMessageBuilder
 
             $lazyParts   = array_merge($lazyParts, $child->lazyParts);
             $inlineParts = array_merge($inlineParts, $child->inlineParts);
+            $reaction  ??= $child->reaction;
         }
 
-        return new ExtractedBody($bodyText, $bodyHtml, $lazyParts, $inlineParts);
+        return new ExtractedBody($bodyText, $bodyHtml, $lazyParts, $inlineParts, $reaction);
+    }
+
+    /**
+     * Whether the part says `Content-Disposition: attachment` — which takes a
+     * reaction part out of being one, as Google's format has it.
+     *
+     * @param array<string,mixed> $part
+     */
+    private function isMarkedAttachment(array $part): bool
+    {
+        $disposition = $this->indexHeaders($part['headers'] ?? [])['content-disposition'] ?? '';
+
+        return true === str_starts_with(strtolower(trim($disposition)), 'attachment');
     }
 
     /**

@@ -396,6 +396,27 @@ Keyed on the block prefix Symfony builds from CalendarType + the field.
     </div>
 {% endblock %}
 
+{#
+A search field that turns each pick into a chip (#979): a group's members, and
+a person's groups. ui--chips puts a Tom Select over the <select multiple>,
+which stays what the form submits. Named for the two fields rather than themed
+for every multiple choice, as the swatch pickers above are.
+#}
+{% block _group_form_members_widget %}
+    <select {{ block('widget_attributes') }} multiple="multiple"
+            data-controller="ui--chips"
+            data-ui--chips-i18n-value="{{ { noResults: 'form.select.no_results'|trans }|json_encode }}"
+            class="block w-full min-h-9 rounded-lg border border-field-border bg-field px-2 py-1 text-sm shadow-sm shadow-zinc-950/5
+                   focus-within:ring-2 focus-within:ring-accent {{ disabled ? 'opacity-70' : '' }}">
+        {% set options = choices %}
+        {{ block('choice_widget_options') }}
+    </select>
+{% endblock %}
+
+{% block _user_form_groups_widget %}
+    {{ block('_group_form_members_widget') }}
+{% endblock %}
+
 {% block checkbox_row %}
     <div class="flex items-center gap-2.5">
         {{ form_widget(form) }}

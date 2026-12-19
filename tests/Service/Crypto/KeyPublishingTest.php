@@ -7,7 +7,10 @@ namespace App\Tests\Service\Crypto;
 use App\Domain\Enum\Crypto\KeyPublicationState;
 use App\Domain\Exception\ContactKeyRefused;
 use App\Entity\Crypto\AddressKey;
+use App\Domain\Enum\Crypto\MailboxKeyOrigin;
 use App\Entity\Crypto\KeyPublication;
+use App\Entity\Crypto\MailboxKey;
+use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Repository\Crypto\AddressKey\AddressKeyRepository;
 use App\Repository\Crypto\KeyPublication\KeyPublicationRepository;
@@ -17,6 +20,7 @@ use App\Service\Crypto\KeyServer\MailvelopeKeyServer;
 use App\Service\Crypto\KeyServer\OpenPgpOrgKeyServer;
 use App\Service\Crypto\KeyServerLookup;
 use App\Service\Crypto\PublicKeyReader;
+use App\Service\Crypto\SendingKey;
 use App\Tests\Support\Crypto\Gpg;
 use App\Tests\Support\Crypto\SeedsWkdPeople;
 use Closure;
@@ -321,7 +325,103 @@ final class KeyPublishingTest extends KernelTestCase
         self::assertSame(['host' => self::HOST, 'email' => $this->user->email, 'state' => 'pending'], array_diff_key($view[(int) $this->key->id][0], ['checkedAt' => true]));
     }
 
+    /**
+     * A shared mailbox's key (#1035): by an administrator, to the servers the
+     * installation lists whatever their own switch says, the confirmation
+     * links asked for the mailbox's address — which lands in the mailbox.
+     */
+    public function testAnAdminPublishesAMailboxsKey(): void
+    {
+        [$mailbox, $gpg] = $this->mailbox('desk@publish.test');
+        $key             = $this->mailboxKey($mailbox, $gpg);
+        $this->user->lookUpKeyServers = false;
+
+        $publishing = $this->publishing([$this->vksFor($gpg, 'unpublished'), $this->vksFor($gpg, 'pending')]);
+        $rows       = $publishing->publishMailbox($this->user, $mailbox, self::HOST, 'en');
+
+        self::assertSame(['keytext' => $gpg->armored], $this->requests[0]['body']);
+        self::assertSame(['token' => 'the-token', 'addresses' => ['desk@publish.test'], 'locale' => ['en']], $this->requests[1]['body']);
+        self::assertSame([KeyPublicationState::Pending], array_map(static fn (KeyPublication $row): KeyPublicationState => $row->state, $rows));
+        self::assertSame($key, $rows[0]->mailboxKey);
+        self::assertNull($rows[0]->addressKey);
+        self::assertSame($rows, $publishing->mailboxView($mailbox)['rows']);
+    }
+
+    public function testAMailboxWithoutAKeyOrOnAnUnlistedServerSendsNothing(): void
+    {
+        [$mailbox] = $this->mailbox('desk@publish.test');
+
+        try {
+            $this->publishing([])->publishMailbox($this->user, $mailbox, self::HOST, 'en');
+            self::fail('Expected a refusal: no key.');
+        } catch (ContactKeyRefused $refused) {
+            self::assertSame('encryption.publish.not_active', $refused->translationKey);
+        }
+
+        $this->expectRefusal('admin.mailboxes.key.publish.unavailable');
+
+        try {
+            $this->publishing([])->publishMailbox($this->user, $mailbox, 'keys.example.test', 'en');
+        } finally {
+            self::assertSame([], $this->requests);
+        }
+    }
+
+    /** Replacing the key publishes the new one where the old one was (#1035). */
+    public function testAReplacedMailboxKeyIsPublishedWhereTheOldOneWas(): void
+    {
+        [$mailbox, $gpg] = $this->mailbox('desk@publish.test');
+        $old             = $this->mailboxKey($mailbox, $gpg);
+        $next            = new Gpg('desk@publish.test');
+
+        $publishing = $this->publishing([$this->vksFor($gpg, 'published'), $this->vksFor($next, 'unpublished'), $this->vksFor($next, 'pending')]);
+        $publishing->publishMailbox($this->user, $mailbox, self::HOST, 'en');
+
+        $old->markReplaced();
+        $this->mailboxKey($mailbox, $next);
+        $publishing->republishMailbox($this->user, $mailbox, $old, 'en');
+
+        self::assertSame(['keytext' => $next->armored], $this->requests[1]['body']);
+        self::assertSame('https://keys.openpgp.org/vks/v1/request-verify', $this->requests[2]['url']);
+        self::assertSame(KeyPublicationState::Pending, $publishing->mailboxView($mailbox)['rows'][0]->state);
+    }
+
     // ── Fixtures ──────────────────────────────────────────────────────────────
+
+    /** @return array{Account, Gpg} a managed mailbox of the person's at $address, and a key for it */
+    private function mailbox(string $address): array
+    {
+        $account              = new Account();
+        $account->usr         = $this->user;
+        $account->email       = $address;
+        $account->username    = $address;
+        $account->imapHost    = 'imap.publish.test';
+        $account->authType    = 'password';
+        $account->mailEnabled = true;
+        $account->managed     = true;
+        $this->em->persist($account);
+        $this->em->flush();
+
+        return [$account, new Gpg($address)];
+    }
+
+    private function mailboxKey(Account $account, Gpg $gpg): MailboxKey
+    {
+        $key = new MailboxKey($account, strtolower($gpg->fingerprint), $gpg->armored, "-----BEGIN PGP PRIVATE KEY BLOCK-----\n\nbm9uc2Vuc2U=\n-----END PGP PRIVATE KEY BLOCK-----\n", MailboxKeyOrigin::Generated, null, null, $this->user);
+        $this->em->persist($key);
+        $this->em->flush();
+
+        return $key;
+    }
+
+    private function vksFor(Gpg $gpg, string $state): MockResponse
+    {
+        return new MockResponse((string) json_encode([
+            'key_fpr' => strtoupper($gpg->fingerprint),
+            'status'  => [$gpg->address => $state],
+            'token'   => 'the-token',
+        ]), ['response_headers' => ['Content-Type' => 'application/json']]);
+    }
 
     private function entityManager(): EntityManagerInterface
     {
@@ -368,6 +468,7 @@ final class KeyPublishingTest extends KernelTestCase
             $this->em,
             $container->get(ClockInterface::class),
             new NullLogger(),
+            $container->get(SendingKey::class),
             [new OpenPgpOrgKeyServer()],
         );
     }

@@ -23,8 +23,8 @@ use App\Repository\Mail\MessageThread\MessageThreadRepository;
  * **After the send, not at the click.** Archiving at the click would have to
  * be put back by Undo and by every send that fails, and a conversation that
  * left the Inbox for a reply that never went is exactly the mail somebody
- * thinks they answered. Doing it in the worker costs the ten seconds of the
- * hold, during which the conversation is still in the Inbox; that is the
+ * thinks they answered. Doing it in the worker costs the undo window
+ * (#1228), during which the conversation is still in the Inbox; that is the
  * honest state, because until then nothing has been sent.
  *
  * **Which conversation.** The one the window was opened from when it was

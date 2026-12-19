@@ -145,6 +145,10 @@
         {# No until param at all: its absence is what clears the snooze. #}
         <button type="button"
                 {% if shared %}role="menuitem" data-mail--row-menus-target="unsnooze"{% endif %}
+                {# What the "Unsnooze" on the snoozed note presses (#1142,
+                   mail--snooze-note): the one way a snooze is cleared from
+                   the pane, rather than a second request written beside it. #}
+                {% if not shared %}data-snooze-unsnooze{% endif %}
                 {% if url %}data-{{ controller }}-snooze-url-param="{{ url }}"{% endif %}
                 data-action="{{ fire }}"
                 class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-ink-muted

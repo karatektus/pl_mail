@@ -1,0 +1,39 @@
+{#
+One signature preset (#1060), in the editor Settings → Signature uses, with
+the placeholders a person's profile fills in.
+
+  audience  string  `everyone` or `group:<id>`
+  label     string  who it is for
+  preset    SignaturePreset|null
+#}
+<turbo-frame id="signature-preset-editor" class="block empty:hidden border-b border-line">
+    <div class="px-4 py-3 space-y-2" data-preset-editor="{{ audience }}">
+        <div class="flex items-center gap-2">
+            <h5 class="flex-1 text-sm font-semibold text-ink">{{ 'admin.templates.presets.editor_heading'|trans({ '%audience%': label }) }}</h5>
+            {% if preset %}
+                <form method="post" action="{{ path('app_admin_templates_preset_save', { audience: audience }) }}" data-turbo-stream
+                      data-turbo-confirm="{{ 'admin.templates.presets.remove_confirm'|trans({ '%audience%': label }) }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('admin-signature-preset') }}">
+                    <input type="hidden" name="remove" value="1">
+                    <button type="submit" class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-xs font-medium text-ink-muted hover:bg-hover hover:text-danger transition-colors cursor-pointer">
+                        <i class="fa-regular fa-trash-can text-[10px]" aria-hidden="true"></i>
+                        {{ 'admin.templates.presets.remove'|trans }}
+                    </button>
+                </form>
+            {% endif %}
+            <a href="{{ path('app_admin_templates_index') }}" data-turbo-frame="admin-templates"
+               class="inline-flex items-center h-7 px-2.5 rounded-lg text-xs font-medium text-ink-muted hover:bg-hover transition-colors">{{ 'form.cancel'|trans }}</a>
+        </div>
+
+        {{ include('settings/_signature_editor.html.twig', {
+            id:           'preset-' ~ audience|replace({ ':': '-' }),
+            action:       path('app_admin_templates_preset_save', { audience: audience }),
+            token:        csrf_token('admin-signature-preset'),
+            signature:    preset ? preset.body : '',
+            label:        'admin.templates.presets.editor_heading'|trans({ '%audience%': label }),
+            autofocus:    true,
+            preview:      path('app_admin_templates_preset_preview'),
+            previewToken: csrf_token('admin-signature-preset-preview'),
+        }, with_context = false) }}
+    </div>
+</turbo-frame>

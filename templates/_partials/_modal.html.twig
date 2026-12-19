@@ -52,6 +52,7 @@ still while only the results move.
         flex items-center justify-center
         bg-black/50 backdrop-blur-sm
         p-3 sm:p-6 max-md:p-0
+        has-[[data-filled]]:p-0
     "
 >
     {# ── Dialog panel ────────────────────────────────────────────────────────── #}
@@ -88,8 +89,16 @@ still while only the results move.
            (only opacity and transform move, so its box is never in question),
            and _focusWhenLoaded() puts the keyboard in the dialog the moment the
            frame has content, entirely independently of this. #}
+        {# **Filled (#1195)**: `data-filled`, set by ui--modal-fill from inside a
+           loaded dialog — the PDF reader's "Fill window". The whole browser
+           window, square and borderless as below md, and the title row below
+           hidden: the reader's toolbar names the file and carries a close
+           button of its own. `group/modal` is what lets the loaded content
+           follow the state. The data- variants outrank the size preset the
+           controller puts on, which is a plain class. #}
         data-enter="pop"
         class="
+            group/modal
             relative w-full max-w-lg
             pane-flat
             shadow-float
@@ -99,13 +108,16 @@ still while only the results move.
             max-md:max-w-none max-md:h-[100dvh] max-md:max-h-none
             max-md:rounded-none max-md:shadow-none max-md:border-0
             max-md:pt-[env(safe-area-inset-top)] max-md:pb-[env(safe-area-inset-bottom)]
+            data-[filled]:max-w-none data-[filled]:h-[100dvh] data-[filled]:max-h-none
+            data-[filled]:rounded-none data-[filled]:shadow-none data-[filled]:border-0
         "
     >
 
         {# ── Header ──
            No fill and no rule: the title sits on the same surface as the body
            and the spacing does the separating. #}
-        <div class="flex items-center gap-3 px-6 pt-5 pb-4 shrink-0 max-md:px-4 max-md:pt-3 max-md:pb-2">
+        <div class="flex items-center gap-3 px-6 pt-5 pb-4 shrink-0 max-md:px-4 max-md:pt-3 max-md:pb-2
+                    group-data-[filled]/modal:hidden">
             <h2
                 id="modal-title"
                 data-ui--modal-title

@@ -301,6 +301,10 @@ on their own keyboard.
             <span class="layout-edit-name" data-edit-name></span>
             <span class="layout-edit-size" data-edit-size></span>
             {{ _self.cardSwitch('data-edit-demand', 'layout--workspace#demandInEdit', 'layout.menu.on_demand', 'layout.edit.on_demand_help') }}
+            {# #1176: offered only where the kind can do without its header
+               (PaneKind::dropsHeader()), switched off elsewhere the way
+               "Open conversations here" is. Ticked by default there. #}
+            {{ _self.cardSwitch('data-edit-header', 'layout--workspace#headerInEdit', 'layout.edit.no_header', 'layout.edit.no_header_help', 'data-edit-header-row') }}
             {# #997: meant only on a pane that can host, and the bar's switch
                only on the one that does — but always in the card, switched
                off with `data-switch-off` (layout--workspace#decorate), so

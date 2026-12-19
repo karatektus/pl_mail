@@ -375,6 +375,8 @@ framework:
             # One page of a mailbox's history, and the request for the next.
             App\Infrastructure\Messaging\Message\ImportMailMessage: ingest_backlog
             App\Infrastructure\Messaging\Message\SendMessageMessage: export
+            # "Forgot password?" (#97): out of the request, see the message.
+            App\Infrastructure\Messaging\Message\SendPasswordResetMessage: export
             App\Infrastructure\Messaging\Message\ApplyImapFlagsMessage: export
             App\Infrastructure\Messaging\Message\ApplyImapKeywordsMessage: export
             # Onto export with every other outbound push, and that placement is
@@ -411,6 +413,9 @@ framework:
             App\Infrastructure\Messaging\Message\ConfirmJmapPushMessage: export
             App\Infrastructure\Messaging\Message\ApplyLabelStructureMessage: export
             App\Infrastructure\Messaging\Message\ApplyMailRuleMessage: maintenance
+            # One SMTP greeting or JMAP session read per account, asked when a
+            # compose window finds the kept answer missing or a week old (#1205).
+            App\Infrastructure\Messaging\Message\RefreshSendSizeLimitMessage: maintenance
             # Taking decrypted mail back off the server when an account stops
             # keeping it. bulk, not maintenance: somebody just pressed the
             # button that says their decrypted mail will be deleted, and it
@@ -478,6 +483,9 @@ framework:
             # retries should be the patient ones.
             App\Infrastructure\Messaging\Message\SendReadReceiptMessage: export
             App\Infrastructure\Messaging\Message\ProcessReadReceiptsMessage: enrich
+            # enrich, beside the receipts: it pairs arrived mail with the
+            # message it is about, and nobody waits on it (#1151).
+            App\Infrastructure\Messaging\Message\AnnounceReactionsMessage: enrich
             # ingest rather than export, although a calendar sync writes
             # outward as well as reading. Nobody waits on it: a local edit is
             # saved and on screen before the push is dispatched, so the send

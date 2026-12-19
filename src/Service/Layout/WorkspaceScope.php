@@ -316,7 +316,7 @@ final class WorkspaceScope implements ResetInterface
             $group = $this->groups->find($user, $id);
 
             if (null !== $group) {
-                array_push($ids, ...$this->groups->accountIdsOf($user, $group));
+                array_push($ids, ...$this->groups->listedIdsOf($user, $group));
             }
         }
 
@@ -329,6 +329,8 @@ final class WorkspaceScope implements ResetInterface
         // In the user's own order, which Compose's default From reads first.
         $owned = array_map(static fn (Account $account): int => (int) $account->id, $this->accounts->findForUserOrdered($user));
 
-        return array_values(array_intersect($owned, $ids));
+        // Then the shared mailboxes put in one of its groups (#1000), after
+        // the reader's own, so they never come first for Compose.
+        return [...array_values(array_intersect($owned, $ids)), ...array_values(array_diff($ids, $owned))];
     }
 }

@@ -206,6 +206,44 @@ final class SignatureProviderTest extends TestCase
 
     // ── the map the compose window hands the browser ─────────────────────────
 
+    // ── replies (#695) ──────────────────────────────────────────────────────
+
+    public function testAReplySignsWithTheAccountsReplySignatureWhereItHasOne(): void
+    {
+        $account = $this->account();
+        $account->setSetting(Account::SETTING_SIGNATURE, '<p>Ada, Acme Ltd, +1 555</p>');
+
+        self::assertSame('<p>Ada, Acme Ltd, +1 555</p>', $this->signatures->htmlFor($account, 'work@example.test', reply: true), 'no reply signature: like new mail');
+
+        $account->setSetting(Account::SETTING_REPLY_SIGNATURE, '<p>Ada</p>');
+
+        self::assertSame('<p>Ada</p>', $this->signatures->htmlFor($account, 'work@example.test', reply: true));
+        self::assertSame('<p>Ada, Acme Ltd, +1 555</p>', $this->signatures->htmlFor($account, 'work@example.test'), 'new mail keeps the full one');
+    }
+
+    /** Present and empty is an answer for replies too: they sign with nothing. */
+    public function testAnEmptyReplySignatureMeansRepliesSignWithNothing(): void
+    {
+        $account = $this->account();
+        $account->setSetting(Account::SETTING_SIGNATURE, '<p>Ada</p>');
+        $account->setSetting(Account::SETTING_REPLY_SIGNATURE, '');
+
+        self::assertNull($this->signatures->htmlFor($account, 'work@example.test', reply: true));
+        self::assertSame('', $this->signatures->tokenMap([$account], reply: true)[$account->id . '|work@example.test']);
+    }
+
+    /** The reply signature stands in for the account's, not for an address's own. */
+    public function testAnAddressWithItsOwnSignatureKeepsItForReplies(): void
+    {
+        $account = $this->account();
+        $alias   = $this->alias($account, 'personal@example.test');
+
+        $account->setSetting(Account::SETTING_REPLY_SIGNATURE, '<p>A.</p>');
+        $account->setSetting(Account::signatureAliasSetting((int) $alias->id), '<p>ada</p>');
+
+        self::assertSame('<p>ada</p>', $this->signatures->htmlFor($account, 'personal@example.test', reply: true));
+    }
+
     public function testTheTokenMapIsKeyedTheWayTheFromSelectorIs(): void
     {
         $account = $this->account();

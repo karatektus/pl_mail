@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Calendar;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
-use App\Service\Calendar\Change\CalendarChangeReader;
 use App\Jmap\Query\CalendarEventQueryRunner;
+use App\Security\Policy\RequiresFeature;
+use App\Service\Calendar\Change\CalendarChangeReader;
 
 /**
  * "CalendarEvent/query": the ids of the events with an occurrence inside a
@@ -36,6 +38,7 @@ use App\Jmap\Query\CalendarEventQueryRunner;
  * (OccurrenceId). Everything else about the method is unchanged, and with the
  * argument absent or false the response is byte-for-byte what it was.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class CalendarEventQueryMethod implements JmapMethod
 {
     private const int MAX_LIMIT = 500;
@@ -103,11 +106,11 @@ final class CalendarEventQueryMethod implements JmapMethod
             throw new MethodException('invalidArguments', '"timeZone" is not supported: "after" and "before" are UTCDates and an expanded occurrence is named by its UTC recurrence id.');
         }
 
-        $result = $this->runner->run($context->user, $filter, $position, $limit, $expandRecurrences, $owner);
+        $result = $this->runner->run($owner->actingUser($context->user), $filter, $position, $limit, $expandRecurrences, $owner);
 
         return [
             'accountId' => $owner->id(),
-            'queryState' => $this->changes->stateForUser((int) $context->user->id),
+            'queryState' => $this->changes->stateForUser((int) $owner->actingUser($context->user)->id),
             // A real token now — calendar_change_log moves it — but still no
             // CalendarEvent/queryChanges, which is a different promise: a query
             // delta has to account for rows entering and leaving the *filter*,

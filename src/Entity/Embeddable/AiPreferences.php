@@ -173,6 +173,25 @@ final class AiPreferences
     }
 
     /**
+     * The person's own switch for one feature: what the settings page and
+     * Preferences/set (#1126) both write. Whether it may be switched on is
+     * the caller's to check against the installation.
+     */
+    public function switch(AiFeature $feature, bool $on): void
+    {
+        $off = false === $on;
+
+        match ($feature) {
+            AiFeature::Search      => $this->searchOff = $off,
+            AiFeature::Categorise  => $this->categoriseOff = $off,
+            AiFeature::WritingHelp => $this->writingHelpOff = $off,
+            AiFeature::Summary     => $this->summaryOff = $off,
+            AiFeature::ContactHelp => $this->contactHelpOff = $off,
+            AiFeature::Translation => $this->translationOff = $off,
+        };
+    }
+
+    /**
      * The export payload, which is every field.
      *
      * Nothing here is derived and nothing is unportable, unlike Appearance's

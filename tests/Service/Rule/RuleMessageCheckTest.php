@@ -147,7 +147,7 @@ final class RuleMessageCheckTest extends TestCase
     private function check(Message $message, array $rules): array
     {
         $ruleRepository = $this->createStub(MailRuleRepository::class);
-        $ruleRepository->method('findEnabledForUserOrdered')->willReturn($rules);
+        $ruleRepository->method('findEnabledRunningOn')->willReturn($rules);
 
         // "Matches" when the rule's subject condition is in the message's
         // subject — standing in for the SQL this cannot run.

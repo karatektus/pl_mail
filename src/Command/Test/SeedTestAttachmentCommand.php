@@ -74,6 +74,12 @@ final class SeedTestAttachmentCommand extends Command
     private const string LOCKED_PDF_FILENAME = 'e2e-locked.pdf';
     private const string LOCKED_PDF_PASSWORD = 'e2e-pdf-password';
 
+    /**
+     * A PDF that opens without a password and forbids printing and copying
+     * (#1195), for "Download unlocked" on a document no password opened.
+     */
+    private const string RESTRICTED_PDF_FILENAME = 'e2e-restricted.pdf';
+
     /** The picture and the video the media viewer specs open (#295). */
     private const string IMAGE_FILENAME = 'e2e-photo.png';
     private const string VIDEO_FILENAME = 'e2e-clip.webm';
@@ -222,6 +228,7 @@ final class SeedTestAttachmentCommand extends Command
         $this->entityManager->persist($part);
 
         $this->addPart($message, self::LOCKED_PDF_FILENAME, 'application/pdf', SamplePdf::locked(self::LOCKED_PDF_PASSWORD));
+        $this->addPart($message, self::RESTRICTED_PDF_FILENAME, 'application/pdf', SamplePdf::restricted());
         $this->addPart($message, self::IMAGE_FILENAME, 'image/png', (string) base64_decode(self::PNG, true));
 
         // Not a playable WebM, and on purpose: the spec for it is about what

@@ -314,7 +314,12 @@
 }
 
 /* ── Address chips (multi only) ──────────────────────────────────────── */
-.ts-control .item {
+/* The folded quote under a reply is drawn by the same rules
+ * (compose_controller._collapseQuotedContent): a chip is a chip, and the
+ * quote's used to be an outlined pill of its own beside a second one for
+ * its ×. Listed here rather than copied, so the two cannot drift apart. */
+.ts-control .item,
+.quote-chip {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -348,7 +353,8 @@
  * from the right, and the × is the rightmost thing in it. The label is
  * compose_controller's (see _renderAddressFields); a chip without one keeps
  * the old behaviour. */
-.ts-control .item .ts-item-label {
+.ts-control .item .ts-item-label,
+.quote-chip .quote-chip-label {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -390,7 +396,8 @@
 }
 
 /* × remove button — per chip (remove_button plugin) */
-.ts-control .item .remove {
+.ts-control .item .remove,
+.quote-chip .remove {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -412,7 +419,8 @@
     transition: opacity 100ms;
 }
 
-.ts-control .item .remove:hover {
+.ts-control .item .remove:hover,
+.quote-chip .remove:hover {
     opacity: 1;
 }
 
@@ -690,4 +698,20 @@
 .ts-dropdown-content::-webkit-scrollbar-thumb {
     background-color: rgb(var(--rgb-ink-faint) / 0.45);
     border-radius: 9999px;
+}
+
+/* What the quote chip needs beyond the recipient chip: its label is a button
+ * (it folds and unfolds), which must not look like one, and it sits on a line
+ * of its own above the quote rather than in a row of chips. */
+.quote-chip {
+    margin-bottom: 0.4em;
+}
+
+.quote-chip .quote-chip-label {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
 }

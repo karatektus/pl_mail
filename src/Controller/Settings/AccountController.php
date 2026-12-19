@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controller\Settings;
 
-use App\Service\Mail\UnifiedInboxes;
 use App\Controller\ChecksCsrf;
 use App\Domain\DTO\ConnectionTestResult;
 use App\Domain\Enum\Account\AccountService;
 use App\Domain\Enum\Account\IncomingProtocol;
+use App\Domain\Exception\MailboxRefused;
 use App\Domain\Helper\MailServerHost;
 use App\Domain\Helper\StoredSecretTarget;
 use App\Entity\Job\BackgroundJob;
@@ -17,9 +17,11 @@ use App\Entity\User\User;
 use App\Form\AccountType;
 use App\Infrastructure\Messaging\Message\PurgeLocalMailMessage;
 use App\Repository\Mail\Account\AccountRepository;
+use App\Domain\Helper\AvatarStorage;
+use App\Domain\Helper\SenderPictureReference;
 use App\Security\Voter\OwnershipVoter;
-use App\Service\Graph\GraphSubscriptionManager;
 use App\Service\Gmail\GmailCollection;
+use App\Service\Graph\GraphSubscriptionManager;
 use App\Service\Mail\AccountCreator;
 use App\Service\Mail\AccountRemoval;
 use App\Service\Mail\AccountRemovalState;
@@ -28,6 +30,8 @@ use App\Service\Mail\AliasSeeder;
 use App\Service\Mail\ConnectionTester;
 use App\Service\Mail\GmailApiClient;
 use App\Service\Mail\IncomingProtocolSwitch;
+use App\Service\Mail\ManagedMailboxes;
+use App\Service\Mail\UnifiedInboxes;
 use App\Twig\SenderAvatarExtension;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -35,6 +39,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -65,6 +70,7 @@ final class AccountController extends AbstractController
         private readonly UnifiedInboxes $unifiedInboxes,
         private readonly TranslatorInterface $translator,
         private readonly GmailCollection $gmailCollection,
+        private readonly ManagedMailboxes $managed,
     ) {
     }
 
@@ -77,7 +83,14 @@ final class AccountController extends AbstractController
         $form->handleRequest($request);
 
         if (true === $form->isSubmitted() && true === $form->isValid()) {
-            $this->accountCreator->create($account, $this->getUser());
+            try {
+                $this->accountCreator->create($account, $this->getUser());
+            } catch (MailboxRefused $refused) {
+                $form->addError(new FormError($this->translator->trans($refused->messageKey, $refused->parameters)));
+            }
+        }
+
+        if (true === $form->isSubmitted() && true === $form->isValid()) {
 
             // The groups ticked on the form (#783), when it showed them.
             $user = $this->getUser();
@@ -111,6 +124,8 @@ final class AccountController extends AbstractController
         if ('password' !== $account->authType) {
             throw $this->createAccessDeniedException();
         }
+
+        $this->refuseServerEditOfManaged($account);
 
         $existingPassword = $account->password;
         $existingProtocol = $account->incomingProtocol;
@@ -279,9 +294,37 @@ final class AccountController extends AbstractController
             throw $this->createAccessDeniedException();
         }
 
+        // Set up by an administrator (#988): its owner hides it instead.
+        if (false === $this->managed->mayRemove($account)) {
+            throw $this->createAccessDeniedException('A managed mailbox is removed by an administrator.');
+        }
+
         $this->accountRemoval->start($account, $user);
 
         return $this->streamAccountList($request, 'account.removal_started', jobsChanged: true);
+    }
+
+    /**
+     * Hide a mailbox or show it again (#988). Hidden, it keeps syncing and
+     * leaves everything its owner reads: the sidebar, the lists and their
+     * counts, search, the senders in Compose, new-mail notifications. This
+     * page keeps it, with this switch, so it can come back.
+     *
+     * The position asked for is posted rather than flipped, as service() does.
+     */
+    #[Route('/{id}/hidden', name: 'hidden', methods: ['POST'])]
+    public function hidden(Request $request, Account $account): Response
+    {
+        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+
+        $this->assertCsrf($request, 'account-hidden' . $account->id);
+
+        $this->refuseWhileRemoving($account);
+
+        $account->hidden = true === $request->request->getBoolean('hidden');
+        $this->entityManager->flush();
+
+        return $this->streamAccountList($request, true === $account->hidden ? 'account.hidden_on' : 'account.hidden_off');
     }
 
     /**
@@ -454,10 +497,17 @@ final class AccountController extends AbstractController
      * showing its address. Too long is refused rather than cut, so what is
      * saved is what was typed.
      */
-    #[Route('/{id}/nickname', name: 'nickname', methods: ['POST'])]
+    #[Route('/{id}/nickname', name: 'nickname', methods: ['GET', 'POST'])]
     public function nickname(Request $request, Account $account): Response
     {
         $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+
+        // The dialog the row's menu opens: a field does not belong in a menu.
+        if ($request->isMethod('GET')) {
+            $this->refuseWhileRemoving($account);
+
+            return $this->render('settings/accounts/_nickname_modal.html.twig', ['account' => $account]);
+        }
 
         $this->assertCsrf($request, 'account-nickname' . $account->id);
 
@@ -476,6 +526,59 @@ final class AccountController extends AbstractController
     }
 
     /**
+     * The picture this account's addresses wear (#707), in a dialog the row's
+     * menu opens: a file to upload, or Remove to go back to the profile
+     * picture.
+     *
+     * A route of its own for nickname()'s reason — edit() refuses OAuth
+     * accounts, and a Gmail account is as likely to want a picture. Stored by
+     * AvatarStorage, which scales it down and drops a photo's metadata, in a
+     * folder of the account's own so that it never touches the owner's
+     * profile picture.
+     */
+    #[Route('/{id}/picture', name: 'picture', methods: ['GET', 'POST'])]
+    public function picture(Request $request, Account $account, AvatarStorage $avatars): Response
+    {
+        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+
+        if ($request->isMethod('GET')) {
+            $this->refuseWhileRemoving($account);
+
+            return $this->render('settings/accounts/_picture_modal.html.twig', [
+                'account'   => $account,
+                'reference' => null === $account->picture
+                    ? null
+                    : SenderPictureReference::for(SenderPictureReference::ACCOUNT, (int) $account->id, $account->picture),
+            ]);
+        }
+
+        $this->assertCsrf($request, 'account-picture' . $account->id);
+
+        $this->refuseWhileRemoving($account);
+
+        $key = Account::pictureStorageKey((int) $account->id);
+
+        if (true === $request->request->getBoolean('remove')) {
+            $avatars->deleteAllFor($key);
+            $account->picture = null;
+            $this->entityManager->flush();
+
+            return $this->streamAccountList($request, 'account.picture_removed');
+        }
+
+        $file = $request->files->get('picture');
+
+        if (false === $file instanceof UploadedFile || false === $file->isValid() || false === $avatars->isAcceptable($file)) {
+            throw new BadRequestHttpException('The picture is missing, too large, or not a PNG, JPEG, GIF or WebP image.');
+        }
+
+        $account->picture = $avatars->store($key, $file);
+        $this->entityManager->flush();
+
+        return $this->streamAccountList($request, 'account.picture_set');
+    }
+
+    /**
      * How often the scheduled poll syncs this account (#202).
      *
      * A route of its own beside colour(), for colour()'s reason: edit() refuses
@@ -486,10 +589,17 @@ final class AccountController extends AbstractController
      * The poll measures from $lastPolledAt, so a shorter interval applies at
      * the next tick that finds it run out, and a longer one simply waits.
      */
-    #[Route('/{id}/sync-interval', name: 'sync_interval', methods: ['POST'])]
+    #[Route('/{id}/sync-interval', name: 'sync_interval', methods: ['GET', 'POST'])]
     public function syncInterval(Request $request, Account $account): Response
     {
         $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+
+        // The dialog the row's menu opens (#988), as for the nickname.
+        if ($request->isMethod('GET')) {
+            $this->refuseWhileRemoving($account);
+
+            return $this->render('settings/accounts/_sync_interval_modal.html.twig', ['account' => $account]);
+        }
 
         $this->assertCsrf($request, 'account-sync-interval' . $account->id);
 
@@ -561,7 +671,13 @@ final class AccountController extends AbstractController
                 throw $this->createNotFoundException();
             }
 
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $existing);
+            // An administrator testing a managed mailbox from the person's
+            // page (#988), or its owner where the policy lets them.
+            if (false === (true === $existing->managed && true === $this->isGranted('ROLE_ADMIN'))) {
+                $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $existing);
+
+                $this->refuseServerEditOfManaged($existing);
+            }
 
             // The stored password only goes to the servers it was typed for.
             // Without this a session alone could aim the test at a server of
@@ -730,6 +846,20 @@ final class AccountController extends AbstractController
     {
         if (true === $this->removalState->isRemoving($account)) {
             throw new ConflictHttpException('The account is being removed.');
+        }
+    }
+
+    /**
+     * The server settings of a managed mailbox (#988) are its owner's to change
+     * only where the policy "Users may change the server settings of a managed
+     * mailbox" says so.
+     */
+    private function refuseServerEditOfManaged(Account $account): void
+    {
+        $user = $this->getUser();
+
+        if (false === $user instanceof User || false === $this->managed->mayEditServer($user, $account)) {
+            throw $this->createAccessDeniedException('The server settings of this mailbox are managed by an administrator.');
         }
     }
 }

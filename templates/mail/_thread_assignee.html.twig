@@ -1,0 +1,60 @@
+{#
+Who a shared mailbox's conversation is given to (#1051), in the
+conversation's toolbar. Anybody who may send from the mailbox picks from the
+owner and the members who may send, or nobody; anybody else sees whom it is
+given to. Nothing on a mailbox that is not shared. Always drawn, even empty,
+so the stream ThreadAssignController answers with has a place to go.
+
+Needs: thread.
+#}
+<span id="thread_assignee_{{ thread.id }}" class="contents">
+{% if mailbox_shared(thread.account) %}
+    {% set assignee = thread.assignee %}
+    {% set lost = not assignee_has_access(thread) %}
+    {% set face %}
+        {% if assignee %}
+            <i class="fa-solid {{ lost ? 'fa-triangle-exclamation text-warning' : 'fa-user-check' }} text-xs" aria-hidden="true"></i>
+            <span class="max-w-40 truncate">{{ assignee.name }}</span>
+            {% if lost %}<span class="text-warning">· {{ 'shared_team.assign.no_access'|trans }}</span>{% endif %}
+        {% else %}
+            <i class="fa-solid fa-user-plus text-xs" aria-hidden="true"></i>
+            <span>{{ 'shared_team.assign.button'|trans }}</span>
+        {% endif %}
+    {% endset %}
+    {% set faceClass = 'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-sm text-ink-muted hover:text-ink hover:bg-hover transition-colors' %}
+
+    {% if mailbox_rights(thread.account).maySend %}
+        {% set itemClass = 'w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left text-ink-muted hover:bg-hover hover:text-ink transition-colors cursor-pointer' %}
+        <div class="relative" data-controller="ui--dropdown" data-ui--dropdown-place-value="below" data-thread-assignee="{{ assignee ? assignee.id : '' }}">
+            <button type="button" data-action="click->ui--dropdown#toggle" aria-haspopup="true"
+                    title="{{ 'shared_team.assign.title'|trans }}" class="{{ faceClass }} cursor-pointer">
+                {{ face }}
+                <i class="fa-solid fa-chevron-down text-[10px]" aria-hidden="true"></i>
+            </button>
+            <div data-ui--dropdown-target="menu" hidden role="menu" aria-label="{{ 'shared_team.assign.title'|trans }}"
+                 class="absolute left-0 top-full mt-1 z-30 popover min-w-56 py-1 text-left">
+                <form method="post" action="{{ path('app_thread_assign', { id: thread.id }) }}" data-action="submit->ui--dropdown#close">
+                    <input type="hidden" name="_token" value="{{ csrf_token('thread-assign-' ~ thread.id) }}">
+                    {% for person in thread_assignables(thread.account) %}
+                        <button type="submit" name="assignee" value="{{ person.id }}" role="menuitemradio"
+                                aria-checked="{{ assignee and assignee.id == person.id ? 'true' : 'false' }}"
+                                class="{{ itemClass }}" data-assign-to="{{ person.id }}">
+                            <i class="fa-solid fa-check w-4 text-center {{ assignee and assignee.id == person.id ? 'text-accent' : 'invisible' }}" aria-hidden="true"></i>
+                            <span class="flex-1 truncate">{{ person.name }}{% if person is same as(app.user) %} <span class="text-ink-faint">({{ 'shared_team.you'|trans }})</span>{% endif %}</span>
+                        </button>
+                    {% endfor %}
+                    {% if assignee %}
+                        <div class="my-1 border-t border-line"></div>
+                        <button type="submit" name="assignee" value="" role="menuitem" class="{{ itemClass }}" data-assign-to="">
+                            <i class="fa-solid fa-user-xmark w-4 text-center text-ink-faint" aria-hidden="true"></i>
+                            {{ 'shared_team.assign.nobody'|trans }}
+                        </button>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+    {% elseif assignee %}
+        <span class="{{ faceClass }}" data-thread-assignee="{{ assignee.id }}" title="{{ 'shared_team.assign.read_only'|trans }}">{{ face }}</span>
+    {% endif %}
+{% endif %}
+</span>

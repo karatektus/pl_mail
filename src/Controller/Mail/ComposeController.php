@@ -17,7 +17,8 @@ use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\SendMessageMessage;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\Message\MessageSendRepository;
-use App\Security\Voter\OwnershipVoter;
+use App\Repository\Mail\MessageThread\MessageThreadRepository;
+use App\Security\Voter\MailboxVoter;
 use App\Service\Crypto\SealedDrafts;
 use App\Service\Label\LabelChangePropagator;
 use App\Service\Mail\ComposeFormFactory;
@@ -26,13 +27,16 @@ use App\Service\Mail\DefaultBccProvider;
 use App\Service\Mail\DraftAddressFields;
 use App\Service\Mail\DraftAttachmentService;
 use App\Service\Mail\DraftPersister;
+use App\Service\Mail\ForwardAsAttachment;
 use App\Service\Mail\ForwardedAttachments;
 use App\Service\Mail\InvalidScheduleException;
 use App\Service\Mail\MessageEraser;
 use App\Service\Mail\ReplyDraftBuilder;
 use App\Service\Mail\ScheduledSendResolver;
 use App\Service\Mail\SendAndArchive;
+use App\Service\Mail\UndoSendWindow;
 use App\Service\Mail\SenderResolver;
+use App\Service\Mail\SendSize\SendSizeCheck;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -65,28 +69,23 @@ class ComposeController extends AbstractController
     use ChecksCsrf;
     use RendersTurboStreams;
 
-    /** Matches the DelayStamp on the send job. */
-    private const int SEND_DELAY_MS = 10_000;
+    // How long a send is held and how long its cancel is offered are the
+    // user's (#1228) and come from UndoSendWindow, which also says why the
+    // cancel window is shorter than the hold. They were constants here.
 
     /**
-     * How long the cancel affordance is actually offered for — deliberately
-     * SHORTER than the hold above, and that gap is the fix for a reproducible
-     * bug rather than a comfort margin.
+     * The window's draft was saved by the request that opened it, to hold the
+     * files or pictures a forward or reply copies — not because anything was
+     * written. Closed untouched, the composer deletes it again (#1206): an
+     * untouched reply or forward leaves no draft (#1216), and a draft the
+     * server made only to hang copies off is no exception to that.
      *
-     * The inline reply bar used to count the full ten seconds, so the last
-     * click it accepted was at the very instant the worker picked the envelope
-     * up. Cancelling at 9.9s then meant a POST whose UPDATE landed after the
-     * send had begun: HTTP 200, "send cancelled", mail delivered. The dock's
-     * toast never showed this because it happened to close at eight seconds,
-     * which is where this number comes from — the two surfaces now share it
-     * instead of one of them being accidentally safe.
-     *
-     * The two seconds are not the guarantee, they are the margin. The
-     * guarantee is MessageSendRepository::claimForSend(): a cancel that loses
-     * anyway — a slow request, a busy worker — is now TOLD it lost. This is
-     * what keeps that path rare enough to be an edge case.
+     * A render-time extra rather than part of the context, on purpose: only
+     * the first render of the window is the one the server saved for. Any
+     * later render — a validation error, a cancelled send — is of a draft
+     * somebody has since worked on, and must not be deleted on close.
      */
-    private const int CANCEL_WINDOW_MS = 8_000;
+    private const string OPENED_SAVED = 'openedSaved';
 
     /**
      * The field the Send pill and its Send & archive entry post: "1" to file
@@ -106,6 +105,8 @@ class ComposeController extends AbstractController
         private readonly DraftPersister          $drafts,
         private readonly DraftAttachmentService  $draftAttachments,
         private readonly ForwardedAttachments    $forwardedAttachments,
+        private readonly ForwardAsAttachment     $forwardAsAttachment,
+        private readonly MessageThreadRepository $threadRepository,
         private readonly DraftAddressFields      $addressFields,
         private readonly SenderResolver          $senders,
         private readonly MessageEraser           $eraser,
@@ -115,6 +116,8 @@ class ComposeController extends AbstractController
         private readonly RequestStack            $requestStack,
         private readonly SealedDrafts            $sealedDrafts,
         private readonly DefaultBccProvider      $defaultBcc,
+        private readonly SendSizeCheck           $sendSize,
+        private readonly UndoSendWindow          $undoSend,
         private readonly SendAndArchive          $sendAndArchive,
     )
     {
@@ -173,7 +176,7 @@ class ComposeController extends AbstractController
             // sender left it with.
             $this->defaultBcc->applyTo($message, $account, $account->displayAddress);
         } else {
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+            $this->denyAccessUnlessGranted(MailboxVoter::DRAFT, $message);
             $this->assertEditableDraft($message);
             $account = $message->account;
         }
@@ -257,7 +260,7 @@ class ComposeController extends AbstractController
     #[Route('/reply-signed/{id}', name: 'reply_signed', methods: ['POST'])]
     public function replySigned(Request $request, ComposeContext $ctx, MessagePart $part): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $part);
+        $this->denyAccessUnlessGranted(MailboxVoter::DRAFT, $part);
         $this->assertCsrf($request, 'reply_signed' . $part->id);
 
         $file = $request->files->get('document');
@@ -281,13 +284,14 @@ class ComposeController extends AbstractController
         $original = $part->message;
 
         $ctx     = $ctx->withReplyTo($original->id);
-        $account = $original->account ?? $this->window->defaultAccountFor($this->currentUser());
+        $account = $this->replyAccount($original);
         $draft   = $this->replyDrafts->reply($original, $account);
 
         // Saved before the file is attached, because the bytes are bucketed by
         // message id and a draft the reply window has merely built does not
         // have one yet — the browser's first autosave is what usually creates
         // the row, and there is no autosave before this.
+        $draft->sentBy = $this->currentUser();
         $this->drafts->save($draft, $account);
 
         $this->draftAttachments->attachBytes(
@@ -296,6 +300,8 @@ class ComposeController extends AbstractController
             'application/pdf',
             (string) file_get_contents($file->getPathname()),
         );
+
+        $this->embedQuotedImages($original, $draft, $account);
 
         return $this->composeWindow($ctx, $draft, $account);
     }
@@ -317,35 +323,81 @@ class ComposeController extends AbstractController
     }
 
     /**
+     * The images the quoted original shows, copied onto a draft that is already
+     * saved (#1206) — saved because the copies are bucketed by message id.
+     *
+     * Saved again when any came along: embed() marks the quote's references as
+     * the draft's own, and the row has to hold the body the window shows even
+     * when the window is closed before its first autosave. One copy for the
+     * forward and every kind of reply, so they cannot come to differ.
+     */
+    private function embedQuotedImages(Message $original, Message $draft, Account $account): void
+    {
+        if (0 < $this->forwardedAttachments->embed($original, $draft)) {
+            $this->drafts->save($draft, $account);
+        }
+    }
+
+    /**
      * The body reply() and replyAll() share, which was the whole of both.
      */
     private function replyWindow(ComposeContext $ctx, Message $original, bool $replyAll = false): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $original);
+        $this->denyAccessUnlessGranted(MailboxVoter::DRAFT, $original);
 
         $ctx     = $ctx->withReplyTo($original->id);
-        $account = $original->account ?? $this->window->defaultAccountFor($this->currentUser());
+        $account = $this->replyAccount($original);
         $draft   = $this->replyDrafts->reply($original, $account, replyAll: $replyAll);
 
-        return $this->composeWindow($ctx, $draft, $account);
+        // The images the quoted original shows come along, as on a forward;
+        // its files do not. A reply to a mail without such images stays
+        // unsaved until its first autosave, as before.
+        if (false === $this->forwardedAttachments->showsImages($original)) {
+            return $this->composeWindow($ctx, $draft, $account);
+        }
+
+        $draft->sentBy = $this->currentUser();
+        $this->drafts->save($draft, $account);
+        $this->embedQuotedImages($original, $draft, $account);
+
+        return $this->composeWindow($ctx, $draft, $account, [self::OPENED_SAVED => true]);
     }
 
-    /** A built draft, dressed as the window that edits it. */
-    private function composeWindow(ComposeContext $ctx, Message $draft, Account $account): Response
+    /**
+     * The account a reply or forward starts on: the original's mailbox when
+     * this person may write from it, else their own default. Replying needs
+     * that right (#1008), so a reply always starts on the mailbox; a member
+     * who may only read forwards from their own address.
+     */
+    private function replyAccount(Message $original): ?Account
+    {
+        if ($this->isGranted(MailboxVoter::DRAFT, $original)) {
+            return $original->account;
+        }
+
+        return $this->window->defaultAccountFor($this->currentUser());
+    }
+
+    /**
+     * A built draft, dressed as the window that edits it.
+     *
+     * @param array<string, mixed> $extra render-time variables, as renderWindow() takes them
+     */
+    private function composeWindow(ComposeContext $ctx, Message $draft, Account $account, array $extra = []): Response
     {
         $form = $this->formFactory->create($draft, $ctx, $this->currentUser());
         $form->get('account')->setData($this->senders->tokenFor($draft, $account));
         $this->addressFields->hydrate($form, $draft, $this->getUser());
 
-        return $this->renderWindow($form, $draft, $ctx);
+        return $this->renderWindow($form, $draft, $ctx, $extra);
     }
 
     #[Route('/forward/{id}', name: 'forward', methods: ['GET'])]
     public function forwardMessage(ComposeContext $ctx, Message $original): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $original);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $original);
 
-        $account = $original->account ?? $this->window->defaultAccountFor($this->currentUser());
+        $account = $this->replyAccount($original);
         $draft   = $this->replyDrafts->forward($original);
 
         // The window behaves differently for a forward — the caret belongs in
@@ -365,17 +417,107 @@ class ComposeController extends AbstractController
         // the bytes are bucketed by message id and a draft the window has
         // merely built does not have one — the window then edits that row
         // instead of creating one on its first autosave. A mail with nothing
-        // to attach stays unsaved, as before.
+        // to copy stays unsaved, as before. The images the body shows come
+        // along too.
+        $saved = false;
+
         if (true === $this->forwardedAttachments->has($original)) {
+            $draft->sentBy = $this->currentUser();
             $this->drafts->save($draft, $account);
             $this->forwardedAttachments->copy($original, $draft);
+            $this->embedQuotedImages($original, $draft, $account);
+            $saved = true;
         }
+
+        return $this->composeWindow($ctx, $draft, $account, [self::OPENED_SAVED => $saved]);
+    }
+
+    /**
+     * Forward as attachment (#1199): a window with each original attached as
+     * an .eml instead of quoted.
+     *
+     * `messages[]` names emails, `conversations[]` conversations — the two
+     * kinds of row a list shows (#615) — and a conversation stands for its
+     * newest message (ForwardAsAttachment::newestOf()). The message menu sends
+     * one email, the list toolbar whatever is ticked. Not `thread`, which
+     * already names the conversation an inline window belongs to
+     * (ComposeContext) and is read as a single id.
+     *
+     * Reading is the right it needs, as for a plain forward, and the window
+     * starts on the first message's mailbox when the reader may write from
+     * it. Saved before attaching, because the bytes are bucketed by message
+     * id. An original that cannot be had is named in the window rather than
+     * left out without a word.
+     */
+    #[Route('/forward-attached', name: 'forward_attached', methods: ['GET'])]
+    public function forwardAttached(Request $request, ComposeContext $ctx): Response
+    {
+        $originals = $this->forwardOriginals($request);
+
+        if ([] === $originals) {
+            throw $this->createNotFoundException();
+        }
+
+        foreach ($originals as $original) {
+            $this->denyAccessUnlessGranted(MailboxVoter::READ, $original);
+        }
+
+        $account = $this->replyAccount($originals[0]);
+        $draft   = $this->replyDrafts->forwardAsAttachment($originals, $account);
+        $ctx     = $ctx->withMode(ComposeContext::MODE_FORWARD);
+
+        $draft->sentBy = $this->currentUser();
+        $this->drafts->save($draft, $account);
+
+        $missing = $this->forwardAsAttachment->attach($originals, $draft);
 
         $form = $this->formFactory->create($draft, $ctx, $this->currentUser());
         $form->get('account')->setData($this->senders->tokenFor($draft, $account));
         $this->addressFields->hydrate($form, $draft, $this->getUser());
 
+        foreach ($missing as $original) {
+            $form->addError(new FormError($this->translator->trans('compose.forward_attached.missing', [
+                '%subject%' => '' === trim((string) $original->subject) ? $this->translator->trans('mail.no_subject') : $original->subject,
+            ])));
+        }
+
         return $this->renderWindow($form, $draft, $ctx);
+    }
+
+    /**
+     * The messages a forward-as-attachment link names, in the order it names
+     * them, each once. Ids that name nothing are dropped; the list is capped
+     * at ForwardAsAttachment::MAX_MESSAGES.
+     *
+     * @return list<Message>
+     */
+    private function forwardOriginals(Request $request): array
+    {
+        $ids = static fn (string $key): array => array_slice(array_values(array_unique(array_filter(
+            array_map('intval', array_filter($request->query->all($key), 'is_scalar')),
+            static fn (int $id): bool => $id > 0,
+        ))), 0, ForwardAsAttachment::MAX_MESSAGES);
+
+        $originals = [];
+
+        foreach ($ids('messages') as $id) {
+            $message = $this->messageRepository->find($id);
+
+            if (null !== $message && false === $message->isDraft()) {
+                $originals[$message->id] = $message;
+            }
+        }
+
+        foreach ($ids('conversations') as $id) {
+            $thread  = $this->threadRepository->find($id);
+            $message = null === $thread ? null : $this->forwardAsAttachment->newestOf($thread);
+
+            if (null !== $message) {
+                $originals[$message->id] = $message;
+            }
+        }
+
+        return array_slice(array_values($originals), 0, ForwardAsAttachment::MAX_MESSAGES);
     }
 
     #[Route('/draft', name: 'form_new', methods: ['POST'])]
@@ -386,7 +528,7 @@ class ComposeController extends AbstractController
             $message = new Message();
             $message->account = $this->window->defaultAccountFor($this->currentUser());
         } else {
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+            $this->denyAccessUnlessGranted(MailboxVoter::DRAFT, $message);
             $this->assertEditableDraft($message);
         }
 
@@ -408,10 +550,15 @@ class ComposeController extends AbstractController
                 throw $this->createNotFoundException('No active account to compose from.');
             }
 
+            // Who wrote it, apart from the From address (#1004): checked
+            // again when the send runs.
+            $message->sentBy = $this->currentUser();
+
             $this->drafts->save(
                 $message,
                 $account,
                 $this->senders->addressFor($token, $account, $this->getUser()),
+                $this->senders->nameFor($token, $account, $this->getUser()),
             );
 
             $refusal = $this->acceptSealed($request, $message, sending: false);
@@ -435,7 +582,7 @@ class ComposeController extends AbstractController
         if (null === $message) {
             $message = new Message();
         } else {
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+            $this->denyAccessUnlessGranted(MailboxVoter::DRAFT, $message);
         }
 
         $this->applyReplyContext($message, $ctx);
@@ -483,11 +630,26 @@ class ComposeController extends AbstractController
                 throw $this->createNotFoundException('No active account to send from.');
             }
 
+            // Who wrote it, apart from the From address (#1004): checked
+            // again when the send runs.
+            $message->sentBy = $this->currentUser();
+
             $this->drafts->save(
                 $message,
                 $account,
                 $this->senders->addressFor($token, $account, $this->getUser()),
+                $this->senders->nameFor($token, $account, $this->getUser()),
             );
+
+            // Drafts only (#1008): the draft is kept in the mailbox, for somebody
+            // who may send from it to send.
+            if (false === $this->isGranted(MailboxVoter::SEND, $account)) {
+                $form->addError(new FormError($this->translator->trans('compose.draft_only_refused', [
+                    '%mailbox%' => $account->name ?? $account->email ?? '',
+                ])));
+
+                return $this->renderWindow($form, $message, $ctx);
+            }
 
             $refusal = $this->acceptSealed($request, $message, sending: true);
 
@@ -497,16 +659,29 @@ class ComposeController extends AbstractController
                 return $this->renderWindow($form, $message, $ctx);
             }
 
+            // After the seal, which may have replaced the body (#1205).
+            $tooLarge = $this->sendSize->refusal($message, $account);
+
+            if (null !== $tooLarge) {
+                $form->addError(new FormError($tooLarge));
+
+                return $this->renderWindow($form, $message, $ctx);
+            }
+
             // The row's schedule as it stands, usually none: the envelope is
             // only honoured while the row still says the same. See
-            // SendMessageMessage.
+            // SendMessageMessage. Held for the user's undo window (#1228);
+            // Off dispatches with no delay at all rather than a DelayStamp of
+            // nothing, so the send is not routed through the delayed queue.
+            $hold = $this->undoSend->holdMs($this->currentUser());
+
             $this->bus->dispatch(
                 new SendMessageMessage(
                     $message->id,
                     $message->submissionSendAt,
                     $this->conversationToArchive($request, $message, $ctx),
                 ),
-                [new DelayStamp(self::SEND_DELAY_MS)],
+                $hold > 0 ? [new DelayStamp($hold)] : [],
             );
 
             return $this->sendResponse($message, $ctx);
@@ -526,8 +701,8 @@ class ComposeController extends AbstractController
      * to have an unsendable address is a bounce nobody is watching for, three
      * days after the window that could have said so was closed.
      *
-     * What it does NOT share is the send guard's fixed ten seconds. That delay
-     * *is* the undo window (SEND_DELAY_MS); here the hold is whatever was
+     * What it does NOT share is the send guard's hold. That delay *is* the
+     * undo window (UndoSendWindow); here the hold is whatever was
      * asked for, and the cancel affordance is the schedule itself — the toast
      * and the menu both offer it for as long as the mail has not left.
      */
@@ -538,7 +713,7 @@ class ComposeController extends AbstractController
         if (null === $message) {
             $message = new Message();
         } else {
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+            $this->denyAccessUnlessGranted(MailboxVoter::DRAFT, $message);
         }
 
         $this->applyReplyContext($message, $ctx);
@@ -599,16 +774,39 @@ class ComposeController extends AbstractController
             throw $this->createNotFoundException('No active account to send from.');
         }
 
+        $message->sentBy = $this->currentUser();
+
         $this->drafts->save(
             $message,
             $account,
             $this->senders->addressFor($token, $account, $this->getUser()),
+            $this->senders->nameFor($token, $account, $this->getUser()),
         );
+
+        // Drafts only (#1008): the draft is kept in the mailbox, for somebody
+        // who may send from it to send.
+        if (false === $this->isGranted(MailboxVoter::SEND, $account)) {
+            $form->addError(new FormError($this->translator->trans('compose.draft_only_refused', [
+                '%mailbox%' => $account->name ?? $account->email ?? '',
+            ])));
+
+            return $this->renderWindow($form, $message, $ctx);
+        }
 
         $refusal = $this->acceptSealed($request, $message, sending: true);
 
         if (null !== $refusal) {
             $form->addError(new FormError($refusal));
+
+            return $this->renderWindow($form, $message, $ctx);
+        }
+
+        // A mail held until Monday that is too large is a refusal nobody is
+        // watching for on Monday. See SendSizeCheck.
+        $tooLarge = $this->sendSize->refusal($message, $account);
+
+        if (null !== $tooLarge) {
+            $form->addError(new FormError($tooLarge));
 
             return $this->renderWindow($form, $message, $ctx);
         }
@@ -646,7 +844,7 @@ class ComposeController extends AbstractController
     #[Route('/undo/{id}', name: 'mail_undo', methods: ['POST'])]
     public function undo(Request $request, ComposeContext $ctx, Message $message): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+        $this->denyAccessUnlessGranted(MailboxVoter::SEND, $message);
         // The shared `ajax` token, sent by every fetch() caller in the X-CSRF-Token
         // header (assets/csrf.js). A logged-in session alone is not enough: this
         // route changes state, and any page the user visits can POST to it.
@@ -713,7 +911,7 @@ class ComposeController extends AbstractController
      *
      * Same act as undo(), different surface — and the difference is the whole
      * point of it. undo() answers with the composer reopened, because it exists
-     * to catch a send you regretted while the ten seconds were still running
+     * to catch a send you regretted while its undo window was still running
      * and you were still looking at what you wrote. A hold set on Friday is
      * called off on Monday from a list of forty rows, where reopening the
      * window would be an interruption, not a rescue. So this one answers with
@@ -728,7 +926,7 @@ class ComposeController extends AbstractController
     #[Route('/unschedule/{id}', name: 'mail_unschedule', methods: ['POST'])]
     public function unschedule(Request $request, Message $message): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+        $this->denyAccessUnlessGranted(MailboxVoter::SEND, $message);
         $this->assertCsrf($request, 'ajax');
 
         // Already gone: nothing is written — not even `cancelled`, which on a
@@ -847,6 +1045,16 @@ class ComposeController extends AbstractController
             User::SEND_FEEDBACK_OPTIMISTIC,
         );
 
+        $cancelWindow = $this->undoSend->cancelMs($user);
+
+        // Off (#1228): there is nothing to cancel, so there is nothing to
+        // count down — in either shape. The window closes now and the message
+        // is filed the way the end of a cancel window files it; the outcome
+        // toast is the worker's, as always.
+        if (0 === $cancelWindow) {
+            return $this->sent($ctx, $message);
+        }
+
         $undoUrl = $this->generateUrl(
             'app_compose_mail_undo',
             $ctx->urlParams() + ['id' => $message->id],
@@ -861,8 +1069,8 @@ class ComposeController extends AbstractController
                 'thread'  => $message->thread,
                 'ctx'     => $ctx,
                 'undoUrl' => $undoUrl,
-                // The CANCEL window, not the send delay — see CANCEL_WINDOW_MS.
-                'cancelWindow' => self::CANCEL_WINDOW_MS,
+                // The CANCEL window, not the send delay — see UndoSendWindow.
+                'cancelWindow' => $cancelWindow,
             ]);
         }
 
@@ -875,8 +1083,8 @@ class ComposeController extends AbstractController
             ),
             // The CANCEL window, not the send delay. Offering the whole delay
             // is what let a click land after the worker had already claimed
-            // the message — see CANCEL_WINDOW_MS.
-            'cancelWindow' => self::CANCEL_WINDOW_MS,
+            // the message — see UndoSendWindow.
+            'cancelWindow' => $cancelWindow,
         ]);
     }
 
@@ -884,7 +1092,7 @@ class ComposeController extends AbstractController
      * The cancel window has run out: file the message and close the window.
      *
      * Deliberately a separate request rather than something the send response
-     * could have done, because it happens eight seconds after that response
+     * could have done, because it happens a cancel window after that response
      * and the difference between the two moments is the entire feature. Until
      * it runs, the composer is still on screen with the message in it and one
      * click calls the send off.
@@ -901,7 +1109,7 @@ class ComposeController extends AbstractController
     #[Route('/sent/{id}', name: 'mail_sent', methods: ['POST'])]
     public function sent(ComposeContext $ctx, Message $message): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $message);
 
         return $this->renderTurboStream('compose/_sent.stream.html.twig', [
             'message' => $message,
@@ -943,7 +1151,7 @@ class ComposeController extends AbstractController
     #[Route('/draft-row/{id}', name: 'draft_row', methods: ['GET'])]
     public function draftRow(Message $message): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $message);
 
         return $this->render('mail/_thread_message.html.twig', [
             'message'  => $message,
@@ -969,7 +1177,7 @@ class ComposeController extends AbstractController
     #[Route('/settled-row/{id}', name: 'settled_row', methods: ['GET'])]
     public function settledRow(Message $message): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $message);
 
         return $this->render('compose/_settled_row.html.twig', [
             'message' => $message,
@@ -987,7 +1195,7 @@ class ComposeController extends AbstractController
     #[Route('/sealed/{id}', name: 'sealed_draft', methods: ['GET'])]
     public function sealedDraft(Message $message): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+        $this->denyAccessUnlessGranted(MailboxVoter::DRAFT, $message);
 
         $draft = $this->sealedDrafts->draftOf($message);
 
@@ -1034,7 +1242,7 @@ class ComposeController extends AbstractController
     #[Route('/discard/{id}', name: 'discard', methods: ['POST'])]
     public function discard(Request $request, ComposeContext $ctx, Message $message): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+        $this->denyAccessUnlessGranted(MailboxVoter::DRAFT, $message);
         $this->assertCsrf($request, 'ajax');
 
         if (false === $message->isDraft() || null !== $message->sentAt) {
@@ -1118,7 +1326,7 @@ class ComposeController extends AbstractController
 
         $original = $this->messageRepository->find($ctx->replyTo);
 
-        if (null === $original || false === $this->isGranted(OwnershipVoter::OWN, $original)) {
+        if (null === $original || false === $this->isGranted(MailboxVoter::READ, $original)) {
             return;
         }
 

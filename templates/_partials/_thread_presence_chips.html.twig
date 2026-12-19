@@ -1,0 +1,18 @@
+{#
+Who else is reading or replying to a shared mailbox's conversation (#1052),
+on its row. Drawn from what the server knows when the row is rendered;
+mail--presence keeps it current from Mercure and takes entries away when they
+run out. Always drawn, even empty, for that controller to fill.
+
+Needs: thread.
+#}
+<span data-row-presence-slot="{{ thread.id }}" class="contents">
+    {% for present in thread_presence(thread) %}
+        <span data-presence="{{ present.user }}" data-presence-state="{{ present.state }}"
+              data-presence-name="{{ present.name }}" data-presence-until="{{ present.until }}"
+              class="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap bg-success/10 text-success">
+            <span class="w-1.5 h-1.5 rounded-full bg-current motion-safe:animate-pulse" aria-hidden="true"></span>
+            {{ ('shared_team.presence.' ~ present.state ~ '_chip')|trans({ '%name%': present.name }) }}
+        </span>
+    {% endfor %}
+</span>

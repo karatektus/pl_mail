@@ -1,0 +1,10 @@
+{#
+Response to adding, changing, removing or converting an organisation mailbox
+(#1092): the whole list again, and the modal closes, as the group list
+answers.
+#}
+<turbo-stream action="replace" target="admin-mailboxes">
+    <template>
+        {% include 'admin/mailbox/_mailboxes_frame.html.twig' %}
+    </template>
+</turbo-stream>

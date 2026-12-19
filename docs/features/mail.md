@@ -145,6 +145,162 @@ account keeps its own inbox under **Accounts**. A configuration backup carries t
 accounts are in each. Phone apps can read them over JMAP (`UnifiedInbox/get`); they are arranged
 only here.
 
+## Shared mailboxes
+
+A mailbox your administrator, or its owner (see [Sharing your own mailbox](accounts.md#sharing-your-own-mailbox)),
+shared with you is listed under **Shared mailboxes** in the sidebar,
+under your own accounts. It is an inbox of its own: pressing it opens that mailbox's inbox, and its
+chevron opens its folders, as on your own accounts. Its row shows how many conversations in its inbox
+hold unread mail. Search finds its mail along with yours. It is not part of your unified **Inbox**
+unless you put it there (see below), and never part of **Starred**, **Unread** or your folders. The
+section is only there while something is shared with you.
+
+What you may do in it depends on the access you were given (see [Mailboxes](admin.md#mailboxes)):
+
+| Access | What you can do |
+|---|---|
+| Mail: **Read** | Read its lists, folders, conversations and attachments. Nothing you do changes it: opening a conversation does not mark it read. |
+| Mail: **Organize** | Also archive, delete, restore, snooze, pin and star its mail, mark it read or unread, label it and move it to its folders, and undo any of that; and make, rename, recolour or delete its labels. |
+| Sending: **Draft only** | Also reply to its mail and write from it, as drafts in its **Drafts**; somebody who may send sends them. |
+| Sending: **On behalf** or **Send as** | Also send from it (see [Sending from a shared mailbox](#sending-from-a-shared-mailbox)), and mark its mail read or unread, even with Mail set to Read. |
+
+A conversation in a shared mailbox says so above it — **Shared · read only** or **Shared** — and
+shows only the actions you may take. Read state, stars, pins and snoozes belong to the mailbox, so
+everyone who shares it sees the same.
+
+**Report spam** stays with the mailbox's owner, except in an organisation mailbox. Its own tabs
+show in your inbox once you put it in one: see [Tabs of shared mailboxes](#tabs-of-shared-mailboxes).
+
+An **organisation mailbox** belongs to nobody (see [Organisation mailboxes](admin.md#organisation-mailboxes)).
+It says *Organisation mailbox* where another names its owner. If you have **Manage** on one, the
+person button beside it under **Settings → Accounts → Shared with you** opens its access list, and
+you can give and take away access as an administrator can.
+
+In an organisation mailbox, **Report spam** is there for everybody with **Organize**: it moves the
+conversation to the mailbox's Spam, which every member sees. The filter that catches the sender's
+next mail is offered only with **Manage**, and it is the mailbox's own filter, not yours. With
+**Manage**, a broken sign-in or a sync that keeps failing is a card on your
+[health page](health.md) too, with **Sign in again** where the mailbox was
+connected by signing in to Google or Microsoft.
+
+An organisation mailbox has **inbox tabs of its own**: everybody who opens it sees the same strip,
+whatever their own settings say. Those with **Manage** set them with the tabs button beside it under
+**Settings → Accounts → Shared with you**: whether it has tabs, how its mail is sorted, which
+built-in tabs are on, their order, and the mailbox's own tabs, which its own
+[filters](filters.md#a-shared-mailboxs-filters) file into. Those with **Organize** move its
+conversations between its tabs; dropping one on a tab of yours files it into the mailbox's tab of
+that name, and is refused when the mailbox has none. A person's mailbox that becomes an organisation
+mailbox takes its tabs along: the person's tab settings, and their tabs its mail was in.
+
+Its calendars, task lists and address books are shared with it: see
+[Calendars of shared mailboxes](calendar.md#calendars-of-shared-mailboxes),
+[Task lists of shared mailboxes](tasks.md#task-lists-of-shared-mailboxes) and
+[Address books of shared mailboxes](contacts.md#address-books-of-shared-mailboxes).
+
+### Labels in a shared mailbox
+
+A shared mailbox's labels and folders are its own, not any one person's. Everybody it is shared with
+sees them under the mailbox in the sidebar, and they stay when somebody's access is taken away.
+
+When a mailbox is first shared, the labels its owner had on it become the mailbox's. A label the
+owner also uses on other accounts is split: the mailbox gets its own by that name, with its mail, and
+the owner keeps theirs on the other accounts. The owner's rules go to the mailbox too (see below).
+
+With **Organize** you put its labels on its mail and take them off, use **Move to**, and make,
+rename, recolour or delete its labels. With **Read** you see them and open their lists. A label of
+your own can't go on a shared mailbox's mail, and the same holds for its owner: they use the
+mailbox's labels there too. Your own rules and notification switches may still name one of its
+labels.
+
+### Rules in a shared mailbox
+
+A shared mailbox's filters are its own as well. They run on its mail for everybody, and nobody's
+personal filters do, its owner's included. When the mailbox is first shared, the owner's filters for
+that mailbox alone move to it. Their filters for every account are copied onto it, pointed at its
+labels, and the owner keeps the originals for their other accounts.
+
+Anybody with **Manage** finds the mailbox's filters under **Settings → Filters**, below their own, and
+adds, edits, reorders, pauses, applies or deletes them there. A mailbox's filter uses its labels;
+filing into an inbox tab and saving to a connection are left to the owner. A filter made while
+reporting spam, with **Always move this sender to Spam** or the whole domain, is the mailbox's too. See [Filters](filters.md#a-shared-mailboxs-filters).
+
+### Sending from a shared mailbox
+
+With a sending right, the mailbox is in the composer's **From** list, under **Shared mailboxes**
+after your own addresses. Each entry says how it sends:
+
+- **Sends as the mailbox**: recipients see only the mailbox, under its name or the sender name you
+  set for it (below).
+- **Sends on behalf of the mailbox**: the mailbox is in From and you are in Sender, so most mail
+  programs show "*your name* on behalf of *the mailbox*".
+
+- **Drafts only**: you write from the mailbox, but somebody who may send from it sends what you
+  wrote. Pressing **Send** keeps your draft in the mailbox's **Drafts** and says so.
+
+Only the mailbox's addresses your access allows are listed. Replying to its mail needs at least
+**Draft only** and starts from the mailbox. With only reading, you can still forward its mail, from
+your own address.
+
+Drafts belong to the mailbox: they are in its **Drafts** for everybody who shares it, and stay there
+when somebody loses access. Anybody with **Draft only** or a sending right can open and change them;
+sending, scheduling and undoing a send need a sending right. Somebody who sends a draft another
+member wrote sends it under their own name.
+
+The right is checked again when the mail actually goes out. A send still in its undo window, or
+scheduled for later, by somebody who has lost the right to send from the mailbox — or from the
+address they picked — is not sent, and the draft says **Not sent: you can no longer send from this
+mailbox**. The same happens when your administrator switches team features off. When your access to
+a mailbox is taken away, your open tabs drop it without a reload; a message you are writing stays
+open, and sending it says why it cannot go.
+
+### Who is on it, and who answered
+
+In a shared mailbox the people it is shared with, and its owner, see who is on a conversation and
+who answered what. None of it goes into the mail.
+
+- While somebody has a conversation open, the others see **Alex is reading** on its row and a bar
+  saying so in the conversation; while they write a reply to it, **Alex is replying**, with *Check
+  before you answer too*. It goes when they close it, and on its own within half a minute when
+  their browser goes quiet. You never see yourself.
+- **Assign** in a conversation's toolbar gives it to one person: the owner or anybody who may send
+  from the mailbox. Anybody who may send can change it or set it back to **Nobody**; the others see
+  whom it is given to. The list shows the name next to the conversation, and the mailbox's
+  [activity](admin.md#activity) records who gave it to whom.
+- If that person no longer has access, the name turns into a warning, and the conversation says to
+  give it to somebody else so it doesn't get lost. When a person is deleted, their conversations go
+  back to nobody.
+
+- A conversation whose newest mail was sent from plMail says **Answered by** and the person's first
+  name in the list. In the conversation, under that mail: **Answered by Chris Weber, as the
+  mailbox** or **on behalf (Sender: …)**, marked *only members see this*.
+- A draft says who **started** it and who **last edited** it, if that was somebody else. In the list
+  it shows as **Draft ·** and the first name of whoever started it. Drafts written before plMail
+  recorded this read as started by whoever last saved them.
+
+A mailbox that is not shared, and one whose sharing has ended, shows none of this.
+
+### Your own settings for a shared mailbox
+
+**Settings → Accounts → Shared with you** lists every mailbox shared with you. What you choose there
+is yours alone: the owner and the other people it is shared with keep what they had.
+
+- **Name and colour** (the pen): what your sidebar, your lists and its dots call it and paint it.
+  Leave the name blank, or pick **The owner's colour**, to go back to the owner's.
+- **Order**: the arrows move it up or down the **Shared mailboxes** section.
+- **Inbox**: **Also in Inbox** (or another of your inboxes) lists its mail in that inbox too, with
+  your own accounts, and counts it in that inbox's badge and tabs. Its rows then carry its colour, so
+  you can tell them from your own mail.
+- **Hide** (the eye): takes it out of your sidebar, your inboxes and your search. It is still there
+  in Settings to show it again. A mailbox with a lock cannot be hidden: your administrator keeps it
+  visible to you.
+- **Sender name and signature** (the pen, when you may send from it): sending as the mailbox, your
+  sender name is the name in From; sending on behalf, it is the name in Sender, and blank uses your
+  own name. Your signature is the one the composer adds when you write from the mailbox; empty uses
+  the mailbox's. A hidden mailbox is not in your From list.
+- **Activity** (the clock, when you manage it): who did what in the mailbox — sending, deleting,
+  moving, archiving, labels and access — kept for a year. See
+  [Activity](admin.md#activity).
+
 ## Tabs
 
 The inbox is split into the five Gmail categories — **Primary**, **Social**, **Promotions**,
@@ -266,7 +422,17 @@ off — and moves mail between them. Other mail apps that connect over JMAP see 
 the five built-in categories, with a conversation in your Shipping tab under the built-in tab it
 would otherwise be in. Gmail itself knows nothing of your tabs.
 
-### Telling plMail it got one wrong
+### Tabs of shared mailboxes
+
+A shared mailbox you put in one of your inboxes (see [Shared mailboxes](#shared-mailboxes)) brings
+its tabs along: its mail sits in the tab its owner's filters filed it into, and that tab is on your
+strip while it holds mail, after your own. A tab you have yourself by the same name is the same tab
+there: your **Invoices** holds your invoices and the shared mailbox's.
+
+Your own filters cannot file into a shared mailbox's tab, and you cannot drag your own mail onto it.
+The **+** beside its name, **Add to my tabs**, makes a tab of your own by that name in one click and
+opens it; from then on it is one tab, and your filters can file into it.
+
 
 Open a message's **to …** dropdown and the bottom row asks whether it is in the wrong tab. Pick where
 it belongs and press **Report**. Nothing moves — this is not a way to file a message by hand, which
@@ -349,7 +515,7 @@ row is laid out depends on how wide the list is.
 | **Preview** | What a stacked row shows of the message: **None**, **After the subject** on the subject's own line, **One line** or **Two lines** under it. A one-line row always shows the preview after the subject |
 | **Attachments** | **Hidden**, a **Paperclip**, or **Chips**: up to three files named under the preview, then "+N". A chip opens the viewer for a PDF, picture or video and downloads anything else |
 | **Labels** | **Before the subject** as chips, as **Dots** in the label's colour (its name shows on hover), on their **Own line**, or **Hidden** |
-| **Sender** | **Everyone** who wrote in the conversation, or the **Latest** sender alone. In Sent and Drafts a row names the recipients either way |
+| **Sender** | **Everyone** who wrote in the conversation, or the **Latest** sender alone. In Sent and Drafts a row names the recipients either way. A conversation holding a draft you have not sent ends the names in a red **Draft**, and its preview is the draft's, as in Gmail |
 | **Date** | **Smart** — the time today, the day this year, the full date before that — or **Date and time** on every row |
 | **Message count** | The number after a conversation's subject |
 | **Replied arrow** | An arrow in front of the subject when the newest mail in the conversation has been answered. Off by default |
@@ -522,8 +688,8 @@ note as it stands ready to edit. What the administrator does with the pile is un
 ## Threads
 
 Replies collapse into one conversation, ordered oldest to newest with the latest message
-expanded. Each message has its own menu: **Star**, **Archive**, **Mark as unread**,
-**Delete this message**, **Print**, and **Show original**.
+expanded. Each message has its own menu: **Forward as attachment**, **Star**, **Archive**,
+**Mark as unread**, **Delete this message**, **Print**, and **Show original**.
 
 To read a conversation from its latest message down, pick **Newest first** under **Settings →
 Reading & writing → Reading → Conversation order**. The newest message is then at the top, still
@@ -566,9 +732,20 @@ With it off, every list has one row per email, dated by that email:
 Nothing is lost by switching: a pin or a snooze made in one view shows in the other (see
 [Pinning](#pinning) and [Snooze](#snooze)).
 
-**Show original** reconstructs the message from the stored header map and the decoded body — no
-raw RFC 822 blob is kept — and prints the SPF, DKIM and DMARC verdicts alongside it where the
-provider recorded an `Authentication-Results` header. Both it and **Print** open in their own tab.
+**Show original** shows the message as it arrived, and prints the SPF, DKIM and DMARC verdicts
+alongside it where the provider recorded an `Authentication-Results` header. Both it and **Print**
+open in their own tab. plMail keeps every message's original as it syncs it; Gmail and Microsoft
+messages are fetched from the provider the first time something needs them. When that fetch fails,
+**Show original** shows a reconstruction from the stored headers and body instead, and says so.
+
+**Forward as attachment** opens a new message with the mail attached as an `.eml` file, named after
+its subject, instead of quoted: the recipient gets the message with all its headers and parts, as
+it arrived — what a support desk or an abuse report asks for. It is in each message's menu, and in
+the list's **More** menu for the ticked rows, one file each. A conversation row attaches its newest
+message; with conversation view off, each email attaches itself. If a message's original cannot be
+fetched, the window says which one and leaves it out rather than attaching a reconstruction. There
+is no size limit on the attached message itself; a message too large for your mail server fails
+when it is sent.
 
 HTML bodies are rendered inline rather than in an iframe. Before that happens the body is put
 through a sanitiser once, at ingest: `cid:` references are rewritten to plMail's own attachment
@@ -580,7 +757,7 @@ forms. Links are forced to open away from the app.
 ### Summarising a long conversation
 
 Where the assistant is switched on — by an administrator, and by you in **Settings → Assistant** —
-a conversation of two or more messages carries a **Summarise this conversation** button at the
+a conversation of two or more messages, your drafts not counted, carries a **Summarise this conversation** button at the
 right-hand end of its subject line. Nothing is summarised until you press it, and until you do
 there is no summary to look at: the card appears above the messages when you ask for one, and not
 before. A summary is the most expensive thing plMail
@@ -590,7 +767,9 @@ it and keeps nothing.
 
 The summary is written from the messages themselves and nothing else — not from your notes in
 **Settings → Assistant**, which are for how *you* want to be written for and have no business
-shaping a description of somebody else's mail. A German conversation gets a German summary.
+shaping a description of somebody else's mail. A German conversation gets a German summary. Your
+drafts are left out: a reply you have not sent is not part of what was said, and the summary does
+not go out of date while you write one.
 
 #### When the conversation is too long to send whole
 
@@ -1022,6 +1201,28 @@ whenever Ctrl, Alt or ⌘ is held.
 
 They are on for everyone. **Settings → General → Layout & controls** switches them off for you.
 
+**Choosing your own keys.** Under the same card, **Choose the keys** lists every action with its
+key. Click a field and press the key you want, or two keys one after the other for a sequence like
+`g` then `i`. Backspace leaves an action without a key. A key that another action already has is
+refused with a sentence naming that action, and so is a single key that would also start a
+sequence, such as `g` on its own. **Use default** puts one action back, **All keys back to their
+defaults** puts them all back. The **?** list always shows your own keys. Only `↓`/`↑`, `Enter` and
+`Escape` cannot be changed. Your keys follow you to every browser, and a config backup carries them.
+
+The keys held with Alt or ⌘ are on the same list: the panes' and workspaces' keys, **Search the
+settings** (⌘K) and **Send the message** (⌘ Enter in the composer). Hold the modifier and press the
+key in the field. The field shows it as your keyboard labels it — ⌥1 or ⌘ Enter on a Mac, Alt 1 or
+Ctrl Enter on Windows and Linux — and one key chosen with ⌘ works with Ctrl on the other, so it
+works on both. A key held with Alt is the key's place on the keyboard,
+not the character ⌥ types with it on a Mac. Keys your browser or system keeps for itself, such as
+⌘W, ⌘T, ⌘R and Tab, are refused. These keys work whether single-key shortcuts are on or off.
+
+Two actions have no key until you give them one: **Archive and open the next one** and **Archive
+and open the previous one**. They archive the open conversation and open the one below or above
+it, whatever **Settings → Reading & writing → Reading → Auto-advance** says for the buttons. Give
+one of them `n`, say, and `e` stays a plain archive that shows the list. With no conversation open
+they archive like `e`.
+
 ### Mark as spam
 
 The spam button sits beside **Delete**: among a row's buttons, in the toolbar of an open
@@ -1132,6 +1333,17 @@ it and shows the new list, as it always did.
 Opening a conversation by its own address — a bookmark, a link — with a Message pane in the
 workspace shows the Inbox beside it, with the conversation marked if it is on that page.
 
+**After a conversation leaves the list.** Archive, Delete, Move to, Snooze and Spam on an open
+conversation take it out of the list it was opened from. What the pane shows then is up to you, under
+**Settings → Reading & writing → Reading → Auto-advance**: **The list**, which is how plMail has
+always worked and the default, **Next**, the conversation below it in the list, or **Previous**, the
+one above. Below is the direction `j` goes, and in a list sorted newest first it is the older mail.
+When there is no conversation in that direction, or the one you were reading is not on the list
+beside it (you opened it by its address, or switched to another folder since), the list comes back.
+Marking a conversation unread always goes back to the list: it stays in the list, and seeing it
+there is usually the point. The keys that press those buttons (`e`, `#`, `!`, `b`, `v`) follow the
+same choice. The buttons on a row, and the toolbar above a selection, do not open anything.
+
 **Keys and ticked rows.** Beside the list a selection and an open conversation can be on screen
 together. A key still goes to the selection first: `e` with two rows ticked archives those two and
 leaves the conversation you are reading open.
@@ -1199,7 +1411,8 @@ load one message's pictures by hand.
 The circle beside each sender shows a picture where plMail has one, and the sender's initial where
 it does not. In the order plMail looks:
 
-1. **Somebody on this server** shows the profile picture they chose for themselves.
+1. **Somebody on this server** shows the picture they gave that account, if they gave it one (see
+   [Picture](accounts.md#picture)), and otherwise the profile picture they chose for themselves.
 2. **One of your contacts** shows the photo on their card, whether you added it here or it came from
    your CardDAV, Google or Outlook address book.
 3. **A company's logo** (BIMI), the one its domain publishes for its mail. Only on a message your
@@ -1256,6 +1469,14 @@ in the conversation list snoozes every email of it. **Unsnooze** takes off every
 email away, so an email that is snoozed because its whole conversation is brings the whole
 conversation back.
 
+An open snoozed conversation says so under its subject: **Snoozed until** and the day and time it
+comes back, with **Change**, which opens the snooze menu, and **Unsnooze**. The clock button in its
+toolbar is shown pressed. An email snoozed on its own shows its own wake time.
+
+The **Snoozed** row in the sidebar appears with the first snooze and goes when the last one wakes,
+in every open tab and without a reload — whether the snooze was made here, in another tab or on
+the phone, and whether it is a whole conversation or one email.
+
 The Snoozed list is ordered by the conversation's last message, like every other list, rather than
 by wake time.
 
@@ -1308,19 +1529,40 @@ to the browser's PDF plugin, which is what keeps the rule above intact: the file
 an attachment, and nothing in it gets to run on plMail's origin. Nothing is sent anywhere to make
 this work; the reading happens on your machine.
 
+**Fill window** in the reader's toolbar makes it take up the whole browser window — not the
+screen, so your tabs and the browser's own bar stay where they are. The dialog's title row goes
+away and the reader's toolbar, which names the file anyway, becomes the only header, with its own
+close button. Press it again to go back. The reader remembers the choice on that device. On a phone
+the reader already fills the screen and the button is not shown.
+
 **A PDF with a password asks for it.** Payslips and bank statements often arrive locked; the reader
 shows a password field where the pages would be, and **Open** draws them. A wrong password says so
 and asks again; **Cancel** leaves the document closed, with the download button still there. The
 password is used in your browser to open the file and goes nowhere else — it is not sent to the
-server and not remembered, so opening the same PDF again asks again. A PDF that only forbids
-printing or copying opens without asking.
+server. The reader keeps it while it is open, so the document can be signed or unlocked without
+typing it again, and forgets it when you close the reader: opening the same PDF again asks again.
+A PDF that only forbids printing or copying opens without asking.
+
+**Download unlocked** (the open padlock in the toolbar) saves the same file with its protection
+taken off: no password to open it, and nothing it forbids. It is offered for every protected PDF,
+including one that opened without a password but forbids printing or copying — plMail ignores
+those restrictions, so you can always print what you were sent. The copy is made in your browser.
 
 ### Signing a PDF
 
 **Sign** in the reader's toolbar opens a pad. Draw your signature with a mouse, a trackpad or a
-finger, press **Place on page**, and drag it where it belongs — the corner handle resizes it. Then
-either **Reply with signed copy**, which opens a reply with the signed file already attached, or
-**Download signed copy**.
+finger and press **Place on page**: the signature then follows the pointer over the pages, and a
+click puts it down there, centred on the click. Esc puts it back without placing it, and Enter puts
+it in the middle of the page you are reading. Once placed it can still be dragged, the corner handle
+resizes it, and the × removes it. Then either **Reply with signed copy**, which opens a reply with
+the signed file already attached, or **Download signed copy**.
+
+**Text** in the same toolbar places a line of typed text the same way — a date beside the signature,
+a place, a name in capitals. **Today's date** fills in the date in the format of the language plMail
+is shown in. Text lands at about the size of a form's own print. Each placement adds to the page
+rather than replacing what is there, so a signature and a date can sit side by side, and the signed
+copy carries all of them. Like the signature, the text is drawn into the page as a picture: it reads
+and prints like text, but cannot be selected or searched in the signed copy.
 
 Two things are worth being plain about.
 
@@ -1340,9 +1582,13 @@ without asking you to draw again. It is stored as an image belonging to you, ser
 you can remove it from the same place. It changes nothing about what the signature *means* — it is
 the same picture of a name either way.
 
-A PDF that is password-protected cannot be signed here — the reader says so, and reading it still
-works. Editing one would mean stripping the protection it was given, which is not a decision plMail
-should make quietly on your behalf.
+**A PDF with a password can be signed once it is open.** The reader already has the password you
+typed and uses it. **Keep the password on the signed copy**, beside the two buttons, is ticked to
+begin with: the copy you reply with or download then opens with the same password, which the sender
+knows because they chose it. Untick it to send a plain PDF instead. Either way nothing inside the
+signed copy is restricted. A PDF that only forbids printing or copying is signed like any other, and
+the signed copy is a plain PDF: those restrictions are ignored. Signing before the password has been
+given is not possible — the reader asks you to open the PDF first.
 
 **Save to** on an attachment pushes it out to a connected service — see
 [Files and integrations](integrations.md). This works for Gmail and Microsoft messages whose
@@ -1380,7 +1626,8 @@ whether it is separated by semicolons, commas, new lines or spaces, and with or 
 it. An address already on the field is not added twice, and a
 piece that is not an address stays in the box, reported, for you to correct.
 
-**Attach files** takes files from your machine, capped at **25 MB per file**. **Attach from a
+**Attach files** takes files from your machine, up to **150 MB per file**; how large the whole
+message may be is the sending account's to say (see below). **Attach from a
 service** opens the file picker for any connected service plMail can download from.
 
 Drafts save themselves two seconds after you stop typing, and a draft is created once there are at
@@ -1397,6 +1644,51 @@ reasons come as one question, and **Send anyway** sends.
 
 On a phone the toolbar wraps rather than scrolling out of reach, and the send pill moves up into the
 window's header, where the old button used to be.
+
+### How large a message can be
+
+How much one message can carry is up to the account it is sent from, not a number of plMail's.
+plMail asks each account once a week, in the background, and keeps the answer:
+
+| Account | Where the limit comes from |
+|---|---|
+| Your own mail server (IMAP or POP3 with SMTP) | the `SIZE` its SMTP server announces, read before signing in |
+| Gmail | the `SIZE` Gmail's SMTP server announces, about 35 MB |
+| Outlook, over **Send over SMTP** | the `SIZE` Outlook's SMTP server announces |
+| Outlook, over Microsoft Graph (the default) | **4 MB**, Microsoft's limit for a message sent this way |
+| JMAP | the largest upload the server takes (`maxSizeUpload`) |
+
+The limit counts the message as it goes out. Attachments travel encoded, which makes a file about a
+third larger, so 25 MB of files is a message of about 34 MB.
+
+**Once a message gets close, the window says so**: below the text, "About 30 of 35 MB". Over the
+limit, the line says by how much, and **Send** refuses with the same words instead of sending
+something the server would turn away. For Outlook over Graph it also points at **Send over SMTP**,
+under **Settings → Accounts**, which takes far larger mail.
+
+A server that announces no number, or cannot be reached, holds you to none: the message is sent,
+and if the server refuses it after all, the conversation says **Not sent: too large for this
+account**. A server can also hold one person to less than it announces for everyone; that, too,
+shows only when it refuses.
+
+A single file can be up to **150 MB** — Exchange Online's largest — so no file an account could
+send is refused before it is uploaded.
+
+### Reply and Reply all
+
+**Reply** answers the sender, or the **Reply-To** address when the mail names one. **Reply all**
+answers the same person and puts everyone else the mail went to, in **To** and **Cc**, into
+**Cc**. Your own addresses are left out: your aliases, and the address the mail reached you at.
+
+**Reply all is offered only where it adds someone.** On a mail that went to you alone, or to you
+twice under two of your own addresses, it would build the same reply as **Reply**, so it is not
+shown. Where it is offered, a reply written inside the conversation opens with its address fields
+unfolded, so you can see who is copied in before you send.
+
+Which of the two comes first is yours to choose, under **Settings → Reading & writing → Compose →
+Default reply**: **Reply**, the default, or **Reply all**. It changes the order, at the foot of the
+conversation and in a message's **⋮** menu; the other answer is always beside it. The keys stay
+what they say: `r` replies, `a` replies to all.
 
 ### Pasting text
 
@@ -1431,7 +1723,7 @@ a CDN at runtime, so the picker works on an install with no outbound internet ac
 
 The image button, a paste, and a drag-and-drop onto the editor all do the same thing: the picture
 goes **into the body**, where you placed it, rather than beside the message as an attachment. Same
-25 MB ceiling as an attachment, and only images — anything else is refused with a reason on the
+150 MB ceiling as an attachment, and only images — anything else is refused with a reason on the
 status line.
 
 Inline images travel as `cid:` parts of the message, which is what every mail client can resolve, so
@@ -1550,6 +1842,20 @@ The last two are both "an override"; the difference is whether the override is e
 empty box is not read as "inherit" — a personal alias that signs with nothing on a work mailbox that
 signs with a block is the whole reason the setting exists.
 
+**A different signature for replies.** Under the account's signature, **Signature for replies** has
+the same three states: replies sign like new mail until you choose **Use a different one**, which
+opens an editor with a copy of the account's signature to shorten; left empty, replies sign with
+nothing. **Sign like new mail** goes back. It takes the place of the account's signature in replies,
+so an address with a signature of its own keeps that one for replies too. Changing **From** in a
+reply swaps in the reply signature of the new address, and **Insert signature** inserts it.
+
+**Your organisation's signature.** With team features on, an administrator can set a signature
+preset for everyone or for a group you are in, filled in with your name, the sending address and
+the job title and phone number from **Settings → Profile**. Where you set no signature of your own
+you sign with it. If the policy **Edit signature** is off for you, you always sign with it, and the
+compose window says **Signature set by your admin**. See
+[Admin](admin.md#templates--signatures).
+
 In the compose window the signature is inserted for you, above the quoted text, on a new message and
 a reply, with an empty paragraph in front of it so the caret starts in the writing space rather than
 inside the sign-off. A **forward** is deliberately unsigned — its content is the mail being passed
@@ -1582,12 +1888,17 @@ retargeting — but forwarding always does, and the recipient is the one thing a
 so the field is the first thing under the caret rather than a line of text describing it.
 
 A forward carries the original's attachments with it, already attached and removable like any
-other; pictures that are part of the body stay in the quote. A reply does not carry them.
+other. Pictures that are part of the body stay in the quote, in a forward and in a reply alike; a
+reply does not carry the attachments.
 
 A forward opens with the original folded behind the **show quoted text** pill. If you would rather
 see it spread out from the start, **Settings → Reading & writing → Compose** has the switch — folded stays
 the default, and either way the quote counts as the message's content: sending a forward without a
 word of your own above it is not questioned as an empty mail.
+
+The folded quote is one block: the cursor stays outside it, and there is always a line above it to
+write in, however much you delete. To take the quote out, click the **×** in the **show quoted
+text** chip (Ctrl+Z puts it back), or unfold it and delete what is in it.
 
 ### Always Bcc
 
@@ -1618,7 +1929,7 @@ it from a conversation, and archives the conversation it forwards. A new message
 archive and does not offer it.
 
 The conversation is archived **once the mail has actually gone**, not when you press the button. For
-the ten seconds of **Undo send** it is still in the Inbox, so an undo leaves it where it was, and a
+as long as **Undo send** holds it, it is still in the Inbox, so an undo leaves it where it was, and a
 send that fails archives nothing.
 
 If you archive after most replies, make it the button itself under **Settings → Reading & writing →
@@ -1712,6 +2023,37 @@ Two things narrow it further, both in the same direction:
   automatically — it asks you, and says what the mismatch was. Not silence, because the legitimate
   version of that shape is a bulk sender collecting at its bounce address.
 
+## Reactions
+
+Gmail lets people answer a message with a single emoji. To everybody else that answer is an
+ordinary mail — a large emoji and a line such as *Elena reacted via Gmail* — but it also carries the
+emoji in a form that says which message it answers. plMail reads that form.
+
+**Reactions you receive** are drawn under the message they answer, as small chips: the emoji, how
+many people chose it, and their names when you point at it. The reaction's own mail is not shown as
+a message of its own. A reaction whose message is not in the conversation — you deleted it, or it
+was never in this mailbox — stays a mail, because hiding it would lose it. This is always on.
+
+**Sending reactions** is a setting, **Settings → Reading & writing → Reading → Reactions → Send
+reactions**, and it is **off by default**. Off, there is no way to send one: no button on the web
+and none in the apps. On, each message you may react to gets a smiley button under it with six
+common emoji and **More emoji** for the full picker; clicking a chip someone else chose sends the
+same emoji.
+
+A reaction is a real mail. It goes to everybody the message went to, from the address the message
+came in for, and is held for your [undo send](#undo-send) time first, with an **Undo** in the
+toast, like a written mail; with undo send **Off** it goes at once. Gmail shows it as a reaction; every
+other program shows the fallback mail. plMail keeps Gmail's own limits, so the button is not offered:
+
+- on mail from a mailing list,
+- on mail with more than 20 people in To and Cc,
+- on mail you only got in Bcc or through a forward,
+- once you have sent 20 reactions to the same message,
+- on encrypted mail, on drafts, and on reactions themselves,
+- in a shared mailbox you may not send from.
+
+Reactions from Outlook are not read yet, and a reaction cannot be taken back.
+
 ## When mail does not arrive
 
 A message that is refused comes back as a **delivery status notification** — a machine-generated
@@ -1745,8 +2087,16 @@ sent before anything is attached to anything.
 
 ## Undo send
 
-Pressing send queues the message with a **ten-second** delay. What the composer does meanwhile is
-yours to choose, under **Settings → Reading & writing → Compose → When you press Send**:
+Pressing send holds the message for a moment before it leaves, so a wrong recipient, a forgotten
+attachment or a typo can still be caught. How long is yours to choose, under **Settings → Reading &
+writing → Compose → Undo send**: **Off**, **5 s**, **10 s** (the default), **20 s** or **30 s**. The
+**Undo** is offered for two seconds less than that, so that a last-moment click does not race the
+mail out of the door; with **Off** the mail goes at once and there is nothing to undo. Longer holds
+are what [scheduled send](#scheduled-send) is for. The same time holds a [reaction](#reactions), and
+the phone apps read it too.
+
+What the composer does meanwhile is yours to choose as well, under **Settings → Reading & writing →
+Compose → When you press Send**:
 
 - **Close it**, the default. The composer closes as soon as the server has the message, and a
   **Sending…** toast with an **Undo** button counts the cancel down. While the server is still
@@ -1774,8 +2124,8 @@ was.
 
 Lose — press Undo in the last moments, after the job has already claimed the message — and you are
 told so plainly: *Too late — that message had already been sent.* You are not handed an editable copy
-of mail that has gone out. Because the window offered is eight seconds against a ten-second hold,
-losing is rare rather than routine.
+of mail that has gone out. Because the window offered ends two seconds before the hold does, losing
+is rare rather than routine.
 
 ## When a send fails
 
@@ -1809,6 +2159,10 @@ or deleted. Editing it does not lift the mark, because the mail has still not go
 - [JMAP](../internals/jmap.md) — the same operations as a client sees them.
 
 ## Things that bite
+
+**A reaction is a mail to everybody on the message.** It reads like a click, but people whose
+program does not know reactions get a mail with a large emoji in it. That is why sending them is
+off until you switch it on.
 
 **An Always Bcc address can stop a mail from being encrypted.** The composer encrypts automatically
 only when every recipient has a key, and S/MIME only when there is no Bcc at all. A backup address

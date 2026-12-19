@@ -1,0 +1,25 @@
+{#
+admin/sign_in/_test.html.twig — trying an organisation sign-in against a
+mailbox address (#1083). Stays open to show the answer.
+#}
+{% extends '_layout/app.html.twig' %}
+
+{% block body %}
+    {% embed '_partials/_modal_form.html.twig' with {
+        form: form,
+        title: 'admin.sign_ins.test.title'|trans({'%name%': signIn.name}),
+        submit_label: 'admin.sign_ins.test.button'|trans,
+        form_attr: { 'data-ui--modal-keep-open': '' },
+        result: result,
+    } only %}
+        {% block before_fields %}
+            {% if result %}
+                <div role="status" data-sign-in-result="{{ result.ok ? 'ok' : 'failed' }}"
+                     class="flex items-start gap-2.5 rounded-lg px-3.5 py-3 text-sm {{ result.ok ? 'alert-info text-success' : 'alert-danger text-danger' }}">
+                    <i class="fa-solid {{ result.ok ? 'fa-circle-check' : 'fa-circle-exclamation' }} mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <p class="leading-snug break-words">{{ result.message }}</p>
+                </div>
+            {% endif %}
+        {% endblock %}
+    {% endembed %}
+{% endblock %}

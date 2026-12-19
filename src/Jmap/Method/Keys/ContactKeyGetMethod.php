@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Keys;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Crypto\ContactKey;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Crypto\ContactKey\ContactKeyRepository;
+use App\Security\Policy\RequiresFeature;
 use DateTimeInterface;
 
 /**
@@ -21,6 +23,7 @@ use DateTimeInterface;
  * `originHost` names the key server for a key whose `origin` is `keyserver`,
  * and is null for every other origin.
  */
+#[RequiresFeature(PolicyKey::Encryption)]
 final class ContactKeyGetMethod implements JmapMethod
 {
     use KeysMethodSupport;

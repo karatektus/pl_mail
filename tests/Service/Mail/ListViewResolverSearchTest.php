@@ -14,6 +14,7 @@ use App\Repository\Mail\MessageThread\MessageThreadRepository;
 use App\Repository\Mail\MessageThread\MessageThreadSearchRepository;
 use App\Service\Mail\AllMailView;
 use App\Service\Mail\InboxTabs;
+use App\Service\Mail\MailboxAccess;
 use App\Service\Mail\ListViewResolver;
 use App\Service\Mail\UnifiedInboxes;
 use App\Service\Search\SearchQueryParser;
@@ -60,7 +61,7 @@ final class ListViewResolverSearchTest extends KernelTestCase
             $container->get(MessageThreadRepository::class),
             $container->get(MessageListRepository::class),
             $container->get(LabelRepository::class),
-            new InboxTabs($container->get(InboxCategoryRepository::class)),
+            new InboxTabs($container->get(InboxCategoryRepository::class), $container->get(MailboxAccess::class)),
             new AllMailView($container->get(AccountRepository::class)),
             $container->get(UnifiedInboxes::class),
             $container->get(SearchQueryParser::class),

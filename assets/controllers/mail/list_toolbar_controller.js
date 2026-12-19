@@ -247,6 +247,44 @@ export default class extends Controller {
     }
 
     /**
+     * Opens a forward with the ticked rows attached as .eml files (#1199).
+     *
+     * GET /compose/forward-attached, with `conversations[]` or `messages[]` after
+     * what a row is in this list (rowType(), #615); the server picks a
+     * conversation's newest message. Into the dock, the way a mailto: link
+     * fills it (mail--message-frame#openMailto), and to the page when there is
+     * no dock, which the server redirects into one. Ticked rows only.
+     */
+    forwardAttached() {
+        const ids = this._selectedIds();
+
+        if (true === this.#allInView || 0 === ids.length) {
+            return;
+        }
+
+        const key    = "message" === rowType() ? "messages[]" : "conversations[]";
+        const params = new URLSearchParams(ids.map((id) => [key, String(id)]));
+        const url    = `/compose/forward-attached?${params}`;
+        const dock   = document.querySelector("turbo-frame#compose_dock");
+
+        if (null === dock) {
+            window.location.assign(url);
+
+            return;
+        }
+
+        // The same selection twice leaves `src` as it was, and a frame told
+        // to load the URL it already has does not fetch it again.
+        if (dock.getAttribute("src") === url) {
+            dock.reload();
+
+            return;
+        }
+
+        dock.src = url;
+    }
+
+    /**
      * Pins the ticked conversations, or unpins them if every one is pinned
      * already (#654). Ticked rows only: a whole view pinned at once would put
      * the whole view at the top, which is no top at all.
@@ -477,7 +515,7 @@ export default class extends Controller {
         // see mail--mail-pane#hold. Without it the frame reloads mid-run and
         // the rows being acted on are replaced underneath the request — or,
         // now, the hidden rows are drawn back before the answer is in.
-        this.dispatch("writing");
+        this.#hold("writing");
 
         try {
             const send = (extra = {}) => fetch(`${STATUS_BASE}/bulk/${action}`, {
@@ -541,7 +579,7 @@ export default class extends Controller {
         } finally {
             // After the rows are back, never before: the release re-reads the
             // list, and it should find it as the server still has it.
-            this.dispatch("written");
+            this.#hold("written");
             announceWrite();
 
             // Leaving #allInView set is how a second click would act on
@@ -755,5 +793,19 @@ export default class extends Controller {
         if (this.hasSelectMenuTarget) {
             this.selectMenuTarget.classList.add("hidden");
         }
+    }
+
+    /**
+     * The hold and its release, raised on <body> rather than on this toolbar
+     * (#924). The layout binds them to mail--mail-pane#hold/#release there,
+     * and the toolbar lives inside the list frame: switch folder or page while
+     * a slow bulk action is out and the frame is replaced, the toolbar is
+     * detached, and a `written` dispatched on it reaches nobody. The hold then
+     * never ends and the list stops refreshing for the rest of the visit.
+     * mail--message-row does the same for the same reason. The names are the
+     * ones this.dispatch() produced, so nothing listening changes.
+     */
+    #hold(phase) {
+        document.body.dispatchEvent(new CustomEvent(`mail--list-toolbar:${phase}`, { bubbles: true }));
     }
 }

@@ -1,4 +1,4 @@
-<!-- translated-from: features/accounts.md sha1:5f7e98cd700080a3c8b388f49493fb915505ea05 -->
+<!-- translated-from: features/accounts.md sha1:698f9be9009c09de02c5b7bdcfc9f0ff51680977 -->
 
 # Konten und Aliase
 
@@ -175,7 +175,7 @@ in Gebrauch ist — und ändert sich danach nur, wenn du sie änderst. Die Liste
 nichts um, und sie ist **keine** Statusanzeige. Ob ein Konto tatsächlich funktioniert, beantwortet
 [Zustand der Konten](health.md), die einzige Stelle, die den Anspruch erhebt, das zu beantworten.
 
-Ändern kannst du sie mit dem Farbfeld in der Zeile des Kontos, das die Palette mit den acht Farben
+Ändern kannst du sie mit dem Farbpunkt vor dem Namen des Kontos, der die Palette mit den acht Farben
 öffnet. Dieses Bedienelement gibt es bei **jedem** Konto, auch bei Gmail- und Outlook-Konten — deshalb
 ist es kein Feld in **Konto bearbeiten**: Dieses Formular ist für sie gesperrt. Eine gewählte Farbe
 siehst du sofort als Vorschau am Knopf und am Punkt in der Seitenleiste; **Speichern** behält sie,
@@ -197,19 +197,30 @@ Allgemein → Layout & Bedienung → Seitenleiste nimmt die Punkte aus der Seite
 unter Nachrichtenliste nimmt das Dreieck von den Nachrichtenzeilen; das sind zwei getrennte Schalter.
 Die Farbfelder hier bleiben, denn mit ihnen wählst du eine Farbe.
 
-Jede Zeile bietet:
+Jede Zeile zeigt die Farbe des Kontos, seinen Namen mit seinen Markierungen (**Primär**,
+**Verwaltet**, **Ausgeblendet**) und eine Zeile dazu, wie seine Mail gelesen wird und wo. Drei
+Bedienelemente sitzen in der Zeile:
 
 | Bedienelement | Wirkung |
 |---|---|
-| **Umbenennen** (Unterschrift-Symbol) | Gibt dem Konto einen Spitznamen, der statt seiner Adresse erscheint; leer zeigt wieder die Adresse — bei jedem Konto; siehe [Spitzname](#spitzname) |
-| **Farbfeld** | Öffnet die Palette und eine eigene Farbe; die gespeicherte Farbe gehört dem Konto von da an — bei jedem Konto |
-| **Als primär festlegen** | Verfasst neue Nachrichten künftig aus diesem Konto — in jeder Zeile außer der primären |
-| **E-Mail, Kalender und Kontakte** (Schalter-Symbol) | Schaltet Empfangen, Senden, Kalender und Kontakte für dieses Konto ein oder aus und entfernt synchronisierte E-Mails, solange Empfangen aus ist; siehe [E-Mail, Kalender und Kontakte](#e-mail-kalender-und-kontakte) |
-| **Konto bearbeiten** | Servereinstellungen und Passwort — nur bei Konten mit Passwort. Die Adresse wird angezeigt, lässt sich aber nicht ändern |
+| **Farbpunkt**, vor dem Namen | Öffnet die Palette und eine eigene Farbe; die gespeicherte Farbe gehört dem Konto von da an — bei jedem Konto |
+| **E-Mail, Kalender und Kontakte** (Schalter-Symbol) | Schaltet Empfangen, Senden, Kalender und Kontakte für dieses Konto ein oder aus und entfernt synchronisierte E-Mails, solange Empfangen aus ist; grün, solange eines davon an ist; siehe [E-Mail, Kalender und Kontakte](#e-mail-kalender-und-kontakte) |
+| **Ausblenden** / **Einblenden** (Augen-Symbol) | Räumt ein Postfach weg, ohne es zu entfernen — bei verwalteten Postfächern und bei jedem ausgeblendeten; siehe [Verwaltete und ausgeblendete Postfächer](#verwaltete-und-ausgeblendete-postfächer) |
+
+Alles andere steht im Menü **⋯** am Ende der Zeile, soweit es für das Konto gilt:
+
+| Eintrag | Wirkung |
+|---|---|
+| **Als primär festlegen** | Verfasst neue Nachrichten künftig aus diesem Konto — bei jedem Konto außer dem primären, sofern es sendet |
+| **Spitzname…** | Öffnet einen Dialog für einen Namen, der statt der Adresse erscheint; leer zeigt wieder die Adresse; siehe [Spitzname](#spitzname) |
+| **Auf neue Mail prüfen…** | Zeigt das aktuelle Intervall; öffnet einen Dialog für alle 1, 5, 15, 30 oder 60 Minuten — wie oft der geplante Abruf nachsieht |
+| **Konto bearbeiten** | Servereinstellungen und Passwort — nur bei Konten mit Passwort, und bei einem verwalteten Postfach nur, wo deine Administration es erlaubt. Die Adresse wird angezeigt, lässt sich aber nicht ändern |
 | **Ordner** | Die IMAP-Ordner des Kontos: jeden ein- oder ausschalten und deine eigenen anlegen, umbenennen oder löschen — nur bei IMAP-Konten; siehe [Ordner](#ordner) |
-| **Outlook-Kategorien folgen** (Schlagwort-Symbol) | Standardmäßig aus; an, setzt eine in Outlook gesetzte oder entfernte Kategorie das Label hier oder nimmt es ab — nur bei Microsoft-Konten; siehe [Labels als Outlook-Kategorien](#labels-als-outlook-kategorien) |
-| **„Verschieben nach“ bietet Labels an** (Symbol geöffneter Ordner) | Standardmäßig aus; an, listet **Verschieben nach** neben Posteingang, Spam und Papierkorb auch die Labels dieses Kontos, und dorthin verschieben setzt das Label und nimmt die Mail aus dem Posteingang, wie in Gmail — nur bei Gmail-Konten; siehe [Verschieben nach](mail.md#verschieben-nach) |
-| **Konto entfernen** | Löscht das Konto und jede daraus synchronisierte Nachricht |
+| **Neu verbinden** | Meldet sich erneut bei Google oder Microsoft an, um eine abgelehnte Berechtigung zu erteilen — nur bei verbundenen Konten |
+| **Sofortige Zustellung** | Push an oder aus, abgehakt, solange an — bei Gmail- und Microsoft-Konten |
+| **Outlook-Kategorien folgen** | Standardmäßig aus; an, setzt eine in Outlook gesetzte oder entfernte Kategorie das Label hier oder nimmt es ab — nur bei Microsoft-Konten; siehe [Labels als Outlook-Kategorien](#labels-als-outlook-kategorien) |
+| **„Verschieben nach“ bietet Labels an** | Standardmäßig aus; an, listet **Verschieben nach** neben Posteingang, Spam und Papierkorb auch die Labels dieses Kontos, und dorthin verschieben setzt das Label und nimmt die Mail aus dem Posteingang, wie in Gmail — nur bei Gmail-Konten; siehe [Verschieben nach](mail.md#verschieben-nach) |
+| **Konto entfernen** | Löscht das Konto und jede daraus synchronisierte Nachricht — nicht bei verwalteten Postfächern |
 
 Die Kennzeichnung als primär geht nie verloren. Wird das Konto entfernt, das sie trug, geht sie an
 ein anderes, und das allererste Konto ist primär, weil es nichts gibt, von dem es sie erben
@@ -238,6 +249,54 @@ erreichbar ist, ist schlimmer als ein Kanal, der binnen einer Woche von selbst a
 
 Lässt du im Bearbeitungsformular das Passwortfeld leer, bleibt das gespeicherte erhalten.
 
+### Verwaltete und ausgeblendete Postfächer
+
+Ein Postfach, das deine Administration für dich eingerichtet hat, ist in seiner Zeile als
+**Verwaltet** markiert. Es war da, ohne dass du etwas einrichten musstest, und es bleibt: Es hat kein
+**Konto entfernen**, und seine Servereinstellungen sind Sache deiner Administration, außer sie hat
+dir erlaubt, sie zu ändern — dann ist **Konto bearbeiten** wie gewohnt da. Sein gespeichertes
+Passwort sieht niemand. Spitzname, Farbe, Absendername, Signatur und Dienste sind deine wie bei
+jedem Postfach, und es zählt nicht dazu, wie viele Postfächer du selbst hinzufügen darfst. Siehe
+[Postfächer für eine Person](admin.md#postfächer-für-eine-person).
+
+Statt es zu entfernen, kannst du es mit dem Augen-Symbol **ausblenden**. Ein ausgeblendetes Postfach
+synchronisiert weiter, verschwindet aber aus allem, was du liest: aus der Seitenleiste, den
+Nachrichtenlisten und ihren Zählern, der Suche, den Absendern beim Verfassen und den
+Benachrichtigungen über neue Mail, im Web und in den Apps. Hier bleibt es, als **Ausgeblendet**
+markiert, und dasselbe Symbol blendet es wieder ein.
+
+Das Auge ist auch bei jedem ausgeblendeten Postfach da, so kann eines, das als verwaltetes
+ausgeblendet wurde, immer zurückkommen. Hat deine Administration die Team-Funktionen aus, ist ein
+verwaltetes Postfach ein gewöhnliches und lässt sich bearbeiten und entfernen.
+
+### Das eigene Postfach teilen
+
+**⋯ → Teilen** an einem Postfach, das du selbst hinzugefügt hast, teilt es mit jemandem auf diesem
+plMail, zum Beispiel mit deinem Partner oder deiner Partnerin. Wähle die Person und was sie darf, mit
+denselben Rechten, die die Administration vergibt:
+
+| Einstellung | Werte |
+|---|---|
+| **Mail** | **Lesen** · **Organisieren** (auch markieren, verschieben, archivieren, löschen und labeln) |
+| **Senden** | **Kein Senden** · **Nur Entwürfe** · **Im Auftrag** · **Senden als** |
+| **Verwalten** | seine Filter, Labels und Aktivität; nie, mit wem es geteilt ist |
+
+Nur du teilst es, und nur mit Personen, nicht mit Gruppen. Alle, mit denen du es teilst, finden es
+unter **Geteilte Postfächer**, mit eigenem Namen, eigener Farbe und eigenem Posteingang dafür (siehe
+[Geteilte Postfächer](mail.md#geteilte-postfächer)), und niemand kann es weiterteilen: **Verwalten**
+öffnet diese Liste nicht. Du änderst oder entfernst jede Freigabe im selben Dialog, wann immer du
+willst. Entfernst du das Postfach oder dein Konto, enden alle Freigaben.
+
+Die erste Freigabe macht die Labels und Filter des Postfachs zu seinen eigenen, wie bei jedem
+geteilten Postfach (siehe [Labels in einem geteilten Postfach](mail.md#labels-in-einem-geteilten-postfach)).
+Hat das Postfach einen Schlüssel, gibst du ihn selbst an die Personen weiter, mit denen du es teilst,
+wenn du darum gebeten wirst; deine Administration hält keine Kopie.
+
+Das funktioniert, ob die Team-Funktionen an sind oder nicht, und deine Administration sieht deine
+Freigaben nicht. Sie kann **Eigene Postfächer teilen** für dich ausschalten: Dann fehlt **Teilen** an
+Postfächern, die du noch nicht geteilt hast, und an den anderen kannst du die bestehenden Freigaben
+weiter ändern und entfernen. Ein verwaltetes Postfach teilt deine Administration, nicht du.
+
 ### Spitzname
 
 Ein Konto kann einen **Spitznamen** haben, etwa „Benachrichtigungen“, „Verein“ oder „Privat“, den plMail
@@ -253,6 +312,17 @@ aber das Konto wurde weiter mit der Adresse angezeigt und versandte weiter mit i
 hinzugefügt worden war — eine Änderung benannte also nichts um. Um ein Konto anders zu nennen, gib ihm
 einen Spitznamen; um eine andere Adresse zu nutzen, füge sie als weiteres Konto oder als
 [Absendeadresse](#absendeadressen) hinzu.
+
+### Bild
+
+Ein Konto kann ein eigenes **Bild** haben, das im Kreis neben jeder Mail von seiner Adresse und von
+seinen Aliasen steht, statt deines Profilbilds. Mit mehreren Konten erkennst du so auf einen Blick,
+welches in einer Unterhaltung, an der mehrere beteiligt waren, eine Mail geschrieben oder bekommen
+hat. Wähle **Bild…** im **⋯**-Menü des Kontos und such eine PNG-, JPEG-, GIF- oder WebP-Datei bis
+4 MB aus; sie wird verkleinert und von dem befreit, was die Kamera hineingeschrieben hat, etwa wo ein
+Foto aufgenommen wurde. **Bild entfernen** kehrt zu deinem Profilbild zurück. Alle auf diesem Server,
+die Mail von dem Konto bekommen, sehen es, so wie sie dein Profilbild sehen, und die Apps zeigen es
+auch.
 
 ### E-Mail, Kalender und Kontakte
 
@@ -566,6 +636,13 @@ des Kontos nennt — eine Liste, ein Bcc, von dem der Server keine Spur gelassen
 primären beantwortet. Antwortest du auf eine Mail, die du selbst geschickt hast, bleibt die
 Adresse, von der du sie geschickt hast. Die Auswahl ist weiterhin da, um das zu ändern.
 
+**Antworten von** unter jedem Konto ändert das: **Die Standardadresse** öffnet jede Antwort mit der
+primären Adresse des Kontos, wie Gmails „Immer von Standardadresse antworten“. Das ist für eine
+Adresse, die dein Anbieter noch führt, von der du aber nicht mehr sendest — etwa eine reine
+Weiterleitungsadresse —, und die du trotzdem in der From-Auswahl behalten willst, für die seltene
+Mail, die du absichtlich von ihr schickst. Antwortest du auf eine Mail, die du selbst geschickt
+hast, bleibt es bei der Adresse, von der du sie geschickt hast, denn die hast du selbst gewählt.
+
 ### Der Name, unter dem eine Adresse sendet
 
 Unter jeder Adresse steht ein Feld für den **Absendernamen**: das, was die Empfängerin neben der
@@ -573,6 +650,15 @@ Adresse sieht. Bleibt es leer, sendet die Adresse unter dem Namen des Kontos, un
 das Feld ausgegraut. Eine Familienadresse in einem privaten Konto kann „Herr und Frau Schmidt“
 heißen, während das Konto „Jan Schmidt“ bleibt. Die From-Auswahl zeigt denselben Namen, mit dem die
 Mail hinausgeht.
+
+Eine Adresse kann unter **mehreren Namen** senden. Gib unter dem Absendernamen einen weiteren in
+**Weiterer Name…** ein und drück **Name hinzufügen**: Die From-Auswahl listet die Adresse dann einmal pro
+Name, und die Mail geht unter dem hinaus, den du gewählt hast — heute „A“, morgen „Arnaud“, ohne
+etwas umzubenennen. Ein Entwurf merkt sich den Namen, unter dem er geschrieben wurde. Die Namen
+teilen sich Signatur, Standard-Bcc und Lesebestätigung der Adresse, denn die gehören zur Adresse.
+Ändere einen Namen in seinem Feld und speichere ihn, oder entferne ihn mit dem Kreuz; bis zu zehn
+pro Adresse. Apps sehen jeden Namen als eigene Identität, sodass auch ihre Absenderauswahl sie
+listet.
 
 ### Catch-all-Domains
 
@@ -593,9 +679,14 @@ und eine Einladung, die sie nennt, wird dir nicht angeboten. Nennt eine Mail euc
 keinen Zustellvermerk, kann plMail nicht unterscheiden, welche deine war, und behandelt beide als
 dich.
 
-Drei Dinge tut es nicht. Es gilt für genau eine Domain — `example.com` deckt `mail.example.com`
-nicht ab. Es gilt für Antworten und Weiterleitungen; eine neue Nachricht geht weiterhin von einer
-Adresse aus der Liste oben aus. Und für Gmail- und Outlook-Konten wird es nicht angeboten, denn die
+Auch eine **neue Nachricht** kann von einer solchen Adresse ausgehen: Ganz unten in der
+From-Auswahl nimmt **Andere Adresse für …** den Teil vor dem `@` entgegen, mit der Domain daneben
+(eine Liste, wenn das Konto mehrere hat), und **Verwenden** macht sie zum Absender. Sie unterschreibt mit
+der Signatur des Kontos und sendet unter seinem Namen, wie eine Antwort von einer solchen Adresse,
+und ein Entwurf behält sie, wenn du ihn wieder öffnest.
+
+Zwei Dinge tut es nicht. Es gilt für genau eine Domain — `example.com` deckt `mail.example.com`
+nicht ab. Und für Gmail- und Outlook-Konten wird es nicht angeboten, denn die
 senden nur über Adressen, die der Anbieter selbst kennt, und schreiben jede andere um oder lehnen
 sie ab. plMail prüft nicht, ob die Domain wirklich ein Catch-all ist oder ob dein Anbieter dich von
 dort senden lässt: Das ist eine Sache zwischen dir und dem Anbieter, und ein falscher Eintrag zeigt

@@ -77,6 +77,15 @@ absent or false nothing about the response changed. `CalendarEvent/set` does not
 occurrence id and says so; the object's `seriesId` is the id you write through. Full shape,
 including what an expanded query refuses and why, in [JMAP](internals/jmap.md).
 
+**An event with a video call carries `plmail.org:onlineMeeting`** (#1038), the data the web's
+Online meeting card draws, read on the server so no app parses invitations itself:
+`{ provider, joinUrl, meetingId, passcode, conferenceId, dialIns: [{ number, telUri, place }],
+links: [{ label, url }], description }`. `provider` is `teams`, `zoom`, `meet`, `webex`, `goto`,
+`jitsi`, `nextcloud` or `other`; `telUri` dials straight into the call; `description` is what the
+organiser wrote, without the Teams/Meet/Zoom boilerplate, so show it in place of the standard
+`description`, which stays the full text. The property is absent, not null, on an event without a
+call, and server-set: echoing it back on a write changes nothing.
+
 The corollary: **when you read something surprising here, check it against the code before designing
 around it.** `src/Jmap/` is the authority, and it moves.
 
@@ -239,8 +248,17 @@ account; every account answers with the same list.
 - **`Thread/set` `{ "inboxTab": "<key>" }`** moves the conversation into a tab, pinned, as a drag on
   the web does. A tab the user does not have comes back in `notUpdated` with `invalidProperties`.
 
-Creating, renaming, switching and ordering tabs is done on the web today. `Thread.category` and
-`threadCategory` are unchanged, and `inboxTabs` above still says whether to draw tabs at all.
+- **`InboxTab/set`** (`accountId` required, any account) is Settings → Categories. `create` takes a
+  `name` and makes a tab of the user's own. `update` sets `name` of one of their own, `isEnabled` of
+  a built-in (off moves its mail to Primary and re-sorts the mailbox on a worker, as the web's
+  switch does) and `sortOrder` of any tab but Primary, which stays first and on; a moved tab lands
+  at that place and the others keep their order around it. `destroy` removes one of the user's own
+  and re-sorts its mail; a built-in is `forbidden`. A refusal the web shows as a message (an empty
+  or taken name) comes back as `invalidProperties` with that message as the `description`, in the
+  user's language: show it as it is.
+
+`Thread.category` and `threadCategory` are unchanged, and `inboxTabs` in
+[Preferences](#preferences-urnplmailparamsjmappreferences) says whether to draw tabs at all.
 
 ### Unified inboxes (`urn:plmail:params:jmap:unifiedinboxes`)
 
@@ -261,7 +279,14 @@ every account answers with the same list.
   `UnifiedInbox` state. An account added or removed changes which inbox lists it without a change
   here: fetch the inboxes again when the Session's accounts change.
 
-Creating, naming and ordering inboxes, and moving an account between them, is done on the web today.
+- **`UnifiedInbox/set`** (`accountId` required, any account) is Settings → Inboxes. `create` takes
+  `name`, `icon` and optionally `accountIds` and `sortOrder`. `update` sets any of those; Other
+  keeps no name, and its `accountIds` cannot be set: an account leaves Other by being put in an
+  inbox of the user's own, and goes there when taken out of its last one. An account that was in no
+  inbox counts as being in the first, and stays there when it is added to another. An icon not in
+  `icons` is stored as the inbox tray and reported back in `created` or `updated`. `destroy` sends
+  the inbox's accounts to Other; Other and the user's last own inbox are `forbidden`. Refusals carry
+  the web's message as the `description`, in the user's language.
 
 ### Pins (`urn:plmail:params:jmap:pins`)
 
@@ -343,6 +368,35 @@ to load every message's images.
   `destroyed`. Entries are not updated.
 
 The state token is a hash of the list: when it moves, read the list again.
+
+### Reactions (`urn:plmail:params:jmap:reactions`)
+
+Gmail's emoji reactions ([#1151](https://github.com/karatektus/pl_mail/issues/1151)), drawn on the
+Email they answer and sent by the server. At the top of the Session: `{ "sendReactions": false }`,
+the user's switch — off by default, and off means the client offers no way to send one.
+
+- **`Email/get`** has four more properties, returned only when named in `properties`:
+  - `reaction`: the emoji when this Email is a reaction, else `null`.
+  - `reactionTo`: the id of the Email it is drawn on. Hide this Email in the conversation when it is
+    set, as the web does; when it is `null` the reaction's message is not here and the Email stays.
+  - `reactions`: one entry per emoji, `{ emoji, count, people, mine }` — `people` the names of the
+    others who chose it, `mine` whether the user did.
+  - `canReact`: whether to show the button. It already includes the setting, the shared mailbox's
+    send right and Gmail's limits; check nothing else.
+- **`Email/react`** `{ accountId, emailId, emoji }` builds the reaction (a reply to everybody) and
+  sends it after the same hold as a written mail (the person's `undoSendSeconds`). It answers
+  `{ accountId, emailId, undoWindow, newState }` with the reaction's own Email id and how many
+  milliseconds Undo may be offered for; `0` when undo send is Off, then offer none.
+  `invalidArguments` for anything that is not exactly one emoji; `forbidden` with a `reason`
+  (`settingOff`, `mailingList`, `tooManyRecipients`, `notAddressed`, `tooManyReactions`, …) and a readable `description` when the server refuses.
+- **`Email/unreact`** `{ accountId, emailId }` takes a reaction back while it is held
+  ([#1155](https://github.com/karatektus/pl_mail/issues/1155)), as Gmail does for its Undo Send
+  window. `emailId` is the reaction's id from `Email/react`. It answers
+  `{ accountId, emailId, newState }`: the reaction's Email is destroyed and the Email it was drawn
+  on changes. `cannotUnsend` when it has already left; then nothing changed and the chip stays.
+
+A reaction arriving changes the Email it answers, so that Email comes back in `Email/changes` and
+its `reactions` should be read again.
 
 ### Saving attachments to integrations (`urn:plmail:params:jmap:integrations`)
 
@@ -473,6 +527,112 @@ Which scopes one message falls under: the tab the web shows it in when it is in 
 (`Thread.inboxTab`; `category:primary` for everything in the Inbox when `inboxTabs` is false), plus
 `label:<id>` for each label without a role. Where the inbox has no tabs the Inbox label also counts.
 Sent mail and drafts fall under nothing.
+
+### Preferences (`urn:plmail:params:jmap:preferences`)
+
+The rest of what a person sets under Settings on the web: profile, reading, the list, the sidebar,
+pins, notification content, encryption and Libravatar. Each property is the same value the web reads,
+so a change in your app shows on the web and the other way round.
+
+- **`Preferences/get`** (no `accountId`; the singleton id is `"singleton"`) returns every property:
+  `firstName`, `lastName`, `jobTitle`, `phone`, `timeZone` (IANA, `null` for the server's default),
+  `locale` (`null` for the server's default), `markReadAfter` (seconds, `0` at once, `null` never),
+  `conversationView`, `newestFirst`, `swipeLeft`, `swipeRight`, `deleteNowButtons`, `searchSort`,
+  `accountInboxTabs`, `labelsByAccount`, `foldersInLabels`, `pinDurationDays` (`null` until
+  unpinned), `pinKeepOnMove`, `pinReminderAt`, `notificationContent`, `protectSubject`,
+  `autocryptHeader`, `attachPublicKey`, `signPlainMail`, `blockPartialEncryption`,
+  `lookUpKeyServers`, `publishLibravatar`, and the sorting card: `inboxTabs` (draw tabs at all),
+  `tabSorting` (`rules` or `assistant`: what files mail into the tabs) and
+  `tabSortingOverridesProvider` (whether that outranks the mail provider's own answer). A change to
+  either of the last two re-sorts the mailbox on a worker. And Settings → Assistant:
+  `assistantFeatures` (`{ search, categorise, writing_help, summary, contact_help, translation }`,
+  the person's own switch for each; a patch may name any of them), `assistantAboutMe`,
+  `assistantInstructions`, `assistantReplyContext` and `assistantTranslateInto` (`null` for the
+  person's language). Switching on a feature the installation does not offer is refused. And the rest
+  of Reading and writing: `messageList` (the list's look: `layout`, `preview`, `attachments`,
+  `labels`, `sender`, `date`, `messageCount`, `replied`, `star`, `avatars`, `accountCorner`,
+  `unreadEmphasis`, `tabUnreadCount`; a patch may name any of them; draw your rows by them where
+  your design allows), `forwardQuoteFolded`, `sendFeedback` (`optimistic` gives the screen back
+  at once, `hold` waits until the server has the message) and `undoSendSeconds`
+  ([#1228](https://github.com/karatektus/pl_mail/issues/1228)): how long a send is held so it can
+  be called off, one of `undoSendChoices`; `0` is Off. Send with `HOLDFOR` set to it (none for `0`)
+  and offer Undo for two seconds less, as the web does; with `0` offer no Undo.
+- **`Preferences/set`** `update: { "singleton": { ... } }` with any of them. A patch is checked whole:
+  a value out of range is `invalidProperties`, naming the property, and nothing in that patch is
+  written. Values are refused, never clamped. `updated` reports what the server changed (a trimmed
+  name, an emptied optional field read back as `null`). `create` and `destroy` are refused with
+  `singleton`.
+- The state is a hash of the object; there is no `/changes`.
+- The Session's capability carries the choices and ranges: `locales`, `swipeActions`, `searchSorts`,
+  `markReadMaxSeconds`, `pinDurationMaxDays`, `pinReminderMax`, `tabSortings`, and
+  `tabSortingAssistant`: whether `assistant` may be chosen. The web offers it greyed out when not;
+  setting it anyway is accepted, and mail the assistant has not judged is sorted by the rules.
+  For the assistant: `assistantFeatures` (the features the installation offers; show the others as
+  switched off by the administrator), `assistantReplyContexts`, `translationLanguages`,
+  `assistantAboutMeMax` and `assistantInstructionsMax`. A longer text is refused, not cut.
+  `messageList` maps each list key to its choices (the switches as `[true, false]`), and
+  `sendFeedbacks` lists the send feedback choices, `undoSendChoices` the undo send times in
+  seconds (`[0, 5, 10, 20, 30]`).
+
+### Settings for an app's settings screens (`urn:ietf:params:jmap:usersettings`)
+
+Every user setting of the web, described so an app can draw its settings screens from the server
+instead of copying the web's cards. A setting the web gains reaches your app without a release.
+
+- **`UserSettings/get`** (no `accountId`; `ids` may name settings, `null` for all) returns `list`,
+  one object per setting, and `tree`: the areas, pages and cards in the web's order, each with
+  `id` and `label`, and `visible` on a page. A setting carries `id`, `area`, `page`, `card`,
+  `type`, `label`, `hint`, `keywords` (for your search, from the web's ⌘K index), `visible` and
+  `url` (the card on the web). Text is in the person's language. Hidden settings stay listed, so
+  search still finds them; draw them only when `visible`.
+- `type` is `boolean`, `choice` (`options`: `value`, `label`, `hint`), `number` (`min`, `max`,
+  `step`, `unit`; a fraction where `step` is one, as for the glass sliders, a whole number
+  otherwise), `text` (`maxLength`, `multiline`), `color` (`"#rrggbb"`) or `link`. Every type but
+  `link` has `value`,
+  `default`, `enabled` with `disabledReason` (an administrator's switch, say), and `nullable`
+  with `nullLabel`: `null` is a value of its own there ("Never", "Server default").
+- A `link` is anything that needs a screen of its own. `screen` names it (`filters`,
+  `inboxTabs`, `unifiedInboxes`, `labels`, `templates`, `accounts`, …) for an app that has an
+  editor for it; open `url` otherwise, and for a `null` screen, which is the web's alone. A `type`
+  your app does not know is drawn as a link too.
+- **`UserSettings/set`** `update: { "<id>": { "value": … } }`. Each setting stands on its own, as
+  a row of the web's cards does: a refused value is that setting's `notUpdated`, with a
+  `description` in the person's language to show under the row, and the others are written.
+  `updated` carries `{ "value": … }` where the server stored something else (a trimmed name).
+  Setting a `link` is refused.
+- The state is a hash of every value; there is no `/changes`.
+- The Session's capability carries `types` and `serverVersion`, the version the web's footer
+  shows, for "Server … · App …" beside the account.
+
+### Filters (`urn:plmail:params:jmap:rules`)
+
+The filters a person edits, as Settings → Filters on the web keeps them: their own, and the own
+filters of each shared mailbox they manage. Every rule about what a filter may say lives on the
+server; an app sends what the person built and shows the server's answer.
+
+- **`MailRule/get`** (no `accountId`) returns the filters in the order they are tried: `name`,
+  `accountId` (`null` for every account; a shared mailbox's own filter names the mailbox),
+  `ofMailbox`, `conditions`, `actions`, `isEnabled`, `stopProcessing`, `sortOrder`, and read-only
+  `runState` (`idle`, `queued`, `running`, `completed`, `failed`) and `runProcessed`. Beside `list`,
+  `mailboxes` names the accounts whose own filters the person edits.
+- `conditions` is the same tree `Email/query` takes as its filter, `{}` for every message, limited
+  to the vocabulary the Session's capability lists. `hasLabel` and `notLabel` name a label id, as
+  `Mailbox.labelId` gives it.
+- `actions` is a list of `{type, …}`: `applyLabel`, `removeLabel` and `moveToFolder` carry
+  `labelId`; `fileInCategory` carries `inboxTabId` (an InboxTab id); `saveToIntegration` carries
+  `integrationId` and may carry `folder`; `markRead`, `star`, `archive`, `trash` and `markSpam` carry
+  nothing else.
+- **`MailRule/set`** creates, updates and destroys, with `ifInState`. `ofMailbox: true` on create
+  makes a shared mailbox's own filter, with `accountId` naming the mailbox; it cannot change
+  afterwards. The checks are the web's: a condition or action it would not store is
+  `invalidProperties`, naming it. A create reports every property it was not sent.
+- **`MailRule/preview`** `{conditions, ruleAccountId, ofMailbox}` answers what the web shows under
+  its editor: `valid`, and then `count` (at most 500) and `capped`, or `error` naming what is wrong.
+  Call it as the person edits instead of checking anything in the app.
+- **`MailRule/run`** `{ids}` applies filters to the mail already there, as the web's Run does:
+  queued, and `runState` tells how far it got. `notQueued` gives `notFound` or `alreadyRunning`.
+- The Session's capability carries `conditions` (by kind), `keywords`, `operators`, `actions`,
+  `maxConditions` and `maxDepth`.
 
 > **This IS reachable over JMAP.** `Appearance/get` and `Appearance/set` serve the singleton object
 > (id `"singleton"`, no `accountId` — it hangs off the `User`), and the Session's appearance
@@ -939,24 +1099,26 @@ Everything registered in [`src/Jmap/Method/`](../src/Jmap/Method/):
 | `Email/get` / `Email/query` / `Email/changes` / `Email/set` | `/get` carries two plMail extensions, each only when asked for by name: `replyFrom` and `senderPicture`. |
 | `Thread/get` / `Thread/changes` | `/get` carries four plMail extensions: `snoozedUntil`, `category`, `inboxTab`, `isNew`. |
 | `Thread/set` | plMail extension. `snoozedUntil`, `isNew`, `inboxTab`, and the instruction `moveTo` — see [Moving](#moving-threadset-moveto) and §4. |
-| `InboxTab/get` / `InboxTab/changes` | `urn:plmail:params:jmap:inboxtabs`. The user's tabs, the same on every account. See [Inbox tabs](#inbox-tabs-urnplmailparamsjmapinboxtabs). |
-| `UnifiedInbox/get` / `UnifiedInbox/changes` | `urn:plmail:params:jmap:unifiedinboxes`. The user's unified inboxes and their accounts, the same on every account. See [Unified inboxes](#unified-inboxes-urnplmailparamsjmapunifiedinboxes). |
+| `InboxTab/get` / `InboxTab/changes` / `InboxTab/set` | `urn:plmail:params:jmap:inboxtabs`. The user's tabs, the same on every account. See [Inbox tabs](#inbox-tabs-urnplmailparamsjmapinboxtabs). |
+| `UnifiedInbox/get` / `UnifiedInbox/changes` / `UnifiedInbox/set` | `urn:plmail:params:jmap:unifiedinboxes`. The user's unified inboxes and their accounts, the same on every account. See [Unified inboxes](#unified-inboxes-urnplmailparamsjmapunifiedinboxes). |
 | `SearchSnippet/get` | |
 | `Calendar/get` / `Calendar/changes` | `urn:ietf:params:jmap:calendars`, in the draft's shape. Each calendar is in its owner's account: a mail account, a connection (`c<id>`) or `local`. |
 | `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` / `CalendarEvent/changes` | An id is the series, not an occurrence; `/query` requires a date window, and `expandRecurrences: true` makes it answer per occurrence. |
 | `TaskList/get` / `TaskList/changes` / `TaskList/set`, `Task/get` / `Task/changes` / `Task/set` / `Task/query` / `Task/queryChanges` | `urn:ietf:params:jmap:tasks`, draft-ietf-jmap-tasks-07, each list in its owner's account, as calendars are. A step is a Task with `plmail.org:parentId`; My Day is a view by dates. See [Tasks](internals/jmap.md#tasks). |
 | `EmailSubmission/get` / `EmailSubmission/set` / `EmailSubmission/changes` | |
-| `Identity/get` / `Identity/set` | `bcc` is the address's default Bcc from Settings, and writable; plMail adds `bccInherited`. See [Identities](#identities-bcc). `replyTo` is refused. |
+| `Identity/get` / `Identity/set` | `bcc` is the address's default Bcc from Settings, and writable; plMail adds `bccInherited`. See [Identities](#identities-bcc). `replyTo` is refused. `/get` also carries `replyHtmlSignature` and `replyTextSignature`, read-only: what a reply from that identity signs with, which differs from `htmlSignature` when the account has a signature for replies. Sign replies with these, new mail with the RFC ones. |
 | `Template/get` / `Template/set` / `Template/render` | `urn:plmail:params:jmap:templates`. No `accountId` argument on get and set; per-user. See [Templates](#templates). |
 | `TemplateFolder/get` / `TemplateFolder/set` | Same capability. The folders a user made; the per-account folders of the web tree are not objects. |
 | `Email/import` | RFC 8621 §4.8, plus the plMail argument `fingerprints` for an encrypted draft. See [End-to-end encryption](#end-to-end-encryption-urnplmailparamsjmapkeys). |
 | `Keyring/get` / `ContactKey/get` / `ContactKey/lookup` / `ContactKey/smimeSigner` / `RecipientPolicy/set` / `DecryptedMail/pending` / `DecryptedMail/store` | `urn:plmail:params:jmap:keys`. See [End-to-end encryption](#end-to-end-encryption-urnplmailparamsjmapkeys). |
+| `SharedMailbox/get` / `SharedMailbox/set` | `urn:plmail:params:jmap:shared-mailbox`. A member's own settings for each mailbox shared with them; no `accountId` argument. See [Shared mailboxes](#shared-mailboxes-urnplmailparamsjmapshared-mailbox). |
 | `AiJob/get` / `AiJob/set` | `urn:plmail:params:jmap:ai`. Writing help, summaries and translations as jobs to poll. See [AI features](#ai-features-urnplmailparamsjmapai). |
 | `AddressBook/get` / `AddressBook/changes`, `ContactCard/get` / `ContactCard/changes` / `ContactCard/query` / `ContactCard/set` | `urn:ietf:params:jmap:contacts`, RFC 9610, cards in JSContact (RFC 9553). Each address book is in its owner's account, as calendars are. The address book to build on. |
 | `Contact/autocomplete` / `Contact/query` / `Contact/get` / `Contact/set` / `Contact/referenceEmails` / `Contact/duplicates` / `Contact/merge` / `Contact/mergeUndo` | `urn:plmail:params:jmap:contacts`, plMail's own. `autocomplete` ranks recipient suggestions from addresses seen in mail and from the address books (`inAddressBook: true`); `duplicates`, `merge` and `mergeUndo` find and join duplicate contacts. Its `get`, `query` and `set` overlap the IETF methods above and are there for the current apps; a new client uses `ContactCard/*`. |
 | `Appearance/get` / `Appearance/set` | `urn:plmail:params:jmap:appearance`. No `accountId`; per-user. See [The two-axis appearance model](#the-two-axis-appearance-model). |
 | `NotificationSettings/get` / `NotificationSettings/set` | `urn:plmail:params:jmap:notifications`. See [Notification settings](#notification-settings-urnplmailparamsjmapnotifications). |
 | `TrustedImageSender/get` / `TrustedImageSender/set` | `urn:plmail:params:jmap:remoteimages`. See [Remote images](#remote-images-urnplmailparamsjmapremoteimages). |
+| `Email/react` / `Email/unreact` | `urn:plmail:params:jmap:reactions`. See [Reactions](#reactions-urnplmailparamsjmapreactions). |
 | `Integration/get` / `Integration/upload` / `Integration/browse` / `Integration/fetch` | `urn:plmail:params:jmap:integrations`. See [Saving attachments to integrations](#saving-attachments-to-integrations-urnplmailparamsjmapintegrations). |
 | `Blob/copy` | RFC 8620 §6.3 ([#940](https://github.com/karatektus/pl_mail/issues/940)): copies uploads, attachments (`p-`) and messages (`m-`) between two of the user's accounts, each copy an upload of the target account, as `POST /jmap/upload` would make it. Use it when a draft's From moves to another account, so its attachments go along without passing through the client. A blob that is not the source account's is `blobNotFound`. |
 
@@ -1347,6 +1509,18 @@ the same answer the web composer opens a reply on, so do not work it out from To
   after that it is `forbiddenFrom`. Show it in your From picker beside the listed ones for this one
   message, and do not store it as something to offer on the next.
 - On a draft it is the address the draft is already written from, which is what to reopen it on.
+- When the account is set to reply from its default address (Settings → Aliases, **Reply from**),
+  it is `null` for mail that came in for an alias, and the reply stays on the primary identity.
+
+**An address can have several identities, one per name.** An alias with other names in Settings →
+Aliases is listed in `Identity/get` once under its own name, with the alias id, and once per other
+name, with an id of the form `41-n` followed by the base64url of the name. They share `email`,
+signature and `bcc`; only `name` differs, and the mail goes out under the `name` of the identity it
+is submitted with. `Identity/set` with a `create` naming an address the account already has and a
+`name` it does not send under yet adds that name, and answers with the new id; an update of `name`
+on such an identity renames it and answers with its new `id`, since the old one now names nothing;
+`destroy` takes the name off. Changing the signature or `bcc` on any of them changes them for the
+address, and so for all of its names.
 
 **Say which identity a draft is written from when you save it.** RFC 8621 names the identity on the
 submission only, so a draft would otherwise have no sender until it is sent, and one written from an
@@ -1368,6 +1542,167 @@ that a draft has unsaved changes — a From menu that changes nothing else must 
 - **Check the session first.** A server that knows the property says so with `"draftIdentity": true`
   in the account's `urn:ietf:params:jmap:mail` capability. One that does not refuses the whole
   update patch as `invalidPatch` for naming a property it cannot change, so leave the key out there.
+
+### Shared mailboxes: `urn:plmail:params:jmap:shared-mailbox`
+
+With **Team features** on, a mailbox somebody shared with the user is a JMAP account of its own in
+the session, after the user's own accounts. It has `"isPersonal": false`, and `"isReadOnly": true`
+when the user may only read it. Its `accountCapabilities` carry `urn:plmail:params:jmap:shared-mailbox`
+with what the user may do there. These are the same rights the web checks:
+
+```json
+"urn:plmail:params:jmap:shared-mailbox": {
+  "owner": {"name": "Sam Owner", "email": "sam@example.com"},
+  "mail": "organize",
+  "send": "on_behalf",
+  "manage": false,
+  "mayFlag": true,
+  "mayDraft": true,
+  "maySend": true,
+  "addresses": ["support@example.com"],
+  "senderName": "Chris from Support"
+}
+```
+
+- `mail` is `read` or `organize`. `send` is `none`, `draft` (drafts only), `on_behalf` or `as`.
+  `manage` includes everything.
+- `addresses` are the mailbox's addresses the user may write from. `Identity/get` on the account
+  lists the same ones.
+- `urn:ietf:params:jmap:submission` is listed only when the user may send.
+  `mayCreateTopLevelMailbox` is false without `organize`.
+- `urn:plmail:params:jmap:account` gives the colour, `managed: true`, and `hidden` when the user put
+  the mailbox away. Leave a hidden mailbox out of what you show, as the web does.
+
+Every method on the account checks the right it needs:
+
+| Needs | Methods |
+|---|---|
+| read | every `/get`, `/query` and `/changes`, `SearchSnippet/get`, downloads, `Identity/get` |
+| a send right or organize | `Email/set` updates that change only `keywords` (read, flagged, answered) |
+| a draft right | `Email/set` create, and updates to anything but `keywords` and `mailboxIds` |
+| organize | `Email/set` `mailboxIds`, destroying a non-draft, `Mailbox/set`, `Thread/set`, `Email/import` |
+| send | `EmailSubmission/set` |
+| manage | `Identity/set` |
+
+A call without the right is answered `forbidden`: for `Email/set`, per item in `notCreated`,
+`notUpdated` or `notDestroyed`; for the others, as a method error. When the share is taken away,
+or team features are switched off, the account is gone. A call naming it gets `accountNotFound`,
+and the session state changes, so read the session again. The session state also changes when
+the user's rights change.
+
+A submission from a shared mailbox is held to the user's `addresses`; any other From is
+`forbiddenFrom`. The user is recorded as the writer. With `on_behalf` the mail goes out with the
+mailbox in `From:` and the user in `Sender:`. A held or scheduled send checks the right again
+when it is due, and is refused if the right has gone by then.
+
+Push sends a shared mailbox's state changes to every member, except members who hid it.
+
+**The member's own settings.** `SharedMailbox/get` and `SharedMailbox/set` (no `accountId`
+argument, one object per mailbox shared with the user, `id` = its account id) hold what the user set
+for each mailbox. Nothing here changes the mailbox for anyone else:
+
+| Property | |
+|---|---|
+| `name` | The owner's name for it. Server-set. |
+| `nickname` | What the user calls it (at most 40 characters), or `null`. |
+| `colorIndex` / `customColor` | A palette entry (0–7) or `#rrggbb`, or both `null` for the owner's colour. Setting one clears the other. |
+| `hidden` | Put away: out of the list, counts, search and the unified inboxes, and push leaves it out. Refused while `alwaysVisible` (an administrator's choice, server-set). |
+| `sortOrder` | Its position among the shared mailboxes, from 0. Setting it moves the mailbox there. |
+| `unifiedInboxId` | The user's unified inbox that also lists its mail, or `null`. Not allowed while hidden. |
+| `sendMode` | `none`, `draft`, `on_behalf` or `as`. Server-set. |
+| `senderName` | The name the user sends under from it (members who may send), or `null` for the mailbox's. |
+| `signature` | Their signature for it as HTML (members who may write), or `null` for the mailbox's. Sanitised. |
+
+`SharedMailbox/set` takes updates only, because an administrator gives and takes shares. A refused
+change comes back in `notUpdated`: `invalidProperties` for a bad value, `forbidden` for a sender
+name or signature the user has no right to, and `notFound` for a mailbox not shared with them.
+`state` is a hash of the list, as with templates. The session's `nickname`, colour and `hidden` for
+the account follow these settings.
+
+**Working together.** The capability's `people` lists everyone on the mailbox: the owner first,
+then the members, each with `id`, `name` and `mayBeAssigned`. Use it for the names in what
+follows.
+
+- **Assigning.** `Thread.assigneeId` is the user id the conversation was given to, or `null`.
+  Anyone with a send right sets it with `Thread/set`, to someone whose `mayBeAssigned` is true or
+  to `null`. Anyone else gets `invalidProperties`. The change is logged in the mailbox's activity,
+  as on the web.
+- **Who has it open.** While a conversation of a shared mailbox is open, send
+  `Thread/set {"presence": "reading"}` every 10 seconds. Send `"replying"` while the user writes a
+  reply, and `null` when they leave. `Thread.presence` lists the others on it now, as
+  `[{"userId", "name", "state"}]`, never the user themselves. A beat holds for 25 seconds.
+  Presence is not part of the Thread state, so read it again with `Thread/get` at the same beat.
+  On a mailbox that is not shared, the beat is accepted and does nothing.
+- **Who wrote it.** Ask `Email/get` for `writers` by name. It returns
+  `{"startedBy", "sentBy", "onBehalf"}` for mail written in plMail: who started the draft, who
+  saved or sent it last, and whether it went out on behalf. It is `null` for mail that came in.
+
+On a shared mailbox, `Thread/set` needs read for `isNew` and `presence`, a send right for
+`assigneeId`, and organize for `snoozedUntil`, `moveTo` and `inboxTab`.
+
+**Calendars, task lists and address books.** A shared mailbox's calendars, task lists and address
+books are on its account too. They carry the usual `urn:ietf:params:jmap:calendars`, `...:tasks`
+and `...:contacts` capabilities, and the same methods work with that `accountId`.
+
+- Every member reads them. Only members who may `organize` write events, tasks and cards.
+  Otherwise `CalendarEvent/set`, `Task/set` and `ContactCard/set` answer `forbidden`, and a
+  calendar's `myRights` allow reading only.
+- Anything a member writes belongs to the mailbox's owner, as on the web.
+- The lists themselves are the owner's to arrange: `TaskList/set` is `forbidden`.
+- Contact photos are served from `/jmap/contacts/photo/{id}` to every member. Only members who may
+  `organize` upload one with that account's `accountId`.
+- `Contact/duplicates`, `Contact/merge`, `Contact/mergeUndo` and `Contact/referenceEmails` work on
+  the user's own contacts only, as on the web. On a shared account they are `forbidden`.
+- A calendar's `isVisible` is the member's own choice to show or hide it.
+- The states are the owner's, so every member sees the same tokens. Push passes the owner's changes
+  on to the members.
+
+### Policies: `urn:plmail:params:jmap:policies`
+
+What an administrator allows the user, after adding up the user's groups and their own settings.
+It sits at the top level of the session, because it is per person:
+
+```json
+"urn:plmail:params:jmap:policies": {
+  "features": {"ai": true, "rules": true, "templates": false, "labels": true,
+               "encryption": true, "integrations": true, "groupware": true, "signature": true},
+  "mailboxes": {"add": "domains", "domains": ["example.com"], "max": 3,
+                "oauth": true, "managedServerSettings": false, "shareOwn": true}
+}
+```
+
+- Hide what is off. The server refuses the methods of a feature that is off with `forbidden`
+  either way. For example, `Template/*` is refused with `templates` off, and creating a label is
+  refused with `labels` off.
+- `signature: false` means the user's signature comes from the organisation. `Identity/get` already
+  returns that signature.
+- `mailboxes.add` is `yes`, `domains` (only addresses at `domains`) or `no`. `max` is the most
+  mailboxes the user may have, or `null` for no limit.
+- `mailboxes.shareOwn` says whether the user may share their own mailboxes with other people on
+  this server. It works with team features off too.
+- With team features off, everything is allowed.
+
+The values can change while the app is open. Read the session again when a method answers
+`forbidden` for a feature you had shown.
+
+#### Sharing the user's own mailbox
+
+There is no JMAP method for sharing; it happens on the web. Link to
+`/settings/accounts?share={accountId}`. That page opens the share editor for the mailbox. A server
+older than v0.6.0 ignores `share` and shows the accounts list.
+
+Offer the link on an account of the user's own (`isPersonal: true`, no
+`urn:plmail:params:jmap:shared-mailbox`) whose `urn:plmail:params:jmap:account` entry has
+`managed: false`, when either holds:
+
+- `mailboxes.shareOwn` is true, or
+- the same entry has `shared: true`. The mailbox already has shares, and the user can still take
+  them away while the policy is off.
+
+```json
+"urn:plmail:params:jmap:account": {"color": "#1d4ed8", "darkColor": "#60a5fa",
+                                   "managed": false, "hidden": false, "shared": true}
+```
 
 ### Sender pictures
 
@@ -1409,6 +1744,14 @@ account an object is filed under, or `null` for the top level.
 | `htmlBody` | Sanitised HTML with the variables in it as `{{tokens}}`. |
 | `accountId` | A Session account id, or `null`. |
 | `folderId` | A `TemplateFolder` id, or `null`. |
+| `organisation` | `null` for the user's own. For a template the organisation wrote for them: `{"everyone": true, "group": null}` or `{"everyone": false, "group": "Support"}`. **Read-only**, and so is the whole template. |
+
+**Organisation templates.** `Template/get` also lists the templates an administrator wrote for
+everyone or for one of the user's groups (team features). Offer them for insertion and render
+them with `Template/render` like the user's own. Don't offer to edit or delete them, since
+`Template/set` changes only the user's own. When the Templates policy is off for the user, their
+own templates are left out and `Template/set` is refused. Organisation templates are still listed
+and rendered. `Template/get` is refused (`forbidden`) only when there are none.
 
 | `TemplateFolder` | |
 |---|---|
@@ -1668,6 +2011,29 @@ message you import.
 the **inner MIME message whole**, and hand it over with `DecryptedMail/store`
 (`{accountId, emails: {emailId: blobId}}` → `stored`, `notStored`). The server parses and sanitises
 it itself; search, parcels, dates and rules then work on it.
+
+**Shared mailboxes.** A shared mailbox can have a key of its own (team features). The shared
+account's `urn:plmail:params:jmap:keys` capability carries `mailboxKey: {fingerprint, held}`, or
+`null` when the mailbox has no key of its own and mail to it is encrypted to the owner's address key.
+`held: false` means the user is still waiting for the key: an administrator's browser hands a copy
+over. Say "Waiting for the key" rather than failing to decrypt. A copy is opened in three steps:
+
+1. **Receiving key.** `Keyring/get` returns `receivingKeys: [{id, userKeyId, fingerprint,
+   publicKey, privateKey, token}]`. Open `token` with user key `userKeyId`
+   (`purposes.receivingKeyToken`). It is the passphrase of the armored `privateKey`.
+2. **Copy.** `mailboxKeys: [{id, accountId, fingerprint, publicKey, privateKey, status, expiresAt,
+   receivingKeyId, wrapped, keepDecrypted}]` holds one entry per mailbox the user holds a key for.
+   `wrapped` is an OpenPGP message encrypted to receiving key `receivingKeyId`. Decrypting it gives
+   the token.
+3. **Mailbox key.** The token is the passphrase of the copy's `privateKey`. Decrypt the shared
+   account's mail with it.
+
+When writing from the shared mailbox, pass its `accountId` to `ContactKey/lookup`. `sender` then
+names the mailbox key (`fingerprint`, and `mailbox` set to the account id). Sign with that key
+and encrypt the sent copy to it, as the web does. `DecryptedMail/pending` and `DecryptedMail/store`
+work on the shared account for anyone who may read it, when `keepDecrypted` is true. The keyring
+stays read-only here: the receiving key is made, and copies are handed over, in a browser.
+`mailboxKeyRequests` are for the owner's browser; an app ignores them.
 
 **Do not** send decrypted text anywhere else, cache it unencrypted on disk, or show an encrypted
 message's text in a notification ("Encrypted message" is the whole of it unless

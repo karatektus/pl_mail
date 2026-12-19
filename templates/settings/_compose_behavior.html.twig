@@ -3,8 +3,10 @@ settings/_compose_behavior.html.twig
 ─────────────────────────────────────────────────────────────────────────────
 How the compose window behaves for this user — whether a forward opens with
 its quoted original folded behind the "show quoted text" pill, what a send
-shows while it is held, which of Send and Send & archive a reply's Send pill
-is — and, last, whether this browser hands its mailto:
+shows while it is held, how long it is held for (#1228), which of Reply and
+Reply all comes first (#1139), which of Send and Send & archive a reply's Send
+pill is (#1012) —
+and, last, whether this browser hands its mailto:
 links to plMail at all.
 
 A plain form that submits on change and redirects, exactly like the clock
@@ -69,6 +71,51 @@ idiom every boolean on the appearance page wears.
     </div>
 </form>
 
+{# How long a send is held, and so how long Undo is offered (#1228). Its own
+   form, like the others. Off is 0: no hold, no Undo. The labels come from
+   the same keys the settings catalogue gives the apps. #}
+<form method="post" action="{{ path('app_settings_compose_behavior_update') }}" class="mt-4" data-controller="ui--auto-submit">
+    <input type="hidden" name="_token" value="{{ csrf_token('settings-compose-behavior') }}">
+
+    <div class="flex items-start justify-between gap-3">
+        <span class="min-w-0">
+            <span class="block text-xs font-medium text-ink-muted">{{ 'settings.compose_behavior.undo_send'|trans }}</span>
+            <span class="block text-[11px] text-ink-faint mt-0.5">{{ 'settings.compose_behavior.undo_send_hint'|trans }}</span>
+        </span>
+
+        {{ seg.control('undoSendSeconds', constant('App\\Entity\\User\\User::UNDO_SEND_CHOICES')|map(seconds => {
+            value: seconds ~ '',
+            label: seconds == 0
+                ? 'settings.compose_behavior.undo_send_off'|trans
+                : 'settings.compose_behavior.undo_send_seconds'|trans({ '%seconds%': seconds }),
+        }), app.user.undoSendSeconds ~ '', {
+            label:  'settings.compose_behavior.undo_send'|trans,
+            action: 'change->ui--auto-submit#submit',
+        }) }}
+    </div>
+</form>
+
+{# Which answer comes first where a mail offers both (#1139). Its own form,
+   like the ones above. #}
+<form method="post" action="{{ path('app_settings_compose_behavior_update') }}" class="mt-4" data-controller="ui--auto-submit">
+    <input type="hidden" name="_token" value="{{ csrf_token('settings-compose-behavior') }}">
+
+    <div class="flex items-start justify-between gap-3">
+        <span class="min-w-0">
+            <span class="block text-xs font-medium text-ink-muted">{{ 'settings.compose_behavior.default_reply'|trans }}</span>
+            <span class="block text-[11px] text-ink-faint mt-0.5">{{ 'settings.compose_behavior.default_reply_hint'|trans }}</span>
+        </span>
+
+        {{ seg.control('defaultReply', [
+            { value: 'reply',     label: 'settings.compose_behavior.reply'|trans },
+            { value: 'reply_all', label: 'settings.compose_behavior.reply_all'|trans },
+        ], app.user.replyAllByDefault ? 'reply_all' : 'reply', {
+            label:  'settings.compose_behavior.default_reply'|trans,
+            action: 'change->ui--auto-submit#submit',
+        }) }}
+    </div>
+</form>
+
 {# Which of the two the Send pill of a reply is. Only the default: the other
    is under the pill's chevron either way, see _send_pill.html.twig. #}
 <form method="post" action="{{ path('app_settings_compose_behavior_update') }}" class="mt-4" data-controller="ui--auto-submit">
@@ -83,7 +130,7 @@ idiom every boolean on the appearance page wears.
         {{ seg.control('sendAndArchive', [
             { value: '0', label: 'compose.send'|trans },
             { value: '1', label: 'compose.send_and_archive'|trans },
-        ], sendAndArchive ? '1' : '0', {
+        ], app.user.sendAndArchiveByDefault ? '1' : '0', {
             label:  'settings.compose_behavior.send_and_archive'|trans,
             action: 'change->ui--auto-submit#submit',
         }) }}

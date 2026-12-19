@@ -274,7 +274,7 @@ test.describe("onboarding provider tab list", () => {
     // renders on the two administrator steps.
     const ADMIN = {
         email: `e2e-tabs-admin-w${WORKER_SLOT}@plmail.test`,
-        password: "e2e-tabs-admin-password",
+        password: `e2e-tabs-admin-w${WORKER_SLOT}@plmail.test`,
     };
 
     test.use({ storageState: { cookies: [], origins: [] } });

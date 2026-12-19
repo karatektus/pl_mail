@@ -204,6 +204,7 @@ final class SendFailureClassificationTest extends TestCase
             '421 busy'                 => [new UnexpectedResponseException('Expected response code "250" but got code "421"', 421), SendDeferredException::class, SendFailure::Unavailable],
             '450 greylisted'           => [new UnexpectedResponseException('Expected response code "250" but got code "450"', 450), SendDeferredException::class, SendFailure::Unavailable],
             '550 no such user'         => [new UnexpectedResponseException('Expected response code "250" but got code "550"', 550), SendRefusedException::class, SendFailure::Refused],
+            '552 too large'            => [new UnexpectedResponseException('Expected response code "250" but got code "552"', 552), SendRefusedException::class, SendFailure::TooLarge],
             '535 bad password'         => [new TransportException('Failed to authenticate on SMTP server', 535), SendRefusedException::class, SendFailure::Refused],
             'never connected'          => [new TransportException('Connection could not be established with host "ssl://smtp.example.test:465"'), SendDeferredException::class, SendFailure::Unavailable],
             'connection lost mid-send' => [new TransportException('Connection to "smtp.example.test:587" has been closed unexpectedly.'), SendOutcomeUnknownException::class, SendFailure::MayHaveSent],

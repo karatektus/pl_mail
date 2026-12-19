@@ -23,6 +23,12 @@ use App\Domain\Enum\Layout\PaneKind;
  * of those panes is open right now belongs to the device, like the divider
  * positions (DeviceLayout::paneState()). Stored only when set, so a document
  * from before it reads and writes exactly as it did.
+ *
+ * `header` asks for the header back on a pane that does without one by
+ * default (PaneKind::dropsHeader(), #1176) — the layout manager's "No
+ * header", unticked. Stored the same way, only when set, which is what makes
+ * "no header" the default for every workspace that already has the pane; on
+ * any other kind it means nothing, is never sent, and is dropped when read.
  */
 final readonly class LayoutPane extends LayoutNode
 {
@@ -33,6 +39,7 @@ final readonly class LayoutPane extends LayoutNode
         public PaneKind $kind,
         public ?string  $id = null,
         public bool     $demand = false,
+        public bool     $header = false,
     ) {
     }
 
@@ -53,15 +60,23 @@ final readonly class LayoutPane extends LayoutNode
             return null;
         }
 
+        $header = true === $kind->dropsHeader() && true === ($data['header'] ?? false);
+
         if (null === $id) {
-            return new self($kind, null, $demand);
+            return new self($kind, null, $demand, $header);
         }
 
         if (PaneKind::Calendar !== $kind || false === is_string($id) || 1 !== preg_match(self::ID_PATTERN, $id)) {
             return null;
         }
 
-        return new self($kind, $id, $demand);
+        return new self($kind, $id, $demand, $header);
+    }
+
+    /** Whether the pane is drawn with its header row: always, unless its kind can do without. */
+    public function showsHeader(): bool
+    {
+        return false === $this->kind->dropsHeader() || true === $this->header;
     }
 
     /** The pane's name in the page: its kind, or `calendar~<id>` for a further calendar. */
@@ -78,6 +93,10 @@ final readonly class LayoutPane extends LayoutNode
 
         if (true === $this->demand) {
             $array['demand'] = true;
+        }
+
+        if (true === $this->header) {
+            $array['header'] = true;
         }
 
         return $array;

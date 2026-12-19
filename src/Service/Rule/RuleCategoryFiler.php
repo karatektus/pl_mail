@@ -86,7 +86,7 @@ final readonly class RuleCategoryFiler
             // tab off, and the categorizer is what knows that. No
             // correspondents: the filter is the cascade's first step, and
             // they are only read below it.
-            $message->category = $this->categorizer->categorize($message, [], $rule->usr?->categorySorting);
+            $message->category = $this->categorizer->categorize($message, [], $rule->actingUser?->categorySorting);
         } else {
             $message->ruleCategory = $category;
         }
@@ -124,7 +124,7 @@ final readonly class RuleCategoryFiler
         if (true === array_key_exists('builtIn', $action)) {
             $builtIn = is_string($action['builtIn']) ? MessageCategory::tryFrom($action['builtIn']) : null;
 
-            return null === $builtIn || null === $rule->usr
+            return null === $builtIn || null === $rule->actingUser
                 ? [CategoryFiling::NoCategory, null]
                 : [CategoryFiling::Filed, $builtIn];
         }
@@ -141,7 +141,7 @@ final readonly class RuleCategoryFiler
         // is in the json, a rule must never reach a category its owner does not
         // own, and a deleted one is simply nothing to file under. The same
         // discipline as labels and integrations in RuleActionExecutor.
-        if (null === $category || null === $rule->usr || $category->usr !== $rule->usr) {
+        if (null === $category || null === $rule->actingUser || $category->usr !== $rule->actingUser) {
             if (true === $log) {
                 $this->logger->warning('RuleCategoryFiler: category not found for rule owner', [
                     'ruleId'     => $rule->id,

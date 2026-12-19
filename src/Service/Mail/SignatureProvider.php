@@ -6,7 +6,10 @@ namespace App\Service\Mail;
 
 use App\Domain\Helper\AddressHelper;
 use App\Entity\Mail\Account;
+use App\Entity\User\User;
+use Symfony\Bundle\SecurityBundle\Security;
 use App\Entity\Mail\EmailAlias;
+use App\Service\Template\SignaturePresets;
 use Dom\HTMLDocument;
 
 /**
@@ -44,11 +47,33 @@ use Dom\HTMLDocument;
  * The wrapper is added HERE and never comes out of the sanitiser, because the
  * sanitiser's allow-list drops class and data- attributes. Stored signatures
  * are therefore always the inner HTML alone.
+ *
+ * A REPLY MAY SIGN DIFFERENTLY (#695)
+ * ────────────────────────────────────
+ * Account::SETTING_REPLY_SIGNATURE takes the account signature's place for
+ * replies, with the same reading by presence: absent falls through to the
+ * account signature, empty signs with nothing. An address with its own
+ * signature keeps it for replies too — the override is about the address,
+ * and an address that wants something shorter for replies can say so there.
+ * Forwards are not replies and are not signed at all (ReplyDraftBuilder).
+ *
+ * THE ORGANISATION'S PRESET (#1060)
+ * ─────────────────────────────────
+ * Last in the chain: where the person writing set nothing — no signature of
+ * their own for a shared mailbox, none for the address, none for the account
+ * — their signature preset is used, filled in for the address being sent
+ * from. An address deliberately signing with nothing still signs with
+ * nothing. When the policy "Edit signature" is off for the person, the preset
+ * is fixed and comes first: nothing they stored is used. See
+ * SignaturePresets for which preset is whose.
  */
 final readonly class SignatureProvider
 {
     public function __construct(
-        private MailBodySanitizer $sanitizer,
+        private MailBodySanitizer         $sanitizer,
+        private ?Security                 $security = null,
+        private ?SharedMailboxPreferences $shared = null,
+        private ?SignaturePresets         $presets = null,
     ) {
     }
 
@@ -61,8 +86,22 @@ final readonly class SignatureProvider
      * because that is what ComposeType puts in the choice value and what comes
      * back on the POST.
      */
-    public function htmlFor(Account $account, ?string $address): ?string
+    public function htmlFor(Account $account, ?string $address, bool $reply = false): ?string
     {
+        $person = $this->person($account);
+
+        if (null !== $person && null !== $this->presets && true === $this->presets->isFixed($person)) {
+            return $this->presets->htmlFor($person, $this->sendingAddress($account, $address));
+        }
+
+        // A member of a shared mailbox signs with their own signature for it
+        // when they set one (#1004); without one, with the mailbox's.
+        $member = $this->memberSignature($account);
+
+        if (null !== $member) {
+            return $member;
+        }
+
         $alias = $this->aliasFor($account, $address);
 
         if (null !== $alias && null !== $alias->id) {
@@ -75,16 +114,38 @@ final readonly class SignatureProvider
             }
         }
 
-        return $this->orNull($account->getSetting(Account::SETTING_SIGNATURE));
+        if (true === $reply) {
+            $forReplies = $account->getSetting(Account::SETTING_REPLY_SIGNATURE);
+
+            // Present is an answer, empty included: replies sign with nothing,
+            // and the organisation's preset is not slipped in instead.
+            if (null !== $forReplies) {
+                return $this->orNull($forReplies);
+            }
+        }
+
+        return $this->orNull($account->getSetting(Account::SETTING_SIGNATURE))
+            ?? (null === $person ? null : $this->presets?->htmlFor($person, $this->sendingAddress($account, $address)));
+    }
+
+    /**
+     * Whether the signature for this account is the organisation's and may
+     * not be changed — what the composer says beside it.
+     */
+    public function isFixedFor(Account $account): bool
+    {
+        $person = $this->person($account);
+
+        return null !== $person && true === $this->presets?->isFixed($person);
     }
 
     /**
      * The signature for one address, wrapped and ready to sit in a body, or
      * the empty string when there is nothing to sign with.
      */
-    public function blockFor(Account $account, ?string $address): string
+    public function blockFor(Account $account, ?string $address, bool $reply = false): string
     {
-        return $this->block($this->htmlFor($account, $address));
+        return $this->block($this->htmlFor($account, $address, $reply));
     }
 
     /**
@@ -201,11 +262,14 @@ final readonly class SignatureProvider
      * fetch on every change of a dropdown, which would put a network failure
      * in the middle of a keystroke-level interaction.
      *
+     * `$reply` builds it for a reply window, whose From switch must trade in
+     * reply signatures (#695).
+     *
      * @param iterable<Account> $accounts
      *
      * @return array<string, string>
      */
-    public function tokenMap(iterable $accounts): array
+    public function tokenMap(iterable $accounts, bool $reply = false): array
     {
         $map = [];
 
@@ -235,7 +299,7 @@ final readonly class SignatureProvider
                     continue;
                 }
 
-                $map[$account->id . '|' . $address] = $this->blockFor($account, $address);
+                $map[$account->id . '|' . $address] = $this->blockFor($account, $address, $reply);
             }
 
             // An address at a catch-all domain is a From option no row above
@@ -244,11 +308,37 @@ final readonly class SignatureProvider
             // wildcard entry answers for every one of them and the composer
             // falls back to it for a token it does not find by name.
             if ([] !== $account->catchAllDomains) {
-                $map[$account->id . '|*'] = $this->blockFor($account, null);
+                $map[$account->id . '|*'] = $this->blockFor($account, null, $reply);
             }
         }
 
         return $map;
+    }
+
+    /** Who is writing: the person signed in, else — a job, a command — the account's owner. */
+    private function person(Account $account): ?User
+    {
+        $user = $this->security?->getUser();
+
+        return $user instanceof User ? $user : $account->usr;
+    }
+
+    private function sendingAddress(Account $account, ?string $address): ?string
+    {
+        $email = AddressHelper::email($address);
+
+        return '' !== $email ? $email : ($account->displayAddress ?? $account->email);
+    }
+
+    private function memberSignature(Account $account): ?string
+    {
+        $user = $this->security?->getUser();
+
+        if (null === $this->shared || false === $user instanceof User || $account->usr === $user) {
+            return null;
+        }
+
+        return $this->orNull($this->shared->of($user, $account)->signature);
     }
 
     private function aliasFor(Account $account, ?string $address): ?EmailAlias

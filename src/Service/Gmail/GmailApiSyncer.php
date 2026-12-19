@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Gmail;
 
+use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\Mail\GmailSkippedMessage\GmailSkippedMessageRepository;
 use App\Domain\Exception\GmailApiException;
 use App\Entity\Mail\Account;
@@ -71,6 +72,7 @@ final class GmailApiSyncer
         private readonly SyncOrigin             $origin,
         private readonly GmailSkippedMessageRepository $skipped,
         private readonly GmailifyLinks          $links,
+        private readonly AccountRepository      $accounts,
     ) {}
 
     /**
@@ -334,7 +336,79 @@ final class GmailApiSyncer
             // which a query array cannot express without Google reading
             // `historyTypes[0]=…` as a name it does not know; omitted, the API
             // returns every type, which is what is wanted anyway.
-            $result = $this->apiClient->listHistory($account, $startHistoryId);
+            //
+            // A page at a time, and the cursor stored after each (#1185). The
+            // whole window used to be read into memory first, and after a mass
+            // action in Gmail it held hundreds of thousands of records: the
+            // sync child was killed for its memory, the cursor never moved,
+            // and the next run hit the same wall, so the account never
+            // received mail again. Now one page is held at a time, and a run
+            // that dies anyway resumes after the last page it finished
+            // instead of at the start of the window.
+            //
+            // Applying a page twice is harmless, which is what makes the
+            // per-page cursor safe: an erase finds nothing the second time and
+            // a re-read is a re-read.
+            $announced = false;
+            $accountId = (int) $account->id;
+
+            foreach ($this->apiClient->historyPages($account, $startHistoryId) as $page) {
+                $loaded = $this->applyHistoryPage($account, $page['history']);
+
+                // Only when the feed carried a change a working push had
+                // already announced. That is what the health check reads this
+                // column for: a change push should have announced and did not.
+                //
+                // Not on every run: history.list answers with a current
+                // historyId on every call, including the overwhelmingly common
+                // one where nothing has happened, and recording those would
+                // say "the mailbox changed" every fifteen minutes forever. And
+                // not on every record either: see announcedByPush().
+                $announced = $announced || self::announcedByPush($page['history']);
+
+                $account->gmailHistoryId = $page['cursor'];
+                $this->em->flush();
+
+                // Emptied after a page that erased mail, so the identity map
+                // holds one page's entities at most (#1185). An erase loads the
+                // message, its parts, its conversation and every other message
+                // of that conversation, and the flush lets go of the removed
+                // rows only: the conversations that remain, their messages and
+                // labels stayed managed until the run ended, a page's worth at
+                // a time, and a window of a hundred thousand deletions grew the
+                // process again by another road.
+                //
+                // Everything, not everything but the account. Detaching the
+                // rest by hand would leave the account pointing at a detached
+                // owner, and Doctrine refuses the next flush of an entity that
+                // reaches a detached one. The account is found again instead,
+                // which is the contract this sync already has with its caller:
+                // SyncAccountMessageHandler reloads the account after sync()
+                // because a syncer clears the manager mid-run. The services
+                // the next page goes through hold ids, not entities, for the
+                // same reason (LabelResolver, StateManager).
+                //
+                // Only after a page that erased something. The other kinds of
+                // record are answered with id lookups that load no entity, and
+                // the common run — one page, nothing deleted — keeps the
+                // account object it was handed.
+                if (true === $loaded) {
+                    $this->em->clear();
+
+                    $account = $this->accounts->find($accountId);
+
+                    // Removed while its sync ran: there is nothing left to
+                    // store a cursor on.
+                    if (null === $account) {
+                        return;
+                    }
+                }
+            }
+
+            if (true === $announced) {
+                $account->gmailHistoryAdvancedAt = new DateTimeImmutable();
+                $this->em->flush();
+            }
         } catch (GmailApiException $e) {
             // Matched on the status, not the message text. It used to be
             // str_contains($e->getMessage(), '404'), which fires on any failure
@@ -394,18 +468,38 @@ final class GmailApiSyncer
 
             throw $e;
         }
-        // No catch for anything wider on purpose. listHistory() can still fail
+        // No catch for anything wider on purpose. historyPages() can still fail
         // outside this hierarchy — a refresh token that no longer grants, a
         // connection reset before the status is known — but neither of those is
         // an expired cursor, and the only way to guess at one from a failure
         // that carries no status is by reading its text, which is the bug this
         // replaced. They propagate and the transport retries them.
+    }
 
+    // ── Private ───────────────────────────────────────────────────────────────
+
+    /**
+     * Apply one page of the history feed: erase what Gmail destroyed, queue
+     * what is new or was relabelled.
+     *
+     * Per page, not per window (#1185), so the collections below are bounded
+     * by the page size. What that gives up is only the dedupe across pages: a
+     * message added on one page and destroyed on a later one is queued before
+     * its deletion is seen. Its fetch then finds nothing at Gmail, which is
+     * the round trip the dedupe saves, not a wrong result.
+     *
+     * @param list<array<string, mixed>> $history
+     *
+     * @return bool whether the page loaded entities, which is when the caller
+     *              empties the identity map before the next one
+     */
+    private function applyHistoryPage(Account $account, array $history): bool
+    {
         $refs      = [];
         $deleted   = [];
         $relabelled = [];
 
-        foreach ($result['history'] as $record) {
+        foreach ($history as $record) {
             foreach ($record['messagesAdded'] ?? [] as $added) {
                 $id = (string) ($added['message']['id'] ?? '');
 
@@ -467,7 +561,7 @@ final class GmailApiSyncer
         // the way IN, so a Gmail id that happens to be all digits comes back
         // out as 1992288000000000 rather than "1992288000000000" — see the two
         // sites below, which is where that bit.
-        $this->eraseDeleted($account, array_map(strval(...), array_keys($deleted)));
+        $loaded = $this->eraseDeleted($account, array_map(strval(...), array_keys($deleted)));
 
         // Two sets with different rules, unioned once. New ids are filtered
         // against what is already stored, because fetching a message plMail
@@ -494,25 +588,8 @@ final class GmailApiSyncer
 
         $this->dispatchBatches($account, array_values(array_unique($wanted)));
 
-        $account->gmailHistoryId = (string) $result['historyId'];
-
-        // Only when the feed carried a change a working push had already
-        // announced. That is what the health check reads this column for: a
-        // change push should have announced and did not.
-        //
-        // Not on every run: history.list answers with a current historyId on
-        // every call, including the overwhelmingly common one where nothing has
-        // happened, and recording those would say "the mailbox changed" every
-        // fifteen minutes forever. And not on every record either: see
-        // announcedByPush().
-        if (true === self::announcedByPush($result['history'])) {
-            $account->gmailHistoryAdvancedAt = new DateTimeImmutable();
-        }
-
-        $this->em->flush();
+        return $loaded;
     }
-
-    // ── Private ───────────────────────────────────────────────────────────────
 
     /**
      * Whether a history window holds a change the push watch announces.
@@ -580,17 +657,19 @@ final class GmailApiSyncer
      * IMAP sync's to say. See GmailifyLinks.
      *
      * @param list<string> $gmailIds
+     *
+     * @return bool whether any row was loaded to be erased or detached
      */
-    private function eraseDeleted(Account $account, array $gmailIds): void
+    private function eraseDeleted(Account $account, array $gmailIds): bool
     {
         if (0 === count($gmailIds)) {
-            return;
+            return false;
         }
 
         $rows = $this->messageProviderIdRepository->findByGmailIdsForUser($account->usr, $gmailIds);
 
         if (0 === count($rows)) {
-            return;
+            return false;
         }
 
         $owned    = [];
@@ -615,6 +694,8 @@ final class GmailApiSyncer
             'erased'    => $erased,
             'detached'  => $detached,
         ]);
+
+        return true;
     }
 
     /**

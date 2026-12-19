@@ -32,6 +32,57 @@
                     {{ 'settings.aliases.name_save'|trans }}
                 </button>
             </form>
+
+            {# Other names this address sends under (#764). Each is a line of
+               its own in the composer's From menu. A rename is the same form
+               with the old name beside it; clearing the field and saving, or
+               the cross, takes the name off. #}
+            <ul class="mt-1 space-y-1" data-other-names="{{ alias.id }}">
+                {% for other in alias.otherNames %}
+                    <li class="flex items-center gap-2">
+                        <form method="post" action="{{ path('app_alias_other_name', { id: account.id, aliasId: alias.id }) }}"
+                              data-turbo-stream class="flex min-w-0 flex-1 max-w-xs items-center gap-2">
+                            <input type="hidden" name="_token" value="{{ csrf_token('alias-other-name' ~ alias.id) }}">
+                            <input type="hidden" name="existing" value="{{ other }}">
+                            <input type="text" name="name" value="{{ other }}" maxlength="255"
+                                   autocomplete="off" data-1p-ignore data-lpignore="true"
+                                   aria-label="{{ 'settings.aliases.other_name_for'|trans({'%alias%': alias.address}) }}"
+                                   class="min-w-0 flex-1 h-7 rounded-md border border-line bg-surface px-2 text-xs text-ink
+                                          focus:border-accent focus:outline-none">
+                            <button type="submit" class="shrink-0 text-[11px] text-ink-faint hover:text-accent transition-colors cursor-pointer">
+                                {{ 'settings.aliases.name_save'|trans }}
+                            </button>
+                        </form>
+                        <form method="post" action="{{ path('app_alias_other_name', { id: account.id, aliasId: alias.id }) }}"
+                              data-turbo-stream class="shrink-0 inline-flex">
+                            <input type="hidden" name="_token" value="{{ csrf_token('alias-other-name' ~ alias.id) }}">
+                            <input type="hidden" name="existing" value="{{ other }}">
+                            <input type="hidden" name="name" value="">
+                            <button type="submit" class="text-ink-faint hover:text-red-500 transition-colors cursor-pointer"
+                                    aria-label="{{ 'settings.aliases.other_name_remove'|trans({'%name%': other}) }}">
+                                <i class="fa-solid fa-xmark text-[10px]" aria-hidden="true"></i>
+                            </button>
+                        </form>
+                    </li>
+                {% endfor %}
+                {% if alias.otherNames|length < constant('App\\Entity\\Mail\\EmailAlias::MAX_OTHER_NAMES') %}
+                    <li>
+                        <form method="post" action="{{ path('app_alias_other_name', { id: account.id, aliasId: alias.id }) }}"
+                              data-turbo-stream class="flex items-center gap-2">
+                            <input type="hidden" name="_token" value="{{ csrf_token('alias-other-name' ~ alias.id) }}">
+                            <input type="text" name="name" maxlength="255" required
+                                   autocomplete="off" data-1p-ignore data-lpignore="true"
+                                   placeholder="{{ 'settings.aliases.other_name_placeholder'|trans }}"
+                                   aria-label="{{ 'settings.aliases.other_name_add_for'|trans({'%alias%': alias.address}) }}"
+                                   class="min-w-0 flex-1 max-w-xs h-7 rounded-md border border-dashed border-line bg-surface px-2 text-xs text-ink
+                                          placeholder:text-ink-faint focus:border-accent focus:outline-none">
+                            <button type="submit" class="shrink-0 text-[11px] text-ink-faint hover:text-accent transition-colors cursor-pointer">
+                                {{ 'settings.aliases.other_name_add'|trans }}
+                            </button>
+                        </form>
+                    </li>
+                {% endif %}
+            </ul>
         {% endif %}
     </div>
 

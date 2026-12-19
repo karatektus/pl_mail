@@ -1,4 +1,5 @@
 {% import '_partials/_select.html.twig' as select %}
+{% import '_partials/_segmented.html.twig' as seg %}
 {% if manageableAccounts is empty %}
     <p class="px-4 py-8 text-center text-sm text-ink-faint italic">
         {{ 'settings.accounts.empty'|trans }}
@@ -116,6 +117,30 @@
                         {% endif %}
                     </div>
                 {% endif %}
+
+                {# Which address a reply opens on (#700): the one the mail was
+                   sent to, or always the default one. Every account, Gmail
+                   included — a Gmail "Send mail as" address that is only
+                   forwarded is the case this exists for. #}
+                <form method="post" action="{{ path('app_alias_reply_from_default', { id: account.id }) }}"
+                      data-turbo-stream data-controller="ui--auto-submit"
+                      class="mt-4" data-reply-from="{{ account.id }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('alias-reply-from' ~ account.id) }}">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <span class="min-w-0">
+                            <span class="block text-sm text-ink" id="reply-from-label-{{ account.id }}">{{ 'settings.aliases.reply_from_default.label'|trans }}</span>
+                            <span class="block text-xs text-ink-faint">{{ 'settings.aliases.reply_from_default.hint'|trans({'%address%': account.displayAddress}) }}</span>
+                        </span>
+                        {{ seg.control('replyFromDefault', [
+                            { value: '0', label: 'settings.aliases.reply_from_default.received'|trans },
+                            { value: '1', label: 'settings.aliases.reply_from_default.default'|trans },
+                        ], account.repliesFromDefault ? '1' : '0', {
+                            labelledby: 'reply-from-label-' ~ account.id,
+                            width:      'w-64 shrink-0',
+                            action:     'change->ui--auto-submit#submit',
+                        }) }}
+                    </div>
+                </form>
 
                 {# Catch-all domains. Not drawn for Gmail and Microsoft, which
                    send only as addresses the provider knows — see

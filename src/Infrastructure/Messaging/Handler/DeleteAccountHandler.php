@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Messaging\Handler;
 
+use App\Domain\Helper\AvatarStorage;
 use App\Domain\Enum\Job\JobState;
 use App\Entity\Mail\Account;
 use App\Infrastructure\Messaging\Message\DeleteAccountMessage;
@@ -71,6 +72,7 @@ final readonly class DeleteAccountHandler
         private JobNotifier                $notifier,
         private EntityManagerInterface     $em,
         private LoggerInterface            $logger,
+        private AvatarStorage              $avatars,
     ) {
     }
 
@@ -172,6 +174,9 @@ final readonly class DeleteAccountHandler
         $this->releasePush($account);
 
         $user = $account->usr;
+
+        // Its picture (#707) is a file, which no cascade reaches.
+        $this->avatars->deleteAllFor(Account::pictureStorageKey($accountId));
 
         $this->em->remove($account);
         $this->em->flush();

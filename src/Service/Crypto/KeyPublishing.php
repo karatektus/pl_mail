@@ -11,6 +11,8 @@ use App\Domain\Exception\ContactKeyRefused;
 use App\Domain\Interface\KeyPublisherInterface;
 use App\Entity\Crypto\AddressKey;
 use App\Entity\Crypto\KeyPublication;
+use App\Entity\Crypto\MailboxKey;
+use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Repository\Crypto\AddressKey\AddressKeyRepository;
 use App\Repository\Crypto\KeyPublication\KeyPublicationRepository;
@@ -53,6 +55,14 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
  * compromised one is the worse outcome — but never to a server the
  * installation no longer lists. A server that cannot be reached then is
  * asked again on the next refresh, from the copy kept on the address key.
+ *
+ * A shared mailbox's key (#1035) is published the same way, by an
+ * administrator from the mailbox's access page: to every server the
+ * installation lists, whatever the administrator's own switch says — they
+ * act for the installation there, not for themselves — and on their budget.
+ * Each server mails its confirmation links to the mailbox's addresses, so
+ * they land in the shared mailbox for any member to click. A replaced key is
+ * published wherever the one before it was (republishMailbox()).
  */
 final readonly class KeyPublishing
 {
@@ -71,6 +81,7 @@ final readonly class KeyPublishing
         private EntityManagerInterface   $entityManager,
         private ClockInterface           $clock,
         private LoggerInterface          $logger,
+        private SendingKey               $sendingKeys,
         #[AutowireIterator('app.key_publisher')]
         iterable                         $known,
     ) {
@@ -117,19 +128,7 @@ final readonly class KeyPublishing
             throw new ContactKeyRefused('encryption.publish.not_active');
         }
 
-        $this->fetcher->spend($user);
-        $upload = $this->upload($publisher, $key, $key->publicKey);
-        $ask    = array_values(array_filter(
-            $key->addresses(),
-            static fn (string $email): bool => true === ($upload->states[$email] ?? KeyPublicationState::Unpublished)->canAskToConfirm(),
-        ));
-
-        if ([] !== $ask && null !== $upload->token) {
-            $answer = $this->fetcher->post($publisher->confirmUrl(), $publisher->confirmBody($upload->token, $ask, $locale));
-            $upload = $publisher->read($answer->status, $answer->body) ?? $upload;
-        }
-
-        return $this->keep($key, $publisher->host(), $upload);
+        return $this->publishKey($user, $publisher, $key, $locale);
     }
 
     /**
@@ -195,6 +194,94 @@ final readonly class KeyPublishing
     }
 
     /**
+     * What the access page shows of a mailbox's publishing: its active key,
+     * the servers it can go to, and each address's state on each.
+     *
+     * @return array{key: ?MailboxKey, hosts: list<string>, rows: list<KeyPublication>}
+     */
+    public function mailboxView(Account $account): array
+    {
+        $key = $this->activeMailboxKey($account);
+
+        return [
+            'key'   => $key,
+            'hosts' => $this->installed(),
+            'rows'  => null === $key ? [] : $this->publications->findForKey($key),
+        ];
+    }
+
+    /**
+     * publish() for a shared mailbox's active key, by an administrator.
+     *
+     * @return list<KeyPublication>
+     *
+     * @throws ContactKeyRefused
+     */
+    public function publishMailbox(User $admin, Account $account, string $host, string $locale): array
+    {
+        $publisher = $this->installedPublisher($host);
+        $key       = $this->activeMailboxKey($account);
+
+        if (null === $key || [] === $this->addressesOfKey($key)) {
+            throw new ContactKeyRefused('encryption.publish.not_active');
+        }
+
+        return $this->publishKey($admin, $publisher, $key, $locale);
+    }
+
+    /**
+     * refresh() for a shared mailbox's active key: only where it is published.
+     *
+     * @return list<KeyPublication>
+     *
+     * @throws ContactKeyRefused
+     */
+    public function refreshMailbox(User $admin, Account $account, string $host): array
+    {
+        $publisher = $this->installedPublisher($host);
+        $key       = $this->activeMailboxKey($account);
+
+        if (null === $key || [] === $this->rowsOn($key, $publisher->host())) {
+            throw new ContactKeyRefused('encryption.publish.not_published');
+        }
+
+        $this->fetcher->spend($admin);
+
+        return $this->keep($key, $publisher->host(), $this->upload($publisher, $key, $key->publicKey));
+    }
+
+    /**
+     * After a mailbox's key was replaced: the new key to every server the old
+     * one was published to, asking each to confirm its addresses again. A
+     * server that cannot be reached is logged and left to the administrator,
+     * who sees the new key unpublished there; replacing does not wait on it.
+     */
+    public function republishMailbox(User $admin, Account $account, MailboxKey $previous, string $locale): void
+    {
+        $key = $this->activeMailboxKey($account);
+
+        if (null === $key || $key === $previous) {
+            return;
+        }
+
+        foreach (array_unique(array_map(static fn (KeyPublication $row): string => $row->host, $this->publications->findForKey($previous))) as $host) {
+            if (false === isset($this->publishers[$host]) || false === in_array($host, $this->installed(), true)) {
+                continue;
+            }
+
+            try {
+                $this->publishKey($admin, $this->publishers[$host], $key, $locale);
+            } catch (ContactKeyRefused $refused) {
+                $this->logger->warning('The replaced key of mailbox {account} was not published to {host} ({reason}).', [
+                    'account' => $account->id,
+                    'host'    => $host,
+                    'reason'  => $refused->translationKey,
+                ]);
+            }
+        }
+    }
+
+    /**
      * Every row of the person's, by address key id, for the keyring view.
      *
      * @return array<int, list<array{host: string, email: string, state: string, checkedAt: string}>>
@@ -227,6 +314,64 @@ final readonly class KeyPublishing
         return array_values(array_filter($this->keyServers->hosts(), fn (string $host): bool => isset($this->publishers[$host])));
     }
 
+    /**
+     * The upload and the confirmation request, for a person's key or a
+     * mailbox's, on $user's budget.
+     *
+     * @return list<KeyPublication>
+     */
+    private function publishKey(User $user, KeyPublisherInterface $publisher, AddressKey|MailboxKey $key, string $locale): array
+    {
+        $this->fetcher->spend($user);
+        $upload = $this->upload($publisher, $key, $key->publicKey);
+        $ask    = array_values(array_filter(
+            $this->addressesOfKey($key),
+            static fn (string $email): bool => true === ($upload->states[$email] ?? KeyPublicationState::Unpublished)->canAskToConfirm(),
+        ));
+
+        if ([] !== $ask && null !== $upload->token) {
+            $answer = $this->fetcher->post($publisher->confirmUrl(), $publisher->confirmBody($upload->token, $ask, $locale));
+            $upload = $publisher->read($answer->status, $answer->body) ?? $upload;
+        }
+
+        return $this->keep($key, $publisher->host(), $upload);
+    }
+
+    /** A server the installation lists, for an administrator acting for it. */
+    private function installedPublisher(string $host): KeyPublisherInterface
+    {
+        $host = strtolower($host);
+
+        if (false === in_array($host, $this->installed(), true)) {
+            throw new ContactKeyRefused('admin.mailboxes.key.publish.unavailable');
+        }
+
+        return $this->publishers[$host];
+    }
+
+    private function activeMailboxKey(Account $account): ?MailboxKey
+    {
+        return $this->sendingKeys->mailbox($account);
+    }
+
+    /**
+     * The addresses a key is published for: a person's key's bindings; a
+     * mailbox key's user IDs that are still the mailbox's addresses.
+     *
+     * @return list<string>
+     */
+    private function addressesOfKey(AddressKey|MailboxKey $key): array
+    {
+        if ($key instanceof AddressKey) {
+            return $key->addresses();
+        }
+
+        $owned = array_map('strtolower', $key->account->ownedAddresses);
+        $ids   = $this->reader->read($key->publicKey)[0]->addresses ?? [];
+
+        return array_values(array_intersect(array_map('strtolower', $ids), $owned));
+    }
+
     private function publisherFor(User $user, string $host): KeyPublisherInterface
     {
         $host = strtolower($host);
@@ -249,7 +394,7 @@ final readonly class KeyPublishing
         return $key;
     }
 
-    private function upload(KeyPublisherInterface $publisher, AddressKey $key, string $armored): KeyServerUpload
+    private function upload(KeyPublisherInterface $publisher, AddressKey|MailboxKey $key, string $armored): KeyServerUpload
     {
         $answer = $this->fetcher->post($publisher->uploadUrl(), $publisher->uploadBody($armored));
         $upload = $publisher->read($answer->status, $answer->body);
@@ -292,7 +437,7 @@ final readonly class KeyPublishing
     /**
      * @return list<KeyPublication>
      */
-    private function rowsOn(AddressKey $key, string $host): array
+    private function rowsOn(AddressKey|MailboxKey $key, string $host): array
     {
         return array_values(array_filter($this->publications->findForKey($key), static fn (KeyPublication $row): bool => $host === $row->host));
     }
@@ -304,7 +449,7 @@ final readonly class KeyPublishing
      *
      * @return list<KeyPublication>
      */
-    private function keep(AddressKey $key, string $host, KeyServerUpload $upload): array
+    private function keep(AddressKey|MailboxKey $key, string $host, KeyServerUpload $upload): array
     {
         $now  = $this->clock->now();
         $rows = [];
@@ -313,8 +458,10 @@ final readonly class KeyPublishing
             $rows[$row->email] = $row;
         }
 
-        foreach ($key->addresses() as $email) {
-            $state = $upload->states[$email] ?? (null !== $key->revokedPublicKey ? KeyPublicationState::Revoked : KeyPublicationState::Unpublished);
+        $revoked = $key instanceof AddressKey && null !== $key->revokedPublicKey;
+
+        foreach ($this->addressesOfKey($key) as $email) {
+            $state = $upload->states[$email] ?? (true === $revoked ? KeyPublicationState::Revoked : KeyPublicationState::Unpublished);
 
             if (isset($rows[$email])) {
                 $rows[$email]->update($state, $now);

@@ -64,6 +64,7 @@ final readonly class CalendarRangeReader
         private EventClusterer                    $clusterer,
         private DayGridLayout                     $layout,
         private CalendarTimeResolver              $time,
+        private SharedCalendars                   $shared,
     ) {
     }
 
@@ -94,11 +95,21 @@ final readonly class CalendarRangeReader
             }
         }
 
+        // A shared mailbox's calendars (#1020), as this member shows them.
+        $sharedIds = [];
+
+        foreach ($this->shared->visible($user) as $shared) {
+            if (null === $only || in_array((int) $shared->calendar->id, $only, true)) {
+                $sharedIds[] = (int) $shared->calendar->id;
+            }
+        }
+
         $clusters = $this->clusterer->cluster($this->occurrences->findInRange(
             $user,
             $calendarIds,
             $from->modify('-1 day')->setTimezone(new DateTimeZone('UTC')),
             $to->modify('+1 day')->setTimezone(new DateTimeZone('UTC')),
+            sharedCalendarIds: $sharedIds,
         ));
 
         $days = $this->groupByLocalDay($clusters, $zone, $from, $to);

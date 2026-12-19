@@ -14,6 +14,8 @@
  * what it is called", not a looser comparison.
  */
 
+import { chordLabel, chordOf } from "./chords.js";
+
 /**
  * Lower case, accents dropped, ß as ss.
  *
@@ -71,11 +73,14 @@ export function highlight(element, text, query) {
     element.append(text.slice(0, at), mark, text.slice(at + query.length));
 }
 
-/** "⌘K" on a Mac, "Ctrl K" elsewhere — what the keyboard in front of the reader says. */
+/**
+ * The palette's key as the keyboard in front of the reader labels it — "⌘K" on
+ * a Mac, "Ctrl K" elsewhere — or "" when they took its key away (#1147).
+ */
 export function shortcutLabel() {
-    const platform = navigator.userAgentData?.platform ?? navigator.platform ?? "";
+    const binding = chordOf("settings_palette");
 
-    return /mac|iphone|ipad/i.test(platform) ? "⌘K" : "Ctrl K";
+    return null === binding ? "" : chordLabel(binding);
 }
 
 /** How long the ring stays on a card that search opened. */

@@ -70,6 +70,7 @@ final class TemplateSetMethodTest extends JmapTestCase
             'htmlBody'  => '<p>Hi {{recipient.first_name}},</p><p>{{signature}}</p>',
             'accountId' => $this->accountId(),
             'folderId'  => null,
+            'organisation' => null,
         ]], $read['list']);
     }
 
