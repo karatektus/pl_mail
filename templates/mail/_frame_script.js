@@ -131,6 +131,256 @@
         return colours;
     };
 
+    // ── Colour remap ────────────────────────────────────────────────────
+    // A mail with a palette of its own, redrawn colour by colour against the
+    // theme's sheet. Nothing is filtered, so a picture is exactly as sent;
+    // `invert` + `hue-rotate` clips every saturated colour twice on its way
+    // there and back, and knows nothing of the theme.
+    //
+    // Worked out in OKLab, where equal steps look equal: in HSL a yellow and
+    // a blue of one lightness are nowhere near each other.
+    var remapped = null;
+
+    var parse = function (value) {
+        var m = /^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)$/.exec(value);
+        return m ? { r: m[1] / 255, g: m[2] / 255, b: m[3] / 255, alpha: m[4] === undefined ? 1 : +m[4] } : null;
+    };
+    var linear = function (c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+    var gamma = function (c) { return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; };
+    var clamp = function (value) { return Math.min(1, Math.max(0, value)); };
+    var mix = function (from, to, t) { return from + (to - from) * t; };
+    var toLab = function (c) {
+        var r = linear(c.r), g = linear(c.g), b = linear(c.b);
+        var l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+        var m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+        var s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+        return {
+            l: 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+            a: 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+            b: 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
+        };
+    };
+    var toRgb = function (lab) {
+        var l = Math.pow(lab.l + 0.3963377774 * lab.a + 0.2158037573 * lab.b, 3);
+        var m = Math.pow(lab.l - 0.1055613458 * lab.a - 0.0638541728 * lab.b, 3);
+        var s = Math.pow(lab.l - 0.0894841775 * lab.a - 1.291485548 * lab.b, 3);
+        return {
+            r: clamp(gamma(clamp(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s))),
+            g: clamp(gamma(clamp(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s))),
+            b: clamp(gamma(clamp(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s))),
+            alpha: 1
+        };
+    };
+    var css = function (c) {
+        return "rgba(" + [c.r, c.g, c.b].map(function (v) { return Math.round(v * 255); }).join(", ") + ", " + c.alpha + ")";
+    };
+    var over = function (top, under) {
+        return {
+            r: mix(under.r, top.r, top.alpha), g: mix(under.g, top.g, top.alpha), b: mix(under.b, top.b, top.alpha), alpha: 1
+        };
+    };
+    var chroma = function (lab) { return Math.sqrt(lab.a * lab.a + lab.b * lab.b); };
+    // 0 for a grey or a tint, 1 for a colour somebody chose: a button, a brand.
+    // A tint may be stronger than that in a box than in a line of text.
+    var vivid = function (lab, tint) { return clamp((chroma(lab) - tint) / 0.05); };
+    var luminance = function (c) { return 0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b); };
+    var contrast = function (one, other) {
+        var a = luminance(one), b = luminance(other);
+        return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    };
+
+    // Whether white reads better on it than black does: where the two contrasts
+    // cross on the WCAG scale.
+    var isDark = function (colour) { return luminance(colour) < 0.179; };
+
+    // White lands on the sheet, a tint on the sheet tinted the same way, and
+    // the steps in between keep their order. A dark or a vivid one stays, and
+    // so does one that would stop half way: no ink reads well on a middle tone
+    // the sender did not choose.
+    var mapBackground = function (colour, sheet) {
+        var lab = toLab(colour);
+        if (lab.l < 0.5) { return colour; }
+        var base = toLab(sheet);
+        var white = clamp((lab.l - 0.5) / 0.5);
+        var keep = vivid(lab, 0.1);
+        var mapped = toRgb({
+            l: mix(mix(0.5, base.l, white), lab.l, keep),
+            a: lab.a + base.a * white * (1 - keep),
+            b: lab.b + base.b * white * (1 - keep)
+        });
+        return isDark(mapped) ? mapped : colour;
+    };
+
+    // Ink and hairlines. On paper that turned dark, a grey swaps ends and a
+    // vivid colour keeps its lightness; anywhere else it stays as it was. So
+    // does ink lighter than its paper, white on a mid grey: it already reads
+    // the way round the dark sheet needs.
+    var mapInk = function (colour, was, now, ink, reading) {
+        var paper = toLab(was);
+        if (isDark(was) || !isDark(now)) { return colour; }
+        var lab = toLab(colour);
+        if (lab.l > paper.l && contrast(colour, was) >= 2) { return colour; }
+        var light = toLab(ink);
+        var depth = clamp(lab.l / paper.l);
+        // Near-black is what most mail is written in and has to come out as
+        // the ink, not a grey on the way to it. A hairline stays faint.
+        if (reading) { depth = depth * depth; }
+        var keep = vivid(lab, 0.06);
+        return toRgb({
+            l: mix(mix(light.l, toLab(now).l, depth), lab.l, keep),
+            a: lab.a + light.a * (1 - depth) * (1 - keep),
+            b: lab.b + light.b * (1 - depth) * (1 - keep)
+        });
+    };
+
+    // Lightened only as far as reading needs. Text the sender hid in its own
+    // background (a preheader, mostly) was never legible and stays hidden.
+    var legible = function (colour, now, before) {
+        if (before < 2 || !isDark(now)) { return colour; }
+        var lab = toLab(colour);
+        while (contrast(colour, now) < 4.5 && lab.l < 1) {
+            lab.l = Math.min(1, lab.l + 0.02);
+            colour = toRgb(lab);
+        }
+        return colour;
+    };
+
+    var COLOUR = /rgba?\([^)]*\)/g;
+    var SIDES = ["top", "right", "bottom", "left"];
+    var WHITE = { r: 1, g: 1, b: 1, alpha: 1 };
+
+    // What each element becomes, read off the mail as sent: nothing is written
+    // until everything is read, or a child would be read in its parent's new
+    // colours. `was` and `now` are the paper under an element, before and after.
+    // `outer` is whether nothing has been painted under it yet, and `length`
+    // how much text the whole mail holds.
+    var plan = function (element, was, now, outer, picture, sheet, ink, length, out) {
+        if (/^(?:SCRIPT|STYLE|BR|VIDEO|CANVAS|svg)$/.test(element.nodeName)) { return; }
+        if (element.hasAttribute("data-plmail-quote-toggle")) { return; }
+
+        var style = getComputedStyle(element);
+        var set = [];
+        var paper = parse(style.backgroundColor);
+        var image = style.backgroundImage;
+
+        if (element.nodeName === "IMG") {
+            // The ink is its alt text, read while the picture is missing. What
+            // is painted behind a see-through logo stays: it was chosen for it.
+        } else if (element.hasAttribute("data-plmail-page")) {
+            // The stylesheet clears this one: the sheet is the page.
+            if (paper && paper.alpha > 0) { was = over(paper, was); }
+        } else if (paper && paper.alpha > 0) {
+            was = over(paper, was);
+            // An off-white wrapper round most of the mail is the sender's page,
+            // and the page is the sheet. Inside it, or round a few words, the
+            // same grey is a box, and shows.
+            var lab = toLab(was);
+            var page = outer && lab.l > 0.93 && chroma(lab) < 0.02 && element.textContent.length * 2 >= length;
+            outer = false;
+            now = page ? sheet : mapBackground(was, sheet);
+            picture = false;
+            set.push(["background-color", css(now)]);
+        }
+
+        if (element.nodeName === "IMG") {
+            image = "none";
+        }
+        if (image.indexOf("url(") !== -1) {
+            // What the picture looks like cannot be known from here, so the
+            // ink the sender chose for it is the best guess there is.
+            picture = true;
+        } else if (image.indexOf("gradient(") !== -1) {
+            var stops = (image.match(COLOUR) || []).map(parse).filter(Boolean);
+            if (stops.length) {
+                var under = was;
+                var average = { r: 0, g: 0, b: 0, alpha: 1 };
+                stops.forEach(function (stop) {
+                    var solid = over(stop, under);
+                    average.r += solid.r / stops.length;
+                    average.g += solid.g / stops.length;
+                    average.b += solid.b / stops.length;
+                });
+                was = average;
+                now = mapBackground(average, sheet);
+                picture = false;
+                set.push(["background-image", image.replace(COLOUR, function (stop) {
+                    var parsed = parse(stop);
+                    if (!parsed) { return stop; }
+                    var mapped = mapBackground(parsed, sheet);
+                    return css({ r: mapped.r, g: mapped.g, b: mapped.b, alpha: parsed.alpha });
+                })]);
+            }
+        }
+
+        var adapt = function (colour, reading) {
+            if (picture) { return colour; }
+            var solid = over(colour, was);
+            var mapped = mapInk(solid, was, now, ink, reading);
+            return reading ? legible(mapped, now, contrast(solid, was)) : mapped;
+        };
+
+        var text = parse(style.color);
+        if (text) { set.push(["color", css(text.alpha > 0 ? adapt(text, true) : text)]); }
+
+        SIDES.forEach(function (side) {
+            var line = parse(style.getPropertyValue("border-" + side + "-color"));
+            if (!line || line.alpha === 0 || style.getPropertyValue("border-" + side + "-style") === "none") { return; }
+            // Padding made of border, as buttons are built for Outlook, is the
+            // button's own colour and has to stay it.
+            var same = paper && css(line) === css(paper);
+            set.push(["border-" + side + "-color", css(same ? now : adapt(line, false))]);
+        });
+
+        out.push([element, set]);
+        Array.prototype.forEach.call(element.children, function (child) {
+            plan(child, was, now, outer, picture, sheet, ink, length, out);
+        });
+    };
+
+    var unremap = function () {
+        if (!remapped) { return; }
+        remapped.styles.forEach(function (entry) {
+            if (entry[1] === null) { entry[0].removeAttribute("style"); } else { entry[0].setAttribute("style", entry[1]); }
+        });
+        remapped = null;
+    };
+
+    // Whether it could be done. The theme's colours are read from the sheet as
+    // it is drawn, so whatever the parent posted has been resolved to rgb.
+    var remap = function () {
+        // A mail that fades its colours would be read half way between two of
+        // them, and has no :hover left to fade for: the sanitizer drops those.
+        document.querySelectorAll("[style*='transition' i]").forEach(function (element) {
+            element.style.removeProperty("transition");
+        });
+
+        root.setAttribute("data-plmail-render", "remapped");
+        var sheet = parse(getComputedStyle(root).backgroundColor);
+        var ink = parse(getComputedStyle(document.body).color);
+        if (!sheet || !ink) { return false; }
+
+        var key = css(sheet) + css(ink);
+        if (remapped && remapped.key === key) { return true; }
+        unremap();
+
+        var out = [];
+        root.setAttribute("data-plmail-render", "original");
+        // This script is in the body too, and is longer than most mail.
+        var length = Array.prototype.reduce.call(document.body.children, function (sum, child) {
+            return child.nodeName === "SCRIPT" ? sum : sum + child.textContent.length;
+        }, 0);
+        Array.prototype.forEach.call(document.body.children, function (child) {
+            plan(child, WHITE, sheet, true, false, sheet, ink, length, out);
+        });
+        root.setAttribute("data-plmail-render", "remapped");
+
+        remapped = { key: key, styles: out.map(function (entry) { return [entry[0], entry[0].getAttribute("style")]; }) };
+        out.forEach(function (entry) {
+            entry[1].forEach(function (pair) { entry[0].style.setProperty(pair[0], pair[1], "important"); });
+        });
+        return true;
+    };
+
     // `force` re-sends an unchanged answer. The first one is sent while the
     // parent may not be listening yet (see "measure" below), so the parent's
     // theme message, proof it is, is answered whether or not anything changed.
@@ -139,6 +389,8 @@
         if (dark && !original) { treatment = hasColours() ? "inverted" : "restyled"; }
 
         if (dark) { root.setAttribute("data-plmail-dark", "on"); } else { root.removeAttribute("data-plmail-dark"); }
+        // Inversion is what is left when the colours cannot be worked out.
+        if (treatment === "inverted" && remap()) { treatment = "remapped"; } else { unremap(); }
         root.setAttribute("data-plmail-render", treatment);
 
         // Told to the parent, which offers "Show as sent" wherever the mail
@@ -273,6 +525,8 @@
                 element.removeAttribute("data-plmail-srcset");
                 element.removeAttribute("data-plmail-blocked");
             });
+            // The sender's styles go back on the mail as sent, then are read again.
+            unremap();
             document.querySelectorAll("[data-plmail-style]").forEach(function (element) {
                 element.setAttribute("style", element.getAttribute("data-plmail-style"));
                 element.removeAttribute("data-plmail-style");
@@ -280,6 +534,7 @@
             });
             // The restored styles are the sender's originals, units and all.
             dropViewportUnits();
+            render();
             reportHeight();
         }
 

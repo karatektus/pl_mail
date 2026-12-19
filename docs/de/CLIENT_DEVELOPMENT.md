@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:51dbe52547398008425b1ef86d3805090d4515d8 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:1b0f20fa0b898a6ea0f1b21d268817fd59dff6fc -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -791,7 +791,7 @@ Telefon geht das nicht: Eine Mail-App, deren Lesebereich der eine Bildschirm ist
 bleibt, ist nicht akzeptabel, und Nutzerinnen werden das auch sagen. Seit #230 macht es das Web
 wie die Telefone: Ist `darkReading` im Erscheinungsbild an (die Vorgabe), ist das Sheet eines
 dunklen Themes dessen eigene Hauptfläche, und jede Nachricht wird wie unten umgefärbt oder
-invertiert, mit **Wie gesendet anzeigen** darüber (die dritte Zeile kommt dort nicht vor: Der Sanitizer
+neu gezeichnet, mit **Wie gesendet anzeigen** darüber (die dritte Zeile kommt dort nicht vor: Der Sanitizer
 schreibt das `<style>` einer Mail in Inline-Stile um, und ihre Media Queries gehen dabei
 verloren). Aus, bleibt das Sheet in jedem Theme hell. Ein nativer Client
 darf `darkReading` lesen, um es genauso zu machen; die Telefon-Apps passen in jedem dunklen Theme
@@ -815,11 +815,20 @@ Daraus folgt zweierlei. **Biete überall dort einen Weg zurück zum Original an,
 Nachricht umgeformt hast** — die Invertierung geht bei mancher Mail daneben, und wenn einem
 gesagt wird, eine verhunzte Nachricht sei in Ordnung, ist das schlimmer, als zu sehen, dass sie
 verhunzt ist. Und beachte, dass `invert`+`hue-rotate` eine Matrixnäherung ist und keine echte
-HSL-Rotation; hin- und zurückgedrehte Farben kommen also leicht entsättigt zurück, und das ist
-der Preis der Technik.
+HSL-Rotation; hin- und zurückgedrehte Farben kommen also entsättigt zurück, die kräftigen sichtbar
+(ein gelber Knopf wird beige), und das ist der Preis der Technik.
+
+**Das Web zahlt ihn nicht mehr.** Es zeichnet eine Mail mit eigener Palette stattdessen Farbe für
+Farbe neu, in OKLab: Weiß wird zum Sheet, ein heller Ton zu einem dunklen Ton derselben Farbe, graue
+Schrift tauscht die Enden, und kräftige oder schon dunkle Farben bleiben, wobei Schrift aufgehellt
+wird, bis sie mit 4,5:1 lesbar ist. Nichts wird gefiltert, also müssen Bilder auch nicht
+zurückgedreht werden. Das Invertieren ist der Rückfall. Der Code ist `plan()` in
+`templates/mail/_frame_script.js`, schlichtes JavaScript, das ein Client mit Webansicht übernehmen
+kann; wo das nicht geht, ist Invertieren weiterhin in Ordnung.
 
 Was sich nicht geändert hat: **Reich niemals das *Theme* der Nutzerin in den Nachrichtenrenderer
-weiter.** Die Nachricht bekommt eine der obigen Behandlungen, nicht die Akzentfarbe, nicht das
+weiter.** Die Nachricht bekommt eine der obigen Behandlungen, berechnet aus dem Sheet und seiner
+Schriftfarbe, nicht die Akzentfarbe, nicht das
 Flächen-Alpha und nicht das Hintergrundbild.
 
 ### Layout und Navigation

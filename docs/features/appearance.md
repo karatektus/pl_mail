@@ -19,8 +19,10 @@ one on load.
 
 **Dark reading pane**, under the theme tiles, says what a dark theme does to the sheet mail is read
 on. **Follow theme**, the default, makes it dark too: a message with no colours of its own gets the
-theme's text on the theme's sheet, and a designed one (a newsletter, say) has its colours inverted
-with its pictures turned back. A button above every adapted message, **Show as sent**, shows that
+theme's text on the theme's sheet, and a designed one (a newsletter, say) has each of its colours
+redrawn to fit that sheet: white becomes the sheet, a tinted box a dark tint of the same colour, and
+text is lightened as far as reading needs. Pictures, brand-coloured buttons and parts that were dark
+already stay as they were sent. A button above every adapted message, **Show as sent**, shows that
 message as it was sent, on white, until you open it again. **Always light** keeps the light sheet in
 every theme. A light theme never changes anyone's mail.
 
