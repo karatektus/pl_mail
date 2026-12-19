@@ -478,6 +478,200 @@ final class GmailApiSyncerHistoryTest extends TestCase
         self::assertSame([], $dispatched);
     }
 
+    // ── a window of many pages (#1185) ───────────────────────────────────────
+
+    /**
+     * The whole window used to be read into memory before any of it was
+     * applied. After a mass action in Gmail it held hundreds of thousands of
+     * records, the sync child was killed for its memory, and the cursor never
+     * moved: every run hit the same wall and the account received no mail
+     * again. Each page is now applied and its cursor stored before the next
+     * one is asked for.
+     */
+    public function testEachPageIsAppliedAndItsCursorStoredBeforeTheNext(): void
+    {
+        $account    = $this->account();
+        $dispatched = [];
+        $cursors    = [];
+
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('flush')->willReturnCallback(
+            static function () use ($account, &$cursors): void {
+                $cursors[] = $account->gmailHistoryId;
+            },
+        );
+
+        $this->syncer(
+            [
+                $this->response(200, [
+                    'history'       => [
+                        ['id' => '20001', 'messagesAdded' => [['message' => ['id' => 'new-1']]]],
+                        ['id' => '20002', 'labelsAdded' => [['message' => ['id' => 'moved-1']]]],
+                    ],
+                    'historyId'     => '99999',
+                    'nextPageToken' => 'p2',
+                ]),
+                $this->response(200, [
+                    'history'   => [['id' => '20003', 'messagesAdded' => [['message' => ['id' => 'new-2']]]]],
+                    'historyId' => '99999',
+                ]),
+            ],
+            dispatched: $dispatched,
+            em: $em,
+        )->syncIncremental($account);
+
+        self::assertSame(['new-1', 'moved-1', 'new-2'], $dispatched);
+        self::assertSame(
+            ['20002', '99999'],
+            $cursors,
+            'a page that is not the last is stored at its last record, never at the mailbox\'s current historyId',
+        );
+        self::assertSame('99999', $account->gmailHistoryId);
+
+        $historyRequests = array_values(array_filter($this->requests, static fn (string $url): bool => str_contains($url, '/history')));
+        self::assertCount(2, $historyRequests);
+        self::assertStringContainsString('maxResults=500', $historyRequests[0]);
+        self::assertStringContainsString('pageToken=p2', $historyRequests[1]);
+    }
+
+    /**
+     * An erase loads each message's conversation and the rest of its
+     * messages, and the flush lets go of the removed rows only. Kept for the
+     * whole run, a window of a hundred thousand deletions grew the process
+     * again by another road. After a page that erased mail the manager is
+     * emptied, and the account found again so the next page's cursor is
+     * stored on a managed object rather than a detached one nothing writes.
+     */
+    public function testAPageThatErasedMailEmptiesTheManagerAndFindsTheAccountAgain(): void
+    {
+        $account  = $this->account();
+        $reloaded = $this->account();
+        $erased   = [];
+        $clears   = 0;
+
+        $em = $this->createStub(EntityManagerInterface::class);
+        $em->method('clear')->willReturnCallback(
+            static function () use (&$clears): void {
+                ++$clears;
+            },
+        );
+
+        $accounts = $this->createStub(\App\Repository\Mail\Account\AccountRepository::class);
+        $accounts->method('find')->willReturn($reloaded);
+
+        $dispatched = [];
+
+        $this->syncer(
+            [
+                $this->response(200, [
+                    'history'       => [['id' => '20001', 'messagesDeleted' => [['message' => ['id' => 'gone-1']]]]],
+                    'historyId'     => '99999',
+                    'nextPageToken' => 'p2',
+                ]),
+                $this->response(200, [
+                    'history'   => [['id' => '20002', 'messagesAdded' => [['message' => ['id' => 'new-1']]]]],
+                    'historyId' => '99999',
+                ]),
+            ],
+            rows: [new Message()],
+            erased: $erased,
+            dispatched: $dispatched,
+            em: $em,
+            accounts: $accounts,
+        )->syncIncremental($account);
+
+        self::assertSame(1, $clears, 'emptied after the page that erased, not after the one that only added');
+        self::assertSame('20001', $account->gmailHistoryId, 'the first page\'s cursor was flushed before the clear');
+        self::assertSame('99999', $reloaded->gmailHistoryId, 'the last cursor goes on the account found again');
+        self::assertSame(['new-1'], $dispatched);
+    }
+
+    /**
+     * An account deleted while its sync ran is not found again, and there is
+     * nothing to store the rest of the window on.
+     */
+    public function testAnAccountRemovedMidWindowEndsTheSync(): void
+    {
+        $dispatched = [];
+
+        $this->syncer(
+            [
+                $this->response(200, [
+                    'history'       => [['id' => '20001', 'messagesDeleted' => [['message' => ['id' => 'gone-1']]]]],
+                    'historyId'     => '99999',
+                    'nextPageToken' => 'p2',
+                ]),
+                $this->response(200, [
+                    'history'   => [['id' => '20002', 'messagesAdded' => [['message' => ['id' => 'new-1']]]]],
+                    'historyId' => '99999',
+                ]),
+            ],
+            rows: [new Message()],
+            erased: $ignored,
+            dispatched: $dispatched,
+        )->syncIncremental($this->account());
+
+        self::assertSame([], $dispatched);
+        self::assertCount(1, array_filter($this->requests, static fn (string $url): bool => str_contains($url, '/history')));
+    }
+
+    /**
+     * A run that dies part way through a long window resumes after the last
+     * page it finished, not at the start of the window it could never get to
+     * the end of.
+     */
+    public function testAFailureOnALaterPageKeepsTheProgressOfTheEarlierOnes(): void
+    {
+        $account    = $this->account();
+        $dispatched = [];
+
+        $syncer = $this->syncer(
+            [
+                $this->response(200, [
+                    'history'       => [['id' => '20001', 'messagesAdded' => [['message' => ['id' => 'new-1']]]]],
+                    'historyId'     => '99999',
+                    'nextPageToken' => 'p2',
+                ]),
+                $this->response(500, ['error' => ['code' => 500, 'message' => 'Backend Error']]),
+            ],
+            dispatched: $dispatched,
+        );
+
+        try {
+            $syncer->syncIncremental($account);
+            self::fail('a server error on the second page must propagate');
+        } catch (GmailApiException $e) {
+            self::assertSame(500, $e->getStatus());
+        }
+
+        self::assertSame(['new-1'], $dispatched);
+        self::assertSame('20001', $account->gmailHistoryId, 'the next run starts after the first page');
+        self::assertFalse($this->profileWasFetched(), 'a transient failure is not an expired cursor');
+    }
+
+    /**
+     * Push evidence is collected over the whole window, so an inbox change on
+     * an early page still counts when the last page has none.
+     */
+    public function testAnInboxChangeOnAnEarlierPageStillCountsAsPushEvidence(): void
+    {
+        $account = $this->account();
+
+        $this->syncer([
+            $this->response(200, [
+                'history'       => [['id' => '20001', 'messagesAdded' => [['message' => ['id' => 'new-1', 'labelIds' => ['INBOX']]]]]],
+                'historyId'     => '99999',
+                'nextPageToken' => 'p2',
+            ]),
+            $this->response(200, [
+                'history'   => [['id' => '20002', 'messagesAdded' => [['message' => ['id' => 'sent-1', 'labelIds' => ['SENT']]]]]],
+                'historyId' => '99999',
+            ]),
+        ])->syncIncremental($account);
+
+        self::assertNotNull($account->gmailHistoryAdvancedAt);
+    }
+
     // ── Fixture ──────────────────────────────────────────────────────────────
 
     /** Whether the recovery went on to re-list the mailbox. */
@@ -509,6 +703,7 @@ final class GmailApiSyncerHistoryTest extends TestCase
      * under test is which of the two the failure sends it down.
      */
     /**
+     * @param MockResponse|list<MockResponse> $history
      * @param list<Message> $rows    what the repository holds for the ids the
      *                               feed names as deleted
      * @param list<string>  $synced  Gmail ids plMail already stores
@@ -517,17 +712,26 @@ final class GmailApiSyncerHistoryTest extends TestCase
      * @param-out list<string>  $dispatched  the Gmail ids queued for fetching
      */
     private function syncer(
-        MockResponse $history,
-        array        $rows = [],
-        array        $synced = [],
-        mixed        &$erased = null,
-        mixed        &$dispatched = null,
+        MockResponse|array      $history,
+        array                   $rows = [],
+        array                   $synced = [],
+        mixed                   &$erased = null,
+        mixed                   &$dispatched = null,
+        ?EntityManagerInterface $em = null,
+        ?\App\Repository\Mail\Account\AccountRepository $accounts = null,
     ): GmailApiSyncer {
-        $client = new MockHttpClient(function (string $method, string $url) use ($history): ResponseInterface {
+        $client = new MockHttpClient(function (string $method, string $url) use (&$history): ResponseInterface {
             $this->requests[] = $url;
 
+            // One response for every request, or the pages in order with the
+            // last one answering every request after it: a failure is retried
+            // by the client and has to fail the same way each time.
             if (true === str_contains($url, '/history')) {
-                return $history;
+                if (false === is_array($history)) {
+                    return $history;
+                }
+
+                return 1 < count($history) ? array_shift($history) : $history[0];
             }
 
             if (true === str_contains($url, '/profile')) {
@@ -584,7 +788,7 @@ final class GmailApiSyncerHistoryTest extends TestCase
             new GmailApiClient($client, $tokenManager, new \App\Service\Gmail\GmailQuotaPacer(new \Symfony\Component\Clock\MockClock())),
             $messageRepository,
             $messageProviderIds,
-            $this->createStub(EntityManagerInterface::class),
+            $em ?? $this->createStub(EntityManagerInterface::class),
             $bus,
             new NullLogger(),
             $eraser,
@@ -600,6 +804,7 @@ final class GmailApiSyncerHistoryTest extends TestCase
                 ),
                 $this->createStub(EntityManagerInterface::class),
             ),
+            $accounts ?? $this->createStub(\App\Repository\Mail\Account\AccountRepository::class),
         );
     }
 
