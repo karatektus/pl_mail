@@ -175,6 +175,12 @@ test.describe("drafts list", () => {
         );
     });
 
+    /**
+     * The changed subject is the draft's, not the conversation's: a reply
+     * draft no longer renames the conversation it answers (#1223), so Drafts
+     * lists it under the conversation's own subject. This test looked for the
+     * draft's subject there, and only passed while that renaming bug stood.
+     */
     test("a reply whose subject was changed is kept as a draft on close", async ({ page }) => {
         await openInline(page, "Reply");
 
@@ -183,15 +189,18 @@ test.describe("drafts list", () => {
         await inline.locator('[data-compose--compose-target="subject"]').fill("Changed reply subject");
 
         const saved = page.waitForResponse((r: Response) =>
-            r.url().includes("/compose/draft") && r.request().method() === "POST"
+            r.url().includes("/compose/draft") && r.request().method() === "POST" && r.ok()
         );
         await inline.getByRole("button", { name: "Save draft and close" }).click();
-        await saved;
+        expect((await saved).request().postData() ?? "").toContain("Changed reply subject");
 
         await page.goto("/mail/drafts");
         await expect(
-            page.locator("#message-list li").filter({ hasText: "Changed reply subject" }),
+            page.locator("#message-list li").filter({ hasText: INBOX_SUBJECTS.read }),
         ).toBeVisible();
+        await expect(
+            page.locator("#message-list li").filter({ hasText: "Changed reply subject" }),
+        ).toHaveCount(0);
     });
 
     /**
