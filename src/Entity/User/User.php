@@ -1187,6 +1187,55 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
         }
     }
 
+    /**
+     * How long a send is held before it leaves, and so how long it can still
+     * be called off (#1228): one of UNDO_SEND_CHOICES, in seconds. Ten is the
+     * default and the absent value, so nobody who never opened the setting
+     * notices it arrive.
+     *
+     * A short list rather than a number field, as Proton and Infomaniak offer
+     * it: the value is a feeling ("a moment to notice the wrong recipient"),
+     * not a measurement, and every choice has to leave room for the cancel to
+     * beat the worker — see UndoSendWindow, which turns this into the hold
+     * and the shorter cancel window. Thirty is the ceiling because past it a
+     * mail somebody believes sent sits unsent long enough to matter; anything
+     * longer is what Send later is for.
+     *
+     * 0 is Off: no hold at all, no Undo anywhere. Per USER, like the rest of
+     * the compose card, and it covers reactions too — a reaction is a mail in
+     * everybody's inbox and was held for the same ten seconds.
+     */
+    public const string SETTING_COMPOSE_UNDO_SEND_SECONDS = 'compose.undo_send_seconds';
+
+    /** @var list<int> what the setting offers, in seconds; 0 is Off */
+    public const array UNDO_SEND_CHOICES = [0, 5, 10, 20, 30];
+
+    /** The hold everybody had before #1228, and still has unless they chose. */
+    public const int UNDO_SEND_DEFAULT_SECONDS = 10;
+
+    /**
+     * Virtual, out of the settings bag — see SETTING_COMPOSE_UNDO_SEND_SECONDS.
+     *
+     * A stored value that is not one of the choices reads as the default
+     * rather than being trusted: a hold the worker would honour but no
+     * control could show is a setting nobody can see or change back. Writing
+     * a value off the list, or the default itself, clears the key.
+     */
+    public int $undoSendSeconds {
+        get {
+            $seconds = $this->getSetting(self::SETTING_COMPOSE_UNDO_SEND_SECONDS);
+
+            return is_int($seconds) && in_array($seconds, self::UNDO_SEND_CHOICES, true)
+                ? $seconds
+                : self::UNDO_SEND_DEFAULT_SECONDS;
+        }
+        set(int $seconds) {
+            $keep = in_array($seconds, self::UNDO_SEND_CHOICES, true) && self::UNDO_SEND_DEFAULT_SECONDS !== $seconds;
+
+            $this->setSetting(self::SETTING_COMPOSE_UNDO_SEND_SECONDS, $keep ? $seconds : null);
+        }
+    }
+
     /** Virtual, out of the settings bag — see SETTING_TASKS_ADD_TO. */
     public ?int $tasksAddToListId {
         get {

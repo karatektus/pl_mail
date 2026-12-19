@@ -15,6 +15,7 @@ use App\Service\Mail\DraftPersister;
 use App\Service\Mail\MailChangeRecorder;
 use App\Service\Mail\MessageEraser;
 use App\Service\Mail\ReplyDraftBuilder;
+use App\Service\Mail\UndoSendWindow;
 use Doctrine\ORM\EntityManagerInterface;
 use InvalidArgumentException;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -49,19 +50,6 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final readonly class ReactionSender
 {
-    /**
-     * How long the send queue holds a reaction: the ten seconds a written mail
-     * is held for (ComposeController::SEND_DELAY_MS).
-     */
-    public const int HOLD_MS = 10_000;
-
-    /**
-     * How long Undo is offered: shorter than the hold, for the reason
-     * ComposeController::CANCEL_WINDOW_MS gives — an offer that runs to the
-     * last moment of the hold is one that loses the race to the send.
-     */
-    public const int UNDO_WINDOW_MS = 8_000;
-
     public function __construct(
         private ReplyDraftBuilder            $replies,
         private DraftPersister               $drafts,
@@ -74,6 +62,7 @@ final readonly class ReactionSender
         private MessageSendRepository        $sends,
         private MessageEraser                $eraser,
         private LabelChangePropagator        $labelChanges,
+        private UndoSendWindow               $undoSend,
     ) {}
 
     /**
@@ -117,10 +106,15 @@ final readonly class ReactionSender
         $this->em->flush();
 
         // The row's schedule as it stands, which for a reaction is none: the
-        // envelope is honoured only while the row still says the same.
+        // envelope is honoured only while the row still says the same. Held
+        // for as long as the person's written mail is (#1228), and the Undo
+        // the callers offer is UndoSendWindow::cancelMs() — shorter than the
+        // hold, for the reason that class gives.
+        $hold = $this->undoSend->holdMs($user);
+
         $this->bus->dispatch(
             new SendMessageMessage((int) $reaction->id, $reaction->submissionSendAt),
-            [new DelayStamp(self::HOLD_MS)],
+            $hold > 0 ? [new DelayStamp($hold)] : [],
         );
 
         return $reaction;
