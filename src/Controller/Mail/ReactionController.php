@@ -11,6 +11,7 @@ use App\Entity\Mail\Message;
 use App\Entity\User\User;
 use App\Security\Voter\MailboxVoter;
 use App\Service\Mail\Reaction\ReactionSender;
+use App\Service\Mail\UndoSendWindow;
 use App\Twig\ReactionExtension;
 use InvalidArgumentException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -37,6 +38,7 @@ class ReactionController extends AbstractController
     public function __construct(
         private readonly ReactionSender    $reactions,
         private readonly ReactionExtension $drawn,
+        private readonly UndoSendWindow    $undoSend,
     ) {}
 
     public function __invoke(Request $request, Message $message): Response
@@ -70,14 +72,19 @@ class ReactionController extends AbstractController
         // would otherwise reuse.
         $this->drawn->forget();
 
+        // The Undo lasts the person's cancel window (#1228). With undo send
+        // Off there is none to offer, and the toast is a plain one of the
+        // usual length rather than an Undo that could only ever fail.
+        $cancelWindow = $this->undoSend->cancelMs($user);
+
         return $this->renderTurboStream('mail/reaction/_reactions.stream.html.twig', [
             'message' => $message,
             'toast'   => [
                 'message' => 'reactions.sent',
                 'type'    => 'success',
-                'extra'   => [
+                'extra'   => 0 === $cancelWindow ? [] : [
                     'undo_url'   => $this->generateUrl('app_message_unreact', ['id' => $reaction->id]),
-                    'hide_after' => ReactionSender::UNDO_WINDOW_MS,
+                    'hide_after' => $cancelWindow,
                 ],
             ],
         ]);

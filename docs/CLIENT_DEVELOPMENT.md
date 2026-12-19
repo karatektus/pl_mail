@@ -384,11 +384,11 @@ the user's switch — off by default, and off means the client offers no way to 
   - `canReact`: whether to show the button. It already includes the setting, the shared mailbox's
     send right and Gmail's limits; check nothing else.
 - **`Email/react`** `{ accountId, emailId, emoji }` builds the reaction (a reply to everybody) and
-  sends it after the same ten-second hold as a written mail. It answers
+  sends it after the same hold as a written mail (the person's `undoSendSeconds`). It answers
   `{ accountId, emailId, undoWindow, newState }` with the reaction's own Email id and how many
-  milliseconds Undo may be offered for. `invalidArguments` for anything that is not exactly one
-  emoji; `forbidden` with a `reason` (`settingOff`, `mailingList`, `tooManyRecipients`,
-  `notAddressed`, `tooManyReactions`, …) and a readable `description` when the server refuses.
+  milliseconds Undo may be offered for; `0` when undo send is Off, then offer none.
+  `invalidArguments` for anything that is not exactly one emoji; `forbidden` with a `reason`
+  (`settingOff`, `mailingList`, `tooManyRecipients`, `notAddressed`, `tooManyReactions`, …) and a readable `description` when the server refuses.
 - **`Email/unreact`** `{ accountId, emailId }` takes a reaction back while it is held
   ([#1155](https://github.com/karatektus/pl_mail/issues/1155)), as Gmail does for its Undo Send
   window. `emailId` is the reaction's id from `Email/react`. It answers
@@ -552,8 +552,11 @@ so a change in your app shows on the web and the other way round.
   of Reading and writing: `messageList` (the list's look: `layout`, `preview`, `attachments`,
   `labels`, `sender`, `date`, `messageCount`, `replied`, `star`, `avatars`, `accountCorner`,
   `unreadEmphasis`, `tabUnreadCount`; a patch may name any of them; draw your rows by them where
-  your design allows), `forwardQuoteFolded` and `sendFeedback` (`optimistic` gives the screen back
-  at once, `hold` waits until the server has the message).
+  your design allows), `forwardQuoteFolded`, `sendFeedback` (`optimistic` gives the screen back
+  at once, `hold` waits until the server has the message) and `undoSendSeconds`
+  ([#1228](https://github.com/karatektus/pl_mail/issues/1228)): how long a send is held so it can
+  be called off, one of `undoSendChoices`; `0` is Off. Send with `HOLDFOR` set to it (none for `0`)
+  and offer Undo for two seconds less, as the web does; with `0` offer no Undo.
 - **`Preferences/set`** `update: { "singleton": { ... } }` with any of them. A patch is checked whole:
   a value out of range is `invalidProperties`, naming the property, and nothing in that patch is
   written. Values are refused, never clamped. `updated` reports what the server changed (a trimmed
@@ -568,7 +571,8 @@ so a change in your app shows on the web and the other way round.
   switched off by the administrator), `assistantReplyContexts`, `translationLanguages`,
   `assistantAboutMeMax` and `assistantInstructionsMax`. A longer text is refused, not cut.
   `messageList` maps each list key to its choices (the switches as `[true, false]`), and
-  `sendFeedbacks` lists the send feedback choices.
+  `sendFeedbacks` lists the send feedback choices, `undoSendChoices` the undo send times in
+  seconds (`[0, 5, 10, 20, 30]`).
 
 ### Settings for an app's settings screens (`urn:ietf:params:jmap:usersettings`)
 

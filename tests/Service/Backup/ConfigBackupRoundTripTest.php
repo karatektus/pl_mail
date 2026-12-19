@@ -266,6 +266,7 @@ final class ConfigBackupRoundTripTest extends KernelTestCase
         $this->check('setting insights.pane_dismissed_at', '2026-08-01T00:00:00+00:00', $user->getSetting(User::SETTING_INSIGHT_PANE_DISMISSED_AT));
         $this->check('setting compose.forward_quote_collapsed', false, $user->getSetting(User::SETTING_COMPOSE_FORWARD_QUOTE_COLLAPSED));
         $this->check('setting compose.send_feedback', User::SEND_FEEDBACK_HOLD, $user->getSetting(User::SETTING_COMPOSE_SEND_FEEDBACK));
+        $this->check('setting compose.undo_send_seconds', 30, $user->undoSendSeconds);
         $this->check('setting crypto.key_servers', false, $user->lookUpKeyServers);
         $this->check('setting crypto.own_encrypt', ['me@gmail.test' => 'never'], $user->ownAddressEncrypt);
 
@@ -511,6 +512,7 @@ final class ConfigBackupRoundTripTest extends KernelTestCase
         $user->setSetting(User::SETTING_INSIGHT_PANE_DISMISSED_AT, '2026-08-01T00:00:00+00:00');
         $user->setSetting(User::SETTING_COMPOSE_FORWARD_QUOTE_COLLAPSED, false);
         $user->setSetting(User::SETTING_COMPOSE_SEND_FEEDBACK, User::SEND_FEEDBACK_HOLD);
+        $user->undoSendSeconds = 30;
         $user->lookUpKeyServers = false;
         $user->ownAddressEncrypt = ['Me@Gmail.test' => 'never'];
 

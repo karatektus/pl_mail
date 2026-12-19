@@ -5717,6 +5717,10 @@ settings:
         send_feedback_hint: 'Fermer la fenêtre tout de suite et décompter l’annulation dans une notification, ou garder la fenêtre ouverte et faire de son propre bouton Envoyer le bouton d’annulation.'
         send_optimistic: La fermer
         send_hold: La garder ouverte
+        undo_send: Annuler l’envoi
+        undo_send_hint: 'Combien de temps un message envoyé est retenu avant de partir, pour que vous puissiez encore l’annuler. Désactivé l’envoie tout de suite, sans Annuler.'
+        undo_send_off: Désactivé
+        undo_send_seconds: '%seconds% s'
         default_reply: 'Réponse par défaut'
         default_reply_hint: 'La réponse proposée en premier sur un message envoyé à plusieurs personnes. L’autre reste à côté.'
         reply: 'Répondre'
@@ -6294,7 +6298,7 @@ settings:
             reactions: 'réactions emoji réagir aimer cœur pouce gmail'
             calendars: "caldav ics abonner flux bientôt boîte partagée"
             clock: "12 24 heures format am pm"
-            compose_behaviour: "mailto liens e-mail messagerie par défaut transférer citation envoyer répondre à tous réponse par défaut"
+            compose_behaviour: "mailto liens e-mail messagerie par défaut transférer citation envoyer répondre à tous réponse par défaut annuler envoi délai rappeler"
             contacts: "carddav carnet adresses"
             conversation_view: 'fils conversations e-mails individuels regroupement liste simple'
             dark_reading: 'sombre mode nuit lecture message courriel inverser original blanc'

@@ -248,6 +248,13 @@ final class SettingsDefinitions
                 new SettingOption(User::SEND_FEEDBACK_OPTIMISTIC, 'settings.compose_behavior.send_optimistic'),
                 new SettingOption(User::SEND_FEEDBACK_HOLD, 'settings.compose_behavior.send_hold'),
             ], 'settings.compose_behavior.send_feedback_hint'),
+            // How long a send can be called off (#1228); 0 is Off.
+            self::choice('undoSendSeconds', 'card-compose-behaviour', 'settings.compose_behavior.undo_send', 'pref:undoSendSeconds', array_map(
+                static fn (int $seconds): SettingOption => 0 === $seconds
+                    ? new SettingOption($seconds, 'settings.compose_behavior.undo_send_off')
+                    : new SettingOption($seconds, 'settings.compose_behavior.undo_send_seconds', parameters: ['%seconds%' => $seconds]),
+                User::UNDO_SEND_CHOICES,
+            ), 'settings.compose_behavior.undo_send_hint'),
             self::choice('replyAllByDefault', 'card-compose-behaviour', 'settings.compose_behavior.default_reply', 'pref:replyAllByDefault', [
                 new SettingOption(false, 'settings.compose_behavior.reply'),
                 new SettingOption(true, 'settings.compose_behavior.reply_all'),

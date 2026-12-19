@@ -2024,7 +2024,8 @@ common emoji and **More emoji** for the full picker; clicking a chip someone els
 same emoji.
 
 A reaction is a real mail. It goes to everybody the message went to, from the address the message
-came in for, and is sent at once — there is no undo window. Gmail shows it as a reaction; every
+came in for, and is held for your [undo send](#undo-send) time first, with an **Undo** in the
+toast, like a written mail; with undo send **Off** it goes at once. Gmail shows it as a reaction; every
 other program shows the fallback mail. plMail keeps Gmail's own limits, so the button is not offered:
 
 - on mail from a mailing list,
@@ -2069,8 +2070,16 @@ sent before anything is attached to anything.
 
 ## Undo send
 
-Pressing send queues the message with a **ten-second** delay. What the composer does meanwhile is
-yours to choose, under **Settings → Reading & writing → Compose → When you press Send**:
+Pressing send holds the message for a moment before it leaves, so a wrong recipient, a forgotten
+attachment or a typo can still be caught. How long is yours to choose, under **Settings → Reading &
+writing → Compose → Undo send**: **Off**, **5 s**, **10 s** (the default), **20 s** or **30 s**. The
+**Undo** is offered for two seconds less than that, so that a last-moment click does not race the
+mail out of the door; with **Off** the mail goes at once and there is nothing to undo. Longer holds
+are what [scheduled send](#scheduled-send) is for. The same time holds a [reaction](#reactions), and
+the phone apps read it too.
+
+What the composer does meanwhile is yours to choose as well, under **Settings → Reading & writing →
+Compose → When you press Send**:
 
 - **Close it**, the default. The composer closes as soon as the server has the message, and a
   **Sending…** toast with an **Undo** button counts the cancel down. While the server is still
@@ -2098,8 +2107,8 @@ was.
 
 Lose — press Undo in the last moments, after the job has already claimed the message — and you are
 told so plainly: *Too late — that message had already been sent.* You are not handed an editable copy
-of mail that has gone out. Because the window offered is eight seconds against a ten-second hold,
-losing is rare rather than routine.
+of mail that has gone out. Because the window offered ends two seconds before the hold does, losing
+is rare rather than routine.
 
 ## When a send fails
 

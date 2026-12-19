@@ -48,8 +48,10 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
  *
  * undoStatus is reported as "pending": the send is queued on the messenger bus
  * and has genuinely not happened yet when this returns. Note the web
- * composer's fixed ten-second undo window is deliberately NOT applied — a JMAP
- * client asked to send now, and a client that wants a delay says so.
+ * composer's undo window is deliberately NOT applied — a JMAP client asked to
+ * send now, and a client that wants a delay says so. The person's chosen
+ * window is Preferences' `undoSendSeconds` (#1228), which an app reads and
+ * hands back here as HOLDFOR, so the hold is still the server's number.
  *
  * Three things the client decides, and where each is read:
  *

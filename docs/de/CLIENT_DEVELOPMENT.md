@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:f02d57d2ab6026daa9fc8d924010ffeb4d1a5760 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:51dbe52547398008425b1ef86d3805090d4515d8 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -429,10 +429,11 @@ Client keinen Weg anbietet, eine zu senden.
   - `canReact`: ob der Knopf zu zeigen ist. Darin stecken schon die Einstellung, das Senderecht im
     geteilten Postfach und Gmails Grenzen; prüf nichts weiter.
 - **`Email/react`** `{ accountId, emailId, emoji }` baut die Reaktion (eine Antwort an alle) und
-  sendet sie nach derselben Zehn-Sekunden-Pause wie eine geschriebene Mail. Die Antwort ist
+  sendet sie nach derselben Pause wie eine geschriebene Mail (`undoSendSeconds` der Person). Die
+  Antwort ist
   `{ accountId, emailId, undoWindow, newState }` mit der Email-Id der Reaktion und wie viele
-  Millisekunden „Rückgängig“ angeboten werden darf. `invalidArguments` für alles, was nicht genau ein
-  Emoji ist; `forbidden` mit einem `reason` (`settingOff`, `mailingList`, `tooManyRecipients`,
+  Millisekunden „Rückgängig“ angeboten werden darf; `0`, wenn Senden rückgängig machen aus ist, dann
+  biete keins an. `invalidArguments` für alles, was nicht genau ein Emoji ist; `forbidden` mit einem `reason` (`settingOff`, `mailingList`, `tooManyRecipients`,
   `notAddressed`, `tooManyReactions`, …) und einer lesbaren `description`, wenn der Server ablehnt.
 - **`Email/unreact`** `{ accountId, emailId }` nimmt eine Reaktion zurück, solange sie noch wartet
   ([#1155](https://github.com/karatektus/pl_mail/issues/1155)), wie Gmail es in seinem Zeitfenster
@@ -607,8 +608,12 @@ ist derselbe Wert, den das Web liest; eine Änderung in deiner App erscheint im 
   (das Aussehen der Liste: `layout`, `preview`, `attachments`, `labels`, `sender`, `date`,
   `messageCount`, `replied`, `star`, `avatars`, `accountCorner`, `unreadEmphasis`, `tabUnreadCount`;
   ein Patch darf beliebige davon nennen; zeichne deine Zeilen danach, soweit dein Design es zulässt),
-  `forwardQuoteFolded` und `sendFeedback` (`optimistic` gibt den Bildschirm sofort zurück, `hold`
-  wartet, bis der Server die Nachricht hat).
+  `forwardQuoteFolded`, `sendFeedback` (`optimistic` gibt den Bildschirm sofort zurück, `hold`
+  wartet, bis der Server die Nachricht hat) und `undoSendSeconds`
+  ([#1228](https://github.com/karatektus/pl_mail/issues/1228)): wie lange ein Senden zurückgehalten
+  wird, damit es noch abgesagt werden kann, einer der Werte aus `undoSendChoices`; `0` ist Aus. Sende
+  mit `HOLDFOR` auf diesen Wert (bei `0` ohne) und biete „Rückgängig“ zwei Sekunden kürzer an, wie
+  das Web; bei `0` biete keins an.
 - **`Preferences/set`** `update: { "singleton": { ... } }` mit beliebigen davon. Ein Patch wird
   als Ganzes geprüft: Ein Wert außerhalb des Bereichs ist `invalidProperties` mit dem Namen der
   Eigenschaft, und nichts aus diesem Patch wird geschrieben. Werte werden abgelehnt, nie
@@ -623,8 +628,9 @@ ist derselbe Wert, den das Web liest; eine Änderung in deiner App erscheint im 
   anbietet; zeig die anderen als von der Administration ausgeschaltet), `assistantReplyContexts`,
   `translationLanguages`, `assistantAboutMeMax` und `assistantInstructionsMax`. Ein längerer Text
   wird abgelehnt, nicht gekürzt. `messageList` ordnet jedem Listenschlüssel seine Auswahl zu (die
-  Schalter als `[true, false]`), und `sendFeedbacks` listet die Auswahl für die Rückmeldung beim
-  Senden.
+  Schalter als `[true, false]`), `sendFeedbacks` listet die Auswahl für die Rückmeldung beim
+  Senden und `undoSendChoices` die Zeiten für Senden rückgängig machen in Sekunden
+  (`[0, 5, 10, 20, 30]`).
 
 ### Einstellungen für die Einstellungsseiten einer App (`urn:ietf:params:jmap:usersettings`)
 

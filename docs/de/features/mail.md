@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:2c6f60c70b5d08727d4a6ef152cc653956e011c8 -->
+<!-- translated-from: features/mail.md sha1:f7b2fbe3c419ed3c2295580b7eb1f320dfa7ffc6 -->
 
 # Mail
 
@@ -2220,7 +2220,9 @@ darunter einen Smiley-Knopf mit sechs häufigen Emoji und **Weitere Emoji** für
 Klick auf einen Chip, den jemand anderes gewählt hat, sendet dasselbe Emoji.
 
 Eine Reaktion ist eine echte Mail. Sie geht an alle, an die die Nachricht ging, von der Adresse, an
-die die Nachricht kam, und wird sofort gesendet – ohne Zeitfenster zum Rückgängigmachen. Gmail zeigt
+die die Nachricht kam, und wird vorher so lange zurückgehalten, wie du es unter
+[Senden rückgängig machen](#senden-rückgängig-machen) eingestellt hast, mit **Rückgängig** in der
+Einblendung, wie eine geschriebene Mail; steht das auf **Aus**, geht sie sofort. Gmail zeigt
 sie als Reaktion, jedes andere Programm die Ersatz-Mail. plMail hält Gmails eigene Grenzen ein, der
 Knopf fehlt also:
 
@@ -2269,8 +2271,17 @@ wird.
 
 ## Senden rückgängig machen
 
-Auf Senden zu drücken reiht die Nachricht mit **zehn Sekunden** Verzögerung ein. Was das Fenster
-währenddessen tut, wählst du unter **Einstellungen → Lesen & Schreiben → Verfassen → Beim Senden**:
+Auf Senden zu drücken hält die Nachricht einen Moment zurück, bevor sie rausgeht, damit ein falscher
+Empfänger, ein vergessener Anhang oder ein Tippfehler noch auffallen kann. Wie lange, wählst du unter
+**Einstellungen → Lesen & Schreiben → Verfassen → Senden rückgängig machen**: **Aus**, **5 s**,
+**10 s** (die Vorgabe), **20 s** oder **30 s**. **Rückgängig** wird zwei Sekunden kürzer angeboten,
+damit ein Klick im letzten Moment nicht mit der Mail um die Wette läuft; bei **Aus** geht die Mail
+sofort, und es gibt nichts rückgängig zu machen. Für längeres Zurückhalten ist
+[Später senden](#später-senden) da. Dieselbe Zeit gilt für eine [Reaktion](#reaktionen), und die
+Apps lesen sie auch.
+
+Was das Fenster währenddessen tut, wählst du ebenfalls, unter **Einstellungen → Lesen & Schreiben →
+Verfassen → Beim Senden**:
 
 - **Schließen**, die Vorgabe. Das Fenster schließt sich, sobald der Server die Nachricht hat, und
   eine Einblendung **Wird gesendet…** mit einem Knopf **Rückgängig** zählt den Abbruch herunter.
@@ -2301,7 +2312,7 @@ der sie war, und der Editor öffnet sich dort wieder, wo er stand.
 Verlierst du — drückst du Rückgängig in den letzten Momenten, nachdem der Auftrag die Nachricht
 bereits an sich genommen hat —, wird dir das klar gesagt: *Zu spät — diese Nachricht war schon
 gesendet.* Du bekommst keine bearbeitbare Kopie von Post, die schon draußen ist. Weil das angebotene
-Fenster acht Sekunden gegen zehn Sekunden Rückhaltung ist, ist Verlieren selten und nicht die Regel.
+Fenster zwei Sekunden vor der Rückhaltung endet, ist Verlieren selten und nicht die Regel.
 
 ## Wenn das Senden scheitert
 

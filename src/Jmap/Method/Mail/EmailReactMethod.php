@@ -14,6 +14,7 @@ use App\Jmap\State\JmapObjectType;
 use App\Jmap\State\StateManager;
 use App\Repository\Mail\Message\MessageJmapRepository;
 use App\Service\Mail\Reaction\ReactionSender;
+use App\Service\Mail\UndoSendWindow;
 use InvalidArgumentException;
 
 /**
@@ -37,7 +38,9 @@ use InvalidArgumentException;
  * It is held before it leaves, as a written mail is, and `undoWindow` is how
  * many milliseconds a client may offer Undo for: Email/unreact with the
  * reaction's id takes it back (#1155). The number is the server's, so the
- * apps offer exactly what the server will honour.
+ * apps offer exactly what the server will honour: the person's own undo
+ * window (#1228), and 0 when they switched undo send off — then there is no
+ * Undo to offer at all.
  *
  * Errors:
  *   invalidArguments  no emailId, or an emoji that is not exactly one emoji
@@ -53,6 +56,7 @@ final readonly class EmailReactMethod implements JmapMethod
         private MessageJmapRepository $messages,
         private ReactionSender        $reactions,
         private StateManager          $stateManager,
+        private UndoSendWindow        $undoSend,
     ) {}
 
     public function name(): string
@@ -91,7 +95,7 @@ final readonly class EmailReactMethod implements JmapMethod
         return [
             'accountId' => (string) $account->id,
             'emailId'    => (string) $reaction->id,
-            'undoWindow' => ReactionSender::UNDO_WINDOW_MS,
+            'undoWindow' => $this->undoSend->cancelMs($context->user),
             'newState'   => $this->stateManager->stateFor((int) $account->id, JmapObjectType::Email),
         ];
     }
