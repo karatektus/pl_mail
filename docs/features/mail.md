@@ -515,7 +515,7 @@ row is laid out depends on how wide the list is.
 | **Preview** | What a stacked row shows of the message: **None**, **After the subject** on the subject's own line, **One line** or **Two lines** under it. A one-line row always shows the preview after the subject |
 | **Attachments** | **Hidden**, a **Paperclip**, or **Chips**: up to three files named under the preview, then "+N". A chip opens the viewer for a PDF, picture or video and downloads anything else |
 | **Labels** | **Before the subject** as chips, as **Dots** in the label's colour (its name shows on hover), on their **Own line**, or **Hidden** |
-| **Sender** | **Everyone** who wrote in the conversation, or the **Latest** sender alone. In Sent and Drafts a row names the recipients either way |
+| **Sender** | **Everyone** who wrote in the conversation, or the **Latest** sender alone. In Sent and Drafts a row names the recipients either way. A conversation holding a draft you have not sent ends the names in a red **Draft**, and its preview is the draft's, as in Gmail |
 | **Date** | **Smart** — the time today, the day this year, the full date before that — or **Date and time** on every row |
 | **Message count** | The number after a conversation's subject |
 | **Replied arrow** | An arrow in front of the subject when the newest mail in the conversation has been answered. Off by default |
@@ -757,7 +757,7 @@ forms. Links are forced to open away from the app.
 ### Summarising a long conversation
 
 Where the assistant is switched on — by an administrator, and by you in **Settings → Assistant** —
-a conversation of two or more messages carries a **Summarise this conversation** button at the
+a conversation of two or more messages, your drafts not counted, carries a **Summarise this conversation** button at the
 right-hand end of its subject line. Nothing is summarised until you press it, and until you do
 there is no summary to look at: the card appears above the messages when you ask for one, and not
 before. A summary is the most expensive thing plMail
@@ -767,7 +767,9 @@ it and keeps nothing.
 
 The summary is written from the messages themselves and nothing else — not from your notes in
 **Settings → Assistant**, which are for how *you* want to be written for and have no business
-shaping a description of somebody else's mail. A German conversation gets a German summary.
+shaping a description of somebody else's mail. A German conversation gets a German summary. Your
+drafts are left out: a reply you have not sent is not part of what was said, and the summary does
+not go out of date while you write one.
 
 #### When the conversation is too long to send whole
 

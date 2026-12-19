@@ -105,59 +105,99 @@ Variables:
        "Show images" button the message could draw for itself is worse than no
        button. #}
     {% if render.offersImages %}
-        <div
-            class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mb-3 rounded-lg border border-line bg-raised px-3 py-2"
-            data-testid="images-bar"
-            data-controller="mail--remote-images"
-        >
-            <i class="fa-regular fa-image text-ink-faint text-xs" aria-hidden="true"></i>
-            <span class="text-xs text-ink-muted flex-1 min-w-0">
-                {{ 'message.images.blocked'|trans({'%count%': render.content.blocked}) }}
-            </span>
+        {% embed '_partials/_notice_bar.html.twig' with {
+            icon:       'fa-regular fa-image',
+            testid:     'images-bar',
+            controller: 'mail--remote-images',
+            class:      'mb-3',
+        } %}
+            {% block notice %}{{ 'message.images.blocked'|trans({'%count%': render.content.blocked}) }}{% endblock %}
+            {% block actions %}
+                {# One button and a menu, not three links side by side: the
+                   two "always" choices name a sender and a domain and run
+                   long, worst in French, and three of them wrapped the bar
+                   into a block of links (#1168). "Show images" is the common
+                   answer, so it is the button; the standing decisions wait
+                   one press away behind its chevron.
 
-            <button
-                type="button"
-                data-action="click->mail--remote-images#show"
-                data-testid="show-images"
-                class="text-xs font-medium text-link hover:underline"
-            >{{ 'message.images.show_once'|trans }}</button>
-
-            {# Only offered where it can be honoured. A message in Spam does not
-               load images on an allowlist (see MessageRenderer), so offering to
-               add one here would be a button that visibly does nothing. #}
-            {% if not render.inSpam %}
-                <form
-                    method="post"
-                    action="{{ path('app_mail_images_trust', {'id': message.id}) }}"
-                    data-turbo="true"
-                >
-                    <input type="hidden" name="_token" value="{{ csrf_token('images-trust' ~ message.id) }}">
-                    <button
-                        type="submit"
-                        data-testid="always-show-images"
-                        class="text-xs font-medium text-link hover:underline"
-                    >{{ 'message.images.always'|trans({'%sender%': message.fromAddress}) }}</button>
-                </form>
-
-                {# The whole domain, for senders whose address is new each time
-                   (#807). Not offered for gmail.com and the like, where the
-                   domain is everyone — MessageRenderer::trustableDomain(). #}
-                {% if render.trustableDomain %}
-                    <form
-                        method="post"
-                        action="{{ path('app_mail_images_trust_domain', {'id': message.id}) }}"
-                        data-turbo="true"
-                    >
-                        <input type="hidden" name="_token" value="{{ csrf_token('images-trust-domain' ~ message.id) }}">
+                   The attachment chip's split shape, on purpose: it is the
+                   neutral button-with-a-menu this view already draws a few
+                   pixels above, so it reads as the same kind of control.
+                   Clipping on the inner box, positioning on the bar (which
+                   is `relative`), for the reason that file gives. #}
+                <div class="inline-flex" data-controller="ui--dropdown">
+                    <div class="inline-flex items-stretch rounded-lg bg-sunken border border-line overflow-hidden">
                         <button
-                            type="submit"
-                            data-testid="always-show-images-domain"
-                            class="text-xs font-medium text-link hover:underline"
-                        >{{ 'message.images.always_domain'|trans({'%domain%': render.trustableDomain}) }}</button>
-                    </form>
-                {% endif %}
-            {% endif %}
-        </div>
+                            type="button"
+                            data-action="click->mail--remote-images#show"
+                            data-testid="show-images"
+                            class="px-2.5 py-1 text-xs font-medium text-ink-soft hover:bg-hover hover:text-ink transition-colors cursor-pointer
+                                   {{ render.inSpam ? 'rounded-lg' : 'rounded-l-lg' }} focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+                        >{{ 'message.images.show_once'|trans }}</button>
+
+                        {# Only offered where it can be honoured. A message in
+                           Spam does not load images on an allowlist (see
+                           MessageRenderer), so offering to add one here would
+                           be a button that visibly does nothing. #}
+                        {% if not render.inSpam %}
+                            <button
+                                type="button"
+                                data-action="click->ui--dropdown#toggle"
+                                data-testid="images-more"
+                                aria-haspopup="true"
+                                aria-label="{{ 'message.images.more'|trans }}"
+                                title="{{ 'message.images.more'|trans }}"
+                                class="px-2 border-l border-line text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer
+                                       rounded-r-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+                            >
+                                <i class="fa-solid fa-chevron-down text-[9px]" aria-hidden="true"></i>
+                            </button>
+                        {% endif %}
+                    </div>
+
+                    {% if not render.inSpam %}
+                        <div data-ui--dropdown-target="menu" hidden
+                             role="menu"
+                             aria-label="{{ 'message.images.more'|trans }}"
+                             class="absolute top-full mt-1 right-0 z-20 min-w-52 w-max max-w-[min(22rem,100%)] popover py-1">
+                            <form
+                                method="post"
+                                action="{{ path('app_mail_images_trust', {'id': message.id}) }}"
+                                data-turbo="true"
+                            >
+                                <input type="hidden" name="_token" value="{{ csrf_token('images-trust' ~ message.id) }}">
+                                <button
+                                    type="submit"
+                                    role="menuitem"
+                                    data-testid="always-show-images"
+                                    class="w-full px-3 py-2 text-sm text-left text-ink-muted hover:bg-hover hover:text-ink transition-colors cursor-pointer"
+                                >{{ 'message.images.always'|trans({'%sender%': message.fromAddress}) }}</button>
+                            </form>
+
+                            {# The whole domain, for senders whose address is new
+                               each time (#807). Not offered for gmail.com and the
+                               like, where the domain is everyone —
+                               MessageRenderer::trustableDomain(). #}
+                            {% if render.trustableDomain %}
+                                <form
+                                    method="post"
+                                    action="{{ path('app_mail_images_trust_domain', {'id': message.id}) }}"
+                                    data-turbo="true"
+                                >
+                                    <input type="hidden" name="_token" value="{{ csrf_token('images-trust-domain' ~ message.id) }}">
+                                    <button
+                                        type="submit"
+                                        role="menuitem"
+                                        data-testid="always-show-images-domain"
+                                        class="w-full px-3 py-2 text-sm text-left text-ink-muted hover:bg-hover hover:text-ink transition-colors cursor-pointer"
+                                    >{{ 'message.images.always_domain'|trans({'%domain%': render.trustableDomain}) }}</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+            {% endblock %}
+        {% endembed %}
     {% endif %}
 
     {# ── OpenPGP and S/MIME ─────────────────────────────────────────────── #}

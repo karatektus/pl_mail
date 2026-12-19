@@ -104,6 +104,9 @@ export default class extends Controller {
 
     #autosaveTimer = null
 
+    /** The draft save in flight, which the next one waits for — see saveDraft(). */
+    #draftSave = Promise.resolve()
+
     /**
      * The id of the turbo-frame this window was rendered into.
      *
@@ -159,6 +162,11 @@ export default class extends Controller {
             form.addEventListener('submit', this._boundHandleSubmit);
             form.addEventListener('input', this._boundAutosave);
         }
+
+        // What "untouched" is measured against — see _contentLength(). Taken
+        // before anything can type into it: a template fills the subject
+        // later, and that is the user's doing.
+        this._openedSubject = this.hasSubjectTarget ? this.subjectTarget.value.trim() : '';
 
         // Mirror subject into header title
         const subjectInput = this.element.querySelector('[name$="[subject]"]');
@@ -3334,9 +3342,14 @@ export default class extends Controller {
      * Move the inline draft into the floating dock. The draft has to be saved
      * first so the dock can load it by id — saveDraft() rewrites sendUrlValue
      * to /compose/send/{id}, which is where the id comes from.
+     *
+     * `allowEmpty`, because a reply popped out before anything is written in
+     * it still needs that row. It used to get one only because its "Re: …"
+     * subject counted as writing; once it no longer did (#1216), popping out
+     * an untouched reply saved nothing and the dock never opened.
      */
     async popOut() {
-        await this.saveDraft(null, { force: true });
+        await this.saveDraft(null, { force: true, allowEmpty: true });
 
         const id = this.sendUrlValue.match(/\/send\/(\d+)/)?.[1];
         const dock = document.querySelector('turbo-frame#compose_dock');
@@ -3456,7 +3469,6 @@ export default class extends Controller {
             return;
         }
 
-        const url    = this.hasDraftUrlValue ? this.draftUrlValue : form.action;
         const status = this.hasSaveStatusTarget ? this.saveStatusTarget : null;
         const body   = new FormData(form);
 
@@ -3472,7 +3484,22 @@ export default class extends Controller {
 
         this._setStatus(this._t('saving', 'Saving…'), 'text-ink-faint');
 
+        // One save at a time, and the URL read only once the one before has
+        // finished. A window's first save goes to the "create" route and
+        // learns its id from the answer (_adoptSavedUrls()); a second save
+        // that started before then went to the create route too, and made a
+        // second draft. The close button does exactly that when it is pressed
+        // just as an autosave is out, and two identical rows stayed in Drafts
+        // (#1221). What is saved is still what was on screen at the call:
+        // the body is read above, before the wait.
+        const previous = this.#draftSave;
+        let finished;
+        this.#draftSave = new Promise((resolve) => { finished = resolve; });
+
         try {
+            await previous;
+
+            const url      = this.hasDraftUrlValue ? this.draftUrlValue : form.action;
             const response = await fetch(url, {
                 method: 'POST',
                 body,
@@ -3515,6 +3542,8 @@ export default class extends Controller {
             }
         } catch (_) {
             this._setStatus(this._t('saveFailed', 'Could not save the draft'), 'text-danger');
+        } finally {
+            finished();
         }
     }
 
@@ -3616,14 +3645,17 @@ export default class extends Controller {
      *
      * Counting the subject does not weaken what the threshold is FOR. Its job
      * is to stop a composer that was merely opened from littering the Drafts
-     * list — and a composer that was merely opened has an empty subject. The
-     * only drafts this newly saves are ones with something deliberately typed
-     * in them.
+     * list — so the subject counts only once it differs from the one the
+     * window opened with. A reply opens as "Re: …" and a forward as
+     * "Fwd: …", and when any subject counted, the close gate in saveDraft()
+     * never held for them: Reply, then the X, left a "Re: …" draft in Drafts
+     * with nothing written in it (#1216).
      */
     _contentLength() {
-        const subject = this.hasSubjectTarget ? this.subjectTarget.value.trim().length : 0;
+        const subject = this.hasSubjectTarget ? this.subjectTarget.value.trim() : '';
+        const written = subject === this._openedSubject ? 0 : subject.length;
 
-        return subject + this._typedLength();
+        return written + this._typedLength();
     }
 
     /**
