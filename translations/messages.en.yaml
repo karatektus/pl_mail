@@ -680,6 +680,10 @@ admin:
                 explanation: >-
                     HTML mail using elements the cleaner did not know — some booking confirmations, for example — could be shown with a blank body. This reads every HTML message and cleans the display copy again for those that hold such an element.
                 summary: 'Restore HTML mail shown blank because of unknown elements'
+            safe_html_wide_screen_media:
+                explanation: >-
+                    HTML mail built for the phone first, which switches its desktop layout on with a minimum-width screen rule, was shown with its phone layout in a desktop reading pane: side-by-side columns stacked and buttons were pushed to one side. This cleans those messages' display copy again with the fixed rules.
+                summary: 'Restore the desktop layout of HTML mail built for the phone first'
             safe_html_xhtml_namespace:
                 explanation: >-
                     HTML mail that declares the XHTML namespace, as many newsletter templates do, was stored without its stylesheet: spacing, link styles and image layout were lost. This cleans those messages' display copy again with the fixed rules.
