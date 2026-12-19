@@ -114,9 +114,13 @@ for (const theme of ["dark", "nord", "dusk"]) {
         const sheet = await html.evaluate((root) => getComputedStyle(root).backgroundColor);
         const painted = (text: string) => frame.getByText(text, { exact: true });
 
-        // The off-white page and the white card on it.
+        // The off-white page is the sheet, and the white card stands off it as
+        // slightly as it was sent: white on #f0f0f0 is 1.14:1.
         await expect(frame.locator("body > div").first()).toHaveCSS("background-color", sheet);
-        await expect(frame.locator("body > div > div").first()).toHaveCSS("background-color", sheet);
+        const card = await frame.locator("body > div > div").first().evaluate((element) => getComputedStyle(element).backgroundColor);
+        expect(luminance(card)).toBeGreaterThan(luminance(sheet));
+        expect(contrast(card, sheet)).toBeGreaterThan(1.1);
+        expect(contrast(card, sheet)).toBeLessThan(1.2);
 
         await expect(painted("Brand button")).toHaveCSS("background-color", "rgb(255, 229, 40)");
         await expect(painted("Brand button")).toHaveCSS("color", "rgb(0, 0, 0)");
@@ -130,13 +134,13 @@ for (const theme of ["dark", "nord", "dusk"]) {
             const [ink, paper] = await painted(text).evaluate((element, fallback) => {
                 const own = getComputedStyle(element);
                 return [own.color, /, 0\)$/.test(own.backgroundColor) ? fallback : own.backgroundColor];
-            }, sheet);
+            }, card);
             expect(contrast(ink, paper), text).toBeGreaterThan(4.45);
         }
 
         // What the sender hid stays hidden.
         const hidden = await painted("Hidden preheader").evaluate((element) => getComputedStyle(element).color);
-        expect(contrast(hidden, sheet)).toBeLessThan(1.1);
+        expect(contrast(hidden, card)).toBeLessThan(1.1);
     });
 }
 

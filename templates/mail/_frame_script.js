@@ -180,6 +180,8 @@
         };
     };
     var chroma = function (lab) { return Math.sqrt(lab.a * lab.a + lab.b * lab.b); };
+    var WHITE = { r: 1, g: 1, b: 1, alpha: 1 };
+
     // 0 for a grey or a tint, 1 for a colour somebody chose: a button, a brand.
     // A tint may be stronger than that in a box than in a line of text.
     var vivid = function (lab, tint) { return clamp((chroma(lab) - tint) / 0.05); };
@@ -209,6 +211,20 @@
             b: lab.b + base.b * white * (1 - keep)
         });
         return isDark(mapped) ? mapped : colour;
+    };
+
+    // What white becomes on a page that is not white itself. A card on a pale
+    // grey page stands off it by very little, and stands off the sheet by as
+    // much: the page is the sheet, and the card is lifted from it.
+    var liftFrom = function (sheet, page) {
+        var wanted = Math.min(1.3, contrast(WHITE, page));
+        var lab = toLab(sheet);
+        var lifted = sheet;
+        while (contrast(lifted, sheet) < wanted) {
+            lab.l += 0.002;
+            lifted = toRgb(lab);
+        }
+        return lifted;
     };
 
     // Ink and hairlines. On paper that turned dark, a grey swaps ends and a
@@ -247,14 +263,19 @@
 
     var COLOUR = /rgba?\([^)]*\)/g;
     var SIDES = ["top", "right", "bottom", "left"];
-    var WHITE = { r: 1, g: 1, b: 1, alpha: 1 };
+    // How much there is to read in an element. A preheader is padded with
+    // hundreds of characters nobody sees, which can outnumber the mail itself.
+    var UNSEEN = /[\s\u00ad\u034f\u061c\u180e\u200b-\u200f\u2060-\u2064\ufeff]+/g;
+    var lengthOf = function (element) { return element.textContent.replace(UNSEEN, "").length; };
 
     // What each element becomes, read off the mail as sent: nothing is written
     // until everything is read, or a child would be read in its parent's new
     // colours. `was` and `now` are the paper under an element, before and after.
-    // `outer` is whether nothing has been painted under it yet, and `length`
-    // how much text the whole mail holds.
-    var plan = function (element, was, now, outer, picture, sheet, ink, length, out) {
+    // `page` is the sender's page colour, `white` what white becomes on it, and
+    // `outer` whether the page is all that has been painted so far. `mail` is
+    // what holds for every element: the sheet, its ink, how much text there is,
+    // and the list being filled.
+    var plan = function (element, was, now, page, white, outer, picture, mail) {
         if (/^(?:SCRIPT|STYLE|BR|VIDEO|CANVAS|svg)$/.test(element.nodeName)) { return; }
         if (element.hasAttribute("data-plmail-quote-toggle")) { return; }
 
@@ -268,16 +289,24 @@
             // is painted behind a see-through logo stays: it was chosen for it.
         } else if (element.hasAttribute("data-plmail-page")) {
             // The stylesheet clears this one: the sheet is the page.
-            if (paper && paper.alpha > 0) { was = over(paper, was); }
+            if (paper && paper.alpha > 0) {
+                was = page = over(paper, was);
+                white = liftFrom(mail.sheet, page);
+            }
         } else if (paper && paper.alpha > 0) {
             was = over(paper, was);
-            // An off-white wrapper round most of the mail is the sender's page,
-            // and the page is the sheet. Inside it, or round a few words, the
-            // same grey is a box, and shows.
+            // A pale grey wrapper round most of the mail is the sender's page,
+            // and the page is the sheet. One lighter than the page is a card on
+            // it, and round a few words the same grey is a box: both show.
             var lab = toLab(was);
-            var page = outer && lab.l > 0.93 && chroma(lab) < 0.02 && element.textContent.length * 2 >= length;
-            outer = false;
-            now = page ? sheet : mapBackground(was, sheet);
+            if (outer && lab.l > 0.85 && chroma(lab) < 0.02 && luminance(was) <= luminance(page)
+                && lengthOf(element) * 2 >= mail.length) {
+                page = was;
+                white = liftFrom(mail.sheet, page);
+            } else {
+                outer = false;
+            }
+            now = css(was) === css(page) ? mail.sheet : mapBackground(was, white);
             picture = false;
             set.push(["background-color", css(now)]);
         }
@@ -301,12 +330,12 @@
                     average.b += solid.b / stops.length;
                 });
                 was = average;
-                now = mapBackground(average, sheet);
+                now = mapBackground(average, white);
                 picture = false;
                 set.push(["background-image", image.replace(COLOUR, function (stop) {
                     var parsed = parse(stop);
                     if (!parsed) { return stop; }
-                    var mapped = mapBackground(parsed, sheet);
+                    var mapped = mapBackground(parsed, white);
                     return css({ r: mapped.r, g: mapped.g, b: mapped.b, alpha: parsed.alpha });
                 })]);
             }
@@ -315,7 +344,7 @@
         var adapt = function (colour, reading) {
             if (picture) { return colour; }
             var solid = over(colour, was);
-            var mapped = mapInk(solid, was, now, ink, reading);
+            var mapped = mapInk(solid, was, now, mail.ink, reading);
             return reading ? legible(mapped, now, contrast(solid, was)) : mapped;
         };
 
@@ -331,9 +360,9 @@
             set.push(["border-" + side + "-color", css(same ? now : adapt(line, false))]);
         });
 
-        out.push([element, set]);
+        mail.out.push([element, set]);
         Array.prototype.forEach.call(element.children, function (child) {
-            plan(child, was, now, outer, picture, sheet, ink, length, out);
+            plan(child, was, now, page, white, outer, picture, mail);
         });
     };
 
@@ -367,10 +396,10 @@
         root.setAttribute("data-plmail-render", "original");
         // This script is in the body too, and is longer than most mail.
         var length = Array.prototype.reduce.call(document.body.children, function (sum, child) {
-            return child.nodeName === "SCRIPT" ? sum : sum + child.textContent.length;
+            return child.nodeName === "SCRIPT" ? sum : sum + lengthOf(child);
         }, 0);
         Array.prototype.forEach.call(document.body.children, function (child) {
-            plan(child, WHITE, sheet, true, false, sheet, ink, length, out);
+            plan(child, WHITE, sheet, WHITE, sheet, true, false, { sheet: sheet, ink: ink, length: length, out: out });
         });
         root.setAttribute("data-plmail-render", "remapped");
 

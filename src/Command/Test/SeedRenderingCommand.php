@@ -439,8 +439,8 @@ final class SeedRenderingCommand extends Command
      * One of each thing a designed mail does with colour: an off-white page, a
      * white card, a tinted box, a pastel one strong enough to be taken for a
      * brand colour, brand links and a button, grey small print, a dark footer,
-     * a colour that fades, and a preheader hidden by writing it in its own
-     * background.
+     * a colour that fades, a preheader hidden by writing it in its own
+     * background, and the invisible padding that comes with one.
      */
     private function designedBody(): string
     {
@@ -454,7 +454,8 @@ final class SeedRenderingCommand extends Command
             . '<p style="color:#040404;transition:color 5s !important">Fading text</p>'
             . '<p><a href="https://e2e.test/b" style="background-color:#ffe528;color:#000000;padding:10px">Brand button</a></p>'
             . '<p style="background-color:#222222;color:#eeeeee;padding:14px">Dark footer</p>'
-            . '</div></div>';
+            . '</div></div>'
+            . '<div style="display:none">' . str_repeat('&#847;&zwnj;&nbsp;', 200) . '</div>';
     }
 
     private function seedMessage(

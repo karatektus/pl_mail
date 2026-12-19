@@ -745,7 +745,8 @@ rotation, so round-tripped colours come back desaturated, the strong ones visibl
 turns beige); that is the cost of the technique.
 
 **The web no longer pays it.** It redraws a mail with a palette colour by colour instead, in OKLab:
-white becomes the sheet, a tint a dark tint of the same hue, a grey text swaps ends, and vivid or
+the page becomes the sheet, a white card on a grey page is lifted from it by the contrast it was sent
+with, a tint a dark tint of the same hue, a grey text swaps ends, and vivid or
 already dark colours stay, with text lightened until it reads at 4.5:1. Nothing is filtered, so
 pictures need no turning back. Inversion is its fallback. The code is `plan()` in
 `templates/mail/_frame_script.js`, plain JavaScript a client with a web view can copy; inverting is
