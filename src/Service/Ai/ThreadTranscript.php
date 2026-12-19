@@ -114,6 +114,14 @@ final readonly class ThreadTranscript
         // which is the honest answer rather than a promise this cannot keep.
         // See ThreadSummariser::FULL_TRANSCRIPT_CEILING.
         $limit  = $full ? ThreadSummariser::FULL_TRANSCRIPT_CEILING : self::turnLimit();
+        // No drafts (#1224). A draft is the reader's own answer still being
+        // written, and as one more turn of the transcript the model reported it
+        // as said. Here rather than in each caller, because the pane hands over
+        // the list it is about to draw, drafts and all, and the hash of this
+        // text is what decides whether a stored summary is still current: a
+        // draft saved again must not make the summary stale.
+        // ThreadSummariser::hasEnoughToSummarise() counts by the same rule.
+        $messages = array_values(array_filter($messages, static fn (Message $turn): bool => false === $turn->isDraft()));
         // Decrypted mail the models may not read is a turn without its text,
         // the way a message with no text part is. See DecryptedMailPolicy.
         $blocks = array_map(fn (Message $turn): string => self::block($turn, $limit, $this->decrypted?->allowsAi($turn, AiFeature::Summary) ?? true), $messages);

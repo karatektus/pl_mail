@@ -13,6 +13,7 @@ use App\Entity\Mail\Account;
 use App\Service\Contacts\ContactPhoto;
 use App\Service\Contacts\ContactPhotoStore;
 use App\Service\OAuth\OAuthTokenManager;
+use App\Service\Graph\GraphRoot;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface as HttpException;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -37,8 +38,6 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
  */
 final readonly class GraphContactsClient
 {
-    public const string ME = 'https://graph.microsoft.com/v1.0/me';
-
     public const string RECONNECT_HINT = 'Microsoft refused contacts access for this account. Reconnect it in the account settings and allow contacts permissions.';
 
     private const array AUTHORIZATION_CODES = [
@@ -154,7 +153,7 @@ final readonly class GraphContactsClient
      */
     public function photo(Account $account, string $contactId): ?ContactPhoto
     {
-        $url = self::ME . '/contacts/' . rawurlencode($contactId) . '/photo/$value';
+        $url = GraphRoot::url($account) . '/contacts/' . rawurlencode($contactId) . '/photo/$value';
 
         try {
             $response = $this->httpClient->request('GET', $url, [
@@ -190,7 +189,7 @@ final readonly class GraphContactsClient
      */
     public function putPhoto(Account $account, string $contactId, ContactPhoto $photo): void
     {
-        $this->call($account, 'PUT', self::ME . '/contacts/' . rawurlencode($contactId) . '/photo/$value', [
+        $this->call($account, 'PUT', GraphRoot::url($account) . '/contacts/' . rawurlencode($contactId) . '/photo/$value', [
             'headers' => ['Content-Type' => $photo->mime],
             'body'    => $photo->bytes,
         ], 'saving a contact photo');

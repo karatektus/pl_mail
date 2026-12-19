@@ -11,9 +11,10 @@ use App\Entity\Mail\Message;
 use App\Entity\User\User;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\Mail\Message\MessageDecryptedRepository;
-use App\Security\Voter\OwnershipVoter;
+use App\Security\Voter\MailboxVoter;
 use App\Service\Crypto\DecryptedMail;
 use App\Service\Crypto\DecryptedMailPolicy;
+use App\Service\Crypto\MailboxKeys;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -46,7 +47,8 @@ final class DecryptedMailController extends AbstractController
         private readonly DecryptedMailPolicy    $policy,
         private readonly LoggerInterface        $logger,
         private readonly AccountRepository $accountRepository,
-        private readonly MessageDecryptedRepository $messageDecryptedRepository
+        private readonly MessageDecryptedRepository $messageDecryptedRepository,
+        private readonly MailboxKeys $mailboxKeys,
     ) {
     }
 
@@ -59,6 +61,18 @@ final class DecryptedMailController extends AbstractController
             fn (Account $account): bool => $this->policy->keeps($account),
         ));
 
+        // And the shared mailboxes whose key this person holds (#1033): any
+        // holder whose keys are open does the catch-up, not only the owner.
+        foreach ($this->mailboxKeys->copiesFor($user) as $copy) {
+            $account = $copy->mailboxKey->account;
+
+            if (true === $this->policy->keeps($account) && false === in_array($account, $accounts, true)) {
+                $accounts[] = $account;
+            }
+        }
+
+        $keyed = $this->mailboxKeys->keyedAccountIds();
+
         if ([] === $accounts) {
             return new JsonResponse(['messages' => []], headers: ['Cache-Control' => 'private, no-store']);
         }
@@ -69,6 +83,8 @@ final class DecryptedMailController extends AbstractController
             'id'     => $message->id,
             'raw'    => $this->generateUrl('app_mail_message_raw', ['id' => $message->id]),
             'upload' => $this->generateUrl('app_mail_decrypted_upload', ['id' => $message->id]),
+            // Opened with the mailbox's own keys (#1033).
+            'mailbox' => in_array((int) $message->account->id, $keyed, true) ? $message->account->id : null,
         ], $messages)], headers: ['Cache-Control' => 'private, no-store']);
     }
 
@@ -79,7 +95,22 @@ final class DecryptedMailController extends AbstractController
     #[Route('/mail/message/{id}/plaintext', name: 'app_mail_decrypted_upload', methods: ['POST'], requirements: ['id' => '\d+'])]
     public function upload(Request $request, Message $message): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+        // The owner, for their own mail; in a mailbox with a key of its own,
+        // anybody who may read it and holds a copy of that key (#1033) —
+        // nobody else could have opened it, so nobody else hands it in.
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $message);
+
+        $user    = $this->getUser();
+        $account = $message->account;
+        $keyed   = in_array((int) $account->id, $this->mailboxKeys->keyedAccountIds(), true);
+        $holds   = $user instanceof User && [] !== array_filter(
+            $this->mailboxKeys->copiesFor($user),
+            static fn ($copy): bool => $copy->mailboxKey->account === $account,
+        );
+
+        if (true === $keyed ? false === $holds : $account->usr !== $user) {
+            throw $this->createAccessDeniedException('Only somebody holding the key hands in what it opened.');
+        }
         $this->assertCsrf($request, 'ajax');
 
         try {

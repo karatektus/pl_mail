@@ -73,7 +73,7 @@ final readonly class RuleConditions
         }
 
         foreach ($this->labels->findBy(['id' => $ids]) as $label) {
-            if (LabelRole::Spam === $label->role && $label->usr === $rule->usr) {
+            if (LabelRole::Spam === $label->role && $label->usr === $rule->actingUser) {
                 return false;
             }
         }

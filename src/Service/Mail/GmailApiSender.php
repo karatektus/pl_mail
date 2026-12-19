@@ -102,7 +102,7 @@ class GmailApiSender implements MailDeliveryInterface, SentCopyLookupInterface
 
         // Not $email->toString(): that drops Bcc, and Gmail reads the
         // recipients from the raw message. See ApiMime.
-        $raw = $this->toBase64Url(ApiMime::toString($email));
+        $raw = ApiMime::toString($email);
 
         // Ahead of the try: the catches below sort out what Gmail answered,
         // and a lookup in plMail's own database is none of that.
@@ -174,7 +174,7 @@ class GmailApiSender implements MailDeliveryInterface, SentCopyLookupInterface
     private function sendInThread(Account $account, string $raw, ?string $threadId): ?string
     {
         try {
-            return $this->client->sendRaw($account, $raw, $threadId);
+            return $this->client->sendMime($account, $raw, $threadId);
         } catch (GmailApiException $e) {
             if (null === $threadId || false === in_array($e->getStatus(), [400, 404], true)) {
                 throw $e;
@@ -182,7 +182,7 @@ class GmailApiSender implements MailDeliveryInterface, SentCopyLookupInterface
 
             $this->logger->warning('GmailApiSender: Gmail does not know the thread; sending without it', $this->context($account, $e));
 
-            return $this->client->sendRaw($account, $raw);
+            return $this->client->sendMime($account, $raw);
         }
     }
 
@@ -255,16 +255,5 @@ class GmailApiSender implements MailDeliveryInterface, SentCopyLookupInterface
     private function context(Account $account, \Throwable $e): array
     {
         return ['account' => $account->id, 'error' => $e->getMessage(), 'exception' => $e];
-    }
-
-    /**
-     * Gmail requires URL-safe base64 (RFC 4648 §5) without padding.
-     */
-    private function toBase64Url(string $mime): string
-    {
-        $base64  = base64_encode($mime);
-        $urlSafe = strtr($base64, '+/', '-_');
-
-        return rtrim($urlSafe, '=');
     }
 }

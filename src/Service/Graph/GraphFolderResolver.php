@@ -139,11 +139,11 @@ final class GraphFolderResolver
                 continue;
             }
 
-            $label = $this->labelRepository->findOneChildByName($account->usr, $parent, $segment);
+            $label = $this->labelRepository->findOneChildByName($account->labelOwner, $parent, $segment);
 
             if (null === $label) {
                 $label         = new Label();
-                $label->usr    = $account->usr;
+                $label->owner  = $account->labelOwner;
                 $label->parent = $parent;
                 $label->name   = $segment;
                 $this->em->persist($label);

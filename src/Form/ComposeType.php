@@ -9,8 +9,14 @@ use App\Domain\Helper\AddressHelper;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\Contact;
 use App\Entity\Mail\Message;
+use App\Domain\Enum\Mail\SendRight;
+use App\Entity\User\User;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Service\Mail\DraftAddressFields;
+use App\Service\Mail\SenderResolver;
+use App\Service\Mail\SendPermission;
+use App\Service\Mail\SharedMailboxPreferences;
+use App\Service\Mail\SendSize\SendSizeLimit;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -24,6 +30,7 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -38,6 +45,9 @@ class ComposeType extends AbstractType
         private readonly RouterInterface   $router,
         private readonly AccountRepository $accountRepository,
         private readonly TranslatorInterface $translator,
+        private readonly SendPermission    $permission,
+        private readonly SharedMailboxPreferences $sharedMailboxes,
+        private readonly ?SendSizeLimit $sendSizes = null,
     ) {
     }
 
@@ -218,13 +228,26 @@ class ComposeType extends AbstractType
      * that is not among the options (see the template); a draft saved that way
      * stays on its account, but a send is refused rather than guessed at.
      *
-     * @param array<string,array{account: Account, label: string}> $options
+     * @param array<string,array{account: Account, label: string, mode?: SendRight|null}> $options
      *
      * @return array<string,mixed>
      */
     private function fromField(array $options): array
     {
         $labels = $this->distinctLabels($options);
+
+        // What each From can send (#1205), for the window to measure the
+        // draft against before Send is pressed. Read from what is kept on the
+        // account; an answer that is missing or old is fetched by a worker,
+        // and the window shows nothing for that From until it is there.
+        $limits = [];
+        $graph  = [];
+
+        foreach ($options as $token => $option) {
+            $this->sendSizes?->refreshIfStale($option['account']);
+            $limits[$token] = $this->sendSizes?->limitFor($option['account']);
+            $graph[$token]  = true === $option['account']->isMicrosoft() && false === $option['account']->sendsOverOutlookSmtp;
+        }
 
         return [
             'label'                     => false,
@@ -233,6 +256,13 @@ class ComposeType extends AbstractType
             'choice_value'              => static fn (?string $token): string => $token ?? '',
             'choice_label'              => static fn (string $token): string => $labels[$token] ?? $token,
             'choice_translation_domain' => false,
+            // A shared mailbox's options say how they send (#1004); the
+            // window draws them in a group of their own with that word.
+            'choice_attr'               => static fn (string $token): array => array_filter([
+                'data-send-mode'  => ($options[$token]['mode'] ?? null)?->value,
+                'data-send-limit' => $limits[$token] ?? null,
+                'data-send-via-graph' => true === ($graph[$token] ?? false) ? '1' : null,
+            ], static fn (mixed $value): bool => null !== $value),
             'attr'                      => ['class' => 'compose-from-select'],
             // ChoiceType keeps its errors to itself, and the window has no
             // place under a From line that is a custom menu; the message's
@@ -252,7 +282,7 @@ class ComposeType extends AbstractType
      * see which account each one sends through. Only the clashing ones get the
      * account added; everyone else's From reads as it always did.
      *
-     * @param array<string,array{account: Account, label: string}> $options
+     * @param array<string,array{account: Account, label: string, mode?: SendRight|null}> $options
      *
      * @return array<string,string>  token => label
      */
@@ -283,9 +313,9 @@ class ComposeType extends AbstractType
      * from the browser on a submit, so this is the authorisation for sending
      * as an address no alias row names.
      *
-     * @param array<string,array{account: Account, label: string}> $options
+     * @param array<string,array{account: Account, label: string, mode?: SendRight|null}> $options
      *
-     * @return array<string,array{account: Account, label: string}>  at most one entry
+     * @return array<string,array{account: Account, label: string, mode?: SendRight|null}>  at most one entry
      */
     private function catchAllOption(UserInterface $user, string $token, array $options): array
     {
@@ -303,21 +333,28 @@ class ComposeType extends AbstractType
 
         if (
             null === $account
-            || $account->usr !== $user
+            || false === $user instanceof User
             || false === $account->sendEnabled
             || false === $account->catchesAddress($address)
+            || ($account->usr !== $user && false === $this->permission->mayDraftWith($user, $account, $address))
         ) {
             return [];
         }
 
-        return [$token => ['account' => $account, 'label' => $this->fromLabel($address, $account->senderNameFor($address))]];
+        $mode = $account->usr === $user ? null : $this->permission->modeFor($user, $account);
+
+        return [$token => [
+            'account' => $account,
+            'label'   => $this->fromLabel($address, $this->permission->senderNameFor($user, $account, $address)),
+            'mode'    => $mode,
+        ]];
     }
 
     /**
      * One option per address each sending account may use, keyed by its
      * "accountId|address" token.
      *
-     * @return array<string,array{account: Account, label: string}>
+     * @return array<string,array{account: Account, label: string, mode?: SendRight|null}>
      */
     private function fromChoices(UserInterface $user): array
     {
@@ -346,6 +383,94 @@ class ComposeType extends AbstractType
                 $choices[$account->id . '|' . $alias->address] = [
                     'account' => $account,
                     'label'   => $this->fromLabel($alias->address, $account->senderNameFor($alias->address)),
+                ];
+
+                // Each other name is an option of its own, under its address
+                // (#764), whose token carries the name — SenderResolver.
+                foreach ($alias->otherNames as $name) {
+                    $choices[SenderResolver::namedToken($account, $alias->address, $name)] = [
+                        'account' => $account,
+                        'label'   => $this->fromLabel($alias->address, $name),
+                    ];
+                }
+            }
+        }
+
+        return $choices + $this->sharedChoices($user);
+    }
+
+    /**
+     * The accounts at which an address may be typed into From (#93), for the
+     * row at the foot of the From menu: one entry per account of the user's
+     * own that sends and has catch-all domains.
+     *
+     * Only the person's own accounts. A shared mailbox lists the addresses a
+     * member may use (SendPermission::addressesFor()), and an address typed
+     * at its domain is not among them; ComposeType's submit check would refuse
+     * it, so the menu does not offer it.
+     *
+     * The typed address goes back as an ordinary "accountId|address" token
+     * and is admitted by catchAllOption(), the same check a reply from a
+     * catch-all address already passes, so nothing here decides who may send
+     * as what.
+     *
+     * @return list<array{token: string, label: string, name: string, domains: list<string>}>
+     */
+    private function catchAllFrom(UserInterface $user): array
+    {
+        $entries = [];
+
+        foreach ($this->accountRepository->findForUserOrdered($user) as $account) {
+            if ($account->usr !== $user || false === $account->sendEnabled || [] === $account->catchAllDomains) {
+                continue;
+            }
+
+            $entries[] = [
+                'token'   => (string) $account->id,
+                'label'   => (string) ($account->nickname ?? $account->displayAddress ?? $account->email ?? ''),
+                // The name such an address sends under: it has no alias row,
+                // so the account's (Account::senderNameFor()).
+                'name'    => (string) ($account->name ?? ''),
+                'domains' => $account->catchAllDomains,
+            ];
+        }
+
+        return $entries;
+    }
+
+    /**
+     * The shared mailboxes this person may send from (#1004), after their
+     * own addresses: only the addresses their access allows, each marked with
+     * how it sends — as the mailbox, or on behalf of it. Hidden ones stay out,
+     * as they do of the sidebar.
+     *
+     * @return array<string,array{account: Account, label: string, mode: SendRight}>
+     */
+    private function sharedChoices(UserInterface $user): array
+    {
+        if (false === $user instanceof User) {
+            return [];
+        }
+
+        $choices = [];
+
+        foreach ($this->sharedMailboxes->listed($user) as $entry) {
+            if (true === $entry['hidden']) {
+                continue;
+            }
+
+            $account = $entry['account'];
+            $mode    = $this->permission->modeFor($user, $account);
+
+            if (SendRight::None === $mode) {
+                continue;
+            }
+
+            foreach ($this->permission->addressesFor($user, $account) as $address) {
+                $choices[$account->id . '|' . $address] = [
+                    'account' => $account,
+                    'label'   => $this->fromLabel($address, $this->permission->senderNameFor($user, $account, $address)),
+                    'mode'    => $mode,
                 ];
             }
         }
@@ -402,6 +527,11 @@ class ComposeType extends AbstractType
             $contact,
             null === $draft ? null : (DraftAddressFields::storedNames($draft)[mb_strtolower((string) $contact->email)] ?? null),
         );
+    }
+
+    public function buildView(FormView $view, FormInterface $form, array $options): void
+    {
+        $view->vars['catch_all_from'] = null !== $options['user'] ? $this->catchAllFrom($options['user']) : [];
     }
 
     public function configureOptions(OptionsResolver $resolver): void

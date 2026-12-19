@@ -1,0 +1,21 @@
+{#
+After a user or group edit (#1032): an invisible admin--mailbox-key element
+that hands every mailbox key waiting on this admin over, then removes itself.
+It asks for the password only when something is waiting.
+#}
+{% if team_features_on() %}
+    <turbo-stream action="append" target="admin-key-hand-over">
+        <template>
+            <div hidden data-mailbox-key-hand-over-stream
+                 data-controller="admin--mailbox-key"
+                 data-admin--mailbox-key-state-url-value="{{ path('app_admin_mailbox_key_pending') }}"
+                 data-admin--mailbox-key-hand-over-url-value="{{ path('app_admin_mailbox_key_hand_over') }}"
+                 data-admin--mailbox-key-hand-over-value="true"
+                 data-admin--mailbox-key-remove-value="true"
+                 data-admin--mailbox-key-messages-value="{{ {
+                     locked: 'admin.mailboxes.key.locked'|trans,
+                     failed: 'admin.mailboxes.key.failed'|trans,
+                 }|json_encode }}"></div>
+        </template>
+    </turbo-stream>
+{% endif %}

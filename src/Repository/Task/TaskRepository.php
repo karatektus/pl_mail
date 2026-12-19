@@ -122,7 +122,9 @@ class TaskRepository extends ServiceEntityRepository
     {
         $where  = [self::PANE_BASE, 't.status IN (:statuses)'];
         $types  = ['statuses' => ArrayParameterType::STRING];
-        $params = $this->baseParams($user) + [
+        // One list is read as its owner's: a shared mailbox's (#1023) holds
+        // the mailbox owner's tasks. The caller has checked the reader may.
+        $params = $this->baseParams(null !== $list ? $list->usr : $user) + [
             'statuses' => true === $finished
                 ? [TaskStatus::Completed->value, TaskStatus::Cancelled->value]
                 : self::openStatuses(),

@@ -1,0 +1,11 @@
+{#
+admin/sign_in/_form.html.twig — adding or editing an organisation sign-in (#1083).
+#}
+{% extends '_layout/app.html.twig' %}
+
+{% block body %}
+    {% include '_partials/_modal_form.html.twig' with {
+        form: form,
+        title: isNew ? ('admin.sign_ins.add_' ~ signIn.provider.value)|trans : signIn.name,
+    } only %}
+{% endblock %}

@@ -113,7 +113,24 @@ final class ThreadListQueryBudgetTest extends WebTestCase
     // the tasks, each answering both (WorkspaceNews::pulse()). The other
     // workspaces' counts add nothing for somebody with one workspace, which
     // the fixture user is.
-    private const int BUDGET = 36;
+    //
+    // 37 since policies decide which features a person may use (#596): the
+    // sidebar, the settings tree and the layout ask, and one read answers
+    // them all — the values that apply to the reader, with the team switch
+    // and their groups folded into the same statement
+    // (PolicySettingRepository::findApplyingTo()).
+    //
+    // 38 since the sidebar lists the mailboxes shared with the reader (#597):
+    // one read of the access rows that reach them, with the team switch and
+    // their groups folded into the same statement, as the policies do
+    // (AccountAccessRepository::findAllReachingOrOwned()), made once per request
+    // (MailboxAccess). Not in a frame, so FRAME_BUDGET is unchanged.
+    //
+    // 35 since the sidebar reads its unread badges and its new-mail dots
+    // together (#1142, BadgeTallies): role, label and Starred were each two
+    // scans of the same join, a count and the same count of what is new, and
+    // are one each now. Not per row, so FRAME_BUDGET is unchanged by it.
+    private const int BUDGET = 35;
 
     /**
      * The ceiling for the INBOX alone: one above BUDGET, and the one read that
@@ -131,9 +148,24 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      * of the others regress by a query and still pass.
      *
      * Raised with BUDGET, by the same two reads, for #265, by the same
-     * three for #639, and by the same two for #783.
+     * three for #639, by the same two for #783, and by the same one for
+     * #596 and for #597.
      */
-    private const int INBOX_BUDGET = 37;
+    private const int INBOX_BUDGET = 36;
+
+    /**
+     * The ceiling for /mail/sidebar/counts (#1142), the request every change
+     * sets off in every open tab — the most often made read in the app, and
+     * the one no budget guarded.
+     *
+     * Twenty, measured with the same fixtures: the user, the change sequence
+     * and the sidebar's shape (the labels in one read, the snoozed count, the
+     * inboxes and the shared mailboxes), the three combined badge-and-dot
+     * reads (BadgeTallies), the Unread view's count, the category tabs' three,
+     * and the rest one each. It was 24 before those reads were combined, and
+     * the shape added one.
+     */
+    private const int COUNTS_BUDGET = 20;
 
     /**
      * The ceiling for the same list NAVIGATED rather than visited.
@@ -173,8 +205,18 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      * administrator's lookup switch is the third read on a full page; inside a
      * frame it is answered by the same read the page already made or, on the
      * inbox, adds one.
+     *
+     * Eighteen since policies (#596): the rows' actions ask whether rules and
+     * labels are on for the reader, the one read BUDGET names.
+     *
+     * Nineteen since a shared mailbox's rows say who answered and who started
+     * a draft (#980): the rows ask whether their mailbox is shared, which the
+     * access rows reaching the reader answer, the reader's own mailboxes'
+     * rows included (MailboxAccess::isSharedFor()). The sidebar's read on a
+     * full page, which is why BUDGET did not move; the inbox frame made it
+     * already, for #1000.
      */
-    private const int FRAME_BUDGET = 17;
+    private const int FRAME_BUDGET = 19;
 
     /**
      * The same ceiling for the INBOX frame alone: sixteen, since the reader's own
@@ -196,8 +238,17 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      * Sixteen since the pager total, every tab's total and every tab's unread
      * come out of one grouped read (countTabsForUnifiedInbox()): those were
      * three reads of the whole inbox, the largest fixed cost of a tab click.
+     *
+     * Twenty since policies (#596): the rows' actions ask whether rules and
+     * labels are on for the reader, the one read BUDGET names.
+     *
+     * Twenty-one since a shared mailbox can be put in one of the reader's
+     * inboxes (#1000): which accounts the frame holds includes the shared
+     * mailboxes placed in it, so the frame reads the access rows that reach the
+     * reader (MailboxAccess::sharedWith()) — the read the sidebar makes on a
+     * full page, which is why BUDGET and INBOX_BUDGET did not move.
      */
-    private const int INBOX_FRAME_BUDGET = 19;
+    private const int INBOX_FRAME_BUDGET = 21;
 
     private KernelBrowser $client;
     private Connection $connection;
@@ -372,6 +423,21 @@ final class ThreadListQueryBudgetTest extends WebTestCase
             $frame,
             sprintf('%s: the navigation (%d) has stopped being much cheaper than the visit (%d)', $uri, $frame, $page),
         );
+    }
+
+    /**
+     * The counts every change asks for, whatever the sidebar holds: a label
+     * with mail in it and a full inbox behind it cost no more than an empty
+     * one, because every number on it comes out of a grouped read.
+     */
+    public function testTheSidebarCountsStayWithinTheirQueryBudget(): void
+    {
+        $label = $this->seedLabel('Receipts');
+        $this->seedPage(MessageCategory::Primary, $label);
+
+        $queries = $this->queriesFor('/mail/sidebar/counts');
+
+        self::assertLessThanOrEqual(self::COUNTS_BUDGET, $queries, sprintf('the sidebar counts spent %d queries', $queries));
     }
 
     /**

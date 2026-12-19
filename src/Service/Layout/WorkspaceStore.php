@@ -10,7 +10,9 @@ use App\Domain\DTO\Layout\Workspace;
 use App\Domain\DTO\Layout\Workspaces;
 use App\Domain\Enum\Layout\PaneKind;
 use App\Domain\Enum\Layout\SplitDirection;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\User\User;
+use App\Service\Policy\PolicyResolver;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -54,6 +56,7 @@ final readonly class WorkspaceStore
     public function __construct(
         private TranslatorInterface $translator,
         private WorkspacePin        $pin,
+        private PolicyResolver      $policies,
     ) {
     }
 
@@ -73,6 +76,11 @@ final readonly class WorkspaceStore
         } elseif (false === is_int($stored['v'] ?? null) || $stored['v'] < Workspaces::VERSION) {
             $workspaces = $this->withInsights($user, $workspaces);
         }
+
+        if (false === $this->policies->allows($user, PolicyKey::Groupware)) {
+            $workspaces = $this->withoutKinds($workspaces, PaneKind::groupware());
+        }
+
         $pinned     = $this->pin->pinned();
 
         if (null !== $pinned) {
@@ -198,7 +206,75 @@ final readonly class WorkspaceStore
         return new Workspaces($all, $workspaces->activeIndex);
     }
 
+    /**
+     * The workspaces with every pane of these kinds taken out, for a person
+     * whose policy has the calendar, contacts and tasks off (#596).
+     *
+     * Derived on read and not written, like withInsights(): the panes come
+     * back by themselves if the feature does, until the page next saves the
+     * layout. Each pane would otherwise be rendered by a controller that now
+     * answers 403 — inside the mail page itself for a pane on screen.
+     *
+     * Through the array form and the parser, which already knows how to make
+     * a tree whole again: a split left with one child becomes that child, and
+     * the shares of the rest are scaled back up to fill the box. A workspace
+     * with nothing left gets the mail list, so no workspace is empty.
+     *
+     * @param list<PaneKind> $kinds
+     */
+    public function withoutKinds(Workspaces $workspaces, array $kinds): Workspaces
+    {
+        $values = array_map(static fn (PaneKind $kind): string => $kind->value, $kinds);
+
+        $all = array_map(static function (Workspace $workspace) use ($values): Workspace {
+            if ([] === array_intersect($values, array_map(static fn (PaneKind $kind): string => $kind->value, $workspace->root->kinds()))) {
+                return $workspace;
+            }
+
+            $tree     = self::pruned($workspace->root->toArray(), $values);
+            $document = $workspace->toArray();
+
+            $document['layout'] = $tree ?? LayoutNode::pane(PaneKind::List)->toArray();
+
+            return Workspace::fromArray(json_decode((string) json_encode($document), true))
+                ?? $workspace->withRoot(LayoutNode::pane(PaneKind::List));
+        }, $workspaces->all);
+
+        return new Workspaces($all, $workspaces->activeIndex);
+    }
+
     // ── Private ───────────────────────────────────────────────────────────────
+
+    /**
+     * @param array<string, mixed> $node
+     * @param list<string>         $kinds
+     *
+     * @return array<string, mixed>|null null when nothing of the node is left
+     */
+    private static function pruned(array $node, array $kinds): ?array
+    {
+        if ('pane' === ($node['t'] ?? null)) {
+            return true === in_array($node['kind'] ?? null, $kinds, true) ? null : $node;
+        }
+
+        $children = [];
+        $sizes    = [];
+
+        foreach ($node['children'] ?? [] as $i => $child) {
+            $kept = is_array($child) ? self::pruned($child, $kinds) : null;
+
+            if (null !== $kept) {
+                $children[] = $kept;
+                $sizes[]    = $node['sizes'][$i] ?? 1;
+            }
+        }
+
+        return match (count($children)) {
+            0       => null,
+            1       => $children[0],
+            default => [...$node, 'children' => $children, 'sizes' => $sizes],
+        };
+    }
 
     /**
      * The calendar's old position, read as CalendarPaneMode (removed with #761) read it: an

@@ -38,15 +38,29 @@ Variables:
   dateFormats       list<{value, example}>
   signatureChoices  list<{argument, label}>
   chipLabels        the wording of a chip, see TemplateEditorViewData::chipLabels()
+
+  Optional, for Admin → Team → Templates & signatures (#1059), which writes
+  organisation templates in this same editor:
+  routes            {save, cancel, delete|null, duplicate|null} in place of the
+                    Settings routes; a missing key keeps the Settings one
+  places            list<{key, label}> in place of the folder tree, with
+                    `placeLabel` as the field's label
 #}
 {% import '_partials/_select.html.twig' as select %}
 {% set field = "block w-full min-h-9 rounded-lg border border-field-border bg-field px-3 text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent" %}
 {% set label = "block text-[13px] font-medium text-ink-soft mb-1.5" %}
 {% set sb = "shrink-0 px-1.5 py-0.5 rounded text-sm text-ink-muted hover:bg-hover transition-colors" %}
+{% set routes = {
+    save:      path('app_settings_templates_save'),
+    cancel:    path('app_settings_templates_cancel'),
+    delete:    template.id ? path('app_settings_templates_delete', { id: template.id }) : null,
+    duplicate: template.id ? path('app_settings_templates_duplicate', { id: template.id }) : null,
+}|merge(routes|default({})) %}
+{% set places = places|default(null) %}
 {% set quiet = "inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-lg text-sm font-medium text-ink-muted hover:bg-hover transition-colors cursor-pointer" %}
 
 <turbo-frame id="template-editor" class="block">
-    <form method="post" action="{{ path('app_settings_templates_save') }}"
+    <form method="post" action="{{ routes.save }}"
           data-controller="compose--compose-toolbar settings--template-editor"
           data-action="submit->settings--template-editor#store"
           data-compose--compose-toolbar-i18n-value="{{ {
@@ -98,14 +112,20 @@ Variables:
                    the card's edge. Allowed to shrink, the path is cut with an
                    ellipsis; the open list still shows every path whole. #}
                 <div class="sm:w-60 min-w-0 [&_.ts-control]:min-w-0 [&_.ts-control_.item]:min-w-0 [&_.ts-control_.item]:truncate">
-                    <label for="template-location" class="{{ label }}">{{ 'settings.templates.folder'|trans }}</label>
+                    <label for="template-location" class="{{ label }}">{{ (placeLabel|default('settings.templates.folder'))|trans }}</label>
                     <select id="template-location" name="location" {{ select.enhance() }}
                             data-settings--template-editor-target="location"
                             class="select-field w-full h-9 text-sm">
-                        <option value="root" {{ 'root' == location ? 'selected' : '' }}>{{ 'settings.templates.top_level'|trans }}</option>
-                        {% for node in tree.locations %}
-                            <option value="{{ node.location.key }}" {{ node.location.key == location ? 'selected' : '' }}>{{ node.path }}</option>
-                        {% endfor %}
+                        {% if places is not null %}
+                            {% for place in places %}
+                                <option value="{{ place.key }}" {{ place.key == location ? 'selected' : '' }}>{{ place.label }}</option>
+                            {% endfor %}
+                        {% else %}
+                            <option value="root" {{ 'root' == location ? 'selected' : '' }}>{{ 'settings.templates.top_level'|trans }}</option>
+                            {% for node in tree.locations %}
+                                <option value="{{ node.location.key }}" {{ node.location.key == location ? 'selected' : '' }}>{{ node.path }}</option>
+                            {% endfor %}
+                        {% endif %}
                     </select>
                 </div>
             </div>
@@ -299,11 +319,13 @@ Variables:
 
         {# ── Footer ─────────────────────────────────────────────────────── #}
         <div class="flex flex-wrap items-center gap-2 px-4 py-3 border-t border-line bg-sunken">
-            {% if template.id %}
+            {% if routes.delete %}
                 <button type="submit" form="template-delete-form" class="{{ quiet }} hover:text-danger">
                     <i class="fa-regular fa-trash-can text-xs" aria-hidden="true"></i>
                     {{ 'settings.templates.delete'|trans }}
                 </button>
+            {% endif %}
+            {% if routes.duplicate %}
                 <button type="submit" form="template-duplicate-form" class="{{ quiet }}">
                     <i class="fa-regular fa-copy text-xs" aria-hidden="true"></i>
                     {{ 'settings.templates.duplicate'|trans }}
@@ -316,7 +338,7 @@ Variables:
                     <i class="fa-regular fa-eye text-xs" aria-hidden="true"></i>
                     {{ 'settings.templates.preview'|trans }}
                 </button>
-                <a href="{{ path('app_settings_templates_cancel') }}"
+                <a href="{{ routes.cancel }}"
                    class="inline-flex items-center justify-center h-8 px-3.5 rounded-lg text-sm font-medium text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors">
                     {{ 'form.cancel'|trans }}
                 </a>
@@ -333,14 +355,16 @@ Variables:
         }, with_context = false) }}
     </form>
 
-    {% if template.id %}
+    {% if routes.delete %}
         <form id="template-delete-form" method="post"
-              action="{{ path('app_settings_templates_delete', { id: template.id }) }}"
+              action="{{ routes.delete }}"
               data-turbo-confirm="{{ 'settings.templates.delete_confirm'|trans({ '%name%': template.name }) }}">
             <input type="hidden" name="_token" value="{{ csrf_token('template_delete' ~ template.id) }}">
         </form>
+    {% endif %}
+    {% if routes.duplicate %}
         <form id="template-duplicate-form" method="post"
-              action="{{ path('app_settings_templates_duplicate', { id: template.id }) }}">
+              action="{{ routes.duplicate }}">
             <input type="hidden" name="_token" value="{{ csrf_token('template_duplicate' ~ template.id) }}">
         </form>
     {% endif %}

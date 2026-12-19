@@ -1,0 +1,43 @@
+{#
+The sidebar's Shared mailboxes section (#597): the mailboxes shared with the
+reader that they did not hide (#1000), in their order. Rendered by the sidebar
+and by the stream after a change in Settings → Accounts → Shared with you,
+which replaces it by id — an empty placeholder while nothing is listed, so it
+can come back without a page load.
+
+Accepts:
+  _drawer       bool    the phone drawer's copy, whose ids carry -drawer
+  _drawerClose  string  the action that closes the drawer, '' on the rail
+#}
+{# ── Shared mailboxes (#597) ───────────────────────────────────────
+
+   Mailboxes of other people that an administrator shared with the
+   reader, each its own inbox and never part of the unified one. Only
+   there while something is shared, so nobody without a share sees an
+   empty heading. The same rows as ACCOUNTS, for the same reasons;
+   `-shared` on the ids, as a mailbox could one day be in both. #}
+{% set _sectionId = _drawer ? 'shared-mailboxes-section-drawer' : 'shared-mailboxes-section' %}
+{% if accounts.shared is not empty %}
+{% set _sharedCollapsed = sidebarCounts.isCollapsed(constant('App\\Entity\\User\\User::SIDEBAR_SECTION_SHARED')) %}
+<details id="{{ _sectionId }}" class="rail-hide group/section nav-section-y" data-shared-mailboxes
+         data-action="toggle->ui--sidebar#rememberCollapse"
+         data-collapse-key="{{ constant('App\\Entity\\User\\User::SIDEBAR_SECTION_SHARED') }}"
+         data-collapse-saved="{{ _sharedCollapsed ? 'closed' : 'open' }}"
+         {{ _sharedCollapsed ? '' : 'open' }}>
+    {% include '_partials/_sidebar_section_head.html.twig' with {
+        heading:   'sidebar.shared.heading'|trans,
+        collapsed: _sharedCollapsed,
+    } %}
+
+    <div id="{{ _drawer ? 'shared-account-list-drawer' : 'shared-account-list' }}" class="nav-rows">
+        {% include '_partials/_account_list.html.twig' with {
+            _drawerClose: _drawerClose,
+            _idSuffix: (_drawer ? '-drawer' : '') ~ '-shared',
+            list: accounts.shared,
+        } %}
+    </div>
+</details>
+{% else %}
+    {# Nothing to list, but a place the stream can put the section back. #}
+    <div id="{{ _sectionId }}" hidden></div>
+{% endif %}

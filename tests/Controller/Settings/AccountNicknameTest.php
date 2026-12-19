@@ -137,6 +137,23 @@ final class AccountNicknameTest extends WebTestCase
         self::assertNull($this->em->find(Account::class, $account->id)?->nickname);
     }
 
+    /** The row's ⋯ menu opens a dialog with the field, filled in (#988). */
+    public function testTheDialogOffersTheCurrentNickname(): void
+    {
+        $account = $this->account($this->user, AuthType::Password);
+        $account->nickname = 'Alerts';
+        $this->em->flush();
+
+        $crawler = $this->client->request('GET', '/account/' . $account->id . '/nickname');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('Alerts', $crawler->filter('form[data-account-nickname-form] input[name="nickname"]')->attr('value'));
+
+        $theirs = $this->account($this->stranger(), AuthType::Password);
+        $this->client->request('GET', '/account/' . $theirs->id . '/nickname');
+        self::assertContains($this->client->getResponse()->getStatusCode(), [403, 404]);
+    }
+
     public function testSomebodyElsesAccountCannotBeRenamed(): void
     {
         $theirs = $this->account($this->stranger(), AuthType::Password);

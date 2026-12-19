@@ -1,0 +1,155 @@
+{#
+The Administration tree (#595): three headed groups, the switches in two of the
+headings, and a filter above them.
+
+Variables (from AdminDashboardController::index()):
+    navigation             list<AdminGroup>, every group and section that can exist
+    currentSection         AdminSection being shown
+    currentGroup           AdminGroup it belongs to
+    section                currentSection.slug
+    pendingInsightReports  int, for the Reported mail badge
+    updateAvailable        the newer build, or null, for the Updates dot
+
+THE SETTINGS TREE'S CONTROLLER, NOT A SECOND ONE. settings--nav filters any
+markup that has its targets — areas, pages, labels — and does the phone's
+show/hide, so this tree uses it as it is. One filter, one matching rule
+(assets/settings_search.js), two trees.
+
+Groups are headings rather than folding areas: there are three of them, and
+two carry a switch, which inside a <summary> would fold the group every time it
+was pressed.
+
+What is listed is AdminNavigation::listed(), through admin_section_listed(),
+the same answer ⌘K gets. The section that is open is always listed: a hidden
+developer page opened by its address still needs a row to mark aria-current on,
+the reason Settings keeps Account health in its tree while it is open.
+#}
+{% set navActive   = 'flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-sm font-medium bg-raised text-ink' %}
+{% set navInactive = 'flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-sm text-ink-muted hover:bg-hover transition-colors' %}
+
+<div class="settings-nav min-w-0"
+     data-controller="settings--nav"
+     data-settings--nav-keyword-label-value="{{ 'settings.search.keyword'|trans }}">
+    <button type="button"
+            class="md:hidden w-full flex items-center gap-2 px-3 h-10 rounded-lg border border-line bg-surface text-sm text-ink"
+            aria-expanded="false"
+            aria-controls="admin-tree"
+            data-settings--nav-target="toggle"
+            data-action="settings--nav#toggle">
+        <i class="{{ currentSection.icon }} w-4 text-ink-faint" aria-hidden="true"></i>
+        <span class="min-w-0 flex-1 truncate text-left">
+            {{ currentGroup.labelKey|trans }} › <span class="font-medium">{{ currentSection.labelKey|trans }}</span>
+        </span>
+        <i class="fa-solid fa-chevron-down text-xs text-ink-faint" aria-hidden="true"></i>
+    </button>
+
+    <div id="admin-tree" class="hidden md:block mt-2 md:mt-0" data-settings--nav-target="panel">
+        <div class="relative mb-3">
+            <label for="admin-filter" class="sr-only">{{ 'admin.search.label'|trans }}</label>
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-faint pointer-events-none" aria-hidden="true"></i>
+            <input type="search"
+                   id="admin-filter"
+                   autocomplete="off"
+                   spellcheck="false"
+                   placeholder="{{ 'admin.search.placeholder'|trans }}"
+                   class="w-full h-9 pl-8 pr-14 rounded-lg border border-line bg-surface text-sm text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent/40"
+                   data-settings--nav-target="input"
+                   data-action="input->settings--nav#filter keydown.esc->settings--nav#clear">
+            <kbd class="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 rounded border border-line text-[10px] text-ink-faint font-sans pointer-events-none"
+                 data-settings--nav-target="shortcut">Ctrl K</kbd>
+        </div>
+
+        <nav aria-label="{{ 'admin.title'|trans }}">
+            <ul class="space-y-3">
+                {% for group in navigation %}
+                    {% set on = admin_switch_on(group) %}
+                    {% set sections = group.sections|filter(s => admin_section_listed(s) or s.slug == section) %}
+                    <li data-settings--nav-target="area"
+                        {% if group.switch %}id="{{ group.switch.anchor }}"{% endif %}
+                        class="rounded-lg">
+                        <div class="flex items-center gap-2 pl-2.5 pr-1 min-h-8">
+                            <h2 class="flex-1 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
+                                {{ group.labelKey|trans }}
+                            </h2>
+                            {% if group.switch %}
+                                {{ _self.switch(group.switch, on, section) }}
+                            {% endif %}
+                        </div>
+
+                        {# Off, the heading says what turning it on would do,
+                           in a line: a switch with nothing under it reads as
+                           a broken group otherwise. #}
+                        {% if group.switch and not on %}
+                            <p class="px-2.5 pb-1 text-xs text-ink-muted">
+                                {{ group.switch.offHintKey|trans }}
+                            </p>
+                        {% endif %}
+
+                        {% if sections is not empty %}
+                            <ul class="space-y-0.5">
+                                {% for item in sections %}
+                                    {{ _self.section(item, section, navActive, navInactive, pendingInsightReports, updateAvailable) }}
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </nav>
+
+        <p class="px-2.5 py-3 text-xs text-ink-muted" hidden data-settings--nav-target="empty">
+            {{ 'settings.search.empty'|trans }}
+        </p>
+    </div>
+</div>
+
+{#
+The switch in a group's heading. It posts the state it should end in rather
+than "toggle" (AdminSwitchController says why). Turning team features off asks
+first: it pauses every share, group and policy the install has, which is not a
+click to make by accident. Turning anything on, and the developer tools either
+way, does not: those only add or hide.
+#}
+{% macro switch(switch, on, section) %}
+    {% set label = switch.labelKey|trans %}
+    <form method="post"
+          action="{{ path('app_admin_switch_set', { switch: switch.value }) }}"
+          {% if on and switch.value == 'team-features' %}data-turbo-confirm="{{ 'admin.switch.team_features.confirm_off'|trans }}"{% endif %}>
+        <input type="hidden" name="_token" value="{{ csrf_token('admin_switch_' ~ switch.value) }}">
+        <input type="hidden" name="on" value="{{ on ? '0' : '1' }}">
+        <input type="hidden" name="section" value="{{ section }}">
+        <button type="submit" role="switch" aria-checked="{{ on ? 'true' : 'false' }}"
+                aria-label="{{ label }}"
+                title="{{ label }}"
+                class="w-10 h-8 flex items-center justify-center rounded-lg hover:bg-hover transition-colors cursor-pointer">
+            <i class="fa-solid {{ on ? 'fa-toggle-on text-success' : 'fa-toggle-off text-ink-faint' }} text-xl" aria-hidden="true"></i>
+        </button>
+    </form>
+{% endmacro %}
+
+{#
+One section row. The badges are the ones the flat list had: reported mail
+waiting, a newer build, and Reset tinted because it is the one that deletes.
+#}
+{% macro section(item, section, navActive, navInactive, pendingInsightReports, updateAvailable) %}
+    {% set current = section == item.slug %}
+    {% set danger = item.slug == 'reset' %}
+    <li data-settings--nav-target="page"
+        data-terms="{{ item.labelKey|trans }}"
+        data-keywords="{{ item.keywordsKey ? item.keywordsKey|trans : '' }}">
+        <a href="{{ path('app_admin_dashboard', { section: item.slug }) }}"
+           class="{{ current ? navActive : navInactive }} {{ danger and not current ? 'hover:text-danger' }}"
+           {{ current ? 'aria-current="page"' : '' }}>
+            <i class="{{ item.icon }} w-4 {{ current ? (danger ? 'text-danger' : 'text-ink-faint') }}" aria-hidden="true"></i>
+            <span class="flex-1 min-w-0 truncate" data-settings--nav-target="label">{{ item.labelKey|trans }}</span>
+            {% if item.slug == 'insight-reports' and pendingInsightReports > 0 %}
+                <span class="text-xs font-semibold px-1.5 py-0.5 rounded-full bg-accent text-accent-ink"
+                      aria-label="{{ 'admin.insight_reports.pending'|trans({ '%count%': pendingInsightReports }) }}">{{ pendingInsightReports }}</span>
+            {% endif %}
+            {% if item.slug == 'updates' and updateAvailable %}
+                <span class="w-2 h-2 rounded-full bg-accent"
+                      aria-label="{{ 'admin.updates.state.available'|trans }}"></span>
+            {% endif %}
+        </a>
+    </li>
+{% endmacro %}

@@ -136,7 +136,7 @@ stop, and a double-click is not a gesture a keyboard has.
         data-calendar--time-grid-target="block"
         data-event-id="{{ occurrence.event.id }}"
         data-recurring="{{ occurrence.event.isRecurring ? 'true' : 'false' }}"
-        data-read-only="{{ occurrence.event.calendar.isReadOnly ? 'true' : 'false' }}"
+        data-read-only="{{ calendar_locked(occurrence.event.calendar) ? 'true' : 'false' }}"
         {# Wall time on the GRID's clock, which is the clock the drag is
            measured against and the one the move route reads the answer back
            in. #}
@@ -147,7 +147,9 @@ stop, and a double-click is not a gesture a keyboard has.
 
     {% block timed_entry %}
         {% set occurrence = entry.primary %}
-        {% set readOnly = occurrence.event.calendar.isReadOnly %}
+        {# A read-only mirror, or a shared mailbox's calendar the reader may only
+           read (#1020). #}
+        {% set readOnly = calendar_locked(occurrence.event.calendar) %}
 
         {# `chip-open` is the hover growth — see the utility in app.css, which
            is where the `:not(:active)` gate is argued. `shadow-lg` with it so

@@ -31,8 +31,48 @@ The action buttons hide themselves while a compose card is open; see the
 
 <div id="reply_zone_{{ thread.id }}" class="mt-6" data-reply-zone>
 
+    {# Replying to a shared mailbox's mail needs at least the Draft right
+       (#1008); a reader still forwards, from their own address. #}
     {% if last is not null %}
-        {% set hasMultipleParticipants = ((last.toAddresses ?? [])|length + (last.ccAddresses ?? [])|length) > 1 %}
+        {% set mayReply = mailbox_rights(thread.account).mayDraft %}
+        {# Only when it would reach someone Reply does not (#1139) — the
+           builder that makes the draft answers, not a count of the addresses
+           on the mail, which included the reader's own. #}
+        {% set replyAllAdds = mayReply and reply_all_adds(last) %}
+        {# The reader's default reply (#1139) goes first, where the pointer
+           and the eye land. Moved in the markup, not with a flex `order`,
+           so Tab reaches the buttons in the order they are seen. #}
+        {% set replyAllFirst = replyAllAdds and app.user and app.user.replyAllByDefault %}
+
+        {% set replyButton %}
+            <a
+                href="{{ path('app_compose_reply', params|merge({ id: last.id })) }}"
+                data-shortcut="reply"
+                data-turbo-frame="{{ frame }}"
+                data-controller="compose--frame-target"
+                data-turbo-prefetch="false"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium
+                       text-ink-soft bg-sunken border border-line hover:bg-hover transition-colors"
+            >
+                <i class="fa-solid fa-reply text-xs" aria-hidden="true"></i>
+                {{ 'compose.reply'|trans }}
+            </a>
+        {% endset %}
+
+        {% set replyAllButton %}
+            <a
+                href="{{ path('app_compose_reply_all', params|merge({ id: last.id })) }}"
+                data-shortcut="reply-all"
+                data-turbo-frame="{{ frame }}"
+                data-controller="compose--frame-target"
+                data-turbo-prefetch="false"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium
+                       text-ink-soft bg-sunken border border-line hover:bg-hover transition-colors"
+            >
+                <i class="fa-solid fa-reply-all text-xs" aria-hidden="true"></i>
+                {{ 'compose.reply_all'|trans }}
+            </a>
+        {% endset %}
 
         {# Prefetch off on all three, and this is the row the report was about.
            Turbo Drive prefetches a link on hover, and hovering Reply is what
@@ -46,32 +86,12 @@ The action buttons hide themselves while a compose card is open; see the
            — see _thread_row.html.twig, where a prefetched response ALSO had to
            be declined for a second reason. #}
         <div data-reply-actions class="flex items-center gap-2 {{ sending ? 'hidden' : '' }}">
-            <a
-                href="{{ path('app_compose_reply', params|merge({ id: last.id })) }}"
-                data-shortcut="reply"
-                data-turbo-frame="{{ frame }}"
-                data-controller="compose--frame-target"
-                data-turbo-prefetch="false"
-                class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium
-                       text-ink-soft bg-sunken border border-line hover:bg-hover transition-colors"
-            >
-                <i class="fa-solid fa-reply text-xs" aria-hidden="true"></i>
-                {{ 'compose.reply'|trans }}
-            </a>
-
-            {% if hasMultipleParticipants %}
-                <a
-                    href="{{ path('app_compose_reply_all', params|merge({ id: last.id })) }}"
-                    data-shortcut="reply-all"
-                    data-turbo-frame="{{ frame }}"
-                    data-controller="compose--frame-target"
-                data-turbo-prefetch="false"
-                    class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium
-                           text-ink-soft bg-sunken border border-line hover:bg-hover transition-colors"
-                >
-                    <i class="fa-solid fa-reply-all text-xs" aria-hidden="true"></i>
-                    {{ 'compose.reply_all'|trans }}
-                </a>
+            {% if replyAllFirst %}
+                {{ replyAllButton }}
+                {{ replyButton }}
+            {% elseif mayReply %}
+                {{ replyButton }}
+                {% if replyAllAdds %}{{ replyAllButton }}{% endif %}
             {% endif %}
 
             <a

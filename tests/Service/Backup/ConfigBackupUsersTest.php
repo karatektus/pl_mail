@@ -308,6 +308,88 @@ final class ConfigBackupUsersTest extends KernelTestCase
         );
     }
 
+    /** Set up by an administrator and put away by its owner (#988), and still so. */
+    public function testAManagedHiddenMailboxComesBackManagedAndHidden(): void
+    {
+        $this->seedTheOperator();
+
+        $user = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => self::EMAIL]);
+        self::assertInstanceOf(User::class, $user);
+        $account          = static::getContainer()->get(AccountRepository::class)->findForUserOrdered($user)[0];
+        $account->managed      = true;
+        $account->hidden       = true;
+        $account->wkdPublished = ['desk@plmail.test'];
+        $this->entityManager->flush();
+
+        $document = $this->exporter->document();
+
+        $this->becomeADifferentInstallation();
+        $this->importer->apply($document);
+
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        $restored = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => self::EMAIL]);
+        self::assertInstanceOf(User::class, $restored);
+        $accounts = static::getContainer()->get(AccountRepository::class)->findForUserOrdered($restored);
+
+        self::assertTrue($accounts[0]->managed, 'the owner could remove it after a restore');
+        self::assertTrue($accounts[0]->hidden, 'a mailbox put away came back into the sidebar');
+        self::assertSame(['desk@plmail.test'], $accounts[0]->wkdPublished, 'its Web Key Directory addresses (#1035)');
+    }
+
+    /**
+     * A shared mailbox's own labels (#1014) and rules (#1016) travel with its
+     * owner and come back as the mailbox's, the rule pointed at the restored
+     * label.
+     */
+    public function testAMailboxsOwnLabelsComeBackAsTheMailboxs(): void
+    {
+        $this->seedTheOperator();
+
+        $user = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => self::EMAIL]);
+        self::assertInstanceOf(User::class, $user);
+        $account             = static::getContainer()->get(AccountRepository::class)->findForUserOrdered($user)[0];
+        $account->ownsLabels = true;
+
+        $label        = new Label();
+        $label->owner = $account;
+        $label->name  = 'Escalations';
+        $this->entityManager->persist($label);
+        $this->entityManager->flush();
+
+        $rule             = new MailRule();
+        $rule->account    = $account;
+        $rule->name       = 'Escalate';
+        $rule->conditions = ['operator' => 'AND', 'conditions' => [['fromAddress' => 'boss@example.test']]];
+        $rule->actions    = [['type' => 'applyLabel', 'labelId' => $label->id]];
+        $this->entityManager->persist($rule);
+        $this->entityManager->flush();
+
+        $document = $this->exporter->document();
+
+        $this->becomeADifferentInstallation();
+        $this->importer->apply($document);
+
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        $restored = static::getContainer()->get(UserRepository::class)->findOneBy(['email' => self::EMAIL]);
+        self::assertInstanceOf(User::class, $restored);
+        $mailbox = static::getContainer()->get(AccountRepository::class)->findForUserOrdered($restored)[0];
+
+        self::assertTrue($mailbox->ownsLabels);
+
+        $back = $this->entityManager->getRepository(Label::class)->findOneBy(['account' => $mailbox, 'name' => 'Escalations']);
+        self::assertInstanceOf(Label::class, $back, 'the mailbox\'s label did not come back as the mailbox\'s');
+        self::assertNull($back->usr);
+
+        $ruleBack = $this->entityManager->getRepository(MailRule::class)->findOneBy(['account' => $mailbox, 'name' => 'Escalate']);
+        self::assertInstanceOf(MailRule::class, $ruleBack, 'the mailbox\'s rule did not come back');
+        self::assertTrue($ruleBack->ofMailbox);
+        self::assertSame($back->id, $ruleBack->actions[0]['labelId']);
+    }
+
     /**
      * Everybody else comes back able to sign in, which is the other half of the
      * claim above — a restorer that simply stamped every account would be one

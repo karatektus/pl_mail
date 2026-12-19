@@ -29,6 +29,19 @@ test.beforeEach(() => {
     seed("seed-mail");
 });
 
+/**
+ * The first confirmed action on the page, ready to be pressed. Account removal
+ * lives in the account row's "…" menu since #988, so the menu is opened first.
+ */
+async function confirmedAction(page: import("@playwright/test").Page) {
+    await page.goto(CONFIRMED_ACTION_URL);
+    await page.locator("#card-accounts [data-account-menu]").first().click();
+
+    const action = await page.locator("form[data-turbo-confirm]:visible").first().getAttribute("action");
+
+    return page.locator(`form[data-turbo-confirm][action="${action}"]`);
+}
+
 /** Fails loudly instead of hanging: a native confirm() blocks the page. */
 function refuseNativeDialogs(page: import("@playwright/test").Page): () => number {
     let seen = 0;
@@ -45,9 +58,7 @@ test.describe("confirmations", () => {
     test("a confirmed action asks in the app, and Cancel means no", async ({ page }) => {
         const nativeDialogs = refuseNativeDialogs(page);
 
-        await page.goto(CONFIRMED_ACTION_URL);
-
-        const form = page.locator("form[data-turbo-confirm]").first();
+        const form = await confirmedAction(page);
         await expect(form, "no confirmed action on this page to exercise").toBeVisible();
 
         const question = await form.getAttribute("data-turbo-confirm") ?? "";
@@ -65,7 +76,8 @@ test.describe("confirmations", () => {
         await expect(dialog).toBeHidden();
 
         // Cancelling did not submit: the form is still there to be asked again.
-        await expect(form).toBeVisible();
+        await expect(form).toBeAttached();
+        await expect(page).toHaveURL(new RegExp(CONFIRMED_ACTION_URL));
 
         expect(nativeDialogs(), "a browser confirm() was reached").toBe(0);
     });
@@ -81,9 +93,7 @@ test.describe("confirmations", () => {
     test("Escape cancels rather than confirming", async ({ page }) => {
         const nativeDialogs = refuseNativeDialogs(page);
 
-        await page.goto(CONFIRMED_ACTION_URL);
-
-        const form = page.locator("form[data-turbo-confirm]").first();
+        const form = await confirmedAction(page);
         await form.locator('button[type="submit"], button:not([type])').first().click();
 
         const dialog = page.locator("#confirm-dialog");
@@ -91,7 +101,8 @@ test.describe("confirmations", () => {
 
         await page.keyboard.press("Escape");
         await expect(dialog).toBeHidden();
-        await expect(form, "Escape submitted the form").toBeVisible();
+        await expect(form, "Escape submitted the form").toBeAttached();
+        await expect(page).toHaveURL(new RegExp(CONFIRMED_ACTION_URL));
 
         expect(nativeDialogs()).toBe(0);
     });
@@ -103,9 +114,7 @@ test.describe("confirmations", () => {
      * — so the safe answer is the one a stray Enter or Space lands on.
      */
     test("the safe answer has the focus", async ({ page }) => {
-        await page.goto(CONFIRMED_ACTION_URL);
-
-        const form = page.locator("form[data-turbo-confirm]").first();
+        const form = await confirmedAction(page);
         await form.locator('button[type="submit"], button:not([type])').first().click();
         await expect(page.locator("#confirm-dialog")).toBeVisible();
 

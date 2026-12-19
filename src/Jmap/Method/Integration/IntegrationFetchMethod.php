@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace App\Jmap\Method\Integration;
 
 use App\Controller\Mail\ComposeAttachmentController;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\IntegrationException;
 use App\Domain\Helper\UploadStorage;
 use App\Entity\Mail\UploadedBlob;
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Blob\BlobId;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Integration\Integration\IntegrationRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Integration\IntegrationDriverRegistry;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -36,6 +39,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * `notCreated` with a SetError per one that did not come: `tooLarge`, or
  * `serverFail` with the service's reason. One bad file never stops the rest.
  */
+#[RequiresFeature(PolicyKey::Integrations)]
 final class IntegrationFetchMethod implements JmapMethod
 {
     public function __construct(
@@ -54,7 +58,7 @@ final class IntegrationFetchMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account     = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $account     = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null, AccountNeed::Draft);
         $integration = IntegrationBrowseMethod::attachable($this->integrations, $context, $arguments['integrationId'] ?? null);
 
         $fileIds = $arguments['fileIds'] ?? null;

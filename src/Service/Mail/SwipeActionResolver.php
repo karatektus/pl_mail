@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Mail;
 
+use App\Domain\DTO\Mail\MailboxRights;
 use App\Domain\DTO\Mail\SheetAffordance;
 use App\Domain\DTO\Mail\SwipeAffordance;
 use App\Domain\Enum\Mail\SheetEntry;
@@ -46,6 +47,7 @@ final class SwipeActionResolver
         private readonly MailPlacement $placement,
         private readonly UrlGeneratorInterface $urls,
         private readonly Security $security,
+        private readonly MailboxAccess $access,
     ) {
     }
 
@@ -129,6 +131,25 @@ final class SwipeActionResolver
             return false;
         }
 
+        // And what the reader may do on this mailbox (#597), as the strip
+        // asks it: Spam is the owner's; Move to and labels are the owner's
+        // too until the mailbox owns its labels, and then anybody's who may
+        // organize it (#1014); selecting is for somebody who may change
+        // anything at all.
+        $rights = $this->rights($item);
+        $filing = true === $item->account?->ownsLabels ? $rights->mayOrganize() : $rights->owner;
+
+        $allowed = match ($entry) {
+            SheetEntry::Move, SheetEntry::Labels                  => $filing,
+            SheetEntry::Spam                                      => $rights->owner,
+            SheetEntry::Select                                    => $rights->mayFlag(),
+            default                                               => $rights->mayOrganize(),
+        };
+
+        if (false === $allowed) {
+            return false;
+        }
+
         return match ($entry) {
             SheetEntry::Trash   => $ordinary,
             SheetEntry::Restore => false === $ordinary,
@@ -139,6 +160,17 @@ final class SwipeActionResolver
             SheetEntry::Spam    => $item instanceof MessageThread && false === $discarded,
             SheetEntry::Select  => true,
         };
+    }
+
+    private function rights(MessageThread|Message $item): MailboxRights
+    {
+        // A row with no account is a sample (the list previews in Settings):
+        // nothing to refuse on it.
+        if (null === $item->account) {
+            return MailboxRights::owner();
+        }
+
+        return $this->access->rightsForReader($this->security->getUser(), $item->account);
     }
 
     /** Whether the signed-in user has switched on delete-now. Nobody signed in has not. */
@@ -177,6 +209,14 @@ final class SwipeActionResolver
         }
 
         if ($action->needsOrdinaryPlacement() && MailPlacement::NORMAL !== $this->placement->of($item)) {
+            return null;
+        }
+
+        // Read and unread for whoever may flag; the rest for whoever may
+        // organize (#597) — the strip's two conditions.
+        $rights = $this->rights($item);
+
+        if (SwipeAction::ReadUnread === $action ? false === $rights->mayFlag() : false === $rights->mayOrganize()) {
             return null;
         }
 

@@ -1,0 +1,9 @@
+{#
+Response to adding, editing or deleting an organisation sign-in: the whole
+list again, and the modal closes — as for groups.
+#}
+<turbo-stream action="replace" target="admin-sign-ins">
+    <template>
+        {% include 'admin/sign_in/_frame.html.twig' %}
+    </template>
+</turbo-stream>

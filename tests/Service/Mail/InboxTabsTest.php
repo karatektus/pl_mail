@@ -8,7 +8,9 @@ use App\Domain\Enum\Mail\MessageCategory;
 use App\Entity\Mail\InboxCategory;
 use App\Entity\User\User;
 use App\Repository\Mail\InboxCategory\InboxCategoryRepository;
+use App\Repository\Mail\AccountAccess\AccountAccessRepository;
 use App\Service\Mail\InboxTabs;
+use App\Service\Mail\MailboxAccess;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -29,7 +31,7 @@ final class InboxTabsTest extends TestCase
         $repository = $this->createMock(InboxCategoryRepository::class);
         $repository->expects(self::never())->method('findForUserOrdered');
 
-        $tabs   = new InboxTabs($repository);
+        $tabs   = new InboxTabs($repository, $this->access());
         $reader = $this->user('reader');
 
         self::assertSame('promotions', $tabs->resolve($reader, 'promotions')?->value);
@@ -44,7 +46,7 @@ final class InboxTabsTest extends TestCase
         $repository = $this->createMock(InboxCategoryRepository::class);
         $repository->expects(self::once())->method('findForUserOrdered')->willReturn([]);
 
-        $tabs   = new InboxTabs($repository);
+        $tabs   = new InboxTabs($repository, $this->access());
         $reader = $this->user('reader');
 
         $tabs->resolve($reader, 'c12');
@@ -67,7 +69,7 @@ final class InboxTabsTest extends TestCase
             static fn (User $user): array => 'reader' === $user->getUserIdentifier() ? [$shipping] : [],
         );
 
-        $tabs = new InboxTabs($repository);
+        $tabs = new InboxTabs($repository, $this->access());
 
         self::assertSame('c12', $tabs->resolve($this->user('reader'), 'c12')?->value);
         self::assertSame('Shipping', $tabs->resolve($this->user('reader'), 'c12')->name);
@@ -81,7 +83,7 @@ final class InboxTabsTest extends TestCase
 
         $values = array_map(
             static fn ($tab): string => $tab->value,
-            (new InboxTabs($repository))->allFor($this->user('reader')),
+            (new InboxTabs($repository, $this->access()))->allFor($this->user('reader')),
         );
 
         self::assertSame(
@@ -105,7 +107,7 @@ final class InboxTabsTest extends TestCase
 
         self::assertSame(
             ['primary', 'c40', 'updates', 'social', 'promotions', 'forums', 'c12'],
-            $this->keys((new InboxTabs($repository))->allFor($reader)),
+            $this->keys((new InboxTabs($repository, $this->access()))->allFor($reader)),
         );
     }
 
@@ -122,7 +124,7 @@ final class InboxTabsTest extends TestCase
         $reader = $this->user('reader');
         $reader->categorySorting->switchOff([MessageCategory::Forums, MessageCategory::Primary]);
 
-        $tabs = new InboxTabs($repository);
+        $tabs = new InboxTabs($repository, $this->access());
 
         self::assertNotContains('forums', $this->keys($tabs->allFor($reader)));
         self::assertContains('primary', $this->keys($tabs->allFor($reader)), 'Primary cannot be switched off');
@@ -136,7 +138,7 @@ final class InboxTabsTest extends TestCase
         $repository = $this->createMock(InboxCategoryRepository::class);
         $repository->expects(self::exactly(2))->method('findForUserOrdered')->willReturn([]);
 
-        $tabs = new InboxTabs($repository);
+        $tabs = new InboxTabs($repository, $this->access());
 
         $tabs->customFor($this->user('reader'));
         $tabs->reset();
@@ -151,6 +153,12 @@ final class InboxTabsTest extends TestCase
     private function keys(array $tabs): array
     {
         return array_map(static fn ($tab): string => $tab->value, $tabs);
+    }
+
+    /** Nobody shares a mailbox with these readers: they have no id, so it is asked nothing. */
+    private function access(): MailboxAccess
+    {
+        return new MailboxAccess($this->createStub(AccountAccessRepository::class));
     }
 
     private function user(string $email): User

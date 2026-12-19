@@ -14,6 +14,7 @@ use App\Service\Ai\AiCallRecorder;
 use App\Service\Ai\AiPermissions;
 use App\Service\Ai\OllamaClient;
 use App\Service\Ai\OpenAiClient;
+use App\Service\Policy\PolicyResolver;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\NullLogger;
@@ -163,7 +164,7 @@ final class AiPermissionsTest extends KernelTestCase
         $this->em->persist($settings);
         $this->em->flush();
 
-        $permissions = new AiPermissions($this->assistant());
+        $permissions = new AiPermissions($this->assistant(), static::getContainer()->get(PolicyResolver::class));
 
         foreach (AiFeature::cases() as $feature) {
             self::assertFalse($permissions->allows(new User(), $feature));
@@ -229,7 +230,7 @@ final class AiPermissionsTest extends KernelTestCase
         $this->em->persist($settings);
         $this->em->flush();
 
-        return new AiPermissions($this->assistant());
+        return new AiPermissions($this->assistant(), static::getContainer()->get(PolicyResolver::class));
     }
 
     /**

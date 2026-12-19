@@ -291,7 +291,7 @@ test.describe("account health", () => {
  */
 const HEALTHY_USER = {
     email: `e2e-healthy-w${WORKER_SLOT}@plmail.test`,
-    password: TEST_USER.password,
+    password: `e2e-healthy-w${WORKER_SLOT}@plmail.test`,
 };
 
 test.describe("account health, when there is none to report", () => {

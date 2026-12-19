@@ -203,8 +203,13 @@ final readonly class SealedDrafts
             throw new SealRefused('compose.seal.keys_changed');
         }
 
+        // A mailbox with a key of its own signs with it (#1034).
+        if (null !== $this->guard->mailboxSignerRefusal($message->account, $scheme, $kind, $seal['signer'])) {
+            throw new SealRefused('compose.seal.keys_changed');
+        }
+
         if (SealGuard::KIND_ENCRYPTED === $kind) {
-            $refusal = $this->guard->keyRefusal($message->account->usr, $seal['recipients'], $seal['fingerprints'], $scheme);
+            $refusal = $this->guard->keyRefusal($message->account->usr, $seal['recipients'], $seal['fingerprints'], $scheme, $message->account);
 
             if (null !== $refusal) {
                 throw new SealRefused('compose.seal.keys_changed');

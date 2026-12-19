@@ -16,6 +16,7 @@ use App\Service\Ai\OllamaClient;
 use App\Service\Ai\OpenAiClient;
 use App\Service\Ai\PromptLibrary;
 use App\Service\Ai\WritingAssistant;
+use App\Service\Policy\PolicyResolver;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\NullLogger;
@@ -357,7 +358,7 @@ final class WritingStreamTest extends KernelTestCase
             new NullLogger(),
         );
 
-        return new WritingAssistant($ai, new AiPermissions($ai), new PromptLibrary($this->settings));
+        return new WritingAssistant($ai, new AiPermissions($ai, static::getContainer()->get(PolicyResolver::class)), new PromptLibrary($this->settings));
     }
 
     /**

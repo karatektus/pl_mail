@@ -39,4 +39,24 @@ final class SamplePdfTest extends TestCase
         self::assertSame(SamplePdf::locked('secret'), SamplePdf::locked('secret'));
         self::assertNotSame(SamplePdf::locked('secret'), SamplePdf::locked('another'));
     }
+
+    /**
+     * The restricted sample is encrypted, withholds printing and copying, and
+     * is not the locked one with another name (#1195).
+     *
+     * Encrypted with an empty user password, so its text is still unreadable in
+     * the bytes even though every reader opens it without asking. That is what
+     * makes pdf.js report it as encrypted, which is the one thing the reader's
+     * "Download unlocked" button is shown on.
+     */
+    public function testTheRestrictedDocumentWithholdsPrintingAndCopying(): void
+    {
+        $restricted = SamplePdf::restricted();
+
+        self::assertStringContainsString('/Encrypt 6 0 R', $restricted);
+        self::assertStringContainsString('/P -24 ', $restricted);
+        self::assertStringNotContainsString('plMail restricted page', $restricted);
+        self::assertSame(SamplePdf::restricted(), SamplePdf::restricted());
+        self::assertNotSame(SamplePdf::locked(''), $restricted);
+    }
 }

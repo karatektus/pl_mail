@@ -14,6 +14,8 @@ use App\Domain\Enum\Integration\Provider;
 use App\Domain\Exception\ConfigBackupException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use App\Infrastructure\Backup\ConfigBackupCipher;
+use App\Entity\Mail\OrganisationSignIn;
+use App\Entity\User\Group;
 use App\Service\Integration\TrustedHostList;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -171,6 +173,12 @@ final readonly class ConfigBackupImporter
         $this->entityManager->wrapInTransaction(function () use ($plan, $document): void {
             $this->applyDatabase($plan, $this->section($document, 'database'));
             $this->applyUsers($plan, $this->section($document, 'users'));
+            $this->applyGroups($plan, $this->section($document, 'database'));
+            $this->applyPolicies($plan, $this->section($document, 'database'));
+            $this->applyOrganisationTemplates($plan, $this->section($document, 'database'));
+            $this->applySignaturePresets($plan, $this->section($document, 'database'));
+            $this->applyMailboxAccess($plan, $this->section($document, 'database'));
+            $this->applySystemMail($plan, $this->section($document, 'database'));
         });
 
         $items = $this->applyFiles($plan, $this->section($document, 'files'));
@@ -295,6 +303,8 @@ final readonly class ConfigBackupImporter
         ConfigBackupDatabase::OIDC_CONFIG,
         ConfigBackupDatabase::WORKER_SETTINGS,
         ConfigBackupDatabase::SENDER_PICTURE_SETTINGS,
+        ConfigBackupDatabase::INSTANCE_FEATURES,
+        ConfigBackupDatabase::SYSTEM_MAIL,
     ];
 
     private function databaseItems(array $database): array
@@ -334,7 +344,7 @@ final readonly class ConfigBackupImporter
         // understands instead of failing whole. It is skipped SILENTLY only
         // because the review lists what will happen — an unlisted provider is
         // visibly not in the plan.
-        foreach ([ConfigBackupDatabase::MAIL_PROVIDERS, ConfigBackupDatabase::INTEGRATION_PROVIDERS, ConfigBackupDatabase::TRUSTED_HOSTS] as $table) {
+        foreach ([ConfigBackupDatabase::MAIL_PROVIDERS, ConfigBackupDatabase::INTEGRATION_PROVIDERS, ConfigBackupDatabase::TRUSTED_HOSTS, ConfigBackupDatabase::GROUPS, ConfigBackupDatabase::POLICIES, ConfigBackupDatabase::ORGANISATION_TEMPLATES, ConfigBackupDatabase::SIGNATURE_PRESETS, ConfigBackupDatabase::MAILBOX_ACCESS, ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES, ConfigBackupDatabase::MAILBOX_KEYS, ConfigBackupDatabase::ORGANISATION_SIGN_INS] as $table) {
             $live = $this->providerNames($current, $table);
 
             foreach ($this->providerNames($database, $table) as $key => $values) {
@@ -451,6 +461,9 @@ final readonly class ConfigBackupImporter
                     ConfigBackupDatabase::OIDC_CONFIG     => $this->database->restoreOidcConfig($values),
                     ConfigBackupDatabase::WORKER_SETTINGS => $this->database->restoreWorkerSettings($values),
                     ConfigBackupDatabase::SENDER_PICTURE_SETTINGS => $this->database->restoreSenderPictureSettings($values),
+                    ConfigBackupDatabase::INSTANCE_FEATURES => $this->database->restoreInstanceFeatures($values),
+                    // Names a mailbox, so it waits for the users: applySystemMail().
+                    ConfigBackupDatabase::SYSTEM_MAIL => null,
                 };
 
                 continue;
@@ -468,6 +481,10 @@ final readonly class ConfigBackupImporter
 
             if (ConfigBackupDatabase::TRUSTED_HOSTS === $table && null !== $host = TrustedHostList::normalise((string) $key)) {
                 $this->database->restoreTrustedHost($host, $values);
+            }
+
+            if (ConfigBackupDatabase::ORGANISATION_SIGN_INS === $table) {
+                $this->database->restoreOrganisationSignIn((string) $key, $values);
             }
         }
     }
@@ -527,6 +544,209 @@ final readonly class ConfigBackupImporter
     }
 
     /**
+     * The groups, after the users (#979): a member the same file brought back
+     * can only be found once they exist. Flushed first, because the members
+     * are looked up by a query and a query does not see unflushed rows.
+     *
+     * @param array<string, mixed> $database
+     */
+    private function applyGroups(ConfigBackupPlan $plan, array $database): void
+    {
+        $this->entityManager->flush();
+
+        $groups = $this->providerNames($database, ConfigBackupDatabase::GROUPS);
+
+        foreach ($plan->items as $item) {
+            if (ConfigBackupSection::Database !== $item->section
+                || false === $item->isWritten()
+                || false === $item->change->isMaterial()
+                || false === str_starts_with($item->key, ConfigBackupDatabase::GROUPS . '.')
+            ) {
+                continue;
+            }
+
+            $name = substr($item->key, strlen(ConfigBackupDatabase::GROUPS) + 1);
+
+            $this->database->restoreGroup($name, $groups[$name] ?? []);
+        }
+    }
+
+    /**
+     * The policies, after the groups and users their overrides belong to
+     * (#596). Flushed first for the same reason as the groups.
+     *
+     * @param array<string, mixed> $database
+     */
+    private function applyPolicies(ConfigBackupPlan $plan, array $database): void
+    {
+        $this->entityManager->flush();
+
+        $policies = $this->providerNames($database, ConfigBackupDatabase::POLICIES);
+
+        foreach ($plan->items as $item) {
+            if (ConfigBackupSection::Database !== $item->section
+                || false === $item->isWritten()
+                || false === $item->change->isMaterial()
+                || false === str_starts_with($item->key, ConfigBackupDatabase::POLICIES . '.')
+            ) {
+                continue;
+            }
+
+            $entry = substr($item->key, strlen(ConfigBackupDatabase::POLICIES) + 1);
+
+            $this->database->restorePolicy($entry, $policies[$entry] ?? []);
+        }
+    }
+
+    /**
+     * The signature presets (#1060), after the groups they are for.
+     *
+     * @param array<string, mixed> $database
+     */
+    private function applySignaturePresets(ConfigBackupPlan $plan, array $database): void
+    {
+        $this->entityManager->flush();
+
+        $presets = $this->providerNames($database, ConfigBackupDatabase::SIGNATURE_PRESETS);
+        $prefix  = ConfigBackupDatabase::SIGNATURE_PRESETS . '.';
+
+        foreach ($plan->items as $item) {
+            if (ConfigBackupSection::Database !== $item->section
+                || false === $item->isWritten()
+                || false === $item->change->isMaterial()
+                || false === str_starts_with($item->key, $prefix)
+            ) {
+                continue;
+            }
+
+            $entry = substr($item->key, strlen($prefix));
+
+            $this->database->restoreSignaturePreset($entry, $presets[$entry] ?? []);
+        }
+    }
+
+    /**
+     * The organisation templates (#1059), after the groups they are for.
+     * Flushed first for the same reason as the policies.
+     *
+     * @param array<string, mixed> $database
+     */
+    private function applyOrganisationTemplates(ConfigBackupPlan $plan, array $database): void
+    {
+        $this->entityManager->flush();
+
+        $templates = $this->providerNames($database, ConfigBackupDatabase::ORGANISATION_TEMPLATES);
+        $prefix    = ConfigBackupDatabase::ORGANISATION_TEMPLATES . '.';
+
+        foreach ($plan->items as $item) {
+            if (ConfigBackupSection::Database !== $item->section
+                || false === $item->isWritten()
+                || false === $item->change->isMaterial()
+                || false === str_starts_with($item->key, $prefix)
+            ) {
+                continue;
+            }
+
+            $entry = substr($item->key, strlen($prefix));
+
+            $this->database->restoreOrganisationTemplate($entry, $templates[$entry] ?? []);
+        }
+    }
+
+    /**
+     * The system mail sender (#97), after the users and their mailboxes it
+     * names. Flushed first so the mailboxes just made can be found.
+     *
+     * @param array<string, mixed> $database
+     */
+    private function applySystemMail(ConfigBackupPlan $plan, array $database): void
+    {
+        foreach ($plan->items as $item) {
+            if (ConfigBackupSection::Database === $item->section
+                && ConfigBackupDatabase::SYSTEM_MAIL === $item->key
+                && true === $item->isWritten()
+                && true === $item->change->isMaterial()
+            ) {
+                $this->entityManager->flush();
+
+                $values = $database[ConfigBackupDatabase::SYSTEM_MAIL] ?? [];
+
+                $this->database->restoreSystemMail(is_array($values) ? $values : []);
+            }
+        }
+    }
+
+    /**
+     * Who may reach shared mailboxes (#597), last: after the users and their
+     * mailboxes, and the groups, that the rows name. Flushed first for the
+     * groups' reason.
+     *
+     * @param array<string, mixed> $database
+     */
+    private function applyMailboxAccess(ConfigBackupPlan $plan, array $database): void
+    {
+        $this->entityManager->flush();
+
+        $rows = $this->providerNames($database, ConfigBackupDatabase::MAILBOX_ACCESS);
+
+        foreach ($plan->items as $item) {
+            if (ConfigBackupSection::Database !== $item->section
+                || false === $item->isWritten()
+                || false === $item->change->isMaterial()
+                || false === str_starts_with($item->key, ConfigBackupDatabase::MAILBOX_ACCESS . '.')
+            ) {
+                continue;
+            }
+
+            $entry = substr($item->key, strlen(ConfigBackupDatabase::MAILBOX_ACCESS) + 1);
+
+            $this->database->restoreMailboxAccess($entry, $rows[$entry] ?? []);
+        }
+
+        // Then each member's own settings for them (#1000), which name the
+        // mailboxes and the members' inboxes made above.
+        $this->entityManager->flush();
+
+        $preferences = $this->providerNames($database, ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES);
+        $prefix      = ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES . '.';
+
+        foreach ($plan->items as $item) {
+            if (ConfigBackupSection::Database !== $item->section
+                || false === $item->isWritten()
+                || false === $item->change->isMaterial()
+                || false === str_starts_with($item->key, $prefix)
+            ) {
+                continue;
+            }
+
+            $entry = substr($item->key, strlen($prefix));
+
+            $this->database->restoreSharedMailboxPreference($entry, $preferences[$entry] ?? []);
+        }
+
+        // Then the mailboxes' keys (#1032), whose copies name the receiving
+        // keys the users' keyrings brought back.
+        $this->entityManager->flush();
+
+        $keys   = $this->providerNames($database, ConfigBackupDatabase::MAILBOX_KEYS);
+        $prefix = ConfigBackupDatabase::MAILBOX_KEYS . '.';
+
+        foreach ($plan->items as $item) {
+            if (ConfigBackupSection::Database !== $item->section
+                || false === $item->isWritten()
+                || false === $item->change->isMaterial()
+                || false === str_starts_with($item->key, $prefix)
+            ) {
+                continue;
+            }
+
+            $entry = substr($item->key, strlen($prefix));
+
+            $this->database->restoreMailboxKey($entry, $keys[$entry] ?? []);
+        }
+    }
+
+    /**
      * Whether this build has a driver for the provider a document names.
      *
      * Two enums and one question, so the planner and the applier cannot come to
@@ -542,6 +762,15 @@ final readonly class ConfigBackupImporter
             // can write. A host that does not read as one is skipped, not a
             // row the admin page could never match.
             ConfigBackupDatabase::TRUSTED_HOSTS         => null !== TrustedHostList::normalise($key),
+            // Any name the table can hold.
+            ConfigBackupDatabase::GROUPS                => '' !== trim($key) && mb_strlen(trim($key)) <= Group::NAME_MAX_LENGTH,
+            ConfigBackupDatabase::POLICIES              => null !== ConfigBackupDatabase::parsePolicyEntry($key),
+            ConfigBackupDatabase::ORGANISATION_TEMPLATES => null !== ConfigBackupDatabase::parseOrganisationTemplateEntry($key),
+            ConfigBackupDatabase::SIGNATURE_PRESETS     => 'everyone' === $key || (str_starts_with($key, 'group:') && '' !== trim(substr($key, 6))),
+            ConfigBackupDatabase::MAILBOX_ACCESS        => null !== ConfigBackupDatabase::parseMailboxAccessEntry($key),
+            ConfigBackupDatabase::SHARED_MAILBOX_PREFERENCES => 'user' === (ConfigBackupDatabase::parseMailboxAccessEntry($key)[2] ?? null),
+            ConfigBackupDatabase::ORGANISATION_SIGN_INS => '' !== trim($key) && mb_strlen($key) <= OrganisationSignIn::NAME_MAX_LENGTH,
+            ConfigBackupDatabase::MAILBOX_KEYS          => 3 === count(explode('|', $key)) && 1 === preg_match('/^[0-9a-f]{40,64}$/i', explode('|', $key)[2]),
             default                                     => false,
         };
     }

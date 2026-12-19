@@ -1,0 +1,66 @@
+{#
+The picture of one account (#707), in a modal the row's ⋯ menu opens.
+
+Worn by the account's address and its aliases wherever plMail draws a sender,
+in place of the owner's profile picture. Choosing a file sends it; Remove goes
+back to the profile picture. The answer is the account list's stream, which
+closes the modal.
+
+Accepts:
+  account     Account   the account the picture is for
+  reference   ?string   the current picture's SenderPictureReference, if any
+#}
+{% extends '_layout/app.html.twig' %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        <template data-ui--modal-frame-title>{{ 'settings.accounts.picture.change'|trans({ '%account%': account.displayAddress }) }}</template>
+
+        <div class="px-5 py-4 space-y-3" data-account-picture>
+            <div class="flex items-center gap-3">
+                {% if reference %}
+                    <img src="{{ path('app_sender_picture', { reference: reference }) }}" alt=""
+                         class="w-12 h-12 rounded-full object-cover shrink-0" data-account-picture-current>
+                {% else %}
+                    <span class="w-12 h-12 rounded-full bg-raised flex items-center justify-center shrink-0 text-ink-faint" aria-hidden="true">
+                        <i class="fa-regular fa-user"></i>
+                    </span>
+                {% endif %}
+                <p class="text-xs text-ink-faint">
+                    {{ (reference ? 'settings.accounts.picture.current' : 'settings.accounts.picture.none')|trans }}
+                </p>
+            </div>
+
+            <form method="post" action="{{ path('app_account_picture', { id: account.id }) }}"
+                  enctype="multipart/form-data" data-account-picture-form
+                  data-controller="ui--auto-submit">
+                <input type="hidden" name="_token" value="{{ csrf_token('account-picture' ~ account.id) }}">
+                <label for="account-picture-{{ account.id }}" class="block text-sm font-medium text-ink mb-1">
+                    {{ 'settings.accounts.picture.upload'|trans }}
+                </label>
+                <input type="file" id="account-picture-{{ account.id }}" name="picture"
+                       accept="{{ constant('App\\Domain\\Helper\\AvatarStorage::ALLOWED_MIME')|join(',') }}"
+                       data-action="change->ui--auto-submit#submit"
+                       class="block w-full text-sm text-ink-muted file:mr-3 file:px-3 file:h-8 file:rounded-lg file:border-0 file:bg-raised file:text-ink file:cursor-pointer">
+                <p class="mt-1 text-xs text-ink-faint">{{ 'settings.accounts.picture.help'|trans }}</p>
+            </form>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 px-5 py-3.5">
+            {% if reference %}
+                <form method="post" action="{{ path('app_account_picture', { id: account.id }) }}" class="mr-auto">
+                    <input type="hidden" name="_token" value="{{ csrf_token('account-picture' ~ account.id) }}">
+                    <input type="hidden" name="remove" value="1">
+                    <button type="submit" data-account-picture-remove
+                            class="px-3 h-9 rounded-lg text-sm font-medium text-ink-soft hover:bg-hover transition-colors cursor-pointer">
+                        {{ 'settings.accounts.picture.remove'|trans }}
+                    </button>
+                </form>
+            {% endif %}
+            <button type="button" data-action="click->ui--modal#close"
+                    class="px-3 h-9 rounded-lg text-sm font-medium text-ink-soft hover:bg-hover transition-colors cursor-pointer">
+                {{ 'form.cancel'|trans }}
+            </button>
+        </div>
+    </turbo-frame>
+{% endblock %}

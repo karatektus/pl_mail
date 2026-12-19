@@ -1,0 +1,27 @@
+{#
+mail/reaction/_reactions.stream.html.twig
+─────────────────────────────────────────────────────────────────────────────
+The chips under one message, redrawn after a reaction was sent from it
+(ReactionController) or taken back (ReactionUndoController), and the toast
+that says so.
+
+Variables:
+  message  Message|null — null when the message it was drawn on is not in the
+           conversation, and then only the toast is said
+  toast    optional { message: translation key, type, extra } — see
+           _partials/_toast.stream.html.twig
+#}
+{% if message is not null %}
+<turbo-stream action="replace" target="message_reactions_{{ message.id }}">
+    <template>
+        {% include 'mail/reaction/_reactions.html.twig' with { message: message } only %}
+    </template>
+</turbo-stream>
+{% endif %}
+{% if toast is defined and toast is not null %}
+    {% include '_partials/_toast.stream.html.twig' with {
+        message: toast.message|trans,
+        type:    toast.type,
+        extra:   toast.extra ?? {},
+    } only %}
+{% endif %}

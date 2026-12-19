@@ -124,7 +124,9 @@ final readonly class EventClusterer
     {
         // A new event has no identity yet, and an event with no UID is not
         // matchable against anything — both are a cluster of one.
-        if ('' === $event->uid) {
+        // Nor is an event on a shared mailbox's calendar (#1020) matched with
+        // the reader's own rows: it is the mailbox owner's, and alone.
+        if ('' === $event->uid || $event->usr !== $user) {
             return [$event];
         }
 
@@ -217,10 +219,14 @@ final readonly class EventClusterer
      * it — a UID is free-form text and may contain anything, including the
      * separator, and "same key by coincidence" here means two unrelated
      * meetings drawn as one.
+     *
+     * And the owner's id between them (#1020): a meeting on a shared mailbox's
+     * calendar and the member's own copy of it are two chips, because one
+     * editor cannot write both — copiesOf() reaches only the reader's rows.
      */
     private function keyOf(CalendarEventOccurrence $occurrence): string
     {
-        return sprintf('%d|%s', $occurrence->startsAt?->getTimestamp() ?? 0, (string) $occurrence->event?->uid);
+        return sprintf('%d|%d|%s', $occurrence->startsAt?->getTimestamp() ?? 0, (int) $occurrence->usr?->id, (string) $occurrence->event?->uid);
     }
 
     /**

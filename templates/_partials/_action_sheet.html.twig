@@ -18,6 +18,11 @@ the sheet opens.
 
 Variables: sidebarCounts (the list's own, for the move menu's labels).
 #}
+{# The labels the pickers offer: a shared mailbox's own on that mailbox's
+   list, once it owns its labels (#1014); the reader's own everywhere else. #}
+{% set _pickerAccount = (account ?? null) is not null and account.ownsLabels ? account : null %}
+{# Nothing to offer there to somebody who may not organize it. #}
+{% set _pickerLabels = _pickerAccount ? (mailbox_rights(_pickerAccount).mayOrganize ? picker_labels(_pickerAccount) : []) : sidebarCounts.flattenedUserLabels %}
 {% set entry_class = 'w-full flex items-center gap-3 px-4 py-3 text-sm text-left text-ink-soft hover:bg-hover transition-colors cursor-pointer' %}
 {% set icon_class = 'w-4 text-center text-ink-faint' %}
 
@@ -80,7 +85,7 @@ Variables: sidebarCounts (the list's own, for the move menu's labels).
                     <div data-sheet-picker-scope="move" class="absolute inset-0">
                         {% include '_partials/_move_menu.html.twig' with {
                             sidebarCounts: sidebarCounts,
-                            labels: move_labels(sidebarCounts.flattenedUserLabels),
+                            labels: move_labels(_pickerLabels, _pickerAccount),
                             targetId: 0,
                             carried: [],
                             placement: '',
@@ -95,7 +100,7 @@ Variables: sidebarCounts (the list's own, for the move menu's labels).
                     </button>
                     <div data-sheet-picker-scope="labels" class="absolute inset-0">
                         {% include '_partials/_label_menu.html.twig' with {
-                            labels: tag_labels(sidebarCounts.flattenedUserLabels),
+                            labels: tag_labels(_pickerLabels, _pickerAccount),
                             targetType: 'thread',
                             targetId: 0,
                             trigger: false,

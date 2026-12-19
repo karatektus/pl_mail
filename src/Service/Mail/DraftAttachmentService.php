@@ -28,13 +28,22 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final readonly class DraftAttachmentService
 {
     /**
-     * Per-file ceiling for compose attachments. The compose window reads it too
-     * (via ComposeAttachmentController::MAX_ATTACHMENT_BYTES) so it can refuse an
-     * oversized file before it is uploaded.
+     * The most one file may be, whatever it is sent through: a guard on what a
+     * browser may upload, not the limit of any mail server (#1205).
      *
-     * Must stay under upload_max_filesize (frankenphp/conf.d/10-app.ini).
+     * It used to be 25 MB and stood in for every server's limit, which it
+     * fitted none of: servers limit the whole message, counted encoded, and
+     * each account's way out has its own number. That is SendSizeLimit's now,
+     * checked against the whole message when it is sent. This is only the
+     * largest any of them documents — Exchange Online's 150 MB — so that no
+     * file a server would take is refused here first.
+     *
+     * The compose window reads it too (via
+     * ComposeAttachmentController::MAX_ATTACHMENT_BYTES) to refuse a file
+     * before uploading it. Must stay under upload_max_filesize
+     * (frankenphp/conf.d/10-app.ini).
      */
-    public const int MAX_BYTES = 25 * 1024 * 1024;
+    public const int MAX_BYTES = 150 * 1024 * 1024;
 
     /**
      * The images a draft can send smaller (#502): what every browser can
@@ -127,7 +136,9 @@ final readonly class DraftAttachmentService
      * The content id is minted here rather than by the caller because it is
      * the part's identity on the wire: MessageSendService::buildEmail() embeds
      * the file under it, and InlineImageRewriter rewrites the body's <img> to
-     * match. Two halves of one reference, so one place decides it.
+     * match. Two halves of one reference, so one place decides it. A forward or
+     * a reply keeps the id its quote already names instead; see
+     * attachInlineBytes().
      *
      * @return MessagePart|string the stored part, or the reason it was refused
      */
@@ -148,23 +159,47 @@ final readonly class DraftAttachmentService
             return $this->translator->trans('compose.upload.images_only');
         }
 
+        return $this->attachInlineBytes(
+            $message,
+            (string) $file->getClientOriginalName(),
+            $contentType,
+            (string) file_get_contents($file->getPathname()),
+            bin2hex(random_bytes(12)) . '@plmail',
+        );
+    }
+
+    /**
+     * Bytes we already hold, hung off a draft as part of its body.
+     *
+     * What attachInline() does once an upload has passed its checks, and what
+     * a forward does with the original's inline images (ForwardedAttachments).
+     * The content id is the caller's: an upload mints a new one, and a forward
+     * keeps the one the quoted body already names.
+     */
+    public function attachInlineBytes(
+        Message $message,
+        string  $filename,
+        string  $contentType,
+        string  $contents,
+        string  $contentId,
+    ): MessagePart {
         $storagePath = $this->storage->store(
             (int) $message->account->id,
             (int) ($message->mailbox->id ?? 0),
             (int) $message->id,
-            (string) $file->getClientOriginalName(),
-            (string) file_get_contents($file->getPathname()),
+            $filename,
+            $contents,
         );
 
         $part = new MessagePart();
         $part->message     = $message;
         $part->contentType = $contentType;
-        $part->filename    = basename((string) $file->getClientOriginalName());
+        $part->filename    = basename($filename);
         $part->disposition = 'inline';
-        $part->size        = $file->getSize();
+        $part->size        = strlen($contents);
         $part->storagePath = $storagePath;
         $part->isInline    = true;
-        $part->contentId   = bin2hex(random_bytes(12)) . '@plmail';
+        $part->contentId   = $contentId;
 
         $message->addMessagePart($part);
         $this->entityManager->persist($part);

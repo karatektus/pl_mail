@@ -9,6 +9,7 @@ use App\Service\Mail\PostIngest\EnrichmentRouter;
 use App\Infrastructure\Messaging\Message\ExtractEventsMessage;
 use App\Domain\DTO\Mail\RemoteFlagState;
 use App\Domain\Enum\Mail\LabelRole;
+use App\Domain\Enum\Mail\MailboxActivityAction;
 use App\Domain\Enum\Mail\MessageCategory;
 use App\Entity\Mail\InboxCategory;
 use App\Domain\Enum\Mail\MessageFlag;
@@ -89,6 +90,7 @@ final readonly class ThreadStatusUpdater
         private MessageBusInterface     $bus,
         private LoggerInterface         $logger,
         private ThreadPinService        $pins,
+        private ?MailboxActivityLog     $activity = null,
     ) {
     }
 
@@ -244,6 +246,9 @@ final readonly class ThreadStatusUpdater
         // Archiving is a move (#654): the pin goes only if its owner said so.
         $this->pins->moved($messages, discarded: false);
 
+        // Shared mailboxes keep a log of who did this (#1010).
+        $this->activity?->messages(MailboxActivityAction::Archived, $messages);
+
         $this->finish($messages);
     }
 
@@ -273,6 +278,9 @@ final readonly class ThreadStatusUpdater
 
         // The bin always takes a pin off — see ThreadPinService::moved().
         $this->pins->moved($messages, discarded: true);
+
+        // Shared mailboxes keep a log of who did this (#1010).
+        $this->activity?->messages(MailboxActivityAction::Trashed, $messages);
 
         $this->finish($messages);
     }
@@ -348,6 +356,9 @@ final readonly class ThreadStatusUpdater
         // Back to the inbox is a move too, out of the archive as much as out
         // of the bin — whose pins are already gone.
         $this->pins->moved($messages, discarded: false);
+
+        // Shared mailboxes keep a log of who did this (#1010).
+        $this->activity?->messages(MailboxActivityAction::Restored, $messages);
 
         $this->finish($messages);
     }
@@ -484,6 +495,9 @@ final readonly class ThreadStatusUpdater
             // internally; must run before flush.
             $this->propagator->detachLabel($messages, $label, deleteCopy: $asCopy);
         }
+
+        // Shared mailboxes keep a log of who did this (#1010).
+        $this->activity?->messages(true === $attach ? MailboxActivityAction::Labelled : MailboxActivityAction::Unlabelled, $messages, $label->fullName);
 
         $this->finish($messages);
     }
@@ -957,6 +971,9 @@ final readonly class ThreadStatusUpdater
             $messages,
             discarded: LabelRole::Spam === $destination->role || LabelRole::Trash === $destination->role,
         );
+
+        // Shared mailboxes keep a log of who did this (#1010).
+        $this->activity?->messages(MailboxActivityAction::Moved, $messages, $destination->fullName);
 
         $this->finish($messages);
     }

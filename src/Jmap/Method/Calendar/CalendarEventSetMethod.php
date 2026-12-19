@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Calendar;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Calendar\Calendar;
 use App\Entity\Calendar\CalendarEvent;
 use App\Infrastructure\Messaging\Message\SyncCalendarMessage;
@@ -11,14 +12,15 @@ use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Account\Owner;
 use App\Jmap\Calendar\IetfCalendarShape;
 use App\Jmap\Calendar\JmapEventWriter;
-use App\Jmap\Mapper\CalendarEventMapper;
 use App\Jmap\Calendar\OccurrenceId;
+use App\Jmap\Mapper\CalendarEventMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
-use App\Service\Calendar\Change\CalendarChangeReader;
 use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Calendar\CalendarEventWriter;
+use App\Service\Calendar\Change\CalendarChangeReader;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -56,6 +58,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * `stateMismatch` rather than allowed to overwrite what it never saw. It is the
  * same protection If-Match gives a CalDAV client, from the same number.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class CalendarEventSetMethod implements JmapMethod
 {
     public function __construct(
@@ -80,6 +83,11 @@ final class CalendarEventSetMethod implements JmapMethod
     {
         $owner = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
 
+        // A shared mailbox's (#1073): written only by those who may organize it.
+        if (false === $owner->writable) {
+            throw new MethodException('forbidden', 'Your access to this shared mailbox does not allow this.');
+        }
+
         $created = [];
         $notCreated = [];
         $updated = [];
@@ -91,7 +99,7 @@ final class CalendarEventSetMethod implements JmapMethod
         // is checked against and the oldState the answer carries, and they have
         // to be the same reading or the answer describes a different moment
         // than the guard did.
-        $oldState = $this->changes->stateForUser((int) $context->user->id);
+        $oldState = $this->changes->stateForUser((int) $owner->actingUser($context->user)->id);
 
         $ifInState = $arguments['ifInState'] ?? null;
 
@@ -108,7 +116,7 @@ final class CalendarEventSetMethod implements JmapMethod
 
         $this->entityManager->flush();
 
-        $newState = $this->changes->stateForUser((int) $context->user->id);
+        $newState = $this->changes->stateForUser((int) $owner->actingUser($context->user)->id);
 
         $this->dispatchSync($touched);
 
@@ -152,7 +160,7 @@ final class CalendarEventSetMethod implements JmapMethod
             try {
                 $properties = $this->ietf->write($properties);
 
-                $event = $this->jmapWriter->create($context->user, $properties, $owner);
+                $event = $this->jmapWriter->create($owner->actingUser($context->user), $properties, $owner);
             } catch (MethodException $exception) {
                 $notCreated[$creationId] = $exception->toError();
 
@@ -237,7 +245,7 @@ final class CalendarEventSetMethod implements JmapMethod
                 // server published, so an unchanged privacy is not a change.
                 $patch = $this->ietf->write($patch, $this->mapper->toJmap($event, null));
 
-                $this->jmapWriter->update($context->user, $event, $patch);
+                $this->jmapWriter->update($owner->actingUser($context->user), $event, $patch);
             } catch (MethodException $exception) {
                 $notUpdated[$id] = $exception->toError();
 
@@ -338,7 +346,7 @@ final class CalendarEventSetMethod implements JmapMethod
             return null;
         }
 
-        $event = $this->events->findOneForUser($context->user, (int) $id);
+        $event = $this->events->findOneForUser($owner->actingUser($context->user), (int) $id);
 
         if (null === $event || false === $owner->owns($event->calendar)) {
             return null;

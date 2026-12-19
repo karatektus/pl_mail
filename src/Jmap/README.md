@@ -162,6 +162,28 @@ column.
 - `Method/Settings/NotificationSettingsGet|SetMethod` — the singleton pair,
   per user, no `accountId`.
 
+**Preferences glue** (#1119)
+- `Mapper/PreferencesMapper` — the rest of Settings for the apps: each property
+  is a typed property on `User`, checked whole and refused (never clamped)
+  out of range; also the Session capability's choices and ranges.
+- `Method/Settings/PreferencesGet|SetMethod` — the singleton pair, per user,
+  no `accountId`.
+
+**Settings catalogue glue** (#1030)
+- `Method/Settings/UserSettingsGet|SetMethod` — every user setting of the web,
+  described for drawing; the definitions, backends and text live in
+  `Service/Settings/Catalogue` (SettingsDefinitions lists them card by card).
+
+**Filters glue** (#1121)
+- `Mapper/MailRuleMapper` — rules as JMAP objects, label ids as strings, and
+  the vocabulary the Session advertises.
+- `Method/Rule/MailRuleScope` — whose rules a person reaches: their own and
+  each managed shared mailbox's (#1016), as the Filters page.
+- `Method/Rule/MailRuleGet|Set|Preview|RunMethod` — per user, no `accountId`;
+  set and preview go through FilterAstValidator and
+  `Service/Rule/RuleActionSanitizer`, the same as the settings page, so no
+  app holds a rule of its own; set refuses what the page would drop.
+
 **Contacts** — `Method/Contact/ContactAutocompleteMethod`, and nothing else.
 There is no mapper and no repository of its own: it is one call into
 `App\Repository\Mail\Contact\ContactRepository::findForAutocomplete()`, the same query
@@ -291,6 +313,17 @@ Get these wrong and things fail quietly rather than loudly.
   with the same list. A re-sort that moves conversations between tabs records
   each one it moved as a Thread change, so `Thread/changes` tells a phone; it
   used to rewrite the column and tell nobody.
+
+  Writing them (#1124) goes through the services the settings pages use:
+  `InboxTab/set` through `InboxCategoryManager` and `InboxTabSettings` (the
+  switch, with its unpin and re-sort, and the order), `UnifiedInbox/set`
+  through `UnifiedInboxes`, and the sorting source in `Preferences/set`
+  through `CategorySortingSettings`, which re-sorts only when the source or
+  its precedence changed. The page and JMAP cannot disagree about what a
+  switch does because neither of them does it. The services refuse with a
+  translation key; JMAP translates it into the reader's language and sends
+  the sentence as the SetError's `description`, so an app shows what the web
+  would.
 
 - **A JMAP CalendarEvent id is a `calendar_event` id — the series.** The query
   that finds events is a `tsrange &&` overlap over `calendar_event_occurrence`,
@@ -898,7 +931,12 @@ statement that creates the need for it.
   paints the account's palette entry in, or the user's own colour as both. Hexes
   rather than `colorIndex`, so an app does not carry a copy of the palette that
   goes stale (pl_mail_android#132). Not under the appearance URN, which is the
-  user's and is not repeated per account.
+  user's and is not repeated per account. Since #988 also `managed` and
+  `hidden`, both booleans: `managed` means an administrator set the mailbox up
+  and its owner cannot remove it (false whenever team features are off), and
+  `hidden` means its owner put it away — an app leaves it out of its lists,
+  counts and senders as the web does, and shows no notifications for it. A
+  hidden account is still in the Session and still syncs.
 - `urn:plmail:params:jmap:sync` has no methods, and is in `Capability::SUPPORTED`
   anyway (as is `urn:plmail:params:jmap:account`, for the same reason). A client that lists a capability it depends on in `using` — the
   obvious thing to do — would otherwise have its whole request refused with

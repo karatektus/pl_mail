@@ -100,6 +100,15 @@ class SmtpMailSender implements MailDeliveryInterface
             return new SendDeferredException($e->getMessage(), SendFailure::Unavailable, null, $e);
         }
 
+        // 552: "exceeded storage allocation" in RFC 5321, and what servers
+        // answer a message over their SIZE limit with (RFC 1870 §6). Its own
+        // reason, so the draft says what to change rather than only "refused".
+        if (552 === $code) {
+            $this->logger->error('SmtpMailSender: the message is too large for the server', $context);
+
+            return new SendRefusedException($e->getMessage(), SendFailure::TooLarge, $e);
+        }
+
         if ($code >= 500 && $code < 600) {
             $this->logger->error('SmtpMailSender: send refused', $context);
 

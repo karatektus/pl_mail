@@ -82,8 +82,9 @@ blocks site storage cannot keep the secret; the phrase works there too.
 
 ## After a password reset
 
-When an administrator sets a new password for you (`app:user:password`), your keys are locked —
-nobody knows the old password they were wrapped under. Signing in afterwards:
+When you choose a new password through a reset link, or an administrator sets one for you
+(`app:user:password`), your keys are locked — nobody who knew the old password they were wrapped
+under was asked. Signing in afterwards:
 
 - on a known device, your keys open again on their own;
 - anywhere else, you get a fresh set of keys straight away so you can keep working, and the old
@@ -373,6 +374,65 @@ is open — so the server hands out the revoked key from then on.
 Publishing needs the installation to use keys.openpgp.org (`APP_KEY_SERVERS`) and **Also look on
 public key servers** to be on; otherwise the action is not offered. The Mailvelope key server is
 only asked for keys, not published to (see [Things that bite](#things-that-bite)).
+
+## Shared mailboxes
+
+A mailbox shared through **Admin → Team → Mailboxes** has a key of its own, and everybody who
+holds the mailbox holds a copy: its owner, the people and groups it is shared with, and every
+administrator. Each copy is sealed in the holder's browser to a key only that person's keyring
+opens, so the server still holds nothing it can read. Your keyring makes that key for you the
+first time it unlocks; you don't see it.
+
+**If the mailbox is yours and you already have a key for its address**, that key becomes the
+mailbox's, so mail your contacts encrypt to it keeps opening. Once the mailbox is shared, every page
+shows *Your key is requested*; **Share the key** hands it over (asking for your password once if
+your keys are locked). Your own copy stays: you keep reading with it, now as one of the mailbox's
+holders. **Later** puts the card away until your next visit.
+
+**If there was no key**, an administrator makes one, or brings in an existing one, on the
+mailbox's **Access** page. See [Mailboxes](admin.md#encryption-key).
+
+Somebody given access gets their copy when the access is given: the administrator's browser hands
+it over in the same step. Nothing waits for a background tab, which would usually find the keys
+locked. Somebody who never unlocked their keys yet is listed as waiting, and gets theirs the next
+time an administrator who holds the key opens the page. Taking the access away takes the copy
+with it.
+
+### Reading
+
+Encrypted mail in a shared mailbox opens with the mailbox's key, in your browser, just like your
+own. You never need the owner's keys, and a member's browser never sees them. Until somebody hands
+you your copy, the message says *Nobody has handed you this shared mailbox's key yet* rather than
+that no key fits; ask an administrator or the mailbox's owner to open its **Access** page.
+
+Signatures are checked against the senders' keys the mailbox keeps, not your own. Keeping a
+sender's key from the message banner changes the mailbox, so it needs the **Organize** right;
+with **Read** you see the banner without its buttons.
+
+**Keep decrypted mail here** is set per mailbox by whoever may manage it, under
+**Settings → Encryption → Decrypted mail on this server**. When it is on, any holder's open browser decrypts new mail in the
+background and hands the text in, so search and previews work for everybody.
+
+Drafts written as a shared mailbox are sealed to the mailbox's key, so another holder can open
+and finish them.
+
+### Sending
+
+Mail you send as a shared mailbox is signed with the mailbox's key, never with yours, and
+encrypted to that key as well as to the recipients, so everybody who holds the mailbox can read
+the sent copy. Its Autocrypt header and attached key are the mailbox's too. The recipients' keys
+are the ones the mailbox keeps.
+
+Until you hold a copy of the key, nothing can be signed or encrypted from the mailbox; the
+composer says so and does not fall back to your own key. A mailbox without a key of its own
+signs only for its owner, with their key for the address.
+
+An administrator can publish the mailbox's key, in this installation's Web Key Directory and on
+keys.openpgp.org, from its access page; see [Mailboxes](admin.md#encryption-key). keys.openpgp.org
+mails its confirmation links to the mailbox, where any member can open them.
+
+If the mailbox's key is replaced between writing and sending — a scheduled send, say — the
+message is not sent, and you are asked to send it again from the composer.
 
 ## On your phone
 

@@ -1,0 +1,83 @@
+{#
+mail/_mailbox_activity_modal.html.twig — a shared mailbox's activity log
+(#1010), in the modal Admin → Mailboxes and Settings → Accounts → Shared with
+you open. Newest first, grouped by day; Older loads the next page into the
+same modal.
+
+The person who did something is named apart from the From address of a send,
+and by the name they had at the time.
+
+Accepts: account, entries (list<MailboxActivity>), more, paged
+#}
+{% extends '_layout/app.html.twig' %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        <template data-ui--modal-frame-title>{{ 'mailbox_activity.title'|trans({ '%mailbox%': account.displayAddress }) }}</template>
+
+        <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4" data-mailbox-activity>
+            {% if not paged %}
+                <p class="text-sm text-ink-muted">{{ 'mailbox_activity.intro'|trans }}</p>
+            {% endif %}
+
+            {% set day = null %}
+            {% for entry in entries %}
+                {% set entryDay = entry.createdAt|date('Y-m-d') %}
+                {% if entryDay != day %}
+                    {% if day is not null %}</ul>{% endif %}
+                    {% set day = entryDay %}
+                    <h4 class="text-xs font-semibold uppercase tracking-wide text-ink-faint pt-2">{{ entry.createdAt|intl_date('EEEEdMMMMy') }}</h4>
+                    <ul class="divide-y divide-line rounded-pane border border-line">
+                {% endif %}
+
+                {% set what = entry.subject is not null and entry.action.value not in ['access_given', 'access_changed', 'access_removed']
+                    ? '“' ~ entry.subject ~ '”'
+                    : 'mailbox_activity.messages'|trans({ '%count%': entry.count }) %}
+                {% set rights = '' %}
+                {% if entry.detail is not null and entry.action.value in ['access_given', 'access_changed'] %}
+                    {% set parts = entry.detail|split('|') %}
+                    {% set rights = ('mailbox.right.mail.' ~ parts[0])|trans ~ ' · ' ~ ('mailbox.right.send.' ~ parts[1])|trans ~ ((parts[2] ?? '0') == '1' ? ' · ' ~ 'admin.mailboxes.access.manage'|trans : '') %}
+                {% endif %}
+
+                <li class="flex items-start gap-3 px-4 py-2.5" data-mailbox-activity-entry="{{ entry.action.value }}">
+                    <i class="fa-solid {{ entry.action.icon }} w-4 pt-0.5 text-center text-ink-faint" aria-hidden="true"></i>
+                    <div class="min-w-0 flex-1 text-sm text-ink-soft">
+                        <span class="font-medium text-ink">{{ entry.actorName }}</span>
+                        {{ entry.action.labelKey|trans({
+                            '%what%': what,
+                            '%from%': entry.fromAddress ?? account.displayAddress,
+                            '%detail%': entry.detail ?? '',
+                            '%who%': entry.subject ?? '',
+                            '%rights%': rights,
+                        }) }}
+                    </div>
+                    <time class="shrink-0 text-xs text-ink-faint tabular-nums" datetime="{{ entry.createdAt|date('c') }}">{{ entry.createdAt|intl_date('jm') }}</time>
+                </li>
+
+                {% if loop.last %}</ul>{% endif %}
+            {% else %}
+                <p class="px-4 py-8 text-center text-sm text-ink-faint" data-mailbox-activity-empty>
+                    {{ 'mailbox_activity.none'|trans }}
+                </p>
+            {% endfor %}
+
+            {% if more %}
+                <div class="flex justify-center">
+                    <a href="{{ path('app_mailbox_activity', { id: account.id, before: entries|last.id }) }}"
+                       data-turbo-frame="modal"
+                       data-mailbox-activity-older
+                       class="inline-flex items-center gap-2 h-8 px-3 rounded-lg text-sm font-medium text-ink-soft
+                              bg-field border border-field-border hover:bg-hover transition-colors">
+                        <i class="fa-solid fa-clock-rotate-left text-xs" aria-hidden="true"></i>
+                        {{ 'mailbox_activity.older'|trans }}
+                    </a>
+                </div>
+            {% endif %}
+
+            <p class="text-xs text-ink-faint">
+                <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+                {{ 'mailbox_activity.retention'|trans({ '%days%': constant('App\\Service\\Mail\\MailboxActivityLog::RETENTION_DAYS') }) }}
+            </p>
+        </div>
+    </turbo-frame>
+{% endblock %}

@@ -1,13 +1,40 @@
 # Administration
 
 Signed in as an administrator, **Admin** in the user menu opens a panel that says what the instance
-is doing. It is six sections: **System**, **Database**, **Logs**, **Integrations**, **Users** and
-**Reset**.
+is doing and where it is configured. Its sections sit in a tree of three groups: **Admin**, **Team**
+and **Developer tools**.
 
 ![The admin dashboard](../screenshots/admin.png)
 
 Nothing here reads anyone's mail. Being an administrator grants the panel, the user list and the
 provider configuration, and nothing else — no route in this area touches an account or a message.
+
+## Finding your way
+
+**Admin** is what an install is run by: **Users**, **Address**, [**System mail**](#system-mail),
+**Integrations**, **SSO**, **Push**, **AI**, **Sender pictures**, **Backup**, **Updates** and
+**System**. It is always there.
+
+**Team** and **Developer tools** each have a switch in their heading.
+
+- **Team features** decides whether the install works as a team. Off, which is how every install
+  starts, plMail is what it has always been: people who each have their own mail. On lists
+  [**Groups**](#groups), [**Policies**](#policies), [**Mailboxes**](#mailboxes) and
+  [**Organisation sign-ins**](#organisation-sign-ins) under this heading.
+  **Users** offers the same switch at the bottom of its page. Turning it off
+  asks first, because it pauses every share, group and policy at once. Paused is not deleted: nobody
+  can reach a mailbox that is not their own while the switch is off, and turning it back on brings
+  back what was there.
+- **Show developer tools** lists **Performance**, **Database**, **Backfills**, **Logs**, **Reported
+  mail** and **Reset**, the pages you open when chasing a fault rather than running the install. Off
+  only takes them out of the tree: each still opens at its address (`/admin?section=logs`), and the
+  tree shows the one you opened. A new install starts with them hidden; an install upgraded to
+  v0.6.0 keeps them listed, because it had them before.
+
+The field above the tree filters it, by name and by the words each page is also known by — `oidc`
+finds **SSO**, `restart` finds **System**. **⌘K** (Ctrl K) finds the same pages from anywhere in
+plMail, after your own settings, and finds both switches too: `team` leads to the heading with the
+switch in it.
 
 ## The version chip
 
@@ -850,6 +877,23 @@ the spec's requests in full: a picture by MD5 or SHA-256 of an address, any size
 pixels, and the client's `d=` default when there is no picture. Each client IP gets at most 600 requests per ten minutes. A
 config backup carries the switch and each user's choice.
 
+## System mail
+
+Where plMail's own mail comes from: invitations and password reset links. Pick a mailbox and one of
+its addresses under **Send from**: an alias such as `noreply@` keeps replies out of somebody's
+inbox. The list holds the mailboxes an administrator set up and your own, never another person's own
+mailbox. The mail goes out through that mailbox's own outgoing server, the way mail you write does,
+and a copy lands in its Sent folder. There is no separate mail server to configure, and `MAILER_DSN`
+plays no part ([Configuration](../install/configuration.md)).
+
+**Send a test to me** sends a short message from the saved sender to your own address, in your
+language, and says whether it left.
+
+This page is there whether or not team features are on: a household needs a reset link as much as a
+team does. With no sender, nothing is mailed: the sign-in page shows no **Forgot password?**, and
+invitation and reset links are copied from the person's page instead (below). A sender stops counting
+as one when its mailbox is removed, has sending switched off, or loses the address.
+
 ## Users
 
 A searchable, paged list of everyone who can sign in, with when they last signed in and whether they
@@ -860,19 +904,67 @@ an **Administrator** checkbox. The length floor is higher than you might set for
 purpose: the person choosing this password is not the person who will use it, so length is the only
 control available.
 
-Three things an administrator deliberately cannot do, all for one reason — an admin session must not
-become a second way into every mailbox on the install:
+Tick **Invite instead of setting a password** and leave the password empty, and the person chooses
+their own through a one-time link, valid for seven days. With [system mail](#system-mail) set up the
+link is mailed to them, in your language until they pick their own; without it, open them and copy
+the link to pass on yourself.
 
-- **Change an existing user's password.** The field exists on create and not on edit. Someone who
-  has not signed in yet has no mail, so setting their initial password discloses nothing; changing
-  it afterwards would. And even the initial one works only once: the person has to choose their own
-  the first time they sign in, so the one you typed stops being a way in. A forgotten password is
-  reset with `app:user:password` on the console, which makes the same one-time password.
+### Invitation and reset links
+
+Everyone else's edit form has an **Invitation** box while they have never had a password, and a
+**Password reset** box after. **Send invitation** or **Send reset link** mails them a link from the
+system mail sender. **Get link** shows the link to copy, with or without a sender. Either way:
+
+- the link works once: an invitation for seven days, a reset for an hour;
+- a new link replaces the earlier one of its kind, so the last one sent or copied is the one that
+  works;
+- choosing the password ends every link the person has and signs them out of every device that kept
+  them signed in.
+
+A copied link is a way in for whoever holds it, you included, until it is used or runs out. That is
+the trade for not needing the console. Three things stay in the way: the person's second factor is
+still asked for, their encryption keys are locked by a password nobody chose with them (see
+[Encryption](encryption.md#after-a-password-reset)), and they notice, because their old password
+stops working. The box is not shown on your own form; your own password is in **Settings →
+Security**.
+
+Two things an administrator still cannot do, for one reason — an admin session must not become a
+second way into every mailbox on the install:
+
 - **Remove anyone's second factor.** That is `app:user:2fa-disable` on the console, and only there.
-- **Read anyone's mail.** Nothing in this area touches an account or a message.
+- **Read anyone's mail.** Nothing in this area touches a message, and the only accounts it touches
+  are the mailboxes an administrator sets up (below), whose passwords it never shows.
 
 The search box filters on address and name, from the first character you type. It is a plain
 substring match, so `an` finds both Anna and Yohanna.
+
+### Mailboxes for a person
+
+While team features are on, each person's edit form has a **Mailboxes** card. **Add mailbox** sets
+up a mailbox for them with the same form as **Settings → Accounts → Add account**, and the
+**Test connection** button works there too. The person owns it like any other mailbox; it is marked
+**managed**, which means:
+
+- it shows up for them without any setup on their side,
+- nobody sees the stored password, you included: leave the field blank when editing to keep it,
+- they cannot remove it, only hide it,
+- they can change its server settings only where the policy **Change server settings of managed
+  mailboxes** is on (it is off until you change it),
+- its nickname, colour, sender name and signature stay theirs to change.
+
+A mailbox through an [organisation sign-in](#organisation-sign-ins) is never set up for one person:
+it belongs to the organisation, so it is an [organisation mailbox](#organisation-mailboxes), set up
+under **Team → Mailboxes**. One added for a person before that stays theirs; the *Make … an organisation
+mailbox* button on its line under [Mailboxes](#mailboxes) moves it.
+
+A managed mailbox does not count against **Maximum mailboxes**, and **Add own mailboxes** set to
+**No** does not stop you giving one. The card lists the managed mailboxes, with the pencil to change
+the server settings and the bin to remove one; the mailboxes the person added themselves are only
+counted, since those are not yours to change. A mailbox its owner hid says so on its line.
+
+While team features are off a managed mailbox is an ordinary one: its owner can edit and remove it,
+and the card is not there. The flag is kept, and comes back into force when team features do. The
+config backup carries it.
 
 ### Switching an account off
 
@@ -918,6 +1010,298 @@ leaving the checkbox looking broken.
 
 Changing your **own** password is not here at all — it is in
 [Security](security.md#changing-your-password), under each person's own settings.
+
+## Groups
+
+Under **Team**, while team features are on. A group is a name and the people in it, so that a shared
+mailbox or a policy can be given to twenty people in one step instead of twenty. A person can be in
+several groups, and gets everything each of them is given on top of what is given to them alone.
+Where a policy differs between their groups, the most permissive value wins; a setting made for the
+person wins over all their groups.
+
+**Add group** asks for a name and who is in it: type a name or an address into **Members** and pick
+the person, and they become a chip; the × on a chip takes them out again. Names are unique whatever
+their case, so there is one "Support", not a "Support" and a "support". Each person's edit form
+under **Users** has the same kind of field for their groups, so you can put somebody in their groups
+from either end.
+
+### Groups from single sign-on
+
+A group can follow a group at your sign-in provider instead. Say under **Admin → SSO** which claim
+lists a person's groups — usually `groups`, or a dotted path such as `realm_access.roles` for a
+nested one — and fill in **Follow a group from single sign-on** with the group's name as the
+provider sends it. From then on the provider decides who is in it: each time somebody signs in
+through the provider, plMail adds them to the groups their claim names and takes them out of the
+ones it no longer names. Names are compared without regard to case.
+
+A group that follows the provider shows its members as chips that cannot be changed, and a
+person's edit form lists those groups as text: a change here would be undone at their next
+sign-in. Groups whose members you
+choose by hand are never touched by a sign-in.
+
+### While team features are off
+
+Groups are kept, with their members, and give nothing. They are not listed, their pages do not open,
+and nothing a group was given counts. Turning team features back on brings them back as they were.
+Sign-ins through the provider keep the memberships up to date in the meantime.
+
+Removing a person takes them out of all their groups. Deleting a group takes nothing from its
+members but the group: their accounts, their own access and their other groups stay.
+
+## Policies
+
+Under **Team**, while team features are on. A policy decides what people may do with plMail, as a
+value for everyone that a group or one person can be given a value of their own instead of:
+
+| Policy | Values |
+|---|---|
+| **Add own mailboxes** | Yes · Only these domains · No |
+| **Add mailboxes with Google or Microsoft** | On · Off |
+| **Maximum mailboxes** | No limit, or 1 to 25 |
+| **Change server settings of managed mailboxes** | On · Off |
+| **Share own mailboxes** | On · Off |
+| **AI assistant**, **Rules and filters**, **Own templates**, **Create and edit labels**, **Encryption (PGP)**, **Integrations**, **Calendar, contacts and tasks**, **Edit signature** | On · Off |
+
+Everything is on, and without a limit, until you change it — except **Change server settings of
+managed mailboxes**, which is off: a mailbox you set up for somebody keeps the servers you gave it
+(see [Mailboxes for a person](#mailboxes-for-a-person)). **Share own mailboxes** decides who may
+share a mailbox they added themselves (see [Sharing your own mailbox](accounts.md#sharing-your-own-mailbox));
+off, it stops new shares, and the ones already there stay until their owner takes them away. While
+team features are off it is on for everyone, like every policy. With **Only these domains**, the
+**Allowed domains** field under it takes the domains people may add mailboxes at, separated by commas.
+
+The value for everyone comes first, then the person's groups, then a value set for the person
+alone, each replacing the one before. Among several groups the **most permissive** value wins:
+being put in Interns as well as Support takes nothing away that Support allows. To restrict one
+member of a permissive group, give that person a value of their own. The **+** under a policy adds a
+value for a group or a person; the × on its chip takes it away again, so they get the value above.
+
+**Explain for** picks a person, by name and address, and the end of each policy's line says what it
+comes to for them and where it comes from: "Off · from group Interns", "On · set for this person". The same list is on
+each person's edit form under **Users**, under **Policies**.
+
+A feature that is off is gone, not just hidden: its settings pages leave the tree and ⌘K, its
+buttons leave the mail view, and the server refuses it — a bookmarked page answers 403, and the
+apps get JMAP's `forbidden` for its methods. **Add account** disappears once somebody may not add
+another mailbox, and a mailbox outside their domains or over their limit is refused with the
+reason, in settings, in the setup wizard and after an OAuth sign-in alike. Mailboxes somebody
+already has stay when a limit lowers below their count; they cannot add more.
+
+### While team features are off
+
+Every policy is at its default: everything on, no limit. Nothing is deleted, and turning team
+features back on brings the values back as they were. The config backup carries them, overrides by
+group name and email address.
+
+## Mailboxes
+
+Under **Team**, while team features are on. Every mailbox an administrator set up: for somebody
+(see [Mailboxes for a person](#mailboxes-for-a-person)), with its owner, or for nobody in
+particular (see [Organisation mailboxes](#organisation-mailboxes)), and how many people and groups
+each is shared with. Only these can be shared here: a mailbox somebody added themselves is theirs,
+and not yours to hand out. Its owner can share it themselves (see
+[Sharing your own mailbox](accounts.md#sharing-your-own-mailbox)); those shares aren't listed here,
+you don't see or change them, and you hold no copy of such a mailbox's key. A line with a problem says what it is under its name, for example a sign-in
+that stopped working or a sync that keeps failing.
+
+**Access** on a mailbox lists who besides its owner may reach it, and **Give access to** adds a
+person or a group. Each of them gets:
+
+| Setting | Values |
+|---|---|
+| **Mail** | **Read** sees the mail · **Organize** also flags, moves, archives, deletes and labels it |
+| **Sending** | **No sending** · **Draft only** (write and reply to its mail as drafts, which somebody who may send sends) · **On behalf** (the person as `Sender:`, the mailbox as `From:`) · **Send as** |
+| **Manage** | the mailbox's settings and addresses, and others' access; includes everything |
+| **Always visible** | the person can't hide it |
+
+A change saves as you make it. Rights add up across a person's own row and their groups' rows, the
+higher one winning on each line, so somebody with **Read** of their own and **Organize** through
+Support may organize. The owner has every right and gets no row. The × on a row takes the access
+away again; it takes effect on the person's next page.
+
+A mailbox shared with somebody appears for them under **Shared mailboxes** in the sidebar, under
+their own accounts, as an inbox of its own with its folders. It is not mixed into their unified
+inbox. See [Shared mailboxes](mail.md#shared-mailboxes).
+
+The first access you give makes the mailbox's labels its own rather than its owner's, and they stay
+its own if the access is taken away again. See
+[Labels in a shared mailbox](mail.md#labels-in-a-shared-mailbox).
+
+### Organisation mailboxes
+
+An organisation mailbox belongs to nobody: a team inbox like `support@` or `office@`. Everybody who
+reaches it, you included, does so through a row in its **Access** list, and nobody owns it.
+
+- **New mailbox** at the top of the list sets one up, with the same form as **Add account**, or,
+  once there is one under [Organisation sign-ins](#organisation-sign-ins), **Through an
+  organisation sign-in instead**. It is listed as *Organisation mailbox: nobody owns it*; give
+  people or groups access to it next.
+- **Through an organisation sign-in instead** sets up a Microsoft 365 or Google Workspace mailbox
+  without any password: pick the sign-in and enter the address. Before anything is saved, plMail
+  asks Google for a token as that address, or reads the Microsoft mailbox's inbox, so a delegation
+  or access policy that doesn't cover it is said on the form. It is connected like a Gmail or
+  Microsoft account (push, folders, sending). Calendars and contacts come only if they were granted:
+  for Google, as the sign-in says; for Microsoft, as the app's permissions in the token say. Tasks
+  (Microsoft To Do, Google Tasks) belong to a person and are not offered. Nobody signs in to the
+  provider for it, and nobody is offered **Sign in again** or **Send over SMTP** on it. This is the
+  only place to add a mailbox through an organisation sign-in.
+- **Sign in with Google as the mailbox** and **Sign in with Microsoft as the mailbox**, on the same
+  form, are for a gmail.com or outlook.com address, or any Google or Microsoft mailbox you have the
+  password of. You sign in once, as the mailbox, on Google's or Microsoft's own page; plMail asks for
+  mail, sending, calendars and contacts. It is linked to nobody, you included, and nobody it is
+  shared with ever signs in to Google or Microsoft. An address that is already an organisation
+  mailbox is refused: sign that one in again instead.
+- **The building button** on a mailbox you set up for a person makes it an organisation mailbox.
+  The person stops owning it and keeps it with every right, **Manage** included. Its labels and
+  filters become the mailbox's, as when it is first shared, and its calendars, task lists and
+  address books go with it. This can't be undone from here.
+- **The pencil** changes its server settings; **the bin** removes it for everybody at once. Its
+  mail is deleted here, not on the server.
+
+A Google or Microsoft sign-in belongs to that Google or Microsoft account: if its password changes
+there, or somebody revokes plMail's access, it stops syncing. Its line here then says so, with
+**Sign in again**, and its members see the same under **Settings → Accounts → Shared with you**,
+where whoever has **Manage** can sign it in again too. The others are told that an administrator or
+somebody who manages it has to. An [organisation sign-in](#organisation-sign-ins) has no such
+password to change, so for Microsoft 365 and Google Workspace mailboxes it is the steadier choice.
+
+Whoever has **Manage** on an organisation mailbox edits its **Access** list too, from **Settings →
+Accounts → Shared with you**, with the same rows and rights as here. Anybody with **Manage** can
+give or take away **Manage**, their own included. Nothing passes on: the list is the whole answer,
+however a row got there. The mailbox's encryption key stays with administrators. On a person's own
+mailbox, **Manage** never opens its access list: only you do that.
+
+An organisation mailbox has no **Report spam** and no inbox tabs yet, as for members of any shared
+mailbox; its mail still goes to its **Spam** folder through **Move to**. Its connection problems
+show on this list rather than on anybody's health page. Nobody signs in as it: plMail keeps an account for it that can't sign in by any door (web,
+app, JMAP, CalDAV/CardDAV, single sign-on) and isn't listed or counted among people anywhere. The
+config backup carries it with its mailbox.
+
+### Activity
+
+Every shared mailbox keeps a log of who did what in it. **Activity**, beside **Access**, opens it:
+newest first, by day, fifty entries at a time with **Older** for more. People who manage a mailbox
+find the same log in **Settings → Accounts → Shared with you**.
+
+It records:
+
+- **Mail:** sending (with the From address it went out under), sends refused because the person
+  had lost the right, archiving, moving to the bin and back, moving to a folder, deleting for good,
+  and adding or removing a label.
+- **Assigning:** a conversation given to somebody, or taken from them (see
+  [Who is on it](mail.md#who-is-on-it-and-who-answered)).
+- **Access:** given, changed (with the rights it has now) or taken away here.
+
+Each entry names the person who did it, by the name they had then, even after their account is
+deleted. A mailbox records only while it is shared and team features are on, and only what people
+do: mail rules and changes made on the server are not listed. Entries are kept for 365 days.
+
+### Encryption key
+
+Below the access rows, **Encryption key** shows the mailbox's key: its fingerprint, where it came
+from, a link to its public key, and everybody who holds it — owner, members and administrators —
+with the last 16 digits of the key their copy is sealed to. Each is marked **Holds it**,
+**Waiting**, or **Hasn't unlocked encryption yet**. Compare those digits with the person if you
+want to be sure the list is theirs: a server that slipped somebody in would have to show them here.
+
+- **While the owner has a key for the mailbox's address**, the page says so and waits: the owner is
+  asked to share it (see [Shared mailboxes](encryption.md#shared-mailboxes)). A second key would
+  split the mailbox's mail between two.
+- **With no key at all**, **Make a key** makes one in your browser, and **Bring in an existing key**
+  takes an armored private key and its passphrase.
+- **Giving access** hands the key to the new person in the same step, from your browser, if you hold
+  it and they have unlocked encryption once. Changing a person's or a group's members does the same.
+  Whoever is still waiting gets it with **Hand the key to …** once they can.
+- **Replace the key** makes a new one for new mail; the old one stays, so old mail still opens.
+  The new key is published wherever the old one was.
+- **Publishing** puts the mailbox's public key where people outside find it by address:
+  - **This installation's Web Key Directory**, for the mailbox's addresses on the domains the
+    installation serves (`APP_WKD_DOMAINS`). Only the addresses it has when you press **Publish**
+    are published; an address added later is marked *not yet published* until you publish it
+    too. An address somebody signs in with is never the mailbox's to publish.
+  - **keys.openpgp.org**, and any other key server the installation lists that takes uploads. The
+    server mails each address a confirmation link, which arrives in the shared mailbox; any member
+    can open it. **Check again** asks what the server holds now.
+
+All of it happens in your browser, which asks for your password first if your keys are locked; the
+server only checks what comes back. If you don't hold the key yourself, the page says so: the owner
+or an administrator who holds it has to hand it over.
+
+### While team features are off
+
+The rows are kept and give nothing: nobody but the owner can reach a mailbox, the **Shared
+mailboxes** section is gone, and the page does not open. Turning team features back on brings every
+share back as it was. Removing a person takes away their rows; deleting a group takes away the
+group's. The config backup carries the rows, keyed by the owner's and the mailbox's addresses and
+by the person's address or the group's name. Copies of a mailbox's key stay too, and are handed to nobody;
+the config backup carries the keys and every copy, still sealed.
+
+## Templates & signatures
+
+**Admin → Team → Templates & signatures** gives teams the same answers to common questions.
+
+**Organisation templates** are written for everyone or for the members of one group. Each heading
+on the page — **Everyone**, then every group — has **New template**, and a template opens in the
+same editor people write their own in, with **For** in place of the folder. They appear in the
+template picker of everyone they are for, beside their own, and only administrators can change
+them. See [Templates](templates.md#templates-from-your-organisation).
+
+A **Signature** variable in an organisation template signs with the reader's own signature, never
+with yours: there is no choosing one person's signature for everybody.
+
+**Signature presets** are one signature for everyone, and at most one for each group, with
+placeholders filled from each person's profile: `{name}`, `{email}` (the address the mail goes out
+from), `{title}` and `{phone}`. A person's job title and phone number are on their profile — they
+fill them in under **Settings → Profile**, or you do on their page under **Users**. **Set signature**
+opens the signature editor; **Remove** takes the preset away. **Preview for** shows every preset
+filled in for the person you pick, and says which one they sign with: a group's preset wins over
+the one for everyone, and of several groups the first by name.
+
+What a preset does depends on the policy **Edit signature**:
+
+- **On:** it is a default. Someone who set no signature of their own for the account or the address
+  signs with the preset; their own still wins. An address deliberately set to sign with nothing
+  stays unsigned.
+- **Off:** it is fixed. The person signs with the preset whatever they had stored, and the compose
+  window says **Signature set by your admin**.
+
+### While team features are off
+
+The page does not open, nobody is offered the templates, and nobody signs with a preset. Both are
+kept and come back when team features are turned on again. Deleting a group deletes its templates
+and its preset. The config backup carries them, keyed by the group's name (and the template's
+name), and each person's job title and phone number with the rest of their profile.
+
+## Organisation sign-ins
+
+**Admin → Team → Organisation sign-ins** holds the credentials plMail reaches a Microsoft 365 or
+Google Workspace organisation's mailboxes with. The people who use those mailboxes sign in to plMail
+only: they need no Microsoft or Google account of their own, and nobody's personal sign-in is
+involved.
+
+- **Add Microsoft 365** takes an Entra app registration: the tenant (its ID or a verified domain),
+  the application ID and a client secret. The app needs the Microsoft Graph *application*
+  permissions `Mail.ReadWrite` and `Mail.Send`, plus `Calendars.ReadWrite` and
+  `Contacts.ReadWrite` for calendars and contacts, with admin consent. Application permissions reach
+  every mailbox in the tenant, so limit the app to the shared mailboxes in Exchange Online, with an
+  application access policy or RBAC for applications.
+- **Add Google Workspace** takes a service account's JSON key, pasted whole. In the Workspace admin
+  console, under **Security → API controls → Domain-wide delegation**, give the service account's
+  client ID the scope `https://mail.google.com/`, and the calendar and contacts scopes if you tick
+  **Calendars and contacts too**. Tick it only if the delegation grants them: Google refuses a token
+  that asks for more. The mailbox must be a Workspace user.
+
+Mailboxes are added on a person's page: see [Mailboxes for a person](#mailboxes-for-a-person).
+
+Secrets are stored encrypted and never shown again: editing a sign-in with the secret left empty
+keeps the stored one. **Test** asks the provider for a token, for Google as the mailbox address you
+give, since delegation is checked per user, and shows what the provider answered. Each row shows
+how many mailboxes use the sign-in, and one in use can't be deleted.
+
+### While team features are off
+
+The page does not open. The sign-ins are kept. The config backup carries them, secrets included,
+keyed by name, and each mailbox's account names the sign-in it uses.
 
 ## Backup
 
@@ -1041,6 +1425,26 @@ before it will never appear, so an empty panel immediately afterwards is expecte
 **Copying credentials with "Reuse …" does not grant the extra permission.** It copies a client id
 and secret and nothing else; the scope or delegated permission still has to be added at the
 provider, or connecting fails at consent time.
+
+**Hiding the developer tools does not lock them.** The switch only decides what the tree and ⌘K
+offer. Every page behind it still opens at its address, for every administrator, and the reset
+page is one of them.
+
+**A group that follows single sign-on changes only when its members sign in.** The provider has no
+way to tell plMail that somebody left a group, so they keep it here until their next sign-in through
+the provider. To take somebody's access away at once, switch their account off under **Users**.
+A group whose claim value you change, or a hand-picked group you switch over to single sign-on, keeps
+its present members until each of them signs in.
+
+**Turning team features off is felt by everybody at once.** Whoever had a shared mailbox open loses
+it on their next page, and a message they had queued from it is refused when it would have gone
+out. Nothing is deleted, but nothing works until the switch is back on.
+
+**A policy switched off leaves the data where it is.** Switching off encryption stops new keys,
+publishing and encrypted sending, but mail that arrived encrypted still opens. Switching off rules
+pauses them, and they run again when switched back on. Switching off calendar, contacts and tasks
+also takes their panes out of every workspace that had them docked; switching it on again brings
+the panes back, unless the person rearranged that workspace in the meantime.
 
 **You cannot remove the last administrator, or yourself.** Both are refused rather than warned
 about, which occasionally reads as a broken button. The same pair cannot be switched off either,

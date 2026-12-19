@@ -470,6 +470,8 @@ when@test:
     # browser and PasswordKdf read this one number, so they still agree.
     parameters:
         app.password_kdf_iterations: 1000
+        # Off unless the stack says otherwise; see SwitchableSignInLimiter.
+        env(TEST_SIGN_IN_LIMITS_OFF): '0'
 
     # Every place a key is asked for outside plMail, stood in for: the key
     # servers' lookup APIs, keys.openpgp.org's upload API and every domain's
@@ -505,6 +507,30 @@ when@test:
         App\Service\Crypto\KeyPublishing:
             arguments:
                 $fetcher: '@app.key_server_stub_fetcher'
+
+        # The sign-in limiters, switched off for the browser suite only: see
+        # App\Tests\Support\Security\SwitchableSignInLimiter. PHPUnit runs with
+        # the real limits (phpunit.dist.xml forces the variable to 0).
+        app.test_sign_in_limiter.login_prelogin:
+            class: App\Tests\Support\Security\SwitchableSignInLimiter
+            decorates: limiter.login_prelogin
+            arguments: ['@.inner', '%env(bool:TEST_SIGN_IN_LIMITS_OFF)%']
+        app.test_sign_in_limiter.login_ip:
+            class: App\Tests\Support\Security\SwitchableSignInLimiter
+            decorates: limiter.login_ip
+            arguments: ['@.inner', '%env(bool:TEST_SIGN_IN_LIMITS_OFF)%']
+        app.test_sign_in_limiter.login_user_ip:
+            class: App\Tests\Support\Security\SwitchableSignInLimiter
+            decorates: limiter.login_user_ip
+            arguments: ['@.inner', '%env(bool:TEST_SIGN_IN_LIMITS_OFF)%']
+        app.test_sign_in_limiter.login_user:
+            class: App\Tests\Support\Security\SwitchableSignInLimiter
+            decorates: limiter.login_user
+            arguments: ['@.inner', '%env(bool:TEST_SIGN_IN_LIMITS_OFF)%']
+        app.test_sign_in_limiter.two_factor_code:
+            class: App\Tests\Support\Security\SwitchableSignInLimiter
+            decorates: limiter.two_factor_code
+            arguments: ['@.inner', '%env(bool:TEST_SIGN_IN_LIMITS_OFF)%']
 
         # The provider the browser suite sends to: nothing leaves, and the mail
         # is written to var/test-sent for app:test:finish-send to print. Above

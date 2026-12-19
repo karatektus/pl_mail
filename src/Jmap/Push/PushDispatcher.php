@@ -7,6 +7,8 @@ namespace App\Jmap\Push;
 use App\Entity\User\PushSubscription;
 use App\Entity\User\User;
 use App\Jmap\Protocol\StateChangeBuilder;
+use App\Repository\Mail\AccountAccess\AccountAccessRepository;
+use App\Repository\Mail\SharedMailboxPreference\SharedMailboxPreferenceRepository;
 use App\Repository\User\PushSubscription\PushSubscriptionRepository;
 use App\Repository\User\User\UserRepository;
 use Psr\Log\LoggerInterface;
@@ -41,6 +43,8 @@ final class PushDispatcher
         private readonly PushSenderRegistry $senders,
         private readonly StateChangeBuilder $stateChangeBuilder,
         private readonly LoggerInterface $logger,
+        private readonly ?AccountAccessRepository $access = null,
+        private readonly ?SharedMailboxPreferenceRepository $preferences = null,
     ) {
     }
 
@@ -66,6 +70,8 @@ final class PushDispatcher
                 $grouped[$userId][$accountId] = [...($grouped[$userId][$accountId] ?? []), ...$types];
             }
         }
+
+        $grouped = $this->withMembers($grouped);
 
         foreach ($grouped as $userId => $userChanges) {
             $deliverable = $this->subscriptions->findDeliverableForUser($userId);
@@ -134,6 +140,52 @@ final class PushDispatcher
         }
 
         return $byUser;
+    }
+
+    /**
+     * A shared mailbox's changes reach its members too (#1068, #1073) — it
+     * is an account in their Session, with the owner's state for its mail and
+     * its calendars, lists and books — except those who put it away, as the
+     * web leaves it out of their sidebar. Nothing with team features off.
+     *
+     * @param array<int,array<string,array<string,string>>> $grouped userId => accountId => type => state
+     *
+     * @return array<int,array<string,array<string,string>>>
+     */
+    private function withMembers(array $grouped): array
+    {
+        if (null === $this->access) {
+            return $grouped;
+        }
+
+        /** @var array<int, array<string,string>> $byAccount account id => type => state, from its owner's entry */
+        $byAccount = [];
+        /** @var array<int, int> $ownerOf */
+        $ownerOf = [];
+
+        foreach ($grouped as $userId => $accounts) {
+            foreach ($accounts as $accountId => $types) {
+                if (true === ctype_digit((string) $accountId)) {
+                    $byAccount[(int) $accountId] = [...($byAccount[(int) $accountId] ?? []), ...$types];
+                    $ownerOf[(int) $accountId] ??= $userId;
+                }
+            }
+        }
+
+        $members = [] === $byAccount ? [] : $this->access->findMemberIds(array_keys($byAccount));
+        $hidden  = [] === $members ? [] : ($this->preferences?->findHiddenMemberIds(array_keys($members)) ?? []);
+
+        foreach ($members as $accountId => $memberIds) {
+            foreach ($memberIds as $memberId) {
+                if ($memberId === ($ownerOf[$accountId] ?? null) || in_array($memberId, $hidden[$accountId] ?? [], true)) {
+                    continue;
+                }
+
+                $grouped[$memberId][(string) $accountId] = [...($grouped[$memberId][(string) $accountId] ?? []), ...$byAccount[$accountId]];
+            }
+        }
+
+        return $grouped;
     }
 
     /**

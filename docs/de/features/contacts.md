@@ -1,4 +1,4 @@
-<!-- translated-from: features/contacts.md sha1:73089b361523031b372d86c297735fbc13798c4b -->
+<!-- translated-from: features/contacts.md sha1:48d919e90a4dcc6b5d409a51d6c48358069a7c68 -->
 
 # Kontakte
 
@@ -175,6 +175,30 @@ dem Speichern wird der Knopf zu einem Link auf den Kontakt.
 Adressierst du eine Nachricht, werden dir deine Kontakte
 vorgeschlagen, zusammen mit den Adressen, die plMail aus deinen E-Mails kennt. Die Reihenfolge steht
 unter [Vorschläge beim Schreiben](../providers/carddav.md#vorschläge-beim-schreiben).
+
+## Adressbücher geteilter Postfächer
+
+Die Adressbücher eines geteilten Postfachs werden mit ihm geteilt: die Bücher, die sein Eigentümer
+an diesem Konto führt, etwa seine Google- oder Microsoft-Kontakte. Sie folgen deinem Zugriff auf das
+Postfach (siehe [Geteilte Postfächer](mail.md#geteilte-postfächer)):
+
+| Zugriff | Was du tun kannst |
+|---|---|
+| Mail: **Lesen** | Das Buch und seine Kontakte öffnen, nur lesend: ein Schloss daran, kein **Kontakt bearbeiten**. |
+| Mail: **Organisieren** | Außerdem Kontakte darin anlegen, bearbeiten, ihr Foto ändern und sie in den Papierkorb legen. |
+
+Sie stehen in der Reihe der Chips hinter deinen eigenen Büchern, unter **Aus geteilten
+Postfächern**, jeweils mit dem Namen des Postfachs. Öffne eines, um seine Kontakte zu sehen: In
+**Alle Bücher**, bei den Duplikaten, beim Import und beim Export erscheinen sie nicht, die bleiben
+deine. Synchronisieren, Umbenennen und Trennen der Bücher bleiben beim Eigentümer. Legst du einen
+Kontakt an, wird dir ein geteiltes Buch, das du organisieren darfst, als Speicherort angeboten.
+
+Ein Kontakt, den du dort anlegst oder änderst, gehört wie jeder andere darin dem Postfach. Er wird
+also dort synchronisiert, wo das Buch synchronisiert wird, und bleibt, wenn dein Zugriff endet.
+Vorschläge beim Schreiben und die Absenderkarte halten sich an deine eigenen Kontakte.
+
+Schaltest du die Team-Funktionen aus, verschwinden sie mit dem Postfach. Ihre Kontakte bleiben
+unberührt. Die Apps zeigen sie noch nicht.
 
 ## Auf dem Handy
 

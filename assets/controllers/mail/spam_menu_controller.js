@@ -1,6 +1,7 @@
 import LabelMenuController from "./label_menu_controller.js";
 import { jsonCsrfHeaders } from "../../csrf.js";
 import { announceWrite } from "../../mail_writes.js";
+import { leaveOpenConversation } from "../../leave_open_conversation.js";
 import { requestFailed } from "../../request_errors.js";
 
 /**
@@ -22,6 +23,7 @@ import { requestFailed } from "../../request_errors.js";
  *   reportUrl  — POST, the action; body `{ filter, scope, value }` where
  *                filter is `none` | `sender` | `domain`
  *   closesPane — true in the reading pane, whose conversation has just left
+ *                its list: the pane leaves it as the reader chose (#856)
  *   align      — `start` hangs the panel from the button's left edge, `end`
  *                (the inherited behaviour) from its right
  *
@@ -151,30 +153,38 @@ export default class extends LabelMenuController {
 
         this._close();
 
-        let response;
+        const write = async () => {
+            let response;
 
-        try {
-            response = await fetch(this.reportUrlValue, {
-                method: "POST",
-                headers: jsonCsrfHeaders(),
-                body: JSON.stringify({ filter, scope: view.scope, value: view.value }),
-            });
-        } catch {
-            requestFailed(null);
+            try {
+                response = await fetch(this.reportUrlValue, {
+                    method: "POST",
+                    headers: jsonCsrfHeaders(),
+                    body: JSON.stringify({ filter, scope: view.scope, value: view.value }),
+                });
+            } catch {
+                requestFailed(null);
 
-            return;
-        }
+                return false;
+            }
 
-        if (requestFailed(response)) {
-            return;
-        }
+            if (requestFailed(response)) {
+                return false;
+            }
 
-        Turbo.renderStreamMessage(await response.text());
-        announceWrite();
+            Turbo.renderStreamMessage(await response.text());
+            announceWrite();
+
+            return true;
+        };
 
         if (true === this.closesPaneValue) {
-            this.#closePane();
+            await leaveOpenConversation(this.application, write);
+
+            return;
         }
+
+        await write();
     }
 
     // ── Private ───────────────────────────────────────────────────────────
@@ -230,18 +240,5 @@ export default class extends LabelMenuController {
             scope: toolbar?.getAttribute("data-mail--list-toolbar-view-scope-value") ?? "",
             value: toolbar?.getAttribute("data-mail--list-toolbar-view-value-value") ?? "",
         };
-    }
-
-    /** mail-pane lives on <body> (see _layout/app.html.twig). */
-    #closePane() {
-        const element = document.querySelector('[data-controller~="mail--mail-pane"]');
-
-        if (!element) {
-            return;
-        }
-
-        this.application
-            .getControllerForElementAndIdentifier(element, "mail--mail-pane")
-            ?.close();
     }
 }

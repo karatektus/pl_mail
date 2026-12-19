@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Crypto;
 
-use App\Entity\User\User;
+use App\Entity\Mail\Account;
 
 /**
  * The `Autocrypt:` header for a message somebody sends: their address and
@@ -28,13 +28,18 @@ final readonly class AutocryptHeader
     ) {
     }
 
-    public function for(User $user, string $email): ?string
+    /**
+     * The header for mail from $account: its own key when it is a mailbox
+     * with one (#1034), else its owner's for the address — under the owner's
+     * setting either way.
+     */
+    public function for(Account $account, string $email): ?string
     {
-        if (false === $user->autocryptHeader || '' === trim($email)) {
+        if (null === $account->usr || false === $account->usr->autocryptHeader || '' === trim($email)) {
             return null;
         }
 
-        $key    = $this->sendingKey->for($user, $email);
+        $key    = $this->sendingKey->forMail($account, $email);
         $binary = null === $key ? null : SendingKey::dearmor($key->publicKey);
 
         if (null === $binary) {

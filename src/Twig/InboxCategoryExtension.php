@@ -51,8 +51,12 @@ final class InboxCategoryExtension extends AbstractExtension
 
         $names = [];
 
+        // The reader's own: a filter files into their tabs, not a shared
+        // mailbox owner's (#1096).
         foreach ($this->tabs->customFor($user) as $tab) {
-            $names['id' . $tab->categoryId] = (string) $tab->name;
+            if (false === $tab->shared) {
+                $names['id' . $tab->categoryId] = (string) $tab->name;
+            }
         }
 
         return $names;

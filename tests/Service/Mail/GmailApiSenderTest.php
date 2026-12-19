@@ -100,7 +100,7 @@ final class GmailApiSenderTest extends TestCase
                 return self::metadata('x@mail.gmail.test');
             }
 
-            $bodies[] = json_decode((string) $options['body'], true);
+            $bodies[] = self::uploadMetadata((string) $options['body']);
 
             return 1 === count($bodies)
                 ? new MockResponse('{"error":{"code":404,"message":"Requested entity was not found."}}', ['http_code' => 404])
@@ -218,7 +218,7 @@ final class GmailApiSenderTest extends TestCase
             }
 
             ++$calls;
-            $requested = json_decode((string) $options['body'], true);
+            $requested = self::uploadMetadata((string) $options['body']);
 
             return new MockResponse('{"id":"x","threadId":"t"}', ['http_code' => 200]);
         });
@@ -271,5 +271,18 @@ final class GmailApiSenderTest extends TestCase
             ->to('you@example.test')
             ->subject('...')
             ->setBody(new SealedEntityPart($entity));
+    }
+
+    /**
+     * The JSON metadata of a send (#1205): the first part of the multipart
+     * upload, where the thread is named.
+     *
+     * @return array<string, mixed>
+     */
+    private static function uploadMetadata(string $body): array
+    {
+        self::assertSame(1, preg_match('/\AContent-Type: application\/json[^\r]*\r\n\r\n(\{[^\r]*\})\r\n/m', substr($body, (int) strpos($body, "\r\n") + 2), $match));
+
+        return (array) json_decode($match[1], true, flags: JSON_THROW_ON_ERROR);
     }
 }

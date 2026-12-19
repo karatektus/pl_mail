@@ -1,4 +1,8 @@
 account:
+    picture_removed: 'Bild entfernt. Das Konto zeigt wieder dein Profilbild.'
+    picture_set: 'Bild gespeichert.'
+    hidden_off: 'Wieder eingeblendet.'
+    hidden_on: 'Ausgeblendet. Es wird weiter synchronisiert und kommt mit demselben Schalter zurück.'
     add_title: Konto hinzufügen
     added: Konto wurde hinzugefügt
     colour_set: Kontofarbe geändert
@@ -76,6 +80,11 @@ account:
             legend: 'Konto verwenden für'
             tasks_microsoft: '(Microsoft To Do)'
     primary_set: Primäres Konto geändert
+    refused:
+        domain: 'Du kannst nur Postfächer unter %domains% hinzufügen.'
+        limit: 'Du hast die Grenze von %count% Postfach für dein Konto erreicht.|Du hast die Grenze von %count% Postfächern für dein Konto erreicht.'
+        oauth_off: 'Postfächer mit Google- oder Microsoft-Anmeldung hinzuzufügen ist für dein Konto ausgeschaltet.'
+        own_off: 'Eigene Postfächer hinzuzufügen ist für dein Konto ausgeschaltet.'
     removal_started: 'Das Konto wird entfernt. Seine E-Mails werden im Hintergrund gelöscht; auf dem Server bleiben sie.'
     removed: Konto entfernt
     service:
@@ -129,6 +138,104 @@ account:
     updated: Konto aktualisiert
 
 admin:
+    mailboxes:
+        key:
+            heading: 'Schlüssel'
+            waiting_owner: '%owner% hat bereits einen Schlüssel für diese Adresse und wurde gebeten, ihn für das Postfach freizugeben. Bis dahin können Mitglieder verschlüsselte Mails an dieses Postfach nicht lesen.'
+            none: 'Dieses Postfach hat noch keinen Schlüssel, deshalb kann niemand verschlüsselte Mails daran lesen. Erstelle einen oder bring einen vorhandenen mit.'
+            make: 'Schlüssel erstellen'
+            import: 'Vorhandenen Schlüssel mitbringen'
+            import_key: 'Privater Schlüssel (armored)'
+            import_passphrase: 'Seine Passphrase'
+            import_submit: 'Mitbringen'
+            origin:
+                adopted: 'Vom Eigentümer freigegeben'
+                generated: 'Hier erstellt'
+                imported: 'Mitgebracht'
+            expires: 'läuft am %date% ab'
+            export: 'Öffentlicher Schlüssel'
+            holders: 'Wer den Schlüssel hat'
+            receiving_fingerprint: 'Fingerabdruck des Schlüssels, mit dem diese Person ihn erhält'
+            state:
+                holds: 'Hat ihn'
+                waiting: 'Wartet'
+                no_key: 'Hat die Verschlüsselung noch nicht entsperrt'
+            not_held: 'Du hast diesen Schlüssel selbst nicht und kannst ihn deshalb nicht weitergeben. Das kann der Eigentümer oder eine Administratorin bzw. ein Administrator, die ihn haben.'
+            hand_over: 'Schlüssel an %count% Person übergeben|Schlüssel an %count% Personen übergeben'
+            replace: 'Schlüssel ersetzen'
+            replace_help: 'Ein neuer Schlüssel für neue Mails. Der alte bleibt, damit alte Mails weiter aufgehen. Alle, die den Schlüssel haben, bekommen den neuen.'
+            replace_submit: 'Neuen Schlüssel erstellen'
+            publish:
+                heading: "Veröffentlichen"
+                intro: "Damit andere den Schlüssel des Postfachs über seine Adresse finden. Nur sein öffentlicher Schlüssel geht hinaus."
+                wkd: "Web Key Directory dieser Installation"
+                wkd_new: "noch nicht veröffentlicht"
+                wkd_start: "Veröffentlichen"
+                wkd_stop: "Nicht mehr veröffentlichen"
+                wkd_include: "Die neuen Adressen auch veröffentlichen"
+                wkd_confirm: "Den Schlüssel des Postfachs im Web Key Directory dieser Installation für %addresses% veröffentlichen? Dann findet ihn jeder über diese Adressen. Später hinzugekommene Adressen werden erst veröffentlicht, wenn du erneut veröffentlichst."
+                wkd_on: "Der Schlüssel des Postfachs steht jetzt im Web Key Directory."
+                wkd_off: "Der Schlüssel des Postfachs steht nicht mehr im Web Key Directory."
+                button: "Auf %host% veröffentlichen"
+                again: "Bestätigungslinks erneut senden"
+                refresh: "Erneut prüfen"
+                confirm: "Den Schlüssel des Postfachs auf %host% veröffentlichen? Dann findet ihn jeder über die Adressen des Postfachs, und ein Schlüsselserver vergisst das kaum. %host% schickt jeder Adresse einen Link; er landet im geteilten Postfach, und jedes Mitglied kann ihn öffnen."
+                sent: "Der Schlüsselserver hat geantwortet und dem Postfach seine Bestätigungslinks geschickt."
+                refreshed: "Der Schlüsselserver hat geantwortet; unten steht, was er gesagt hat."
+                unavailable: "Auf diesem Schlüsselserver veröffentlicht diese Installation nicht."
+                state:
+                    none: "Nicht auf %host% veröffentlicht"
+                    unpublished: "%email% – auf %host%, aber über diese Adresse noch nicht zu finden"
+                    pending: "%email% – wartet: %host% hat dieser Adresse einen Link geschickt, im geteilten Postfach"
+                    published: "%email% – veröffentlicht: jeder findet ihn auf %host%"
+                    revoked: "%email% – auf %host% widerrufen"
+            locked: 'Dafür muss dein Schlüsselbund entsperrt sein.'
+            failed: 'Der Schlüssel konnte nicht übergeben werden. Versuch es noch einmal.'
+            wrong_passphrase: 'Diese Passphrase öffnet den Schlüssel nicht.'
+            hardware_key: 'Dieser Schlüssel liegt auf einer Smartcard und kann hier nicht verwendet werden.'
+        access:
+            add: 'Hinzufügen'
+            groups: 'Gruppen'
+            people: 'Personen'
+            add_label: 'Zugriff geben für'
+            none: 'Bisher hat nur die Person Zugriff, der es gehört.'
+            always_visible: 'Immer sichtbar — lässt sich nicht ausblenden'
+            manage_help: 'Einstellungen, Adressen und wer sonst Zugriff hat. Schließt alles ein.'
+            manage: 'Verwalten'
+            send: 'Senden'
+            mail: 'E-Mail'
+            remove: 'Zugriff für %name% entfernen'
+            owner_already: 'Wem das Postfach gehört, hat schon alle Rechte.'
+            intro: 'Das Postfach gehört %owner%, mit allen Rechten. Gib hier weiteren Personen oder Gruppen Zugriff; die Rechte einer Person ergeben sich aus ihrer eigenen Zeile und denen ihrer Gruppen zusammen.'
+            intro_organisation: 'Dieses Organisationspostfach gehört niemandem: Alle erreichen es über eine Zeile hier. Wer Verwalten hat, kann diese Liste ändern wie die Administration.'
+            open: 'Zugriff'
+            title: 'Zugriff auf %mailbox%'
+        note: 'Nur Postfächer, die die Administration eingerichtet hat, lassen sich teilen. Jedes erscheint bei seinen Mitgliedern unter Geteilte Postfächer als eigener Posteingang.'
+        none: 'Noch hat die Administration kein Postfach eingerichtet. Füge eines mit Neues Postfach hinzu oder auf der Seite einer Person unter Benutzer.'
+        not_shared: 'nicht geteilt'
+        shared_with: 'mit %count% Person oder Gruppe geteilt|mit %count% Personen oder Gruppen geteilt'
+        owner: 'Gehört %name%'
+        organisation:
+            add: 'Neues Postfach'
+            add_title: 'Neues Organisationspostfach'
+            edit_title: 'Organisationspostfach ändern'
+            note: 'Dieses Postfach gehört niemandem. Gib nach dem Speichern Personen oder Gruppen Zugriff; wer Verwalten hat, kann das danach selbst.'
+            through_sign_in: 'Stattdessen über eine Organisations-Anmeldung'
+            sign_in_title: 'Neues Organisationspostfach über eine Organisations-Anmeldung'
+            sign_in_note: 'Der Anbieter wird nach dem Postfach gefragt, bevor etwas gespeichert wird. Es gehört niemandem; gib danach Personen Zugriff.'
+            owner: 'Organisationspostfach: gehört niemandem'
+            edit: '%mailbox% ändern'
+            remove: '%mailbox% entfernen'
+            remove_confirm: '%mailbox% für alle entfernen, die es erreichen? Die Mails werden hier gelöscht, nicht auf dem Server.'
+            convert: '%mailbox% zum Organisationspostfach machen'
+            convert_confirm: '%mailbox% zum Organisationspostfach machen? %name% ist dann nicht mehr Eigentümer, behält es aber mit allen Rechten, Verwalten eingeschlossen. Seine Kalender, Aufgabenlisten und Adressbücher gehen mit. Das lässt sich hier nicht rückgängig machen.'
+            oauth_google: 'Mit Google als das Postfach anmelden'
+            oauth_microsoft: 'Mit Microsoft als das Postfach anmelden'
+            oauth_help: 'Für eine Adresse bei gmail.com, outlook.com oder sonst bei Google oder Microsoft: Du meldest dich einmal als das Postfach an, auf der Seite von Google oder Microsoft. Ändert sich dort das Passwort oder wird der Zugriff entzogen, gleicht es nicht mehr ab, bis sich die Administration oder jemand, der es verwaltet, neu anmeldet.'
+            reconnect: 'Neu anmelden'
+            signed_in: '%mailbox% ist als Organisationspostfach eingerichtet. Gib als Nächstes Personen Zugriff.'
+            already: '%mailbox% ist schon ein Organisationspostfach. Melde es stattdessen in seiner Zeile neu an.'
+        heading: 'Von der Administration eingerichtete Postfächer'
     accounts:
         account: 'Konto'
         heading: 'Konten'
@@ -522,6 +629,12 @@ admin:
                 explanation: >-
                     Liest gespeicherte Mail in Allgemein erneut nach Terminen, die in Sätzen stehen — "treffen wir uns Donnerstag um drei" — und schlägt sie für den Kalender vor. Eine Nachricht, die schon einen Vorschlag hat oder deren Vorschlag du verworfen hast, bleibt unberührt.
                 summary: 'Gespeicherte Mail erneut nach Terminvorschlägen lesen'
+            reactions:
+                explanation: >-
+                    Gmail-Reaktionen, die ankamen, bevor plMail sie kannte, wurden als Mail mit einem Anhang namens "attachment" gezeigt.
+
+                    Das markiert sie als Reaktionen, sodass sie an der Nachricht erscheinen, auf die sie antworten, und entfernt den Anhang. Über die Gmail-API abgerufene Reaktionen haben diesen Teil nie behalten und bleiben, wie sie sind.
+                summary: 'Gmail-Reaktionen von vor diesem Update an ihrer Nachricht zeigen'
             recipients:
                 explanation: >-
                     Über IMAP synchronisierte Mail hat vor einer Korrektur keine An- und Cc-Listen gespeichert, obwohl die Header erhalten blieben. Das füllt die leeren Listen aus diesen Headern. Vorhandene Empfänger bleiben, wie sie sind.
@@ -787,6 +900,77 @@ admin:
         retry: 'Wiederholen'
         retry_all: 'Alle wiederholen'
         retry_all_confirm: 'Alle fehlgeschlagenen Nachrichten erneut zustellen?'
+    sign_ins:
+        heading: 'Organisations-Anmeldungen'
+        add_microsoft: 'Microsoft 365 hinzufügen'
+        add_google: 'Google Workspace hinzufügen'
+        kind_microsoft: 'Microsoft-365-App'
+        kind_google: 'Google-Workspace-Dienstkonto'
+        mailbox_count: '%count% Postfach|%count% Postfächer'
+        with_collections: 'Kalender und Kontakte'
+        edit: 'Anmeldung bearbeiten'
+        delete: 'Anmeldung löschen'
+        delete_confirm: 'Die Anmeldung „%name%“ löschen?'
+        in_use: '„%name%“ wird von %count% Postfach genutzt. Entferne zuerst das Postfach.|„%name%“ wird von %count% Postfächern genutzt. Entferne sie zuerst.'
+        none: 'Noch keine Organisations-Anmeldungen. Mit einer erreicht plMail Postfächer in Microsoft 365 oder Google Workspace, und wer sie nutzt, braucht dort kein Konto.'
+        note: 'Die Zugangsdaten erreichen jedes Postfach, das die Organisation erlaubt. Nur Administratoren sehen diese Seite; Geheimnisse werden verschlüsselt gespeichert und nie wieder angezeigt.'
+        field:
+            name: 'Name'
+            name_help: 'So zeigen diese Seite und das Postfach-Formular sie an.'
+            name_placeholder: 'Contoso Microsoft 365'
+            tenant: 'Mandant'
+            tenant_help: 'Die Verzeichnis-ID (Mandanten-ID) oder eine Domain, die der Mandant bestätigt hat.'
+            client_id: 'Anwendungs-ID (Client-ID)'
+            secret: 'Geheimer Clientschlüssel'
+            key: 'Dienstkonto-Schlüssel (JSON)'
+            key_help: 'Die JSON-Schlüsseldatei, die Google Cloud dir für das Dienstkonto gegeben hat, vollständig eingefügt.'
+            keep_help: 'Leer lassen, um den gespeicherten zu behalten.'
+            collections: 'Auch Kalender und Kontakte'
+            collections_help_google: 'Nur ankreuzen, wenn die domainweite Delegierung auch die Kalender- und Kontakt-Scopes gewährt: Google verweigert ein Token, das mehr verlangt als gewährt wurde.'
+        error:
+            name_taken: 'Es gibt schon eine Anmeldung mit diesem Namen.'
+            key: 'Das ist kein JSON-Schlüssel eines Dienstkontos.'
+            tenant: 'Gib die Mandanten-ID oder eine Domain wie contoso.onmicrosoft.com ein.'
+        test:
+            button: 'Testen'
+            title: '„%name%“ testen'
+            address: 'Postfach-Adresse'
+            address_help: 'Ein Postfach, das die Anmeldung erreichen soll. Google prüft die Delegierung für diese Adresse.'
+            ok: 'Der Anbieter hat ein Token ausgegeben: Die Anmeldung funktioniert.'
+            refused: 'Der Anbieter hat abgelehnt: %error% – %message%'
+            unreachable: 'Der Anbieter war nicht erreichbar: %message%'
+        setup:
+            microsoft_title: 'Microsoft 365 einrichten'
+            microsoft_1: 'Registriere im Entra Admin Center eine App (ein Mandant) und lege einen geheimen Clientschlüssel an.'
+            microsoft_2: 'Füge unter API-Berechtigungen die Microsoft-Graph-Anwendungsberechtigungen Mail.ReadWrite und Mail.Send hinzu, für Kalender und Kontakte auch Calendars.ReadWrite und Contacts.ReadWrite. Erteile dann die Administratorzustimmung.'
+            microsoft_3: 'Beschränke die App mit einer Anwendungszugriffsrichtlinie oder RBAC für Anwendungen in Exchange Online auf die geteilten Postfächer; sonst erreicht sie jedes Postfach.'
+            microsoft_4: 'Trage hier Mandanten-ID, Anwendungs-ID und Geheimnis ein.'
+            google_title: 'Google Workspace einrichten'
+            google_1: 'Lege in Google Cloud ein Dienstkonto und einen JSON-Schlüssel dafür an.'
+            google_2: 'Füge in der Workspace-Admin-Konsole unter Sicherheit → API-Steuerung → Domainweite Delegierung die Client-ID des Dienstkontos hinzu.'
+            google_3: 'Gewähre ihm %scopes% und, wenn gewünscht, die Kalender- und Kontakt-Scopes. Das Postfach muss ein Workspace-Nutzer sein (mit Lizenz oder als Nutzer eines geteilten Postfachs).'
+    groups:
+        add: 'Gruppe hinzufügen'
+        delete: 'Gruppe löschen'
+        delete_confirm: "Die Gruppe „%name%“ löschen?\nIhre Mitglieder behalten ihre Konten. Nur was der Gruppe selbst gegeben wurde, geht verloren."
+        edit: 'Gruppe bearbeiten'
+        error:
+            name_taken: 'Es gibt schon eine Gruppe mit diesem Namen.'
+        field:
+            members: 'Mitglieder'
+            members_placeholder: 'Personen suchen und hinzufügen …'
+            members_sso_help: 'Single Sign-on entscheidet, wer in dieser Gruppe ist: alle, deren Gruppen-Claim sie nennt, bei jeder Anmeldung aktualisiert.'
+            name: 'Name'
+            name_placeholder: 'Support'
+            sso_value: 'Einer Gruppe aus dem Single Sign-on folgen'
+            sso_value_help: 'Eine Gruppe, wie dein Anbieter sie im Claim „%claim%“ nennt. Die Mitglieder kommen dann bei jeder Anmeldung vom Anbieter. Leer lassen, um sie selbst auszuwählen.'
+            sso_value_help_no_claim: 'Um Mitglieder von deinem Anmeldeanbieter zu übernehmen, gib zuerst unter Administration → SSO an, in welchem Claim die Gruppen einer Person stehen. Leer lassen, um sie selbst auszuwählen.'
+        follows_sso_title: 'Folgt „%value%“ aus dem Single Sign-on'
+        heading: 'Gruppen'
+        member_count: '%count% Mitglied|%count% Mitglieder'
+        no_members: 'Noch keine Mitglieder'
+        none: 'Noch keine Gruppen. Eine Gruppe gibt mehreren Personen auf einmal geteilte Postfächer und Richtlinien.'
+        note: 'Mitglieder bekommen alles, was ihrer Gruppe gegeben wird. Einstellungen für eine Person gehen denen ihrer Gruppen vor.'
     insight_reports:
         clear_handled:
             button: 'Erledigte Meldungen löschen'
@@ -1092,16 +1276,25 @@ admin:
         page: 'Seite'
         refresh: 'Aktualisieren'
     nav:
+        mailboxes: 'Postfächer'
+        group:
+            admin: 'Verwaltung'
+            developer: 'Entwicklerwerkzeuge'
+            team: 'Team'
         address: Adresse
         ai: KI
         backfills: 'Nachträge'
         backup: Sicherung
         database: Datenbank
         demo_stats: 'Demo-Besucher'
+        groups: 'Gruppen'
         insight_reports: Gemeldete Mails
         integrations: Integrationen
         logs: Protokolle
         performance: Leistung
+        policies: 'Richtlinien'
+        sign_ins: 'Organisations-Anmeldungen'
+        templates: 'Vorlagen & Signaturen'
         push: Push
         reset: Zurücksetzen
         sender_pictures: 'Absenderbilder'
@@ -1109,6 +1302,7 @@ admin:
         system: System
         updates: Aktualisierungen
         users: Benutzer
+        system_mail: "Systemmail"
     performance:
         hold:
             col:
@@ -1206,6 +1400,71 @@ admin:
             heading: 'Was bei jedem Worker wartet'
             lead: 'Welcher Prozess im Rückstand ist, und um wie viel. worker-ingest führt mehrere Mail-Jobs gleichzeitig aus, einen pro Konto; jeder andere Worker nimmt einen Job nach dem anderen.'
             refresh: 'Aktualisieren'
+    policies:
+        clear: 'Wert für %name% entfernen'
+        col:
+            for: 'Für %name%'
+        domains_help: 'Mit „Nur diese Domains“ lassen sich nur Postfächer unter diesen Domains hinzufügen.'
+        domains_label: 'Erlaubte Domains'
+        domains_placeholder: 'example.com, example.org'
+        domains_save: 'Domains speichern'
+        everyone_label: '%policy% für alle'
+        explain_for: 'Erklären für'
+        heading: 'Richtlinien'
+        hint:
+            managed_server_settings: 'Ob Personen Server, Benutzername und Passwort eines Postfachs ändern dürfen, das die Administration für sie eingerichtet hat.'
+            share_own_mailboxes: 'Ob Personen ein selbst hinzugefügtes Postfach mit jemandem auf diesem plMail teilen dürfen. Ausgeschaltet verhindert es neue Freigaben; bestehende bleiben, bis die Person, der das Postfach gehört, sie entfernt.'
+            ai: 'Zusammenfassungen, Schreibhilfe und Suche nach Bedeutung.'
+            encryption: 'Schlüssel anlegen und veröffentlichen und verschlüsselt senden. Verschlüsselte Mail öffnet sich weiter.'
+            groupware: 'Kalender, Kontakte und Aufgaben, im Web, über JMAP und über DAV.'
+            integrations: 'Verbindungen zu Dateiablagen wie Nextcloud oder Google Drive.'
+            labels: 'Labels anlegen, umbenennen und löschen. Vorhandene vergeben geht weiter.'
+            max_mailboxes: 'Wie viele Postfächer eine Person haben darf. Vorhandene bleiben.'
+            oauth: 'Ein Google- oder Microsoft-Postfach über die Anmeldung dort verbinden.'
+            own_mailboxes: 'Ob eigene Postfächer verbunden werden dürfen.'
+            rules: 'Regeln, die neue Mail ablegen, labeln und weiterleiten. Ausgeschaltet pausieren sie.'
+            signature: 'Die Signatur unter jedem Postfach ändern.'
+            templates: 'Vorlagen, die eine Person für sich selbst schreibt.'
+        key:
+            managed_server_settings: 'Servereinstellungen verwalteter Postfächer ändern'
+            share_own_mailboxes: 'Eigene Postfächer teilen'
+            ai: 'KI-Assistent'
+            encryption: 'Verschlüsselung (PGP)'
+            groupware: 'Kalender, Kontakte und Aufgaben'
+            integrations: 'Integrationen'
+            labels: 'Labels anlegen und bearbeiten'
+            mailbox_domains: 'Erlaubte Domains'
+            max_mailboxes: 'Höchstzahl an Postfächern'
+            oauth: 'Postfächer mit Google oder Microsoft hinzufügen'
+            own_mailboxes: 'Eigene Postfächer hinzufügen'
+            rules: 'Regeln und Filter'
+            signature: 'Signatur bearbeiten'
+            templates: 'Eigene Vorlagen'
+        lead: 'Leg fest, welche Funktionen genutzt werden dürfen. Setz einen Wert für alle und gib dann einer Gruppe oder einer Person einen eigenen.'
+        note: 'Eine ausgeschaltete Funktion lehnt auch der Server ab: in der Web-App, über JMAP und in den Apps. Teamfunktionen auszuschalten pausiert alle Richtlinien, ohne sie zu löschen.'
+        order: 'Alle → Gruppen (die großzügigste gilt) → die Person'
+        override:
+            add: 'Eigenen Wert für %policy% hinzufügen'
+            groups: 'Gruppen'
+            people: 'Personen'
+            title: '%policy% für eine Gruppe oder Person'
+            who: 'Für'
+        section:
+            features: 'Funktionen'
+            mailboxes: 'Postfächer'
+        source:
+            default: 'Standard'
+            everyone: 'für alle'
+            group: 'aus Gruppe %names%|aus den Gruppen %names%'
+            user: 'für diese Person gesetzt'
+        value:
+            count: '%count% Postfach|%count% Postfächer'
+            domains: 'Nur diese Domains'
+            'no': 'Nein'
+            no_limit: 'Keine Grenze'
+            'off': 'Aus'
+            'on': 'An'
+            'yes': 'Ja'
     processes:
         empty: 'Noch keine Heartbeats — Prozesse melden sich hier nach ihrem ersten Lebenszeichen.'
         heading: 'Prozesse'
@@ -1297,6 +1556,32 @@ admin:
         running_for: 'seit %duration%'
         waiting_since: 'Wartet seit'
     refresh_hint: 'Live-Bereiche aktualisieren sich alle 10 s'
+    search:
+        label: 'Administration durchsuchen'
+        placeholder: 'Seite finden …'
+        keywords:
+            mailboxes: 'geteilte postfächer team info support zugriff mitglieder rechte lesen organisieren senden als im auftrag verwalten'
+            groups: 'Teams Abteilungen Mitglieder Personen SSO Claim'
+            policies: 'richtlinien sperren einschränken funktionen rechte erlauben verbieten oauth postfächer limit policies'
+            sign_ins: 'microsoft 365 google workspace entra app-registrierung dienstkonto delegierung geteiltes postfach mandant oauth'
+            templates: 'vorlagen signaturen voreinstellungen organisation firma gruppe alle antworten templates'
+            users: 'Personen Konten Anmeldung Administrator einladen deaktivieren'
+            address: 'Domain URL Hostname Weiterleitung öffentlich Basis'
+            integrations: 'OAuth Google Microsoft Anbieter Client-ID Secret'
+            sso: 'Single Sign-on OIDC OpenID Login Identitätsanbieter'
+            push: 'Benachrichtigungen Firebase FCM Handy App'
+            ai: 'Assistent Modell Ollama LLM Zusammenfassung Übersetzung'
+            sender_pictures: 'Avatare Gravatar Libravatar Fotos Logos'
+            backup: 'Export Wiederherstellen Konfiguration Sicherung'
+            updates: 'Version Release Aktualisierung'
+            system: 'Prozesse Warteschlangen Worker Neustart Zustand Wartung'
+            performance: 'Verzögerung Latenz Zeiten langsam'
+            database: 'Postgres Abfragen Indizes Statements'
+            backfills: 'Reparatur gespeicherte Daten nachtragen'
+            logs: 'Fehler Warnungen Log-Level Browserfehler Protokoll'
+            insight_reports: 'gemeldete Mails Kategorisierung Rückmeldung'
+            reset: 'löschen leeren zurücksetzen neu anfangen'
+            system_mail: "e-mail absender noreply einladung einladen passwort zurücksetzen vergessen test ausgang"
     sender_pictures:
         always_local: 'Fotos an den Kontakten der Benutzer und ihre eigenen Profilbilder werden in jedem Fall gezeigt: Sie liegen schon auf diesem Server.'
         heading: 'Absenderbilder'
@@ -1318,6 +1603,8 @@ admin:
             button_label_help: 'Auf dem Login-Button steht „Mit … anmelden“ und dieser Name. Leer heißt es „Single Sign-on“.'
             client_id: 'Client-ID'
             client_secret: 'Client-Secret'
+            groups_claim: 'Gruppen-Claim'
+            groups_claim_help: 'Der Claim, in dem dein Anbieter die Gruppen einer Person aufführt, meist „groups“. Ein Pfad mit Punkten wie „realm_access.roles“ erreicht einen verschachtelten. Gruppen unter Team → Gruppen, die dem Single Sign-on folgen, werden bei jeder Anmeldung daraus aktualisiert. Leer liest keine Gruppen.'
             issuer: 'Issuer'
             issuer_help: 'Die Issuer-URL des Anbieters, genau so, wie sein Discovery-Dokument sie angibt. In Authentik ist das der „OpenID Configuration Issuer“ auf der Seite des Providers.'
             password_login_disabled: 'Nur Single Sign-on'
@@ -1422,8 +1709,43 @@ admin:
         page_title: 'Neustart'
         unavailable_heading: 'Es wurde nichts neu gestartet'
         unavailable_lead: 'Dieser Prozess ist nicht der Hauptprozess des Containers und kann ihn daher nicht beenden. Führe stattdessen das hier aus:'
+    switch:
+        developer_tools:
+            keywords: 'Performance Datenbank Logs Backfills Debug Entwickler'
+            label: 'Entwicklerwerkzeuge zeigen'
+            off_hint: 'Ausgeblendet. Performance, Datenbank, Logs und der Rest bleiben über ihre Adresse erreichbar.'
+        team_features:
+            confirm_off: "Team-Funktionen ausschalten?\nGeteilte Postfächer, Gruppen und Richtlinien werden pausiert, nicht gelöscht. Niemand erreicht ein Postfach, das nicht das eigene ist, bis du die Team-Funktionen wieder einschaltest."
+            keywords: 'Gruppen geteilte Postfächer Richtlinien Team Organisation Firma'
+            label: 'Team-Funktionen'
+            off_hint: 'Aus: Jede Person arbeitet mit ihrer eigenen Mail. An bringt Gruppen, geteilte Postfächer und Richtlinien.'
     tables:
         heading: 'Tabellengrößen'
+    templates:
+        add: 'Neue Vorlage'
+        everyone: 'Alle'
+        presets:
+            applies: '%name% unterschreibt mit der für %audience%, wo keine eigene gesetzt ist.'
+            applies_fixed: '%name% unterschreibt immer mit der für %audience%: Signatur bearbeiten ist für diese Person aus.'
+            applies_none: 'Für %name% gilt keine Signaturvorlage.'
+            edit: 'Bearbeiten'
+            editor_heading: 'Signatur für %audience%'
+            heading: 'Signaturvorlagen'
+            hint: 'Eine Signatur für eine ganze Gruppe oder für alle, ausgefüllt aus dem Profil jeder Person: %placeholders%. Wer keine eigene Signatur hat, unterschreibt damit; wo die Richtlinie Signatur bearbeiten aus ist, kann sie niemand ändern.'
+            none: 'Keine Signaturvorlage.'
+            preview_for: 'Vorschau für'
+            remove: 'Entfernen'
+            remove_confirm: 'Die Signatur für %audience% entfernen?'
+            removed: 'Signaturvorlage entfernt.'
+            saved: 'Signaturvorlage gespeichert.'
+            set: 'Signatur festlegen'
+        for: 'Für'
+        heading: 'Vorlagen & Signaturen'
+        lead: 'Gib Teams dieselben Antworten auf häufige Fragen. Vorlagen von hier erscheinen in der Vorlagenauswahl aller, für die sie gedacht sind, neben den eigenen, und nur die Administration kann sie ändern.'
+        none: 'Noch keine Vorlagen.'
+        organisation:
+            heading: 'Vorlagen der Organisation'
+            hint: 'Für alle oder für die Mitglieder einer Gruppe.'
     title: 'Administration'
     tokens:
         empty: 'Noch keine Token-Erneuerungen erfasst.'
@@ -1518,8 +1840,34 @@ admin:
             title: 'plMail %version% ist verfügbar'
             body: 'Du verwendest %running%. Öffne Admin → Aktualisierungen, um zu sehen, was sich geändert hat.'
     users:
+        mailboxes:
+            organisation:
+                sign_in: 'Organisations-Anmeldung'
+                address: 'Postfach-Adresse'
+                address_help: 'Der Workspace-Nutzer, dem diese Mail gehört. Google wird nach einem Token für diese Adresse gefragt, bevor etwas gespeichert wird.'
+                submit: 'Postfach hinzufügen'
+                refused: 'Der Anbieter hat diese Adresse abgelehnt: %error% – %message%'
+                unreachable: 'Der Anbieter war nicht erreichbar: %message%'
+                via: 'über %name%'
+            back: 'Zurück'
+            form_note: 'Für %user% eingerichtet. Es erscheint dort ohne Einrichtung, kann dort nicht entfernt werden, und das gespeicherte Passwort sieht niemand.'
+            hidden_by_user: 'von der Person ausgeblendet'
+            own: '{0}Eigene Postfächer hat die Person keine hinzugefügt.|{1}Die Person hat 1 eigenes hinzugefügt.|]1,Inf[Die Person hat %count% eigene hinzugefügt.'
+            help: 'Diese Postfächer kann die Person ausblenden, aber nicht entfernen.'
+            none: 'Noch keine Postfächer von der Administration eingerichtet.'
+            remove_confirm: '%mailbox% entfernen? Die Mails werden aus plMail entfernt; der Server behält seine Kopie.'
+            remove: '%mailbox% entfernen'
+            edit: '%mailbox% ändern'
+            edit_title: 'Postfach von %user%'
+            add_title: 'Neues Postfach für %user%'
+            add: 'Postfach hinzufügen'
+            title: 'Postfächer'
+        policies: 'Richtlinien'
+        sso_groups: 'Über Single Sign-on: %groups%'
+        team_offer: 'Ihr arbeitet zusammen? Team-Funktionen bringen Gruppen, geteilte Postfächer und Richtlinien.'
+        team_offer_button: 'Team-Funktionen einschalten'
         add: Benutzer hinzufügen
-        console_note: 'Passwörter und die Wiederherstellung der Zwei-Faktor-Authentifizierung laufen über die Server-Konsole, nicht hier — `app:user:password` und `app:user:2fa-disable`. Wer beides im Browser ändern könnte, hätte einen zweiten Weg in jedes Postfach dieser Installation.'
+        console_note: "Das Passwort einer bestehenden Person wird hier nie festgelegt: Sende oder kopiere auf ihrer Seite einen Einmallink, dann wählt sie selbst ein neues. Einen zweiten Faktor entfernst du weiterhin auf der Serverkonsole, mit `app:user:2fa-disable`."
         deactivate: Abschalten
         deactivate_confirm: '%name% abschalten? Eine Anmeldung ist dann nicht mehr möglich, und schon verbundene Mail-Programme hören ebenfalls auf. Gelöscht wird nichts, und du kannst das Konto hier wieder einschalten.'
         deactivated: 'Abgeschaltet'
@@ -1529,12 +1877,18 @@ admin:
         edit: Benutzer bearbeiten
         field:
             email: E-Mail-Adresse
+            groups: 'Gruppen'
+            groups_placeholder: 'Gruppen suchen und hinzufügen …'
             is_admin: Administrator
             is_admin_help: 'Erreicht diesen Bereich, verwaltet Benutzer und konfiguriert Anbieter. Kann keine fremden Mails lesen.'
             name_first: Vorname
             name_last: Nachname
+            job_title: 'Position'
+            phone: 'Telefon'
             password: Erstes Passwort
-            password_help: 'Ein Einmal-Passwort: Bei der ersten Anmeldung legt die Person ihr eigenes fest. Ein vergessenes Passwort setzt du auf der Server-Konsole mit `app:user:password` zurück.'
+            invite: "Einladen statt Passwort festlegen"
+            invite_help: "Die Person bekommt einen Link, um ihr Passwort selbst zu wählen, 7 Tage gültig: per Mail, wenn Systemmail eingerichtet ist, sonst kopierst du ihn auf ihrer Seite."
+            password_help: "Ein Einmalpasswort: Bei der ersten Anmeldung wählt die Person ihr eigenes. Beim Einladen leer lassen."
         flash:
             deactivated: 'Abgeschaltet. Eine Anmeldung ist erst wieder möglich, wenn du das Konto einschaltest.'
             demote_last_refused: 'Das ist die letzte Person mit Administratorrechten — das Häkchen blieb, wie es war. Ernenne zuerst jemand anderen.'
@@ -1543,7 +1897,6 @@ admin:
         heading: Benutzer
         last_login: 'Zuletzt gesehen %when%'
         never_signed_in: Noch nie angemeldet
-        no_password_edit: 'Passwörter lassen sich hier nicht ändern. Ein fremdes Passwort zu setzen würde eine Admin-Sitzung zum Weg in dieses Postfach machen — aus demselben Grund ist das Entfernen eines zweiten Faktors ein Konsolenbefehl.'
         none: Noch keine Benutzer.
         reactivate: Wieder einschalten
         role:
@@ -1551,15 +1904,62 @@ admin:
         search: Benutzer suchen…
         two_factor_on: Zwei-Faktor-Authentifizierung ist aktiv
         two_factor_short: 2FA
+        no_password_edit: "Dein eigenes Passwort änderst du unter Einstellungen → Sicherheit."
+        invite:
+            sent: "Einladung gesendet."
+            copy_from_page: "Hinzugefügt. Öffne die Person, um ihren Einladungslink zu kopieren."
+            failed: "Hinzugefügt, aber die Einladung konnte nicht gesendet werden. Öffne die Person, um es erneut zu versuchen oder den Link zu kopieren."
+        sign_in_link:
+            invitation:
+                title: "Einladung"
+                send: "Einladung senden"
+                resend: "Einladung erneut senden"
+                live: "Die aktuelle Einladung gilt bis %expires%."
+            reset:
+                title: "Passwort zurücksetzen"
+                send: "Link zum Zurücksetzen senden"
+                resend: "Neuen Link zum Zurücksetzen senden"
+                live: "Ein Link zum Zurücksetzen gilt bis %expires%."
+            get_link: "Link holen"
+            copy: "Kopieren"
+            copied: "Kopiert"
+            copy_failed: "Kopieren fehlgeschlagen"
+            copy_help: "Gilt einmal, bis %expires%. Gib ihn selbst weiter: Wer ihn hat, kann das Passwort dieser Person wählen."
+            sent: "Gesendet an %address%."
+            send_failed: "Konnte nicht gesendet werden; warum, steht in den Logs. Du kannst stattdessen den Link kopieren."
+            help: "Die Person wählt ihr Passwort selbst; du siehst es nie. Ein neuer Link ersetzt den vorigen."
+            help_no_sender: "Ohne Systemmail kopierst du den Link und gibst ihn selbst weiter. Ein neuer Link ersetzt den vorigen."
+            replace_confirm: "Ein neuer Link macht den aktuellen ungültig. Fortfahren?"
     version:
         hint: Der Build, den diese Installation ausführt — die Version und der Commit, aus dem sie gebaut wurde.
         copy: Build %version% kopieren
+    system_mail:
+        heading: "Systemmail"
+        intro: "Einladungen und Links zum Zurücksetzen des Passworts gehen von einem Postfach auf diesem Server aus, über dessen eigenen Postausgang, mit einer Kopie im Ordner Gesendet. Ein eigener Mailserver muss nicht eingerichtet werden."
+        field:
+            sender: "Senden von"
+            sender_help: "Postfächer, die ein Admin eingerichtet hat, und deine eigenen. Ein Alias wie noreply@ hält Antworten aus dem Posteingang einer Person heraus."
+        none: "Kein Absender: Links werden nur kopiert"
+        save: "Speichern"
+        saved: "Gespeichert."
+        test: "Test an mich senden"
+        test_sent: "Ein Test ging an %address%."
+        test_failed: "Der Test konnte nicht gesendet werden. Der Postausgang des Postfachs hat ihn abgelehnt oder war nicht erreichbar; mehr steht in den Logs."
+        not_set: "Kein Absender festgelegt. „Passwort vergessen?“ erscheint nicht auf der Anmeldeseite, und Links für Einladungen und zum Zurücksetzen werden auf der Seite der Person kopiert."
+        no_candidates: "Noch kein Postfach zum Senden. Füge unter Einstellungen → Konten ein eigenes hinzu oder richte unter Benutzer eines für jemanden ein."
+        follow_up: "Einen Link auf der Seite einer Person kopieren geht mit und ohne Absender."
 # The All Mail lists — every conversation outside Spam and the bin
 # (LabelRole::AllMail). Their heading is sidebar.nav.all_mail.
 all_mail:
     empty: "Keine Mail außerhalb von Spam und Papierkorb."
 
 alias:
+    other_name_added: 'Name hinzugefügt. Er ist eine eigene Zeile im Absender-Menü.'
+    other_name_refused: 'Der Name ist leer, für diese Adresse schon vergeben oder einer zu viel.'
+    other_name_removed: 'Name entfernt.'
+    other_name_saved: 'Name gespeichert.'
+    reply_from_default_off: 'Gespeichert. Antworten gehen von der Adresse aus, an die die Mail ging.'
+    reply_from_default_on: 'Gespeichert. Antworten von diesem Konto gehen von seiner Standardadresse aus.'
     added: 'Adresse hinzugefügt.'
     catch_all_added: 'Catch-all-Domain hinzugefügt.'
     catch_all_duplicate: 'Diese Domain ist in diesem Konto bereits als Catch-all eingetragen.'
@@ -1590,19 +1990,27 @@ attachment:
     download_named: '%name% herunterladen'
     sign:
         action: Unterschreiben
-        draw: Zeichne deine Unterschrift und setze sie dann auf die Seite.
+        draw: 'Zeichne deine Unterschrift und klick dann auf die Stelle der Seite, an die sie gehört.'
         clear: Neu zeichnen
         cancel: Abbrechen
         place: Auf die Seite setzen
-        hint: Zieh sie an die richtige Stelle und häng sie dann an eine Antwort.
+        hint: 'Zieh einen Stempel zum Nachjustieren und häng die Kopie dann an eine Antwort.'
+        keep_password: 'Passwort auf der unterschriebenen Kopie behalten'
         download: Unterschriebene Kopie herunterladen
         reply: Mit unterschriebener Kopie antworten
-        protected: Dieses PDF ist geschützt und kann hier nicht unterschrieben werden. Lesen geht weiterhin.
+        protected: 'Öffne dieses PDF mit seinem Passwort, um es zu unterschreiben.'
         unreadable: Dieses PDF lässt sich hier nicht bearbeiten. Lesen geht weiterhin.
         use_saved: Gespeicherte Unterschrift verwenden
+        placing: 'Klick auf die Stelle der Seite, an die es gehört. Esc bricht ab.'
+        remove: 'Entfernen'
+        text: 'Text'
+        text_label: 'Text zum Einsetzen, etwa ein Datum'
+        today: 'Heutiges Datum'
     preview:
         download: Herunterladen
+        download_unlocked: 'Entsperrt herunterladen'
         failed: Dieses PDF konnte nicht geöffnet werden. Du kannst es trotzdem herunterladen.
+        fill_window: 'Fenster füllen'
         loading: Wird geöffnet…
         media_failed: Diese Datei kann hier nicht angezeigt werden. Du kannst sie trotzdem herunterladen.
         password:
@@ -1616,6 +2024,10 @@ attachment:
         zoom_in: Vergrößern
         zoom_out: Verkleinern
 calendar:
+    shared:
+        section: 'Aus geteilten Postfächern'
+        from_mailbox: 'Aus dem geteilten Postfach %mailbox%'
+        read_only: 'Du kannst diesen geteilten Kalender ansehen, aber nicht ändern.'
     # plMail's date-and-time picker; see calendar--when.
     pane:
         scope_all: "Alle"
@@ -1769,6 +2181,7 @@ calendar:
         until: bis %date%
         your_answer: Deine Antwort
     error:
+        shared_alone: 'Der Kalender eines geteilten Postfachs nimmt einen Termin nur allein auf. Nimm die Haken bei den anderen Kalendern heraus.'
         instance_create: >-
             Ein einzelner Termin lässt sich nicht allein in einen Kalender
             legen. Wähle „Alle Termine“, um diesen Termin in einen weiteren
@@ -2171,6 +2584,8 @@ calendar:
             Termin in %calendars% gespeichert — dieser Kalender ist
             ausgeblendet. Blende ihn ein, um den Termin zu sehen.
         shown: Kalender eingeblendet
+        soon_off: 'Aus „Demnächst“ herausgenommen'
+        soon_on: 'Wird in „Demnächst“ gezeigt'
         subscriptions_saved: Auswahl gespeichert
         subscriptions_saved_kept: >-
             Auswahl gespeichert — %count% Termin(e), die aus E-Mails stammen und
@@ -2317,6 +2732,7 @@ compose:
         normal: Normal
     quote:
         hide: zitierten Text ausblenden
+        remove: zitierten Text entfernen
         show: zitierten Text anzeigen
     resize:
         hint: Ziehen, um die Größe zu ändern. Doppelklick für die Standardgröße.
@@ -2387,6 +2803,7 @@ compose:
         settings: "Verschlüsselungs-Einstellungen öffnen"
         failed_draft: "Dieser verschlüsselte Entwurf ließ sich nicht öffnen."
         no_own_key: "Für diese Absenderadresse hast du keinen Schlüssel, also lässt sich von ihr aus nichts signieren oder verschlüsseln."
+        no_mailbox_key: "Den Schlüssel dieses geteilten Postfachs hat dir noch niemand übergeben, also lässt sich von ihm aus nichts signieren oder verschlüsseln. Das kann die Administration oder die Person, der es gehört, auf seiner Seite Zugriff."
         no_own_certificate: "Du hast kein S/MIME-Zertifikat für diese Absenderadresse, deshalb lässt sich diese Nachricht nicht mit S/MIME signieren oder verschlüsseln."
         failed: "Die Nachricht ließ sich nicht verschlüsseln. Es wurde nichts gesendet."
         sealed_attachment: "Verschlüsselt: Bis die Nachricht gesendet ist, kannst nur du sie öffnen."
@@ -2406,8 +2823,25 @@ compose:
     expand: Fenster vergrößern
     formatting: Formatierung
     forward: Weiterleiten
+    forward_attached:
+        label: 'Als Anhang weiterleiten'
+        missing: '„%subject%“ wurde nicht angehängt: Das Original ließ sich nicht vom Mailanbieter abrufen. Versuch es später noch einmal.'
+    size:
+        meter: 'Etwa %size% von %limit% MB'
+        too_large: 'Diese Nachricht ist etwa %size% MB groß, %account% nimmt höchstens %limit% MB an. Entferne einen Anhang oder mach einen kleiner.'
+        too_large_graph: 'Diese Nachricht ist etwa %size% MB groß, und Outlook nimmt über Microsoft Graph höchstens %limit% MB an. Entferne einen Anhang oder schalte für %account% unter Einstellungen → Konten „Über SMTP senden“ ein.'
     from: Von
+    draft_only_refused: 'Aus %mailbox% darfst du nur Entwürfe schreiben. Dein Entwurf liegt in seinen Entwürfen, damit jemand, der aus dem Postfach senden darf, ihn sendet.'
+    from_mode:
+        as: 'Sendet als das Postfach'
+        draft: 'Nur Entwürfe: Gesendet werden sie von jemandem, der aus dem Postfach senden darf'
+        on_behalf: 'Sendet im Auftrag des Postfachs: Empfänger sehen auch deinen Namen'
     from_pick: Wähle eine Absenderadresse
+    from_typed: 'Andere Adresse für %account%'
+    from_typed_domain: 'Domain'
+    from_typed_placeholder: 'name'
+    from_typed_use: 'Verwenden'
+    from_shared: 'Geteilte Postfächer'
     from_via: '%label% · über %account%'
     image: Bild einfügen
     image_edit:
@@ -2504,6 +2938,7 @@ compose:
     send_options: Sendeoptionen
     sending: "Wird gesendet…"
     signature: Signatur einfügen
+    signature_fixed: 'Signatur von der Administration festgelegt'
     signature_none: Für diese Adresse ist keine Signatur hinterlegt
     subject_label: Betr
     subject_placeholder: Betreff
@@ -2517,6 +2952,8 @@ compose:
     # are written in Settings → Templates (settings.templates).
     template:
         all_accounts: 'Alle Konten'
+        for_everyone: 'Für alle'
+        for_group: 'Für %group%'
         empty: 'Noch keine Vorlagen. Schreib eine in den Einstellungen oder speichere diese Nachricht als Vorlage.'
         failed: 'Die Vorlage konnte nicht geladen werden.'
         insert: 'Vorlage einfügen'
@@ -2729,6 +3166,14 @@ drafts:
     heading: Entwürfe
 
 encryption:
+    mailbox_key_request:
+        title: 'Dein Schlüssel wird gebraucht'
+        body: '%mailboxes% wird jetzt mit anderen geteilt. Gib deinen Schlüssel dafür für das Postfach frei, damit sie verschlüsselte Mails daran auch lesen können.|%mailboxes% werden jetzt mit anderen geteilt. Gib deine Schlüssel dafür für die Postfächer frei, damit sie verschlüsselte Mails daran auch lesen können.'
+        hand_over: 'Schlüssel freigeben'
+        later: 'Später'
+        locked: 'Dafür muss dein Schlüsselbund entsperrt sein.'
+        failed: 'Der Schlüssel konnte nicht freigegeben werden. Versuch es noch einmal.'
+        done: 'Schlüssel freigegeben. Mitglieder können verschlüsselte Mails an das Postfach jetzt lesen.'
     decrypted:
         heading: Entschlüsselte Mails auf diesem Server
         subheading: "Aus, solange du es nicht wählst, pro Konto. Dein Mail-Anbieter kann deine verschlüsselten Mails so oder so nicht lesen."
@@ -3274,6 +3719,8 @@ layout:
         message_bar_help: "Aus: Die Unterhaltung nimmt den ganzen Bereich ein, ihr Zurück-Pfeil holt den Bereich wieder"
         message_in_help: "Unterhaltungen öffnen sich über diesem Bereich statt über der Liste, und er kommt zurück, wenn du sie schließt"
         name: "Name des Arbeitsbereichs"
+        no_header: "Ohne Kopfzeile"
+        no_header_help: "Das ✕ und das Menü des Bereichs erscheinen an seiner Ecke, wenn der Zeiger darüber ist"
         on_demand_help: "Ausgeblendet, bis ihn seine Schaltfläche in der oberen Leiste zeigt"
         percent_high: "%n%% hoch"
         percent_wide: "%n%% breit"
@@ -3428,7 +3875,6 @@ login:
     form:
         email: E-Mail-Adresse
         forgot_password: Passwort vergessen?
-        forgot_password_hint: 'Die Wiederherstellung läuft über die Server-Konsole: bin/console und ein neues Passwort, gesetzt von einer Administratorin oder einem Administrator.'
         needs_script: 'Die Anmeldung braucht JavaScript: Dein Passwort wird im Browser geschützt, bevor etwas gesendet wird.'
         password: Passwort
         prelogin_failed: 'Der Server war für die Anmeldung nicht erreichbar. Prüfe deine Verbindung und versuche es noch einmal.'
@@ -3447,6 +3893,62 @@ login:
         prompt: Noch kein Konto?
     tagline: Melde dich bei deinem Konto an
 
+shared_team:
+    you: 'dir'
+    draft_chip: 'Entwurf · %name%'
+    draft_started_by: 'Begonnen von %name%'
+    draft_edited_by: 'zuletzt bearbeitet von %name%'
+    answered_chip: 'Beantwortet von %name%'
+    answered_as: 'Beantwortet von %name%, als das Postfach'
+    answered_on_behalf: 'Beantwortet von %name%, im Auftrag (Sender: %email%)'
+    members_only: 'nur Mitglieder sehen das'
+    assign:
+        button: 'Zuweisen'
+        title: 'Diese Unterhaltung zuweisen'
+        nobody: 'Niemandem'
+        read_only: 'Nur Mitglieder mit Senderecht können das ändern'
+        no_access: 'kein Zugriff'
+        chip_title: 'Zugewiesen an %name%'
+        lost_short: 'Zugewiesen an %name% – kein Zugriff mehr'
+        lost: 'Zugewiesen an %name%, aber diese Person hat keinen Zugriff mehr auf %mailbox%. Weise die Unterhaltung jemand anderem zu, damit sie nicht liegen bleibt.'
+    presence:
+        reading_chip: '%name% liest'
+        replying_chip: '%name% antwortet'
+        reading_bar: '%name% liest diese Unterhaltung.'
+        replying_bar: '%name% schreibt gerade eine Antwort. Schau nach, bevor du auch antwortest.'
+mailbox_activity:
+    action:
+        sent: 'hat %what% als %from% gesendet'
+        send_refused: 'konnte %what% nicht senden: darf nicht mehr aus %from% senden'
+        archived: 'hat %what% archiviert'
+        trashed: 'hat %what% in den Papierkorb verschoben'
+        restored: 'hat %what% zurück in den Posteingang verschoben'
+        moved: 'hat %what% nach %detail% verschoben'
+        deleted: 'hat %what% endgültig gelöscht'
+        labelled: 'hat %what% mit %detail% gelabelt'
+        unlabelled: 'hat das Label %detail% von %what% entfernt'
+        access_given: 'hat %who% Zugriff gegeben: %rights%'
+        access_changed: 'hat den Zugriff von %who% geändert: %rights%'
+        access_removed: 'hat %who% den Zugriff entzogen'
+        assigned: 'hat %what% %detail% zugewiesen'
+        unassigned: 'hat %what% %detail% abgenommen'
+    title: 'Aktivität in %mailbox%'
+    open: 'Aktivität'
+    intro: 'Wer in diesem Postfach was getan hat. Mailregeln und Änderungen auf dem Server stehen nicht hier.'
+    none: 'Bisher ist nichts aufgezeichnet.'
+    older: 'Ältere'
+    retention: 'Einträge werden %days% Tage aufbewahrt.'
+    messages: '%count% Nachricht|%count% Nachrichten'
+mailbox:
+    right:
+        send:
+            as: 'Senden als'
+            draft: 'Nur Entwürfe'
+            on_behalf: 'Im Auftrag'
+            none: 'Kein Senden'
+        mail:
+            organize: 'Organisieren'
+            read: 'Lesen'
 message:
     actions:
         archive: Archivieren
@@ -3504,6 +4006,7 @@ message:
             valid: "Innerhalb der Verschlüsselung signiert, mit deinem eigenen oder einem verifizierten Schlüssel"
         locked: "Deine Schlüssel sind in diesem Browser gesperrt."
         no_key: "Diese Nachricht wurde für einen Schlüssel verschlüsselt, den du hier nicht hast."
+        waiting_for_key: 'Den Schlüssel dieses geteilten Postfachs hat dir noch niemand übergeben. Das kann die Administration oder die Person, der es gehört, auf seiner Seite Zugriff.'
         no_source: "Das Original dieser Nachricht ist nicht verfügbar, darum lässt sie sich nicht entschlüsseln."
         open_settings: "Entsperren"
         signed:
@@ -3642,6 +4145,11 @@ message:
         spam:
             body: "Diese Nachricht wurde als Spam eingestuft. Ihre Links und Bilder sind riskant — behandle jede Aufforderung darin wie die eines Fremden."
             title: Diese Nachricht ist im Spam
+    shared:
+        organize: 'Geteilt'
+        organize_hint: 'Du kannst %mailbox% lesen und ordnen. Antworten daraus ist noch nicht möglich.'
+        read: 'Geteilt · nur lesen'
+        read_hint: 'Du kannst %mailbox% lesen. Wer es besitzt oder verwaltet, kann dir mehr erlauben.'
     translation:
         again: 'Noch einmal übersetzen'
         already_in: 'Diese Nachricht ist schon in der Zielsprache (%language%). Es gibt nichts zu übersetzen.'
@@ -3842,6 +4350,8 @@ profile:
         avatar_remove: Aktuelles Bild entfernen
         name_first: Vorname
         name_last: Nachname
+        job_title: 'Position'
+        phone: 'Telefon'
 
 # The reading pane beside the message list (Settings → Reading & writing → Reading turns it on).
 # `handle` is what a screen reader calls the divider between the two; the
@@ -4030,6 +4540,27 @@ settings:
             follow_language: 'Die Sprache von plMail (%language%)'
             label: 'Übersetzen in'
     accounts:
+        picture:
+            change: 'Bild für %account%'
+            current: 'Wird für die Adresse dieses Kontos und seine Aliase gezeigt.'
+            heading: 'Bild'
+            help: 'PNG, JPEG, GIF oder WebP, bis 4 MB.'
+            none: 'Noch keins: Dein Profilbild wird gezeigt.'
+            remove: 'Bild entfernen'
+            upload: 'Bild auswählen'
+        share:
+            open: 'Teilen'
+            title: '%account% teilen'
+            intro: 'Nur du teilst dieses Postfach, und nur mit Personen auf diesem plMail. Du kannst jede Freigabe jederzeit ändern oder entfernen; niemand, mit dem du es teilst, kann es weiterteilen.'
+            manage_help: 'Seine Filter, Labels und Aktivität, aber nie, mit wem es geteilt ist.'
+            not_allowed: 'Deine Administration erlaubt dir nicht, deine Postfächer zu teilen. Die Freigaben unten kannst du weiterhin ändern oder entfernen.'
+        more: 'Mehr zu %account%'
+        show: '%account% wieder einblenden'
+        hide: '%account% ausblenden'
+        hidden_explained: 'Nicht in der Seitenleiste, den Listen, der Suche, beim Verfassen und in Benachrichtigungen. Es wird weiter synchronisiert.'
+        hidden: 'Ausgeblendet'
+        managed_explained: 'Von deiner Administration eingerichtet. Du kannst es ausblenden, aber nicht entfernen.'
+        managed: 'Verwaltet'
         categories:
             off_hint: 'Aus: Eine Kategorie, die in Outlook gesetzt oder entfernt wird, ändert hier keine Labels. Beim Einschalten werden alle Ordner dieses Kontos noch einmal aufgelistet.'
             on_hint: 'An: Eine Kategorie, die in Outlook gesetzt oder entfernt wird, setzt hier das Label oder nimmt es ab.'
@@ -4228,10 +4759,21 @@ settings:
         sync_interval:
             change: 'Alle %minutes% Min. auf neue Mail geprüft — ändern, wie oft %account% abgerufen wird'
             every: 'Alle %minutes% Min.'
-            heading: 'Auf neue Mail prüfen alle … Min.'
+            heading: 'Auf neue Mail prüfen'
+            intro: 'Wie oft plMail beim Server von %account% nach neuer Mail fragt. Konten mit sofortiger Zustellung bekommen neue Mail ohnehin sofort.'
         type:
             oauth: '%provider% (OAuth)'
     aliases:
+        other_name_add: 'Name hinzufügen'
+        other_name_add_for: 'Weiterer Absendername für %alias%'
+        other_name_for: 'Anderer Absendername für %alias%'
+        other_name_placeholder: 'Weiterer Name…'
+        other_name_remove: 'Den Namen %name% entfernen'
+        reply_from_default:
+            default: 'Die Standardadresse'
+            hint: 'Von welcher Adresse eine Antwort ausgeht. Die Standardadresse ist %address%. Unter Von kannst du trotzdem eine andere wählen.'
+            label: 'Antworten von'
+            received: 'Die Adresse, an die sie ging'
         add: 'Hinzufügen'
         add_placeholder: 'Weitere Adresse hinzufügen…'
         catch_all:
@@ -4271,6 +4813,14 @@ settings:
         hint: 'Mail dieser Absender öffnet sich im dunklen Lesebereich so, wie sie gesendet wurde, auf Weiß. Adressen, Muster wie news+*@example.com oder eine ganze Domain als *@example.com; mehrere auf einmal, getrennt durch Kommas oder Leerzeichen.'
         rejected: '{1}Weder Adresse noch Domain, daher nicht hinzugefügt: %entries%|]1,Inf[Weder Adressen noch Domains, daher nicht hinzugefügt: %entries%'
         subheading: 'Absender, deren Mail im dunklen Lesebereich so bleibt, wie sie gesendet wurde.'
+    auto_advance:
+        heading: 'Automatisch weiter'
+        hint: 'Nach Archivieren, Löschen, Verschieben, Zurückstellen oder Spam bei einer geöffneten Konversation. „Nächste“ ist die darunter in der Liste, „Vorherige“ die darüber. Gibt es keine, kommt die Liste zurück.'
+        label: 'Danach zeigen'
+        list: 'Die Liste'
+        next: 'Nächste'
+        previous: 'Vorherige'
+        subheading: 'Was der Lesebereich zeigt, wenn die Konversation, die du liest, die Liste verlassen hat.'
     clock:
         heading: Uhrzeitformat
         subheading: Ob Zeiten im 12- oder 24-Stunden-Format geschrieben werden und wo die aktuelle Uhrzeit steht. Gespeichert wird nichts anders — es ändern sich nur die Ziffern.
@@ -4439,6 +4989,7 @@ settings:
             heading: Akzentfarbe
         background:
             heading: Hintergrund
+            preset: 'Bild'
             solid: Einfarbig
             theme: Theme-Standard
             upload: Bild hochladen
@@ -4592,6 +5143,17 @@ settings:
             scale: Textgröße
             scaleHint: Gilt für die gesamte Oberfläche. Das Verfassen-Fenster behält seine eigene Schrift und Größe — die gehen mit der Nachricht hinaus.
             subheading: Schriftart und Größe, in der die Oberfläche gezeichnet wird.
+    catalogue:
+        server_default: 'Standard des Servers'
+        refused:
+            color: 'Wähle eine Farbe als #rrggbb.'
+            boolean: 'Wähle an oder aus.'
+            choice: 'Wähle eine der Möglichkeiten.'
+            decimal: 'Gib eine Zahl von %min% bis %max% ein.'
+            number: 'Gib eine ganze Zahl von %min% bis %max% ein.'
+            too_long: 'Höchstens %max% Zeichen.'
+            value: 'Dieser Wert wird nicht angenommen.'
+            link: 'Das wird auf einer eigenen Seite geändert.'
     compose_defaults:
         bcc:
             chips:
@@ -4727,6 +5289,8 @@ settings:
         new_title: Neuer Filter
         no: Nein
         no_actions: Noch keine Aktionen
+        mailbox_heading: 'Filter von %mailbox%'
+        mailbox_hint: '{0}Sie gelten für alle in diesem geteilten Postfach. Noch keiner.|{1}1 Filter. Er gilt für alle in diesem geteilten Postfach, statt ihrer eigenen.|]1,Inf[ %count% Filter. Sie gelten für alle in diesem geteilten Postfach, statt ihrer eigenen.'
         no_categories: 'Noch keine Kategorien — leg zuerst eine an.'
         no_integrations: 'Keine Dienste verbunden — zuerst unter Integrationen einrichten.'
         of_the_following: der folgenden
@@ -4872,6 +5436,9 @@ settings:
                     Verifizieren; eine unverifizierte App funktioniert, sie
                     zeigt beim ersten Mal nur einen Warnhinweis.
                 title: '%account% braucht eine neue Anmeldung — und nächste Woche wieder'
+            account_organisation_sign_in_refused:
+                body: 'Für dieses Postfach kommt keine neue Mail mehr an. plMail erreicht es über die Organisations-Anmeldung „%signIn%“, und der Anbieter hat sie abgelehnt: Vielleicht ist ein geheimer Clientschlüssel abgelaufen, oder Zustimmung oder Delegierung wurden zurückgenommen. Die schon geladene Mail ist sicher. Ein Administrator behebt das unter Admin → Team → Organisations-Anmeldungen; du musst dich dafür nirgends anmelden.'
+                title: '%account% ist über seine Organisations-Anmeldung nicht erreichbar'
             account_reconnect:
                 body: >-
                     Für dieses Konto kommt keine neue Post mehr an, und mit ihr
@@ -5129,6 +5696,14 @@ settings:
         send_feedback_hint: 'Fenster sofort schließen und den Rückgängig-Countdown in einer Einblendung zeigen — oder das Fenster offen lassen, sodass sein eigener Senden-Knopf der Abbruch ist.'
         send_optimistic: Schließen
         send_hold: Offen lassen
+        undo_send: Senden rückgängig machen
+        undo_send_hint: 'Wie lange eine gesendete Mail zurückgehalten wird, bevor sie rausgeht, damit du sie noch abbrechen kannst. Aus sendet sofort, ohne Rückgängig.'
+        undo_send_off: Aus
+        undo_send_seconds: '%seconds% s'
+        default_reply: 'Standardantwort'
+        default_reply_hint: 'Welche Antwort bei einer Mail an mehrere Leute zuerst kommt. Die andere bleibt daneben.'
+        reply: 'Antworten'
+        reply_all: 'Allen antworten'
         heading: 'Verfassen'
         mailto: 'E-Mail-Links'
         mailto_app_linux: 'plMail läuft als installierte App. Links aus anderen Programmen kommen hier an, sobald es das Standard-Mailprogramm deines Desktops ist: Wähle plMail in den Einstellungen deines Desktops unter Standard-Anwendungen, oder führe xdg-settings set default-url-scheme-handler mailto mit der .desktop-Datei von plMail aus ~/.local/share/applications aus.'
@@ -5371,6 +5946,8 @@ settings:
         from: Von %name%
         heading: Kalender
         hide: Kalender ausblenden
+        soon_add: 'In „Demnächst“ zeigen'
+        soon_remove: 'Aus „Demnächst“ herausnehmen'
         last_synced: 'Zuletzt abgeglichen %when%'
         make_default: '"%name%" zum Kalender für neue Termine machen'
         make_default_title: Als Standard setzen
@@ -5521,6 +6098,13 @@ settings:
         newest: 'Neueste zuerst'
         oldest: 'Älteste zuerst'
         subheading: 'Welche Nachricht einer geöffneten Konversation zuerst kommt.'
+    reactions:
+        heading: 'Reaktionen'
+        hint: 'Zeigt unter jeder Nachricht einen Knopf, um mit einem Emoji zu antworten. Eine Reaktion geht als Mail an alle, die die Nachricht bekommen haben; Programme, die Reaktionen nicht kennen, zeigen sie als kurze Mail.'
+        label: 'Reaktionen senden'
+        'off': 'Aus'
+        'on': 'An'
+        subheading: 'Antworten mit einem Emoji auf eine einzelne Nachricht, so wie Gmail sie verschickt. Reaktionen, die du bekommst, erscheinen immer an der Nachricht, auf die sie antworten.'
     search_meaning:
         heading: "Suche nach Bedeutung"
         subheading: "Findet neben den getippten Wörtern auch Mail zu dem, was du gemeint hast. Ob es verfügbar ist, entscheidet deine Administration."
@@ -5542,6 +6126,40 @@ settings:
         subheading: 'Welche Bilder neben einem Absender im Internet nachgeschlagen werden dürfen.'
         website: 'Website-Symbole'
         website_hint: 'Das Symbol, das die Website eines Absenders für sich angibt. Nie für Adressen bei Mailanbietern wie Gmail, deren Symbol nichts über die Person sagt.'
+    shared_mailboxes:
+        reconnect_by_manager: 'Die Administration oder jemand, der es verwaltet, muss es neu anmelden.'
+        organisation: 'Organisationspostfach'
+        access: 'Wer auf %account% zugreift'
+        always_visible: 'Ein Administrator hält dieses Postfach in deiner Seitenleiste'
+        colour: 'Farbe'
+        colour_custom_help: 'Eine eigene Farbe'
+        colour_owner: 'Farbe des Eigentümers'
+        edit: 'Deine Einstellungen für %account%'
+        heading: 'Mit dir geteilt'
+        hidden_off: 'Postfach wieder eingeblendet'
+        hidden_on: 'Postfach ausgeblendet'
+        hint: 'Name, Farbe, Reihenfolge und Posteingang gelten nur für dich: der Eigentümer und die anderen Mitglieder behalten ihre.'
+        inbox_in: 'Auch in %inbox%'
+        inbox_label: 'Posteingang für %account%'
+        inbox_none: 'Nur unter Geteilte Postfächer'
+        inbox_off: 'Seine Mails stehen nicht mehr in deinem Posteingang'
+        inbox_on: 'Seine Mails stehen jetzt in deinem Posteingang'
+        moved: 'Reihenfolge gespeichert'
+        nickname: 'Dein Name dafür'
+        nickname_help: 'Leer nimmt den Namen des Eigentümers. Nur du siehst ihn.'
+        owner: 'Eigentümer: %owner%'
+        saved: 'Gespeichert'
+        sender_name: 'Dein Absendername'
+        sender_name_help:
+            as: 'Diesen Namen sehen Empfänger bei allem, was du aus dem Postfach sendest. Leer nimmt den Namen des Postfachs.'
+            on_behalf: 'Erscheint als „%name% im Auftrag des Postfachs“. Leer nimmt deinen eigenen Namen.'
+        signature: 'Deine Signatur'
+        signature_help: 'Gilt, wenn du aus diesem Postfach schreibst. Leer nimmt die Signatur des Postfachs.'
+        signature_placeholder: 'Die Signatur des Postfachs'
+        subheading: 'Postfächer, die andere mit dir teilen. Was du hier wählst, gilt nur für dich.'
+        tabs:
+            intro: 'Alle, die dieses Postfach öffnen, sehen die Tabs, die hier eingestellt sind. Seine Konversationen landen darin durch die eigene Sortierung und die Filter des Postfachs.'
+            title: 'Posteingangs-Tabs von %mailbox%'
     swipe_actions:
         heading: Wischgesten
         hint: >-
@@ -5656,9 +6274,11 @@ settings:
             aliases: "alias identität absender von adresse gmail gmailify abholen doppelt zusammenführen"
             app_passwords: "imap smtp programm thunderbird token api jmap"
             as_sent: 'dunkel lesen wie gesendet original hell weiß newsletter absender domain'
-            calendars: "caldav ics abonnieren feed"
+            auto_advance: 'automatisch weiter nächste vorherige archivieren löschen danach'
+            reactions: 'reaktionen emoji reagieren gefällt herz daumen gmail'
+            calendars: "caldav ics abonnieren feed demnächst geteiltes postfach"
             clock: "12 24 stunden uhrzeit format am pm"
-            compose_behaviour: "mailto e-mail-links standard-mailprogramm weiterleiten zitat senden"
+            compose_behaviour: "mailto e-mail-links standard-mailprogramm weiterleiten zitat senden allen antworten standardantwort rückgängig widerrufen verzögerung abbrechen"
             contacts: "carddav adressbuch"
             conversation_view: 'Threads Konversationen einzelne E-Mails gruppieren flache Liste'
             dark_reading: 'dunkel nachtmodus dark mode mail nachricht lesebereich invertieren original weiß'
@@ -5688,8 +6308,9 @@ settings:
             search_meaning: "semantisch bedeutung ki suche ähnlich"
             search_scope: "suche bereich arbeitsbereich space filter"
             sender_pictures: 'avatar bild foto gravatar libravatar bimi logo symbol absender'
+            shared_mailboxes: 'geteiltes Postfach Team Posteingang Spitzname Farbe ausblenden Reihenfolge Absendername Signatur senden als im Auftrag'
             sharing: "link öffentlich buchung"
-            shortcuts: "tastatur tasten kürzel hotkeys"
+            shortcuts: "tastatur tasten kürzel hotkeys wählen ändern belegen"
             sidebar: 'breite breit schmal größe ziehen lange namen abgeschnitten darüberfahren mehr ordner konto punkte farben'
             swipe_actions: "wischen geste handy archivieren"
             tab_icon: "tab symbol favicon neu ungelesen zahl angeheftet arbeitsbereich"
@@ -5876,6 +6497,19 @@ settings:
     shortcuts:
         heading: "Tastenkürzel"
         hint: "c zum Schreiben, e zum Archivieren, j und k, um durch eine Liste zu gehen. Sie wirken nur, solange du nicht gerade irgendwo tippst, und was du so ablegst, lässt sich wie sonst auch rückgängig machen."
+        keys:
+            default: "Standard"
+            field: "Taste für %action%"
+            hint: "Klick in ein Feld und drück die Taste, oder zwei Tasten nacheinander für eine Folge wie g, dann i. Rücktaste lässt eine Aktion ohne Taste, Escape behält die bisherige. Für die Tasten der Bereiche und Ähnliches hältst du Alt oder ⌘/Strg mit einer Taste; Mod ist ⌘ auf dem Mac und sonst Strg."
+            none: "—"
+            refused:
+                invalid: "Das kann keine Taste für %action% sein: ein Zeichen, zwei mit einem Leerzeichen dazwischen oder eine Taste mit Alt oder ⌘/Strg."
+                prefix: "Diese Taste käme %other% in die Quere: eine einzelne Taste kann nicht zugleich eine Folge beginnen."
+                reserved: "Diese Taste behält dein Browser oder System für sich, sie kann nicht für %action% sein."
+                taken: "%other% hat diese Taste schon. Gib der Aktion zuerst eine andere."
+            reset: "Standard nehmen"
+            reset_all: "Alle Tasten auf den Standard"
+            summary: "Tasten wählen"
         label: "Kürzel"
         'off': "Aus"
         'on': "An"
@@ -5899,6 +6533,15 @@ settings:
         pinned: Der Posteingang bleibt immer, wo er ist.
         subheading: 'Wie lange Namen angezeigt werden, ob Konten einen Farbpunkt haben und welche Ordner sich hinter „Mehr“ verstecken.'
     signature:
+        replies:
+            hint: 'Antworten aus diesem Konto unterschreiben damit. Adressen mit eigener Signatur behalten ihre.'
+            inherits: 'Antworten unterschreiben wie neue Mails.'
+            label: 'Signatur für Antworten'
+            override: 'Eine andere verwenden'
+            overriding: 'Antworten haben jetzt eine eigene Signatur — bearbeite sie unten.'
+            revert: 'Wie neue Mails unterschreiben'
+            reverted: 'Antworten unterschreiben wieder wie neue Mails.'
+            signs_with_nothing: 'Leer, Antworten unterschreiben also mit nichts.'
         for_alias: 'Signatur für %alias%'
         heading: Signaturen
         hint: 'Steht am Ende jeder neuen Nachricht, oberhalb des zitierten Textes.'
@@ -6081,10 +6724,13 @@ shortcuts:
         anywhere: "Überall"
         conversation: "In einer Unterhaltung"
         list: "In einer Liste"
+        compose: "Schreiben"
         panes: "Bereiche und Arbeitsbereiche"
         panes_hint: "Alt ist ⌥ auf dem Mac. Diese gehen auch bei ausgeschalteten Einzeltasten-Kürzeln."
     keys:
         archive: "Archivieren"
+        archive_next: "Archivieren und die nächste öffnen"
+        archive_previous: "Archivieren und die vorherige öffnen"
         back: "Zurück zur Liste"
         compose: "Neue Nachricht schreiben"
         conversation_view: 'Zwischen Konversationen und einzelnen E-Mails wechseln'
@@ -6105,9 +6751,17 @@ shortcuts:
         next_conversation: "Nächste Unterhaltung öffnen"
         open: "Hervorgehobene Unterhaltung öffnen"
         pane_close: "Bereich schließen"
-        pane_focus: "Nächsten Bereich in diese Richtung fokussieren"
+        pane_focus_down: "Bereich darunter fokussieren"
+        pane_focus_left: "Bereich links fokussieren"
+        pane_focus_right: "Bereich rechts fokussieren"
+        pane_focus_up: "Bereich darüber fokussieren"
         pane_full_width: "Volle Breite, und zurück"
-        pane_move: "Bereich in diese Richtung verschieben"
+        pane_hide: "Bereich ausblenden"
+        pane_minimise: "Bereich minimieren und zurück"
+        pane_move_down: "Bereich nach unten verschieben"
+        pane_move_left: "Bereich nach links verschieben"
+        pane_move_right: "Bereich nach rechts verschieben"
+        pane_move_up: "Bereich nach oben verschieben"
         pane_split_below: "Bereich darunter teilen"
         pane_split_right: "Bereich rechts teilen"
         pin: 'Anheften oder lösen'
@@ -6122,18 +6776,24 @@ shortcuts:
         select_read: "Gelesene auswählen"
         select_starred: "Markierte auswählen"
         select_unread: "Ungelesene auswählen"
+        send: "Nachricht senden"
+        settings_palette: "Einstellungen durchsuchen"
         snooze: "Zurückstellen"
         spam: "Als Spam markieren"
         star: "Markieren oder Markierung entfernen"
         undo: "Letzte Aktion rückgängig machen"
         workspace_edit: "Arbeitsbereich bearbeiten"
-        workspace_switch: "Arbeitsbereich wechseln"
+        workspace_switch_to: "Zu Arbeitsbereich %number% wechseln"
+    mod: "⌘/Strg"
+    no_key: "keine Taste"
     or: "oder"
     switched_off: "Die Kürzel sind für dich ausgeschaltet. Schalte sie unter Einstellungen → Allgemein → Layout & Bedienung ein."
     then: "dann"
     title: "Tastenkürzel"
 
 sidebar:
+    shared:
+        heading: 'Geteilte Postfächer'
     accounts:
         add: Konto hinzufügen
         collapse_all: 'Alle Konten zuklappen'
@@ -6191,7 +6851,9 @@ snooze:
     until: Zurückstellen bis
 
 snoozed:
+    change: 'Ändern'
     empty: Nichts ist zurückgestellt.
+    note: 'Zurückgestellt bis %when%'
 
 starred:
     empty: Keine markierten Nachrichten.
@@ -6202,6 +6864,9 @@ tabs:
     new_count: '%count% neu'
     primary: Allgemein
     promotions: Werbung
+    shared:
+        adopt: '„%name%“ zu meinen Tabs hinzufügen, damit meine eigenen Filter Mail dort ablegen können'
+        hint: 'Aus einem geteilten Postfach'
     social: Soziale Netzwerke
     updates: Benachrichtigungen
 
@@ -6263,8 +6928,10 @@ thread_row:
         failed: Nicht gesendet
         mail_off: 'Nicht gesendet: Für dieses Konto ist Senden ausgeschaltet'
         may_have_sent: 'Vielleicht gesendet: schau unter Gesendet nach, bevor du sie noch einmal sendest'
+        no_access: 'Nicht gesendet: Du darfst aus diesem Postfach nicht mehr senden'
         rate_limited: 'Nicht gesendet: dein Mailanbieter hat das Senden begrenzt'
         refused: 'Nicht gesendet: der Mailserver hat sie abgelehnt'
+        too_large: 'Nicht gesendet: zu groß für dieses Konto'
         unavailable: 'Nicht gesendet: dein Mailanbieter war nicht erreichbar'
     remove_label: '%label% entfernen'
     scheduled: 'Geplant %when%'
@@ -6273,6 +6940,7 @@ thread_row:
         label: Aktionen für diese Unterhaltung
         select: Auswählen
     star: Diese Nachricht markieren
+    starred: 'Markiert'
     to: 'An: %recipients%'
     unpin: 'Lösen'
     unread: Ungelesen
@@ -6289,8 +6957,10 @@ toast:
     send_failed: 'Diese Nachricht konnte nicht gesendet werden: %subject%'
     send_failed_mail_off: 'Diese Nachricht konnte nicht gesendet werden: %subject%. Für ihr Konto ist Senden ausgeschaltet.'
     send_failed_may_have_sent: '%subject% wurde vielleicht gesendet, aber die Antwort ging verloren. Schau unter Gesendet nach, bevor du sie noch einmal sendest.'
+    send_failed_no_access: 'Die Nachricht konnte nicht gesendet werden: %subject%. Du darfst aus diesem Postfach nicht mehr senden.'
     send_failed_rate_limited: 'Diese Nachricht konnte nicht gesendet werden: %subject%. Dein Mailanbieter begrenzt gerade das Senden; versuch es in ein paar Minuten noch einmal.'
     send_failed_refused: 'Diese Nachricht konnte nicht gesendet werden: %subject%. Der Mailserver hat sie abgelehnt.'
+    send_failed_too_large: 'Diese Nachricht konnte nicht gesendet werden: %subject%. Sie ist zu groß für ihr Konto.'
     send_failed_unavailable: 'Diese Nachricht konnte nicht gesendet werden: %subject%. Dein Mailanbieter war nicht erreichbar.'
     sent: Nachricht gesendet.
     spam_filtered: 'In den Spam verschoben. Künftige Mail von %sender% landet auch dort.'
@@ -6310,6 +6980,7 @@ toolbar:
     actions:
         archive: Archivieren
         delete: Löschen
+        forward_attached: 'Als Anhang weiterleiten'
         label: Label vergeben
         mark_read: Als gelesen markieren
         mark_unread: Als ungelesen markieren
@@ -6472,6 +7143,11 @@ contacts:
     back: Zurück
     book_all: 'Alle Bücher'
     book_local: 'Nicht synchronisiert'
+    shared:
+        section: 'Aus geteilten Postfächern'
+        from_mailbox: 'Aus dem geteilten Postfach %mailbox%'
+        read_only: 'Du kannst dieses geteilte Adressbuch ansehen, aber nicht ändern.'
+        read_only_from: 'Aus dem geteilten Postfach %mailbox%, nur lesen'
     cancel: Abbrechen
     check_carefully: 'Genau prüfen'
     city: Ort
@@ -6758,6 +7434,10 @@ contacts:
         use_as: 'Verwenden als …'
         you_placed: 'Von dir zugeordnet'
 tasks:
+    shared:
+        section: 'Aus geteilten Postfächern'
+        from_mailbox: 'Aus dem geteilten Postfach %mailbox%'
+        read_only: 'Du kannst diese geteilte Liste ansehen, aber nicht ändern.'
     pane:
         scope_label: "Welche Listen"
         scope_workspace_hint: "Nur die Aufgabenlisten dieses Arbeitsbereichs"
@@ -6893,3 +7573,48 @@ tasks:
         delete: '„%name%“ löschen'
         limit: 'Bis zu 25 MB. Bei synchronisierten Listen erhalten andere Apps einen Link, für den eine plMail-Anmeldung nötig ist.'
         too_large: 'Diese Datei konnte nicht übernommen werden. Dateien dürfen bis zu 25 MB groß sein.'
+
+password_reset:
+    back_to_login: "Zurück zur Anmeldung"
+    forgot:
+        page_title: "Passwort vergessen"
+        tagline: "Wähle ein neues Passwort"
+        explanation: "Gib die Adresse ein, mit der du dich anmeldest. Gibt es dazu hier ein Konto, bekommt sie einen Link, um ein neues Passwort zu wählen."
+        email: "E-Mail-Adresse"
+        submit: "Link zum Zurücksetzen senden"
+        sent: "Gibt es für %email% hier ein Konto, ist ein Link zum Wählen eines neuen Passworts unterwegs. Er gilt einmal, eine Stunde lang."
+    invalid:
+        page_title: "Dieser Link gilt nicht mehr"
+        ask_again: "Er wurde schon benutzt oder ist abgelaufen. Fordere einen neuen an."
+        ask_admin: "Er wurde schon benutzt oder ist abgelaufen. Bitte deinen Admin um einen neuen."
+    set:
+        invitation:
+            page_title: "Willkommen"
+            tagline: "Richte deine Anmeldung ein"
+            explanation: "Wähle ein Passwort für %email%. Du meldest dich mit dieser Adresse und dem Passwort an, das du jetzt wählst."
+        reset:
+            page_title: "Neues Passwort"
+            tagline: "Wähle ein neues Passwort"
+            explanation: "Wähle ein neues Passwort für %email%. Nutzt du Verschlüsselung, sind deine Schlüssel danach gesperrt und werden unter Einstellungen → Verschlüsselung wieder entsperrt."
+        submit: "Passwort speichern"
+        done: "Dein Passwort ist gesetzt. Melde dich damit an."
+system_mail:
+    test:
+        subject: "plMail-Testnachricht"
+        body: "Hallo %name%,\n\ndas ist ein Test von plMail auf %instance%. Systemmail funktioniert: Einladungen und Links zum Zurücksetzen des Passworts gehen von dieser Adresse aus."
+    invitation:
+        subject: "Dein plMail-Konto auf %instance%"
+        body: "Hallo %name%,\n\n%inviter% hat dir ein plMail-Konto auf %instance% eingerichtet. Wähle hier dein Passwort:\n\n%link%\n\nDer Link gilt einmal, bis %expires%. Du meldest dich mit %email% an."
+    reset:
+        subject: "Dein plMail-Passwort zurücksetzen"
+        body: "Hallo %name%,\n\njemand hat das Zurücksetzen des Passworts für %email% auf %instance% angefordert. Warst du das, wähle hier ein neues:\n\n%link%\n\nDer Link gilt einmal, bis %expires%. Warst du es nicht, ignoriere diese Mail: Dein Passwort bleibt, wie es ist."
+reactions:
+    add: 'Reaktion hinzufügen'
+    chip_label: '%emoji% von %people%'
+    fallback: '%name% hat mit %emoji% reagiert'
+    more: 'Weitere Emoji'
+    react_with: 'Mit %emoji% reagieren'
+    sent: 'Reaktion gesendet'
+    too_late: 'Zu spät: Die Reaktion ist schon gesendet.'
+    undone: 'Reaktion zurückgenommen'
+    you: 'Du'

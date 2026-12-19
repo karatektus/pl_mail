@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:822b6e12080b6d0d1201f1afe00e5ad34328b143 -->
+<!-- translated-from: features/appearance.md sha1:da2ec57b717c37ce97941650bc25649015d0d33d -->
 
 # Darstellung
 
@@ -296,7 +296,8 @@ auch die Wörter, mit denen man etwas sucht, ohne seinen Namen zu kennen: **dunk
 Groß- und Kleinschreibung und Akzente spielen keine Rolle. Eine Karte, die über so ein Wort
 gefunden wurde, nennt das Wort.
 
-**⌘K** auf dem Mac, sonst **Strg+K**, öffnet dieselbe Suche von überall in plMail. **↑** und
+**⌘K** auf dem Mac, sonst **Strg+K**, öffnet dieselbe Suche von überall in plMail, außer du hast
+sie unter **Tastenkürzel → Tasten wählen** auf eine andere Taste gelegt. **↑** und
 **↓** wechseln zwischen den Treffern, **Enter** öffnet einen: Die Seite lädt, und die Karte wird
 kurz umrandet, damit du siehst, wo sie ist. Während du in einer Mail oder einem Textfeld
 schreibst, bleibt das Kürzel dem Editor und dem Browser — drück es also von anderswo.

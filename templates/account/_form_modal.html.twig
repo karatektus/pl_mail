@@ -24,6 +24,9 @@
                 data-panel="imap"
                 class="tab-btn active-tab px-1 py-3 mr-5px text-sm font-medium border-b-2 transition-colors duration-100 cursor-pointer"
             >{{ 'account.tabs.imap'|trans }}</button>
+            {# Connecting through OAuth can be switched off by policy (#596);
+               the callback refuses it either way. #}
+            {% if feature_allowed('oauth') %}
             <button
                 type="button"
                 data-settings--account-form-target="tab"
@@ -31,6 +34,7 @@
                 data-panel="oauth"
                 class="tab-btn px-1 py-3 text-sm font-medium border-b-2 border-transparent -mb-px text-ink-faint hover:text-ink transition-colors duration-100 cursor-pointer"
             >{{ 'account.tabs.oauth'|trans }}</button>
+            {% endif %}
         </div>
 
         {# ── Scrollable body ─────────────────────────────────────────────── #}

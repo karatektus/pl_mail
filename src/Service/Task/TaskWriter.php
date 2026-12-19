@@ -45,7 +45,10 @@ final readonly class TaskWriter
         $this->assertWritable($list);
 
         $task            = new Task();
-        $task->usr       = $user;
+        // The list's owner: a task on a shared mailbox's list is the mailbox
+        // owner's like every other task on it, whoever adds it (#1023). For
+        // a person's own list that is the person.
+        $task->usr       = $list->usr;
         $task->taskList  = $list;
         $task->uid       = Uuid::v7()->toRfc4122();
         $task->syncState = true === $list->isSynced() ? SyncState::PendingCreate : SyncState::Clean;

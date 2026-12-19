@@ -49,6 +49,17 @@ enum PaneKind: string
     case Insights = 'insights';
 
     /**
+     * The panes of the calendar, contacts and tasks, which go together with
+     * the policy that switches them off (#596).
+     *
+     * @return list<self>
+     */
+    public static function groupware(): array
+    {
+        return [self::Calendar, self::Contacts, self::Tasks];
+    }
+
+    /**
      * The narrowest this pane is usable at, in CSS pixels.
      *
      * A divider stops here and a split that would put a pane below it is
@@ -85,6 +96,26 @@ enum PaneKind: string
             self::Contacts, self::Tasks => 200,
             // The heading and one row: it is sized to say a little.
             self::Insights              => 96,
+        };
+    }
+
+    /**
+     * Whether the pane can do without its header row (#1176), and does
+     * unless the layout asks for it back (LayoutPane::$header).
+     *
+     * Happening soon only. Its header holds a name the rows already make
+     * plain, a ✕ and the pane menu, and on a pane sized to say a little it was
+     * taller than a row; without it the ✕ and the menu float in over the
+     * pane's corner on hover (see "A pane without its header" in app.css).
+     * Every other pane's header is a toolbar — the list's actions, the
+     * calendar's views, the address book's search — and hiding one would
+     * hide what the pane is used with.
+     */
+    public function dropsHeader(): bool
+    {
+        return match ($this) {
+            self::Insights => true,
+            self::List, self::Message, self::Calendar, self::Contacts, self::Tasks => false,
         };
     }
 

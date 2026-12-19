@@ -134,8 +134,13 @@ final readonly class EmailImporter
                 'signer'       => is_string($import['signer'] ?? null) ? strtolower($import['signer']) : '',
             ];
 
-            if (SealGuard::KIND_ENCRYPTED === $kind && null !== $this->guard->keyRefusal($account->usr, $seal['recipients'], $seal['fingerprints'], $scheme)) {
+            if (SealGuard::KIND_ENCRYPTED === $kind && null !== $this->guard->keyRefusal($account->usr, $seal['recipients'], $seal['fingerprints'], $scheme, $account)) {
                 throw new MethodException('forbidden', 'The message is not encrypted to every recipient\'s current key; see ContactKey/lookup.', ['properties' => ['fingerprints']]);
+            }
+
+            // A mailbox with a key of its own signs with it, and only with it (#1034).
+            if (null !== $this->guard->mailboxSignerRefusal($account, $scheme, $kind, $seal['signer'])) {
+                throw new MethodException('forbidden', 'A mailbox with a key of its own signs with that key; see Keyring/get.', ['properties' => ['signer']]);
             }
 
             // An S/MIME signature names the certificate that made it, and it
@@ -191,6 +196,8 @@ final readonly class EmailImporter
         $message->headers  = $this->headers->normalize($mime->headers);
         $message->bodyText = $mime->textBody;
         $message->bodyHtml = $mime->htmlBody;
+        // As the IMAP sync does (#1151): an imported reaction is one.
+        $message->reaction = $mime->reaction;
 
         $this->crypto->seal($message, $this->crypto->classify(
             $this->headers->first($message->headers, 'content-type'),

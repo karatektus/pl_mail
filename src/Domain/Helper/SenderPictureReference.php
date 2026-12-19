@@ -25,8 +25,9 @@ final readonly class SenderPictureReference
     public const string USER    = 'u';
     public const string CONTACT = 'c';
     public const string STORED  = 's';
+    public const string ACCOUNT = 'a';
 
-    public const string PATTERN = '[ucs][1-9][0-9]{0,18}-[0-9a-f]{12}';
+    public const string PATTERN = '[ucsa][1-9][0-9]{0,18}-[0-9a-f]{12}';
 
     private function __construct(
         public string $type,

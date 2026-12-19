@@ -6,11 +6,13 @@ namespace App\Jmap\Method\Integration;
 
 use App\Controller\Integration\FilePickerController;
 use App\Domain\Enum\Integration\Capability as IntegrationCapability;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Integration\Integration;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Integration\Integration\IntegrationRepository;
+use App\Security\Policy\RequiresFeature;
 
 /**
  * "Integration/get" (`urn:plmail:params:jmap:integrations`): the connections an
@@ -29,6 +31,7 @@ use App\Repository\Integration\Integration\IntegrationRepository;
  * credentials, hosts or tokens leave the server: a client names a connection
  * by id and Integration/upload does the rest there.
  */
+#[RequiresFeature(PolicyKey::Integrations)]
 final class IntegrationGetMethod implements JmapMethod
 {
     public function __construct(private readonly IntegrationRepository $integrations)

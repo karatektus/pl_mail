@@ -214,6 +214,92 @@ test.describe("the PDF reader", () => {
         });
     });
 
+    /**
+     * Filling the browser window (#1195).
+     *
+     * The state is `data-filled` on the dialog panel, the one shell every
+     * dialog loads into, so the last test is the one that matters most: the
+     * panel must not still be filled after the reader closes, or the next
+     * label form opens across the whole window.
+     *
+     * The choice is kept in localStorage, which the worker's signed-in
+     * context shares with every later spec, so it is cleared after each one.
+     */
+    test.describe("filling the window", () => {
+        const PANEL = "[data-ui--modal-panel]";
+
+        test.afterEach(async ({ page }) => {
+            await page.evaluate(() => localStorage.removeItem("plmail:readerFilled"));
+        });
+
+        async function openReader(page: Page) {
+            await openAttachmentThread(page);
+            await page.getByRole("button", { name: /e2e-document\.pdf/ }).click();
+            await expect(page.locator(PAGES).first()).toBeVisible({ timeout: 20000 });
+        }
+
+        test("fills the window, with the toolbar as the only header", async ({ page }) => {
+            await openReader(page);
+
+            const toggle = page.getByRole("button", { name: "Fill window" });
+
+            await expect(page.locator("#modal-title")).toBeVisible();
+            // One glyph per state. Font Awesome's display rule beat Tailwind's
+            // `hidden` on the icons themselves, and both showed side by side.
+            await expect(toggle.locator("i:visible")).toHaveCount(1);
+            await toggle.click();
+            await expect(toggle.locator("i:visible")).toHaveCount(1);
+
+            await expect(page.locator(PANEL)).toHaveAttribute("data-filled", "");
+            await expect(toggle).toHaveAttribute("aria-pressed", "true");
+            await expect(page.locator("#modal-title")).toBeHidden();
+
+            // The whole window, give or take a rounding pixel.
+            const box = (await page.locator(PANEL).boundingBox())!;
+            const viewport = page.viewportSize()!;
+
+            expect(Math.abs(box.width - viewport.width)).toBeLessThanOrEqual(1);
+            expect(Math.abs(box.height - viewport.height)).toBeLessThanOrEqual(1);
+
+            // The title row and its close button are gone, so the toolbar has
+            // one — and it has to work, or the only way out is Escape.
+            const close = page.locator("#modal").getByRole("button", { name: "Close", exact: true });
+
+            await expect(close).toBeVisible();
+            await close.click();
+            await expect(page.locator("#modal-backdrop")).toBeHidden();
+        });
+
+        test("goes back on a second press", async ({ page }) => {
+            await openReader(page);
+
+            const toggle = page.getByRole("button", { name: "Fill window" });
+
+            await toggle.click();
+            await toggle.click();
+
+            await expect(page.locator(PANEL)).not.toHaveAttribute("data-filled", "");
+            await expect(toggle).toHaveAttribute("aria-pressed", "false");
+            await expect(page.locator("#modal-title")).toBeVisible();
+        });
+
+        test("is remembered, and leaves the dialog shell as it found it", async ({ page }) => {
+            await openReader(page);
+            await page.getByRole("button", { name: "Fill window" }).click();
+            await page.keyboard.press("Escape");
+            await expect(page.locator("#modal-backdrop")).toBeHidden();
+
+            // Regression guard: the shell is shared, and the reader's frame
+            // is emptied after the exit animation — that is when the
+            // attribute has to come off.
+            await expect(page.locator(PANEL)).not.toHaveAttribute("data-filled", "", { timeout: 5000 });
+
+            await page.getByRole("button", { name: /e2e-document\.pdf/ }).click();
+            await expect(page.locator(PAGES).first()).toBeVisible({ timeout: 20000 });
+            await expect(page.locator(PANEL)).toHaveAttribute("data-filled", "");
+        });
+    });
+
     /** A non-PDF part keeps the download it always had. */
     test("a text attachment is still a download, not a reader", async ({ page }) => {
         await openAttachmentThread(page);

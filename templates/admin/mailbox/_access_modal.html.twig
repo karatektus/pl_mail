@@ -1,0 +1,167 @@
+{#
+Who besides its owner may reach one mailbox (#597), in a modal Admin →
+Mailboxes opens.
+
+Each row is a person or a group: Mail (Read or Organize), Sending (none, on
+behalf, as), Manage, which includes everything, and Always visible. A change
+saves on the spot and the modal answers with itself, so several rows can be
+set in a row. Rights add up across a person's own row and their groups'.
+
+Below them, the mailbox's key (#1032): who holds a copy, who is waiting, and
+the buttons the admin's browser acts on (admin--mailbox-key). After a grant
+(handOver) the waiting copies are handed over straight away.
+
+An organisation mailbox (#1092) has no owner, and its editor is also opened
+by members who manage it: then `routes` names the /mailbox/ routes and
+`admin` is false, which leaves the key out.
+
+Accepts: account, rows, people, groups, mailRights, sendRights, notice,
+routes, admin, personal (a person sharing their own mailbox, #1094: no
+groups, no Always visible, no key), mayAdd, key
+(MailboxKeys::overview()), pending, adminHolds, handOver, publishing
+(KeyPublishing::mailboxView()), wkd (WkdDirectory::mailboxEntries())
+#}
+{% extends '_layout/app.html.twig' %}
+{% import '_partials/_select.html.twig' as select %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        <template data-ui--modal-frame-title>{{ 'admin.mailboxes.access.title'|trans({ '%mailbox%': account.displayAddress }) }}</template>
+
+        {% set token = csrf_token('admin-mailbox-access-' ~ account.id) %}
+
+        {# Focus lands on the editor itself, not on its first control: that is
+           the first row's remove ×, which would open ringed and with its
+           tooltip up, one Enter away from taking somebody's access. Tab
+           still starts at the first control. #}
+        <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4 focus:outline-none" data-mailbox-access-editor
+             tabindex="-1" autofocus>
+            <p class="text-sm text-ink-muted text-pretty">
+                {% if personal ?? false %}
+                    {{ 'settings.accounts.share.intro'|trans }}
+                {% elseif account.isOrganisation %}
+                    {{ 'admin.mailboxes.access.intro_organisation'|trans }}
+                {% else %}
+                    {{ 'admin.mailboxes.access.intro'|trans({ '%owner%': account.usr.name }) }}
+                {% endif %}
+            </p>
+
+            {% if notice %}
+                <p role="status" class="text-sm text-warning">{{ notice|trans }}</p>
+            {% endif %}
+
+            <ul class="divide-y divide-line rounded-pane border border-line">
+                {% for row in rows %}
+                    {% set name = row.usr ? row.usr.name : row.grp.name %}
+                    <li class="px-4 py-3 space-y-2" data-mailbox-access-row="{{ row.usr ? 'user:' ~ row.usr.id : 'group:' ~ row.grp.id }}">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid {{ row.usr ? 'fa-user' : 'fa-user-group' }} w-4 text-center text-ink-faint" aria-hidden="true"></i>
+                            <span class="flex-1 min-w-0 truncate text-sm font-medium text-ink">{{ name }}{% if row.usr %} <span class="font-normal text-xs text-ink-faint">{{ row.usr.email }}</span>{% endif %}</span>
+                            <form method="post" action="{{ path(routes ~ 'access_remove', { id: row.id }) }}"
+                                  data-turbo-frame="modal" data-ui--modal-keep-open>
+                                <input type="hidden" name="_token" value="{{ token }}">
+                                <button type="submit"
+                                        class="h-8 w-8 flex items-center justify-center rounded-lg text-ink-faint hover:bg-hover hover:text-danger transition-colors cursor-pointer"
+                                        aria-label="{{ 'admin.mailboxes.access.remove'|trans({ '%name%': name }) }}"
+                                        title="{{ 'admin.mailboxes.access.remove'|trans({ '%name%': name }) }}"
+                                        data-mailbox-access-remove>
+                                    <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                        </div>
+
+                        <form method="post" action="{{ path(routes ~ 'access_update', { id: row.id }) }}"
+                              data-turbo-frame="modal" data-ui--modal-keep-open data-controller="ui--auto-submit"
+                              class="grid grid-cols-2 gap-2 pl-6">
+                            <input type="hidden" name="_token" value="{{ token }}">
+                            <label class="block text-xs text-ink-muted">
+                                {{ 'admin.mailboxes.access.mail'|trans }}
+                                <select name="mail" data-action="change->ui--auto-submit#submit" {{ select.enhance() }}
+                                        class="select-field w-full h-9 text-sm mt-1">
+                                    {% for right in mailRights %}
+                                        <option value="{{ right.value }}" {{ right == row.mailRight ? 'selected' : '' }}>{{ right.labelKey|trans }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            <label class="block text-xs text-ink-muted">
+                                {{ 'admin.mailboxes.access.send'|trans }}
+                                <select name="send" data-action="change->ui--auto-submit#submit" {{ select.enhance() }}
+                                        class="select-field w-full h-9 text-sm mt-1">
+                                    {% for right in sendRights %}
+                                        <option value="{{ right.value }}" {{ right == row.sendRight ? 'selected' : '' }}>{{ right.labelKey|trans }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            {{ _self.switch('manage', row.manage, 'admin.mailboxes.access.manage'|trans,
+                                ((personal ?? false) ? 'settings.accounts.share.manage_help' : 'admin.mailboxes.access.manage_help')|trans) }}
+                            {% if not (personal ?? false) %}
+                                {{ _self.switch('always_visible', row.alwaysVisible, 'admin.mailboxes.access.always_visible'|trans, null) }}
+                            {% endif %}
+                        </form>
+                    </li>
+                {% else %}
+                    <li class="px-4 py-6 text-center text-sm text-ink-faint">{{ 'admin.mailboxes.access.none'|trans }}</li>
+                {% endfor %}
+            </ul>
+
+            {% if (mayAdd ?? true) and (people is not empty or groups is not empty) %}
+                <form method="post" action="{{ path(routes ~ 'access_add', { id: account.id }) }}"
+                      data-turbo-frame="modal" data-ui--modal-keep-open
+                      class="flex items-end gap-2" data-mailbox-access-add>
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <label class="flex-1 block text-xs text-ink-muted">
+                        {{ 'admin.mailboxes.access.add_label'|trans }}
+                        <select name="member" {{ select.enhance() }} class="select-field w-full h-9 text-sm mt-1" required>
+                            {% if people is not empty %}
+                                <optgroup label="{{ 'admin.mailboxes.access.people'|trans }}">
+                                    {% for person in people %}
+                                        <option value="user:{{ person.id }}">{{ person.name }} ({{ person.email }})</option>
+                                    {% endfor %}
+                                </optgroup>
+                            {% endif %}
+                            {% if groups is not empty %}
+                                <optgroup label="{{ 'admin.mailboxes.access.groups'|trans }}">
+                                    {% for group in groups %}
+                                        <option value="group:{{ group.id }}">{{ group.name }}</option>
+                                    {% endfor %}
+                                </optgroup>
+                            {% endif %}
+                        </select>
+                    </label>
+                    <button type="submit"
+                            class="h-9 px-3.5 rounded-lg text-sm font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer">
+                        {{ 'admin.mailboxes.access.add'|trans }}
+                    </button>
+                </form>
+            {% endif %}
+
+            {% if admin %}
+                {% include 'admin/mailbox/_key.html.twig' %}
+            {% endif %}
+        </div>
+
+        {# No Close button: every change saves on the spot, so there is
+           nothing to confirm, and the dialog's own × closes it. #}
+    </turbo-frame>
+{% endblock %}
+
+{#
+A right that is on or off, as a row: what it is, what it means underneath, and
+the app's toggle on the right, as on Settings → Accounts → Services. A real
+checkbox under the icon, because the row's form posts itself on change
+(ui--auto-submit) and sends `name=1` only while it is on.
+#}
+{% macro switch(name, on, label, help) %}
+    <label class="col-span-2 flex items-center gap-3 rounded-lg -mx-2 px-2 py-1.5 hover:bg-hover transition-colors cursor-pointer">
+        <span class="flex-1 min-w-0">
+            <span class="block text-sm text-ink">{{ label }}</span>
+            {% if help %}<span class="block text-xs text-ink-faint text-pretty">{{ help }}</span>{% endif %}
+        </span>
+        <input type="checkbox" name="{{ name }}" value="1" {{ on ? 'checked' : '' }} role="switch"
+               data-action="change->ui--auto-submit#submit" class="peer sr-only">
+        {# The spans carry the showing and hiding: on the icons themselves,
+           Font Awesome's own display wins over `hidden`. #}
+        <span class="peer-checked:hidden rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="fa-solid fa-toggle-off text-xl text-ink-faint"></i></span>
+        <span class="hidden peer-checked:inline rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="fa-solid fa-toggle-on text-xl text-success"></i></span>
+    </label>
+{% endmacro %}

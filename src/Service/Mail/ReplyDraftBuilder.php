@@ -44,36 +44,7 @@ final class ReplyDraftBuilder
     {
         $draft = $this->draft($original, $account, 'Re', 'reply');
 
-        // The account's aliases, the catch-all addresses this mail came in
-        // for, and the address the reply goes out from — not every address at
-        // a catch-all domain, where a colleague with a mailbox of their own
-        // would be dropped from the reply. See OwnAddressHelper.
-        $own = OwnAddressHelper::forMessage($original);
-
-        if (null !== $draft->fromAddress) {
-            $own[] = $draft->fromAddress;
-        }
-
-        // Answering mail you sent yourself is continuing that conversation with
-        // the people you wrote to — every client does this, and without it
-        // Reply on a message in Sent addressed the reply to you.
-        if (true === OwnAddressHelper::sentByAccount($original) && [] !== $this->withoutOwn($original->toAddresses ?? [], $own)) {
-            $draft->toAddresses = $this->withoutOwn($original->toAddresses ?? [], $own);
-            $draft->ccAddresses = true === $replyAll
-                ? $this->withoutOwn($original->ccAddresses ?? [], $own)
-                : [];
-
-            $this->linkToOriginal($draft, $original);
-            $this->defaultBcc->applyTo($draft, $account, $draft->fromAddress);
-
-            return $draft;
-        }
-
-        $draft->toAddresses = $this->replyAddresses($original);
-
-        $draft->ccAddresses = true === $replyAll
-            ? $this->withoutAddresses($this->everyoneElse($original, $own), $draft->toAddresses)
-            : [];
+        [$draft->toAddresses, $draft->ccAddresses] = $this->recipients($original, $draft->fromAddress, $replyAll);
 
         $this->linkToOriginal($draft, $original);
 
@@ -82,6 +53,65 @@ final class ReplyDraftBuilder
         $this->defaultBcc->applyTo($draft, $account, $draft->fromAddress);
 
         return $draft;
+    }
+
+    /**
+     * Whether Reply all would reach anyone Reply does not (#1139).
+     *
+     * Asked by the templates before they draw a Reply all button, and answered
+     * by the same code that builds the draft, which is the point. The buttons
+     * used to count To plus Cc on the original, the user's own addresses
+     * included: a mail sent to two of the user's aliases showed Reply all,
+     * and it then built a plain reply, because both aliases were taken out
+     * again. A button that agrees with the draft cannot do that.
+     *
+     * Against the original's own mailbox, which is the one a reply starts on
+     * whenever the reader may reply at all — and a reader who may not is
+     * shown neither button.
+     */
+    public function replyAllAdds(Message $original): bool
+    {
+        [, $cc] = $this->recipients($original, $this->replyFrom->addressFor($original, $original->account), replyAll: true);
+
+        return [] !== $cc;
+    }
+
+    /**
+     * Who a reply goes to, and who it copies in.
+     *
+     * Reply never copies anyone, so whatever the Cc of a reply-all holds is
+     * exactly what Reply all adds — replyAllAdds() relies on that.
+     *
+     * @return array{0: list<array<string,mixed>>, 1: list<array<string,mixed>>} To, Cc
+     */
+    private function recipients(Message $original, ?string $from, bool $replyAll): array
+    {
+        // The account's aliases, the catch-all addresses this mail came in
+        // for, and the address the reply goes out from — not every address at
+        // a catch-all domain, where a colleague with a mailbox of their own
+        // would be dropped from the reply. See OwnAddressHelper.
+        $own = OwnAddressHelper::forMessage($original);
+
+        if (null !== $from) {
+            $own[] = $from;
+        }
+
+        // Answering mail you sent yourself is continuing that conversation with
+        // the people you wrote to — every client does this, and without it
+        // Reply on a message in Sent addressed the reply to you.
+        if (true === OwnAddressHelper::sentByAccount($original) && [] !== $this->withoutOwn($original->toAddresses ?? [], $own)) {
+            return [
+                $this->withoutOwn($original->toAddresses ?? [], $own),
+                true === $replyAll ? $this->withoutOwn($original->ccAddresses ?? [], $own) : [],
+            ];
+        }
+
+        $to = $this->replyAddresses($original);
+
+        return [
+            $to,
+            true === $replyAll ? $this->withoutAddresses($this->everyoneElse($original, $own), $to) : [],
+        ];
     }
 
     /**
@@ -207,6 +237,40 @@ final class ReplyDraftBuilder
     }
 
     /**
+     * A forward that carries the originals as .eml files instead of quoting
+     * one (#1199). ForwardAsAttachment attaches them once the draft is saved.
+     *
+     * No quote, and unsigned for the reason forward() is: the files are the
+     * content, and what goes above them is a line or nothing. "Fwd:" and the
+     * subject when there is one message; nothing when there are several, as
+     * no one subject names them and the sender is better placed to write one
+     * than a list of the first.
+     *
+     * Not threaded, like any forward: it starts a conversation of its own.
+     *
+     * @param list<Message> $originals at least one; the first decides the From
+     */
+    public function forwardAsAttachment(array $originals, ?Account $account): Message
+    {
+        $first = $originals[0];
+        $from  = null !== $account ? $this->replyFrom->addressFor($first, $account) : null;
+
+        $draft                 = new Message();
+        $draft->account        = $account;
+        $draft->fromAddress    = $from;
+        $draft->subject        = 1 === count($originals) ? $this->prefixSubject('Fwd', $first->subject) : null;
+        $draft->bodyHtml       = '';
+        $draft->hasAttachments = false;
+        $draft->toAddresses    = [];
+
+        if (null !== $account) {
+            $this->defaultBcc->applyTo($draft, $account, $draft->fromAddress);
+        }
+
+        return $draft;
+    }
+
+    /**
      * Everyone the original reached except the person now answering it.
      *
      * Compared against every address that is the user's in this mail rather
@@ -277,7 +341,8 @@ final class ReplyDraftBuilder
             return '';
         }
 
-        $block = $this->signatures->blockFor($account, $from ?? $account->displayAddress);
+        // Only replies come through here signed; forwards pass $signed = false.
+        $block = $this->signatures->blockFor($account, $from ?? $account->displayAddress, reply: true);
 
         return '' === $block ? '' : '<div><br></div>' . $block;
     }
@@ -329,12 +394,14 @@ final class ReplyDraftBuilder
         // path reached for the wrong one of the two body fields, two layers
         // away from the sandbox and no longer looking like a security decision.
         //
-        // sanitizeFragment() rather than the already-clean `bodyHtmlSafe`,
+        // The raw field sanitised rather than the already-clean `bodyHtmlSafe`,
         // because that field has its `cid:` references rewritten into app URLs
         // and quoting it would need InlineImageRewriter::toCid() on the way
-        // back out. Sanitising the raw field keeps the quote exactly as
-        // faithful as it was before, minus the parts that execute.
-        $html = $this->sanitizer->sanitizeFragment($original->bodyHtml);
+        // back out. sanitizeQuotedBody() rather than sanitizeFragment(), which
+        // dropped the src of every `cid:` image: the quote lost its embedded
+        // pictures without a trace (#1206). ForwardedAttachments::embed()
+        // copies the parts those references name.
+        $html = $this->sanitizer->sanitizeQuotedBody($original->bodyHtml);
         $text = trim($original->bodyText ?? '');
         $body = '' !== $html ? $html : nl2br(htmlspecialchars($text, ENT_QUOTES, 'UTF-8'));
 

@@ -68,6 +68,12 @@ final readonly class ParsedMessage
         /** The IMAP UID the message was fetched under; null for every other source. */
         public ?int               $uid = null,
         public array              $flags = [],
+        /**
+         * The emoji, when this message is a Gmail reaction (#1151) — see
+         * EmailReaction. Its part is not among $attachments then: it is what
+         * the message says, not something it carries.
+         */
+        public ?string            $reaction = null,
     ) {}
 
     /**
@@ -96,6 +102,7 @@ final readonly class ParsedMessage
             $this->attachments,
             $uid,
             $flags,
+            $this->reaction,
         );
     }
 

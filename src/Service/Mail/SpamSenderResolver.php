@@ -6,6 +6,7 @@ namespace App\Service\Mail;
 
 use App\Domain\DTO\Mail\SpamSender;
 use App\Entity\Mail\Message;
+use App\Entity\Mail\Account;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
 use App\Repository\Mail\Account\AccountRepository;
@@ -36,7 +37,7 @@ final readonly class SpamSenderResolver
 
     public function of(MessageThread $thread, User $user): ?SpamSender
     {
-        $own    = $this->ownAddresses($user);
+        $own    = $this->ownAddresses($user, $thread->account);
         $newest = null;
 
         foreach ($thread->messages as $message) {
@@ -87,11 +88,20 @@ final readonly class SpamSenderResolver
      *
      * @return list<string>
      */
-    private function ownAddresses(User $user): array
+    private function ownAddresses(User $user, ?Account $mailbox): array
     {
         $own = [];
 
-        foreach ($this->accounts->findBy(['usr' => $user]) as $account) {
+        // The mailbox's own addresses as well as the reader's: in a shared
+        // mailbox (#1096) its replies are from it, not from the person
+        // reporting, and are never the spammer.
+        $accounts = $this->accounts->findBy(['usr' => $user]);
+
+        if (null !== $mailbox && false === in_array($mailbox, $accounts, true)) {
+            $accounts[] = $mailbox;
+        }
+
+        foreach ($accounts as $account) {
             $own[] = mb_strtolower(trim((string) $account->email));
 
             foreach ($account->aliases as $alias) {
