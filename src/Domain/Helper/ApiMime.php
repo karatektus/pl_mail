@@ -32,6 +32,6 @@ final class ApiMime
             $headers->addMailboxListHeader('Bcc', $bcc);
         }
 
-        return $headers->toString() . $email->getBody()->toString();
+        return $headers->toString() . UndisclosedRecipients::line($email) . $email->getBody()->toString();
     }
 }
