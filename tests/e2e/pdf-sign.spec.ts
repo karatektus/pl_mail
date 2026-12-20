@@ -176,6 +176,59 @@ test.describe("signing a PDF", () => {
     });
 
     /**
+     * #1239: a trackpad stroke wanders off a short pad, so the grip above it makes the
+     * pad taller. Re-backing a canvas wipes it; what was drawn has to survive
+     * the drag, or growing the pad half-way through a signature throws it away.
+     */
+    test("the pad grows from its grip and keeps what was drawn", async ({ page }) => {
+        await openReader(page);
+        await scribble(page);
+
+        const pad = page.locator(PAD);
+        const grip = page.getByRole("separator", { name: "Drag to make the drawing area bigger" });
+        const inked = () => pad.evaluate((canvas: HTMLCanvasElement) => {
+            const data = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
+            let count = 0;
+
+            for (let i = 3; i < data.length; i += 4) {
+                count += data[i] > 0 ? 1 : 0;
+            }
+
+            return count;
+        });
+
+        const before = (await pad.boundingBox())!;
+        const ink = await inked();
+        expect(ink).toBeGreaterThan(0);
+
+        const handle = (await grip.boundingBox())!;
+        const x = handle.x + handle.width / 2;
+        const y = handle.y + handle.height / 2;
+
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x, y - 60, { steps: 3 });
+        await page.mouse.move(x, y - 120, { steps: 3 });
+        await page.mouse.up();
+
+        const after = (await pad.boundingBox())!;
+        expect(Math.abs(after.height - before.height - 120)).toBeLessThan(3);
+        expect(await inked()).toBe(ink);
+        await expect(page.getByRole("button", { name: "Place on page" })).toBeEnabled();
+
+        // The arrow keys move it too, and it never gets shorter than it began.
+        await grip.focus();
+        await page.keyboard.press("ArrowDown");
+        expect(Math.round((await pad.boundingBox())!.height)).toBe(Math.round(after.height) - 24);
+
+        for (let press = 0; press < 10; press += 1) {
+            await page.keyboard.press("ArrowDown");
+        }
+
+        expect(Math.round((await pad.boundingBox())!.height)).toBe(Math.round(before.height));
+    });
+
+    /**
      * The stamp belongs to the page, not to the window.
      *
      * Scrolling the reader must carry it along — a stamp positioned in client

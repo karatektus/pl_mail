@@ -354,7 +354,25 @@ password opened it.
            touch-none is what stops a finger stroke scrolling the reader
            instead of drawing on it. #}
         <div data-mail--pdf-sign-target="pad" hidden
-             class="shrink-0 border-t border-line bg-surface px-4 py-3">
+             class="shrink-0 border-t border-line bg-surface px-4 pb-3">
+
+            {# The grip: the pad sits at the bottom of the reader, so it grows
+               upwards. A trackpad stroke wanders, and a bigger pad is what
+               keeps it on the canvas. The size is not remembered. #}
+            <div role="separator" tabindex="0"
+                 aria-orientation="horizontal"
+                 aria-label="{{ 'attachment.sign.resize'|trans }}"
+                 title="{{ 'attachment.sign.resize'|trans }}"
+                 data-action="pointerdown->mail--pdf-sign#startResize
+                              pointermove->mail--pdf-sign#resize
+                              pointerup->mail--pdf-sign#endResize
+                              pointercancel->mail--pdf-sign#endResize
+                              keydown->mail--pdf-sign#resizeKey"
+                 class="group -mx-4 flex h-3 touch-none cursor-row-resize items-center justify-center
+                        focus-visible:outline-none">
+                <span class="h-1 w-10 rounded-full bg-line transition-colors
+                             group-hover:bg-ink-muted group-focus-visible:bg-accent"></span>
+            </div>
 
             <div class="flex items-center justify-between gap-3 pb-2">
                 <p class="text-xs text-ink-muted">{{ 'attachment.sign.draw'|trans }}</p>

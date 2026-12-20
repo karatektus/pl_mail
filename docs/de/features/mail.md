@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:f7b2fbe3c419ed3c2295580b7eb1f320dfa7ffc6 -->
+<!-- translated-from: features/mail.md sha1:9b37476789554183a1724e1e61fd3bd3d684b647 -->
 
 # Mail
 
@@ -1696,7 +1696,8 @@ geschickt hat. Die Kopie entsteht in deinem Browser.
 ### Ein PDF unterschreiben
 
 **Unterschreiben** in der Werkzeugleiste des Lesers öffnet ein Feld zum Zeichnen. Zeichne deine
-Unterschrift mit Maus, Trackpad oder Finger und klick auf **Auf die Seite setzen**: Die Unterschrift
+Unterschrift mit Maus, Trackpad oder Finger – am Griff oben am Feld ziehst du es größer, wenn ein
+Strich auf dem Trackpad immer wieder darüber hinausläuft – und klick auf **Auf die Seite setzen**: Die Unterschrift
 folgt dann dem Zeiger über die Seiten, und ein Klick setzt sie dort ab, mittig auf den Klick. Esc
 legt sie zurück, ohne sie zu setzen, und Enter setzt sie in die Mitte der Seite, die du gerade
 liest. Einmal gesetzt, lässt sie sich weiter verschieben, der Griff in der Ecke ändert die Größe,

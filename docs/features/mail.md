@@ -1551,7 +1551,8 @@ those restrictions, so you can always print what you were sent. The copy is made
 ### Signing a PDF
 
 **Sign** in the reader's toolbar opens a pad. Draw your signature with a mouse, a trackpad or a
-finger and press **Place on page**: the signature then follows the pointer over the pages, and a
+finger — the grip on the pad's top edge drags it taller when a trackpad stroke keeps running off it
+— and press **Place on page**: the signature then follows the pointer over the pages, and a
 click puts it down there, centred on the click. Esc puts it back without placing it, and Enter puts
 it in the middle of the page you are reading. Once placed it can still be dragged, the corner handle
 resizes it, and the × removes it. Then either **Reply with signed copy**, which opens a reply with
