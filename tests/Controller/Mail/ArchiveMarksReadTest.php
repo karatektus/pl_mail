@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace App\Tests\Controller\Mail;
 
 use App\Domain\Enum\Mail\LabelRole;
+use App\Domain\Enum\Mail\MailRight;
 use App\Entity\Label\Label;
+use App\Entity\Mail\Account;
+use App\Entity\Mail\AccountAccess;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
+use App\Entity\User\User;
+use App\Service\System\InstanceSwitches;
 use App\Tests\Support\Mail\SeedsMarkerFixtures;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -113,12 +118,60 @@ final class ArchiveMarksReadTest extends WebTestCase
         self::assertSame(0, $this->fresh($read)->unreadCount);
     }
 
+    /** In a shared mailbox it is the choice of whoever archives, not the owner's. */
+    public function testInASharedMailboxTheArchiversChoiceDecides(): void
+    {
+        $this->turnOn();
+        $left   = $this->inboxThread(unread: 1);
+        $read   = $this->inboxThread(unread: 1);
+        $member = $this->member();
+        $this->client->loginUser($member);
+        $this->token = (string) $this->client->request('GET', '/mail/inbox')->filter('meta[name="csrf-token"]')->attr('content');
+
+        $this->archive('row', $left);
+
+        self::assertFalse($this->inInbox($left), 'presence companion: the member archived it');
+        self::assertSame(1, $this->fresh($left)->unreadCount, 'the owner asked for it, the member did not');
+
+        $member = $this->em->find(User::class, $member->id);
+        self::assertNotNull($member);
+        $member->archiveMarksRead = true;
+        $owner = $this->em->find(User::class, $this->user->id);
+        self::assertNotNull($owner);
+        $owner->archiveMarksRead = false;
+        $this->em->flush();
+
+        $this->archive('row', $read);
+
+        self::assertSame(0, $this->fresh($read)->unreadCount, 'the member asked for it');
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────
 
     private function turnOn(): void
     {
         $this->user->archiveMarksRead = true;
         $this->em->flush();
+    }
+
+    private function member(): User
+    {
+        static::getContainer()->get(InstanceSwitches::class)->setTeamFeatures(true);
+
+        $user            = new User();
+        $user->email     = 'member-' . uniqid('', true) . '@example.test';
+        $user->nameFirst = 'Member';
+        $user->nameLast  = 'Fixture';
+        $user->roles     = ['ROLE_USER'];
+        $user->password  = 'x';
+        $this->em->persist($user);
+
+        $row            = AccountAccess::forUser($this->em->find(Account::class, $this->account->id) ?? $this->account, $user);
+        $row->mailRight = MailRight::Organize;
+        $this->em->persist($row);
+        $this->em->flush();
+
+        return $user;
     }
 
     private function inboxThread(int $unread): MessageThread
