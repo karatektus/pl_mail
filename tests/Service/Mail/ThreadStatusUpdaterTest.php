@@ -13,6 +13,7 @@ use App\Entity\Mail\Mailbox;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
+use App\Infrastructure\Messaging\Message\ApplyImapFlagsMessage;
 use App\Jmap\State\StateManager;
 use App\Service\Label\LabelResolver;
 use App\Service\Mail\ThreadStatusUpdater;
@@ -216,6 +217,39 @@ final class ThreadStatusUpdaterTest extends KernelTestCase
         $this->updater->archive($this->inboxThread(1)->messages->toArray());
 
         self::assertGreaterThan($before, count($this->transport()->getSent()));
+    }
+
+    /**
+     * The flag is set by folder and UID, and the move takes that address away:
+     * told the other way round, the server would keep the mail unread.
+     */
+    public function testReadOnArchiveIsQueuedAheadOfTheMove(): void
+    {
+        $this->account->usr->archiveMarksRead = true;
+
+        $messages = $this->inboxThread(2)->messages->toArray();
+        $before   = count($this->transport()->getSent());
+
+        self::assertCount(2, $this->updater->readOnArchive($messages, $this->account->usr));
+        $this->updater->archive($messages);
+
+        $actions = [];
+
+        foreach (array_slice($this->transport()->getSent(), $before) as $envelope) {
+            if ($envelope->getMessage() instanceof ApplyImapFlagsMessage) {
+                $actions[] = $envelope->getMessage()->action;
+            }
+        }
+
+        self::assertSame(['seen', 'archive'], $actions);
+    }
+
+    public function testReadOnArchiveDoesNothingForSomebodyWhoNeverAsked(): void
+    {
+        $thread = $this->inboxThread(1);
+
+        self::assertSame([], $this->updater->readOnArchive($thread->messages->toArray(), $this->account->usr));
+        self::assertSame(1, $thread->unreadCount);
     }
 
     // ── trash ────────────────────────────────────────────────────────────────

@@ -5852,6 +5852,10 @@ settings:
             remove: 'Toss out %entry%'
         subheading: "Whether pictures a bottle hauls in from elsewhere wait to be asked for."
     mark_read:
+        archive: 'When stowin'' away'
+        archive_hint: 'Mark as read be fer bottles ye stow without openin'' ''em. No receipt be sent.'
+        archive_keep: 'Leave as it be'
+        archive_read: 'Mark as read'
         delay: 'After a few seconds'
         heading: 'Markin'' as read'
         hint: 'The buttons an'' keys mark read an'' unread, whatever ye pick.'
@@ -6065,7 +6069,7 @@ settings:
             list_content: 'cargo attachments chips paperclip files flags labels sender date hour tally answered'
             list_layout: 'rows one line compact dense peek preview stacked width'
             list_markers: 'mark star hover medallion avatar crew corner unread bold'
-            mark_read: 'read unread mark opened seen delay automatically spyglass'
+            mark_read: 'read unread mark opened seen delay automatically spyglass archive stow'
             conversation_order: 'conversation thread order newest oldest latest first top bottom reverse freshest'
             notification_rules: "notify push sender heading unread tab label"
             notifications: "push browser phone sound alert device"

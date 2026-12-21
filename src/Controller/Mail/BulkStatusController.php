@@ -704,6 +704,11 @@ final class BulkStatusController extends AbstractController
         if ('move' === $action) {
             $undoToken = $this->undo->remember($selected);
 
+            // A drop on Archive is archiving, by another gesture.
+            if (LabelRole::Archive === $destination->role) {
+                $this->undo->alsoUnread($undoToken, $this->status->readOnArchive($selected, $user));
+            }
+
             foreach ($byAccount as $messages) {
                 // From the folder the list shows, where it shows one: that
                 // copy is the one a drop moves (#221 step 3).
@@ -738,6 +743,10 @@ final class BulkStatusController extends AbstractController
         $undoToken = 'archive' === $action
             ? $this->undo->remember($selected)
             : null;
+
+        if (null !== $undoToken) {
+            $this->undo->alsoUnread($undoToken, $this->status->readOnArchive($selected, $user));
+        }
 
         foreach ($byAccount as $messages) {
             match ($action) {

@@ -43,6 +43,7 @@ final class PreferencesMethodTest extends JmapTestCase
             'markReadAfter'    => null,
             'conversationView' => false,
             'newestFirst'      => true,
+            'archiveMarksRead' => true,
             'swipeLeft'        => 'trash',
             'pinDurationDays'  => 7,
             'signPlainMail'    => true,
@@ -62,6 +63,7 @@ final class PreferencesMethodTest extends JmapTestCase
         self::assertNull($user->markReadAfter, 'never');
         self::assertFalse($user->conversationView);
         self::assertTrue($user->conversationNewestFirst);
+        self::assertTrue($user->archiveMarksRead);
         self::assertSame(SwipeAction::Trash, $user->swipeLeftAction);
         self::assertSame(7, $user->pinDurationDays);
         self::assertTrue($user->signPlainMail);

@@ -12,7 +12,8 @@ of its own, so picking "After a few seconds" is one click and the number can
 be changed from there.
 
 Accepts:
-  after  int|null  User::$markReadAfter — 0 at once, null never
+  after      int|null  User::$markReadAfter — 0 at once, null never
+  onArchive  bool      User::$archiveMarksRead
 #}
 {% import '_partials/_segmented.html.twig' as seg %}
 
@@ -52,4 +53,26 @@ Accepts:
                    class="w-20 h-9 px-3 shrink-0 rounded-lg text-sm text-right bg-field border border-field-border text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent">
         </div>
     {% endif %}
+</form>
+
+{# The one other thing that can mark mail read without a button saying so. A
+   form of its own, so saving it never posts the choice above. #}
+<form method="post" action="{{ path('app_settings_mark_read_update') }}"
+      data-controller="ui--auto-submit" class="border-t border-line">
+    <input type="hidden" name="_token" value="{{ csrf_token('settings-mark-read') }}">
+
+    <div class="px-4 py-3 flex flex-wrap items-start justify-between gap-3">
+        <span class="min-w-0">
+            <span class="block text-xs font-medium text-ink-muted">{{ 'settings.mark_read.archive'|trans }}</span>
+            <span class="block text-[11px] text-ink-faint mt-0.5">{{ 'settings.mark_read.archive_hint'|trans }}</span>
+        </span>
+
+        {{ seg.control('archiveMarksRead', [
+            { value: '0', label: 'settings.mark_read.archive_keep'|trans },
+            { value: '1', label: 'settings.mark_read.archive_read'|trans },
+        ], onArchive ? '1' : '0', {
+            label:  'settings.mark_read.archive'|trans,
+            action: 'change->ui--auto-submit#submit',
+        }) }}
+    </div>
 </form>

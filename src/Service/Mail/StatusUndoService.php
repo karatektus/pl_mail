@@ -158,6 +158,29 @@ final readonly class StatusUndoService
     }
 
     /**
+     * Make an Undo of this action mark these messages unread again.
+     *
+     * For archiving with User::$archiveMarksRead on. Told rather than read off
+     * the snapshot: a message opened between the action and its Undo was read
+     * by a person, and undoing the archive must not take that back.
+     *
+     * @param list<Message> $messages what ThreadStatusUpdater::readOnArchive() marked
+     */
+    public function alsoUnread(string $token, array $messages): void
+    {
+        $session = $this->requestStack->getSession();
+        $kept    = (array) $session->get(self::SESSION_KEY, []);
+
+        if (false === isset($kept[$token]) || [] === $messages) {
+            return;
+        }
+
+        $kept[$token]['unread'] = array_map(static fn (Message $message): int => (int) $message->id, $messages);
+
+        $session->set(self::SESSION_KEY, $kept);
+    }
+
+    /**
      * Put back what remember() wrote down.
      *
      * Single use: the snapshot is taken out of the session before anything is
@@ -204,6 +227,9 @@ final readonly class StatusUndoService
         $before = $this->labelsBefore($snapshot['messages'], self::ownersOf($messages));
 
         $this->em->wrapInTransaction(function () use ($messages, $before, $snapshot): void {
+            // Before the move back, for the reason readOnArchive() comes
+            // before the archive: the flag is set where the mail is now.
+            $this->unread($messages, $snapshot['unread'] ?? []);
             $this->returnToPlaces($messages, $before);
             $this->returnUserLabels($messages, $before);
 
@@ -257,6 +283,25 @@ final readonly class StatusUndoService
 
         $this->em->remove($rule);
         $this->em->flush();
+    }
+
+    /**
+     * @param list<Message> $messages
+     * @param list<int>     $ids what alsoUnread() was told
+     */
+    private function unread(array $messages, array $ids): void
+    {
+        $byAccount = [];
+
+        foreach ($messages as $message) {
+            if (true === in_array((int) $message->id, $ids, true)) {
+                $byAccount[(int) $message->account->id][] = $message;
+            }
+        }
+
+        foreach ($byAccount as $group) {
+            $this->status->markRead($group, false);
+        }
     }
 
     /**

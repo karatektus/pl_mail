@@ -360,7 +360,8 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                             } %}
                                                 {% block body %}
                                                     {% include 'settings/_mark_read.html.twig' with {
-                                                        after: app.user.markReadAfter,
+                                                        after:     app.user.markReadAfter,
+                                                        onArchive: app.user.archiveMarksRead,
                                                     } only %}
                                                 {% endblock %}
                                             {% endembed %}

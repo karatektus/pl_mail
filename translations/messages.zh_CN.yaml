@@ -5366,6 +5366,10 @@ settings:
             remove: '移除 %entry%'
         subheading: '是否需要手动允许邮件加载远程图片。'
     mark_read:
+        archive: '归档时'
+        archive_hint: '“标记为已读”适用于未打开就归档的邮件。不会发送已读回执。'
+        archive_keep: '保持不变'
+        archive_read: '标记为已读'
         delay: '几秒后'
         heading: '标记为已读'
         hint: '无论选择哪一项，按钮和快捷键都可以标记已读或未读。'
@@ -5575,7 +5579,7 @@ settings:
             list_content: '附件 文件标签 回形针 文件 标签 发件人 日期 时间 数量 已回复'
             list_layout: '行 单行 紧凑 预览 摘要 分行 宽度'
             list_markers: '星标 悬停 头像 圆圈 账户 角标 未读 粗体'
-            mark_read: '已读 未读 标记 打开 延迟 自动 read unread'
+            mark_read: '已读 未读 标记 打开 延迟 自动 read unread 归档 archive'
             conversation_order: '会话 顺序 最新 最早 在前 上 下 conversation order newest oldest'
             notification_rules: "通知 推送 发件人 主题 未读 标签页 标签 锁屏"
             notifications: "推送 浏览器 手机 声音 提醒 设备"

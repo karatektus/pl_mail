@@ -2159,6 +2159,26 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     }
 
     /**
+     * Whether archiving mail marks it read as well.
+     *
+     * Off when unset: archiving says where mail goes, and a person may keep
+     * unread mail in the archive on purpose. For everybody else, mail filed
+     * from the list without being opened stays in the Archive's unread count
+     * for good. Only what a person archives: a filter and a snooze archive
+     * too, and neither means "done with this". See
+     * ThreadStatusUpdater::readOnArchive().
+     */
+    public const string SETTING_ARCHIVE_MARKS_READ = 'reading.archive_marks_read';
+
+    /** Virtual, out of the settings bag — see SETTING_ARCHIVE_MARKS_READ. */
+    public bool $archiveMarksRead {
+        get => true === $this->getSetting(self::SETTING_ARCHIVE_MARKS_READ);
+        set(bool $on) {
+            $this->setSetting(self::SETTING_ARCHIVE_MARKS_READ, $on ? true : null);
+        }
+    }
+
+    /**
      * Whether an open conversation is drawn newest message first (#976).
      *
      * Oldest first is the default, and stays the only stored absence: a

@@ -18,6 +18,7 @@ use App\Entity\Mail\Account;
 use App\Entity\Mail\Mailbox;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
+use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\SendReadReceiptMessage;
 use App\Jmap\State\JmapObjectType;
 use App\Jmap\State\StateManager;
@@ -250,6 +251,45 @@ final readonly class ThreadStatusUpdater
         $this->activity?->messages(MailboxActivityAction::Archived, $messages);
 
         $this->finish($messages);
+    }
+
+    /**
+     * Mark mail read because this person is archiving it, if they asked for that
+     * (User::$archiveMarksRead), and answer with what was unread until now.
+     *
+     * Called by the places a person archives from, BEFORE archive(): on plain
+     * IMAP the flag is set by folder and UID, and the move takes that address
+     * away. Not inside archive(), because an Undo and a move out of the bin go
+     * through that as well, and neither is somebody finishing with their mail.
+     *
+     * No read receipt goes out. A receipt says a person displayed the message,
+     * and this is for mail filed without being opened.
+     *
+     * @param array<Message> $messages
+     * @param User           $archiver whose setting counts: who archives, not who
+     *                                 the account belongs to
+     *
+     * @return list<Message> for StatusUndoService::alsoUnread()
+     */
+    public function readOnArchive(array $messages, User $archiver): array
+    {
+        if (false === $archiver->archiveMarksRead) {
+            return [];
+        }
+
+        $byAccount = [];
+
+        foreach ($messages as $message) {
+            if (null === $message->seenAt) {
+                $byAccount[(int) $message->account->id][] = $message;
+            }
+        }
+
+        foreach ($byAccount as $unread) {
+            $this->markRead($unread, true, receipts: false);
+        }
+
+        return array_merge(...array_values($byAccount));
     }
 
     /**
@@ -565,8 +605,11 @@ final readonly class ThreadStatusUpdater
 
     /**
      * @param list<Message> $messages
+     * @param bool          $receipts whether a first read may send a read
+     *                                receipt; see readOnArchive() for the one
+     *                                caller that says no
      */
-    public function markRead(array $messages, bool $read): void
+    public function markRead(array $messages, bool $read, bool $receipts = true): void
     {
         // Collected before the loop writes seenAt, because "was unread until
         // just now" is the whole condition a receipt fires on and one line
@@ -664,7 +707,9 @@ final readonly class ThreadStatusUpdater
         // After the flush: the handler re-reads these rows from the database,
         // and with an in-memory or same-process transport it can run before
         // this method returns.
-        $this->queueReadReceipts($firstReads);
+        if (true === $receipts) {
+            $this->queueReadReceipts($firstReads);
+        }
     }
 
     /**

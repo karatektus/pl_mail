@@ -164,6 +164,25 @@ final class RunBulkStatusHandlerTest extends KernelTestCase
         self::assertSame(['Archive', 'Receipts'], $names, 'the last conversation in the view was not moved');
     }
 
+    /** Archiving marks read, for a person who asked for it, over a whole view too. */
+    public function testAWholeViewArchivedIsMarkedReadWhenAskedTo(): void
+    {
+        $messageIds = $this->seedThreads(2);
+
+        $this->user->archiveMarksRead = true;
+
+        $job = $this->wholeViewJob(JobKind::Archive, 'inbox');
+
+        $this->handler()(new RunBulkStatusMessage((int) $job->id));
+
+        $this->em->clear();
+
+        foreach ($messageIds as $id) {
+            self::assertTrue($this->wearsRole($id, LabelRole::Archive), 'presence companion: it was archived');
+            self::assertNotNull($this->em->find(Message::class, $id)?->seenAt);
+        }
+    }
+
     /**
      * "Label as" over a whole view (#804), on and then off again, across the
      * chunk boundary: the label is an entity the chunk loop's clear detaches,

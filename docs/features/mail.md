@@ -1310,6 +1310,12 @@ about all of it at once:
 The buttons and keys work the same whichever you pick. The setting is for this site; the Android
 and iOS apps decide for themselves.
 
+Archiving leaves unread mail unread, so mail you file from the list without opening it goes on
+counting beside **Archive**. **When archiving → Mark as read**, on the same card, marks it read as it
+goes: from the buttons, `e`, a swipe, a drop on Archive and **Select all**.
+**Undo** makes it unread again. Filters that archive and snoozing leave it as it was, and no
+[read receipt](#read-receipts) is sent, since you did not open the message.
+
 ## The message beside the list
 
 Where an opened conversation goes depends on your workspace (see [Workspaces](workspaces.md)). With

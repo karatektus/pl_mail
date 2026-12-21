@@ -302,6 +302,19 @@ final class ReadReceiptTest extends KernelTestCase
         self::assertSame((int) $message->id, $queued[0]->messageId);
     }
 
+    /** Mail filed without being opened: a receipt would say it was displayed. */
+    public function testMarkingReadByArchivingQueuesNoReceipt(): void
+    {
+        $this->setMode(ReadReceiptMode::Always);
+        $this->account->usr->archiveMarksRead = true;
+
+        $message = $this->receiptRequestedMessage();
+
+        self::assertCount(1, $this->updater->readOnArchive([$message], $this->account->usr), 'presence companion: it was marked read');
+        self::assertNotNull($message->seenAt);
+        self::assertCount(0, $this->queuedReceipts());
+    }
+
     /**
      * The MDN itself, asserted as a structure rather than as "something was
      * sent". A receipt that is not a well-formed multipart/report arrives at

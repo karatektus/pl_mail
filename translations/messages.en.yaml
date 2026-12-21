@@ -6043,6 +6043,10 @@ settings:
             remove: 'Remove %entry%'
         subheading: Whether pictures that mail loads from elsewhere wait to be asked for.
     mark_read:
+        archive: 'When archiving'
+        archive_hint: 'Mark as read is for mail you file without opening it. No read receipt is sent.'
+        archive_keep: 'Leave as it is'
+        archive_read: 'Mark as read'
         delay: 'After a few seconds'
         heading: 'Marking as read'
         hint: 'The buttons and shortcuts mark read and unread whichever you pick.'
@@ -6255,7 +6259,7 @@ settings:
             list_content: 'attachments chips paperclip files labels sender date time count replied answered'
             list_layout: 'rows one line compact dense preview snippet stacked lines width'
             list_markers: 'star hover avatar disc account corner unread bold'
-            mark_read: 'read unread mark opened seen delay automatically'
+            mark_read: 'read unread mark opened seen delay automatically archive archiving'
             conversation_order: 'conversation thread order newest oldest latest first top bottom reverse'
             notification_rules: "notify push sender subject unread tab label lock screen"
             notifications: "push browser phone sound alert device"

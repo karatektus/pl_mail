@@ -151,6 +151,10 @@ class ThreadStatusController extends AbstractController
         // the thing to be undone. See StatusUndoService.
         $undoToken = $this->undo->remember($messages);
 
+        /** @var User $user */
+        $user = $this->getUser();
+
+        $this->undo->alsoUnread($undoToken, $this->status->readOnArchive($messages, $user));
         $this->status->archive($messages);
 
         return $this->renderTurboStream('thread/status/_archive.stream.html.twig', [
