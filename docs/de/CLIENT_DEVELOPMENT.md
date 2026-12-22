@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:51dbe52547398008425b1ef86d3805090d4515d8 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:0af41e8a9be3457636517445e7b530a5912886ca -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -1658,6 +1658,19 @@ Antwort öffnet — leite sie also nicht selbst aus An und Cc ab.
 - Ist das Konto so eingestellt, dass es von seiner Standardadresse antwortet (Settings → Aliases,
   **Antworten von**), ist es bei einer Nachricht, die für einen Alias ankam, `null`, und die Antwort
   bleibt bei der primären Identität.
+
+**Eine getippte Adresse an einer Catch-all-Domain.** Die `urn:ietf:params:jmap:mail`-Capability des
+Kontos nennt seine `catchAllDomains` ([#1173](https://github.com/karatektus/pl_mail/issues/1173));
+eine leere oder fehlende Liste heißt: keine. Für eine neue Nachricht darf deine Absenderauswahl
+jede Adresse an einer davon anbieten: Ihre Identitäts-ID ist `addr-`, gefolgt vom Base64url der
+kleingeschriebenen Adresse ohne Auffüllzeichen, und `EmailSubmission/set` und `Email/set` nehmen
+sie wie jede andere.
+
+**Wen „Allen antworten“ in Kopie setzt**, sagt ebenfalls der Server: `replyAllCc`, eine Liste von
+EmailAddress-Objekten ([#1251](https://github.com/karatektus/pl_mail/issues/1251)), wie `replyFrom`
+beim Namen anzufragen. Die eigenen Adressen des Kontos und alle, an die die Antwort ohnehin geht,
+fehlen darin. Biete „Allen antworten“ nur an, wenn sie nicht leer ist, und öffne die Antwort mit
+ihr als Cc. Ein älterer Server lässt die Eigenschaft weg.
 
 **Eine Adresse kann mehrere Identitäten haben, eine pro Name.** Ein Alias mit weiteren Namen in
 Settings → Aliases steht in `Identity/get` einmal unter seinem eigenen Namen, mit der Alias-ID, und
