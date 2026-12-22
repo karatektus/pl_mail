@@ -57,10 +57,8 @@ ARG POSTGRES_VERSION=18
 # would mean shipping two known index-corruption bugs into the one place this
 # project refuses to take that risk.
 #
-# Not v1.0.0 yet: it does not compile with musl on aarch64 (fixed after it, in
-# the unreleased 1.0.1), which is this image on every ARM machine, and it turns
-# iterative index scans on by default, which the search queries here were not
-# measured with.
+# Not v1.0.0 yet: it does not compile with musl on aarch64, which is this image
+# on every ARM machine. Fixed in 1.0.1, unreleased as of December 2026.
 ARG PGVECTOR_VERSION=v0.8.7
 
 FROM postgres:${POSTGRES_VERSION}-alpine AS build
