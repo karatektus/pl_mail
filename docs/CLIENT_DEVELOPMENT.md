@@ -1512,6 +1512,18 @@ the same answer the web composer opens a reply on, so do not work it out from To
 - When the account is set to reply from its default address (Settings → Aliases, **Reply from**),
   it is `null` for mail that came in for an alias, and the reply stays on the primary identity.
 
+**A typed address at a catch-all domain.** The account's `urn:ietf:params:jmap:mail` capability
+lists its `catchAllDomains` ([#1173](https://github.com/karatektus/pl_mail/issues/1173)); an empty
+or missing list means none. For a new message, your From picker may offer any address at one of
+them: its identity id is `addr-` followed by the unpadded base64url of the lowercased address, and
+`EmailSubmission/set` and `Email/set` take it like any other.
+
+**Whom Reply all copies in** is the server's to say too: `replyAllCc`, a list of EmailAddress
+objects ([#1251](https://github.com/karatektus/pl_mail/issues/1251)), asked for by name like
+`replyFrom`. It leaves out the account's own addresses and whoever the reply already goes to. Offer
+Reply all only when it is not empty, and open the reply with it as the Cc. An older server leaves
+the property out.
+
 **An address can have several identities, one per name.** An alias with other names in Settings →
 Aliases is listed in `Identity/get` once under its own name, with the alias id, and once per other
 name, with an id of the form `41-n` followed by the base64url of the name. They share `email`,

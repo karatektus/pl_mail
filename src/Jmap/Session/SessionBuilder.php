@@ -388,6 +388,13 @@ final class SessionBuilder
             // patch for naming a property it cannot update — and the patch is
             // an autosave. Clients ignore keys they do not know.
             'draftIdentity' => true,
+            // The domains every address of which this account may write from
+            // (#1173), for a From picker that lets one be typed. An address
+            // identity's id is `addr-` and its base64url; see IdentityResolver.
+            // None for Gmail and Microsoft, which rewrite such a From.
+            'catchAllDomains' => true === $account->isGmail() || true === $account->isMicrosoft()
+                ? []
+                : $account->catchAllDomains,
         ];
     }
 

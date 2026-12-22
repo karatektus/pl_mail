@@ -18,6 +18,7 @@ use App\Jmap\State\JmapObjectType;
 use App\Jmap\State\StateManager;
 use App\Repository\Label\LabelBinding\LabelBindingRepository;
 use App\Repository\Mail\Message\MessageJmapRepository;
+use App\Service\Mail\ReplyDraftBuilder;
 use App\Service\Mail\ReplyFromResolver;
 use App\Service\Mail\SenderPicture\SenderPictures;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -56,6 +57,13 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * name, as it ignores any it does not know, so a client asks unconditionally
  * and treats absent as null.
  *
+ * WHOM REPLY ALL COPIES IN: `replyAllCc` (#1251)
+ *
+ * The Cc a reply-all to this Email starts with, as EmailAddress objects, from
+ * the ReplyDraftBuilder the web composer uses. Empty when Reply all would
+ * reach nobody Reply does not, which is when the web does not offer it. By
+ * name, like `replyFrom`; absent from an older server.
+ *
  * A SECOND ONE: `senderPicture` (#639)
  *
  * The picture the web shows beside this Email's sender, as a path on this
@@ -84,6 +92,9 @@ final class EmailGetMethod implements JmapMethod
     private const string REPLY_FROM = 'replyFrom';
 
     /** The property name; see the class docblock. */
+    private const string REPLY_ALL_CC = 'replyAllCc';
+
+    /** The property name; see the class docblock. */
     private const string SENDER_PICTURE = 'senderPicture';
 
     /**
@@ -104,6 +115,7 @@ final class EmailGetMethod implements JmapMethod
         private readonly SenderPictures $senderPictures,
         private readonly UrlGeneratorInterface $urls,
         private readonly ReactionProperties $reactions,
+        private readonly ReplyDraftBuilder $replyDrafts,
         private readonly ReplyFromResolver $replyFrom = new ReplyFromResolver(),
     ) {
     }
@@ -162,6 +174,7 @@ final class EmailGetMethod implements JmapMethod
         $bindingIdByLabelId = $this->bindingRepository->bindingIdsByLabelId($accountId);
 
         $withReplyFrom = null !== $properties && true === in_array(self::REPLY_FROM, $properties, true);
+        $withReplyAll  = null !== $properties && true === in_array(self::REPLY_ALL_CC, $properties, true);
         $withPicture   = null !== $properties && true === in_array(self::SENDER_PICTURE, $properties, true);
         $withWriters   = null !== $properties && true === in_array(self::WRITERS, $properties, true);
 
@@ -189,6 +202,16 @@ final class EmailGetMethod implements JmapMethod
 
             if (true === $withReplyFrom) {
                 $email[self::REPLY_FROM] = $this->replyFromFor($message, $account);
+            }
+
+            if (true === $withReplyAll) {
+                $email[self::REPLY_ALL_CC] = array_map(
+                    static fn (array $address): array => [
+                        'name'  => '' === ($address['name'] ?? '') ? null : $address['name'],
+                        'email' => $address['address'] ?? '',
+                    ],
+                    $this->replyDrafts->replyAllCc($message),
+                );
             }
 
             if (true === $withPicture) {
