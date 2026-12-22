@@ -1,4 +1,4 @@
-<!-- translated-from: install/platforms.md sha1:9161a02b9b6a0ae2f9eeb2e17178e3b4e8b6d553 -->
+<!-- translated-from: install/platforms.md sha1:bf5b345b9e480cbe884cd8b69feb250d4ea5d46d -->
 # Plattform-Hinweise
 
 plMail führt überall dieselben Container aus, deshalb geht es auf dieser Seite fast nur um die
@@ -55,6 +55,18 @@ tauschst, was du tun wirst, wenn die Mail auf einer bestimmten Platte liegen sol
 hat.** Postgres beendet sich während der Initialisierung mit einem Rechtefehler, der einen Pfad
 nennt, und die Anwendungscontainer verbrauchen anschließend ihre 60 Datenbankversuche im Warten auf
 etwas, das nie hochkommen wird.
+
+## Gehosteter VPS bei Weeny Cloud
+
+[![plMail bei Weeny Cloud einrichten](https://weeny.cloud/deploy-on-weeny-cloud.svg)](https://weeny.cloud/deploy/plmail)
+
+Wähle einen Server mit mindestens 4 GB RAM. Öffne nach der Installation den privaten HTTPS-Link
+und lege das erste Administratorkonto an. Behalte den Hostnamen bei, wenn du ein Backup einspielst.
+
+Das [Rezept von Weeny Cloud](https://weeny.cloud/recipes/plmail) betreibt Webserver, Worker und
+PostgreSQL auf demselben VPS. Der [Reverse-Proxy](reverse-proxy.md) übernimmt TLS, deshalb lauscht
+der Webcontainer mit `SERVER_NAME=:80` auf HTTP. Die Datenbank, die Maildateien und die gemeinsamen
+Geheimnisse liegen unter `/data/plmail` und bleiben beim Ersetzen der Container erhalten.
 
 ## Windows, über WSL2
 
