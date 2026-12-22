@@ -168,6 +168,10 @@ final class ErrorAndPaginationTest extends WebTestCase
         // way back, and no raw translation key leaked into the markup.
         self::assertStringContainsString('/mail/inbox', $html);
         self::assertStringNotContainsString('errors.page.', $html);
+
+        // The way back is a full load: Turbo would keep this page's <html>,
+        // and with it the default theme instead of the user's.
+        self::assertMatchesRegularExpression('/<body[^>]*data-turbo="false"/', $html);
     }
 
     private function loggedInClient(): \Symfony\Bundle\FrameworkBundle\KernelBrowser
