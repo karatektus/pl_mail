@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "./support/test";
-import { seed } from "./support/config";
+import { mailRow, INBOX_SUBJECTS, seed } from "./support/config";
+import { resetListSettings, saveListSettings } from "./support/message-list";
+import { only, row, useWorkspace } from "./support/workspace";
 
 /**
  * Signing a PDF by drawing on it, and replying with the signed copy.
@@ -743,6 +745,65 @@ test.describe("a protected document", () => {
 
         await expect(page.locator(".compose-window").first()).toBeVisible({ timeout: 20000 });
         await expect(page.getByText("e2e-locked-signed.pdf")).toBeVisible({ timeout: 20000 });
+    });
+
+    /**
+     * The reader opened from a chip on a list row, where the conversation the
+     * reply belongs to is not on screen. The reply goes to the dock then: aimed
+     * at an inline frame that was not there, it became a page load that ended
+     * in a 405, over a draft that had been made.
+     */
+    test.describe("opened from the list", () => {
+        test.beforeEach(async ({ page }) => {
+            await saveListSettings(page, { attachments: "chips" });
+        });
+
+        test.afterEach(async ({ page }) => {
+            await resetListSettings(page);
+        });
+
+        async function replyFromChip(page: Page): Promise<void> {
+            // Its left edge: in a narrow list the row's hover buttons lie over
+            // the rest of the last chip.
+            await page
+                .locator("#message-list [data-row-attachments]")
+                .getByText("e2e-locked.pdf")
+                .click({ position: { x: 5, y: 5 } });
+            await unlock(page);
+            await signHere(page);
+            await page.getByRole("button", { name: "Reply with signed copy" }).click();
+        }
+
+        test("the reply opens in the dock", async ({ page }) => {
+            await page.goto("/mail/inbox");
+            await replyFromChip(page);
+
+            const dock = page.locator("#compose_dock");
+
+            await expect(dock.locator(".compose-window")).toBeVisible({ timeout: 20000 });
+            await expect(dock.getByText("e2e-locked-signed.pdf")).toBeVisible();
+            expect(new URL(page.url()).pathname).not.toContain("reply-signed");
+        });
+
+        /** Needs the list and a conversation on screen together. */
+        test.describe("beside another conversation", () => {
+            test.use({ viewport: { width: 1920, height: 1000 } });
+
+            test.afterEach(async ({ page }) => {
+                await useWorkspace(page, only("list"));
+            });
+
+            test("the reply does not open under it", async ({ page }) => {
+                await useWorkspace(page, row("list", "message"));
+                await mailRow(page, INBOX_SUBJECTS.read).click();
+                await expect(page.locator("[data-reply-zone]")).toBeVisible();
+
+                await replyFromChip(page);
+
+                await expect(page.locator("#compose_dock .compose-window")).toBeVisible({ timeout: 20000 });
+                await expect(page.locator("[data-reply-zone] .compose-window")).toHaveCount(0);
+            });
+        });
     });
 
     test("download unlocked takes the password off", async ({ page }) => {
