@@ -71,9 +71,20 @@ final class ReplyDraftBuilder
      */
     public function replyAllAdds(Message $original): bool
     {
+        return [] !== $this->replyAllCc($original);
+    }
+
+    /**
+     * Whom Reply all copies in: replyAllAdds() with the names, for a client
+     * that opens the reply itself (Email/get's `replyAllCc`).
+     *
+     * @return list<array<string,mixed>>
+     */
+    public function replyAllCc(Message $original): array
+    {
         [, $cc] = $this->recipients($original, $this->replyFrom->addressFor($original, $original->account), replyAll: true);
 
-        return [] !== $cc;
+        return $cc;
     }
 
     /**
