@@ -8,6 +8,7 @@ use App\Entity\Mail\Account;
 use App\Entity\Mail\UnifiedInboxAccount;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -38,11 +39,11 @@ class UnifiedInboxAccountRepository extends ServiceEntityRepository
         $rows = $this->getEntityManager()->createQueryBuilder()
             ->select('a.id AS accountId', 'a.mailEnabled AS active', 'IDENTITY(m.inbox) AS inboxId')
             ->from(Account::class, 'a')
-            ->leftJoin(UnifiedInboxAccount::class, 'm', 'WITH', 'm.account = a')
+            ->leftJoin(UnifiedInboxAccount::class, 'm', 'ON', 'm.account = a')
             ->where('a.usr = :user')
             ->setParameter('user', $user)
-            ->orderBy('a.sortOrder', 'ASC')
-            ->addOrderBy('a.id', 'ASC')
+            ->orderBy('a.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('a.id', SortDirection::Ascending)
             ->getQuery()
             ->getArrayResult();
 
@@ -76,7 +77,7 @@ class UnifiedInboxAccountRepository extends ServiceEntityRepository
             ->join('m.inbox', 'i')
             ->where('i.usr = :user')
             ->setParameter('user', $user)
-            ->orderBy('m.account', 'ASC')
+            ->orderBy('m.account', SortDirection::Ascending)
             ->getQuery()
             ->getArrayResult();
 

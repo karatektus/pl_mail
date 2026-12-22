@@ -1146,6 +1146,11 @@ failOnWarning="true"
 
 Plus `restrictNotices` / `restrictWarnings` on the source block. A warning is a failure.
 
+`ignoreIndirectDeprecations` is `false`. A deprecated call in a template or a DQL string is reported by
+Twig or Doctrine, not by a file of ours, so PHPUnit counts it as indirect; ignored, it passes the suite
+and fills the production log. `MacroCallsTest` and `ContainerDeprecationsTest` cover the two places a
+test run does not reach: a macro call no test renders, and the building of the container.
+
 ### 9.7 Browser tests
 
 Separate directory (`tests/e2e/`), excluded from the PHPUnit suite explicitly rather than by relying

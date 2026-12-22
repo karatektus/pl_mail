@@ -49,9 +49,8 @@ a chevron, opening the list of them with their names.
    pane's current address; `?scope=` or `&scope=` is added to it. `hints` is
    the catalogue prefix of the group's name (`scope_label`) and the one-line
    explanations, which name what the pane holds (calendars, lists). #}
-{% macro scope(here, current, frame, openClass, foldClass, hints) %}
+{% macro scope(here, current, frame, openClass, foldClass, hints = 'calendar.pane.scope_') %}
     {% set join = '?' in here ? '&' : '?' %}
-    {% set hints = hints ?? 'calendar.pane.scope_' %}
     {% set groupLabel = (hints ~ 'label')|trans %}
     {% set options = [] %}
     {% for mode, icon in { workspace: 'fa-briefcase', overlay: 'fa-layer-group', all: 'fa-globe' } %}

@@ -13,6 +13,7 @@ use App\Service\Calendar\Extraction\IcsEventExtractor;
 use App\Service\Calendar\Extraction\StructuredDataEventExtractor;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<EventSourceLink>
@@ -169,7 +170,7 @@ class EventSourceLinkRepository extends ServiceEntityRepository
             ->andWhere('link.extractor IN (:extractors)')
             ->setParameter('thread', $thread)
             ->setParameter('extractors', self::CARD_EXTRACTORS)
-            ->orderBy('link.id', 'ASC')
+            ->orderBy('link.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -190,7 +191,7 @@ class EventSourceLinkRepository extends ServiceEntityRepository
             ->andWhere('link.extractor IN (:extractors)')
             ->setParameter('message', $message)
             ->setParameter('extractors', self::CARD_EXTRACTORS)
-            ->orderBy('link.id', 'ASC')
+            ->orderBy('link.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -235,8 +236,8 @@ class EventSourceLinkRepository extends ServiceEntityRepository
             ->where('link.event IN (:events)')
             ->andWhere('link.applied = true')
             ->setParameter('events', $events)
-            ->orderBy('appliedAt', 'ASC')
-            ->addOrderBy('link.id', 'ASC')
+            ->orderBy('appliedAt', SortDirection::Ascending)
+            ->addOrderBy('link.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 
@@ -274,7 +275,7 @@ class EventSourceLinkRepository extends ServiceEntityRepository
             ->where('link.message = :message')
             ->andWhere('link.applied = true')
             ->setParameter('message', $message)
-            ->orderBy('link.id', 'ASC')
+            ->orderBy('link.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

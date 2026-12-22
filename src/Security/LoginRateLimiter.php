@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Security;
 
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\RateLimiter\AbstractRequestRateLimiter;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\RateLimiter\LimiterInterface;
@@ -28,8 +29,11 @@ use Symfony\Component\Security\Http\SecurityRequestAttributes;
 final class LoginRateLimiter extends AbstractRequestRateLimiter
 {
     public function __construct(
+        #[Target('login_ip')]
         private readonly RateLimiterFactoryInterface $loginIpLimiter,
+        #[Target('login_user_ip')]
         private readonly RateLimiterFactoryInterface $loginUserIpLimiter,
+        #[Target('login_user')]
         private readonly RateLimiterFactoryInterface $loginUserLimiter,
         #[Autowire('%kernel.secret%')]
         #[\SensitiveParameter]

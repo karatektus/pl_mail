@@ -8,6 +8,7 @@ use App\Entity\Mail\MessagePart;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<MessagePart>
@@ -46,7 +47,7 @@ class MessagePartRepository extends ServiceEntityRepository
             ->andWhere('p.isInline IS NULL OR p.isInline = false')
             ->andWhere('p.senderKeyFingerprint IS NULL')
             ->setParameter('messages', $messageIds)
-            ->addOrderBy('p.id', 'ASC')
+            ->addOrderBy('p.id', SortDirection::Ascending)
             ->getQuery()
             ->getArrayResult();
     }

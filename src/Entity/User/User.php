@@ -308,7 +308,7 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
      *
      * @var list<string>
      */
-    #[ORM\Column(name: 'backup_codes', type: Types::JSON, options: ['jsonb' => true, 'default' => '[]'])]
+    #[ORM\Column(name: 'backup_codes', type: Types::JSONB, options: ['default' => '[]'])]
     public array $backupCodes = [] {
         set (array $codes) => array_values($codes);
     }
@@ -354,7 +354,7 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
      * Appearance stays in its own embeddable: it is a fixed, validated set the
      * theme system reads on every render. This is the bag for the long tail.
      */
-    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '{}'])]
+    #[ORM\Column(type: Types::JSONB, options: ['default' => '{}'])]
     private array $settings = [];
 
     #[ORM\Column(length: 255)]

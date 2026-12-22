@@ -10,6 +10,7 @@ use App\Entity\User\User;
 use App\Infrastructure\Http\PrivateNetwork;
 use Closure;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpClient\Exception\TransportException;
 use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
 use Symfony\Component\HttpFoundation\IpUtils;
@@ -64,6 +65,7 @@ final readonly class KeyFetcher
     public function __construct(
         private HttpClientInterface         $httpClient,
         private CacheInterface              $cache,
+        #[Target('wkd_lookup')]
         private RateLimiterFactoryInterface $wkdLookupLimiter,
         private LoggerInterface             $logger,
         ?Closure                            $resolve = null,

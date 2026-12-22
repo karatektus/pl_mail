@@ -13,6 +13,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -104,8 +105,8 @@ class CalendarEventOccurrenceRepository extends ServiceEntityRepository
             ->join('occurrence.calendar', 'calendar')
             ->where('occurrence.id IN (:ids)')
             ->setParameter('ids', array_map('intval', $ids))
-            ->orderBy('occurrence.startsAt', 'ASC')
-            ->addOrderBy('occurrence.id', 'ASC')
+            ->orderBy('occurrence.startsAt', SortDirection::Ascending)
+            ->addOrderBy('occurrence.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -171,7 +172,7 @@ class CalendarEventOccurrenceRepository extends ServiceEntityRepository
             ->andWhere('occurrence.startsAt < :to')
             ->setParameter('from', $from)
             ->setParameter('to', $to)
-            ->orderBy('occurrence.startsAt', 'ASC')
+            ->orderBy('occurrence.startsAt', SortDirection::Ascending)
             // The tiebreaker is not decoration, and it is the same one
             // findInRange() above already carries. A meeting held on two
             // calendars is two occurrences at the SAME instant, so ordering on
@@ -187,7 +188,7 @@ class CalendarEventOccurrenceRepository extends ServiceEntityRepository
             // and HappeningSoonPanelTest, which is the same defect seen from the
             // suite's side: whether they passed depended on the physical row
             // layout the rest of the run happened to leave behind.
-            ->addOrderBy('occurrence.id', 'ASC')
+            ->addOrderBy('occurrence.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -281,8 +282,8 @@ class CalendarEventOccurrenceRepository extends ServiceEntityRepository
             ->join('occurrence.usr', 'owner')
             ->where('occurrence.id IN (:ids)')
             ->setParameter('ids', array_map('intval', $ids))
-            ->orderBy('occurrence.startsAt', 'ASC')
-            ->addOrderBy('occurrence.id', 'ASC')
+            ->orderBy('occurrence.startsAt', SortDirection::Ascending)
+            ->addOrderBy('occurrence.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

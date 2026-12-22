@@ -40,6 +40,7 @@ use App\Repository\User\ApiToken\ApiTokenRepository;
 use App\Repository\User\User\UserRepository;
 use App\Service\Backup\ConfigBackupExporter;
 use App\Service\Backup\ConfigBackupImporter;
+use App\Tests\Support\EmptiesDatabase;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -69,6 +70,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class ConfigBackupUsersTest extends KernelTestCase
 {
+    use EmptiesDatabase;
+
     private const string EMAIL = 'anna@backup-users.test';
 
     /** A bcrypt hash. Not generated here: what travels is the stored string. */
@@ -963,12 +966,7 @@ final class ConfigBackupUsersTest extends KernelTestCase
 
     private function emptyTheInstall(): void
     {
-        $tables = array_filter(
-            $this->connection->createSchemaManager()->listTableNames(),
-            static fn (string $table): bool => 'doctrine_migration_versions' !== $table,
-        );
-
-        $this->connection->executeStatement(sprintf('TRUNCATE TABLE %s CASCADE', implode(', ', $tables)));
+        $this->truncateEveryTable($this->connection);
         $this->entityManager->clear();
     }
 

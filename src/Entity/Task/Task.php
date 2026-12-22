@@ -15,6 +15,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use SortDirection;
 
 /**
  * One task, or one step of a task.
@@ -111,7 +112,7 @@ class Task
 
     /** @var Collection<int, Task> */
     #[ORM\OneToMany(targetEntity: self::class, mappedBy: 'parent')]
-    #[ORM\OrderBy(['position' => 'ASC', 'id' => 'ASC'])]
+    #[ORM\OrderBy(['position' => SortDirection::Ascending, 'id' => SortDirection::Ascending])]
     public private(set) Collection $steps;
 
     /** The iCalendar UID. TEXT, because another client picks the length. */
@@ -207,7 +208,7 @@ class Task
 
     /** @var Collection<int, TaskAttachment> */
     #[ORM\OneToMany(targetEntity: TaskAttachment::class, mappedBy: 'task', cascade: ['persist', 'remove'], orphanRemoval: true)]
-    #[ORM\OrderBy(['id' => 'ASC'])]
+    #[ORM\OrderBy(['id' => SortDirection::Ascending])]
     public private(set) Collection $attachments;
 
     public function __construct()

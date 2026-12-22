@@ -8,6 +8,7 @@ use App\Entity\Calendar\BookingPage;
 use App\Entity\User\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<BookingPage>
@@ -36,8 +37,8 @@ class BookingPageRepository extends ServiceEntityRepository
             ->leftJoin('page.calendar', 'calendar')
             ->where('page.usr = :usr')
             ->setParameter('usr', $user)
-            ->orderBy('page.createdAt', 'DESC')
-            ->addOrderBy('page.id', 'DESC')
+            ->orderBy('page.createdAt', SortDirection::Descending)
+            ->addOrderBy('page.id', SortDirection::Descending)
             ->getQuery()
             ->getResult();
     }

@@ -11,6 +11,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * Messages by label: per-label totals and the keyset walks a label's folder or a
@@ -156,7 +157,7 @@ class MessageLabelRepository extends ServiceEntityRepository
             ->setParameter('account', $accountId)
             ->setParameter('label', $labelId)
             ->setParameter('afterId', $afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getScalarResult();
@@ -177,7 +178,7 @@ class MessageLabelRepository extends ServiceEntityRepository
             ->select('m.id')
             ->andWhere('m.id > :afterId')
             ->setParameter('afterId', $afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getScalarResult();
@@ -230,7 +231,7 @@ class MessageLabelRepository extends ServiceEntityRepository
             ->setParameter('account', $accountId)
             ->setParameter('label', $labelId)
             ->setParameter('afterId', $afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getScalarResult();

@@ -7,6 +7,7 @@ namespace App\Repository\Maintenance\UpgradeTaskRun;
 use App\Entity\Maintenance\UpgradeTaskRun;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<UpgradeTaskRun>
@@ -32,7 +33,7 @@ final class UpgradeTaskRunRepository extends ServiceEntityRepository
     public function findAllOrdered(): array
     {
         return $this->createQueryBuilder('r')
-            ->orderBy('r.startedAt', 'DESC')
+            ->orderBy('r.startedAt', SortDirection::Descending)
             ->getQuery()
             ->getResult();
     }

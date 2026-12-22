@@ -26,7 +26,7 @@
             {% endif %}
         </h2>
         {% if total > 0 %}
-            <span class="text-xs text-ink-faint flex-shrink-0">
+            <span class="text-xs text-ink-faint shrink-0">
                 {{ total == 1 ? ('search.results.count_one'|trans) : ('search.results.count'|trans({'%count%': total})) }}
             </span>
         {% endif %}

@@ -76,7 +76,7 @@ final class SheetEntryTest extends KernelTestCase
             self::assertNull($entry->route(), $entry->value . ' has no route');
 
             $this->expectException(LogicException::class);
-            $this->expectExceptionMessage('"' . $entry->value . '"');
+            $this->expectExceptionMessageIsOrContains('"' . $entry->value . '"');
 
             $entry->requireRoute();
         }
