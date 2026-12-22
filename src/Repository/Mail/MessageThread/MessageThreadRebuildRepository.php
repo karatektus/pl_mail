@@ -12,6 +12,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -54,7 +55,7 @@ class MessageThreadRebuildRepository extends ServiceEntityRepository
             ->setParameter('account', $account)
             ->setParameter('normalizedSubject', $normalizedSubject)
             ->setParameter('since', $since)
-            ->orderBy('thread.lastMessageAt', 'DESC')
+            ->orderBy('thread.lastMessageAt', SortDirection::Descending)
             // The tiebreaker ListSortOrder explains for the folder lists, for
             // the same reason in a different shape: this takes ONE row, so two
             // candidate threads sharing a lastMessageAt made "which
@@ -63,7 +64,7 @@ class MessageThreadRebuildRepository extends ServiceEntityRepository
             // same mailbox could thread the same message differently on two
             // runs — and a batch landing with one timestamp is ordinary, not an
             // edge case.
-            ->addOrderBy('thread.id', 'DESC')
+            ->addOrderBy('thread.id', SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();

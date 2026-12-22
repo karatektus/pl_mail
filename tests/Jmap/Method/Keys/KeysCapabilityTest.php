@@ -152,7 +152,7 @@ final class KeysCapabilityTest extends JmapTestCase
     public function testRecipientPolicySetRefusesAnAddressWithoutAKey(): void
     {
         $this->expectException(MethodException::class);
-        $this->expectExceptionMessage('no key');
+        $this->expectExceptionMessageIsOrContains('no key');
 
         $this->method(RecipientPolicySetMethod::class)->handle(['email' => 'stranger@example.test', 'encrypt' => 'never'], $this->context());
     }

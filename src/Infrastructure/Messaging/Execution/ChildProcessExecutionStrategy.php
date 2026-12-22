@@ -179,7 +179,11 @@ final class ChildProcessExecutionStrategy implements MessageExecutionStrategyInt
         return count($this->running) >= $this->limit();
     }
 
-    public function wait(callable $onHandled): bool
+    /**
+     * Reports what is done and returns at once, whatever $timeout allows: the
+     * Worker sleeps out the rest of it itself, and pumping is what matters here.
+     */
+    public function wait(callable $onHandled, ?float $timeout = null): bool
     {
         return $this->pump($onHandled) > 0;
     }

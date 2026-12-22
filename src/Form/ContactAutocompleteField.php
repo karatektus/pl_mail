@@ -152,6 +152,11 @@ class ContactAutocompleteField extends AbstractType
             // default waits for three and says "No results found" before
             // then, which reads as an empty address book.
             'min_characters'       => 1,
+            // No lookup on focus: an empty panel is refused here anyway
+            // (compose_controller, _tameAddressField). And Tom Select 2.7.0
+            // repeats a first lookup that typing has overtaken, which cancels
+            // the lookup for what was typed: no suggestions at all.
+            'preload'              => false,
 
             'placeholder'          => '',
             'multiple'             => true,

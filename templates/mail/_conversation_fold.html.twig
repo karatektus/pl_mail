@@ -32,7 +32,7 @@ Variables:
         class="w-full flex items-center gap-3.5 px-3.5 py-3 rounded-xl border border-line bg-sunken hover:bg-hover text-left transition-colors"
     >
         {# At most four faces: the pile says who, the line beside it says how many. #}
-        <span class="flex flex-shrink-0" aria-hidden="true">
+        <span class="flex shrink-0" aria-hidden="true">
             {% for sender in senders|slice(0, 4) %}
                 <span class="w-8 h-8 -mr-2.5 last:mr-0 rounded-full ring-2 ring-surface flex items-center justify-center text-[13px] font-semibold select-none {{ sender.address|avatar_tone }}">
                     {{- sender.name|avatar_initial(sender.address) -}}

@@ -38,7 +38,7 @@ test.describe("collapse quoted text", () => {
         await mailRow(page, SUBJECT).click();
 
         await expect(iframe(page)).toBeVisible();
-        const frame = page.frameLocator(".mail-message-body iframe").first();
+        const frame = page.locator(".mail-message-body iframe").first().contentFrame();
 
         // The sender's own words are on screen; the quoted history is in the DOM
         // but hidden behind the toggle.

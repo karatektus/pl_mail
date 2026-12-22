@@ -18,6 +18,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * Id walks for backfills and upgrade tasks, and the finders that say which stored
@@ -44,7 +45,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('m')
             ->where('m.id > :afterId')
             ->setParameter('afterId', $afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults(max(1, $limit));
 
         if (null !== $since) {
@@ -83,7 +84,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
             ->where('m.headers IS NOT NULL')
             ->andWhere('m.id > :afterId')
             ->setParameter('afterId', $afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getSingleColumnResult();
@@ -105,7 +106,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
             ->select('m.id')
             ->where('m.id > :afterId')
             ->setParameter('afterId', $afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getSingleColumnResult();
@@ -133,10 +134,10 @@ class MessageBackfillRepository extends ServiceEntityRepository
             ->setParameter('accountId', $accountId);
 
         if (true === $orderByArrival) {
-            $qb->orderBy('m.receivedAt', 'ASC');
+            $qb->orderBy('m.receivedAt', SortDirection::Ascending);
         }
 
-        $qb->addOrderBy('m.id', 'ASC');
+        $qb->addOrderBy('m.id', SortDirection::Ascending);
 
         return array_map(
             static fn(array $row): int => (int) $row['id'],
@@ -200,7 +201,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
             ->andWhere('m.id > :afterId')
             ->setParameter('accountId', $accountId)
             ->setParameter('afterId', $afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getSingleColumnResult();
@@ -222,7 +223,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findPendingSafeHtml(int $afterId, int $limit): array
     {
         return $this->pendingSafeHtmlQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -264,7 +265,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     {
         $rows = $this->htmlBodyQueryBuilder($afterId)
             ->select('m.id', 'm.bodyHtml')
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getArrayResult();
@@ -294,7 +295,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('m')
             ->andWhere('m.id IN (:ids)')
             ->setParameter('ids', $ids)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -333,7 +334,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithHtmlCharsetDeclaration(int $afterId, int $limit): array
     {
         return $this->htmlCharsetDeclarationQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -379,7 +380,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithFormOrImportantRule(int $afterId, int $limit): array
     {
         return $this->formOrImportantRuleQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -423,7 +424,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithTableAfterLink(int $afterId, int $limit): array
     {
         return $this->tableAfterLinkQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -459,7 +460,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithXhtmlNamespaceAndStyle(int $afterId, int $limit): array
     {
         return $this->xhtmlNamespaceQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -502,7 +503,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithMissedMediaQuery(int $afterId, int $limit): array
     {
         return $this->missedMediaQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -557,7 +558,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithConditionalCommentText(int $afterId, int $limit): array
     {
         return $this->conditionalCommentTextQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -599,7 +600,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithAbsolutePosition(int $afterId, int $limit): array
     {
         return $this->absolutePositionQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -637,7 +638,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithChecksumNamedPart(int $afterId, int $limit): array
     {
         return $this->checksumNamedPartQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -663,7 +664,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithReactionPart(int $afterId, int $limit): array
     {
         return $this->reactionPartQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -734,7 +735,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithInlinePart(int $afterId, int $limit): array
     {
         return $this->inlinePartQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -800,7 +801,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithMisfiledBodyPart(int $afterId, int $limit): array
     {
         return $this->misfiledBodyPartQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -838,7 +839,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
             ->andWhere('m.id > :afterId')
             ->andWhere('m.providerAcceptedAt IS NULL')
             ->setParameter('afterId', $afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -867,7 +868,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findImapWithStoredRaw(int $afterId, int $limit): array
     {
         return $this->imapWithStoredRawQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -965,7 +966,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
         return $this->spamInArchive($this->createQueryBuilder('m'))
             ->andWhere('m.id > :after')
             ->setParameter('after', $afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

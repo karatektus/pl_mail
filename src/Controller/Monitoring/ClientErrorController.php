@@ -9,6 +9,7 @@ use App\Entity\Monitoring\ClientError;
 use App\Service\Monitoring\ClientErrorRecorder;
 use JsonException;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -57,6 +58,7 @@ final class ClientErrorController extends AbstractController
 
     public function __construct(
         private readonly ClientErrorRecorder         $recorder,
+        #[Target('client_error_report')]
         private readonly RateLimiterFactoryInterface $clientErrorReportLimiter,
     ) {
     }

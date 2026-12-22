@@ -38,24 +38,30 @@
 # against 18's headers and load into 19.
 ARG POSTGRES_VERSION=18
 
-# v0.8.6 and NOT v0.8.1, which is the earliest tag that compiles against
+# v0.8.7 and NOT v0.8.1, which is the earliest tag that compiles against
 # PostgreSQL 18 — v0.8.0 fails in src/hnswvacuum.c because vacuum_delay_point()
 # gained a `bool is_analyze` parameter in 18, and in src/ivfbuild.c on
 # TupleDescData.attrs. v0.8.1 is where "support for Postgres 18" landed, and it
 # builds and runs here.
 #
-# The three releases after it are the reason this is not pinned to that:
+# The releases after it are the reason this is not pinned to that:
 #
 #   0.8.3  fixed possible INDEX CORRUPTION with HNSW vacuuming
 #   0.8.4  fixed `hnsw graph not repaired`, and inserts erroring during a vacuum
 #   0.8.6  fixed a buffer overflow in the IVFFlat build on 32-bit
+#   0.8.7  fixed another one in the same build, on every platform
 #
 # HNSW vacuuming is not an exotic path here: message_embedding has ON DELETE
 # CASCADE from `message`, and mail is deleted in bulk, so autovacuum reaches
 # that index constantly. Shipping the earliest version that merely compiles
 # would mean shipping two known index-corruption bugs into the one place this
 # project refuses to take that risk.
-ARG PGVECTOR_VERSION=v0.8.6
+#
+# Not v1.0.0 yet: it does not compile with musl on aarch64 (fixed after it, in
+# the unreleased 1.0.1), which is this image on every ARM machine, and it turns
+# iterative index scans on by default, which the search queries here were not
+# measured with.
+ARG PGVECTOR_VERSION=v0.8.7
 
 FROM postgres:${POSTGRES_VERSION}-alpine AS build
 

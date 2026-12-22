@@ -11,6 +11,7 @@ use App\Entity\Mail\Account;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -203,7 +204,7 @@ class CalendarRepository extends ServiceEntityRepository
             ->where('calendar.role = :remote')
             ->andWhere('calendar.remoteId IS NOT NULL')
             ->setParameter('remote', CalendarRole::Remote)
-            ->orderBy('calendar.id', 'ASC')
+            ->orderBy('calendar.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -276,8 +277,8 @@ class CalendarRepository extends ServiceEntityRepository
             ->setParameter('epoch', new DateTimeImmutable('@0'))
             ->setParameter('slowLaneAfter', Calendar::SLOW_LANE_AFTER_REJECTIONS)
             ->setParameter('slowBefore', $before->modify('-' . Calendar::SLOW_LANE_INTERVAL))
-            ->orderBy('dueSince', 'ASC')
-            ->addOrderBy('calendar.id', 'ASC')
+            ->orderBy('dueSince', SortDirection::Ascending)
+            ->addOrderBy('calendar.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -305,9 +306,9 @@ class CalendarRepository extends ServiceEntityRepository
             ->where('account.id IN (:accounts)')
             ->andWhere('calendar.usr = account.usr')
             ->setParameter('accounts', $accountIds)
-            ->orderBy('account.id', 'ASC')
-            ->addOrderBy('calendar.sortOrder', 'ASC')
-            ->addOrderBy('calendar.id', 'ASC')
+            ->orderBy('account.id', SortDirection::Ascending)
+            ->addOrderBy('calendar.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('calendar.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

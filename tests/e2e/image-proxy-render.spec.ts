@@ -63,8 +63,9 @@ test.describe("image proxy · renders inside the opaque frame", () => {
         // the sandbox — a broken image (login HTML, or the placeholder) decodes
         // to naturalWidth 0; the real 550×368 JPEG does not.
         const probe = page
-            .frameLocator(".mail-message-body iframe")
+            .locator(".mail-message-body iframe")
             .first()
+            .contentFrame()
             .locator(`img[alt="${PROBE_ALT}"]`);
 
         await expect
@@ -132,8 +133,9 @@ test.describe("image proxy · renders inside the opaque frame", () => {
         await body.getByTestId("show-images").click();
 
         const probe = page
-            .frameLocator(".mail-message-body iframe")
+            .locator(".mail-message-body iframe")
             .first()
+            .contentFrame()
             .locator(`img[alt="${PICTURE_ALT}"]`);
 
         await expect
@@ -159,7 +161,7 @@ test.describe("image proxy · renders inside the opaque frame", () => {
         await expect(body).toBeVisible();
         await body.getByTestId("show-images").click();
 
-        const frame = page.frameLocator(".mail-message-body iframe").first();
+        const frame = page.locator(".mail-message-body iframe").first().contentFrame();
 
         for (const alt of FAILED_ALTS) {
             const banner = frame.locator(`img[alt="${alt}"]`);
@@ -191,7 +193,7 @@ test.describe("image proxy · renders inside the opaque frame", () => {
         await expect(body).toBeVisible();
 
         const iframe = body.locator("iframe");
-        const frame = page.frameLocator(".mail-message-body iframe").first();
+        const frame = page.locator(".mail-message-body iframe").first().contentFrame();
         const contentHeight = () => frame.locator("html").evaluate((html) => html.getBoundingClientRect().height);
         const frameHeight = async () => (await iframe.boundingBox())?.height ?? 0;
 

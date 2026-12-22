@@ -10,6 +10,7 @@ use App\Entity\Mail\Account;
 use App\Entity\Mail\Mailbox;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<Mailbox>
@@ -325,7 +326,7 @@ class MailboxRepository extends ServiceEntityRepository
             ->setParameter('account', $account)
             ->setParameter('enabled', true)
             ->setParameter('selectable', true)
-            ->orderBy('mailbox.fullPath', 'ASC')
+            ->orderBy('mailbox.fullPath', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 

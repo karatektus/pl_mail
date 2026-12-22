@@ -252,8 +252,9 @@ test.describe("K-07 · sandboxed rendering", () => {
         // browser undoes both, so a string match on the attribute is a match on
         // an encoding rather than on a policy.
         const csp = await page
-            .frameLocator(".mail-message-body iframe")
+            .locator(".mail-message-body iframe")
             .first()
+            .contentFrame()
             .locator('meta[http-equiv="Content-Security-Policy"]')
             .getAttribute("content");
 
@@ -327,7 +328,7 @@ test.describe("K-08 · phishing", () => {
         await mailRow(page, SUBJECTS.phish).click();
 
         const body = page.locator(".mail-message-body").first();
-        const frame = page.frameLocator(".mail-message-body iframe").first();
+        const frame = page.locator(".mail-message-body iframe").first().contentFrame();
 
         await frame.getByRole("link", { name: "Rechnung" }).hover();
 

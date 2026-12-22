@@ -8,6 +8,7 @@ use App\Entity\System\SystemMailSettings;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<SystemMailSettings>
@@ -25,7 +26,7 @@ final class SystemMailSettingsRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('s')
             ->addSelect('a')
             ->leftJoin('s.account', 'a')
-            ->orderBy('s.id', 'ASC')
+            ->orderBy('s.id', SortDirection::Ascending)
             ->setMaxResults(1)
             ->getQuery()
             ->setHint(Query::HINT_REFRESH, true)

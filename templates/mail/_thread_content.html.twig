@@ -53,7 +53,7 @@ self-contained: no {% extends %}, no block dependencies.
    the reading pane put them side by side. A wrapper for the row rather than a
    min-height on the bar, because the bar's border counts toward its own
    height and the list's row carries none. #}
-<div class="px-3 py-1 border-b border-line flex-shrink-0">
+<div class="px-3 py-1 border-b border-line shrink-0">
 {# Wraps because words on the buttons (#459) can be wider than the pane. No
    subject in this row: it is the heading right below, and the buttons need the
    room. #}
@@ -282,7 +282,7 @@ self-contained: no {% extends %}, no block dependencies.
             {# The messages shown, not thread.messageCount: a conversation
                partly in the bin shows one side of itself (see below). #}
             {% if messages|default(thread.messages)|length > 1 %}
-                <span class="text-sm text-ink-faint flex-shrink-0">{{ messages|default(thread.messages)|length }}</span>
+                <span class="text-sm text-ink-faint shrink-0">{{ messages|default(thread.messages)|length }}</span>
             {% endif %}
 
             {# The offer to summarise, at the right-hand end of the subject and

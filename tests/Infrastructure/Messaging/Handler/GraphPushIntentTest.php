@@ -17,6 +17,7 @@ use App\Infrastructure\Messaging\Message\ApplyGraphChangesMessage;
 use App\Service\Label\LabelResolver;
 use App\Service\Mail\GraphApiClient;
 use App\Service\Mail\ThreadStatusUpdater;
+use App\Tests\Support\EventTap;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -264,16 +265,17 @@ final class GraphPushIntentTest extends KernelTestCase
             public ?ApplyGraphChangesMessage $job = null;
         };
 
-        self::getContainer()->get('event_dispatcher')->addListener(
-            SendMessageToTransportsEvent::class,
-            static function (SendMessageToTransportsEvent $event) use ($capture): void {
-                $message = $event->getEnvelope()->getMessage();
+        self::getContainer()->get(EventTap::class)->open(static function (object $event) use ($capture): void {
+            if (false === $event instanceof SendMessageToTransportsEvent) {
+                return;
+            }
 
-                if (true === $message instanceof ApplyGraphChangesMessage) {
-                    $capture->job = $message;
-                }
-            },
-        );
+            $message = $event->getEnvelope()->getMessage();
+
+            if (true === $message instanceof ApplyGraphChangesMessage) {
+                $capture->job = $message;
+            }
+        });
 
         return $capture;
     }

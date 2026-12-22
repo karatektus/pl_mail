@@ -9,6 +9,7 @@ use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * Reading the calendar change log, from the two directions that read it.
@@ -101,7 +102,7 @@ final class CalendarChangeLogRepository extends ServiceEntityRepository
         $rows = $this->collections($userId)
             ->andWhere('c.sequence > :since')
             ->setParameter('since', $since)
-            ->orderBy('c.sequence', 'ASC')
+            ->orderBy('c.sequence', SortDirection::Ascending)
             ->setMaxResults($limit + 1)
             ->getQuery()
             ->getResult();
@@ -198,7 +199,7 @@ final class CalendarChangeLogRepository extends ServiceEntityRepository
         return $this->scoped($field, $id)
             ->andWhere('c.sequence > :since')
             ->setParameter('since', $since)
-            ->orderBy('c.sequence', 'ASC')
+            ->orderBy('c.sequence', SortDirection::Ascending)
             ->setMaxResults($limit + 1)
             ->getQuery()
             ->getResult();

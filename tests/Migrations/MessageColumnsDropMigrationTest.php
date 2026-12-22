@@ -71,7 +71,7 @@ final class MessageColumnsDropMigrationTest extends KernelTestCase
         $this->located($this->message('<a@example.test>', null), $this->inbox, 11);
 
         $this->expectException(AbortMigration::class);
-        $this->expectExceptionMessage('1 stored copies have no size');
+        $this->expectExceptionMessageIsOrContains('1 stored copies have no size');
 
         $this->migrate('up');
     }
@@ -92,7 +92,7 @@ final class MessageColumnsDropMigrationTest extends KernelTestCase
         $this->located($this->message('<twice@example.test>', 1200), $this->starred, 905);
 
         $this->expectException(AbortMigration::class);
-        $this->expectExceptionMessage('1 messages are stored more than once');
+        $this->expectExceptionMessageIsOrContains('1 messages are stored more than once');
 
         $this->migrate('up');
     }

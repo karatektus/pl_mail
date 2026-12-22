@@ -14,6 +14,7 @@ use App\Entity\Mail\Pop3Uidl;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * Messages as an IMAP server holds them: UIDs, flags, the folders a copy lives in,
@@ -84,7 +85,7 @@ class MessageImapRepository extends ServiceEntityRepository
             ->andWhere('EXISTS (SELECT l.id FROM ' . MessageLocation::class . ' l WHERE l.message = m)')
             ->andWhere('m.id > :afterId')
             ->setParameter('afterId', $afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit);
 
         if (null !== $carrierId) {
@@ -111,7 +112,7 @@ class MessageImapRepository extends ServiceEntityRepository
             ->setParameter('carrierId', $carrierId)
             ->setParameter('accountId', $accountId)
             ->setParameter('afterId', $afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -257,7 +258,7 @@ class MessageImapRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('m')
             ->where('m.account = :account')
             ->setParameter('account', $account)
-            ->orderBy('m.id', 'ASC');
+            ->orderBy('m.id', SortDirection::Ascending);
 
         $either = $qb->expr()->orX();
 
@@ -322,7 +323,7 @@ class MessageImapRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('m')
             ->where('EXISTS (SELECT l.id FROM ' . MessageLocation::class . ' l WHERE l.message = m AND l.mailbox = :mailbox)')
             ->setParameter('mailbox', $mailbox)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -376,7 +377,7 @@ class MessageImapRepository extends ServiceEntityRepository
             ->from(MessageLocation::class, 'l')
             ->where('l.message IN (:ids)')
             ->andWhere('l.imapUid IS NOT NULL')
-            ->orderBy('l.id', 'ASC')
+            ->orderBy('l.id', SortDirection::Ascending)
             ->setParameter('ids', $ids)
             ->getQuery()
             ->getArrayResult();
@@ -694,7 +695,7 @@ class MessageImapRepository extends ServiceEntityRepository
             ->andWhere('m.vanishedAt < :before')
             ->setParameter('account', $account)
             ->setParameter('before', $vanishedBefore)
-            ->orderBy('m.vanishedAt', 'ASC')
+            ->orderBy('m.vanishedAt', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -753,7 +754,7 @@ class MessageImapRepository extends ServiceEntityRepository
             )
             ->setParameter('epochCutoff', new \DateTimeImmutable('1971-01-01'))
             ->setParameter('draftsRole', LabelRole::Drafts)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -800,7 +801,7 @@ class MessageImapRepository extends ServiceEntityRepository
             ->andWhere('message.account = :account')
             ->setParameter('messageId', $messageId)
             ->setParameter('account', $account)
-            ->orderBy('message.id', 'ASC')
+            ->orderBy('message.id', SortDirection::Ascending)
             ->setMaxResults(1);
 
         if (false === $forSentFolder) {
@@ -842,7 +843,7 @@ class MessageImapRepository extends ServiceEntityRepository
             ->where('message.account = :account')
             ->andWhere(self::UNLOCATED)
             ->setParameter('account', $account)
-            ->orderBy('message.id', 'ASC')
+            ->orderBy('message.id', SortDirection::Ascending)
             ->setMaxResults(1);
 
         if ('' !== $messageId) {
@@ -897,7 +898,7 @@ class MessageImapRepository extends ServiceEntityRepository
             ->andWhere('message.messageId = :messageId')
             ->setParameter('mailbox', $mailbox)
             ->setParameter('messageId', $messageId)
-            ->orderBy('message.id', 'ASC')
+            ->orderBy('message.id', SortDirection::Ascending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
