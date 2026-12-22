@@ -3138,6 +3138,7 @@ inbox:
     empty_account: 'Er is nog niets binnengekomen in dit account.'
 insights:
     card:
+        copy: Kopiëren
         heading: 'Gevonden in dit gesprek'
     kind:
         flight: Vlucht

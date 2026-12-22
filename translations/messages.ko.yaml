@@ -3114,6 +3114,7 @@ inbox:
     empty_account: '이 계정에 도착한 메일이 아직 없습니다.'
 insights:
     card:
+        copy: 복사
         heading: '이 대화에서 찾은 정보'
     kind:
         flight: 항공편

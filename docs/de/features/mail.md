@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:a1ce66dad0da4665a301ad0126e529c81a865510 -->
+<!-- translated-from: features/mail.md sha1:9e04c45da533e081277de807bbb26f4a7779496e -->
 
 # Mail
 
@@ -640,7 +640,8 @@ Rechnungen mit Betrag und Fälligkeit sowie Abos, die sich demnächst verlänger
 auslaufen. Jeder Fund wird eine kleine Karte.
 Was ein Datum trägt, reiht sich im Kalender-Panel **Demnächst** ein, unter **Auf deinem Radar**;
 eine Konversation, in der etwas gefunden wurde, zeigt ihre Karten außerdem in einer Leiste
-**In dieser Konversation gefunden** über den Nachrichten.
+**In dieser Konversation gefunden** über den Nachrichten. Ein Klick auf die Karte eines Einmalcodes
+dort kopiert den Code in die Zwischenablage.
 
 Mail im Spam ergibt keine Karten, auch nicht Mail, die du später dorthin verschiebst: Ihre Karten
 verschwinden aus dem Panel und aus dem Bereich „Steht bald an“, und eine Spam-Konversation zeigt

@@ -576,7 +576,8 @@ pull-request activity from GitHub notifications, one-time login codes, invoices 
 a due date, and subscriptions about to renew or trials about to run out. Each find becomes a small
 card. Dated ones queue
 up in the calendar's **Happening Soon** panel, under **On your radar**; a conversation that yielded
-something also shows its cards in a **Found in this conversation** strip above the messages.
+something also shows its cards in a **Found in this conversation** strip above the messages. Click a
+login code's card there and the code is on your clipboard.
 
 Mail in Spam yields no cards, and neither does mail you move there later: its cards leave the panel
 and the Happening soon pane, and a spam conversation shows none above its messages, because a

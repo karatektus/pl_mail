@@ -3163,6 +3163,7 @@ inbox:
     empty_account: 此账户尚未收到邮件。
 insights:
     card:
+        copy: '复制'
         heading: 从此会话中发现
     kind:
         flight: 航班

@@ -328,6 +328,32 @@ final class RadarPanelTest extends WebTestCase
         self::assertCount(1, $card->filter('a[data-insight-track]'));
     }
 
+    /** The code alone is what gets copied: the title also names the issuer. */
+    public function testALoginCodeCardOffersTheBareCodeToCopy(): void
+    {
+        $client = $this->signIn();
+
+        $thread = $this->thread('Your login code');
+        $this->insight(
+            $this->account,
+            InsightKind::Otp,
+            'Example Shop · 481920',
+            null,
+            ['code' => '481920', 'issuer' => 'Example Shop', 'expiresInMinutes' => null],
+            $thread,
+        );
+        $this->parcel($thread);
+
+        $crawler = $client->request('GET', "/mail/thread/{$thread->id}");
+
+        self::assertResponseIsSuccessful();
+
+        $copy = $crawler->filter('[data-insight-strip] button[data-insight-copy]');
+        self::assertCount(1, $copy, 'only the login code has something to copy');
+        self::assertSame('otp', $copy->closest('[data-insight-card]')?->attr('data-insight-kind'));
+        self::assertSame('481920', $copy->filter('[data-ui--clipboard-target="source"]')->text());
+    }
+
     /** And a thread nobody extracted anything from carries no strip at all. */
     public function testAThreadWithoutInsightsCarriesNoStrip(): void
     {

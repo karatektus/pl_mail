@@ -3473,6 +3473,7 @@ inbox:
 
 insights:
     card:
+        copy: Copy
         heading: Found in this conversation
     kind:
         flight: Flight
