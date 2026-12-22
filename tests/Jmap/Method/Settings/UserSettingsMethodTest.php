@@ -50,7 +50,7 @@ final class UserSettingsMethodTest extends JmapTestCase
         $translator = self::getContainer()->get(TranslatorInterface::class);
         self::assertInstanceOf(\Symfony\Component\Translation\TranslatorBagInterface::class, $translator);
 
-        foreach (['en', 'de', 'fr', 'ja', 'zh_CN', 'en_PI'] as $locale) {
+        foreach (['en', 'de', 'fr', 'ja', 'ko', 'nl', 'zh_CN', 'en_PI'] as $locale) {
             $messages = $translator->getCatalogue($locale);
 
             foreach (self::getContainer()->get(SettingsCatalogue::class)->settings() as $setting) {
