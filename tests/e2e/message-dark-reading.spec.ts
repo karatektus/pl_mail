@@ -103,6 +103,58 @@ test("Show as sent puts the mail on white, and Show dark brings it back", async 
     await expect(toggle).toHaveText(/Show as sent/);
 });
 
+for (const width of [1280, 390]) {
+    test(`Show as sent moves beside the date of a scrolled mail, ${width}px wide`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 420 });
+
+        const { host, frame, toggle } = await open(page, TABLE);
+
+        await expect(toggle).toBeVisible();
+
+        // Long enough to scroll whatever the seeded mail's height is.
+        await frame.locator("body").evaluate((body) => {
+            const filler = document.createElement("div");
+            filler.style.height = "3000px";
+            body.append(filler);
+        });
+        await expect.poll(async () => (await host.boundingBox())!.height).toBeGreaterThan(2500);
+
+        const head = page.locator("[data-message-view]", { has: host }).locator("[data-message-head]");
+        const beside = head.getByRole("button", { name: "Show as sent" });
+
+        await expect(beside).toBeHidden();
+
+        const scrollTo = (top: number) => host.evaluate((element, y) => {
+            let scroller = element.parentElement!;
+
+            while (!/auto|scroll/.test(getComputedStyle(scroller).overflowY) || scroller.scrollHeight <= scroller.clientHeight) {
+                scroller = scroller.parentElement!;
+            }
+
+            scroller.scrollTop = y;
+        }, top);
+
+        await scrollTo(1200);
+
+        await expect(beside).toBeVisible();
+
+        // On the date's line, not on one of its own.
+        const link = (await beside.boundingBox())!;
+        const date = (await head.locator(".thread-message-date").boundingBox())!;
+        expect(Math.abs(link.y + link.height / 2 - (date.y + date.height / 2))).toBeLessThan(3);
+
+        await beside.click();
+        await expect(frame.locator("html")).toHaveAttribute("data-plmail-render", "original");
+        await head.getByRole("button", { name: "Show dark" }).click();
+        await expect(frame.locator("html")).toHaveAttribute("data-plmail-render", "restyled");
+
+        // Back at the top there is one again, above the mail.
+        await scrollTo(0);
+        await expect(beside).toBeHidden();
+        await expect(toggle).toBeVisible();
+    });
+}
+
 test("switched off, a dark theme reads mail on the light sheet as before", async ({ page }) => {
     await appearance(page, { darkReading: "0" });
 

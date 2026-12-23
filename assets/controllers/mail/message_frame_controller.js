@@ -24,7 +24,7 @@ import { Controller } from "@hotwired/stimulus";
  *   here  → frame  "original"     "Show as sent" / "Show dark" was clicked
  */
 export default class extends Controller {
-    static targets = ["frame", "status", "original", "originalLabel"];
+    static targets = ["frame", "status", "original", "originalLabel", "originalRow"];
     static values  = { minHeight: { type: Number, default: 80 } };
 
     connect() {
@@ -53,11 +53,53 @@ export default class extends Controller {
         // change goes through.
         this.themeObserver = new MutationObserver(() => this.postTheme());
         this.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme", "style"] });
+
+        this.followHead();
     }
 
     disconnect() {
         window.removeEventListener("message", this.onMessage);
         this.themeObserver?.disconnect();
+        this.headObserver?.disconnect();
+        this.rowObserver?.disconnect();
+        this.headToggle?.removeEventListener("click", this.onHeadToggle);
+        if (this.headToggle) this.headToggle.hidden = true;
+    }
+
+    /**
+     * "Show as sent" beside the date once the one above the mail has scrolled
+     * under the message's sticky header, and gone again when it is back.
+     *
+     * Measured against the header's own height, which labels and a narrow pane
+     * change, so the observer is rebuilt when that does.
+     */
+    followHead() {
+        const view = this.element.closest("[data-message-view]");
+        const head = view?.querySelector("[data-message-head]");
+
+        this.headToggle = head?.querySelector("[data-dark-reading-head]") ?? null;
+
+        if (!this.headToggle || !this.hasOriginalRowTarget) return;
+
+        this.onHeadToggle = () => this.toggleOriginal();
+        this.headToggle.addEventListener("click", this.onHeadToggle);
+
+        let scroller = view.parentElement;
+        while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) {
+            scroller = scroller.parentElement;
+        }
+
+        this.headObserver = new ResizeObserver(() => {
+            this.rowObserver?.disconnect();
+            this.rowObserver = new IntersectionObserver(([entry]) => {
+                // A row that is not drawn (light sheet, collapsed message)
+                // has no height, and nothing to stand in for.
+                const row = entry.boundingClientRect;
+                this.headToggle.hidden = 0 === row.height || row.bottom > (entry.rootBounds?.top ?? 0) + 1;
+            }, { root: scroller, rootMargin: `-${Math.round(head.offsetHeight)}px 0px 0px 0px`, threshold: [0, 1] });
+            this.rowObserver.observe(this.originalRowTarget);
+        });
+        this.headObserver.observe(head);
     }
 
     handleMessage(event) {
@@ -177,12 +219,21 @@ export default class extends Controller {
         if (!this.hasOriginalTarget) return;
 
         this.originalTarget.hidden = !(adapted || original);
+        if (this.hasOriginalRowTarget) this.originalRowTarget.hidden = !(adapted || original);
         this.originalTarget.setAttribute("aria-pressed", original ? "true" : "false");
 
         if (this.hasOriginalLabelTarget) {
             this.originalLabelTarget.textContent = original
                 ? this.originalTarget.dataset.labelAdapted
                 : this.originalTarget.dataset.labelOriginal;
+        }
+
+        if (this.headToggle) {
+            const label = original ? this.originalTarget.dataset.labelAdapted : this.originalTarget.dataset.labelOriginal;
+
+            this.headToggle.setAttribute("aria-pressed", original ? "true" : "false");
+            this.headToggle.title = label;
+            this.headToggle.querySelector("[data-dark-reading-head-label]").textContent = label;
         }
     }
 

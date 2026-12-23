@@ -1,0 +1,19 @@
+{#
+mail/_dark_reading_head_toggle.html.twig
+─────────────────────────────────────────────────────────────────────────────
+"Show as sent" beside the date in the message's sticky header, shown once the
+one above the mail (_dark_reading_toggle) has scrolled under that header.
+
+Outside the mail--message-frame controller's element, so it carries no target
+or action: the controller finds it by data-dark-reading-head and drives it. In
+a narrow pane only the icon is drawn, and the label is its accessible name.
+#}
+<button type="button"
+        hidden
+        data-dark-reading-head
+        aria-pressed="false"
+        title="{{ 'message.dark_reading.show_as_sent'|trans }}"
+        class="dark-reading-head flex shrink-0 items-center gap-1.5 mr-2 text-xs font-medium text-ink-muted hover:text-ink cursor-pointer whitespace-nowrap">
+    <i class="fa-solid fa-circle-half-stroke text-[11px]" aria-hidden="true"></i>
+    <span data-dark-reading-head-label>{{ 'message.dark_reading.show_as_sent'|trans }}</span>
+</button>

@@ -7466,7 +7466,27 @@ html[data-list-star="always"] [data-row-star] {
     }
 
     .thread-message-date {
+        order: -1;
         margin-right: auto;
+    }
+
+    /* "Show as sent" follows the date here, as an icon: the label does not fit
+       between the date and the menu at phone width. */
+    .thread-message-meta:has(.dark-reading-head:not([hidden])) .thread-message-date {
+        margin-right: 0.5rem;
+    }
+
+    .dark-reading-head {
+        margin-right: auto;
+        padding: 0.5rem;
+    }
+
+    .dark-reading-head [data-dark-reading-head-label] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
     }
 }
 
