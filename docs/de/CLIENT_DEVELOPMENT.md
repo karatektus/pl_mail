@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:4a0e2ed64561443a84c92fb2320c41081036f8a1 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:4ea914ae445b9851d05347617289947fa013b5df -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -1222,7 +1222,7 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 | `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` / `CalendarEvent/changes` | Eine ID ist die Serie, nicht eine Termininstanz; `/query` verlangt einen Zeitraum, und `expandRecurrences: true` lässt sie je Termininstanz antworten. |
 | `TaskList/get` / `TaskList/changes` / `TaskList/set`, `Task/get` / `Task/changes` / `Task/set` / `Task/query` / `Task/queryChanges` | `urn:ietf:params:jmap:tasks`, draft-ietf-jmap-tasks-07, jede Liste im Konto ihres Eigentümers, wie Kalender. Ein Schritt ist eine Task mit `plmail.org:parentId`; „Mein Tag“ ist eine Ansicht nach Daten. Siehe [Aufgaben](internals/jmap.md#aufgaben). |
 | `EmailSubmission/get` / `EmailSubmission/set` / `EmailSubmission/changes` | |
-| `Identity/get` / `Identity/set` | `bcc` ist die Standard-Bcc der Adresse aus den Einstellungen und schreibbar; plMail ergänzt `bccInherited`. Siehe [Identitäten](#identities-bcc). `replyTo` wird abgelehnt. `/get` trägt außerdem `replyHtmlSignature` und `replyTextSignature`, nur lesbar: womit eine Antwort von dieser Identität unterschreibt; das weicht von `htmlSignature` ab, wenn das Konto eine Signatur für Antworten hat. Unterschreib Antworten damit und neue Mails mit den RFC-Eigenschaften. |
+| `Identity/get` / `Identity/set` | `bcc` ist die Standard-Bcc der Adresse aus den Einstellungen und schreibbar; plMail ergänzt `bccInherited`. Siehe [Identitäten](#identities-bcc). `replyTo` ist das Standard-Reply-To der Adresse, auf dieselbe Weise, mit `replyToInherited`. `/get` trägt außerdem `replyHtmlSignature` und `replyTextSignature`, nur lesbar: womit eine Antwort von dieser Identität unterschreibt; das weicht von `htmlSignature` ab, wenn das Konto eine Signatur für Antworten hat. Unterschreib Antworten damit und neue Mails mit den RFC-Eigenschaften. |
 | `Template/get` / `Template/set` / `Template/render` | `urn:plmail:params:jmap:templates`. Kein `accountId`-Argument bei get und set; pro Benutzer. Siehe [Vorlagen](#vorlagen). |
 | `TemplateFolder/get` / `TemplateFolder/set` | Dieselbe Capability. Die Ordner, die ein Benutzer angelegt hat; die Konto-Ordner des Web-Baums sind keine Objekte. |
 | `Email/import` | RFC 8621 §4.8, plus das plMail-Argument `fingerprints` für einen verschlüsselten Entwurf. Siehe [Ende-zu-Ende-Verschlüsselung](#ende-zu-ende-verschlüsselung-urnplmailparamsjmapkeys). |
@@ -1633,6 +1633,12 @@ gerade geltenden. Es gelten die Grenzen der Einstellungsseite: gültige Adressen
 Schreibbar ist nur die eigene Bcc eines Alias; die Liste des Kontos selbst wird in den
 Einstellungen gesetzt.
 
+<a id="identities-reply-to"></a>**Das `replyTo` einer Identität** ist das Standard-Reply-To, das der
+Web-Composer für diese Adresse einträgt. Setz es beim Wählen der Identität ins `replyTo` des
+Entwurfs und tausch es, wenn die Nutzerin Von wechselt; `Email/set` behält das `replyTo` eines
+Entwurfs wie sein `bcc`. Geschrieben wird es wie `bcc`, mit `replyToInherited`: `null` oder `[]`
+heißt, Antworten gehen an die eigene Adresse der Identität.
+
 **Welche Identität eine Nachricht beantwortet**, sagt der Server, und zwar in `replyFrom` — einer
 plMail-Eigenschaft von `Email/get`. Frag sie namentlich an, wenn du die Nachricht holst, aus der
 eine Antwort oder eine Weiterleitung gebaut wird; bei einem Get ohne `properties` fehlt sie, weil
@@ -1668,6 +1674,19 @@ Antwort öffnet — leite sie also nicht selbst aus An und Cc ab.
 - Ist das Konto so eingestellt, dass es von seiner Standardadresse antwortet (Settings → Aliases,
   **Antworten von**), ist es bei einer Nachricht, die für einen Alias ankam, `null`, und die Antwort
   bleibt bei der primären Identität.
+
+**Eine getippte Adresse an einer Catch-all-Domain.** Die `urn:ietf:params:jmap:mail`-Capability des
+Kontos nennt seine `catchAllDomains` ([#1173](https://github.com/karatektus/pl_mail/issues/1173));
+eine leere oder fehlende Liste heißt: keine. Für eine neue Nachricht darf deine Absenderauswahl
+jede Adresse an einer davon anbieten: Ihre Identitäts-ID ist `addr-`, gefolgt vom Base64url der
+kleingeschriebenen Adresse ohne Auffüllzeichen, und `EmailSubmission/set` und `Email/set` nehmen
+sie wie jede andere.
+
+**Wen „Allen antworten“ in Kopie setzt**, sagt ebenfalls der Server: `replyAllCc`, eine Liste von
+EmailAddress-Objekten ([#1251](https://github.com/karatektus/pl_mail/issues/1251)), wie `replyFrom`
+beim Namen anzufragen. Die eigenen Adressen des Kontos und alle, an die die Antwort ohnehin geht,
+fehlen darin. Biete „Allen antworten“ nur an, wenn sie nicht leer ist, und öffne die Antwort mit
+ihr als Cc. Ein älterer Server lässt die Eigenschaft weg.
 
 **Eine Adresse kann mehrere Identitäten haben, eine pro Name.** Ein Alias mit weiteren Namen in
 Settings → Aliases steht in `Identity/get` einmal unter seinem eigenen Namen, mit der Alias-ID, und

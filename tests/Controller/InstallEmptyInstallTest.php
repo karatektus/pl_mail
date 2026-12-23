@@ -7,6 +7,7 @@ namespace App\Tests\Controller;
 use App\Infrastructure\Setup\GeneratedSecretsFile;
 use App\Repository\User\User\UserRepository;
 use App\Service\Monitoring\WorkerRestartSignal;
+use App\Tests\Support\EmptiesDatabase;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -26,6 +27,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class InstallEmptyInstallTest extends WebTestCase
 {
+    use EmptiesDatabase;
+
     private ?Connection $connection = null;
 
     private ?string $configPath = null;
@@ -204,17 +207,7 @@ final class InstallEmptyInstallTest extends WebTestCase
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $connection    = $entityManager->getConnection();
 
-        $tables = array_filter(
-            $connection->createSchemaManager()->listTableNames(),
-            static fn (string $table): bool => 'doctrine_migration_versions' !== $table,
-        );
-
-        $connection->executeStatement(sprintf(
-            'TRUNCATE TABLE %s CASCADE',
-            // Already quoted where it matters: listTableNames() hands back
-            // "user" with the quotes on, since it is a reserved word.
-            implode(', ', $tables),
-        ));
+        $this->truncateEveryTable($connection);
 
         $entityManager->clear();
     }

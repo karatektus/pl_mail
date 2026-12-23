@@ -10,6 +10,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\PasswordUpgraderInterface;
@@ -69,7 +70,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         return $this->createQueryBuilder('usr')
             ->where('usr.id > :afterId')
             ->setParameter('afterId', $afterId)
-            ->orderBy('usr.id', 'ASC')
+            ->orderBy('usr.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -402,7 +403,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     {
         return $this->createQueryBuilder('user')
             ->andWhere('user.deletedAt IS NULL')
-            ->orderBy('user.id', 'ASC')
+            ->orderBy('user.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -469,7 +470,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
             ->andWhere('user.deactivatedAt IS NULL')
             ->andWhere('LOWER(user.email) LIKE :suffix')
             ->setParameter('suffix', '%@' . strtolower($domain))
-            ->orderBy('user.id', 'ASC')
+            ->orderBy('user.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

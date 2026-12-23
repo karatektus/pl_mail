@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Entity\Mail;
 
-use App\Entity\Mail\TrustedImageSender;
+use App\Entity\Mail\SenderException;
 use App\Service\Mail\MessageRenderer;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -18,7 +18,7 @@ use PHPUnit\Framework\TestCase;
  * the domain part is the one thing refused outright — it reads as "and every
  * subdomain", which no entry does.
  */
-final class TrustedImageSenderEntryTest extends TestCase
+final class SenderExceptionEntryTest extends TestCase
 {
     /** @return iterable<string, array{string, ?string}> */
     public static function inputs(): iterable
@@ -40,16 +40,16 @@ final class TrustedImageSenderEntryTest extends TestCase
     #[DataProvider('inputs')]
     public function testWhatAnInputBecomes(string $input, ?string $entry): void
     {
-        self::assertSame($entry, TrustedImageSender::entryFor($input));
+        self::assertSame($entry, SenderException::entryFor($input));
     }
 
     public function testTheFormIsReadOffTheEntry(): void
     {
-        $address          = new TrustedImageSender();
+        $address          = new SenderException();
         $address->address = 'news@example.com';
-        $domain           = new TrustedImageSender();
+        $domain           = new SenderException();
         $domain->address  = 'example.com';
-        $pattern          = new TrustedImageSender();
+        $pattern          = new SenderException();
         $pattern->address = 'invoice+*@stripe.com';
 
         self::assertSame([false, false], [$address->isDomain, $address->isPattern]);
@@ -60,7 +60,7 @@ final class TrustedImageSenderEntryTest extends TestCase
 
     public function testAnEntryThatMeansNothingCannotBeStored(): void
     {
-        $entry = new TrustedImageSender();
+        $entry = new SenderException();
 
         $this->expectException(InvalidArgumentException::class);
 
@@ -83,7 +83,7 @@ final class TrustedImageSenderEntryTest extends TestCase
     #[DataProvider('patternCases')]
     public function testWhatAPatternMatches(string $pattern, string $address, bool $matches): void
     {
-        self::assertSame($matches, TrustedImageSender::patternMatches($pattern, $address));
+        self::assertSame($matches, SenderException::patternMatches($pattern, $address));
     }
 
     public function testTheBarOffersACompanyDomainButNotAProviderEveryoneIsAt(): void

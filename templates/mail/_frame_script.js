@@ -102,7 +102,8 @@
     var dark = root.getAttribute("data-plmail-dark") === "on"
         || (root.getAttribute("data-plmail-dark") === "auto"
             && !!window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    var original = false;
+    // Shown as sent from the start for a sender on the reader's list.
+    var original = root.hasAttribute("data-plmail-as-sent");
     var lastReport = "";
 
     // Whether the mail brought colours of its own: any element that paints a
@@ -237,15 +238,18 @@
         var lab = toLab(colour);
         if (lab.l > paper.l && contrast(colour, was) >= 2) { return colour; }
         var light = toLab(ink);
+        var base = toLab(now);
         var depth = clamp(lab.l / paper.l);
         // Near-black is what most mail is written in and has to come out as
         // the ink, not a grey on the way to it. A hairline stays faint.
         if (reading) { depth = depth * depth; }
         var keep = vivid(lab, 0.06);
         return toRgb({
-            l: mix(mix(light.l, toLab(now).l, depth), lab.l, keep),
-            a: lab.a + light.a * (1 - depth) * (1 - keep),
-            b: lab.b + light.b * (1 - depth) * (1 - keep)
+            // The hue goes from the ink's to the paper's the same way, or text
+            // hidden in its background shows faintly on a coloured sheet.
+            l: mix(mix(light.l, base.l, depth), lab.l, keep),
+            a: lab.a + mix(light.a, base.a - paper.a, depth) * (1 - keep),
+            b: lab.b + mix(light.b, base.b - paper.b, depth) * (1 - keep)
         });
     };
 
@@ -266,7 +270,13 @@
     // How much there is to read in an element. A preheader is padded with
     // hundreds of characters nobody sees, which can outnumber the mail itself.
     var UNSEEN = /[\s\u00ad\u034f\u061c\u180e\u200b-\u200f\u2060-\u2064\ufeff]+/g;
-    var lengthOf = function (element) { return element.textContent.replace(UNSEEN, "").length; };
+    // Nor is a stylesheet read: a mail built for the phone first gets one in
+    // front of it (WideScreenLayout), often longer than the mail.
+    var lengthOf = function (element) {
+        return Array.prototype.reduce.call(element.querySelectorAll("style"), function (sum, sheet) {
+            return sum - sheet.textContent.replace(UNSEEN, "").length;
+        }, element.textContent.replace(UNSEEN, "").length);
+    };
 
     // What each element becomes, read off the mail as sent: nothing is written
     // until everything is read, or a child would be read in its parent's new
@@ -396,7 +406,7 @@
         root.setAttribute("data-plmail-render", "original");
         // This script is in the body too, and is longer than most mail.
         var length = Array.prototype.reduce.call(document.body.children, function (sum, child) {
-            return child.nodeName === "SCRIPT" ? sum : sum + lengthOf(child);
+            return /^(?:SCRIPT|STYLE)$/.test(child.nodeName) ? sum : sum + lengthOf(child);
         }, 0);
         Array.prototype.forEach.call(document.body.children, function (child) {
             plan(child, WHITE, sheet, WHITE, sheet, true, false, { sheet: sheet, ink: ink, length: length, out: out });

@@ -124,7 +124,7 @@ class CalendarShareLink
      *
      * @var list<string>
      */
-    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '[]'])]
+    #[ORM\Column(type: Types::JSONB, options: ['default' => '[]'])]
     public array $details = [];
 
     /**

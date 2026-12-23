@@ -1115,7 +1115,7 @@ Everything registered in [`src/Jmap/Method/`](../src/Jmap/Method/):
 | `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` / `CalendarEvent/changes` | An id is the series, not an occurrence; `/query` requires a date window, and `expandRecurrences: true` makes it answer per occurrence. |
 | `TaskList/get` / `TaskList/changes` / `TaskList/set`, `Task/get` / `Task/changes` / `Task/set` / `Task/query` / `Task/queryChanges` | `urn:ietf:params:jmap:tasks`, draft-ietf-jmap-tasks-07, each list in its owner's account, as calendars are. A step is a Task with `plmail.org:parentId`; My Day is a view by dates. See [Tasks](internals/jmap.md#tasks). |
 | `EmailSubmission/get` / `EmailSubmission/set` / `EmailSubmission/changes` | |
-| `Identity/get` / `Identity/set` | `bcc` is the address's default Bcc from Settings, and writable; plMail adds `bccInherited`. See [Identities](#identities-bcc). `replyTo` is refused. `/get` also carries `replyHtmlSignature` and `replyTextSignature`, read-only: what a reply from that identity signs with, which differs from `htmlSignature` when the account has a signature for replies. Sign replies with these, new mail with the RFC ones. |
+| `Identity/get` / `Identity/set` | `bcc` is the address's default Bcc from Settings, and writable; plMail adds `bccInherited`. See [Identities](#identities-bcc). `replyTo` is the address's default Reply-To, the same way, with `replyToInherited`. `/get` also carries `replyHtmlSignature` and `replyTextSignature`, read-only: what a reply from that identity signs with, which differs from `htmlSignature` when the account has a signature for replies. Sign replies with these, new mail with the RFC ones. |
 | `Template/get` / `Template/set` / `Template/render` | `urn:plmail:params:jmap:templates`. No `accountId` argument on get and set; per-user. See [Templates](#templates). |
 | `TemplateFolder/get` / `TemplateFolder/set` | Same capability. The folders a user made; the per-account folders of the web tree are not objects. |
 | `Email/import` | RFC 8621 §4.8, plus the plMail argument `fingerprints` for an encrypted draft. See [End-to-end encryption](#end-to-end-encryption-urnplmailparamsjmapkeys). |
@@ -1490,6 +1490,11 @@ account's list. `bccInherited: false` on its own starts an own list from the one
 limits are the Settings page's: valid addresses, at most 10. Only an alias's own Bcc can be written;
 the account's list itself is set in Settings.
 
+<a id="identities-reply-to"></a>**An identity's `replyTo`** is the default Reply-To the web composer
+fills in for that address. Put it on the draft's `replyTo` when the identity is chosen, and swap it
+when the user changes From; `Email/set` keeps a draft's `replyTo` like its `bcc`. Writing it works
+as for `bcc`, with `replyToInherited`: `null` or `[]` means replies go to the identity's own address.
+
 **Which identity answers a mail** is the server's to say, and it says it in `replyFrom` — a plMail
 property of `Email/get`. Ask for it by name when you fetch the message a reply or a forward is built
 from; it is left out of a get with no `properties`, because it carries a signature:
@@ -1520,6 +1525,18 @@ the same answer the web composer opens a reply on, so do not work it out from To
 - On a draft it is the address the draft is already written from, which is what to reopen it on.
 - When the account is set to reply from its default address (Settings → Aliases, **Reply from**),
   it is `null` for mail that came in for an alias, and the reply stays on the primary identity.
+
+**A typed address at a catch-all domain.** The account's `urn:ietf:params:jmap:mail` capability
+lists its `catchAllDomains` ([#1173](https://github.com/karatektus/pl_mail/issues/1173)); an empty
+or missing list means none. For a new message, your From picker may offer any address at one of
+them: its identity id is `addr-` followed by the unpadded base64url of the lowercased address, and
+`EmailSubmission/set` and `Email/set` take it like any other.
+
+**Whom Reply all copies in** is the server's to say too: `replyAllCc`, a list of EmailAddress
+objects ([#1251](https://github.com/karatektus/pl_mail/issues/1251)), asked for by name like
+`replyFrom`. It leaves out the account's own addresses and whoever the reply already goes to. Offer
+Reply all only when it is not empty, and open the reply with it as the Cc. An older server leaves
+the property out.
 
 **An address can have several identities, one per name.** An alias with other names in Settings →
 Aliases is listed in `Identity/get` once under its own name, with the alias id, and once per other

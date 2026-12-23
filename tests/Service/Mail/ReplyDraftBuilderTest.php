@@ -168,6 +168,33 @@ final class ReplyDraftBuilderTest extends TestCase
         self::assertSame([], $this->builder->forward($this->original())->toAddresses);
     }
 
+    /**
+     * #1237. A reply says where answers to it go by the From address's own
+     * default — never by the original's Reply-To, which was the other
+     * sender's and is where this reply is sent.
+     */
+    public function testAReplyTakesItsOwnDefaultReplyToAndNotTheOriginals(): void
+    {
+        $account = $this->account();
+        $account->setSetting(Account::SETTING_DEFAULT_REPLY_TO, ['team@example.test']);
+
+        $original          = $this->original();
+        $original->headers = ['Reply-To' => 'help@example.test'];
+
+        $team = [['name' => null, 'address' => 'team@example.test']];
+
+        self::assertSame($team, $this->builder->reply($original, $account)->replyToAddresses);
+        self::assertNull($this->builder->reply($original, $this->account())->replyToAddresses);
+    }
+
+    public function testAForwardTakesTheDefaultReplyToToo(): void
+    {
+        $original = $this->original();
+        $original->account->setSetting(Account::SETTING_DEFAULT_REPLY_TO, ['team@example.test']);
+
+        self::assertSame([['name' => null, 'address' => 'team@example.test']], $this->builder->forward($original)->replyToAddresses);
+    }
+
     // ── subject ──────────────────────────────────────────────────────────────
 
     public function testAReplyPrefixesTheSubject(): void

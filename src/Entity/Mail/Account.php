@@ -737,7 +737,7 @@ class Account extends AccountModel
      * Free-form per-account settings. Empty by default; readers assume their
      * defaults at the call site via getSetting($key, $default).
      */
-    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '{}'])]
+    #[ORM\Column(type: Types::JSONB, options: ['default' => '{}'])]
     private array $settings = [];
 
     /**
@@ -1034,6 +1034,25 @@ class Account extends AccountModel
     public static function defaultBccAliasSetting(int $aliasId): string
     {
         return 'compose.bcc.alias.' . $aliasId;
+    }
+
+    /**
+     * Where replies to mail from this account go by default (#1237), when not
+     * to the address it was sent from.
+     *
+     * Shaped exactly like SETTING_DEFAULT_BCC: a list of bare, lowercased
+     * addresses, absent and empty meaning the same at the account level.
+     */
+    public const string SETTING_DEFAULT_REPLY_TO = 'compose.reply_to';
+
+    /**
+     * The per-alias Reply-To override, keyed by alias id, read by its key's
+     * presence like defaultBccAliasSetting(): absent follows the account, an
+     * empty list means this address deliberately has no Reply-To.
+     */
+    public static function defaultReplyToAliasSetting(int $aliasId): string
+    {
+        return 'compose.reply_to.alias.' . $aliasId;
     }
 
     /**

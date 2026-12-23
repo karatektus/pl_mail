@@ -305,7 +305,7 @@ final class ImapConnectionFailureTest extends TestCase
         });
 
         $this->expectException(ImapConnectionException::class);
-        $this->expectExceptionMessage('does not offer STARTTLS');
+        $this->expectExceptionMessageIsOrContains('does not offer STARTTLS');
 
         ImapConnection::open($this->loop, new ImapEndpoint('127.0.0.1', $server->port, ImapSecurity::StartTls, false));
     }

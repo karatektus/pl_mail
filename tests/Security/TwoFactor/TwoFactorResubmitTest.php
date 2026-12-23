@@ -10,6 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use OTPHP\TOTP;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
@@ -69,7 +70,7 @@ final class TwoFactorResubmitTest extends WebTestCase
         $this->signInWithPassword();
         self::assertSame('/2fa', $this->currentPath(), 'expected the code prompt');
 
-        $code = TOTP::create($this->user->totpSecret, 30, 'sha1', 6)->now();
+        $code = TOTP::createFromSecret($this->user->totpSecret, new NativeClock())->now();
 
         $this->follow(fn () => $this->client->request('POST', '/2fa_check', ['_auth_code' => $code]));
         self::assertSame('/mail/inbox', $this->currentPath(), 'the first submit should complete the login');
@@ -194,7 +195,7 @@ final class TwoFactorResubmitTest extends WebTestCase
         self::assertSame(302, $this->client->getResponse()->getStatusCode());
 
         $this->follow(fn () => $this->client->request('POST', '/2fa_check', [
-            '_auth_code' => TOTP::create($this->user->totpSecret, 30, 'sha1', 6)->now(),
+            '_auth_code' => TOTP::createFromSecret($this->user->totpSecret, new NativeClock())->now(),
         ]));
 
         self::assertSame(200, $this->client->getResponse()->getStatusCode());
@@ -216,7 +217,7 @@ final class TwoFactorResubmitTest extends WebTestCase
         self::assertSame(302, $this->client->getResponse()->getStatusCode());
 
         $this->follow(fn () => $this->client->request('POST', '/2fa_check', [
-            '_auth_code' => TOTP::create($this->user->totpSecret, 30, 'sha1', 6)->now(),
+            '_auth_code' => TOTP::createFromSecret($this->user->totpSecret, new NativeClock())->now(),
         ]));
 
         self::assertSame('/calendar', $this->currentPath());
@@ -231,7 +232,7 @@ final class TwoFactorResubmitTest extends WebTestCase
         self::assertSame('/2fa', $this->currentPath(), 'expected the code prompt');
 
         $this->follow(fn () => $this->client->request('POST', '/2fa_check', [
-            '_auth_code' => TOTP::create($this->user->totpSecret, 30, 'sha1', 6)->now(),
+            '_auth_code' => TOTP::createFromSecret($this->user->totpSecret, new NativeClock())->now(),
         ]));
 
         self::assertSame('/mail/inbox', $this->currentPath());
@@ -281,7 +282,7 @@ final class TwoFactorResubmitTest extends WebTestCase
 
         $enrolment = static::getContainer()->get(TwoFactorEnrolment::class);
         $enrolment->begin($user);
-        $enrolment->confirm($user, TOTP::create($user->totpSecret, 30, 'sha1', 6)->now());
+        $enrolment->confirm($user, TOTP::createFromSecret($user->totpSecret, new NativeClock())->now());
 
         return $user;
     }

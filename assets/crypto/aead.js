@@ -66,7 +66,7 @@ export async function seal(key, plaintext, purpose) {
 
         ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: aad }, cryptoKey, plaintext));
     } else {
-        const { gcm } = await import("@noble/ciphers/aes");
+        const { gcm } = await import("@noble/ciphers/aes.js");
 
         ciphertext = gcm(rawKey(key), iv, aad).encrypt(plaintext);
     }
@@ -100,7 +100,7 @@ export async function open(key, wrapped, purpose) {
         return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv, additionalData: aad }, cryptoKey, ciphertext));
     }
 
-    const { gcm } = await import("@noble/ciphers/aes");
+    const { gcm } = await import("@noble/ciphers/aes.js");
 
     return gcm(rawKey(key), iv, aad).decrypt(ciphertext);
 }
@@ -127,8 +127,8 @@ export async function hkdf(ikm, info) {
     }
 
     const [{ hkdf: nobleHkdf }, { sha256 }] = await Promise.all([
-        import("@noble/hashes/hkdf"),
-        import("@noble/hashes/sha2"),
+        import("@noble/hashes/hkdf.js"),
+        import("@noble/hashes/sha2.js"),
     ]);
 
     return nobleHkdf(sha256, ikm, undefined, encoder.encode(info), 32);

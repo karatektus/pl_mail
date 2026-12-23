@@ -484,6 +484,6 @@ final class KeyPublishingTest extends KernelTestCase
     private function expectRefusal(string $translationKey): void
     {
         $this->expectException(ContactKeyRefused::class);
-        $this->expectExceptionMessage($translationKey);
+        $this->expectExceptionMessageIsOrContains($translationKey);
     }
 }

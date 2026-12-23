@@ -23,7 +23,12 @@
  * the keyboard says on Dvorak or AZERTY too, which is what the palette did.
  */
 
-const MAC = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform ?? navigator.platform ?? "");
+/**
+ * Whether this is an Apple system. The user agent string where there are no
+ * client hints (Safari, Firefox, plain HTTP): it names Macintosh, iPhone or
+ * iPad on each, and `navigator.platform` is deprecated.
+ */
+export const MAC = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.userAgent);
 
 /** Codes that are not a letter or a digit, by the name a binding gives them. */
 const NAMED = {

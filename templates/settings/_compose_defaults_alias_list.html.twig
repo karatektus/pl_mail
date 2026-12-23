@@ -1,0 +1,63 @@
+{#
+settings/_compose_defaults_alias_list.html.twig
+─────────────────────────────────────────────────────────────────────────────
+One address's Always Bcc (#692) or Reply-To (#1237) on the Compose defaults
+card: "Same as account" or "Its own list", and under it the account's list
+quoted, or this address's own as chips. The two lists work alike, so they are
+drawn alike.
+
+Variables:
+  kind         'bcc' or 'reply_to': the translation keys, ids and caption
+  route        the route the buttons and chips post to
+  token        its CSRF token id, without the alias id
+  account      Account
+  alias        EmailAlias
+  aliasList    list<string>|null, this address's own; null follows the account
+  accountList  list<string>, the account's
+  i18n         JSON for the chips: {create, noResults, add}
+#}
+{% set keys = 'settings.compose_defaults.' ~ kind %}
+{% set slug = kind|replace({ '_': '-' }) %}
+{% set action = path(route, { id: account.id, aliasId: alias.id }) %}
+{% set forAlias = (keys ~ '.for_alias')|trans({ '%alias%': alias.address }) %}
+<div>
+    <div class="flex items-center justify-between gap-3">
+        <span class="min-w-0 flex-1 text-sm text-ink-muted">{{ (keys ~ '.label')|trans }}</span>
+        <form method="post"
+              action="{{ action }}"
+              data-turbo-stream
+              class="shrink-0 grid grid-flow-col auto-cols-fr rounded-lg border border-line overflow-hidden"
+              role="group" aria-label="{{ forAlias }}">
+            <input type="hidden" name="_token"
+                   value="{{ csrf_token(token ~ alias.id) }}">
+            {% for choice in ['inherit', 'override'] %}
+                {% set pressed = (choice == 'inherit') == (aliasList is null) %}
+                <button type="submit" name="{{ choice }}" value="1"
+                        aria-pressed="{{ pressed ? 'true' : 'false' }}"
+                        class="px-3 py-1.5 text-xs transition-colors cursor-pointer
+                               {{ pressed ? 'bg-accent text-accent-ink' : 'text-ink-muted hover:bg-hover' }}">
+                    {{ (keys ~ '.per_address.' ~ choice)|trans }}
+                </button>
+            {% endfor %}
+        </form>
+    </div>
+
+    {% if aliasList is null %}
+        <p class="mt-1 text-xs text-ink-faint" data-{{ slug }}-account-caption="{{ account.id }}">
+            {{ accountList is empty
+                ? (keys ~ '.per_address.account_none')|trans
+                : (keys ~ '.per_address.account_list')|trans({ '%addresses%': accountList|join(', ') }) }}
+        </p>
+    {% else %}
+        {% include 'settings/_compose_defaults_chips.html.twig' with {
+            id:          slug ~ '-alias-' ~ alias.id,
+            action:      action,
+            token:       csrf_token(token ~ alias.id),
+            addresses:   aliasList,
+            placeholder: (keys ~ '.placeholder')|trans,
+            empty:       (keys ~ '.per_address.nobody')|trans,
+            label:       forAlias,
+            i18n:        i18n,
+        } only %}
+    {% endif %}
+</div>

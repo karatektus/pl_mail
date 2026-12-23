@@ -10,6 +10,7 @@ use App\Domain\Helper\AddressHelper;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\EmailAlias;
 use App\Service\Mail\DefaultBccProvider;
+use App\Service\Mail\DefaultReplyToProvider;
 use App\Service\Mail\SignatureProvider;
 
 /**
@@ -93,6 +94,7 @@ final class IdentityResolver
     public function __construct(
         private readonly SignatureProvider $signatures,
         private readonly DefaultBccProvider $defaultBcc = new DefaultBccProvider(),
+        private readonly DefaultReplyToProvider $defaultReplyTo = new DefaultReplyToProvider(),
     ) {
     }
 
@@ -255,10 +257,11 @@ final class IdentityResolver
             'id' => $id,
             'name' => $account->senderNameFor($address) ?? '',
             'email' => $address,
-            'replyTo' => null,
+            'replyTo' => $this->replyTo($account, $address),
             'bcc' => $this->bcc($account, $address),
             // A catch-all address has no setting of its own: the account's applies.
             'bccInherited' => true,
+            'replyToInherited' => true,
             'textSignature' => $this->signatures->toText($signature),
             'htmlSignature' => $signature ?? '',
             ...$this->replySignature($account, $address),
@@ -344,7 +347,9 @@ final class IdentityResolver
             'id' => (string) $alias->id,
             'name' => $alias->displayName ?? $account->name ?? '',
             'email' => $alias->address,
-            'replyTo' => null,
+            // RFC 8621 §6: where replies to mail sent as this identity go. The
+            // composer's default Reply-To (#1237), from the same lookup.
+            'replyTo' => $this->replyTo($account, $alias->address),
             // RFC 8621 §6: the Bcc a client adds to mail sent as this
             // identity. The composer's own default Bcc (#692), from the same
             // lookup, so a phone and the browser copy a mail to the same
@@ -354,6 +359,7 @@ final class IdentityResolver
             // own (none included), which `bcc` alone cannot say. Identity/set
             // takes it back.
             'bccInherited' => null === $account->getSetting(Account::defaultBccAliasSetting((int) $alias->id)),
+            'replyToInherited' => null === $account->getSetting(Account::defaultReplyToAliasSetting((int) $alias->id)),
             'textSignature' => $this->signatures->toText($signature),
             'htmlSignature' => $signature ?? '',
             ...$this->replySignature($account, $alias->address),
@@ -400,10 +406,11 @@ final class IdentityResolver
             'id' => (string) $account->id,
             'name' => $account->name ?? '',
             'email' => (string) $account->email,
-            'replyTo' => null,
+            'replyTo' => $this->replyTo($account, $account->email),
             'bcc' => $this->bcc($account, $account->email),
             // The account's own list, which has nothing above it.
             'bccInherited' => false,
+            'replyToInherited' => false,
             'textSignature' => $this->signatures->toText($signature),
             'htmlSignature' => $signature ?? '',
             ...$this->replySignature($account, $account->email),
@@ -419,8 +426,27 @@ final class IdentityResolver
      */
     private function bcc(Account $account, ?string $address): ?array
     {
-        $addresses = $this->defaultBcc->addressesFor($account, $address);
+        return self::emailAddresses($this->defaultBcc->addressesFor($account, $address));
+    }
 
+    /**
+     * An identity's `replyTo` (#1237), in the same shape as `bcc`: null means
+     * replies go to the identity's own address.
+     *
+     * @return list<array{name: null, email: string}>|null
+     */
+    private function replyTo(Account $account, ?string $address): ?array
+    {
+        return self::emailAddresses($this->defaultReplyTo->addressesFor($account, $address));
+    }
+
+    /**
+     * @param list<string> $addresses
+     *
+     * @return list<array{name: null, email: string}>|null
+     */
+    private static function emailAddresses(array $addresses): ?array
+    {
         if ([] === $addresses) {
             return null;
         }

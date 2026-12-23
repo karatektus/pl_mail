@@ -12,6 +12,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * Messages by Message-ID and the replies that name one, for threading.
@@ -70,7 +71,7 @@ class MessageThreadingRepository extends ServiceEntityRepository
             ->andWhere('message.messageId IN (:messageIds)')
             ->setParameter('account', $account)
             ->setParameter('messageIds', $messageIds)
-            ->orderBy('message.receivedAt', 'ASC')
+            ->orderBy('message.receivedAt', SortDirection::Ascending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
@@ -109,7 +110,7 @@ class MessageThreadingRepository extends ServiceEntityRepository
             ->andWhere('message.providerThreadKey IS NOT NULL OR thread.providerThreadKey IS NOT NULL')
             ->setParameter('account', $account)
             ->setParameter('messageIds', $messageIds)
-            ->orderBy('message.receivedAt', 'DESC')
+            ->orderBy('message.receivedAt', SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult(AbstractQuery::HYDRATE_SINGLE_SCALAR);
@@ -136,7 +137,7 @@ class MessageThreadingRepository extends ServiceEntityRepository
             ->andWhere('thread.account = :account')
             ->setParameter('key', $providerThreadKey)
             ->setParameter('account', $account)
-            ->orderBy('message.id', 'ASC')
+            ->orderBy('message.id', SortDirection::Ascending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();
@@ -162,7 +163,7 @@ class MessageThreadingRepository extends ServiceEntityRepository
             ->andWhere('message.gmailId IS NULL')
             ->setParameter('account', $account)
             ->setParameter('messageId', $messageId)
-            ->orderBy('message.id', 'ASC')
+            ->orderBy('message.id', SortDirection::Ascending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();

@@ -92,14 +92,16 @@ export default class extends Controller {
     /**
      * Which system's steps to show: macos, windows, linux, or other. Client
      * hints first (Chromium, which is the only engine that installs apps with
-     * protocol handlers), the legacy platform string as the fallback.
+     * protocol handlers), the user agent string as the fallback. An iPhone's
+     * says "like Mac OS X", and has none of these steps.
      */
     #system() {
-        const platform = String(navigator.userAgentData?.platform || navigator.platform || "").toLowerCase();
+        const platform = String(navigator.userAgentData?.platform || navigator.userAgent).toLowerCase();
 
-        if (platform.startsWith("mac")) return "macos";
-        if (platform.startsWith("win")) return "windows";
-        if (platform.startsWith("linux")) return "linux";
+        if (/iphone|ipad/.test(platform)) return "other";
+        if (platform.includes("mac")) return "macos";
+        if (platform.includes("windows")) return "windows";
+        if (platform.includes("linux")) return "linux";
 
         return "other";
     }

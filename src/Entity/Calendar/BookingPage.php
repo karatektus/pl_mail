@@ -151,7 +151,7 @@ class BookingPage
      *
      * @var list<int>
      */
-    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '[]'])]
+    #[ORM\Column(type: Types::JSONB, options: ['default' => '[]'])]
     public array $weekdays = [];
 
     /** Minutes from local midnight where the bookable day begins. 540 is 09:00. */

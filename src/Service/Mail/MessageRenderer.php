@@ -7,7 +7,8 @@ namespace App\Service\Mail;
 use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Helper\PersonalMailDomains;
 use App\Entity\Mail\Message;
-use App\Entity\Mail\TrustedImageSender;
+use App\Entity\Mail\SenderException;
+use App\Entity\Mail\SenderExceptionPurpose;
 use App\Entity\User\User;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -87,9 +88,12 @@ final readonly class MessageRenderer
     {
         $user      = $this->security->getUser();
         $trustedBy = $user instanceof User
-            ? $this->trustedSenders->entryTrusting($user, $message->fromAddress)
+            ? $this->trustedSenders->entryTrusting($user, SenderExceptionPurpose::Images, $message->fromAddress)
             : null;
         $trusted   = null !== $trustedBy;
+        $asSentBy  = $user instanceof User
+            ? $this->trustedSenders->entryTrusting($user, SenderExceptionPurpose::AsSent, $message->fromAddress)
+            : null;
         $inSpam    = self::hasRole($message, LabelRole::Spam);
 
         // Mail the reader wrote. Being asked whether to trust yourself is a
@@ -104,9 +108,8 @@ final readonly class MessageRenderer
 
         // The reader's own "always show images" (#124): every sender treated
         // as if it were on the allowlist. Kept apart from $trusted on purpose —
-        // $trusted is what draws the "Images are always shown for this sender /
-        // Stop trusting" line, and that line would offer to undo an entry that
-        // does not exist.
+        // $trusted is what puts "Stop always showing" in the menu, and that
+        // would offer to undo an entry that does not exist.
         $everyone  = $user instanceof User && true === $user->alwaysShowImages;
 
         // A message sitting in Spam never loads images on an allowlist. The
@@ -115,7 +118,15 @@ final readonly class MessageRenderer
         // the safe reading of a disagreement is the cautious one. The same goes
         // for the blanket setting: it widens the allowlist, so it stops where
         // the allowlist stops.
-        $allow = (true === $trusted || true === $own || true === $everyone || true === $forceImages) && false === $inSpam;
+        // "Show images" or "Block images" pressed on this very message by this
+        // reader, kept for the two of them (#1188): the later and narrower
+        // answer, so it goes before the allowlist and the blanket setting.
+        // Stops at Spam like the rest: it was asked of this message, not of a
+        // provider that has since filed it as spam.
+        $choice = $user instanceof User ? $this->trustedSenders->displayChoice($user, $message) : null;
+        $chosen = $choice['imagesShown'] ?? null;
+
+        $allow = (true === $own || true === $forceImages || ($chosen ?? (true === $trusted || true === $everyone))) && false === $inSpam;
 
         // The blocker settles what the body may load; the collapser then folds
         // its trailing reply-history behind a "Show quoted text" toggle. Both
@@ -124,7 +135,7 @@ final readonly class MessageRenderer
         // leaves them untouched.
         $blocked = $this->blocker->rewrite($this->inlineImages->link($message->bodyHtmlSafe, $message), $allow);
         $content = new RemoteContent(
-            $this->onItsOwnPage($this->quoteCollapser->collapse($blocked->html), $message),
+            $this->onItsOwnPage(WideScreenLayout::apply($this->quoteCollapser->collapse($blocked->html)), $message),
             $blocked->blocked,
             $blocked->allowed,
         );
@@ -140,6 +151,11 @@ final readonly class MessageRenderer
             frameScript:   $this->frameScript->source(),
             text:          $message->bodyHtmlSafe ? null : $message->bodyText,
             trustableDomain: $inSpam ? null : self::trustableDomain($message->fromAddress),
+            shownAsSentBy:   $asSentBy,
+            shownAsSentStopDomain: $this->stopDomain($user, SenderExceptionPurpose::AsSent, $asSentBy, $message->fromAddress),
+            trustedStopDomain: $this->stopDomain($user, SenderExceptionPurpose::Images, $trustedBy, $message->fromAddress),
+            imagesShownHere: true === $chosen && false === $inSpam,
+            shownAsSentHere: $choice['shownAsSent'] ?? null,
         );
     }
 
@@ -181,6 +197,26 @@ final readonly class MessageRenderer
      * all and would block our own proxy along with everything else.
      */
     /**
+     * The domain Stop would take off a sender's list (images or as sent)
+     * along with the entry that matched (#1181), so its button can say so.
+     * Looked up only when a narrower entry matched, which is the rare case.
+     */
+    private function stopDomain(mixed $user, SenderExceptionPurpose $purpose, ?string $matchedBy, ?string $address): ?string
+    {
+        $domainEntry = SenderException::domainEntryFor($address);
+
+        if (null === $matchedBy || null === $domainEntry || false === $user instanceof User) {
+            return null;
+        }
+
+        if ($matchedBy !== $domainEntry && false === $this->trustedSenders->hasEntry($user, $purpose, $domainEntry)) {
+            return null;
+        }
+
+        return substr($domainEntry, strlen(SenderException::DOMAIN_PREFIX));
+    }
+
+    /**
      * The domain "Always show images from everyone at …" may offer (#807).
      *
      * Not for a provider where anyone can get an address (PersonalMailDomains):
@@ -190,13 +226,13 @@ final readonly class MessageRenderer
      */
     public static function trustableDomain(?string $address): ?string
     {
-        $entry = TrustedImageSender::domainEntryFor($address);
+        $entry = SenderException::domainEntryFor($address);
 
         if (null === $entry) {
             return null;
         }
 
-        $domain = substr($entry, strlen(TrustedImageSender::DOMAIN_PREFIX));
+        $domain = substr($entry, strlen(SenderException::DOMAIN_PREFIX));
 
         return true === PersonalMailDomains::contains($domain) ? null : $domain;
     }

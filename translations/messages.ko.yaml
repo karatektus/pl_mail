@@ -614,6 +614,9 @@ admin:
             safe_html_unknown_elements:
                 explanation: '일부 예약 확인 메일처럼 인식할 수 없는 요소 때문에 본문이 비어 보이는 경우가 있습니다. 모든 HTML 메일을 확인해 해당 요소가 있는 사본만 다시 정리합니다.'
                 summary: '알 수 없는 요소 때문에 비어 보이는 HTML 메일 복원'
+            safe_html_wide_screen_media:
+                explanation: '모바일 화면을 기준으로 만들고 최소 너비 조건으로 PC용 배치를 켜는 HTML 메일이 PC에서도 모바일용으로 표시됐습니다. 나란히 있어야 할 열이 세로로 쌓이고 버튼이 한쪽으로 밀리던 메일의 표시용 사본을 수정된 규칙으로 다시 처리합니다.'
+                summary: '모바일 기준으로 만든 HTML 메일의 PC 화면 복원'
             safe_html_xhtml_namespace:
                 explanation: '일부 뉴스레터처럼 XHTML을 선언한 메일에서 스타일이 누락되어 여백, 링크, 이미지 배치가 사라졌습니다. 수정된 규칙으로 표시용 사본을 다시 처리합니다.'
                 summary: 'XHTML로 작성된 메일의 스타일 복원'
@@ -1789,6 +1792,7 @@ attachment:
         action: 서명하기
         draw: '서명을 그린 다음 문서에 배치하세요.'
         clear: '다시 그리기'
+        resize: '드래그해서 그리기 영역 넓히기'
         cancel: 취소
         place: '문서에 배치'
         hint: '서명을 원하는 곳으로 드래그한 다음 답장에 첨부하세요.'
@@ -2426,6 +2430,7 @@ compose:
         hide: '인용문 숨기기'
         remove: '인용문 삭제'
         show: '인용문 표시'
+    reply_to: '회신 주소'
     resize:
         hint: '끌어서 크기를 조절하세요. 두 번 클릭하면 기본 크기로 돌아갑니다.'
         label: '작성창 크기 조절'
@@ -2464,6 +2469,7 @@ compose:
         too_large: '파일이 너무 큽니다.'
     add_bcc: '숨은참조 추가'
     add_cc: '참조 추가'
+    add_reply_to: '회신 주소 설정'
     attach: '파일 첨부'
     attach_failed: '파일을 첨부할 수 없습니다.'
     attach_remove_failed: '첨부파일을 제거할 수 없습니다.'
@@ -3651,6 +3657,11 @@ message:
         smime_unreadable: '이 메일은 S/MIME으로 암호화되었으며 plMail에 필요한 인증서가 없습니다. 설정 → 암호화에서 인증서를 가져오거나 인증서가 있는 메일 앱에서 여세요.'
         smime_unsupported: '지원하지 않는 방식으로 암호화된 메일입니다. AES 방식만 지원합니다.'
     dark_reading:
+        always: '%sender% 메일을 항상 보낸 그대로 보기'
+        always_domain: '%domain%의 모든 메일을 항상 보낸 그대로 보기'
+        forget: '보낸 그대로 보기 중지'
+        forget_domain: '%domain%의 모든 메일에 대해 보낸 그대로 보기 중지'
+        more: '다른 보기 방법'
         show_as_sent: '보낸 그대로 보기'
         show_dark: '어둡게 보기'
     filter_check:
@@ -3721,13 +3732,12 @@ message:
     images:
         always: '%sender%의 이미지 항상 표시'
         always_domain: '%domain% 도메인에서 보낸 이미지 항상 표시'
+        block: '이미지 차단'
         blocked: '{1}열람 여부가 알려지지 않도록 이미지 1개를 차단했습니다|]1,Inf[ 열람 여부가 알려지지 않도록 이미지 %count%개를 차단했습니다'
         more: '이미지 표시 방법 더 보기'
         show_once: '이미지 표시'
-        stop_trusting: '이미지 자동 표시 끄기'
-        trusted: '%sender%의 이미지는 항상 표시합니다.'
-        trusted_domain: '%domain% 도메인의 모든 발신자 이미지를 항상 표시합니다'
-        trusted_pattern: '%pattern%에 해당하는 발신자의 이미지를 항상 표시합니다'
+        stop_trusting: '이미지 항상 표시 중지'
+        stop_trusting_domain: '%domain% 도메인의 이미지 항상 표시 중지'
     original:
         copied: 복사했습니다.
         copy: '클립보드에 복사'
@@ -4340,6 +4350,15 @@ settings:
         refresh: '제공업체에서 새로 불러오기'
         subheading: '이 계정으로 메일을 주고받을 때 사용하는 주소입니다.'
         system: 시스템
+    as_sent:
+        add_label: '보낸 그대로 볼 발신자 추가'
+        clear: '모두 삭제'
+        clear_confirm: '{1}이 발신자의 메일을 다시 어둡게 표시할까요?|]1,Inf[발신자 %count%명의 메일을 다시 어둡게 표시할까요?'
+        empty: '아직 없습니다. 어두운 읽기 창에서 메시지 위 "보낸 그대로 보기" 옆 메뉴의 "… 메일을 항상 보낸 그대로 보기"를 누르면 발신자가 여기에 추가됩니다.'
+        heading: '보낸 그대로 보기'
+        hint: '읽기 창이 어두울 때 이 발신자들의 메일은 보낸 그대로 흰 바탕에 열립니다. 주소, news+*@example.com 같은 패턴, 또는 *@example.com 형식의 도메인 전체. 쉼표나 공백으로 구분해 여러 개를 한 번에 추가할 수 있습니다.'
+        rejected: '{1}주소나 도메인이 아니어서 추가하지 않았습니다: %entries%|]1,Inf[주소나 도메인이 아니어서 추가하지 않았습니다: %entries%'
+        subheading: '어두운 읽기 창에서도 보낸 그대로 표시할 발신자.'
     auto_advance:
         heading: '자동으로 다음 대화로 이동'
         hint: '열려 있는 대화에서 보관, 삭제, 이동, 다시 알림, 스팸을 실행한 뒤의 동작입니다. 다음은 목록에서 아래에 있는 대화, 이전은 위에 있는 대화입니다. 해당하는 대화가 없으면 목록으로 돌아갑니다.'
@@ -4704,6 +4723,17 @@ settings:
                 always: '항상 보내기'
                 ask: '매번 확인'
                 never: '보내지 않음'
+        reply_to:
+            for_alias: '%alias%의 회신 주소'
+            hint: '답장이 보낸 사람 대신 이 주소로 갑니다. 작성을 시작할 때 채워지며 메시지마다 바꿀 수 있습니다.'
+            label: '회신 주소'
+            per_address:
+                account_list: '계정 설정과 동일 · %addresses%'
+                account_none: '계정 설정과 동일 · 보낸 사람에게 회신'
+                inherit: '계정 설정 따르기'
+                nobody: '없음, 답장은 이 주소로 갑니다'
+                override: '별도 주소 목록 사용'
+            placeholder: '주소 추가…'
         saved: 저장했습니다.
         subheading: '계정별 발신·수신 기본 동작과 별도 설정을 사용할 주소를 지정하세요.'
         summary:
@@ -4712,6 +4742,8 @@ settings:
             exceptions: '예외 %number%개'
             no_bcc: '숨은 참조 없음'
             receipts: '읽음 확인 · %mode%'
+            reply_to: '회신 주소 %addresses%'
+            reply_to_sender: '보낸 사람에게 회신'
             same_as_account: '계정 설정 따르기'
     filters:
         account: 계정
@@ -5500,6 +5532,7 @@ settings:
             ai: 'AI 인공지능 요약 작성 도움 모델 번역'
             aliases: '별칭 발신자 보내는 주소 Gmail 지메일 Gmailify 가져오기 중복 병합'
             app_passwords: 'IMAP SMTP 메일 앱 클라이언트 Thunderbird 썬더버드 토큰 API JMAP'
+            as_sent: '어두운 읽기 보낸 그대로 원본 밝은 흰색 뉴스레터 발신자 도메인'
             auto_advance: '자동 이동 다음 이전 보관 삭제 후 열린 대화 auto advance'
             reactions: '리액션 이모지 반응 좋아요 하트 엄지 gmail reactions'
             calendars: 'CalDAV ICS 구독 피드'
@@ -5518,7 +5551,7 @@ settings:
             integrations: 'Nextcloud Dropbox 드라이브 OneDrive Immich Paperless 클라우드 WebDAV'
             label_view: '계정별 그룹 통합 폴더 사이드바'
             labels: '폴더 태그 읽지 않음 전체 메일'
-            language: '언어 한국어 영어 독일어 프랑스어 중국어'
+            language: '언어 한국어 영어 독일어 프랑스어 중국어 일본어 네덜란드어'
             libravatar: 'Libravatar 아바타 사진 공유 공개 프로필'
             list_content: '첨부파일 버튼 클립 파일 라벨 보낸 사람 날짜 시간 개수 답장'
             list_layout: '행 한 줄 간격 좁게 미리보기 요약 여러 줄 너비'
@@ -5530,7 +5563,7 @@ settings:
             password: '로그인 접속 비밀번호 비번'
             pinning: '고정 압정 상단 알림'
             profile: '이름 프로필 사진 이미지'
-            read_receipts: 'MDN 수신 확인 숨은참조 사본 백업 항상'
+            read_receipts: 'MDN 수신 확인 숨은참조 사본 백업 항상 회신 주소 reply-to'
             search_meaning: '의미 문맥 AI 검색 유사'
             search_scope: '검색 범위 작업 공간 필터'
             sender_pictures: '프로필 사진 아바타 Gravatar Libravatar BIMI 로고 아이콘 보낸 사람'

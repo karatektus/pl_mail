@@ -9,6 +9,7 @@ use App\Domain\Enum\Mail\MessageFlag;
 use App\Domain\Helper\AddressHelper;
 use App\Domain\Helper\MessageIdHelper;
 use App\Domain\Helper\MessageParser;
+use App\Domain\Helper\RecipientHeaderHelper;
 use App\Domain\Helper\SealedMessageStorage;
 use App\Entity\Label\LabelBinding;
 use App\Entity\Mail\Account;
@@ -194,6 +195,15 @@ final readonly class EmailImporter
         $message->references = '' !== $mime->references ? MessageIdHelper::normaliseList($mime->references) : [];
 
         $message->headers  = $this->headers->normalize($mime->headers);
+
+        // Only a draft's (#1237): plMail writes the header again when it
+        // sends, from this list. Other mail keeps its own in the headers.
+        if (true === $draft) {
+            $replyTo = RecipientHeaderHelper::addresses($message->headers, 'reply-to');
+
+            $message->replyToAddresses = [] === $replyTo ? null : $replyTo;
+        }
+
         $message->bodyText = $mime->textBody;
         $message->bodyHtml = $mime->htmlBody;
         // As the IMAP sync does (#1151): an imported reaction is one.

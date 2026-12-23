@@ -75,7 +75,7 @@ final class ConnectionHeadersTest extends TestCase
      */
     public function testALineBreakCannotSmuggleAHeaderIn(): void
     {
-        $this->expectExceptionMessage('admin.ai.headers.reserved');
+        $this->expectExceptionMessageIsOrContains('admin.ai.headers.reserved');
 
         ConnectionHeaders::parse("X-Tenant: acme\r\nHost: internal.example");
     }

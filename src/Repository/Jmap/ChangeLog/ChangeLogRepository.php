@@ -9,6 +9,7 @@ use App\Jmap\State\ChangeLog;
 use App\Jmap\State\JmapObjectType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -114,7 +115,7 @@ final class ChangeLogRepository extends ServiceEntityRepository
             ->setParameter('accountId', $accountId)
             ->setParameter('type', $type->value)
             ->setParameter('since', $since)
-            ->orderBy('c.sequence', 'ASC')
+            ->orderBy('c.sequence', SortDirection::Ascending)
             ->setMaxResults($limit + 1)
             ->getQuery()
             ->getResult();

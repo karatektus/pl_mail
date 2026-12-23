@@ -9,6 +9,7 @@ use App\Entity\Mail\MailboxActivity;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<MailboxActivity>
@@ -32,7 +33,7 @@ class MailboxActivityRepository extends ServiceEntityRepository
             ->leftJoin('a.actor', 'u')->addSelect('u')
             ->where('a.account = :account')
             ->setParameter('account', $account)
-            ->orderBy('a.id', 'DESC')
+            ->orderBy('a.id', SortDirection::Descending)
             ->setMaxResults($limit);
 
         if (null !== $before) {

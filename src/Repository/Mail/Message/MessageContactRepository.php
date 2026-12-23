@@ -10,6 +10,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * Mail exchanged with a contact: what a contact's page lists, and where a
@@ -94,7 +95,7 @@ class MessageContactRepository extends ServiceEntityRepository
             ->where('a.usr = :user')
             ->andWhere('LOWER(m.fromAddress) IN (:addresses)')
             ->andWhere('m.vanishedAt IS NULL')
-            ->orderBy('m.receivedAt', 'DESC')
+            ->orderBy('m.receivedAt', SortDirection::Descending)
             ->setParameter('user', $user)
             ->setParameter('addresses', $addresses)
             ->setMaxResults($limit)

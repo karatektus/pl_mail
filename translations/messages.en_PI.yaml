@@ -681,6 +681,10 @@ admin:
                 explanation: >-
                     HTML post usin’ elements the scrubber didn’t know — some booking confirmations, fer one — could show with an empty body. This reads every HTML message an’ scrubs the display copy again fer them that hold such an element.
                 summary: 'Bring back HTML post shown empty from strange elements'
+            safe_html_wide_screen_media:
+                explanation: >-
+                    HTML post built for the spyglass first, that hoists its full-deck layout with a minimum-width screen rule, showed its phone layout in a desktop readin' pane: columns meant to sit side by side stacked, an' buttons were shoved to one side. This scrubs them messages' display copy again with the mended rules.
+                summary: 'Bring back the full-deck layout o'' HTML post built for the phone first'
             safe_html_xhtml_namespace:
                 explanation: >-
                     HTML post that declares the XHTML namespace, as many a newsletter template does, was stowed without its stylesheet: spacin’, link styles an’ picture layout were lost overboard. This scrubs them messages’ display copy again with the mended rules.
@@ -1898,6 +1902,7 @@ attachment:
         action: Make yer mark
         draw: 'Scrawl yer mark, then click where it be goin'' on the page.'
         clear: Scrub it out
+        resize: 'Haul to make the scribblin’ space bigger'
         cancel: Belay that
         place: Slap it on
         hint: 'Drag a stamp to nudge it, then lash the copy to a reply.'
@@ -2619,6 +2624,7 @@ compose:
         hide: stow the quoted words
         remove: scuttle the quoted words
         show: unfurl the quoted words
+    reply_to: 'Reply-To'
     resize:
         hint: Haul to stretch it. Double-click for the ship’s standard.
         label: Stretch the writin’ desk
@@ -2657,6 +2663,7 @@ compose:
         too_large: Too heavy by far
     add_bcc: Add shadow crew
     add_cc: Add copied crew
+    add_reply_to: 'Set where answers sail'
     attach: Lash on some cargo
     attach_failed: Could not lash it on
     attach_remove_failed: Could not heave the cargo overboard
@@ -3898,6 +3905,11 @@ message:
         smime_unreadable: "This letter be S/MIME-sealed fer a certificate plMail don't hold. Bring it aboard in Settings → Encryption, or open th' letter in a mail program that holds it."
         smime_unsupported: "This letter be sealed with a cipher plMail can't open; only AES serves."
     dark_reading:
+        always: 'Always show %sender% as it were sent'
+        always_domain: 'Always show every hand at %domain% as it were sent'
+        forget: 'Stop showin'' it as sent'
+        forget_domain: 'Stop showin'' every hand at %domain% as it were sent'
+        more: 'More ways to show this letter'
         show_as_sent: 'Show it as it were sent'
         show_dark: 'Show it dark'
     filter_check:
@@ -3971,13 +3983,12 @@ message:
     images:
         always: 'Always show the pictures from %sender%'
         always_domain: 'Always show the pictures from the whole crew at %domain%'
+        block: 'Hold back the pictures'
         blocked: '{1}1 picture was held back so none may spy yer reading|]1,Inf[ %count% pictures were held back so none may spy yer reading'
         more: 'More ways to show the pictures'
         show_once: Show the pictures
-        stop_trusting: Hold them back again
-        trusted: 'Pictures from %sender% are always shown'
-        trusted_domain: 'Pictures from the whole crew at %domain% are always shown'
-        trusted_pattern: 'Pictures from senders matchin'' %pattern% are always shown'
+        stop_trusting: 'Stop always showin'' the pictures'
+        stop_trusting_domain: 'Stop always showin'' the pictures from the whole crew at %domain%'
     original:
         copied: Copied
         copy: Copy to the slate
@@ -4653,6 +4664,15 @@ settings:
         refresh: 'Fetch from the harbourmaster'
         subheading: 'Addresses this crew member sends and receives under.'
         system: 'ship''s own'
+    as_sent:
+        add_label: 'Add senders shown as sent'
+        clear: 'Toss ''em all'
+        clear_confirm: '{1}Let this sender''s letters go dark again?|]1,Inf[Let letters from all %count% senders go dark again?'
+        empty: 'Nobody yet. "Always show … as it were sent", in the menu beside "Show it as it were sent" above a letter on a dark pane, adds its sender here.'
+        heading: 'Shown as sent'
+        hint: 'Letters from these senders open as they were sent, on white, when the readin'' pane be dark. Addresses, patterns such as news+*@example.com, or a whole domain as *@example.com; several at once, split by commas or spaces.'
+        rejected: '{1}Not an address nor a domain, so not added: %entries%|]1,Inf[Not addresses nor domains, so not added: %entries%'
+        subheading: 'Senders whose letters stay as they were sent on a dark pane.'
     auto_advance:
         heading: 'Sail on'
         hint: 'After Archive, Delete, Move to, Snooze or Spam on an open parley. Next be the one below it in the list, Previous the one above. The list comes back when there be none.'
@@ -5024,6 +5044,17 @@ settings:
                 always: 'Always send word'
                 ask: 'Ask me each time'
                 never: 'Never send word'
+        reply_to:
+            for_alias: 'Reply-To fer %alias%'
+            hint: 'Answers sail to these addresses instead of the sender. Filled in when ye start writin’; change it fer any one message.'
+            label: 'Reply-To'
+            per_address:
+                account_list: 'Same as the ship: %addresses%'
+                account_none: 'Same as the ship: answers go to the sender'
+                inherit: 'Same as the ship'
+                nobody: 'None, answers come to this name'
+                override: 'Its own list'
+            placeholder: 'Add a name…'
         saved: 'Set down.'
         subheading: 'What each ship does by default, sendin'' an'' receivin'', an'' the names that sail different.'
         summary:
@@ -5032,6 +5063,8 @@ settings:
             exceptions: 'Exceptions: %number%'
             no_bcc: 'No secret copy'
             receipts: 'Word back: %mode%'
+            reply_to: 'Answers to %addresses%'
+            reply_to_sender: 'Answers to the sender'
             same_as_account: 'Same as the ship'
     filters:
         account: Account
@@ -6041,6 +6074,7 @@ settings:
             ai: "ai artificial intelligence summary writing help model translation translate"
             aliases: "alias identity sender from address gmail gmailify haul twice merge"
             app_passwords: "imap smtp client thunderbird token api jmap"
+            as_sent: 'dark reading show as sent original light white newsletter senders domain'
             auto_advance: 'auto advance next previous archive delete after open'
             reactions: 'reactions emoji react like heart thumbs up gmail'
             calendars: "caldav ics subscribe feed comin soon shared chest"
@@ -6059,7 +6093,7 @@ settings:
             integrations: "nextcloud dropbox drive onedrive immich paperless cloud webdav"
             label_view: "by account grouped merged folders sidebar"
             labels: "folders tags unread all mail"
-            language: "locale english german french chinese"
+            language: "locale english german french chinese japanese korean dutch"
             libravatar: 'libravatar avatar portrait likeness share public profile'
             list_content: 'cargo attachments chips paperclip files flags labels sender date hour tally answered'
             list_layout: 'rows one line compact dense peek preview stacked width'
@@ -6071,7 +6105,7 @@ settings:
             password: "login sign-in"
             pinning: 'pin pinned nail mast top nag'
             profile: "name avatar photo picture"
-            read_receipts: "mdn receipt confirmation bcc copy backup always"
+            read_receipts: "mdn receipt confirmation bcc copy backup always reply-to replies"
             search_meaning: "semantic meaning ai search similar"
             search_scope: "search scope berth space filter"
             sender_pictures: 'avatar picture photo gravatar libravatar bimi logo icon sender likeness flag'

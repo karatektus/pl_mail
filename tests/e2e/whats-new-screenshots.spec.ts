@@ -274,7 +274,7 @@ async function composeTo(page: Page, recipients: string[], subject: string, body
     await page.getByRole("link", { name: "Compose" }).first().click();
 
     const dock = page.locator("#compose_dock");
-    const to = dock.locator(".ts-control input").first();
+    const to = dock.locator("[data-compose--compose-target='toField'] .ts-control input").first();
     await expect(to).toBeVisible();
 
     for (const recipient of recipients) {
@@ -358,8 +358,8 @@ test.describe("What's new screenshots, v0.4.1", () => {
 
         await dock.getByRole("button", { name: /^Cc$/ }).click();
 
-        const chip = dock.locator(".ts-control").first().locator(".item").filter({ hasText: "lena@studio.example" });
-        const cc = dock.locator(".ts-control").nth(1);
+        const chip = dock.locator("[data-compose--compose-target='toField'] .ts-control").first().locator(".item").filter({ hasText: "lena@studio.example" });
+        const cc = dock.locator("[data-compose--compose-target='ccField'] .ts-control").first();
         const [from, to] = [await chip.boundingBox(), await cc.boundingBox()];
         expect(from && to, "drag-recipients: the chip or Cc is not on screen").toBeTruthy();
 
@@ -479,7 +479,7 @@ test.describe("What's new screenshots, encryption", () => {
         await page.getByRole("link", { name: "Compose" }).first().click();
 
         const dock = page.locator("#compose_dock");
-        const to = dock.locator(".ts-control input").first();
+        const to = dock.locator("[data-compose--compose-target='toField'] .ts-control input").first();
         await expect(to).toBeVisible();
         await to.fill("you@example.com");
         await to.press("Enter");

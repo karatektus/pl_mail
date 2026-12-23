@@ -82,7 +82,8 @@ framework:
 when@test:
     framework:
         test: true
-        # No storage_factory_id here, and its absence is the point.
+        # The native storage, said out loud: since Symfony 8.2 `test: true`
+        # makes the mock one the default.
         #
         # The Symfony skeleton puts `session.storage.factory.mock_file` in this
         # block, and it is right for what the skeleton means by a test: PHPUnit,
@@ -120,3 +121,5 @@ when@test:
         # storage, which is the only reason this can simply be deleted rather
         # than switched per process. Both would share var/cache/test and the
         # last one to compile the container would decide for both.
+        session:
+            storage_factory_id: session.storage.factory.native

@@ -25,7 +25,10 @@ Variables:
     ? (_appearance.theme.followsSystem ? 'auto' : (_appearance.theme.isDark ? 'on' : null))
     : null -%}
 <!DOCTYPE html>
-<html{% if _dark %} data-plmail-dark="{{ _dark }}"{% endif %}><head>
+{#- A sender on the reader's "Always show … as sent" list (SenderExceptionPurpose::AsSent):
+    the frame script starts the message as sent, so it is never drawn dark
+    first. "Show dark" still turns it, for this visit. -#}
+<html{% if _dark %} data-plmail-dark="{{ _dark }}"{% endif %}{% if render.startsAsSent|default(false) %} data-plmail-as-sent{% endif %}><head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="{{ render.csp }}">
 {# Every link in a mail body opens away from the app. MailBodySanitizer already
@@ -129,7 +132,8 @@ Variables:
     /* The "show quoted text" pill (QuoteCollapser) is drawn for a light
        sheet; on the theme's it takes the theme's ink like the text round it. */
     :root:is([data-plmail-render="restyled"], [data-plmail-render="remapped"]) [data-plmail-quote-toggle] {
-        color: color-mix(in srgb, var(--plmail-ink) 65%, transparent) !important;
+        color: color-mix(in srgb, var(--plmail-ink) 90%, transparent) !important;
+        background: color-mix(in srgb, var(--plmail-ink) 15%, transparent) !important;
         border-color: color-mix(in srgb, var(--plmail-ink) 30%, transparent) !important;
     }
     :root:is([data-plmail-render="restyled"], [data-plmail-render="remapped"]) blockquote { border-left-color: color-mix(in srgb, var(--plmail-ink) 30%, transparent) !important; }

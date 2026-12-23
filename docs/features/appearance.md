@@ -21,10 +21,20 @@ one on load.
 on. **Follow theme**, the default, makes it dark too: a message with no colours of its own gets the
 theme's text on the theme's sheet, and a designed one (a newsletter, say) has each of its colours
 redrawn to fit that sheet: its page becomes the sheet, a white card on a grey page stays as slightly
-lighter than it as it was sent, a tinted box becomes a dark tint of the same colour, and text is lightened as far as reading needs. Pictures, brand-coloured buttons and parts that were dark
-already stay as they were sent. A button above every adapted message, **Show as sent**, shows that
-message as it was sent, on white, until you open it again. **Always light** keeps the light sheet in
-every theme. A light theme never changes anyone's mail.
+lighter than it as it was sent, a tinted box becomes a dark tint of the same colour, and text is
+lightened as far as reading needs. Pictures, brand-coloured buttons and parts that were dark already
+stay as they were sent. A button above every adapted message, **Show as sent**, shows that
+message as it was sent, on white, and it keeps opening that way for you until you press **Show
+dark** on it. **Always light** keeps the light sheet in every theme. A light theme never changes
+anyone's mail.
+
+The arrow beside that button opens a menu with **Always show** the sender **as sent** and **Always
+show everyone at** the sender's domain **as sent** (not offered for gmail.com and the like, nor in
+Spam). Their mail then opens as sent from the start, and the same menu has **Stop showing as sent**;
+**Show dark** still turns one message dark, and it stays dark. The list is under **Settings →
+Reading & writing → Reading → Shown as sent**, where entries can also be typed in: addresses,
+patterns such as `news+*@example.com`, or a whole domain as `*@example.com`. All of this is yours
+alone: in a shared mailbox it changes nothing for the other members.
 
 **Layout** is **Flat** or **Boxed**. Flat puts the top bar and sidebar straight on the background
 and keeps only the main pane boxed; Boxed floats every panel as a card. Choosing one moves the
@@ -279,9 +289,9 @@ someone. Links to the older `/settings?section=…` addresses open the first pag
 **Settings → General → Language & region** sets the language the interface is shown in. Your mail is left
 exactly as it was written — nothing is translated, and nothing is rewritten.
 
-plMail ships **English**, **Deutsch**, **Français**, **简体中文** (Simplified Chinese) and **Pirate English**.
-Changing it reloads the page rather than patching it, because every string on screen has to be
-re-rendered.
+plMail ships **English**, **Deutsch**, **Français**, **简体中文** (Simplified Chinese), **日本語**
+(Japanese), **한국어** (Korean), **Nederlands** (Dutch) and **Pirate English**. Changing it reloads
+the page rather than patching it, because every string on screen has to be re-rendered.
 
 The same section carries **Time zone**, which decides the clock times and dates you are shown. It
 too rewrites nothing — the same instant is simply read on your own clock — and it can be left on the
@@ -292,10 +302,10 @@ clock: `2:30 pm` or `14:30`. It applies everywhere a time appears — the mail l
 calendar chip, the agenda, the day grid's hour axis — because a setting honoured in most places and
 not in one reads as a bug rather than as an option.
 
-Its default is **Follow your language**, which is what everyone is on until they change it: German
-and Simplified Chinese read 14:30, English reads 2:30 pm. That is a real state and not a value in
-disguise — leave it there and switching language switches the clock with it. Choosing one of the two explicitly pins it,
-whatever the language later becomes.
+Its default is **Follow your language**, which is what everyone is on until they change it: German,
+French, Simplified Chinese, Japanese, Korean and Dutch read 14:30, English reads 2:30 pm. That is a
+real state and not a value in disguise — leave it there and switching language switches the clock
+with it. Choosing one of the two explicitly pins it, whatever the language later becomes.
 
 Below that, **Show the time** puts the current time somewhere you can see it while reading mail:
 

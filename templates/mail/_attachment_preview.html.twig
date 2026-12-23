@@ -58,7 +58,9 @@ password opened it.
 
 {# A reply opens inline at the foot of the conversation, and falls back to the
    dock for a message that somehow is not threaded — the same choice
-   _message_actions makes, and made the same way so the two cannot drift. #}
+   _message_actions makes. Only the starting point: the reader also opens from
+   a list row, with the conversation not on screen, so mail--pdf-sign settles
+   the frame when the reply is sent (its #composeFrame). #}
 {% set composeFrame = message.thread is not null ? 'compose_inline' : 'compose_dock' %}
 {% set baseName     = (part.filename ?: 'document.pdf')|replace({'.pdf': '', '.PDF': ''}) %}
 {% set signedName   = baseName ~ '-signed.pdf' %}
@@ -70,7 +72,6 @@ password opened it.
          data-action="mail--pdf-viewer:opened->mail--pdf-sign#opened"
          data-mail--pdf-sign-action-value="{{ path('app_compose_reply_signed', { id: part.id, frame: composeFrame, thread: message.thread ? message.thread.id : null }) }}"
          data-mail--pdf-sign-token-value="{{ csrf_token('reply_signed' ~ part.id) }}"
-         data-mail--pdf-sign-frame-value="{{ composeFrame }}"
          data-mail--pdf-sign-filename-value="{{ signedName }}"
          data-mail--pdf-sign-unlocked-filename-value="{{ unlockedName }}"
          data-mail--pdf-sign-encrypted-text-value="{{ 'attachment.sign.protected'|trans }}"
@@ -354,7 +355,25 @@ password opened it.
            touch-none is what stops a finger stroke scrolling the reader
            instead of drawing on it. #}
         <div data-mail--pdf-sign-target="pad" hidden
-             class="shrink-0 border-t border-line bg-surface px-4 py-3">
+             class="shrink-0 border-t border-line bg-surface px-4 pb-3">
+
+            {# The grip: the pad sits at the bottom of the reader, so it grows
+               upwards. A trackpad stroke wanders, and a bigger pad is what
+               keeps it on the canvas. The size is not remembered. #}
+            <div role="separator" tabindex="0"
+                 aria-orientation="horizontal"
+                 aria-label="{{ 'attachment.sign.resize'|trans }}"
+                 title="{{ 'attachment.sign.resize'|trans }}"
+                 data-action="pointerdown->mail--pdf-sign#startResize
+                              pointermove->mail--pdf-sign#resize
+                              pointerup->mail--pdf-sign#endResize
+                              pointercancel->mail--pdf-sign#endResize
+                              keydown->mail--pdf-sign#resizeKey"
+                 class="group -mx-4 flex h-3 touch-none cursor-row-resize items-center justify-center
+                        focus-visible:outline-none">
+                <span class="h-1 w-10 rounded-full bg-line transition-colors
+                             group-hover:bg-ink-muted group-focus-visible:bg-accent"></span>
+            </div>
 
             <div class="flex items-center justify-between gap-3 pb-2">
                 <p class="text-xs text-ink-muted">{{ 'attachment.sign.draw'|trans }}</p>

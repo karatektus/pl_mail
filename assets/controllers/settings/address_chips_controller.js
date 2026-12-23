@@ -129,8 +129,17 @@ export default class extends Controller {
                 },
             },
             onItemAdd: () => {
+                // The query that made this chip is spent, but Tom Select's
+                // refresh for it is still queued (refreshThrottle, 300ms).
+                // Left to run, it reopened the panel on an empty query with
+                // an old suggestion active, and the next address typed and
+                // entered within that wait became that suggestion instead.
+                // Dropped as compose_controller.js drops it: `refreshTimeout`
+                // is Tom Select's own field, not an API.
+                clearTimeout(this.tom.refreshTimeout)
+                this.tom.refreshTimeout = null
                 this.tom.setTextboxValue("")
-                this.tom.refreshOptions(false)
+                this.tom.close()
                 this.#placeholder()
                 this.#save()
             },

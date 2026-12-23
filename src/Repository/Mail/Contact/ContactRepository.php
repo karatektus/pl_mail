@@ -12,6 +12,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -111,7 +112,7 @@ class ContactRepository extends ServiceEntityRepository
             ->select('c.id')
             ->where('c.id > :afterId')
             ->setParameter('afterId', $afterId)
-            ->orderBy('c.id', 'ASC')
+            ->orderBy('c.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getSingleColumnResult();
@@ -187,9 +188,9 @@ class ContactRepository extends ServiceEntityRepository
             ->setParameter('user', $user)
             ->setParameter('prefix',   mb_strtolower($query) . '%')
             ->setParameter('contains', '%' . mb_strtolower($query) . '%')
-            ->orderBy('c.frequency', 'DESC')
-            ->addOrderBy('CASE WHEN c.lastSeenAt IS NULL THEN 1 ELSE 0 END', 'ASC')
-            ->addOrderBy('c.lastSeenAt', 'DESC')
+            ->orderBy('c.frequency', SortDirection::Descending)
+            ->addOrderBy('CASE WHEN c.lastSeenAt IS NULL THEN 1 ELSE 0 END', SortDirection::Ascending)
+            ->addOrderBy('c.lastSeenAt', SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

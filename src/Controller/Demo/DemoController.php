@@ -20,6 +20,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -51,6 +52,7 @@ final class DemoController extends AbstractController
         private readonly DemoVisitorFingerprint      $fingerprint,
         private readonly AccountRepository           $accounts,
         private readonly EntityManagerInterface      $entityManager,
+        #[Target('demo_provision')]
         private readonly RateLimiterFactoryInterface $demoProvisionLimiter,
         #[Autowire('%app.demo_impressum_name%')]
         private readonly string                      $impressumName,

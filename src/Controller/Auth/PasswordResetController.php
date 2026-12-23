@@ -14,6 +14,7 @@ use App\Service\System\SystemMail\SystemMailer;
 use App\Service\User\PasswordChanger;
 use App\Service\User\SignInLinks;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -48,7 +49,9 @@ final class PasswordResetController extends AbstractController
         private readonly UserRepository              $users,
         private readonly OidcSettings                $oidc,
         private readonly MessageBusInterface         $bus,
+        #[Target('password_reset_address')]
         private readonly RateLimiterFactoryInterface $passwordResetAddressLimiter,
+        #[Target('password_reset_ip')]
         private readonly RateLimiterFactoryInterface $passwordResetIpLimiter,
         private readonly TranslatorInterface         $translator,
     ) {
