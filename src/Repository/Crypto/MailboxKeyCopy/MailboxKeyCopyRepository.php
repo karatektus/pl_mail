@@ -9,6 +9,7 @@ use App\Entity\Crypto\MailboxKeyCopy;
 use App\Entity\User\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<MailboxKeyCopy>
@@ -39,7 +40,7 @@ class MailboxKeyCopyRepository extends ServiceEntityRepository
             ->join('copy.receivingKey', 'receiving')
             ->where('copy.mailboxKey IN (:keys)')
             ->setParameter('keys', $keys)
-            ->orderBy('copy.id', 'ASC')
+            ->orderBy('copy.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -58,7 +59,7 @@ class MailboxKeyCopyRepository extends ServiceEntityRepository
             ->join('copy.receivingKey', 'receiving')
             ->where('copy.usr = :usr')
             ->setParameter('usr', $user)
-            ->orderBy('copy.id', 'ASC')
+            ->orderBy('copy.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

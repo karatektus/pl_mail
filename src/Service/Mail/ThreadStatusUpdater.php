@@ -207,8 +207,9 @@ final readonly class ThreadStatusUpdater
 
     /**
      * @param list<Message> $messages
+     * @param User|null     $actor    who did it, where nobody is signed in: a worker
      */
-    public function archive(array $messages): void
+    public function archive(array $messages, ?User $actor = null): void
     {
         $account = $this->accountOf($messages[0]);
 
@@ -248,7 +249,7 @@ final readonly class ThreadStatusUpdater
         $this->pins->moved($messages, discarded: false);
 
         // Shared mailboxes keep a log of who did this (#1010).
-        $this->activity?->messages(MailboxActivityAction::Archived, $messages);
+        $this->activity?->messages(MailboxActivityAction::Archived, $messages, actor: $actor);
 
         $this->finish($messages);
     }

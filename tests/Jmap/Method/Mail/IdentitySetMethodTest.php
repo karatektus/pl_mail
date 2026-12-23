@@ -25,9 +25,10 @@ use App\Tests\Jmap\JmapTestCase;
  * this is HTML arriving over an API and going into every outgoing message.
  *
  * bcc is stored, as the address's default Bcc (#692), with plMail's
- * `bccInherited` saying which of its three states is meant. replyTo is still
- * REFUSED rather than accepted and dropped: a client told it saved one, which
- * then sends mail without it, has no way to discover the difference.
+ * `bccInherited` saying which of its three states is meant; replyTo the same
+ * way, as its default Reply-To (#1237). A property plMail cannot store is
+ * REFUSED rather than accepted and dropped: a client told it saved one has no
+ * way to discover the difference.
  *
  * The destroy rules are the other half. An alias the provider discovered is
  * not the client's to remove — it returns on the next sync, so honouring the
@@ -76,7 +77,8 @@ final class IdentitySetMethodTest extends JmapTestCase
      */
     public static function unstorableProperties(): iterable
     {
-        yield 'replyTo' => ['replyTo'];
+        // Server-set in RFC 8621 §6: a client does not decide it.
+        yield 'mayDelete' => ['mayDelete'];
     }
 
     // ── signatures ────────────────────────────────────────────────────────
@@ -184,8 +186,8 @@ final class IdentitySetMethodTest extends JmapTestCase
 
     /**
      * Refused, not dropped. The refusal even names the property, because
-     * "invalidProperties" alone leaves a client guessing which of four fields
-     * it may not send.
+     * "invalidProperties" alone leaves a client guessing which field it may
+     * not send.
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('unstorableProperties')]
     public function testAPropertyPlmailCannotStoreIsRefusedByName(string $property): void
@@ -592,6 +594,84 @@ final class IdentitySetMethodTest extends JmapTestCase
 
         self::assertSame('invalidProperties', ((array) $result['notCreated'])['i1']['type']);
         self::assertCount(0, $this->account->aliases);
+    }
+
+    // ── default Reply-To (#1237) ──────────────────────────────────────────
+
+    /**
+     * RFC 8621 §6's `replyTo` is the composer's default Reply-To: the
+     * account's for an address with none of its own, null for one that says
+     * none — so an app sends where replies go the way the browser does.
+     */
+    public function testIdentityGetPublishesTheDefaultReplyTo(): void
+    {
+        $work = $this->alias('work@example.test', status: EmailAliasStatus::Primary);
+        $team = $this->alias('team@example.test');
+
+        $this->account->setSetting(Account::SETTING_DEFAULT_REPLY_TO, ['me@example.test']);
+        $this->account->setSetting(Account::defaultReplyToAliasSetting((int) $team->id), []);
+        $this->em->flush();
+
+        $identity = $this->identityById((string) $work->id);
+        self::assertSame([['name' => null, 'email' => 'me@example.test']], $identity['replyTo']);
+        self::assertTrue($identity['replyToInherited']);
+
+        $none = $this->identityById((string) $team->id);
+        self::assertNull($none['replyTo']);
+        self::assertFalse($none['replyToInherited']);
+    }
+
+    public function testAReplyToSetOnUpdateIsTheAddresssOwnAndInheritedPutsTheAccountsBack(): void
+    {
+        $alias = $this->alias('team@example.test');
+        $this->account->setSetting(Account::SETTING_DEFAULT_REPLY_TO, ['me@example.test']);
+        $this->em->flush();
+
+        $this->handle(['update' => [(string) $alias->id => ['replyTo' => [['email' => 'Ann@Example.test']]]]]);
+
+        $identity = $this->identityById((string) $alias->id);
+        self::assertSame([['name' => null, 'email' => 'ann@example.test']], $identity['replyTo']);
+        self::assertFalse($identity['replyToInherited']);
+
+        $this->handle(['update' => [(string) $alias->id => ['replyTo' => null]]]);
+        $stored = $this->account->getSetting(Account::defaultReplyToAliasSetting((int) $alias->id));
+        self::assertSame([], $stored, 'null is the deliberate "none"');
+
+        $this->handle(['update' => [(string) $alias->id => ['replyToInherited' => true]]]);
+        self::assertSame([['name' => null, 'email' => 'me@example.test']], $this->identityById((string) $alias->id)['replyTo']);
+    }
+
+    /** `replyToInherited: false` alone starts a list of its own from the account's. */
+    public function testReplyToInheritedFalseStartsAnOwnListFromTheAccounts(): void
+    {
+        $alias = $this->alias('team@example.test');
+        $this->account->setSetting(Account::SETTING_DEFAULT_REPLY_TO, ['me@example.test']);
+        $this->em->flush();
+
+        $this->handle(['update' => [(string) $alias->id => ['replyToInherited' => false]]]);
+
+        $identity = $this->identityById((string) $alias->id);
+        self::assertSame([['name' => null, 'email' => 'me@example.test']], $identity['replyTo']);
+        self::assertFalse($identity['replyToInherited']);
+    }
+
+    public function testAReplyToGivenOnCreateIsStoredAndABadOneLeavesNoAlias(): void
+    {
+        $result = $this->handle([
+            'create' => ['i1' => ['email' => 'new@example.test', 'replyTo' => [['email' => 'ann@example.test']]]],
+        ]);
+
+        $identity = $this->identityById(((array) $result['created'])['i1']['id']);
+        self::assertSame([['name' => null, 'email' => 'ann@example.test']], $identity['replyTo']);
+
+        $result = $this->handle([
+            'create' => ['i2' => ['email' => 'other@example.test', 'replyTo' => [['email' => 'nope']]]],
+        ]);
+
+        $error = ((array) $result['notCreated'])['i2'];
+        self::assertSame('invalidProperties', $error['type']);
+        self::assertStringContainsString('replyTo', $error['description']);
+        self::assertCount(1, $this->account->aliases);
     }
 
     public function testIdentityGetRefusesANonArrayIdsArgument(): void

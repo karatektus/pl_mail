@@ -12,6 +12,7 @@ use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use OTPHP\TOTP;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\NativeClock;
 
 /**
  * Enrolment end to end, against the real database.
@@ -78,7 +79,7 @@ final class TwoFactorEnrolmentTest extends KernelTestCase
     /** The code the user's app would be showing right now. */
     private function currentCode(User $user): string
     {
-        return TOTP::create($user->totpSecret, 30, 'sha1', 6)->now();
+        return TOTP::createFromSecret($user->totpSecret, new NativeClock())->now();
     }
 
     public function testBeginStagesASecretWithoutEnablingAnything(): void

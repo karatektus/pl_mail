@@ -133,7 +133,10 @@ final readonly class MailBodySanitizer
         // sanitizeComposedBody().
         $sanitizer = true === $message->hasFlag(MessageFlag::DRAFT)
             ? $this->buildComposeSanitizer()
-            : $this->buildSanitizer();
+            // A rule for wide screens, kept for the browser to apply where the
+            // frame is wide enough: see WideScreenRules and WideScreenLayout.
+            // Only on the copy that is shown, not in a quote that is sent on.
+            : new HtmlSanitizer($this->allowList()->allowAttribute(WideScreenRules::ATTRIBUTE, '*'));
 
         $html = $sanitizer->sanitize(self::withoutStyleSheets($html));
 

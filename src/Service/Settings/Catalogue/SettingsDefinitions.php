@@ -225,6 +225,8 @@ final class SettingsDefinitions
             self::bool('alwaysShowImages', 'card-images', 'settings.images.always_show', 'user:alwaysShowImages', 'settings.images.always_show_hint'),
             // The senders whose images always load: a list to add to and prune.
             self::link('remoteImages', 'card-images', 'settings.images.senders.heading', 'remoteImages'),
+            // The senders left as sent on a dark reading pane (#1181): the web's only.
+            self::link('shownAsSent', 'card-as-sent', 'settings.as_sent.heading', null),
             ...array_map(static fn (SenderPictureKind $kind): Setting => self::bool(
                 sprintf('senderPicture.%s', $kind->value), 'card-sender-pictures',
                 sprintf('settings.sender_pictures.%s', $kind->value), sprintf('user:senderPicture.%s', $kind->value),
@@ -263,6 +265,10 @@ final class SettingsDefinitions
                 new SettingOption(false, 'settings.compose_behavior.reply'),
                 new SettingOption(true, 'settings.compose_behavior.reply_all'),
             ], 'settings.compose_behavior.default_reply_hint'),
+            self::choice('sendAndArchiveByDefault', 'card-compose-behaviour', 'settings.compose_behavior.send_and_archive', 'pref:sendAndArchiveByDefault', [
+                new SettingOption(false, 'compose.send'),
+                new SettingOption(true, 'compose.send_and_archive'),
+            ], 'settings.compose_behavior.send_and_archive_hint'),
             self::link('composeDefaults', 'card-read-receipts', 'settings.compose_defaults.heading', 'composeDefaults'),
             self::link('signature', 'card-signature', 'settings.signature.heading', 'signature'),
             self::link('templates', 'card-templates', 'settings.templates.heading', 'templates'),

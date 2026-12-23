@@ -27,7 +27,7 @@ test("a mailto: in a message opens the dock with what the link carries", async (
     await mailRow(page, NEWSLETTER).click();
     await page.waitForURL(/\/mail\/thread\/\d+/);
 
-    const frame = page.frameLocator(".mail-message-body iframe").first();
+    const frame = page.locator(".mail-message-body iframe").first().contentFrame();
     await frame.getByRole("link", { name: "Write to us" }).click();
 
     const window = page.locator(dock);

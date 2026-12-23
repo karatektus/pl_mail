@@ -12,6 +12,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -112,7 +113,7 @@ class AccountRepository extends ServiceEntityRepository
             ->andWhere('account.pushEnabled = true')
             ->andWhere('account.mailEnabled = true OR account.calendarEnabled = true OR account.contactsEnabled = true OR account.tasksEnabled = true')
             ->setParameter('jmap', IncomingProtocol::Jmap)
-            ->orderBy('account.id', 'ASC')
+            ->orderBy('account.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -132,7 +133,7 @@ class AccountRepository extends ServiceEntityRepository
             ->addSelect('LOWER(COALESCE(account.email, account.username)) AS HIDDEN sortName')
             ->andWhere('account.usr = :usr')
             ->setParameter('usr', $user)
-            ->orderBy('sortName', 'ASC')
+            ->orderBy('sortName', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -149,8 +150,8 @@ class AccountRepository extends ServiceEntityRepository
             ->addSelect('LOWER(COALESCE(account.email, account.username)) AS HIDDEN sortName')
             ->andWhere('account.usr = :usr')
             ->setParameter('usr', $user)
-            ->orderBy('account.sortOrder', 'ASC')
-            ->addOrderBy('sortName', 'ASC')
+            ->orderBy('account.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('sortName', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -176,8 +177,8 @@ class AccountRepository extends ServiceEntityRepository
             ->andWhere('account.usr = :usr')
             ->andWhere('account.mailEnabled = true AND account.hidden = false')
             ->setParameter('usr', $user)
-            ->orderBy('account.sortOrder', 'ASC')
-            ->addOrderBy('sortName', 'ASC')
+            ->orderBy('account.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('sortName', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -209,8 +210,8 @@ class AccountRepository extends ServiceEntityRepository
             ->join('a.usr', 'u')->addSelect('u')
             ->where('a.managed = true')
             ->andWhere('u.deletedAt IS NULL')
-            ->orderBy('LOWER(a.email)', 'ASC')
-            ->addOrderBy('a.id', 'ASC')
+            ->orderBy('LOWER(a.email)', SortDirection::Ascending)
+            ->addOrderBy('a.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -232,8 +233,8 @@ class AccountRepository extends ServiceEntityRepository
             ->where('a.managed = true OR a.usr = :admin')
             ->andWhere('u.deletedAt IS NULL')
             ->setParameter('admin', $admin)
-            ->orderBy('LOWER(a.email)', 'ASC')
-            ->addOrderBy('a.id', 'ASC')
+            ->orderBy('LOWER(a.email)', SortDirection::Ascending)
+            ->addOrderBy('a.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

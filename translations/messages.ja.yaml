@@ -650,6 +650,10 @@ admin:
             safe_html_unknown_elements:
                 explanation: 'クリーンアップ処理が知らない要素（たとえば一部の予約確認メール）を使ったHTMLメールが、本文が空白のまま表示されることがありました。すべてのHTMLメールを読み取り、そのような要素を含むものについて表示用コピーをもう一度クリーンアップします。'
                 summary: '未知の要素のために空白で表示されたHTMLメールを復元'
+            safe_html_wide_screen_media:
+                explanation: >-
+                    スマートフォン向けを基本に作られ、最小幅の画面ルールでデスクトップ向けレイアウトに切り替える HTML メールは、デスクトップの閲覧ペインでもスマートフォン向けのレイアウトで表示されていました。横に並ぶはずの列が縦に積まれ、ボタンが片側に寄っていました。修正したルールで、これらのメッセージの表示用コピーをもう一度クリーンにします。
+                summary: 'スマートフォン向けを基本に作られた HTML メールのデスクトップ向けレイアウトを復元'
             safe_html_xhtml_namespace:
                 explanation: >-
                     XHTML の名前空間を宣言した HTML メール（多くのニュースレターのテンプレートがそうです）は、スタイルシートなしで保存され、余白、リンクのスタイル、画像のレイアウトが失われていました。修正したルールで、これらのメッセージの表示用コピーをもう一度クリーンにします。
@@ -2470,6 +2474,7 @@ compose:
         hide: '引用部分を隠す'
         remove: '引用部分を削除'
         show: '引用部分を表示'
+    reply_to: '返信先'
     resize:
         hint: 'ドラッグしてサイズを変更。ダブルクリックで標準サイズに戻ります。'
         label: '作成ウィンドウのサイズを変更'
@@ -2508,6 +2513,7 @@ compose:
         too_large: 'ファイルが大きすぎます'
     add_bcc: 'Bccを追加'
     add_cc: 'Ccを追加'
+    add_reply_to: '返信先を設定'
     attach: 'ファイルを添付'
     attach_failed: '添付できませんでした'
     attach_remove_failed: '添付ファイルを削除できませんでした'
@@ -2672,6 +2678,7 @@ compose:
     save_and_close: '下書きを保存して閉じる'
     send: '送信'
     send_options: '送信オプション'
+    send_and_archive: "送信してアーカイブ"
     sending: '送信中…'
     signature: '署名を挿入'
     signature_fixed: '管理者が設定した署名'
@@ -3714,6 +3721,11 @@ message:
         smime_unreadable: 'このメールは、plMailが持っていない証明書宛てにS/MIMEで暗号化されています。「設定 → 暗号化」でインポートするか、その証明書を持つメールソフトでメールを開いてください。'
         smime_unsupported: 'このメールはplMailが開けない暗号方式で暗号化されています。対応しているのはAESのみです。'
     dark_reading:
+        always: '%sender% を常に送信時のまま表示'
+        always_domain: '%domain% の全員を常に送信時のまま表示'
+        forget: '送信時のままの表示をやめる'
+        forget_domain: '%domain% の全員について、送信時のままの表示をやめる'
+        more: 'その他の表示方法'
         show_as_sent: '送信時の表示で見る'
         show_dark: 'ダークで表示'
     filter_check:
@@ -3786,13 +3798,12 @@ message:
     images:
         always: '%sender%からの画像を常に表示'
         always_domain: '%domain%の全員からの画像を常に表示'
+        block: '画像をブロック'
         blocked: '{1}プライバシー保護のため、1件の画像をブロックしました|]1,Inf[ プライバシー保護のため、%count%件の画像をブロックしました'
         more: '画像のその他の表示方法'
         show_once: '画像を表示'
-        stop_trusting: '表示しない'
-        trusted: '%sender%からの画像は常に表示されます'
-        trusted_domain: '%domain%の全員からの画像は常に表示されます'
-        trusted_pattern: '%pattern%に一致する差出人からの画像は常に表示されます'
+        stop_trusting: '画像の常時表示をやめる'
+        stop_trusting_domain: '%domain%の全員からの画像の常時表示をやめる'
     original:
         copied: 'コピーしました'
         copy: 'クリップボードにコピー'
@@ -4412,6 +4423,15 @@ settings:
         refresh: 'プロバイダーから更新'
         subheading: 'このアカウントが送受信に使うアドレスです。'
         system: 'システム'
+    as_sent:
+        add_label: '送信時のまま表示する差出人を追加'
+        clear: 'すべて削除'
+        clear_confirm: '{1}この差出人のメールを再びダーク表示にしますか？|]1,Inf[%count% 件の差出人のメールを再びダーク表示にしますか？'
+        empty: 'まだありません。ダークな閲覧ペインで、メッセージ上部の「送信時の表示で見る」の横のメニューから「… を常に送信時のまま表示」を選ぶと、差出人がここに追加されます。'
+        heading: '送信時のまま表示'
+        hint: '閲覧ペインがダークのとき、これらの差出人のメールは送信時のまま白い背景で開きます。アドレス、news+*@example.com のようなパターン、または *@example.com の形でドメイン全体。カンマかスペースで区切って複数まとめて追加できます。'
+        rejected: '{1}アドレスでもドメインでもないため追加しませんでした: %entries%|]1,Inf[アドレスでもドメインでもないため追加しませんでした: %entries%'
+        subheading: 'ダークな閲覧ペインでも送信時のまま表示する差出人。'
     auto_advance:
         heading: '自動的に次へ'
         hint: '開いているスレッドをアーカイブ、削除、移動、スヌーズ、迷惑メール報告した後の動作です。「次」は一覧でその下にあるスレッド、「前」は上にあるスレッドです。該当するスレッドがなければ一覧に戻ります。'
@@ -4776,6 +4796,17 @@ settings:
                 always: '常に送信'
                 ask: '毎回確認'
                 never: '送信しない'
+        reply_to:
+            for_alias: '%alias%の返信先'
+            hint: '返信は差出人ではなくこれらのアドレスに届きます。作成開始時に入力され、メッセージごとに変更できます。'
+            label: '返信先'
+            per_address:
+                account_list: 'アカウントと同じ: %addresses%'
+                account_none: 'アカウントと同じ: 差出人に返信'
+                inherit: 'アカウントと同じ'
+                nobody: 'なし（返信はこのアドレスに届きます）'
+                override: '独自のリスト'
+            placeholder: 'アドレスを追加…'
         saved: '保存しました。'
         subheading: '各アカウントが送受信時にデフォルトで行う動作と、設定が異なるアドレス。'
         summary:
@@ -4784,6 +4815,8 @@ settings:
             exceptions: '例外: %number%件'
             no_bcc: 'Bccなし'
             receipts: '開封確認: %mode%'
+            reply_to: '返信先: %addresses%'
+            reply_to_sender: '差出人に返信'
             same_as_account: 'アカウントと同じ'
     filters:
         account: 'アカウント'
@@ -5087,6 +5120,8 @@ settings:
         default_reply_hint: '複数の人に送られたメールで、どちらの返信を先に表示するか。もう一方もその隣に残ります。'
         reply: '返信'
         reply_all: '全員に返信'
+        send_and_archive: "返信の送信ボタン"
+        send_and_archive_hint: "返信、または会話から開いた転送で送信ボタンが行う動作です。もう一方は常に横のメニューにあります。会話はメールが送信された後にアーカイブされるため、元に戻すと受信トレイに残ります。"
         heading: '作成'
         mailto: 'メールリンク'
         mailto_app_linux: 'plMailはインストール済みアプリとして動作しています。ほかのプログラムからのリンクは、plMailがデスクトップのデフォルトのメールプログラムになると、ここに届きます。デスクトップの設定の「デフォルトのアプリケーション」でplMailを選ぶか、~/.local/share/applicationsにあるplMailの .desktopファイルを指定してxdg-settings set default-url-scheme-handler mailtoを実行してください。'
@@ -5584,11 +5619,12 @@ settings:
             ai: 'ai 人工知能 アシスタント 要約 文章作成 モデル 翻訳 summary writing help model translation translate'
             aliases: 'エイリアス 差出人 送信元 アドレス alias identity sender from address gmail gmailify 収集 重複 統合 collect duplicate merge'
             app_passwords: 'アプリパスワード imap smtp クライアント thunderbird トークン api jmap'
+            as_sent: 'ダーク 閲覧 送信時のまま 元の表示 白 ニュースレター 差出人 ドメイン dark reading show as sent original'
             auto_advance: '自動 次 前 アーカイブ 削除 開いたスレッド'
             reactions: 'リアクション 絵文字 いいね ハート gmail'
             calendars: 'カレンダー caldav ics 購読 フィード subscribe feed まもなく 共有メールボックス'
             clock: '時計 時刻 12 24 時間 午前 午後 形式 hour am pm time format'
-            compose_behaviour: '作成 mailto メールリンク デフォルト メールプログラム 転送 引用 送信 email links default forward quote send 全員に返信 既定の返信 reply all 送信取り消し 取り消し 遅延 undo'
+            compose_behaviour: '作成 mailto メールリンク デフォルト メールプログラム 転送 引用 送信 email links default forward quote send 全員に返信 既定の返信 reply all 送信取り消し 取り消し 遅延 undo アーカイブ archive'
             contacts: '連絡先 アドレス帳 carddav address book'
             conversation_view: 'スレッド 会話 個別のメール グループ化 リスト threads threading conversations single emails grouping flat list'
             dark_reading: 'ダーク ダークモード 夜 メール 閲覧 反転 オリジナル 白'
@@ -5602,7 +5638,7 @@ settings:
             integrations: '連携 nextcloud dropbox drive onedrive immich paperless クラウド webdav cloud'
             label_view: 'アカウント別 グループ 統合 フォルダー サイドバー by account grouped merged folders sidebar'
             labels: 'ラベル フォルダー タグ 未読 すべてのメール folders tags unread all mail'
-            language: '言語 ロケール 日本語 英語 ドイツ語 フランス語 中国語 locale english german french chinese'
+            language: '言語 ロケール 日本語 英語 ドイツ語 フランス語 中国語 韓国語 オランダ語 locale english german french chinese korean dutch'
             libravatar: 'libravatar アバター 画像 写真 共有 公開 プロフィール avatar picture photo share public profile'
             list_content: '添付ファイル チップ クリップ ファイル ラベル 差出人 日付 時刻 件数 返信済み attachments chips paperclip files labels sender date time count replied answered'
             list_layout: '行 1行 コンパクト 密度 プレビュー スニペット 縦 幅 rows one line compact dense preview snippet stacked lines width'
@@ -5614,7 +5650,7 @@ settings:
             password: 'パスワード ログイン login sign-in'
             pinning: 'ピン留め ピン 固定 先頭 リマインダー pin pinned thumbtack sticky top reminder'
             profile: 'プロフィール 名前 アバター 写真 画像 name avatar photo picture'
-            read_receipts: '開封確認 既読通知 mdn receipt confirmation bcc コピー バックアップ 常時 copy backup always'
+            read_receipts: '開封確認 既読通知 mdn receipt confirmation bcc コピー バックアップ 常時 copy backup always 返信先 reply-to'
             search_meaning: '意味 セマンティック 類似 意味で検索 semantic meaning ai search similar'
             search_scope: '検索 範囲 ワークスペース フィルター search scope workspace space filter'
             sender_pictures: '差出人 画像 写真 アバター gravatar libravatar bimi ロゴ アイコン avatar picture photo logo icon sender'
@@ -6038,6 +6074,7 @@ shortcuts:
         select_starred: 'スター付きを選択'
         select_unread: '未読を選択'
         send: "メッセージを送信"
+        send_other: "もう一方の方法で送信（会話もアーカイブする／しない）"
         settings_palette: "設定を検索"
         snooze: 'スヌーズ'
         spam: '迷惑メールにする'

@@ -160,7 +160,7 @@ final class NextcloudDriverTest extends TestCase
         $driver = $this->driver([new MockResponse('', ['http_code' => 401])]);
 
         $this->expectException(IntegrationException::class);
-        $this->expectExceptionMessage('Nextcloud rejected the username or app password.');
+        $this->expectExceptionMessageIsOrContains('Nextcloud rejected the username or app password.');
 
         $driver->verify($this->integration());
     }
@@ -228,7 +228,7 @@ final class NextcloudDriverTest extends TestCase
         $driver = $this->driver([]);
 
         $this->expectException(IntegrationException::class);
-        $this->expectExceptionMessage('That destination folder is not allowed.');
+        $this->expectExceptionMessageIsOrContains('That destination folder is not allowed.');
 
         $driver->assertDestination($this->integration(), 'Documents/../../etc');
     }

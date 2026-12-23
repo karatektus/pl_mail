@@ -64,6 +64,7 @@ final class PreferencesMapper
         'assistantFeatures', 'assistantAboutMe', 'assistantInstructions',
         'assistantReplyContext', 'assistantTranslateInto',
         'messageList', 'forwardQuoteFolded', 'sendFeedback', 'undoSendSeconds', 'replyAllByDefault',
+        'sendAndArchiveByDefault',
     ];
 
     /**
@@ -103,6 +104,7 @@ final class PreferencesMapper
         'publishLibravatar'      => 'publishesLibravatar',
         // Reply all first where a mail offers both (#1139).
         'replyAllByDefault'      => 'replyAllByDefault',
+        'sendAndArchiveByDefault' => 'sendAndArchiveByDefault',
     ];
 
     /**

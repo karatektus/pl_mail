@@ -7,8 +7,10 @@ namespace App\Controller\Settings;
 use App\Controller\ChecksCsrf;
 use App\Domain\Enum\Mail\ReadReceiptMode;
 use App\Entity\Mail\Account;
+use App\Entity\Mail\EmailAlias;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Security\Voter\OwnershipVoter;
+use App\Service\Mail\DefaultAddressList;
 use App\Service\Mail\DefaultBccProvider;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -19,19 +21,20 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\UX\Turbo\TurboBundle;
 
 /**
- * The Compose defaults card: read receipts and Always Bcc, per account, with
- * the addresses that differ from their account listed as exceptions.
+ * The Compose defaults card: read receipts, Always Bcc and Reply-To (#1237),
+ * per account, with the addresses that differ from their account listed as
+ * exceptions.
  *
  * Shaped after AliasController deliberately — same per-action CSRF, same
  * ownership check, same stream-or-redirect response — because a settings
  * panel that behaves differently from the one beside it is a panel users
  * learn twice.
  *
- * TWO SETTINGS, TWO LEVELS
- * ────────────────────────
+ * THREE SETTINGS, TWO LEVELS
+ * ──────────────────────────
  * Each setting has an account value and a per-alias override, and an override
  * is read by its key's PRESENCE: inherit REMOVES the key, and the negative
- * answer — "never send", "Bcc nobody" — STORES it. An address with either key
+ * answer — "never send", "Bcc nobody" — STORES it. An address with any key
  * is an exception, which is the only way an address appears on the card
  * (#692: one row per alias did not scale past a few accounts).
  *
@@ -42,9 +45,10 @@ use Symfony\UX\Turbo\TurboBundle;
  * (never send)") and a partial swap could leave them disagreeing. It comes
  * back with the account (and exception) that was being edited still open.
  *
- * A Bcc chip added or removed: only the summary lines and captions are
- * replaced. Replacing the panel would rebuild the chip field under the cursor
- * and throw the person out of it between two addresses. See bccResponse().
+ * A Bcc or Reply-To chip added or removed: only the summary lines and
+ * captions are replaced. Replacing the panel would rebuild the chip field
+ * under the cursor and throw the person out of it between two addresses. See
+ * addressListResponse().
  *
  * NO MIGRATION. Every setting here lives in Account::$settings, the existing
  * jsonb bag — keyed per alias id for the overrides and on a fixed key for the
@@ -131,35 +135,11 @@ final class ComposeDefaultsController extends AbstractController
         $this->assertCsrf($request, 'compose-defaults-bcc' . $account->id);
         $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
 
-        $parsed = DefaultBccProvider::parse($this->submittedAddresses($request));
-        $error  = $this->bccError($parsed);
-
-        if (null !== $error) {
-            return $this->streamResponse($request, $account, null, $error, 'error');
-        }
-
-        // Nothing above the account to inherit from, so an empty list and no
-        // key say the same thing — and no key is the one that keeps the bag
-        // free of a setting nobody has.
-        if ([] === $parsed['addresses']) {
-            $account->unsetSetting(Account::SETTING_DEFAULT_BCC);
-        } else {
-            $account->setSetting(Account::SETTING_DEFAULT_BCC, $parsed['addresses']);
-        }
-
-        $this->em->flush();
-
-        return $this->bccResponse($request, $account);
+        return $this->saveAccountList($request, $account, DefaultAddressList::bcc());
     }
 
     /**
-     * Start, change or end one address's own Bcc list.
-     *
-     * Three posts on one route, as SignatureController::setForAlias() has:
-     * `inherit` removes the key (the account's list applies again),
-     * `override` starts one seeded with the account's list so the field opens
-     * on what was in force, and `addresses` stores the list — empty included,
-     * which is the deliberate "this address Bccs nobody".
+     * Start, change or end one address's own Bcc list. See saveAliasList().
      */
     #[Route('/{aliasId}/bcc', name: 'bcc_alias', requirements: ['aliasId' => '\\d+'], methods: ['POST'])]
     public function setBccForAlias(Request $request, Account $account, int $aliasId): Response
@@ -167,42 +147,36 @@ final class ComposeDefaultsController extends AbstractController
         $this->assertCsrf($request, 'compose-defaults-bcc-alias' . $aliasId);
         $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
 
-        $alias = $this->ownedAlias($account, $aliasId);
-        $key   = Account::defaultBccAliasSetting((int) $alias->id);
-
-        if (true === $request->request->getBoolean('inherit')) {
-            $account->unsetSetting($key);
-            $this->em->flush();
-
-            return $this->streamResponse($request, $account, $alias->id, 'settings.compose_defaults.saved');
-        }
-
-        if (true === $request->request->getBoolean('override')) {
-            // A stale panel posting this twice must not overwrite a list that
-            // has been edited since with the account's.
-            if (null === $account->getSetting($key)) {
-                $account->setSetting($key, DefaultBccProvider::normalize($account->getSetting(Account::SETTING_DEFAULT_BCC)));
-                $this->em->flush();
-            }
-
-            return $this->streamResponse($request, $account, $alias->id, 'settings.compose_defaults.saved');
-        }
-
-        $parsed = DefaultBccProvider::parse($this->submittedAddresses($request));
-        $error  = $this->bccError($parsed);
-
-        if (null !== $error) {
-            return $this->streamResponse($request, $account, $alias->id, $error, 'error');
-        }
-
-        $account->setSetting($key, $parsed['addresses']);
-        $this->em->flush();
-
-        return $this->bccResponse($request, $account);
+        return $this->saveAliasList($request, $account, $this->ownedAlias($account, $aliasId), DefaultAddressList::bcc());
     }
 
     /**
-     * Make an address follow its account in everything again: both overrides
+     * The account's default Reply-To list (#1237). An empty list removes it.
+     */
+    #[Route('/reply-to', name: 'reply_to_default', methods: ['POST'])]
+    public function setReplyToDefault(Request $request, Account $account): Response
+    {
+        $this->assertCsrf($request, 'compose-defaults-reply-to' . $account->id);
+        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+
+        return $this->saveAccountList($request, $account, DefaultAddressList::replyTo());
+    }
+
+    /**
+     * Start, change or end one address's own Reply-To (#1237). See
+     * saveAliasList().
+     */
+    #[Route('/{aliasId}/reply-to', name: 'reply_to_alias', requirements: ['aliasId' => '\\d+'], methods: ['POST'])]
+    public function setReplyToForAlias(Request $request, Account $account, int $aliasId): Response
+    {
+        $this->assertCsrf($request, 'compose-defaults-reply-to-alias' . $aliasId);
+        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $account);
+
+        return $this->saveAliasList($request, $account, $this->ownedAlias($account, $aliasId), DefaultAddressList::replyTo());
+    }
+
+    /**
+     * Make an address follow its account in everything again: every override
      * removed at once, which is what taking it off the list of exceptions
      * means.
      */
@@ -216,12 +190,68 @@ final class ComposeDefaultsController extends AbstractController
 
         $account->unsetSetting(Account::readReceiptAliasSetting((int) $alias->id));
         $account->unsetSetting(Account::defaultBccAliasSetting((int) $alias->id));
+        $account->unsetSetting(Account::defaultReplyToAliasSetting((int) $alias->id));
         $this->em->flush();
 
         return $this->streamResponse($request, $account, null, 'settings.compose_defaults.saved');
     }
 
     // ── Private ───────────────────────────────────────────────────────────────
+
+    /** Store an account's own list, Bcc or Reply-To, from the chips. */
+    private function saveAccountList(Request $request, Account $account, DefaultAddressList $list): Response
+    {
+        $parsed = DefaultBccProvider::parse($this->submittedAddresses($request));
+        $error  = $this->addressListError($parsed);
+
+        if (null !== $error) {
+            return $this->streamResponse($request, $account, null, $error, 'error');
+        }
+
+        $list->storeForAccount($account, $parsed['addresses']);
+        $this->em->flush();
+
+        return $this->addressListResponse($request, $account);
+    }
+
+    /**
+     * Start, change or end one address's own list, Bcc or Reply-To.
+     *
+     * Three posts on one route, as SignatureController::setForAlias() has:
+     * `inherit`, `override` and `addresses` — see
+     * DefaultAddressList::storeForAlias() for what each stores. The first two
+     * change which controls the panel shows, so the whole panel comes back.
+     */
+    private function saveAliasList(Request $request, Account $account, EmailAlias $alias, DefaultAddressList $list): Response
+    {
+        $id = (int) $alias->id;
+
+        if (true === $request->request->getBoolean('inherit')) {
+            $list->storeForAlias($account, $id, 'inherit');
+            $this->em->flush();
+
+            return $this->streamResponse($request, $account, $alias->id, 'settings.compose_defaults.saved');
+        }
+
+        if (true === $request->request->getBoolean('override')) {
+            $list->storeForAlias($account, $id, 'own');
+            $this->em->flush();
+
+            return $this->streamResponse($request, $account, $alias->id, 'settings.compose_defaults.saved');
+        }
+
+        $parsed = DefaultBccProvider::parse($this->submittedAddresses($request));
+        $error  = $this->addressListError($parsed);
+
+        if (null !== $error) {
+            return $this->streamResponse($request, $account, $alias->id, $error, 'error');
+        }
+
+        $list->storeForAlias($account, $id, $parsed['addresses']);
+        $this->em->flush();
+
+        return $this->addressListResponse($request, $account);
+    }
 
     /**
      * The chip field posts `addresses[]`, one per chip; a form without
@@ -250,7 +280,7 @@ final class ComposeDefaultsController extends AbstractController
      *
      * @return array{0: string, 1: array<string, string|int>}|null
      */
-    private function bccError(array $parsed): ?array
+    private function addressListError(array $parsed): ?array
     {
         if (null !== $parsed['invalid']) {
             return ['settings.compose_defaults.bcc.invalid', ['%address%' => $parsed['invalid']]];
@@ -264,11 +294,12 @@ final class ComposeDefaultsController extends AbstractController
     }
 
     /**
-     * After a Bcc chip: the account's summary line, its exceptions' summaries
-     * and the captions that quote the account list — and nothing else, so the
-     * chip field being typed in stays where it is. See the class docblock.
+     * After a Bcc or Reply-To chip: the account's summary line, its
+     * exceptions' summaries and the captions that quote the account lists —
+     * and nothing else, so the chip field being typed in stays where it is.
+     * See the class docblock.
      */
-    private function bccResponse(Request $request, Account $account): Response
+    private function addressListResponse(Request $request, Account $account): Response
     {
         if (TurboBundle::STREAM_FORMAT === $request->getPreferredFormat()) {
             $request->setRequestFormat(TurboBundle::STREAM_FORMAT);

@@ -8,6 +8,7 @@ use App\Entity\Mail\Account;
 use App\Entity\Rule\MailRule;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -72,8 +73,8 @@ class MailRuleRepository extends ServiceEntityRepository
             ->andWhere('rule.isEnabled = :enabled')
             ->setParameter('account', $account)
             ->setParameter('enabled', true)
-            ->orderBy('rule.sortOrder', 'ASC')
-            ->addOrderBy('rule.id', 'ASC')
+            ->orderBy('rule.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('rule.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -96,8 +97,8 @@ class MailRuleRepository extends ServiceEntityRepository
             ->andWhere('rule.isEnabled = :enabled')
             ->setParameter('usr', $user)
             ->setParameter('enabled', true)
-            ->orderBy('rule.sortOrder', 'ASC')
-            ->addOrderBy('rule.id', 'ASC')
+            ->orderBy('rule.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('rule.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

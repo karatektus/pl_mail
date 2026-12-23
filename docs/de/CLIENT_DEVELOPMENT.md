@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:9bba899a25197542890325232030513f94ba9e00 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:f9f4887c65e0c8b2651b5a99e38c82712d2f6e13 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -592,8 +592,8 @@ ist derselbe Wert, den das Web liest; eine Änderung in deiner App erscheint im 
 - **`Preferences/get`** (ohne `accountId`; die Singleton-Id ist `"singleton"`) liefert jede
   Eigenschaft: `firstName`, `lastName`, `jobTitle`, `phone`, `timeZone` (IANA, `null` für die
   Vorgabe des Servers), `locale` (`null` für die Vorgabe des Servers), `markReadAfter` (Sekunden,
-  `0` sofort, `null` nie), `archiveMarksRead` (setze `$seen` im selben Patch, wenn die Person
-  archiviert), `conversationView`, `newestFirst`, `swipeLeft`, `swipeRight`,
+  `0` sofort, `null` nie), `archiveMarksRead` (der Server markiert Mail beim Archivieren als
+  gelesen und wieder als ungelesen, wenn du sie zurücklegst; schicke bei beidem kein `$seen` mit), `conversationView`, `newestFirst`, `swipeLeft`, `swipeRight`,
   `deleteNowButtons`, `searchSort`, `accountInboxTabs`, `labelsByAccount`, `foldersInLabels`,
   `pinDurationDays` (`null` bis zum Lösen), `pinKeepOnMove`, `pinReminderAt`,
   `notificationContent`, `protectSubject`, `autocryptHeader`, `attachPublicKey`, `signPlainMail`,
@@ -614,7 +614,9 @@ ist derselbe Wert, den das Web liest; eine Änderung in deiner App erscheint im 
   ([#1228](https://github.com/karatektus/pl_mail/issues/1228)): wie lange ein Senden zurückgehalten
   wird, damit es noch abgesagt werden kann, einer der Werte aus `undoSendChoices`; `0` ist Aus. Sende
   mit `HOLDFOR` auf diesen Wert (bei `0` ohne) und biete „Rückgängig“ zwei Sekunden kürzer an, wie
-  das Web; bei `0` biete keins an.
+  das Web; bei `0` biete keins an. Und `sendAndArchiveByDefault`
+  ([#1012](https://github.com/karatektus/pl_mail/issues/1012)): ob der Senden-Knopf einer Antwort auch
+  die Konversation archiviert, sobald die Mail raus ist; biete die andere Wahl daneben an.
 - **`Preferences/set`** `update: { "singleton": { ... } }` mit beliebigen davon. Ein Patch wird
   als Ganzes geprüft: Ein Wert außerhalb des Bereichs ist `invalidProperties` mit dem Namen der
   Eigenschaft, und nichts aus diesem Patch wird geschrieben. Werte werden abgelehnt, nie
@@ -792,7 +794,7 @@ Telefon geht das nicht: Eine Mail-App, deren Lesebereich der eine Bildschirm ist
 bleibt, ist nicht akzeptabel, und Nutzerinnen werden das auch sagen. Seit #230 macht es das Web
 wie die Telefone: Ist `darkReading` im Erscheinungsbild an (die Vorgabe), ist das Sheet eines
 dunklen Themes dessen eigene Hauptfläche, und jede Nachricht wird wie unten umgefärbt oder
-invertiert, mit **Wie gesendet anzeigen** darüber (die dritte Zeile kommt dort nicht vor: Der Sanitizer
+neu gezeichnet, mit **Wie gesendet anzeigen** darüber (die dritte Zeile kommt dort nicht vor: Der Sanitizer
 schreibt das `<style>` einer Mail in Inline-Stile um, und ihre Media Queries gehen dabei
 verloren). Aus, bleibt das Sheet in jedem Theme hell. Ein nativer Client
 darf `darkReading` lesen, um es genauso zu machen; die Telefon-Apps passen in jedem dunklen Theme
@@ -816,11 +818,21 @@ Daraus folgt zweierlei. **Biete überall dort einen Weg zurück zum Original an,
 Nachricht umgeformt hast** — die Invertierung geht bei mancher Mail daneben, und wenn einem
 gesagt wird, eine verhunzte Nachricht sei in Ordnung, ist das schlimmer, als zu sehen, dass sie
 verhunzt ist. Und beachte, dass `invert`+`hue-rotate` eine Matrixnäherung ist und keine echte
-HSL-Rotation; hin- und zurückgedrehte Farben kommen also leicht entsättigt zurück, und das ist
-der Preis der Technik.
+HSL-Rotation; hin- und zurückgedrehte Farben kommen also entsättigt zurück, die kräftigen sichtbar
+(ein gelber Knopf wird beige), und das ist der Preis der Technik.
+
+**Das Web zahlt ihn nicht mehr.** Es zeichnet eine Mail mit eigener Palette stattdessen Farbe für
+Farbe neu, in OKLab: Die Seite wird zum Sheet, eine weiße Karte auf grauer Seite hebt
+sich mit dem gesendeten Kontrast davon ab, ein heller Ton zu einem dunklen Ton derselben Farbe, graue
+Schrift tauscht die Enden, und kräftige oder schon dunkle Farben bleiben, wobei Schrift aufgehellt
+wird, bis sie mit 4,5:1 lesbar ist. Nichts wird gefiltert, also müssen Bilder auch nicht
+zurückgedreht werden. Das Invertieren ist der Rückfall. Der Code ist `plan()` in
+`templates/mail/_frame_script.js`, schlichtes JavaScript, das ein Client mit Webansicht übernehmen
+kann; wo das nicht geht, ist Invertieren weiterhin in Ordnung.
 
 Was sich nicht geändert hat: **Reich niemals das *Theme* der Nutzerin in den Nachrichtenrenderer
-weiter.** Die Nachricht bekommt eine der obigen Behandlungen, nicht die Akzentfarbe, nicht das
+weiter.** Die Nachricht bekommt eine der obigen Behandlungen, berechnet aus dem Sheet und seiner
+Schriftfarbe, nicht die Akzentfarbe, nicht das
 Flächen-Alpha und nicht das Hintergrundbild.
 
 ### Layout und Navigation
@@ -1213,7 +1225,7 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 | `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` / `CalendarEvent/changes` | Eine ID ist die Serie, nicht eine Termininstanz; `/query` verlangt einen Zeitraum, und `expandRecurrences: true` lässt sie je Termininstanz antworten. |
 | `TaskList/get` / `TaskList/changes` / `TaskList/set`, `Task/get` / `Task/changes` / `Task/set` / `Task/query` / `Task/queryChanges` | `urn:ietf:params:jmap:tasks`, draft-ietf-jmap-tasks-07, jede Liste im Konto ihres Eigentümers, wie Kalender. Ein Schritt ist eine Task mit `plmail.org:parentId`; „Mein Tag“ ist eine Ansicht nach Daten. Siehe [Aufgaben](internals/jmap.md#aufgaben). |
 | `EmailSubmission/get` / `EmailSubmission/set` / `EmailSubmission/changes` | |
-| `Identity/get` / `Identity/set` | `bcc` ist die Standard-Bcc der Adresse aus den Einstellungen und schreibbar; plMail ergänzt `bccInherited`. Siehe [Identitäten](#identities-bcc). `replyTo` wird abgelehnt. `/get` trägt außerdem `replyHtmlSignature` und `replyTextSignature`, nur lesbar: womit eine Antwort von dieser Identität unterschreibt; das weicht von `htmlSignature` ab, wenn das Konto eine Signatur für Antworten hat. Unterschreib Antworten damit und neue Mails mit den RFC-Eigenschaften. |
+| `Identity/get` / `Identity/set` | `bcc` ist die Standard-Bcc der Adresse aus den Einstellungen und schreibbar; plMail ergänzt `bccInherited`. Siehe [Identitäten](#identities-bcc). `replyTo` ist das Standard-Reply-To der Adresse, auf dieselbe Weise, mit `replyToInherited`. `/get` trägt außerdem `replyHtmlSignature` und `replyTextSignature`, nur lesbar: womit eine Antwort von dieser Identität unterschreibt; das weicht von `htmlSignature` ab, wenn das Konto eine Signatur für Antworten hat. Unterschreib Antworten damit und neue Mails mit den RFC-Eigenschaften. |
 | `Template/get` / `Template/set` / `Template/render` | `urn:plmail:params:jmap:templates`. Kein `accountId`-Argument bei get und set; pro Benutzer. Siehe [Vorlagen](#vorlagen). |
 | `TemplateFolder/get` / `TemplateFolder/set` | Dieselbe Capability. Die Ordner, die ein Benutzer angelegt hat; die Konto-Ordner des Web-Baums sind keine Objekte. |
 | `Email/import` | RFC 8621 §4.8, plus das plMail-Argument `fingerprints` für einen verschlüsselten Entwurf. Siehe [Ende-zu-Ende-Verschlüsselung](#ende-zu-ende-verschlüsselung-urnplmailparamsjmapkeys). |
@@ -1624,6 +1636,12 @@ gerade geltenden. Es gelten die Grenzen der Einstellungsseite: gültige Adressen
 Schreibbar ist nur die eigene Bcc eines Alias; die Liste des Kontos selbst wird in den
 Einstellungen gesetzt.
 
+<a id="identities-reply-to"></a>**Das `replyTo` einer Identität** ist das Standard-Reply-To, das der
+Web-Composer für diese Adresse einträgt. Setz es beim Wählen der Identität ins `replyTo` des
+Entwurfs und tausch es, wenn die Nutzerin Von wechselt; `Email/set` behält das `replyTo` eines
+Entwurfs wie sein `bcc`. Geschrieben wird es wie `bcc`, mit `replyToInherited`: `null` oder `[]`
+heißt, Antworten gehen an die eigene Adresse der Identität.
+
 **Welche Identität eine Nachricht beantwortet**, sagt der Server, und zwar in `replyFrom` — einer
 plMail-Eigenschaft von `Email/get`. Frag sie namentlich an, wenn du die Nachricht holst, aus der
 eine Antwort oder eine Weiterleitung gebaut wird; bei einem Get ohne `properties` fehlt sie, weil
@@ -1659,6 +1677,19 @@ Antwort öffnet — leite sie also nicht selbst aus An und Cc ab.
 - Ist das Konto so eingestellt, dass es von seiner Standardadresse antwortet (Settings → Aliases,
   **Antworten von**), ist es bei einer Nachricht, die für einen Alias ankam, `null`, und die Antwort
   bleibt bei der primären Identität.
+
+**Eine getippte Adresse an einer Catch-all-Domain.** Die `urn:ietf:params:jmap:mail`-Capability des
+Kontos nennt seine `catchAllDomains` ([#1173](https://github.com/karatektus/pl_mail/issues/1173));
+eine leere oder fehlende Liste heißt: keine. Für eine neue Nachricht darf deine Absenderauswahl
+jede Adresse an einer davon anbieten: Ihre Identitäts-ID ist `addr-`, gefolgt vom Base64url der
+kleingeschriebenen Adresse ohne Auffüllzeichen, und `EmailSubmission/set` und `Email/set` nehmen
+sie wie jede andere.
+
+**Wen „Allen antworten“ in Kopie setzt**, sagt ebenfalls der Server: `replyAllCc`, eine Liste von
+EmailAddress-Objekten ([#1251](https://github.com/karatektus/pl_mail/issues/1251)), wie `replyFrom`
+beim Namen anzufragen. Die eigenen Adressen des Kontos und alle, an die die Antwort ohnehin geht,
+fehlen darin. Biete „Allen antworten“ nur an, wenn sie nicht leer ist, und öffne die Antwort mit
+ihr als Cc. Ein älterer Server lässt die Eigenschaft weg.
 
 **Eine Adresse kann mehrere Identitäten haben, eine pro Name.** Ein Alias mit weiteren Namen in
 Settings → Aliases steht in `Identity/get` einmal unter seinem eigenen Namen, mit der Alias-ID, und

@@ -11,6 +11,7 @@ use App\Entity\Mail\MessageThread;
 use App\Repository\Mail\SharedMailboxPreference\SharedMailboxPreferenceRepository;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -48,7 +49,7 @@ class InboxCategoryRepository extends ServiceEntityRepository
             ->where(sprintf('c.usr IN (SELECT IDENTITY(cpa.usr) FROM %s cpa WHERE cpa.id IN (%s))', Account::class, SharedMailboxPreferenceRepository::placedDql('cq')))
             ->andWhere('c.usr <> :user')
             ->setParameter('user', $user)
-            ->orderBy('c.id', 'ASC')
+            ->orderBy('c.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -66,7 +67,7 @@ class InboxCategoryRepository extends ServiceEntityRepository
             ->where(sprintf('c.id IN (SELECT IDENTITY(ut.userCategory) FROM %s ut WHERE ut.account = :account)', MessageThread::class))
             ->orWhere(sprintf('c.id IN (SELECT IDENTITY(um.ruleCategory) FROM %s um WHERE um.account = :account)', Message::class))
             ->setParameter('account', $account)
-            ->orderBy('c.id', 'ASC')
+            ->orderBy('c.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

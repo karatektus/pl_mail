@@ -19,6 +19,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * Doctrine's repository for Message: lookups by id, a thread's messages for
@@ -266,7 +267,7 @@ class MessageRepository extends ServiceEntityRepository
             ->innerJoin('m.labels', 'l')
             ->where('l.role = :drafts')
             ->setParameter('drafts', LabelRole::Drafts)
-            ->orderBy('m.updatedAt', 'DESC')
+            ->orderBy('m.updatedAt', SortDirection::Descending)
             ->getQuery()
             ->getResult();
     }
@@ -376,8 +377,8 @@ class MessageRepository extends ServiceEntityRepository
             ->addSelect('COALESCE(m.receivedAt, m.sentAt, m.createdAt) AS HIDDEN effectiveAt')
             ->where('m.thread = :thread')
             ->setParameter('thread', $thread)
-            ->orderBy('effectiveAt', 'ASC')
-            ->addOrderBy('m.id', 'ASC')
+            ->orderBy('effectiveAt', SortDirection::Ascending)
+            ->addOrderBy('m.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -426,8 +427,8 @@ class MessageRepository extends ServiceEntityRepository
             ->addSelect('COALESCE(m.receivedAt, m.sentAt, m.createdAt) AS HIDDEN effectiveAt')
             ->where($condition)
             ->setParameter('subject', $subject)
-            ->orderBy('effectiveAt', 'ASC')
-            ->addOrderBy('m.id', 'ASC')
+            ->orderBy('effectiveAt', SortDirection::Ascending)
+            ->addOrderBy('m.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 
@@ -530,8 +531,8 @@ class MessageRepository extends ServiceEntityRepository
             ->setParameter('sentRoles', [LabelRole::Sent, LabelRole::Drafts])
             ->setParameter('trashRole', LabelRole::Trash)
             ->setParameter('threads', $threadIds)
-            ->addOrderBy('m.receivedAt', 'ASC')
-            ->addOrderBy('m.id', 'ASC')
+            ->addOrderBy('m.receivedAt', SortDirection::Ascending)
+            ->addOrderBy('m.id', SortDirection::Ascending)
             ->getQuery()
             ->getArrayResult();
     }
@@ -701,7 +702,7 @@ class MessageRepository extends ServiceEntityRepository
             ->setParameter('user', $user)
             ->setParameter('dated', $since->modify('-1 day'))
             ->setParameter('since', $since)
-            ->orderBy('m.createdAt', 'DESC')
+            ->orderBy('m.createdAt', SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -730,7 +731,7 @@ class MessageRepository extends ServiceEntityRepository
             ->setParameter('usr', $user)
             ->setParameter('email', strtolower(trim($email)))
             ->setParameter('crypto', [MessageCrypto::PgpSigned->value, MessageCrypto::PgpInlineSigned->value])
-            ->orderBy('m.id', 'DESC')
+            ->orderBy('m.id', SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getArrayResult();

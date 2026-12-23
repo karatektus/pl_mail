@@ -10,6 +10,7 @@ use App\Entity\Mail\MessageThread;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -83,14 +84,14 @@ class MessageThreadSnoozeRepository extends ServiceEntityRepository
             ->where('t.snoozedUntil IS NOT NULL')
             ->andWhere('t.snoozedUntil <= :now')
             ->setParameter('now', $now)
-            ->orderBy('t.snoozedUntil', 'ASC')
+            ->orderBy('t.snoozedUntil', SortDirection::Ascending)
             // Snoozing a selection gives every thread in it the same wake time,
             // so ties here are the norm rather than the exception. Everything
             // due is woken eventually whatever the order, but with a cap on the
             // batch the boundary is arbitrary without this — and a sweep that
             // processes the same backlog in a different order each time is
             // needlessly hard to reason about when one of them goes wrong.
-            ->addOrderBy('t.id', 'ASC')
+            ->addOrderBy('t.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getSingleColumnResult();
@@ -105,8 +106,8 @@ class MessageThreadSnoozeRepository extends ServiceEntityRepository
             ->leftJoin('t.messages', 'm')
             ->where('t.id IN (:ids)')
             ->setParameter('ids', $ids)
-            ->orderBy('t.snoozedUntil', 'ASC')
-            ->addOrderBy('t.id', 'ASC')
+            ->orderBy('t.snoozedUntil', SortDirection::Ascending)
+            ->addOrderBy('t.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -125,8 +126,8 @@ class MessageThreadSnoozeRepository extends ServiceEntityRepository
             ->where('m.snoozedUntil IS NOT NULL')
             ->andWhere('m.snoozedUntil <= :now')
             ->setParameter('now', $now)
-            ->orderBy('m.snoozedUntil', 'ASC')
-            ->addOrderBy('m.id', 'ASC')
+            ->orderBy('m.snoozedUntil', SortDirection::Ascending)
+            ->addOrderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

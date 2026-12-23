@@ -1105,17 +1105,22 @@ request.
 **It runs at render time, not at ingest**, for two reasons that are worth keeping: every
 message already in the database was sanitized before this existed, so an ingest-time block
 would protect only future mail; and the answer depends on *who is asking*, because
-"always show images from this sender" is per user (`trusted_image_sender`). A stored form
+"always show images from this sender" is per user (`sender_exception`, purpose `images`). A stored form
 cannot carry an answer that varies by reader.
 
 **An entry is an address, a pattern or a domain** (#807), all in the one `address` column:
 `news@example.com`, `invoice+*@stripe.com` (a `*` before the `@` matches any run of characters),
 or `*@example.com`. The domain part is always exact. It is the part a sender cannot choose freely,
-so a wildcard there (`*.example.com`) is refused rather than read as "every subdomain". The images
-bar offers the domain form only outside `PersonalMailDomains`, since trusting everyone at
+so a wildcard there (`*.example.com`) is refused rather than read as "every subdomain". The menu
+beside "Show images" offers the domain form only outside `PersonalMailDomains`, since trusting everyone at
 gmail.com in one click would undo the block. A pattern is checked as the address it would be
-with its stars filled in, and the narrowest matching entry is the one the message names;
-"Stop showing" removes every entry that matches, or the images would keep loading.
+with its stars filled in. "Stop always showing images" removes every entry that matches, or the
+images would keep loading, and names the domain when that is one of them.
+
+**One message can be answered on its own** (#1188): "Show images" and "Block images" are kept per
+person and message (`message_display_choice`), and go before the allowlist and the setting below.
+Per person, because in a shared mailbox one member's images would tell the sender that the mail was
+read, for all of them. Spam still wins.
 
 **Mail the reader sent is not blocked.** The block keeps a stranger from learning that their
 message was opened, and asking it of your own mail is asking whether you trust yourself. "Your
@@ -1173,8 +1178,8 @@ what is **absent**: no `allow-same-origin` (an opaque origin — no session cook
 no reach into the parent), no `allow-forms`, no `allow-top-navigation`, no `allow-modals`, no
 `allow-downloads`. `allow-scripts` is present because height is a fact only the framed document
 can measure and a frame without `allow-same-origin` cannot be measured from outside; it is paid
-for by the frame's own `<meta>` CSP, which restricts `script-src` to a **per-render nonce** that
-our ~30 lines of height-and-hover reporting carry and no markup arriving in an email can.
+for by the frame's own `<meta>` CSP, which restricts `script-src` to the **hash** of our own
+height-and-hover script, which no markup arriving in an email can match.
 
 The CSP's `img-src` names our own origin and `data:` explicitly — not `'self'`, which in an
 opaque origin matches nothing. So a remote image the blocker somehow missed is refused by the
@@ -1188,8 +1193,8 @@ destination.
 
 The print view (`templates/mail/print.html.twig`) is **not** framed, because a print dialog
 aimed at a page whose content is in a frame paginates the frame's scrollbox. It buys the same
-two properties differently: the same CSP, and no application DOM on the page for mail CSS to
-collide with. It blocks remote images on the same allowlist — printing is a read.
+two properties differently: the same CSP, whose one allowed script is the line that opens the
+print dialog, and no application DOM on the page for mail CSS to collide with. It blocks remote images on the same allowlist — printing is a read.
 
 ### The phishing heuristic, and exactly what sets it off
 
@@ -1222,7 +1227,7 @@ really that sender.
 user's settings, off unless switched on, #124). It is read in `MessageRenderer` beside the
 allowlist and stops where the allowlist stops: Spam still wins, and images still go through the
 proxy, so a sender learns that a message was opened but not the reader's address. It is kept
-apart from the allowlist on purpose, so no "Stop showing" line is drawn for a sender nobody
+apart from the allowlist on purpose, so no "Stop always showing" is offered for a sender nobody
 trusted, and switching it off leaves the per-sender entries as they were.
 
 ## Things that bite

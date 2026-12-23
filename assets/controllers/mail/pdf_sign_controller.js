@@ -2,6 +2,10 @@ import { Controller } from "@hotwired/stimulus";
 import { pdfRect, stampAnchor, trimAlpha } from "../../pdf_geometry.js";
 import { protectionFor } from "../../pdf_protection.js";
 import { requestFailed } from "../../request_errors.js";
+import FrameTarget from "../compose/frame_target_controller.js";
+
+/** The frame a reply opens in at the foot of its conversation (_reply_zone). */
+const INLINE_FRAME = "compose_inline";
 
 /**
  * Signing a PDF by drawing on it, and replying with the signed copy.
@@ -75,7 +79,6 @@ import { requestFailed } from "../../request_errors.js";
  * |------------|-------------------------------------------------------------|
  * | action     | where the signed copy is posted                              |
  * | token      | the CSRF token for that post                                 |
- * | frame      | the turbo-frame the compose window should land in            |
  * | filename   | what the signed copy is called, for the download only        |
  * | unlockedFilename | what the unlocked copy is called                      |
  * | encryptedText | why signing waits on a document not yet opened with its password |
@@ -111,7 +114,6 @@ export default class extends Controller {
     static values = {
         action: String,
         token: String,
-        frame: String,
         filename: String,
         unlockedFilename: String,
         encryptedText: String,
@@ -596,12 +598,58 @@ export default class extends Controller {
 
         transfer.items.add(file);
         this.fileTarget.files = transfer.files;
-        this.frameFieldTarget.value = this.frameValue;
+        this.#aimAt(this.#composeFrame());
 
         // A real form submitted by Turbo, so the compose window comes back into
         // the frame that asked for it and modal_controller closes the dialog on
         // turbo:submit-end with no code of ours. _message_actions does the same.
         this.formTarget.requestSubmit();
+    }
+
+    /**
+     * Where the reply window goes: inline under its own conversation when that
+     * conversation is on screen, the dock otherwise.
+     *
+     * Decided on the click, not baked into the markup, because the reader is
+     * opened from more than the conversation: a chip on a list row opens it
+     * with no conversation shown, or with another one shown. Aimed at a
+     * `compose_inline` that is not there, Turbo submitted the form as a page,
+     * drew the window as the whole page at /compose/reply-signed/…, reloaded
+     * it for its missing <head>, and that reload is a GET on a POST-only
+     * route: a 405, over a draft that had in fact been made. Aimed at the
+     * `compose_inline` of another conversation, the reply would open under
+     * the wrong thread.
+     *
+     * Below md it is the dock whatever is on screen, for the reason
+     * compose--frame-target gives.
+     */
+    #composeFrame() {
+        const thread = new URL(this.formTarget.action, window.location.origin).searchParams.get("thread");
+
+        if (null === thread || window.matchMedia(FrameTarget.MOBILE_QUERY).matches) {
+            return FrameTarget.DOCK_FRAME;
+        }
+
+        const zone = document.getElementById(`reply_zone_${thread}`);
+
+        // Visible, not merely present: a pane can be hidden with a
+        // conversation still in it, and a window opened there is not seen.
+        return true === zone?.checkVisibility() && null !== zone.querySelector(`#${INLINE_FRAME}`)
+            ? INLINE_FRAME
+            : FrameTarget.DOCK_FRAME;
+    }
+
+    /**
+     * Point the form at a frame: the frame Turbo renders into, and the `frame`
+     * the server reads off the query to decide what kind of window it draws.
+     */
+    #aimAt(frame) {
+        const url = new URL(this.formTarget.action, window.location.origin);
+
+        url.searchParams.set("frame", frame);
+        this.formTarget.action = `${url.pathname}${url.search}`;
+        this.formTarget.dataset.turboFrame = frame;
+        this.frameFieldTarget.value = frame;
     }
 
     /** Flatten, and hand the result straight to the reader instead. */

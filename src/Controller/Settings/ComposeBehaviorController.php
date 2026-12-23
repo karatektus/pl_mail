@@ -15,8 +15,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /**
  * User-level compose behaviour: whether a forward opens with its quoted
  * original folded behind the pill, what pressing Send does to the screen, how
- * long a send can be called off (#1228), and which of Reply and Reply all
- * comes first (#1139).
+ * long a send can be called off (#1228), which of Reply and Reply all comes
+ * first (#1139), and whether the Send pill of a reply also archives the
+ * conversation (#1012).
  *
  * A sibling of ClockController rather than a route on ComposeDefaults,
  * because that controller is per-ACCOUNT (read receipts, keyed into the
@@ -80,6 +81,10 @@ final class ComposeBehaviorController extends AbstractController
         if (true === $request->request->has('defaultReply')) {
             // Same rule again: anything but Reply all is the default, Reply.
             $user->replyAllByDefault = User::DEFAULT_REPLY_ALL === (string) $request->request->get('defaultReply');
+        }
+
+        if (true === $request->request->has('sendAndArchive')) {
+            $user->sendAndArchiveByDefault = '1' === (string) $request->request->get('sendAndArchive');
         }
 
         $em->flush();

@@ -12,6 +12,7 @@ use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Blob\BlobId;
 use App\Jmap\Mail\EmailPatchApplier;
+use App\Jmap\Mapper\EmailMapper;
 use App\Jmap\Mail\JmapDraftWriter;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
@@ -51,6 +52,7 @@ final class EmailSetMethod implements JmapMethod
         private readonly LabelChangePropagator $propagator,
         private readonly ThreadLabelSynchronizer $threadLabelSynchronizer,
         private readonly EmailPatchApplier $patchApplier,
+        private readonly EmailMapper $emailMapper,
         private readonly JmapDraftWriter $draftWriter,
         private readonly StateManager $stateManager,
         private readonly EntityManagerInterface $entityManager
@@ -88,7 +90,7 @@ final class EmailSetMethod implements JmapMethod
         $rights = $this->accountResolver->rights($context->user, $account);
 
         $this->applyCreates($account, $rights, $arguments['create'] ?? null, $context, $created, $notCreated);
-        $this->applyUpdates($account, $rights, $arguments['update'] ?? null, $updated, $notUpdated);
+        $this->applyUpdates($account, $rights, $arguments['update'] ?? null, $context, $updated, $notUpdated);
         $this->applyDestroys($account, $rights, $arguments['destroy'] ?? null, $destroyed, $notDestroyed);
 
         $this->entityManager->flush();
@@ -174,7 +176,7 @@ final class EmailSetMethod implements JmapMethod
      * @param array<string,mixed> $updated
      * @param array<string,mixed> $notUpdated
      */
-    private function applyUpdates(Account $account, MailboxRights $rights, mixed $update, array &$updated, array &$notUpdated): void
+    private function applyUpdates(Account $account, MailboxRights $rights, mixed $update, JmapContext $context, array &$updated, array &$notUpdated): void
     {
         if (null === $update) {
             return;
@@ -205,7 +207,7 @@ final class EmailSetMethod implements JmapMethod
             }
 
             try {
-                $this->patchApplier->apply($account, $message, $patch);
+                $readChanged = $this->patchApplier->apply($account, $message, $patch, $context->user);
             } catch (MethodException $exception) {
                 $notUpdated[$id] = $exception->toError();
                 continue;
@@ -214,7 +216,8 @@ final class EmailSetMethod implements JmapMethod
             $this->stateManager->recordUpdated($account->id, JmapObjectType::Email, $id);
             $this->recordThread($account, $message);
             // null = "no properties changed beyond what the client asked for".
-            $updated[$id] = null;
+            // The one that can is the read state, when archiving follows it.
+            $updated[$id] = true === $readChanged ? ['keywords' => $this->emailMapper->keywords($message)] : null;
         }
     }
 

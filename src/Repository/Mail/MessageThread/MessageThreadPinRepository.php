@@ -12,6 +12,7 @@ use App\Entity\User\User;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -140,8 +141,8 @@ class MessageThreadPinRepository extends ServiceEntityRepository
             ->andWhere('t.pinnedUntil IS NOT NULL')
             ->andWhere('t.pinnedUntil <= :now')
             ->setParameter('now', $now)
-            ->orderBy('t.pinnedUntil', 'ASC')
-            ->addOrderBy('t.id', 'ASC')
+            ->orderBy('t.pinnedUntil', SortDirection::Ascending)
+            ->addOrderBy('t.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getSingleColumnResult();
@@ -155,8 +156,8 @@ class MessageThreadPinRepository extends ServiceEntityRepository
             ->leftJoin('t.messages', 'm')
             ->where('t.id IN (:ids)')
             ->setParameter('ids', $ids)
-            ->orderBy('t.pinnedUntil', 'ASC')
-            ->addOrderBy('t.id', 'ASC')
+            ->orderBy('t.pinnedUntil', SortDirection::Ascending)
+            ->addOrderBy('t.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -176,8 +177,8 @@ class MessageThreadPinRepository extends ServiceEntityRepository
             ->andWhere('m.pinnedUntil IS NOT NULL')
             ->andWhere('m.pinnedUntil <= :now')
             ->setParameter('now', $now)
-            ->orderBy('m.pinnedUntil', 'ASC')
-            ->addOrderBy('m.id', 'ASC')
+            ->orderBy('m.pinnedUntil', SortDirection::Ascending)
+            ->addOrderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

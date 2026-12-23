@@ -25,7 +25,8 @@ use App\Entity\Mail\Mailbox;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessagePart;
 use App\Entity\Mail\MessageThread;
-use App\Entity\Mail\TrustedImageSender;
+use App\Entity\Mail\SenderException;
+use App\Entity\Mail\SenderExceptionPurpose;
 use App\Entity\Mail\UnifiedInbox;
 use App\Entity\Rule\MailRule;
 use App\Entity\Task\Task;
@@ -245,10 +246,16 @@ trait SeedsAlice
         $trusted = TrustedDevice::create($alice, 'main', 'Alice only', $now->modify('+1 day'))['device'];
         $this->em->persist($trusted);
 
-        $sender          = new TrustedImageSender();
+        $sender          = new SenderException();
         $sender->usr     = $alice;
         $sender->address = 'sender@example.test';
         $this->em->persist($sender);
+
+        $asSent          = new SenderException();
+        $asSent->usr     = $alice;
+        $asSent->purpose = SenderExceptionPurpose::AsSent;
+        $asSent->address = 'sender@example.test';
+        $this->em->persist($asSent);
 
         $link       = new CalendarShareLink();
         $link->usr  = $alice;
@@ -319,6 +326,7 @@ trait SeedsAlice
             'pushDevice'     => $device,
             'trustedDevice'  => $trusted,
             'trustedSender'  => $sender,
+            'asSentSender'   => $asSent,
             'shareLink'      => $link,
             'bookingPage'    => $page,
         ];

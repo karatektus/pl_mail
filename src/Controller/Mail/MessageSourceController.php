@@ -7,6 +7,8 @@ namespace App\Controller\Mail;
 use App\Domain\Helper\CharsetHelper;
 use App\Entity\Mail\Message;
 use App\Security\Voter\MailboxVoter;
+use App\Service\Mail\MessagePrintScript;
+use App\Service\Mail\MessageRenderer;
 use App\Service\Mail\MessageSource;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -40,7 +42,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class MessageSourceController extends AbstractController
 {
     public function __construct(
-        private readonly MessageSource $source,
+        private readonly MessageSource   $source,
+        private readonly MessageRenderer $renderer,
     ) {}
 
     #[Route('/original', name: 'original', methods: ['GET'])]
@@ -99,7 +102,9 @@ final class MessageSourceController extends AbstractController
         $this->denyAccessUnlessGranted(MailboxVoter::READ, $message);
 
         return $this->render('mail/print.html.twig', [
-            'message' => $message,
+            'message'      => $message,
+            'print_policy' => $this->renderer->printPolicy(),
+            'print_script' => MessagePrintScript::SOURCE,
         ]);
     }
 

@@ -93,3 +93,11 @@ framework:
                 adapter: cache.adapter.doctrine_dbal
                 provider: doctrine.dbal.default_connection
                 default_lifetime: 25
+
+            # Mail an app's archiving has just marked read (#1242,
+            # ArchivedAsRead), so that putting it back makes it unread again.
+            # Shared because the Undo can land on another web container.
+            app.archived_as_read:
+                adapter: cache.adapter.doctrine_dbal
+                provider: doctrine.dbal.default_connection
+                default_lifetime: 300

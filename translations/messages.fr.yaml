@@ -681,6 +681,10 @@ admin:
                 explanation: >-
                     Le courrier HTML utilisant des éléments que le nettoyage ne connaissait pas — certaines confirmations de réservation, par exemple — pouvait s’afficher avec un corps vide. Ceci lit chaque message HTML et nettoie à nouveau la copie d’affichage de ceux qui contiennent un tel élément.
                 summary: 'Restaurer le courrier HTML affiché vide à cause d’éléments inconnus'
+            safe_html_wide_screen_media:
+                explanation: >-
+                    Un e-mail HTML conçu d'abord pour le téléphone, qui active sa mise en page bureau par une règle d'écran de largeur minimale, s'affichait en mise en page mobile dans le volet de lecture d'un ordinateur : les colonnes côte à côte s'empilaient et des boutons étaient repoussés sur un côté. Cela nettoie de nouveau la copie d'affichage de ces messages avec les règles corrigées.
+                summary: 'Rétablir la mise en page bureau des e-mails HTML conçus d''abord pour le téléphone'
             safe_html_xhtml_namespace:
                 explanation: >-
                     Le courrier HTML qui déclare l’espace de noms XHTML, comme beaucoup de modèles de lettres d’information, était enregistré sans sa feuille de style : espacements, styles des liens et mise en page des images étaient perdus. Ceci nettoie à nouveau la copie d’affichage de ces messages avec les règles corrigées.
@@ -2729,6 +2733,7 @@ compose:
         hide: masquer le texte cité
         remove: supprimer le texte cité
         show: afficher le texte cité
+    reply_to: 'Répondre à'
     resize:
         hint: Faites glisser pour redimensionner. Double-cliquez pour la taille standard.
         label: Redimensionner la fenêtre
@@ -2772,6 +2777,7 @@ compose:
         too_large: Fichier trop volumineux
     add_bcc: Ajouter des destinataires en Cci
     add_cc: Ajouter des destinataires en Cc
+    add_reply_to: 'Choisir où vont les réponses'
     attach: Joindre des fichiers
     attach_failed: Impossible de joindre
     attach_remove_failed: Impossible de retirer la pièce jointe
@@ -2944,6 +2950,7 @@ compose:
     save_and_close: Enregistrer le brouillon et fermer
     send: Envoyer
     send_options: Options d’envoi
+    send_and_archive: "Envoyer et archiver"
     sending: "Envoi…"
     signature: Insérer la signature
     signature_fixed: 'Signature définie par l’administration'
@@ -4034,6 +4041,11 @@ message:
         smime_unreadable: Ce message est chiffré avec S/MIME pour un certificat que plMail n’a pas. Importez-le dans Paramètres → Chiffrement, ou ouvrez le message dans un logiciel de messagerie qui le possède.
         smime_unsupported: Ce message est chiffré avec un algorithme que plMail ne sait pas ouvrir ; seul AES est pris en charge.
     dark_reading:
+        always: 'Toujours afficher %sender% tel qu’envoyé'
+        always_domain: 'Toujours afficher tout %domain% tel qu’envoyé'
+        forget: 'Ne plus afficher tel qu’envoyé'
+        forget_domain: 'Ne plus afficher tout %domain% tel qu’envoyé'
+        more: 'Autres façons d’afficher ce message'
         show_as_sent: 'Afficher tel qu''envoyé'
         show_dark: 'Afficher en sombre'
     filter_check:
@@ -4125,13 +4137,12 @@ message:
     images:
         always: 'Toujours afficher les images de %sender%'
         always_domain: 'Toujours afficher les images de tout %domain%'
+        block: 'Bloquer les images'
         blocked: '{1}1 image a été bloquée pour que cette lecture reste privée|]1,Inf[ %count% images ont été bloquées pour que cette lecture reste privée'
         more: "Autres façons d'afficher les images"
         show_once: Afficher les images
-        stop_trusting: Ne plus afficher
-        trusted: 'Les images sont toujours affichées pour %sender%'
-        trusted_domain: 'Les images sont toujours affichées pour tout %domain%'
-        trusted_pattern: 'Les images sont toujours affichées pour les expéditeurs correspondant à %pattern%'
+        stop_trusting: 'Ne plus toujours afficher les images'
+        stop_trusting_domain: 'Ne plus toujours afficher les images de tout %domain%'
     original:
         copied: Copié
         copy: Copier dans le presse-papiers
@@ -4828,6 +4839,15 @@ settings:
         refresh: 'Actualiser depuis le fournisseur'
         subheading: 'Les adresses sous lesquelles ce compte envoie et reçoit.'
         system: 'système'
+    as_sent:
+        add_label: 'Ajouter des expéditeurs affichés tels qu’envoyés'
+        clear: 'Tout retirer'
+        clear_confirm: '{1}Afficher de nouveau en sombre le courrier de cet expéditeur ?|]1,Inf[Afficher de nouveau en sombre le courrier des %count% expéditeurs ?'
+        empty: 'Personne pour l’instant. « Toujours afficher … tel qu’envoyé », dans le menu à côté de « Afficher tel qu’envoyé » au-dessus d’un message sur un volet de lecture sombre, ajoute son expéditeur ici.'
+        heading: 'Tel qu’envoyé'
+        hint: 'Le courrier de ces expéditeurs s’ouvre tel qu’il a été envoyé, sur fond blanc, quand le volet de lecture est sombre. Adresses, motifs comme news+*@example.com ou un domaine entier sous la forme *@example.com ; plusieurs à la fois, séparés par des virgules ou des espaces.'
+        rejected: '{1}Ni une adresse ni un domaine, donc non ajouté : %entries%|]1,Inf[Ni des adresses ni des domaines, donc non ajoutés : %entries%'
+        subheading: 'Les expéditeurs dont le courrier reste tel qu’envoyé sur un volet de lecture sombre.'
     auto_advance:
         heading: 'Avance automatique'
         hint: 'Après Archiver, Supprimer, Déplacer, Mettre en attente ou Spam sur une conversation ouverte. Suivante est celle en dessous dans la liste, Précédente celle au-dessus. La liste revient quand il n’y en a pas.'
@@ -5228,6 +5248,17 @@ settings:
                 always: 'Toujours envoyer'
                 ask: 'Demander à chaque fois'
                 never: 'Ne jamais envoyer'
+        reply_to:
+            for_alias: 'Répondre à pour %alias%'
+            hint: 'Les réponses vont à ces adresses au lieu de l’expéditeur. Rempli quand vous commencez à écrire, modifiable pour un seul message.'
+            label: 'Répondre à'
+            per_address:
+                account_list: 'Comme le compte : %addresses%'
+                account_none: 'Comme le compte : réponses à l’expéditeur'
+                inherit: 'Comme le compte'
+                nobody: 'Aucune, les réponses vont à cette adresse'
+                override: 'Sa propre liste'
+            placeholder: 'Ajouter une adresse…'
         saved: 'Enregistré.'
         subheading: 'Ce que fait chaque compte par défaut quand il envoie et reçoit, et les adresses qui diffèrent.'
         summary:
@@ -5236,6 +5267,8 @@ settings:
             exceptions: 'Exceptions : %number%'
             no_bcc: 'Pas de Cci'
             receipts: 'Accusés : %mode%'
+            reply_to: 'Réponses à %addresses%'
+            reply_to_sender: 'Réponses à l’expéditeur'
             same_as_account: 'Comme le compte'
     filters:
         account: Compte
@@ -5726,6 +5759,8 @@ settings:
         default_reply_hint: 'La réponse proposée en premier sur un message envoyé à plusieurs personnes. L’autre reste à côté.'
         reply: 'Répondre'
         reply_all: 'Répondre à tous'
+        send_and_archive: "Bouton Envoyer des réponses"
+        send_and_archive_hint: "Ce que fait Envoyer sur une réponse, ou sur un transfert ouvert depuis une conversation. L’autre choix reste toujours dans le menu à côté. La conversation est archivée une fois le message parti : Annuler la laisse dans la boîte de réception."
         heading: 'Rédaction'
         mailto: 'Liens e-mail'
         mailto_app_linux: 'plMail fonctionne comme application installée. Les liens des autres programmes arrivent ici une fois qu''il est la messagerie par défaut de votre bureau : choisissez plMail sous Applications par défaut dans les réglages de votre bureau, ou lancez xdg-settings set default-url-scheme-handler mailto avec le fichier .desktop de plMail dans ~/.local/share/applications.'
@@ -6299,11 +6334,12 @@ settings:
             ai: "ia intelligence artificielle résumé aide rédaction modèle ai traduction traduire translation"
             aliases: "alias identité expéditeur adresse gmail gmailify relever double fusionner"
             app_passwords: "imap smtp client thunderbird jeton api jmap"
+            as_sent: 'lecture sombre tel qu’envoyé original clair blanc newsletter expéditeurs domaine'
             auto_advance: 'avance automatique suivante précédente archiver supprimer après'
             reactions: 'réactions emoji réagir aimer cœur pouce gmail'
             calendars: "caldav ics abonner flux bientôt boîte partagée"
             clock: "12 24 heures format am pm"
-            compose_behaviour: "mailto liens e-mail messagerie par défaut transférer citation envoyer répondre à tous réponse par défaut annuler envoi délai rappeler"
+            compose_behaviour: "mailto liens e-mail messagerie par défaut transférer citation envoyer répondre à tous réponse par défaut annuler envoi délai rappeler archiver"
             contacts: "carddav carnet adresses"
             conversation_view: 'fils conversations e-mails individuels regroupement liste simple'
             dark_reading: 'sombre mode nuit lecture message courriel inverser original blanc'
@@ -6317,7 +6353,7 @@ settings:
             integrations: "nextcloud dropbox drive onedrive immich paperless cloud webdav"
             label_view: "par compte groupés commune dossiers barre latérale"
             labels: "dossiers étiquettes non lus tous"
-            language: "langue anglais allemand français chinois"
+            language: "langue anglais allemand français chinois japonais coréen néerlandais"
             libravatar: 'libravatar avatar image photo partager public profil'
             list_content: 'pièces jointes puces trombone fichiers libellés expéditeur date heure nombre répondu'
             list_layout: 'lignes une ligne compact dense aperçu empilé largeur'
@@ -6329,7 +6365,7 @@ settings:
             password: "connexion identifiant"
             pinning: 'épingler épinglé punaise haut rappel pin'
             profile: "nom avatar photo image"
-            read_receipts: "mdn accusé réception confirmation cci bcc copie sauvegarde"
+            read_receipts: "mdn accusé réception confirmation cci bcc copie sauvegarde répondre à réponses reply-to"
             search_meaning: "sémantique sens ia recherche similaire"
             search_scope: "recherche portée espace space filtre"
             sender_pictures: 'avatar image photo gravatar libravatar bimi logo icône expéditeur'
@@ -6771,6 +6807,7 @@ shortcuts:
         select_starred: "Sélectionner les suivis"
         select_unread: "Sélectionner les non lus"
         send: "Envoyer le message"
+        send_other: "Envoyer de l’autre façon : en archivant aussi la conversation, ou non"
         settings_palette: "Rechercher dans les réglages"
         snooze: "Mettre en attente"
         spam: "Marquer comme spam"

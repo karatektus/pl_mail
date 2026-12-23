@@ -290,6 +290,13 @@ framework:
             # sweep running inside the HTTP request, under the web container's
             # time and memory limits. The tradeoff of routing it here is that a
             # long sweep occupies the async consumer while it runs.
+            #
+            # Symfony signs each of these, and 8.2 announces that 9.0 will want
+            # the whole transport signed (`sign: true`), its failure transport
+            # with it. Not set: a signed transport refuses whatever is waiting
+            # in it unsigned, which on an upgrade is every queued backfill and
+            # every failed message. Before 9.0 commands need a transport and a
+            # failure transport of their own, and Admin has to list the second.
             Symfony\Component\Console\Messenger\RunCommandMessage: maintenance
 
             # THE SAME TRAP AS THE NOTE ABOVE, AND IT HAD ALREADY SPRUNG.

@@ -31,6 +31,14 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final class JmapDraftWriter
 {
+    /** The JMAP address properties a draft patch may set, and where each is kept. */
+    private const array ADDRESS_PROPERTIES = [
+        'to'      => 'toAddresses',
+        'cc'      => 'ccAddresses',
+        'bcc'     => 'bccAddresses',
+        'replyTo' => 'replyToAddresses',
+    ];
+
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly MailBodySanitizer $bodySanitizer,
@@ -53,6 +61,9 @@ final class JmapDraftWriter
         $message->toAddresses = $this->addresses($create['to'] ?? null, 'to');
         $message->ccAddresses = $this->addresses($create['cc'] ?? null, 'cc');
         $message->bccAddresses = $this->addresses($create['bcc'] ?? null, 'bcc');
+        // Where replies go (#1237). A client puts its identity's replyTo
+        // here itself (RFC 8621 §6), so no default is added on the server.
+        $message->replyToAddresses = $this->addresses($create['replyTo'] ?? null, 'replyTo');
         $message->bodyHtml = $this->body($create);
 
         $this->applyReplyContext($message, $create);
@@ -118,7 +129,7 @@ final class JmapDraftWriter
             $message->subject = $this->stringOrNull($patch['subject'], 'subject');
         }
 
-        foreach (['to' => 'toAddresses', 'cc' => 'ccAddresses', 'bcc' => 'bccAddresses'] as $key => $property) {
+        foreach (self::ADDRESS_PROPERTIES as $key => $property) {
             if (true === array_key_exists($key, $patch)) {
                 $message->{$property} = $this->addresses($patch[$key], $key);
             }

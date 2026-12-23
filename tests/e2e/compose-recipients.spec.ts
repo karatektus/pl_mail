@@ -30,16 +30,16 @@ test.beforeAll(() => {
 async function openCompose(page: Page): Promise<void> {
     await page.goto("/mail/inbox");
     await page.getByRole("link", { name: "Compose" }).first().click();
-    await expect(page.locator(`${DOCK} .ts-control`).first()).toBeVisible();
+    await expect(page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control`).first()).toBeVisible();
 }
 
 /** The "To" field's committed chips. */
 function chips(page: Page) {
-    return page.locator(`${DOCK} .ts-control`).first().locator(".item");
+    return page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control`).first().locator(".item");
 }
 
 async function addRecipient(page: Page, address: string): Promise<void> {
-    const input = page.locator(`${DOCK} .ts-control input`).first();
+    const input = page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control input`).first();
 
     await input.fill(address);
     await input.press("Enter");
@@ -104,7 +104,7 @@ test.describe("compose recipients", () => {
 
         await chips(page).first().dblclick();
 
-        const input = page.locator(`${DOCK} .ts-control input`).first();
+        const input = page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control input`).first();
         await expect(input).toHaveValue("recipients-typo@exmaple.test");
         await expect(chips(page)).toHaveCount(1);
 
@@ -149,7 +149,7 @@ test.describe("compose recipients", () => {
             }
         });
 
-        const input = page.locator(`${DOCK} .ts-control input`).first();
+        const input = page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control input`).first();
         await input.focus();
 
         // Two different "Ctrl"s. Selecting every chip is Tom Select's own
@@ -191,7 +191,7 @@ test.describe("compose recipients", () => {
 
         await page.locator(DOCK).getByRole("button", { name: /^Cc$/ }).click();
 
-        const cc = page.locator(`${DOCK} .ts-control`).nth(1);
+        const cc = page.locator(`${DOCK} [data-compose--compose-target='ccField'] .ts-control`).first();
         const chip = chips(page).filter({ hasText: OTHER });
         const from = await chip.boundingBox();
         const to = await cc.boundingBox();
@@ -221,7 +221,7 @@ test.describe("compose recipients", () => {
 
         await page.locator(DOCK).getByRole("button", { name: /^Cc$/ }).click();
 
-        const cc = page.locator(`${DOCK} .ts-control`).nth(1);
+        const cc = page.locator(`${DOCK} [data-compose--compose-target='ccField'] .ts-control`).first();
         await cc.locator("input").fill(OTHER);
         await cc.locator("input").press("Enter");
 
@@ -235,12 +235,38 @@ test.describe("compose recipients", () => {
      * search string: `;` from Outlook, `Name <address>,` from Gmail, or just
      * spaces. What is not an address stays in the box and is reported.
      */
+    // The labels share one column, as wide as the widest shown: a translation
+    // never has to fit a width chosen for English. A long text stands in for
+    // one, so this does not hang on what any language says today.
+    test("a long label widens the label column, and the fields stay in one line", async ({ page }) => {
+        await openCompose(page);
+        await page.locator(DOCK).getByRole("button", { name: "Cc", exact: true }).click();
+
+        const cc = page.locator(`${DOCK} [data-compose--compose-target='ccField']`);
+        await expect(cc).toBeVisible();
+
+        const left = (selector: string): Promise<number> =>
+            page.locator(selector).first().evaluate((node) => Math.round(node.getBoundingClientRect().left));
+        const to = `${DOCK} [data-compose--compose-target='toField'] .ts-control`;
+        const before = await left(to);
+
+        const label = cc.locator("label");
+        await label.evaluate((node) => {
+            node.textContent = "A label far wider than forty pixels";
+        });
+
+        expect(await label.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+        expect(await left(to)).toBeGreaterThan(before);
+        expect(await left(`${DOCK} [data-compose--compose-target='ccField'] .ts-control`)).toBe(await left(to));
+        expect(await left(`${DOCK} [data-compose--compose-target='subject']`)).toBe(await left(to));
+    });
+
     test("a pasted list becomes one chip per address", async ({ page }) => {
         await openCompose(page);
 
         await page.locator(DOCK).getByRole("button", { name: /^Cc$/ }).click();
 
-        const cc = page.locator(`${DOCK} .ts-control`).nth(1);
+        const cc = page.locator(`${DOCK} [data-compose--compose-target='ccField'] .ts-control`).first();
         const input = cc.locator("input");
 
         await input.focus();
@@ -271,7 +297,7 @@ test.describe("compose recipients", () => {
 
         await openCompose(page);
 
-        const input = page.locator(`${DOCK} .ts-control input`).first();
+        const input = page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control input`).first();
         await input.fill("recipients-known");
 
         await expect(page.locator(`${TO_PANEL} .active`)).toContainText(KNOWN);
@@ -309,7 +335,7 @@ test.describe("the To field's feedback", () => {
     const ERRORS = `${DOCK} [data-compose--compose-target="errors"]`;
 
     function toInput(page: Page) {
-        return page.locator(`${DOCK} .ts-control input`).first();
+        return page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control input`).first();
     }
 
     /**
@@ -504,7 +530,7 @@ test.describe("the To field's feedback", () => {
  */
 test.describe("the suggestion panel opens on typing and nothing else", () => {
     function toInput(page: Page) {
-        return page.locator(`${DOCK} .ts-control input`).first();
+        return page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control input`).first();
     }
 
     test("focusing the field does not open it", async ({ page }) => {
@@ -536,7 +562,7 @@ test.describe("clicking out of the To field", () => {
     const SUBJECT = `${DOCK} input[id$="subject"]`;
 
     function toInput(page: Page) {
-        return page.locator(`${DOCK} .ts-control input`).first();
+        return page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control input`).first();
     }
 
     /** The tag name of whatever is actually on top at the Subject input's centre. */

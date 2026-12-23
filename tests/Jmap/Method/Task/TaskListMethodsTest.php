@@ -104,7 +104,7 @@ final class TaskListMethodsTest extends TaskMethodTestCase
 
     public function testAStaleStateIsAMismatch(): void
     {
-        $this->expectExceptionMessage('changed since that state');
+        $this->expectExceptionMessageIsOrContains('changed since that state');
 
         $this->call(TaskListSetMethod::class, ['ifInState' => '-1', 'create' => ['x' => ['name' => 'X']]]);
     }

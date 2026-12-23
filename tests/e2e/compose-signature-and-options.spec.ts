@@ -92,8 +92,8 @@ test.describe("writing above the signature", () => {
             // check subtracted the whole signature block, so text that had
             // landed inside it was subtracted with it and a visibly non-empty
             // message was reported as having no text.
-            await page.locator(`${DOCK} .ts-control input`).first().fill("sig-caret@example.test");
-            await page.locator(`${DOCK} .ts-control input`).first().press("Enter");
+            await page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control input`).first().fill("sig-caret@example.test");
+            await page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control input`).first().press("Enter");
             await page
                 .locator(`${DOCK} [data-compose--compose-target="subject"]`)
                 .fill("Above the signature");

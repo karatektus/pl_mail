@@ -232,7 +232,7 @@ final class EmailReactionsTest extends JmapTestCase
         $this->user->sendReactions = true;
 
         $this->expectException(MethodException::class);
-        $this->expectExceptionMessage('exactly one emoji');
+        $this->expectExceptionMessageIsOrContains('exactly one emoji');
 
         $this->react->handle(['accountId' => $this->accountId(), 'emailId' => (string) $target->id, 'emoji' => 'yes'], $this->context());
     }

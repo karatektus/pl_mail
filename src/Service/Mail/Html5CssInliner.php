@@ -80,6 +80,10 @@ final class Html5CssInliner extends CssToInlineStyles
             $html,
         ) ?? $html;
 
+        // Before the stylesheet is inlined, so a rule can tell the element's
+        // own style from what the stylesheet wrote on it.
+        $html = WideScreenRules::mark($html);
+
         return parent::convert($html, null !== $css ? self::spellMediaAtRules((string) $css) : null);
     }
 

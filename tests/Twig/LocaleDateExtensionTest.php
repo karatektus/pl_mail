@@ -52,6 +52,8 @@ final class LocaleDateExtensionTest extends TestCase
         yield 'ja full date'     => ['ja', 'dMMMy', '2026年8月3日'];
         yield 'ko weekday'       => ['ko', 'EEE', '월'];
         yield 'ko full date'     => ['ko', 'dMMMy', '2026년 8월 3일'];
+        yield 'nl weekday'       => ['nl', 'EEE', 'ma'];
+        yield 'nl full date'     => ['nl', 'dMMMy', '3 aug 2026'];
     }
 
     #[DataProvider('renderings')]

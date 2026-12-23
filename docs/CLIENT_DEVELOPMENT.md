@@ -537,7 +537,8 @@ so a change in your app shows on the web and the other way round.
 - **`Preferences/get`** (no `accountId`; the singleton id is `"singleton"`) returns every property:
   `firstName`, `lastName`, `jobTitle`, `phone`, `timeZone` (IANA, `null` for the server's default),
   `locale` (`null` for the server's default), `markReadAfter` (seconds, `0` at once, `null` never),
-  `archiveMarksRead` (set `$seen` in the same patch when the person archives), `conversationView`,
+  `archiveMarksRead` (the server marks mail read when you archive it and unread again when you put it
+  back; send no `$seen` with either), `conversationView`,
   `newestFirst`, `swipeLeft`, `swipeRight`, `deleteNowButtons`, `searchSort`, `accountInboxTabs`,
   `labelsByAccount`, `foldersInLabels`, `pinDurationDays` (`null` until unpinned), `pinKeepOnMove`,
   `pinReminderAt`, `notificationContent`, `protectSubject`, `autocryptHeader`, `attachPublicKey`,
@@ -557,7 +558,10 @@ so a change in your app shows on the web and the other way round.
   at once, `hold` waits until the server has the message) and `undoSendSeconds`
   ([#1228](https://github.com/karatektus/pl_mail/issues/1228)): how long a send is held so it can
   be called off, one of `undoSendChoices`; `0` is Off. Send with `HOLDFOR` set to it (none for `0`)
-  and offer Undo for two seconds less, as the web does; with `0` offer no Undo.
+  and offer Undo for two seconds less, as the web does; with `0` offer no Undo. And
+  `sendAndArchiveByDefault` ([#1012](https://github.com/karatektus/pl_mail/issues/1012)): whether the
+  Send button of a reply also archives the conversation, once the mail has gone; keep the other
+  choice beside it.
 - **`Preferences/set`** `update: { "singleton": { ... } }` with any of them. A patch is checked whole:
   a value out of range is `invalidProperties`, naming the property, and nothing in that patch is
   written. Values are refused, never clamped. `updated` reports what the server changed (a trimmed
@@ -720,7 +724,7 @@ resolves to light values.
 a mail app whose reading pane is the one screen that stays white at night is not acceptable, and
 users will say so. Since #230 the web follows the phones too: with the appearance's `darkReading`
 on (the default), a dark theme's sheet is the theme's own main surface and every message is
-restyled or inverted as below, with **Show as sent** above it (the third row does not arise
+restyled or redrawn as below, with **Show as sent** above it (the third row does not arise
 there: the sanitizer inlines a mail's `<style>` and its media queries go with it). Off, the sheet
 stays light in every theme. A native client may read `darkReading` to do the same; the phone apps adapt in any dark
 theme regardless.
@@ -742,10 +746,19 @@ Choose a strategy per message, from what its HTML declares about itself:
 Two things follow. **Offer a way back to the original** wherever you transformed a message —
 inversion gets some mail wrong, and being told a mangled message is fine is worse than seeing that it
 was mangled. And note `invert`+`hue-rotate` is a matrix approximation rather than a true HSL
-rotation, so round-tripped colours come back slightly desaturated; that is the cost of the technique.
+rotation, so round-tripped colours come back desaturated, the strong ones visibly (a yellow button
+turns beige); that is the cost of the technique.
+
+**The web no longer pays it.** It redraws a mail with a palette colour by colour instead, in OKLab:
+the page becomes the sheet, a white card on a grey page is lifted from it by the contrast it was sent
+with, a tint a dark tint of the same hue, a grey text swaps ends, and vivid or
+already dark colours stay, with text lightened until it reads at 4.5:1. Nothing is filtered, so
+pictures need no turning back. Inversion is its fallback. The code is `plan()` in
+`templates/mail/_frame_script.js`, plain JavaScript a client with a web view can copy; inverting is
+still fine where that is not an option.
 
 What has not changed: **never pass the user's *theme* into the message renderer.** The message gets
-one of the treatments above, not the accent colour, the pane alpha or the background image.
+one of the treatments above, worked out from the sheet and its ink, not the accent colour, the pane alpha or the background image.
 
 ### Layout and navigation
 
@@ -1107,7 +1120,7 @@ Everything registered in [`src/Jmap/Method/`](../src/Jmap/Method/):
 | `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` / `CalendarEvent/changes` | An id is the series, not an occurrence; `/query` requires a date window, and `expandRecurrences: true` makes it answer per occurrence. |
 | `TaskList/get` / `TaskList/changes` / `TaskList/set`, `Task/get` / `Task/changes` / `Task/set` / `Task/query` / `Task/queryChanges` | `urn:ietf:params:jmap:tasks`, draft-ietf-jmap-tasks-07, each list in its owner's account, as calendars are. A step is a Task with `plmail.org:parentId`; My Day is a view by dates. See [Tasks](internals/jmap.md#tasks). |
 | `EmailSubmission/get` / `EmailSubmission/set` / `EmailSubmission/changes` | |
-| `Identity/get` / `Identity/set` | `bcc` is the address's default Bcc from Settings, and writable; plMail adds `bccInherited`. See [Identities](#identities-bcc). `replyTo` is refused. `/get` also carries `replyHtmlSignature` and `replyTextSignature`, read-only: what a reply from that identity signs with, which differs from `htmlSignature` when the account has a signature for replies. Sign replies with these, new mail with the RFC ones. |
+| `Identity/get` / `Identity/set` | `bcc` is the address's default Bcc from Settings, and writable; plMail adds `bccInherited`. See [Identities](#identities-bcc). `replyTo` is the address's default Reply-To, the same way, with `replyToInherited`. `/get` also carries `replyHtmlSignature` and `replyTextSignature`, read-only: what a reply from that identity signs with, which differs from `htmlSignature` when the account has a signature for replies. Sign replies with these, new mail with the RFC ones. |
 | `Template/get` / `Template/set` / `Template/render` | `urn:plmail:params:jmap:templates`. No `accountId` argument on get and set; per-user. See [Templates](#templates). |
 | `TemplateFolder/get` / `TemplateFolder/set` | Same capability. The folders a user made; the per-account folders of the web tree are not objects. |
 | `Email/import` | RFC 8621 §4.8, plus the plMail argument `fingerprints` for an encrypted draft. See [End-to-end encryption](#end-to-end-encryption-urnplmailparamsjmapkeys). |
@@ -1482,6 +1495,11 @@ account's list. `bccInherited: false` on its own starts an own list from the one
 limits are the Settings page's: valid addresses, at most 10. Only an alias's own Bcc can be written;
 the account's list itself is set in Settings.
 
+<a id="identities-reply-to"></a>**An identity's `replyTo`** is the default Reply-To the web composer
+fills in for that address. Put it on the draft's `replyTo` when the identity is chosen, and swap it
+when the user changes From; `Email/set` keeps a draft's `replyTo` like its `bcc`. Writing it works
+as for `bcc`, with `replyToInherited`: `null` or `[]` means replies go to the identity's own address.
+
 **Which identity answers a mail** is the server's to say, and it says it in `replyFrom` — a plMail
 property of `Email/get`. Ask for it by name when you fetch the message a reply or a forward is built
 from; it is left out of a get with no `properties`, because it carries a signature:
@@ -1512,6 +1530,18 @@ the same answer the web composer opens a reply on, so do not work it out from To
 - On a draft it is the address the draft is already written from, which is what to reopen it on.
 - When the account is set to reply from its default address (Settings → Aliases, **Reply from**),
   it is `null` for mail that came in for an alias, and the reply stays on the primary identity.
+
+**A typed address at a catch-all domain.** The account's `urn:ietf:params:jmap:mail` capability
+lists its `catchAllDomains` ([#1173](https://github.com/karatektus/pl_mail/issues/1173)); an empty
+or missing list means none. For a new message, your From picker may offer any address at one of
+them: its identity id is `addr-` followed by the unpadded base64url of the lowercased address, and
+`EmailSubmission/set` and `Email/set` take it like any other.
+
+**Whom Reply all copies in** is the server's to say too: `replyAllCc`, a list of EmailAddress
+objects ([#1251](https://github.com/karatektus/pl_mail/issues/1251)), asked for by name like
+`replyFrom`. It leaves out the account's own addresses and whoever the reply already goes to. Offer
+Reply all only when it is not empty, and open the reply with it as the Cc. An older server leaves
+the property out.
 
 **An address can have several identities, one per name.** An alias with other names in Settings →
 Aliases is listed in `Identity/get` once under its own name, with the alias id, and once per other

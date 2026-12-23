@@ -127,12 +127,10 @@ final class MailboxMapper
             'Inbox' => 'inbox',
             'Sent' => 'sent',
             'Drafts' => 'drafts',
-            'Trash', 'Bin', 'Deleted' => 'trash',
-            'Spam', 'Junk' => 'junk',
+            'Trash' => 'trash',
+            'Spam' => 'junk',
             'Archive' => 'archive',
-            'Starred', 'Flagged' => 'flagged',
-            'Important' => 'important',
-            'All', 'AllMail' => 'all',
+            'AllMail' => 'all',
             // Vendor role: there is no IANA special-use for snoozed, so this
             // is plMail's own. A standard client reads an unrecognised role
             // exactly as this method's default does — no role, mailbox still

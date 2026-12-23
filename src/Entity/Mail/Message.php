@@ -26,6 +26,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use App\Domain\Trait\TimestampableTrait;
 use Doctrine\ORM\Mapping as ORM;
+use SortDirection;
 
 // Remote-id uniqueness per account: one row per Gmail/Graph/JMAP message. The
 // batch handlers dedup in PHP before inserting, but that check is a read on
@@ -293,6 +294,15 @@ class Message extends MessageModel
 
     #[ORM\Column(nullable: true)]
     public ?array $bccAddresses = null;
+
+    /**
+     * Where replies go when not to From (#1237), written as the Reply-To header
+     * on send. Mail that came in keeps its own in $headers.
+     *
+     * @var list<array{name: ?string, address: string}>|null
+     */
+    #[ORM\Column(nullable: true)]
+    public ?array $replyToAddresses = null;
 
 
 
@@ -585,7 +595,7 @@ class Message extends MessageModel
      * @var Collection<int, MessageLocation>
      */
     #[ORM\OneToMany(targetEntity: MessageLocation::class, mappedBy: 'message', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['id' => 'ASC'])]
+    #[ORM\OrderBy(['id' => SortDirection::Ascending])]
     public private(set) Collection $locations;
 
     /**

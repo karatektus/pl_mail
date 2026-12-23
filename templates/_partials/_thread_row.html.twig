@@ -16,6 +16,7 @@ because of its draft, so it opens that draft even when the thread also holds
 the conversation it answers.
 #}
 {% import '_partials/_sender_picture.html.twig' as pictures %}
+{% import '_partials/_row_icon.html.twig' as row_icons %}
 {% set draft_scope = draft_scope|default(false) %}
 {# The Sent list, where the who column has the same problem the Drafts list had:
    every row is from you, so naming the sender fills the column with your own
@@ -523,7 +524,7 @@ be a worse regression than the one this feature fixes.
            Colour comes from the address and is never stored, so it is the same
            circle for the same person on every device — see
            SenderAvatarExtension. #}
-        <label class="relative z-10 pointer-events-auto flex-shrink-0 cursor-pointer group/avatar"
+        <label class="relative z-10 pointer-events-auto shrink-0 cursor-pointer group/avatar"
                data-action="mousedown->mail--message-row#keepTextSelection click->mail--message-row#pickModified">
             {# `click` before `change`: the click knows whether Shift was held,
                which is what makes it a range (#667); the change tells the
@@ -592,7 +593,7 @@ be a worse regression than the one this feature fixes.
                column (one line). `min-w-0` is for the middle one: a grid item
                will not shrink under its content without it, and a long sender
                would push the column past its 10rem. #}
-            <div data-row-sender class="min-w-0 flex items-center justify-between gap-2 row-line:justify-start row-line:w-40 row-line:flex-shrink-0">
+            <div data-row-sender class="min-w-0 flex items-center justify-between gap-2 row-line:justify-start row-line:w-40 row-line:shrink-0">
                 {# Sender and its marker travel together in one group, so the
                    badge sits to the LEFT of the name at both container widths.
                    Hanging it off the outer flex instead would have put it at
@@ -712,7 +713,7 @@ be a worse regression than the one this feature fixes.
                    on this box rather than on the subject, so the two sit level
                    when they share a line. #}
                 <div class="min-w-0 flex flex-col mt-1 row-band:mt-0 row-line:mt-0 row-split:contents row-inline:flex-row row-inline:items-baseline row-inline:gap-2">
-                    <span data-row-subject class="truncate text-sm row-inline:flex-shrink-0 row-inline:max-w-[45%]
+                    <span data-row-subject class="truncate text-sm row-inline:shrink-0 row-inline:max-w-[45%]
                                  {{ unread ? 'font-semibold text-ink' : 'font-normal text-ink-soft' }}">
                         {# Labels in front of the subject, as Gmail's list has
                            them — or as coloured dots in the same place. One of
@@ -756,7 +757,7 @@ be a worse regression than the one this feature fixes.
                        the same margin so the dot stays level with it. #}
                     {# Two lines: the whole second row, under the sender as
                        well as the subject. The grid's row gap is the air. #}
-                    <span class="min-w-0 flex-1 flex items-center gap-1.5 text-sm mt-1.5 row-band:mt-0 row-split:col-span-2 row-inline:mt-0">
+                    <span data-row-preview class="min-w-0 flex-1 flex items-center gap-1.5 text-sm mt-1.5 row-band:mt-0 row-split:col-span-2 row-inline:mt-0">
                         {# A draft with a send time on it. Without this the
                            Drafts list is the one place a scheduled message
                            lives and the only place that does not say so — the
@@ -961,10 +962,10 @@ be a worse regression than the one this feature fixes.
            the star's own `mt-1`, so the two sit level with the two lines of
            text. #}
         <div data-row-meta
-             class="flex flex-shrink-0 ml-2
+             class="flex shrink-0 ml-2
                     flex-col items-end self-start
-                    row-line:flex-row-reverse row-line:items-center row-line:justify-end row-line:gap-2
-                    row-line:self-center row-line:w-36">
+                    row-line:flex-row-reverse row-line:items-center row-line:justify-end row-line:gap-0.5
+                    row-line:self-center row-line:w-40">
 
             <div class="relative flex items-center justify-end w-full h-5 row-line:h-6 row-line:w-auto row-line:flex-1">
                 {# The paperclip rides with the date: wide, it sits just inboard
@@ -1032,27 +1033,21 @@ be a worse regression than the one this feature fixes.
                    is only ever shown by `group-hover`, so on a touch screen
                    it would be markup nothing can reach.
 
-                   Two things differ there, and both are because the strip is
-                   wider than the time it stands in for. `right-0` without a
-                   left edge, so it grows leftwards out of the time's cell instead
-                   of being squeezed into it; and a background, because growing
-                   leftwards puts it over the end of the sender or subject,
-                   which would otherwise show through between the buttons.
-
-                   On one line too, since the star and the thumbtack joined the
-                   strip's end (#654): it is wider than the date's column there
-                   and lands on the preview, which showed through between the
-                   buttons. `row-actions-bg` (app.css) is the hovered row's own
-                   colour made solid, with a short fade on its leading edge, so
-                   the strip reads as part of the row rather than a box on it. #}
-                <div class="hidden [@media(hover:hover)]:flex row-line:flex absolute inset-y-0 right-0 items-center justify-end invisible group-hover:visible has-[[aria-expanded=true]]:visible pointer-events-auto gap-1 rounded-lg row-actions-bg">
+                   The strip is wider than the time it stands in for. `right-0`
+                   without a left edge, so it grows leftwards out of the time's
+                   cell instead of being squeezed into it, and the text beside
+                   it gives up that width while it shows, so it ends before the
+                   strip instead of running on behind it. `row-actions`
+                   (app.css) has both: how wide the strip is and which text
+                   makes room. #}
+                <div class="row-actions hidden [@media(hover:hover)]:flex row-line:flex absolute inset-y-0 items-center justify-end invisible group-hover:visible has-[[aria-expanded=true]]:visible pointer-events-auto">
                 {% if false == draft and placement == 'normal' and mayOrganize %}
                     <button type="button" data-action="click->mail--message-row#archive"
                             data-mail--message-row-archive-url-param="{{ path('app_status_archive', {'type': type, 'id': rowId}) }}"
                             aria-label="{{ 'thread_row.actions.archive'|trans }}"
                             title="{{ 'thread_row.actions.archive'|trans }}"
-                            class="z-10 p-1.5 cursor-pointer rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors">
-                        <i class="fa-solid fa-box-archive w-4 h-4" aria-hidden="true"></i>
+                            class="row-action z-10">
+                        {{ row_icons.icon('archive') }}
                     </button>
                 {% endif %}
 
@@ -1065,8 +1060,8 @@ be a worse regression than the one this feature fixes.
                         data-mail--message-row-trash-url-param="{{ path('app_status_trash', {'type': type, 'id': rowId}) }}"
                         aria-label="{{ 'thread_row.actions.delete'|trans }}"
                         title="{{ 'thread_row.actions.delete'|trans }}"
-                        class="z-10 p-1.5 cursor-pointer rounded-lg text-ink-faint hover:text-danger hover:bg-danger-soft transition-colors">
-                    <i class="fa-solid fa-trash w-4 h-4" aria-hidden="true"></i>
+                        class="row-action z-10">
+                    {{ row_icons.icon('trash') }}
                 </button>
                 {% endif %}
 
@@ -1088,8 +1083,8 @@ be a worse regression than the one this feature fixes.
                             aria-expanded="false"
                             aria-controls="row-spam-menu"
                             data-testid="spam-button"
-                            class="z-10 p-1.5 cursor-pointer rounded-lg text-ink-faint hover:text-danger hover:bg-danger-soft transition-colors">
-                        <i class="fa-solid fa-circle-exclamation w-4 h-4" aria-hidden="true"></i>
+                            class="row-action z-10">
+                        {{ row_icons.icon('spam') }}
                     </button>
                 {% endif %}
 
@@ -1104,8 +1099,8 @@ be a worse regression than the one this feature fixes.
                             data-mail--message-row-restore-url-param="{{ path('app_status_restore', {'type': type, 'id': rowId}) }}"
                             aria-label="{{ 'discarded.actions.restore'|trans }}"
                             title="{{ 'discarded.actions.restore'|trans }}"
-                            class="z-10 p-1.5 cursor-pointer rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors">
-                        <i class="fa-solid fa-inbox w-4 h-4" aria-hidden="true"></i>
+                            class="row-action z-10">
+                        {{ row_icons.icon('inbox') }}
                     </button>
 
                     {# Delete forever is offered only where something has
@@ -1132,8 +1127,8 @@ be a worse regression than the one this feature fixes.
                             data-mail--message-row-purge-confirm-param="{{ 'discarded.actions.purge_confirm'|trans }}"
                             aria-label="{{ 'discarded.actions.purge'|trans }}"
                             title="{{ 'discarded.actions.purge'|trans }}"
-                            class="z-10 p-1.5 cursor-pointer rounded-lg text-ink-faint hover:text-danger hover:bg-danger-soft transition-colors">
-                        <i class="fa-solid fa-fire w-4 h-4" aria-hidden="true"></i>
+                            class="row-action row-action-danger z-10">
+                        {{ row_icons.icon('purge') }}
                     </button>
                     {% endif %}
                 {% endif %}
@@ -1162,8 +1157,8 @@ be a worse regression than the one this feature fixes.
                             aria-haspopup="menu"
                             aria-expanded="false"
                             aria-controls="row-snooze-menu"
-                            class="z-10 p-1.5 cursor-pointer rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors">
-                        <i class="fa-solid fa-clock w-4 h-4" aria-hidden="true"></i>
+                            class="row-action z-10">
+                        {{ row_icons.icon('clock') }}
                     </button>
                     {% endif %}
 
@@ -1172,16 +1167,16 @@ be a worse regression than the one this feature fixes.
                             data-mail--message-row-read-param="{{ true == unread ? 'true' : 'false' }}"
                             aria-label="{{ unread ? 'thread_row.actions.mark_read'|trans : 'thread_row.actions.mark_unread'|trans }}"
                             title="{{ unread ? 'thread_row.actions.mark_read'|trans : 'thread_row.actions.mark_unread'|trans }}"
-                            class="z-10 p-1.5 cursor-pointer rounded-lg text-ink-faint hover:text-ink hover:bg-hover transition-colors">
+                            class="row-action z-10">
                         {# The action, as the selection toolbar draws it: open
                            envelope to mark read, closed to mark unread. This
                            used to draw what the row IS, which looked right in
                            a list of read mail and backwards in a list of
                            unread. #}
                         {% if unread %}
-                            <i class="fa-solid fa-envelope-open w-4 h-4" aria-hidden="true"></i>
+                            {{ row_icons.icon('mail-open') }}
                         {% else %}
-                            <i class="fa-solid fa-envelope w-4 h-4" aria-hidden="true"></i>
+                            {{ row_icons.icon('mail') }}
                         {% endif %}
                     </button>
                 {% endif %}
@@ -1191,13 +1186,13 @@ be a worse regression than the one this feature fixes.
             {# The star, on the row's trailing edge where the pointer already
                is. The paperclip lives with the date above — it is a fact about
                the row, not a control, and it belongs to the same line. #}
-            <div class="flex items-center gap-2 h-5 mt-1 row-line:mt-0 row-line:order-first">
+            <div class="row-marks flex items-center gap-0.5 h-5 mt-1 row-line:mt-0 row-line:order-first">
                 {# Stacked, the paperclip belongs with the star: there is no
                    hover for it to vanish under, and a three-line row reads
                    better with its two marks together than with one stranded
                    beside the time. The wide copy lives with the date. #}
                 {% if hasAttachment %}
-                    <span data-row-clip class="row-line:hidden text-ink-faint" title="{{ 'thread_row.has_attachment'|trans }}">
+                    <span data-row-clip class="row-line:hidden mr-1 text-ink-faint" title="{{ 'thread_row.has_attachment'|trans }}">
                         <i class="fa-solid fa-paperclip text-xs" aria-hidden="true"></i>
                     </span>
                     <span class="sr-only">{{ 'thread_row.has_attachment'|trans }}</span>
@@ -1213,16 +1208,15 @@ be a worse regression than the one this feature fixes.
                     data-row-pin
                     data-action="click->mail--message-row#togglePin"
                     data-mail--message-row-pin-url-param="{{ path('app_status_pin', {'type': type, 'id': rowId}) }}"
-                    class="z-10 pointer-events-auto cursor-pointer transition-colors
-                           hover:text-accent
+                    class="row-action z-10 pointer-events-auto
                            {{ pinned
                               ? 'text-accent'
-                              : 'text-ink-faint opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-md:hidden' }}"
+                              : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-md:hidden' }}"
                     aria-pressed="{{ pinned ? 'true' : 'false' }}"
                     aria-label="{{ pinned ? 'thread_row.unpin'|trans : 'thread_row.pin'|trans }}"
                     title="{{ pinned ? 'thread_row.unpin'|trans : 'thread_row.pin'|trans }}"
                 >
-                    <i class="fa-solid fa-thumbtack text-sm w-3.5 text-center {{ pinned ? '' : 'rotate-45 pin-outline' }}" aria-hidden="true"></i>
+                    {{ row_icons.icon('pin', pinned ? '' : 'rotate-45 pin-outline') }}
                 </button>
                 {% endif %}
 
@@ -1233,18 +1227,18 @@ be a worse regression than the one this feature fixes.
                     data-row-star
                     data-action="click->mail--message-row#toggleStar"
                     data-mail--message-row-star-url-param="{{ path('app_status_star', {'type': type, 'id': rowId}) }}"
-                    class="z-10 pointer-events-auto cursor-pointer transition-colors
-                           hover:text-amber-400
+                    class="row-action z-10 pointer-events-auto
                            {{ starred
                               ? 'text-amber-400'
-                              : 'text-ink-faint opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100' }}"
+                              : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100' }}"
                     aria-label="{{ starred ? 'thread_row.unstar'|trans : 'thread_row.star'|trans }}"
+                    title="{{ starred ? 'thread_row.unstar'|trans : 'thread_row.star'|trans }}"
                 >
-                    <i class="fa-{{ starred ? 'solid' : 'regular' }} fa-star text-sm w-3.5 text-center"></i>
+                    {{ row_icons.icon('star', starred ? 'row-icon-on' : '') }}
                 </button>
                 {% elseif starred %}
-                <span data-row-star class="text-amber-400" aria-label="{{ 'thread_row.starred'|trans }}" role="img">
-                    <i class="fa-solid fa-star text-sm w-3.5 text-center" aria-hidden="true"></i>
+                <span data-row-star class="row-action pointer-events-none text-amber-400" aria-label="{{ 'thread_row.starred'|trans }}" role="img">
+                    {{ row_icons.icon('star', 'row-icon-on') }}
                 </span>
                 {% endif %}
             </div>

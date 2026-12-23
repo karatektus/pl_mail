@@ -70,7 +70,7 @@ services:
         php bin/console app:test:seed-user --admin --email=e2e-admin@plmail.test
 
   dovecot:
-    image: dovecot/dovecot:2.4.1
+    image: dovecot/dovecot:2.4.5
     environment:
       USER_PASSWORD: dovecot-test-password
     volumes:

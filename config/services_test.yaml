@@ -53,3 +53,8 @@ services:
     App\Tests\Support\Insight\ScriptedInsightExtractor:
         tags:
             - 'app.insight_extractor'
+
+    # A test's ear on the application's event dispatcher; see the class.
+    App\Tests\Support\EventTap:
+        public: true
+        autoconfigure: true

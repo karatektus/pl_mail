@@ -1,0 +1,23 @@
+{#
+    The icons on a list row's buttons: one line weight, one size, all in
+    outline. Font Awesome Free has an outline for half of them only, which left
+    solid and thin icons side by side.
+
+    `data-icon` names the picture, for tests and for app.css, which fills the
+    star and the thumbtack once they are on.
+#}
+{% macro icon(name, class = '') %}
+    {%- set paths = {
+        archive:      '<rect x="3" y="4.5" width="18" height="4.5" rx="1.25"/><path d="M5 9v8.5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/>',
+        trash:        '<path d="M4 6.5h16M9 6.5V4.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 6.5l.8 12a2 2 0 0 0 2 2h6.4a2 2 0 0 0 2-2l.8-12M10 10.5v6M14 10.5v6"/>',
+        spam:         '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.75v5M12 16h.01"/>',
+        inbox:        '<path d="M4 13.5l2.3-7.6a2 2 0 0 1 1.9-1.4h7.6a2 2 0 0 1 1.9 1.4l2.3 7.6v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 13.5h4.5l1.2 2.5h4.6l1.2-2.5H20"/>',
+        purge:        '<path d="M4 6.5h16M9 6.5V4.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 6.5l.8 12a2 2 0 0 0 2 2h6.4a2 2 0 0 0 2-2l.8-12M10 11.5l4 4M14 11.5l-4 4"/>',
+        clock:        '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2.25"/>',
+        'mail-open':  '<path d="M3.5 9.5L12 3.75l8.5 5.75v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM3.5 9.5L12 15l8.5-5.5"/>',
+        mail:         '<rect x="3.5" y="5.5" width="17" height="13.5" rx="2"/><path d="M4 7l8 6 8-6"/>',
+        pin:          '<path d="M8.5 3.5h7M9.75 3.5v6L6.5 13v2h11v-2l-3.25-3.5v-6M12 15v6"/>',
+        star:         '<path d="M12 3.5l2.65 5.35 5.9.87-4.27 4.17 1 5.88L12 17l-5.28 2.77 1-5.88-4.27-4.17 5.9-.87z"/>',
+    } -%}
+    <svg data-icon="{{ name }}" class="row-icon {{ class }}" viewBox="0 0 24 24" aria-hidden="true">{{ paths[name]|raw }}</svg>
+{%- endmacro %}

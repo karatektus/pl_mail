@@ -9,6 +9,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\Persistence\ManagerRegistry;
 use DateTimeImmutable;
+use SortDirection;
 
 class LogEntryRepository extends ServiceEntityRepository
 {
@@ -32,8 +33,8 @@ class LogEntryRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('l')
             ->where('l.level >= :minLevel')
             ->setParameter('minLevel', $minLevel)
-            ->orderBy('l.createdAt', 'DESC')
-            ->addOrderBy('l.id', 'DESC')
+            ->orderBy('l.createdAt', SortDirection::Descending)
+            ->addOrderBy('l.id', SortDirection::Descending)
             ->setMaxResults($limit)
             ->setFirstResult($offset);
 
@@ -142,7 +143,7 @@ class LogEntryRepository extends ServiceEntityRepository
     {
         $rows = $this->createQueryBuilder('l')
             ->select('DISTINCT l.channel')
-            ->orderBy('l.channel', 'ASC')
+            ->orderBy('l.channel', SortDirection::Ascending)
             ->getQuery()
             ->getScalarResult();
 
