@@ -12,13 +12,14 @@ use App\Entity\Mail\Account;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessagePart;
 use App\Entity\Mail\MessageThread;
+use App\Entity\Mail\SenderExceptionPurpose;
 use App\Entity\User\User;
 use App\Jmap\State\JmapObjectType;
 use App\Jmap\State\StateManager;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
 use App\Repository\Mail\Message\MessageRepository;
-use App\Repository\Mail\TrustedImageSender\TrustedImageSenderRepository;
+use App\Repository\Mail\SenderException\SenderExceptionRepository;
 use App\Repository\User\User\UserRepository;
 use App\Service\Label\LabelResolver;
 use DateTimeImmutable;
@@ -144,7 +145,7 @@ final class SeedRenderingCommand extends Command
         private readonly StateManager            $stateManager,
         #[Autowire('%kernel.environment%')]
         private readonly string                  $environment,
-        private readonly TrustedImageSenderRepository $trustedImageSenderRepository,
+        private readonly SenderExceptionRepository $senderExceptions,
     ) {
         parent::__construct();
     }
@@ -579,7 +580,7 @@ final class SeedRenderingCommand extends Command
      *
      * Part of seeding rather than a separate step, because a seed's job is to
      * put the mailbox into a KNOWN state and "which senders am I already
-     * trusting" is part of that state. Reseeding the messages while leaving the
+     * trusting", with images or to show as sent, is part of that state. Reseeding the messages while leaving the
      * decisions about them behind produces a mailbox no run ever started from.
      *
      * The spec that needs this restores its own trust at the end, and that was
@@ -596,7 +597,9 @@ final class SeedRenderingCommand extends Command
      */
     private function forgetTrustedSenders(User $user): void
     {
-        $this->trustedImageSenderRepository->deleteForUser($user);
+        foreach (SenderExceptionPurpose::cases() as $purpose) {
+            $this->senderExceptions->deleteForUser($user, $purpose);
+        }
     }
 
     private function removePreviousSeed(Account $account, string $subject): void

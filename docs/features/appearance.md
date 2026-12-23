@@ -21,8 +21,17 @@ one on load.
 on. **Follow theme**, the default, makes it dark too: a message with no colours of its own gets the
 theme's text on the theme's sheet, and a designed one (a newsletter, say) has its colours inverted
 with its pictures turned back. A button above every adapted message, **Show as sent**, shows that
-message as it was sent, on white, until you open it again. **Always light** keeps the light sheet in
-every theme. A light theme never changes anyone's mail.
+message as it was sent, on white, and it keeps opening that way for you until you press **Show
+dark** on it. **Always light** keeps the light sheet in every theme. A light theme never changes
+anyone's mail.
+
+The arrow beside that button opens a menu with **Always show** the sender **as sent** and **Always
+show everyone at** the sender's domain **as sent** (not offered for gmail.com and the like, nor in
+Spam). Their mail then opens as sent from the start, and the same menu has **Stop showing as sent**;
+**Show dark** still turns one message dark, and it stays dark. The list is under **Settings →
+Reading & writing → Reading → Shown as sent**, where entries can also be typed in: addresses,
+patterns such as `news+*@example.com`, or a whole domain as `*@example.com`. All of this is yours
+alone: in a shared mailbox it changes nothing for the other members.
 
 **Layout** is **Flat** or **Boxed**. Flat puts the top bar and sidebar straight on the background
 and keeps only the main pane boxed; Boxed floats every panel as a card. Choosing one moves the

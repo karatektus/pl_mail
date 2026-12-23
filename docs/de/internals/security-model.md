@@ -1,4 +1,4 @@
-<!-- translated-from: internals/security-model.md sha1:39fb642aaee1d698441f83423b4b7ad9e4d29e85 -->
+<!-- translated-from: internals/security-model.md sha1:b2792737f244585605c6ac15342ca5a61c1fbcb3 -->
 # Sicherheitsmodell
 
 Verschlüsselung ruhender Daten und die Prüfung, die den Start ohne brauchbaren Schlüssel
@@ -1214,18 +1214,24 @@ unangetastet, ebenso `data:`-URIs, die keine Anfrage stellen.
 zu werden: Jede bereits gespeicherte Nachricht wurde sanitisiert, bevor es dies gab — eine
 Blockade beim Ingest schützte also nur künftige Post; und die Antwort hängt davon ab, *wer
 fragt*, denn „Bilder dieser Absenderin immer anzeigen“ gilt pro Benutzerin
-(`trusted_image_sender`). Eine gespeicherte Form kann keine Antwort tragen, die je nach
+(`sender_exception`, Zweck `images`). Eine gespeicherte Form kann keine Antwort tragen, die je nach
 Lesender anders ausfällt.
 
 **Ein Eintrag ist eine Adresse, ein Muster oder eine Domain** (#807), alle in derselben Spalte
 `address`: `news@example.com`, `invoice+*@stripe.com` (ein `*` vor dem `@` passt auf beliebige
 Zeichen) oder `*@example.com`. Der Domain-Teil ist immer exakt. Er ist der Teil, den eine
 Absenderin nicht frei wählen kann, deshalb wird ein Platzhalter dort (`*.example.com`) abgelehnt,
-statt als „alle Subdomains“ gelesen zu werden. Die Bilderleiste bietet die Domain-Form nur außerhalb
-von `PersonalMailDomains` an, denn allen bei gmail.com mit einem Klick zu vertrauen, höbe die
-Blockade auf. Ein Muster wird als die Adresse geprüft, die es mit ausgefüllten Sternen wäre, und
-der engste passende Eintrag ist der, den die Nachricht nennt; „Nicht mehr anzeigen“ entfernt jeden
-passenden Eintrag, sonst würden die Bilder weiter laden.
+statt als „alle Subdomains“ gelesen zu werden. Das Menü neben „Bilder anzeigen“ bietet die Domain-Form
+nur außerhalb von `PersonalMailDomains` an, denn allen bei gmail.com mit einem Klick zu vertrauen, höbe die
+Blockade auf. Ein Muster wird als die Adresse geprüft, die es mit ausgefüllten Sternen wäre.
+„Bilder nicht mehr immer anzeigen“ entfernt jeden passenden Eintrag, sonst würden die Bilder weiter
+laden, und nennt die Domain, wenn sie darunter ist.
+
+**Eine einzelne Nachricht lässt sich für sich beantworten** (#1188): „Bilder anzeigen“ und „Bilder
+blockieren“ werden pro Person und Nachricht behalten (`message_display_choice`) und gehen der
+Positivliste und der Einstellung weiter unten vor. Pro Person, weil in einem geteilten Postfach die
+Bilder eines Mitglieds dem Absender für alle verrieten, dass die Mail gelesen wurde. Spam gewinnt
+weiterhin.
 
 **Post, die die Lesende selbst gesendet hat, wird nicht blockiert.** Die Blockade verhindert,
 dass eine Fremde erfährt, dass ihre Nachricht geöffnet wurde — bei der eigenen Post hieße das zu
@@ -1347,7 +1353,7 @@ Widerspruch der Anbieterin dagegen, dass dies wirklich jene Absenderin ist.
 wird in `MessageRenderer` neben der Positivliste gelesen und endet, wo sie endet: Spam gewinnt
 weiterhin, und Bilder laufen weiterhin über den Proxy, sodass eine Absenderin erfährt, dass eine
 Nachricht geöffnet wurde, aber nicht die Adresse der Leserin. Es ist absichtlich von der
-Positivliste getrennt, damit keine „Nicht mehr anzeigen“-Zeile für eine Absenderin erscheint, der
+Positivliste getrennt, damit kein „nicht mehr immer anzeigen“ für eine Absenderin angeboten wird, der
 niemand vertraut hat, und damit Ausschalten die Einträge pro Absender so lässt, wie sie waren.
 
 ## Fallstricke

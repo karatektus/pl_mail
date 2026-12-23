@@ -4,27 +4,28 @@ declare(strict_types=1);
 
 namespace App\Jmap\Mapper;
 
-use App\Entity\Mail\TrustedImageSender;
+use App\Entity\Mail\SenderException;
+use App\Entity\Mail\SenderExceptionPurpose;
 use App\Entity\User\User;
-use App\Repository\Mail\TrustedImageSender\TrustedImageSenderRepository;
+use App\Repository\Mail\SenderException\SenderExceptionRepository;
 
 /**
  * A trusted image sender as a JMAP object (pl_mail_android#57): `{id, address,
  * kind}`, where `address` is the entry as stored — an address, a pattern with a
  * `*` in its local part, or `*@domain` — and `kind` says which, so a client
- * matches a sender the way TrustedImageSenderRepository::findTrustedAmong()
+ * matches a sender the way SenderExceptionRepository::findTrustedAmong()
  * does without parsing the entry.
  */
 final readonly class TrustedImageSenderMapper
 {
-    public function __construct(private TrustedImageSenderRepository $repository)
+    public function __construct(private SenderExceptionRepository $repository)
     {
     }
 
     /**
      * @return array{id: string, address: string, kind: string}
      */
-    public function toJmap(TrustedImageSender $entry): array
+    public function toJmap(SenderException $entry): array
     {
         return [
             'id'      => (string) $entry->id,
@@ -38,7 +39,7 @@ final readonly class TrustedImageSenderMapper
      */
     public function all(User $user): array
     {
-        return array_map($this->toJmap(...), $this->repository->findForUser($user));
+        return array_map($this->toJmap(...), $this->repository->findForUser($user, SenderExceptionPurpose::Images));
     }
 
     /**

@@ -55,7 +55,7 @@
                 {% include 'mail/_message_details.html.twig' with { message: message } only %}
             </div>
             <div class="flex items-center shrink-0">
-            {% include 'mail/_dark_reading_head_toggle.html.twig' only %}
+            {% include 'mail/_view_choices_head.html.twig' only %}
             <p class="text-xs text-ink-faint shrink-0">
                 {# Sent mail shows its sentAt: it has no receivedAt to show. #}
                 {% set shownAt = message.receivedAt ?? message.sentAt %}

@@ -1,0 +1,138 @@
+{#
+mail/_view_choices.html.twig
+─────────────────────────────────────────────────────────────────────────────
+How this reader sees this message, in one row above the mail: "Show images" /
+"Block images", and "Show as sent" / "Show dark" on a dark reading pane (#230).
+
+Two of the same control. The link is the common answer, and is kept for this
+message and this reader (MessageDisplayChoice), so it opens the same way next
+time. The chevron's menu holds the standing answer, "Always …" for the sender
+or the sender's domain (SenderException); for a sender already on that list it
+holds the way off it instead. Stop takes off every entry covering the sender,
+so when one of them is the domain's, it names the domain. Nothing durable is
+offered in Spam: a message there loads no images on an allowlist (see
+MessageRenderer), so the offer would be a button that visibly does nothing.
+The menu's items are forms that redraw the body.
+
+ABOVE the mail, because a message full of gaps needs its answer before the
+reading starts. And outside the frame, which is the part that is not
+negotiable: a "Show images" button the message could draw for itself is worse
+than no button.
+
+The images link is the server's to show: it knows what it blocked, and says how
+many in the link's title. The dark one is hidden until the frame says it
+changed the mail (mail--message-frame, the "render" message), so a light sheet
+and a mail with its own dark mode never show it. The row is hidden while it
+holds neither.
+
+Included inside a mail--message-frame controller, in both places a frame is
+drawn: the server's body and an encrypted one opened in the browser; above
+the frame, right-aligned, because the link preview owns its bottom edge. Once
+it scrolls under the message's header, _view_choices_head takes over beside the
+date, with the links alone.
+#}
+{% import _self as choices %}
+{% macro item(route, token, id, testid, label) %}
+    <form method="post" action="{{ path(route, {'id': id}) }}" data-turbo="true">
+        <input type="hidden" name="_token" value="{{ csrf_token(token ~ id) }}">
+        <button type="submit" role="menuitem" data-testid="{{ testid }}"
+                class="w-full px-3 py-2 text-sm text-left text-ink-muted hover:bg-hover hover:text-ink transition-colors cursor-pointer break-words">
+            {{- label -}}
+        </button>
+    </form>
+{% endmacro %}
+{% set blocking = render.offersBlocking|default(false) %}
+{% set offersImages = blocking or render.offersImages|default(false) %}
+{% set listed = render.shownAsSentBy|default(null) is not null %}
+<div {{ offersImages ? '' : 'hidden' }}
+     data-mail--message-frame-target="row"
+     data-testid="view-choices"
+     class="flex flex-wrap justify-end gap-x-4 gap-y-1 pb-2 text-xs">
+    {% if offersImages %}
+        <div class="flex items-center gap-0.5" data-testid="image-choices" data-controller="ui--dropdown" data-ui--dropdown-place-value="below">
+            <button type="button"
+                    data-mail--message-frame-target="images"
+                    data-action="mail--message-frame#toggleImages"
+                    data-label-show="{{ 'message.images.show_once'|trans }}"
+                    data-label-block="{{ 'message.images.block'|trans }}"
+                    aria-pressed="{{ blocking ? 'true' : 'false' }}"
+                    {% if not blocking %}title="{{ 'message.images.blocked'|trans({'%count%': render.content.blocked}) }}"{% endif %}
+                    data-testid="show-images"
+                    {% if not render.inSpam %}data-keep-url="{{ path('app_mail_images_keep', {'id': message.id}) }}"{% endif %}
+                    class="flex w-fit items-center gap-1.5 font-medium text-ink-muted hover:text-ink cursor-pointer">
+                <i class="fa-regular fa-image text-[11px]" aria-hidden="true"></i>
+                <span data-mail--message-frame-target="imagesLabel">{{ (blocking ? 'message.images.block' : 'message.images.show_once')|trans }}</span>
+            </button>
+            <form hidden method="post" action="{{ path('app_mail_images_unkeep', {'id': message.id}) }}" data-turbo="true"
+                  data-mail--message-frame-target="blockImages" data-testid="images-block">
+                <input type="hidden" name="_token" value="{{ csrf_token('images-unkeep' ~ message.id) }}">
+            </form>
+            {% if not render.inSpam and message.fromAddress %}
+                <button type="button"
+                        data-action="click->ui--dropdown#toggle"
+                        data-testid="images-more"
+                        aria-haspopup="true"
+                        aria-label="{{ 'message.images.more'|trans }}"
+                        title="{{ 'message.images.more'|trans }}"
+                        class="px-1.5 text-ink-faint hover:text-ink cursor-pointer">
+                    <i class="fa-solid fa-chevron-down text-[9px]" aria-hidden="true"></i>
+                </button>
+                <div data-ui--dropdown-target="menu" hidden
+                     role="menu"
+                     aria-label="{{ 'message.images.more'|trans }}"
+                     class="min-w-52 max-w-[22rem] popover py-1">
+                    {% if render.senderTrusted %}
+                        {{ choices.item('app_mail_images_distrust', 'images-distrust', message.id, 'images-forget', render.trustedStopDomain
+                            ? 'message.images.stop_trusting_domain'|trans({'%domain%': render.trustedStopDomain})
+                            : 'message.images.stop_trusting'|trans) }}
+                    {% else %}
+                        {{ choices.item('app_mail_images_trust', 'images-trust', message.id, 'always-show-images', 'message.images.always'|trans({'%sender%': message.fromAddress})) }}
+                        {% if render.trustableDomain %}
+                            {{ choices.item('app_mail_images_trust_domain', 'images-trust-domain', message.id, 'always-show-images-domain', 'message.images.always_domain'|trans({'%domain%': render.trustableDomain})) }}
+                        {% endif %}
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+    <div class="flex items-center gap-0.5" hidden data-mail--message-frame-target="originalGroup" data-testid="dark-reading-choices" data-controller="ui--dropdown" data-ui--dropdown-place-value="below">
+        <button type="button"
+                data-mail--message-frame-target="original"
+                data-action="mail--message-frame#toggleOriginal"
+                data-label-original="{{ 'message.dark_reading.show_as_sent'|trans }}"
+                data-label-adapted="{{ 'message.dark_reading.show_dark'|trans }}"
+                aria-pressed="false"
+                data-testid="dark-reading-toggle"
+                {% if message.id|default(null) and not decryptedHere|default(false) %}data-keep-url="{{ path('app_mail_as_sent_message', {'id': message.id}) }}"{% endif %}
+                class="flex w-fit items-center gap-1.5 font-medium text-ink-muted hover:text-ink cursor-pointer">
+            <i class="fa-solid fa-circle-half-stroke text-[11px]" aria-hidden="true"></i>
+            <span data-mail--message-frame-target="originalLabel">{{ 'message.dark_reading.show_as_sent'|trans }}</span>
+        </button>
+        {% if listed or (not render.inSpam and message.fromAddress) %}
+            <button type="button"
+                    data-action="click->ui--dropdown#toggle"
+                    data-testid="dark-reading-more"
+                    aria-haspopup="true"
+                    aria-label="{{ 'message.dark_reading.more'|trans }}"
+                    title="{{ 'message.dark_reading.more'|trans }}"
+                    class="px-1.5 text-ink-faint hover:text-ink cursor-pointer">
+                <i class="fa-solid fa-chevron-down text-[9px]" aria-hidden="true"></i>
+            </button>
+            <div data-ui--dropdown-target="menu" hidden
+                 role="menu"
+                 aria-label="{{ 'message.dark_reading.more'|trans }}"
+                 class="min-w-52 max-w-[22rem] popover py-1">
+                {% if listed %}
+                    {{ choices.item('app_mail_as_sent_forget', 'as-sent-forget', message.id, 'dark-reading-forget', render.shownAsSentStopDomain
+                        ? 'message.dark_reading.forget_domain'|trans({'%domain%': render.shownAsSentStopDomain})
+                        : 'message.dark_reading.forget'|trans) }}
+                {% else %}
+                    {{ choices.item('app_mail_as_sent_remember', 'as-sent-remember', message.id, 'dark-reading-always', 'message.dark_reading.always'|trans({'%sender%': message.fromAddress})) }}
+                    {% if render.trustableDomain %}
+                        {{ choices.item('app_mail_as_sent_remember_domain', 'as-sent-remember-domain', message.id, 'dark-reading-always-domain', 'message.dark_reading.always_domain'|trans({'%domain%': render.trustableDomain})) }}
+                    {% endif %}
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>

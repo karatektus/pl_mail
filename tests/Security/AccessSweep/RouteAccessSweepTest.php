@@ -25,7 +25,6 @@ use App\Entity\Mail\Mailbox;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessagePart;
 use App\Entity\Mail\MessageThread;
-use App\Entity\Mail\TrustedImageSender;
 use App\Entity\Mail\UnifiedInbox;
 use App\Entity\Rule\MailRule;
 use App\Entity\Task\Task;
@@ -202,6 +201,7 @@ final class RouteAccessSweepTest extends WebTestCase
         'app_settings_contacts_subscribe_account'=> ['id' => 'account'],
         'app_settings_contacts_subscribe'        => ['id' => 'cardDav'],
         'app_settings_images_senders_remove'     => ['id' => 'trustedSender'],
+        'app_settings_as_sent_remove'            => ['id' => 'asSentSender'],
         'app_settings_inboxes_update'            => ['id' => 'unifiedInbox'],
         'app_settings_inboxes_account'           => ['id' => 'unifiedInbox'],
         'app_settings_inboxes_delete'            => ['id' => 'unifiedInbox'],
@@ -267,6 +267,15 @@ final class RouteAccessSweepTest extends WebTestCase
         'app_thread_presence'       => 'saying they are looking at it, which Read allows (#980)',
         'app_settings_calendar_toggle_shared'      => 'showing or hiding its calendar in their own calendar (#982)',
         'app_settings_calendar_toggle_shared_soon' => 'its calendar in their own Happening soon (#1029)',
+        'app_mail_images_keep'             => 'whether this message\'s images load for them (#1188)',
+        'app_mail_images_unkeep'           => 'the same, taken back',
+        'app_mail_images_trust'            => 'their own list of senders whose images load',
+        'app_mail_images_trust_domain'     => 'their own list of senders whose images load',
+        'app_mail_images_distrust'         => 'their own list of senders whose images load',
+        'app_mail_as_sent_message'         => 'whether this message is dark for them (#1188)',
+        'app_mail_as_sent_remember'        => 'their own list of senders shown as sent (#1181)',
+        'app_mail_as_sent_remember_domain' => 'their own list of senders shown as sent (#1181)',
+        'app_mail_as_sent_forget'          => 'their own list of senders shown as sent (#1181)',
         'app_contact_keys_message_smime_signer' => 'keeps the signer\'s certificate for the mailbox; Read is enough by design',
     ];
 
@@ -288,7 +297,8 @@ final class RouteAccessSweepTest extends WebTestCase
         'app_keyring_copy_remove'             => 'Keyring::removeCopy looks among the caller\'s copies; 422',
         'app_keyring_copy_used'               => 'Keyring::touchCopy does nothing for a copy not the caller\'s; answers the caller\'s keyring',
         'app_keyring_smime_remove'            => 'SmimeCertificates::remove looks among the caller\'s; 422',
-        'app_settings_images_senders_remove'  => 'TrustedImageSenderRepository::removeEntry deletes only the caller\'s; back to their card',
+        'app_settings_images_senders_remove'  => 'SenderExceptionRepository::removeEntry deletes only the caller\'s; back to their card',
+        'app_settings_as_sent_remove'         => 'SenderExceptionRepository::removeEntry deletes only the caller\'s; back to their card',
     ];
 
     /**
