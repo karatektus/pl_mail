@@ -50,6 +50,18 @@ want the mail on a specific disk:
 initialisation with a permissions error that names a path, and the app containers then spend their
 60 database attempts waiting for something that will never come up.
 
+## Hosted VPS on Weeny Cloud
+
+[![Deploy plMail on Weeny Cloud](https://weeny.cloud/deploy-on-weeny-cloud.svg)](https://weeny.cloud/deploy/plmail)
+
+Choose a server with at least 4 GB of RAM. Once the deployment finishes, open the private HTTPS
+link and create the first administrator. Keep that hostname when restoring a backup.
+
+The [Weeny Cloud recipe](https://weeny.cloud/recipes/plmail) runs the web server, worker and
+PostgreSQL on the same VPS. The [reverse proxy](reverse-proxy.md) terminates TLS, so the web
+container listens on HTTP with `SERVER_NAME=:80`. The database, mail files and shared secrets
+live under `/data/plmail` and survive container replacement.
+
 ## Windows, via WSL2
 
 Docker Desktop with the WSL2 backend runs the same Linux containers, so nothing about the stack
