@@ -230,7 +230,7 @@ its stored override applied, plus:
 | `id` | the synthetic instance id |
 | `seriesId` | the series' plain id — a plMail extension |
 | `recurrenceId` | the instance's original start, as a LocalDateTime |
-| `recurrenceIdTimeZone` | the zone that LocalDateTime is in — UTC for a floating series |
+| `recurrenceIdTimeZone` | the zone that LocalDateTime is in — its calendar's clock for a floating series |
 | `start`, `duration` | where the instance actually is, from the occurrence row |
 | `recurrenceRules`, `recurrenceOverrides` | `null` — the draft says MUST |
 

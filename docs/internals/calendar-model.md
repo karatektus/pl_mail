@@ -219,15 +219,30 @@ November and 09:00 Berlin in July, which are different UTC instants — expandin
 silently move the meeting an hour twice a year. So the seed is converted into the event's
 zone, iterated there, and each result converted back.
 
-`RecurrenceMaterialiser::zoneOf()` is **public**, and the docblock says why: the key of an
-override is a LocalDateTime in the series' zone, so a producer that fell back to the user's
-zone where the expander falls back to UTC would file every patch on a floating event under a
-key that is never looked up — an override that silently does nothing. `EventInstanceEditor`
-asks there rather than repeating the fallback, and `CalendarPuller` carries its own copy of
-the same rule with a comment saying the two must agree.
+**`CalendarEvent::localZone()` is the one answer** to which zone an event's wall clock is in:
+the one its `start`, its rule and its override keys are local to. The key of an override is a
+LocalDateTime in that zone, so a producer that picked another would file every patch under a key
+that is never looked up — an override that silently does nothing. `RecurrenceMaterialiser::zoneOf()`
+is the same answer with a warning in the log for a zone nobody knows.
+
+**Three kinds of time, and they are not interchangeable** (#1133):
+
+| Written as | `timeZone` | Drawn |
+|---|---|---|
+| 09:00 in Berlin | `Europe/Berlin` | at the instant that is |
+| an instant, iCalendar's `Z` | `UTC` | at that instant, on the reader's clock |
+| 09:00 and no zone, "floating" | null | at 09:00 on its calendar's clock |
+
+Finding, drawing and ringing all work on instants, so a floating time is stored as the instant it
+means on its calendar's clock, and `calendar_event.floating_zone` says which clock that was. The
+JSCalendar object keeps the bare digits, and CalDAV and `.ics` files get them back without a `Z`.
+Google and Microsoft have no such time and are sent the calendar's zone. When somebody changes
+their zone or a calendar's, `App\Service\Calendar\FloatingEventAnchor` keeps the hour and moves the
+instant; every place that saves either zone calls it. An event read without a zone must never be
+given null for want of a better idea: an instant whose zone is unknown is `UTC`.
 
 **All-day events are floating**: local midnight with a null `timeZone`, and they expand in
-UTC, which is what floating means — the same wall clock everywhere.
+UTC: a date has no instant to it, so the columns hold it at midnight UTC.
 `CalendarEventWriter::write()` enforces the pairing by writing `timeZone = null` whenever
 `isAllDay` is true, so the two cannot be set inconsistently by a caller.
 
@@ -366,9 +381,9 @@ JMAP writer (`App\Jmap\Calendar\JmapEventWriter`) is explicit that it touches no
 this reason.
 
 **An override key written in the wrong zone silently does nothing.** The key is a
-LocalDateTime in the *series'* zone; a floating event's zone is UTC, not the user's. Anything
-producing an override must ask `RecurrenceMaterialiser::zoneOf()` rather than resolving a
-zone itself.
+LocalDateTime in the *series'* zone, which for a floating event is the clock it was put on and not
+the user's of today. Anything producing an override must ask `CalendarEvent::localZone()` rather
+than resolving a zone itself.
 
 **Anything a patch says beyond `start`, `duration`, `title` and `status` is ignored** — those
 four plus `excluded`, which arrives by the other route above. The materialiser reads them and

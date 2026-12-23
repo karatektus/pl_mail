@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Jmap\Method\Settings;
 
+use App\Domain\Enum\Calendar\CalendarRole;
 use App\Domain\Enum\Mail\SwipeAction;
+use App\Entity\Calendar\Calendar;
+use App\Entity\Calendar\CalendarEvent;
 use App\Entity\User\User;
 use App\Jmap\Mapper\PreferencesMapper;
 use App\Jmap\Method\Settings\PreferencesGetMethod;
@@ -12,6 +15,7 @@ use App\Jmap\Method\Settings\PreferencesSetMethod;
 use App\Jmap\Protocol\Capability;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Session\SessionBuilder;
+use App\Service\Calendar\CalendarEventWriter;
 use App\Tests\Jmap\JmapTestCase;
 
 /**
@@ -194,6 +198,41 @@ final class PreferencesMethodTest extends JmapTestCase
         self::assertSame(1, $resorts());
         self::assertTrue($this->get()['list'][0]['tabSortingOverridesProvider']);
         self::assertFalse($this->get()['list'][0]['inboxTabs']);
+    }
+
+    /** An event with a time and no zone keeps its hour, not its instant (#1133). */
+    public function testANewZoneTakesTheEventsWithNoZoneAlong(): void
+    {
+        $this->user->timezone = 'Europe/Berlin';
+
+        $calendar       = new Calendar();
+        $calendar->usr  = $this->user;
+        $calendar->name = 'Follows its owner';
+        $calendar->role = CalendarRole::Custom;
+        $this->em->persist($calendar);
+
+        $event      = new CalendarEvent();
+        $event->uid = 'floating-preferences@example.test';
+        $day        = new \DateTimeImmutable('monday next week')->format('Y-m-d');
+        $start      = new \DateTimeImmutable($day.' 09:00', new \DateTimeZone('Europe/Berlin'));
+
+        self::getContainer()->get(CalendarEventWriter::class)->write(
+            event: $event,
+            calendar: $calendar,
+            user: $this->user,
+            title: 'Water the plants',
+            startsAt: $start,
+            endsAt: $start->modify('+1 hour'),
+            timeZone: null,
+        );
+        $this->em->flush();
+
+        $this->set(['timeZone' => 'Asia/Tokyo']);
+
+        self::assertSame(
+            new \DateTimeImmutable($day.' 09:00', new \DateTimeZone('Asia/Tokyo'))->getTimestamp(),
+            $event->startsAt?->getTimestamp(),
+        );
     }
 
     public function testItIsTheUsersNotAnAccounts(): void

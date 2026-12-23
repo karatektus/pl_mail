@@ -163,6 +163,52 @@ final class EventDetailsTest extends WebTestCase
         self::assertStringNotContainsString('Besprechungs-ID', $description);
     }
 
+    /**
+     * A time with no zone reads the same to somebody on another clock, in the
+     * panel and in the editor, and saving it does not give it a zone (#1133).
+     */
+    public function testATimeWithNoZoneIsShownAndSavedAsItIs(): void
+    {
+        $client = $this->signIn();
+        $day    = new DateTimeImmutable('monday next week 09:00', new DateTimeZone('Europe/Berlin'));
+
+        $event      = new CalendarEvent();
+        $event->uid = 'floating-details@example.test';
+        $this->writer->write(
+            event:    $event,
+            calendar: $this->calendar,
+            user:     $this->user,
+            title:    'Water the plants',
+            startsAt: $day,
+            endsAt:   $day->modify('+1 hour'),
+            timeZone: null,
+        );
+        $this->user->timezone = 'Asia/Tokyo';
+        $this->em->flush();
+
+        $details = $client->request('GET', '/calendar/event/'.$event->id.'/details')->text();
+
+        self::assertStringContainsString('9:00 am', $details);
+        self::assertStringNotContainsString('Europe/Berlin', $details);
+
+        $form = $client->request('GET', '/calendar/event/'.$event->id.'/edit')
+            ->filter('form[action$="/calendar/event/save"]')
+            ->form(['title' => 'Water all the plants']);
+
+        self::assertSame($day->format('Y-m-d').'T09:00', $form->get('startsAt')->getValue());
+
+        $client->submit($form);
+        self::assertResponseRedirects();
+        $this->em->clear();
+        $event = $this->em->find(CalendarEvent::class, $event->id);
+
+        self::assertNotNull($event);
+        self::assertSame('Water all the plants', $event->title);
+        self::assertNull($event->timeZone);
+        self::assertSame($day->getTimestamp(), $event->startsAt?->getTimestamp());
+        self::assertSame($day->format('Y-m-d').'T09:00:00', $event->jscalendar['start']);
+    }
+
     // ── Fixtures ──────────────────────────────────────────────────────────
 
     /**

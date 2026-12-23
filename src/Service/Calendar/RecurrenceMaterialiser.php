@@ -490,33 +490,24 @@ final readonly class RecurrenceMaterialiser
 
     /**
      * The zone this series is expanded in, and therefore the zone its override
-     * keys are written in.
+     * keys are written in: CalendarEvent::localZone(), with a line in the log
+     * for a zone nobody knows.
      *
-     * All-day events are floating and carry no zone, so they expand in UTC —
-     * which is what floating means here: the same wall-clock day everywhere.
-     *
-     * **Public because a producer of an override must not decide this for
-     * itself.** The key is a LocalDateTime in the series' zone, and a producer
-     * that fell back to the user's zone where the expander falls back to UTC
-     * would file every patch on a floating event under a key that is never
-     * looked up — an override that silently does nothing. EventInstanceEditor
-     * asks here rather than repeating the fallback.
+     * **A producer of an override must not decide this for itself.** The key is
+     * a LocalDateTime in the series' zone, and one filed in another zone is
+     * never looked up — an override that silently does nothing.
      */
     public function zoneOf(CalendarEvent $event): DateTimeZone
     {
-        if (null === $event->timeZone || '' === $event->timeZone) {
-            return new DateTimeZone('UTC');
-        }
+        $zone = $event->localZone();
 
-        try {
-            return new DateTimeZone($event->timeZone);
-        } catch (\Exception) {
+        if (null !== $event->timeZone && '' !== $event->timeZone && $zone->getName() !== $event->timeZone) {
             $this->logger->warning('Calendar: unknown time zone on event, falling back to UTC', [
                 'eventId'  => $event->id,
                 'timeZone' => $event->timeZone,
             ]);
-
-            return new DateTimeZone('UTC');
         }
+
+        return $zone;
     }
 }

@@ -178,13 +178,9 @@ final readonly class ItipReplyBuilder
         $me    = $invite->me;
         $event = $invite->event;
 
-        $zone = null !== $event->timeZone
-            ? new DateTimeZone($event->timeZone)
-            : new DateTimeZone('UTC');
-
         $when = true === $event->isAllDay
             ? $event->startsAt->format('D, j M Y')
-            : $event->startsAt->setTimezone($zone)->format('D, j M Y H:i T');
+            : $event->startsAt->setTimezone($event->localZone())->format('D, j M Y H:i T');
 
         return sprintf(
             "%s\n\n%s\n%s\n",

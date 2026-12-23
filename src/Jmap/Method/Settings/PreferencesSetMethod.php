@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jmap\Method\Settings;
 
 use App\Jmap\Mapper\PreferencesMapper;
+use App\Service\Calendar\FloatingEventAnchor;
 use App\Service\Mail\CategorySortingSettings;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
@@ -23,6 +24,7 @@ final class PreferencesSetMethod implements JmapMethod
 {
     public function __construct(
         private readonly PreferencesMapper $mapper,
+        private readonly FloatingEventAnchor $floating,
         private readonly EntityManagerInterface $entityManager,
         private readonly CategorySortingSettings $sorting,
     ) {
@@ -106,6 +108,9 @@ final class PreferencesSetMethod implements JmapMethod
 
             $updated[$id] = [] === $changed ? null : $changed;
         }
+
+        // An event with a time and no zone keeps its hour on the new clock.
+        $this->floating->follow($user);
 
         $this->entityManager->flush();
 

@@ -355,7 +355,9 @@ final class CalendarController extends AbstractController
             'title'        => null === $instance ? (string) $event->title : $this->instances->titleOf($event, $instance),
             'startsAt'     => $startsAt->setTimezone($zone),
             'endsAt'       => $endsAt->setTimezone($zone),
-            'timeZone'     => $event->timeZone,
+            // Named only where it is the event's own clock: an instant in UTC is
+            // shown on the reader's (CalendarTimeResolver::eventZone()).
+            'timeZone'     => $zone->getName() === $event->timeZone ? $event->timeZone : null,
             'displayZone'  => true === $event->isAllDay ? false : $zone->getName(),
             'recurrenceId' => $this->instances->identify($instance),
             'source'       => $source,
@@ -380,7 +382,7 @@ final class CalendarController extends AbstractController
             'title'        => null === $instance ? (string) $event->title : $this->instances->titleOf($event, $instance),
             'startsAt'     => $startsAt->setTimezone($zone),
             'endsAt'       => $endsAt->setTimezone($zone),
-            'timeZone'     => $event->timeZone ?? $this->time->zoneFor($this->currentUser())->getName(),
+            'timeZone'     => (true === $event->isAllDay ? $this->time->zoneFor($this->currentUser()) : $zone)->getName(),
             // The clock the fields are printed on, and it has to be the one
             // they were converted to just above — Twig's `|date` re-converts to
             // whatever TwigTimezoneSubscriber last set, which is the *user's*
@@ -562,6 +564,10 @@ final class CalendarController extends AbstractController
         // to have been corrected — see where this is read, below the write.
         $openedOnContent = null === $event ? null : $this->contentOf($event);
 
+        // A time with no zone keeps having none: the form shows no zone to
+        // choose, so saving it is no decision to give the event one.
+        $keepsFloating = false === $isAllDay && true === $event?->hasFloatingTime();
+
         // Where the user is put down afterwards. Read off the first copy
         // written rather than off the posted field, because "all events" from
         // an editor opened on one occurrence rebases the series — and any copy
@@ -593,8 +599,10 @@ final class CalendarController extends AbstractController
 
             $instance = true === $isInstanceScope ? $openedOn : null;
 
-            $copyStart = $startsAt;
-            $copyEnd   = $endsAt;
+            // The same hour on each calendar's own clock, for a time with no zone.
+            $clock     = true === $keepsFloating ? $this->time->calendarZone($target->calendar) : $zone;
+            $copyStart = new DateTimeImmutable($startsAt->format('Y-m-d H:i:s'), $clock);
+            $copyEnd   = new DateTimeImmutable($endsAt->format('Y-m-d H:i:s'), $clock);
 
             // "All events", from an editor that was opened on one of them. The
             // fields carry the INSTANCE's times, so they are read as the change
@@ -603,7 +611,7 @@ final class CalendarController extends AbstractController
             // occurrence moves the whole series onto that day. See
             // EventInstanceEditor::seriesTimesFor().
             if (null === $instance && null !== $openedOn) {
-                [$copyStart, $copyEnd] = $this->instances->seriesTimesFor($copy, $openedOn, $startsAt, $endsAt);
+                [$copyStart, $copyEnd] = $this->instances->seriesTimesFor($copy, $openedOn, $copyStart, $copyEnd);
             }
 
             if (0 === $index) {
@@ -668,7 +676,7 @@ final class CalendarController extends AbstractController
                 title:          $request->request->getString('title') ?: 'Untitled',
                 startsAt:       $copyStart,
                 endsAt:         $copyEnd,
-                timeZone:       $zone->getName(),
+                timeZone:       true === $keepsFloating ? null : $zone->getName(),
                 isAllDay:       $isAllDay,
                 location:       $request->request->getString('location') ?: null,
                 description:    $request->request->getString('description') ?: null,

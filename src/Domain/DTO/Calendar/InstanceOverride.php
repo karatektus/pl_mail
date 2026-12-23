@@ -118,7 +118,7 @@ final readonly class InstanceOverride
             return [];
         }
 
-        $zone     = self::zoneOf($event);
+        $zone     = $event->localZone();
         $duration = $endsAt->getTimestamp() - $startsAt->getTimestamp();
         $rest     = [];
 
@@ -193,29 +193,5 @@ final readonly class InstanceOverride
         $parsed = DateTimeImmutable::createFromFormat(self::LOCAL_DATE_TIME, $local, $zone);
 
         return false === $parsed ? null : $parsed->setTimezone(new DateTimeZone('UTC'));
-    }
-
-    /**
-     * The zone a series' override keys are written in.
-     *
-     * The same fallback RecurrenceMaterialiser::zoneOf() makes, and it has to
-     * be: a floating series is expanded in UTC, so a key resolved in the user's
-     * zone instead would name an instance the expander never draws. Repeated
-     * here rather than injected because this is a value object with no services
-     * in it, and the alternative — giving every driver the materialiser so it
-     * can ask — would hand a Doctrine-backed service to the one layer the
-     * contract keeps Doctrine out of.
-     */
-    private static function zoneOf(CalendarEvent $event): DateTimeZone
-    {
-        if (null === $event->timeZone || '' === $event->timeZone) {
-            return new DateTimeZone('UTC');
-        }
-
-        try {
-            return new DateTimeZone($event->timeZone);
-        } catch (\Exception) {
-            return new DateTimeZone('UTC');
-        }
     }
 }

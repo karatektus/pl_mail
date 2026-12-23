@@ -216,7 +216,7 @@ final readonly class StructuredDataEventExtractor implements EventExtractorInter
             // Bogotá all year. The instant is exact either way, so the event is
             // stored as UTC and rendered in the user's own zone rather than
             // asserting a zone nobody stated.
-            timeZone:      null,
+            timeZone:      true === $mapped->isAllDay ? null : 'UTC',
             isAllDay:      $mapped->isAllDay,
             status:        $status,
             kind:          $mapped->kind,
@@ -259,6 +259,10 @@ final readonly class StructuredDataEventExtractor implements EventExtractorInter
             'duration' => $this->isoDuration($endsAt->getTimestamp() - $mapped->startsAt->getTimestamp()),
             'status'   => $status->value,
         ];
+
+        if (false === $mapped->isAllDay) {
+            $jscalendar['timeZone'] = 'UTC';
+        }
 
         if (true === $mapped->isAllDay) {
             $jscalendar['showWithoutTime'] = true;

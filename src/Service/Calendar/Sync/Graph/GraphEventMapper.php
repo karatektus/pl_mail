@@ -156,7 +156,9 @@ final readonly class GraphEventMapper
         }
 
         $isAllDay = true === ($event['isAllDay'] ?? false);
-        $timeZone = true === $isAllDay ? null : $this->displayZone($event);
+        // Graph's times are always instants. One in a zone that cannot be named
+        // is an instant all the same, never a floating time.
+        $timeZone = true === $isAllDay ? null : ($this->displayZone($event) ?? 'UTC');
         $local    = $startsAt->setTimezone(new DateTimeZone($timeZone ?? 'UTC'));
 
         $uid = trim((string) ($event['iCalUId'] ?? ''));
@@ -228,7 +230,7 @@ final readonly class GraphEventMapper
         $jscalendar = $event->jscalendar;
         $startsAt   = $event->startsAt ?? new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $endsAt     = $event->endsAt ?? $startsAt;
-        $zone       = true === $event->isAllDay ? null : $event->timeZone;
+        $zone       = true === $event->isAllDay ? null : $event->localZone()->getName();
 
         return [
             'subject'     => (string) $event->title,
@@ -274,7 +276,7 @@ final readonly class GraphEventMapper
      */
     public function toGraphInstance(CalendarEvent $event, InstanceOverride $override): array
     {
-        $zone = true === $event->isAllDay ? null : $event->timeZone;
+        $zone = true === $event->isAllDay ? null : $event->localZone()->getName();
 
         return [
             'subject' => $override->title ?? (string) $event->title,

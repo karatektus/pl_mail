@@ -59,6 +59,7 @@ final readonly class CalendarEventWriter
         private RecurrenceMaterialiser $materialiser,
         private AlertReader            $alerts,
         private EntityManagerInterface $em,
+        private CalendarTimeResolver   $time,
     ) {
     }
 
@@ -110,6 +111,12 @@ final readonly class CalendarEventWriter
         $event->timeZone = true === $isAllDay ? null : $timeZone;
         $event->startsAt = $startsAt->setTimezone(new DateTimeZone('UTC'));
         $event->endsAt   = $endsAt->setTimezone(new DateTimeZone('UTC'));
+
+        $event->floatingZone = true === $event->hasFloatingTime()
+            ? $this->time->calendarZone($calendar)->getName()
+            : null;
+
+        $this->placeFloatingStart($event, $jscalendarOverlay);
 
         if ('' === $event->uid) {
             $event->uid = $this->newUid();
@@ -474,6 +481,35 @@ final readonly class CalendarEventWriter
     }
 
     /**
+     * A floating event from somebody else's object, put on the calendar's clock.
+     *
+     * The object's `start` is the digits that were written, and a file or a
+     * mail does not know which calendar it is going to, so the instants beside
+     * it are only right by luck. Read here, where the calendar is known. A
+     * caller without an overlay states instants it has read in a zone itself.
+     *
+     * @param array<string,mixed>|null $overlay
+     */
+    private function placeFloatingStart(CalendarEvent $event, ?array $overlay): void
+    {
+        $start = $overlay['start'] ?? null;
+
+        if (false === $event->hasFloatingTime() || false === is_string($start)) {
+            return;
+        }
+
+        $local = DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s', $start, $event->localZone());
+
+        if (false === $local) {
+            return;
+        }
+
+        $length          = $event->endsAt->getTimestamp() - $event->startsAt->getTimestamp();
+        $event->startsAt = $local->setTimezone(new DateTimeZone('UTC'));
+        $event->endsAt   = $event->startsAt->modify(sprintf('%+d seconds', $length));
+    }
+
+    /**
      * @param array<string,mixed>|null $recurrenceRule
      * @param list<EventAlert>|null    $alerts
      *
@@ -486,11 +522,9 @@ final readonly class CalendarEventWriter
         ?array        $alerts = null,
         ?string       $color = null,
     ): array {
-        $zone = $event->timeZone ?? 'UTC';
-
         // JSCalendar times are LocalDateTime — no offset, no trailing Z — with
         // timeZone naming the zone they are local to (RFC 8984 §4.1.2).
-        $local = $event->startsAt->setTimezone(new DateTimeZone($zone));
+        $local = $event->startsAt->setTimezone($event->localZone());
 
         $jscalendar = [
             '@type'    => 'Event',

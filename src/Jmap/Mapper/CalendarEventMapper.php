@@ -142,7 +142,7 @@ final class CalendarEventMapper
         $instance['seriesId'] = (string) $event->id;
         $instance['recurrenceId'] = $key;
         // The zone that key is local to, which is not always the event's own:
-        // a floating series is expanded in UTC (RecurrenceMaterialiser::zoneOf),
+        // a floating series is expanded on its calendar's clock (CalendarEvent::localZone()),
         // and a client reading the key in the user's zone instead would name a
         // different instant.
         $instance['recurrenceIdTimeZone'] = $zone->getName();

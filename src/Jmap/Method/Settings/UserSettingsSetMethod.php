@@ -7,6 +7,7 @@ namespace App\Jmap\Method\Settings;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
+use App\Service\Calendar\FloatingEventAnchor;
 use App\Service\Settings\Catalogue\SettingsCatalogue;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -23,6 +24,7 @@ final class UserSettingsSetMethod implements JmapMethod
 {
     public function __construct(
         private readonly SettingsCatalogue $catalogue,
+        private readonly FloatingEventAnchor $floating,
         private readonly EntityManagerInterface $entityManager,
     ) {
     }
@@ -81,6 +83,9 @@ final class UserSettingsSetMethod implements JmapMethod
 
             $updated[$id] = $stored === $patch['value'] ? null : ['value' => $stored];
         }
+
+        // An event with a time and no zone keeps its hour on the new clock.
+        $this->floating->follow($user);
 
         $this->entityManager->flush();
 

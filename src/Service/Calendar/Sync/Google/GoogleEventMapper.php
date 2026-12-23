@@ -440,9 +440,7 @@ final readonly class GoogleEventMapper
             return $originalStart->format('Y-m-d');
         }
 
-        $zone = $this->zoneNameOrNull($event->timeZone) ?? 'UTC';
-
-        return $originalStart->setTimezone(new DateTimeZone($zone))->format(DateTimeInterface::RFC3339);
+        return $originalStart->setTimezone($event->localZone())->format(DateTimeInterface::RFC3339);
     }
 
     /**
@@ -966,14 +964,15 @@ final readonly class GoogleEventMapper
             return ['date' => $instant->format('Y-m-d')];
         }
 
-        $zone = $this->zoneNameOrNull($event->timeZone) ?? 'UTC';
+        // Google has no floating time, so one goes out on its calendar's clock.
+        $zone = $event->localZone();
 
         // Both, although the offset alone would fix the instant: the zone name
         // is what makes a recurring event move with its city rather than stay
         // on an offset that stops being right in October.
         return [
-            'dateTime' => $instant->setTimezone(new DateTimeZone($zone))->format(DateTimeInterface::RFC3339),
-            'timeZone' => $zone,
+            'dateTime' => $instant->setTimezone($zone)->format(DateTimeInterface::RFC3339),
+            'timeZone' => $zone->getName(),
         ];
     }
 

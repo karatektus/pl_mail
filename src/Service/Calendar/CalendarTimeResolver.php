@@ -84,9 +84,12 @@ final readonly class CalendarTimeResolver
     }
 
     /**
-     * An event's own zone, falling back to the user's when it was stored
-     * without one — every event predating the timeZone column, and every one
-     * imported from a source that omitted it.
+     * The clock one event is shown and edited on: its own.
+     *
+     * An event in UTC has no clock of its own. It is an instant somebody wrote
+     * down without naming a zone — iCalendar's `Z`, which most invitations use —
+     * and it is read on the user's. One with a time and no zone is shown at the
+     * hour it says, wherever the reader is (CalendarEvent::localZone()).
      *
      * **An all-day event is floating and answers UTC**, never the user's zone.
      * Its columns hold a wall-clock date at midnight with no zone at all — see
@@ -103,7 +106,9 @@ final readonly class CalendarTimeResolver
             return new DateTimeZone('UTC');
         }
 
-        return $this->safeZone($event->timeZone ?? $this->zoneFor($user)->getName());
+        $zone = $event->localZone();
+
+        return false === $event->hasFloatingTime() && 'UTC' === $zone->getName() ? $this->zoneFor($user) : $zone;
     }
 
     /**

@@ -21,6 +21,7 @@ use App\Repository\Integration\Integration\IntegrationRepository;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Security\Policy\RequiresFeature;
 use App\Security\Voter\OwnershipVoter;
+use App\Service\Calendar\FloatingEventAnchor;
 use App\Service\Calendar\SharedCalendars;
 use App\Service\Calendar\Subscription\CalDavConnector;
 use App\Service\Calendar\Subscription\CalendarDiscoverer;
@@ -87,6 +88,7 @@ final class CalendarSettingsController extends AbstractController
 
     public function __construct(
         private readonly CalendarRepository     $calendars,
+        private readonly FloatingEventAnchor    $floating,
         private readonly AccountRepository      $accounts,
         private readonly IntegrationRepository  $integrations,
         private readonly CalendarDiscoverer     $discoverer,
@@ -142,6 +144,12 @@ final class CalendarSettingsController extends AbstractController
 
         if (true === $form->isSubmitted() && true === $form->isValid()) {
             $this->placeInWorkspace($this->currentUser(), $calendar, $form);
+
+            if (null !== $calendar->usr) {
+                // An event with a time and no zone keeps its hour on the new clock.
+                $this->floating->follow($calendar->usr);
+            }
+
             $this->em->flush();
 
             return $this->calendarListStream('calendar.toast.updated');

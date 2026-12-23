@@ -1,4 +1,4 @@
-<!-- translated-from: internals/calendar-model.md sha1:6aa31c45c745b646677a21691573dc9931f7699d -->
+<!-- translated-from: internals/calendar-model.md sha1:c96834218b2c000b54a97d5d3e4b0b842632c5f6 -->
 # Das Kalendermodell
 
 JSCalendar in jsonb, mit den abfragbaren Teilen in Spalten herausgezogen; die Tabelle der
@@ -247,16 +247,32 @@ in UTC auszudehnen würde die Besprechung zweimal im Jahr stillschweigend um ein
 verschieben. Also wird der Startwert in die Zone des Termins umgerechnet, dort iteriert, und
 jedes Ergebnis wieder zurückgerechnet.
 
-`RecurrenceMaterialiser::zoneOf()` ist **public**, und der Docblock sagt warum: Der Schlüssel
-eines Override ist eine LocalDateTime in der Zone der Serie — ein Erzeuger, der auf die Zone der
-Nutzerin zurückfällt, wo der Ausdehner auf UTC zurückfällt, würde also jeden Patch eines
-floating Termins unter einem Schlüssel ablegen, unter dem nie nachgesehen wird: ein Override,
-der stillschweigend nichts tut. `EventInstanceEditor` fragt dort nach, statt den Rückfall zu
-wiederholen, und `CalendarPuller` führt eine eigene Kopie derselben Regel mit einem Kommentar,
-dass die beiden übereinstimmen müssen.
+**`CalendarEvent::localZone()` ist die eine Antwort** darauf, in welcher Zone die Uhrzeit eines
+Termins steht: die, auf die sich sein `start`, seine Regel und seine Override-Schlüssel beziehen.
+Der Schlüssel eines Override ist eine LocalDateTime in dieser Zone. Ein Erzeuger, der eine andere
+wählt, würde also jeden Patch unter einem Schlüssel ablegen, unter dem nie nachgesehen wird: ein
+Override, der stillschweigend nichts tut. `RecurrenceMaterialiser::zoneOf()` ist dieselbe Antwort
+mit einer Warnung im Log, wenn niemand die Zone kennt.
+
+**Drei Arten von Zeit, und sie sind nicht austauschbar** (#1133):
+
+| Geschrieben als | `timeZone` | Gezeichnet |
+|---|---|---|
+| 09:00 in Berlin | `Europe/Berlin` | zu genau diesem Zeitpunkt |
+| ein Zeitpunkt, das `Z` von iCalendar | `UTC` | zu diesem Zeitpunkt, auf der Uhr der lesenden Person |
+| 09:00 ohne Zone, „floating" | null | um 09:00 auf der Uhr seines Kalenders |
+
+Finden, Zeichnen und Erinnern arbeiten alle mit Zeitpunkten. Eine floating Zeit wird deshalb als
+der Zeitpunkt gespeichert, den sie auf der Uhr ihres Kalenders bedeutet, und
+`calendar_event.floating_zone` sagt, welche Uhr das war. Das JSCalendar-Objekt behält die bloßen
+Ziffern, und CalDAV und `.ics`-Dateien bekommen sie ohne `Z` zurück. Google und Microsoft kennen
+eine solche Zeit nicht und bekommen die Zone des Kalenders. Ändert jemand die eigene Zone oder die
+eines Kalenders, behält `App\Service\Calendar\FloatingEventAnchor` die Uhrzeit und verschiebt den
+Zeitpunkt; jede Stelle, die eine der beiden Zonen speichert, ruft es auf. Ein Termin, der ohne Zone
+gelesen wird, darf nie aus Verlegenheit null bekommen: Ein Zeitpunkt mit unbekannter Zone ist `UTC`.
 
 **Ganztägige Termine sind floating**: lokale Mitternacht mit `timeZone` auf null, und sie dehnen
-sich in UTC aus, was floating gerade bedeutet — überall dieselbe Uhr an der Wand.
+sich in UTC aus: Ein Datum hat keinen Zeitpunkt, also halten die Spalten es auf Mitternacht UTC.
 `CalendarEventWriter::write()` erzwingt die Paarung, indem er `timeZone = null` schreibt, sobald
 `isAllDay` wahr ist, damit ein Aufrufer die beiden nicht widersprüchlich setzen kann.
 
@@ -408,9 +424,9 @@ Oberfläche nicht zu bemerken. Der JMAP-Writer (`App\Jmap\Calendar\JmapEventWrit
 diesem Grund ausdrücklich, dass er keine Spalte anfasst.
 
 **Ein Override-Schlüssel in der falschen Zone tut stillschweigend nichts.** Der Schlüssel ist
-eine LocalDateTime in der Zone der *Serie*; die Zone eines floating Termins ist UTC und nicht die
-der Nutzerin. Alles, was einen Override erzeugt, muss `RecurrenceMaterialiser::zoneOf()` fragen,
-statt selbst eine Zone zu bestimmen.
+eine LocalDateTime in der Zone der *Serie*; bei einem floating Termin ist das die Uhr, auf die er
+gesetzt wurde, und nicht die heutige der Nutzerin. Alles, was einen Override erzeugt, muss
+`CalendarEvent::localZone()` fragen, statt selbst eine Zone zu bestimmen.
 
 **Alles, was ein Patch über `start`, `duration`, `title` und `status` hinaus sagt, wird
 ignoriert** — diese vier plus `excluded`, das auf dem anderen Weg oben ankommt. Der

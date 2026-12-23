@@ -7,6 +7,7 @@ namespace App\Service\Calendar\Sync\CalDav;
 use App\Domain\DTO\Calendar\RemoteEvent;
 use App\Domain\Enum\Calendar\AlertAction;
 use App\Domain\Enum\Calendar\EventStatus;
+use App\Domain\Helper\IcsTimeZone;
 use App\Entity\Calendar\CalendarEvent;
 use App\Service\Calendar\Alert\AlertReader;
 use App\Service\Calendar\Ics\VTimeZoneBuilder;
@@ -122,6 +123,9 @@ final readonly class CalDavEventConverter
     /** An event whose end is stated to be its start. See endOf(). */
     private const int INSTANT_MINUTES = 1;
 
+    /** A DATE-TIME on no zone's clock: no TZID, no trailing Z. */
+    private const string FLOATING = 'Ymd\THis';
+
     public function __construct(
         private RecurrenceRuleConverter $recurrence,
         private AlertReader             $alerts,
@@ -167,7 +171,7 @@ final readonly class CalDavEventConverter
 
         $end      = $this->endOf($vevent, $start);
         $isAllDay = $this->isAllDay($vevent);
-        $zone     = $this->zoneOf($vevent);
+        $zone     = IcsTimeZone::ofStart($vevent);
         $status   = $this->statusOf($vevent, $calendar);
 
         return new RemoteEvent(
@@ -751,24 +755,6 @@ final readonly class CalDavEventConverter
         return null !== $start && 'DATE' === mb_strtoupper((string) ($start['VALUE'] ?? ''));
     }
 
-    private function zoneOf(VEvent $vevent): ?string
-    {
-        $tzid = trim((string) ($vevent->DTSTART['TZID'] ?? ''));
-
-        if ('' === $tzid) {
-            return null;
-        }
-
-        try {
-            return new DateTimeZone($tzid)->getName();
-        } catch (\Exception) {
-            // Windows zone names ("W. Europe Standard Time") and outright
-            // invalid ones both land here. Null means floating, which is the
-            // honest answer when we cannot say which zone was meant.
-            return null;
-        }
-    }
-
     // ── iCalendar out ─────────────────────────────────────────────────────────
 
     /**
@@ -777,7 +763,9 @@ final readonly class CalDavEventConverter
      * Three cases and they are not interchangeable: an all-day event is a DATE
      * (a floating day, which is what makes a birthday the same day everywhere),
      * a zoned event carries TZID so the server and every other client can
-     * re-render it after a DST change, and a zoneless one is written as UTC.
+     * re-render it after a DST change, and one with no zone is written as the
+     * bare wall clock it is. That last one went out as UTC, which turned
+     * "nine o'clock" into an instant for every other client (#1133).
      *
      * The all-day pair is formatted by hand rather than handed to the library
      * as a DateTime, exactly as ItipReplyBuilder does and for the same bug: a
@@ -800,23 +788,16 @@ final readonly class CalDavEventConverter
             return;
         }
 
-        $zone = $event->timeZone;
+        $this->addLocalTime($vevent, 'DTSTART', $start, $event);
+        $this->addLocalTime($vevent, 'DTEND', $end, $event);
+    }
 
-        if (null === $zone) {
-            $vevent->add('DTSTART', $start->setTimezone(new DateTimeZone('UTC')));
-            $vevent->add('DTEND', $end->setTimezone(new DateTimeZone('UTC')));
+    /** A DATE-TIME on the event's own clock, with no zone on it when it has none. */
+    private function addLocalTime(VEvent $vevent, string $property, DateTimeImmutable $at, CalendarEvent $event): void
+    {
+        $local = $at->setTimezone($event->localZone());
 
-            return;
-        }
-
-        try {
-            $timeZone = new DateTimeZone($zone);
-        } catch (\Exception) {
-            $timeZone = new DateTimeZone('UTC');
-        }
-
-        $vevent->add('DTSTART', $start->setTimezone($timeZone));
-        $vevent->add('DTEND', $end->setTimezone($timeZone));
+        $vevent->add($property, true === $event->hasFloatingTime() ? $local->format(self::FLOATING) : $local);
     }
 
     /**
@@ -870,7 +851,7 @@ final readonly class CalDavEventConverter
             return;
         }
 
-        $zone     = $this->zoneOfEvent($event);
+        $zone     = $event->localZone();
         $duration = $endsAt->getTimestamp() - $startsAt->getTimestamp();
         $excluded = [];
 
@@ -893,7 +874,11 @@ final readonly class CalDavEventConverter
             }
 
             if (true === ($patch['excluded'] ?? false)) {
-                $excluded[] = true === $allDay ? $recurrenceId->format('Ymd') : $recurrenceId->setTimezone($zone);
+                $excluded[] = match (true) {
+                    $allDay                   => $recurrenceId->format('Ymd'),
+                    $event->hasFloatingTime() => $recurrenceId->setTimezone($zone)->format(self::FLOATING),
+                    default                   => $recurrenceId->setTimezone($zone),
+                };
 
                 continue;
             }
@@ -925,9 +910,9 @@ final readonly class CalDavEventConverter
                 continue;
             }
 
-            $instance->add('RECURRENCE-ID', $recurrenceId->setTimezone($zone));
-            $instance->add('DTSTART', $start->setTimezone($zone));
-            $instance->add('DTEND', $end->setTimezone($zone));
+            $this->addLocalTime($instance, 'RECURRENCE-ID', $recurrenceId, $event);
+            $this->addLocalTime($instance, 'DTSTART', $start, $event);
+            $this->addLocalTime($instance, 'DTEND', $end, $event);
         }
 
         if ([] !== $excluded) {
@@ -966,19 +951,6 @@ final readonly class CalDavEventConverter
         $parsed = DateTimeImmutable::createFromFormat('Y-m-d\TH:i:s', $local, $zone);
 
         return false === $parsed ? null : $parsed;
-    }
-
-    private function zoneOfEvent(CalendarEvent $event): DateTimeZone
-    {
-        if (null === $event->timeZone || '' === $event->timeZone) {
-            return new DateTimeZone('UTC');
-        }
-
-        try {
-            return new DateTimeZone($event->timeZone);
-        } catch (\Exception) {
-            return new DateTimeZone('UTC');
-        }
     }
 
     /**
