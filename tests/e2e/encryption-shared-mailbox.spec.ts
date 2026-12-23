@@ -100,10 +100,10 @@ test.describe("encrypted mail in a shared mailbox", () => {
 
         await memberPage.goto("/mail/inbox");
         await memberPage.getByRole("link", { name: "Compose" }).first().click();
-        await expect(memberPage.locator(`${DOCK} .ts-control`).first()).toBeVisible();
+        await expect(memberPage.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control`).first()).toBeVisible();
         await memberPage.locator(`${DOCK} select[data-compose--compose-target="accountSelect"]`).selectOption(`${accountId}|${SUPPORT}`, { force: true });
 
-        const to = memberPage.locator(`${DOCK} .ts-control input`).first();
+        const to = memberPage.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control input`).first();
 
         await to.fill(SUPPORT);
         await to.press("Enter");

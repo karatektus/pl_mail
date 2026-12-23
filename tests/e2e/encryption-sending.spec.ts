@@ -356,7 +356,7 @@ test.describe("writing encrypted mail", () => {
         await expect(hint).toContainText("Unlock them to send this message");
         await expect(hint).toHaveClass(/text-danger/);
         await expect(returning.locator(`${DOCK} [data-compose--compose-target=errors]`)).toBeHidden();
-        await expect(returning.locator(`${DOCK} .ts-control input`).first()).not.toHaveAttribute("aria-invalid", "true");
+        await expect(returning.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control input`).first()).not.toHaveAttribute("aria-invalid", "true");
         expect(errors).toEqual([]);
         expect(held(email, subject)).toBeNull();
 
@@ -516,9 +516,9 @@ async function person(page: Page): Promise<string> {
 async function compose(page: Page, recipients: string[], subject: string, body: string): Promise<void> {
     await page.goto("/mail/inbox");
     await page.getByRole("link", { name: "Compose" }).first().click();
-    await expect(page.locator(`${DOCK} .ts-control`).first()).toBeVisible();
+    await expect(page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control`).first()).toBeVisible();
 
-    const to = page.locator(`${DOCK} .ts-control input`).first();
+    const to = page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control input`).first();
 
     for (const recipient of recipients) {
         await to.fill(recipient);
