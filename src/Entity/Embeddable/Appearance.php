@@ -94,7 +94,7 @@ final class Appearance
      * Off, every theme reads mail on a light sheet, which is what mail was
      * written against. On, a dark theme's sheet is the theme's own surface and
      * each message is adapted to it the way the phone apps adapt it — restyled
-     * if it brought no colours, inverted if it did — with "Show as sent" above
+     * if it brought no colours, redrawn if it did — with "Show as sent" above
      * every adapted message.
      * A light theme is never touched either way: the user's theme is not the
      * sender's problem, and dark is the only reason to rewrite anyone's mail.

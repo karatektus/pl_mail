@@ -719,7 +719,7 @@ resolves to light values.
 a mail app whose reading pane is the one screen that stays white at night is not acceptable, and
 users will say so. Since #230 the web follows the phones too: with the appearance's `darkReading`
 on (the default), a dark theme's sheet is the theme's own main surface and every message is
-restyled or inverted as below, with **Show as sent** above it (the third row does not arise
+restyled or redrawn as below, with **Show as sent** above it (the third row does not arise
 there: the sanitizer inlines a mail's `<style>` and its media queries go with it). Off, the sheet
 stays light in every theme. A native client may read `darkReading` to do the same; the phone apps adapt in any dark
 theme regardless.
@@ -741,10 +741,19 @@ Choose a strategy per message, from what its HTML declares about itself:
 Two things follow. **Offer a way back to the original** wherever you transformed a message —
 inversion gets some mail wrong, and being told a mangled message is fine is worse than seeing that it
 was mangled. And note `invert`+`hue-rotate` is a matrix approximation rather than a true HSL
-rotation, so round-tripped colours come back slightly desaturated; that is the cost of the technique.
+rotation, so round-tripped colours come back desaturated, the strong ones visibly (a yellow button
+turns beige); that is the cost of the technique.
+
+**The web no longer pays it.** It redraws a mail with a palette colour by colour instead, in OKLab:
+the page becomes the sheet, a white card on a grey page is lifted from it by the contrast it was sent
+with, a tint a dark tint of the same hue, a grey text swaps ends, and vivid or
+already dark colours stay, with text lightened until it reads at 4.5:1. Nothing is filtered, so
+pictures need no turning back. Inversion is its fallback. The code is `plan()` in
+`templates/mail/_frame_script.js`, plain JavaScript a client with a web view can copy; inverting is
+still fine where that is not an option.
 
 What has not changed: **never pass the user's *theme* into the message renderer.** The message gets
-one of the treatments above, not the accent colour, the pane alpha or the background image.
+one of the treatments above, worked out from the sheet and its ink, not the accent colour, the pane alpha or the background image.
 
 ### Layout and navigation
 

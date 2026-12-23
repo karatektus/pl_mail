@@ -104,8 +104,11 @@ Variables:
 
          restyled  the mail brought no colours: the theme's ink on the theme's
                    sheet, nothing inverted, images untouched
-         inverted  the mail has a palette of its own: invert what it painted,
-                   then invert its imagery back
+         remapped  the mail has a palette of its own: each colour it painted
+                   is redrawn against the theme's sheet by the frame script,
+                   images untouched
+         inverted  the fallback for that, where the sheet's colour cannot be
+                   read: invert what it painted, then its imagery back
 
        and "original" for a light sheet, or when the reader asked for it. The
        phones' third, leaving a mail's own `prefers-color-scheme` rules to
@@ -115,25 +118,33 @@ Variables:
        The page colour (#858, [data-plmail-page]) goes in every adapted
        treatment: it is the sender's light page, and the theme's sheet is the
        page now. Shown as sent, it comes back with everything else. */
-    :root:is([data-plmail-render="restyled"], [data-plmail-render="inverted"]) {
+    :root:is([data-plmail-render="restyled"], [data-plmail-render="remapped"], [data-plmail-render="inverted"]) {
         color-scheme: dark;
         background: var(--plmail-sheet);
     }
-    :root:is([data-plmail-render="restyled"], [data-plmail-render="inverted"]) [data-plmail-page] {
+    :root:is([data-plmail-render="restyled"], [data-plmail-render="remapped"], [data-plmail-render="inverted"]) [data-plmail-page] {
         background-color: transparent !important;
     }
 
     /* `!important` on the ink only: a mail with no colours has none to fight,
        it is the user agent's default that has to lose. */
-    :root[data-plmail-render="restyled"] body { color: var(--plmail-ink) !important; }
+    :root:is([data-plmail-render="restyled"], [data-plmail-render="remapped"]) body { color: var(--plmail-ink) !important; }
     /* The "show quoted text" pill (QuoteCollapser) is drawn for a light
        sheet; on the theme's it takes the theme's ink like the text round it. */
-    :root[data-plmail-render="restyled"] [data-plmail-quote-toggle] {
+    :root:is([data-plmail-render="restyled"], [data-plmail-render="remapped"]) [data-plmail-quote-toggle] {
         color: color-mix(in srgb, var(--plmail-ink) 90%, transparent) !important;
         background: color-mix(in srgb, var(--plmail-ink) 15%, transparent) !important;
         border-color: color-mix(in srgb, var(--plmail-ink) 30%, transparent) !important;
     }
-    :root[data-plmail-render="restyled"] blockquote { border-left-color: color-mix(in srgb, var(--plmail-ink) 30%, transparent) !important; }
+    :root:is([data-plmail-render="restyled"], [data-plmail-render="remapped"]) blockquote { border-left-color: color-mix(in srgb, var(--plmail-ink) 30%, transparent) !important; }
+
+    /* A blocked image's hatching is drawn for a light sheet as well, and its
+       alt text is in the theme's ink here. */
+    :root[data-plmail-render="remapped"] img[data-plmail-blocked] {
+        background: repeating-linear-gradient(135deg,
+            color-mix(in srgb, var(--plmail-ink) 6%, transparent) 0 6px,
+            color-mix(in srgb, var(--plmail-ink) 14%, transparent) 6px 12px) !important;
+    }
 
     /* The filter goes on the body and the body is left UNPAINTED, so only
        what the sender painted is inverted and the theme's sheet shows through

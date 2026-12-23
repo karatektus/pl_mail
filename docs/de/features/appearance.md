@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:dd9a0130efad431dd411e09d23b590e0bb2c084b -->
+<!-- translated-from: features/appearance.md sha1:bd6ac8a175935d21fb04cd0683aa7ce620569ef3 -->
 
 # Darstellung
 
@@ -24,7 +24,11 @@ kurz das falsche zeigt.
 **Dunkler Lesebereich**, unter den Theme-Kacheln, sagt, was ein dunkles Theme mit dem Sheet macht,
 auf dem du Mails liest. **Wie das Theme**, die Vorgabe, macht es ebenfalls dunkel: Eine Nachricht
 ohne eigene Farben bekommt die Schrift des Themes auf dessen Sheet, und bei einer gestalteten (etwa
-einem Newsletter) werden die Farben invertiert und die Bilder zurückgedreht. Ein Knopf über jeder
+einem Newsletter) wird jede Farbe passend zu diesem Sheet neu gezeichnet: Ihre Seite wird zum Sheet,
+eine weiße Karte auf grauer Seite bleibt so wenig heller als diese, wie sie gesendet wurde, ein
+getönter Kasten wird zu einem dunklen Ton derselben Farbe, und Schrift wird so weit aufgehellt, wie
+es das Lesen braucht. Bilder, Knöpfe in Markenfarben und Teile, die schon dunkel waren, bleiben, wie sie
+gesendet wurden. Ein Knopf über jeder
 angepassten Nachricht, **Wie gesendet anzeigen**, zeigt sie so, wie sie gesendet wurde, auf Weiß,
 und sie öffnet sich für dich weiter so, bis du bei ihr **Dunkel anzeigen** drückst. **Immer hell**
 behält das helle Sheet in jedem Theme. Ein helles Theme verändert keine Mail.
