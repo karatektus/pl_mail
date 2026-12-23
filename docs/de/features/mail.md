@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:acfe4b676f9871571bd2b8431cdf975c4137636e -->
+<!-- translated-from: features/mail.md sha1:aae92531f3a651ed950cce49efbaeec70fcfeb94 -->
 
 # Mail
 
@@ -2133,6 +2133,27 @@ wechselst du **Von**, kommt das „Antwort an“ der neuen Adresse hinein. Eine 
 das Reply-To der Mail, auf die du antwortest.
 
 Die JMAP-Identitäten tragen dieselbe Liste als `replyTo`.
+
+### Senden & archivieren
+
+Wenn du auf eine Konversation antwortest, bietet der Pfeil neben **Senden** auch **Senden &
+archivieren** an: Die Antwort geht raus, und die Konversation wandert aus dem Posteingang ins
+**Archiv**. Eine Weiterleitung bietet es auch an, wenn du sie aus einer Konversation geöffnet hast,
+und archiviert dann die weitergeleitete Konversation. Eine neue Mail hat nichts zu archivieren und
+bietet es nicht an.
+
+Archiviert wird die Konversation **erst, wenn die Mail wirklich raus ist**, nicht beim Klick. Solange
+**Senden rückgängig machen** sie zurückhält, liegt sie noch im Posteingang; nimmst du das Senden
+zurück, bleibt sie dort, und ein Senden, das scheitert, archiviert nichts. Eine neue Mail, die in der
+Zwischenzeit in der Konversation ankommt, bleibt im Posteingang. In einem mit dir geteilten Postfach
+gibt es das, wenn du seine Mail organisieren darfst.
+
+Wenn du nach den meisten Antworten archivierst, mach es zum Knopf selbst, unter **Einstellungen →
+Lesen & Schreiben → Verfassen → Senden-Knopf bei Antworten**. Der Knopf heißt dann **Senden &
+archivieren**, und das einfache **Senden** steht im Menü des Pfeils, so ist beides immer einen
+Klick entfernt. Auf der Tastatur tut Strg+Enter (⌘+Enter auf dem Mac), was der Knopf tut, und
+Strg+Umschalt+Enter (⌘+Umschalt+Enter) das andere; auf jedem Knopf steht
+seine Taste, und zwar deine, wenn du sie geändert hast. Ein **geplantes** Senden archiviert nie.
 
 ### Später senden
 

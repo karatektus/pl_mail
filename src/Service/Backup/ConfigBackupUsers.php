@@ -256,6 +256,8 @@ final readonly class ConfigBackupUsers
         User::SETTING_COMPOSE_UNDO_SEND_SECONDS,
         // Which of Reply and Reply all comes first (#1139): a choice, no id.
         User::SETTING_COMPOSE_DEFAULT_REPLY,
+        // What the Send pill of a reply does. A boolean, no id.
+        User::SETTING_COMPOSE_SEND_AND_ARCHIVE,
         // The order of the compose window's buttons. A choice about one's own
         // screen, action names and no ids, the same on any install.
         User::SETTING_COMPOSE_ACTION_ORDER,

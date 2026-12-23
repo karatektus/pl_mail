@@ -2658,6 +2658,7 @@ compose:
     save_and_close: 'Concept opslaan en sluiten'
     send: Verzenden
     send_options: Verzendopties
+    send_and_archive: 'Verzenden en archiveren'
     sending: Verzenden…
     signature: 'Handtekening invoegen'
     signature_fixed: 'Handtekening ingesteld door je beheerder'
@@ -5068,6 +5069,8 @@ settings:
         default_reply_hint: 'Welk antwoord eerst komt bij een mail die naar meerdere mensen ging. Het andere staat ernaast.'
         reply: Beantwoorden
         reply_all: 'Allen beantwoorden'
+        send_and_archive: 'Verzendknop bij antwoorden'
+        send_and_archive_hint: 'Wat Verzenden doet bij een antwoord, of bij een doorgestuurde mail die je vanuit een gesprek hebt geopend. De andere keuze staat altijd in het menu ernaast. Het gesprek wordt gearchiveerd zodra de mail weg is, dus met Ongedaan maken blijft het in Postvak IN.'
         heading: Opstellen
         mailto: E-maillinks
         mailto_app_linux: 'plMail draait als geïnstalleerde app. Links uit andere programma’s komen hier terecht zodra het het standaardmailprogramma van je bureaublad is: kies plMail onder Standaardtoepassingen in de instellingen van je bureaublad, of voer xdg-settings set default-url-scheme-handler mailto uit met het .desktop-bestand van plMail uit ~/.local/share/applications.'
@@ -5566,7 +5569,7 @@ settings:
             reactions: 'reacties emoji reageren like hartje duim omhoog gmail'
             calendars: 'caldav ics abonneren feed binnenkort gedeelde mailbox'
             clock: '12 24 uur am pm tijd notatie'
-            compose_behaviour: 'mailto e-maillinks standaard mailprogramma doorsturen citaat verzenden allen beantwoorden standaardantwoord verzenden ongedaan maken vertraging annuleren terughalen'
+            compose_behaviour: 'mailto e-maillinks standaard mailprogramma doorsturen citaat verzenden allen beantwoorden standaardantwoord verzenden ongedaan maken vertraging annuleren terughalen archiveren'
             contacts: 'carddav adresboek'
             conversation_view: 'gesprekken threads groeperen losse e-mails platte lijst'
             dark_reading: 'donkere modus nacht mail bericht leesvenster omkeren origineel wit'
@@ -6015,6 +6018,7 @@ shortcuts:
         select_starred: 'Met ster selecteren'
         select_unread: 'Ongelezen selecteren'
         send: 'Het bericht verzenden'
+        send_other: 'Op de andere manier verzenden: het gesprek ook archiveren, of niet'
         settings_palette: 'De instellingen doorzoeken'
         snooze: Snoozen
         spam: 'Markeren als spam'

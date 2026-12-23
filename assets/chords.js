@@ -130,6 +130,14 @@ export function chordLabel(binding) {
     return MAC ? keys.join("") : keys.join(" ");
 }
 
+/**
+ * chordLabel() for the face of a button: `⌘ Enter`, `Ctrl Shift Enter`. Words
+ * and spaces, no ↩: browsers draw that one as an emoji.
+ */
+export function buttonKeyLabel(binding) {
+    return binding.split("+").map(keyLabel).join(" ");
+}
+
 /** A chord as chordLabel() draws it; a single key or a sequence as it is. */
 export function bindingLabel(binding) {
     return /^(?:Mod|Alt|Shift)\+./.test(binding) ? chordLabel(binding) : binding;

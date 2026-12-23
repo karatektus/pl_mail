@@ -2950,6 +2950,7 @@ compose:
     save_and_close: Enregistrer le brouillon et fermer
     send: Envoyer
     send_options: Options d’envoi
+    send_and_archive: "Envoyer et archiver"
     sending: "Envoi…"
     signature: Insérer la signature
     signature_fixed: 'Signature définie par l’administration'
@@ -5758,6 +5759,8 @@ settings:
         default_reply_hint: 'La réponse proposée en premier sur un message envoyé à plusieurs personnes. L’autre reste à côté.'
         reply: 'Répondre'
         reply_all: 'Répondre à tous'
+        send_and_archive: "Bouton Envoyer des réponses"
+        send_and_archive_hint: "Ce que fait Envoyer sur une réponse, ou sur un transfert ouvert depuis une conversation. L’autre choix reste toujours dans le menu à côté. La conversation est archivée une fois le message parti : Annuler la laisse dans la boîte de réception."
         heading: 'Rédaction'
         mailto: 'Liens e-mail'
         mailto_app_linux: 'plMail fonctionne comme application installée. Les liens des autres programmes arrivent ici une fois qu''il est la messagerie par défaut de votre bureau : choisissez plMail sous Applications par défaut dans les réglages de votre bureau, ou lancez xdg-settings set default-url-scheme-handler mailto avec le fichier .desktop de plMail dans ~/.local/share/applications.'
@@ -6332,7 +6335,7 @@ settings:
             reactions: 'réactions emoji réagir aimer cœur pouce gmail'
             calendars: "caldav ics abonner flux bientôt boîte partagée"
             clock: "12 24 heures format am pm"
-            compose_behaviour: "mailto liens e-mail messagerie par défaut transférer citation envoyer répondre à tous réponse par défaut annuler envoi délai rappeler"
+            compose_behaviour: "mailto liens e-mail messagerie par défaut transférer citation envoyer répondre à tous réponse par défaut annuler envoi délai rappeler archiver"
             contacts: "carddav carnet adresses"
             conversation_view: 'fils conversations e-mails individuels regroupement liste simple'
             dark_reading: 'sombre mode nuit lecture message courriel inverser original blanc'
@@ -6800,6 +6803,7 @@ shortcuts:
         select_starred: "Sélectionner les suivis"
         select_unread: "Sélectionner les non lus"
         send: "Envoyer le message"
+        send_other: "Envoyer de l’autre façon : en archivant aussi la conversation, ou non"
         settings_palette: "Rechercher dans les réglages"
         snooze: "Mettre en attente"
         spam: "Marquer comme spam"

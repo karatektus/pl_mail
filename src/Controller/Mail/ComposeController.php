@@ -13,6 +13,7 @@ use App\Domain\Helper\AddressHelper;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessagePart;
+use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\SendMessageMessage;
 use App\Repository\Mail\Message\MessageRepository;
@@ -34,6 +35,7 @@ use App\Service\Mail\InvalidScheduleException;
 use App\Service\Mail\MessageEraser;
 use App\Service\Mail\ReplyDraftBuilder;
 use App\Service\Mail\ScheduledSendResolver;
+use App\Service\Mail\SendAndArchive;
 use App\Service\Mail\UndoSendWindow;
 use App\Service\Mail\SenderResolver;
 use App\Service\Mail\SendSize\SendSizeCheck;
@@ -87,6 +89,13 @@ class ComposeController extends AbstractController
      */
     private const string OPENED_SAVED = 'openedSaved';
 
+    /**
+     * The field the Send pill and its Send & archive entry post: "1" to file
+     * the conversation once the mail has gone, "0" not to. Absent means the
+     * person's default. See SendAndArchive.
+     */
+    public const string ARCHIVE_AFTER_SEND = 'archive_after_send';
+
     public function __construct(
         private readonly EntityManagerInterface  $em,
         private readonly MessageRepository       $messageRepository,
@@ -112,6 +121,7 @@ class ComposeController extends AbstractController
         private readonly DefaultReplyToProvider  $defaultReplyTo,
         private readonly SendSizeCheck           $sendSize,
         private readonly UndoSendWindow          $undoSend,
+        private readonly SendAndArchive          $sendAndArchive,
     )
     {
     }
@@ -669,8 +679,15 @@ class ComposeController extends AbstractController
             // nothing, so the send is not routed through the delayed queue.
             $hold = $this->undoSend->holdMs($this->currentUser());
 
+            $answered = $this->conversationToArchive($request, $message, $ctx);
+
             $this->bus->dispatch(
-                new SendMessageMessage($message->id, $message->submissionSendAt),
+                new SendMessageMessage(
+                    $message->id,
+                    $message->submissionSendAt,
+                    $answered?->id,
+                    null !== $answered ? SendAndArchive::newestIn($answered) : null,
+                ),
                 $hold > 0 ? [new DelayStamp($hold)] : [],
             );
 
@@ -1283,6 +1300,23 @@ class ComposeController extends AbstractController
     }
 
     // ── Private helpers ───────────────────────────────────────────────────────
+
+    /** The conversation to archive once this send has gone (#1012), or null for none. */
+    private function conversationToArchive(Request $request, Message $message, ComposeContext $ctx): ?MessageThread
+    {
+        // Which of the two the button pressed asked for: the pill and its
+        // chevron entry each submit their own value. A send with no submitter
+        // behind it — the keyboard shortcut — does what the pill would have.
+        $asked = $request->request->has(self::ARCHIVE_AFTER_SEND)
+            ? '1' === $request->request->getString(self::ARCHIVE_AFTER_SEND)
+            : $this->currentUser()->sendAndArchiveByDefault;
+
+        if (false === $asked) {
+            return null;
+        }
+
+        return $this->sendAndArchive->conversationFor($message, $ctx, $this->currentUser());
+    }
 
     /**
      * Re-attach a freshly created draft to the conversation it answers.

@@ -2943,6 +2943,7 @@ compose:
     save_and_close: Entwurf speichern und schließen
     send: Senden
     send_options: Sendeoptionen
+    send_and_archive: "Senden & archivieren"
     sending: "Wird gesendet…"
     signature: Signatur einfügen
     signature_fixed: 'Signatur von der Administration festgelegt'
@@ -5721,6 +5722,8 @@ settings:
         default_reply_hint: 'Welche Antwort bei einer Mail an mehrere Leute zuerst kommt. Die andere bleibt daneben.'
         reply: 'Antworten'
         reply_all: 'Allen antworten'
+        send_and_archive: "Senden-Knopf bei Antworten"
+        send_and_archive_hint: "Was Senden bei einer Antwort tut, oder bei einer Weiterleitung, die du aus einer Konversation geöffnet hast. Das andere steht immer im Menü daneben. Die Konversation wird archiviert, sobald die Mail raus ist; mit Rückgängig bleibt sie im Posteingang."
         heading: 'Verfassen'
         mailto: 'E-Mail-Links'
         mailto_app_linux: 'plMail läuft als installierte App. Links aus anderen Programmen kommen hier an, sobald es das Standard-Mailprogramm deines Desktops ist: Wähle plMail in den Einstellungen deines Desktops unter Standard-Anwendungen, oder führe xdg-settings set default-url-scheme-handler mailto mit der .desktop-Datei von plMail aus ~/.local/share/applications aus.'
@@ -6295,7 +6298,7 @@ settings:
             reactions: 'reaktionen emoji reagieren gefällt herz daumen gmail'
             calendars: "caldav ics abonnieren feed demnächst geteiltes postfach"
             clock: "12 24 stunden uhrzeit format am pm"
-            compose_behaviour: "mailto e-mail-links standard-mailprogramm weiterleiten zitat senden allen antworten standardantwort rückgängig widerrufen verzögerung abbrechen"
+            compose_behaviour: "mailto e-mail-links standard-mailprogramm weiterleiten zitat senden allen antworten standardantwort rückgängig widerrufen verzögerung abbrechen archivieren"
             contacts: "carddav adressbuch"
             conversation_view: 'Threads Konversationen einzelne E-Mails gruppieren flache Liste'
             dark_reading: 'dunkel nachtmodus dark mode mail nachricht lesebereich invertieren original weiß'
@@ -6794,6 +6797,7 @@ shortcuts:
         select_starred: "Markierte auswählen"
         select_unread: "Ungelesene auswählen"
         send: "Nachricht senden"
+        send_other: "Auf die andere Art senden: mit oder ohne Archivieren der Konversation"
         settings_palette: "Einstellungen durchsuchen"
         snooze: "Zurückstellen"
         spam: "Als Spam markieren"

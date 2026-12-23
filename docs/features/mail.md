@@ -1947,6 +1947,25 @@ answer.
 
 The JMAP identities carry the same list as their `replyTo`.
 
+### Send & archive
+
+When you answer a conversation, the chevron beside **Send** also offers **Send & archive**: the reply
+goes, and the conversation leaves the Inbox for **Archive**. A forward offers it too when you opened
+it from a conversation, and archives the conversation it forwards. A new message has nothing to
+archive and does not offer it.
+
+The conversation is archived **once the mail has actually gone**, not when you press the button. For
+as long as **Undo send** holds it, it is still in the Inbox, so an undo leaves it where it was, and a
+send that fails archives nothing. A new mail that arrives in the conversation in the meantime stays in
+the Inbox. In a mailbox shared with you, it is offered when you may organize its mail.
+
+If you archive after most replies, make it the button itself under **Settings → Reading & writing →
+Compose → Send button on replies**. The pill then reads **Send & archive**, and plain **Send**
+moves into the chevron's menu, so both are always one press away. On the keyboard,
+Ctrl+Enter (⌘+Enter on a Mac) does what the pill does, and Ctrl+Shift+Enter (⌘+Shift+Enter) does the
+other one; each button has its key printed on it, the one you chose if you changed it. A
+**scheduled** send never archives.
+
 ### Scheduled send
 
 The chevron beside **Send** opens **Send later**: *Tomorrow morning* (08:00), *Tomorrow afternoon*

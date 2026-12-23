@@ -18,6 +18,7 @@ use App\Entity\Mail\Account;
 use App\Entity\Mail\Mailbox;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
+use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\SendReadReceiptMessage;
 use App\Jmap\State\JmapObjectType;
 use App\Jmap\State\StateManager;
@@ -206,8 +207,9 @@ final readonly class ThreadStatusUpdater
 
     /**
      * @param list<Message> $messages
+     * @param User|null     $actor    who did it, where nobody is signed in: a worker
      */
-    public function archive(array $messages): void
+    public function archive(array $messages, ?User $actor = null): void
     {
         $account = $this->accountOf($messages[0]);
 
@@ -247,7 +249,7 @@ final readonly class ThreadStatusUpdater
         $this->pins->moved($messages, discarded: false);
 
         // Shared mailboxes keep a log of who did this (#1010).
-        $this->activity?->messages(MailboxActivityAction::Archived, $messages);
+        $this->activity?->messages(MailboxActivityAction::Archived, $messages, actor: $actor);
 
         $this->finish($messages);
     }

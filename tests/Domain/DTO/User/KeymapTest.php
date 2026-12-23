@@ -38,10 +38,11 @@ final class KeymapTest extends TestCase
         }
 
         self::assertCount(33, $keymap->byBinding(), 'every single-key default but the two archive-and-open actions');
-        self::assertCount(27, $keymap->chords(), 'every chord default (#1147)');
+        self::assertCount(28, $keymap->chords(), 'every chord default (#1147)');
         self::assertSame('pane_split_right', $keymap->chords()['Alt+\\']);
         self::assertSame('workspace_3', $keymap->chords()['Alt+3']);
         self::assertSame('send', $keymap->chords()['Mod+Enter']);
+        self::assertSame('send_other', $keymap->chords()['Mod+Shift+Enter']);
     }
 
     public function testAChosenKeyIsStoredAndTheDefaultAgainIsNot(): void

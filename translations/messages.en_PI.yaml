@@ -2828,6 +2828,7 @@ compose:
     save_and_close: Stow the scroll and close
     send: Cast off
     send_options: Castin'-off orders
+    send_and_archive: "Cast off & stow"
     sending: "Castin' off…"
     signature: Make yer mark
     signature_fixed: 'Signature set by the captain'
@@ -5520,6 +5521,8 @@ settings:
         default_reply_hint: 'Which answer stands first on a letter sent to a whole crew. T''other stays alongside.'
         reply: 'Answer'
         reply_all: 'Answer all hands'
+        send_and_archive: "Cast-off button on replies"
+        send_and_archive_hint: "What Cast off does on a reply, or on a forward opened from a conversation. T'other choice be always in the menu beside it. The conversation be stowed once the letter's away, so a belay leaves it in the Inbox."
         heading: 'Scribblin'''
         mailto: 'Letter links'
         mailto_app_linux: 'plMail be sailin'' as an installed app. Letters from other ships come aboard once it be yer desktop''s default mail program: pick plMail under Default Applications in yer desktop''s settings, or run xdg-settings set default-url-scheme-handler mailto with plMail''s .desktop file from ~/.local/share/applications.'
@@ -6079,7 +6082,7 @@ settings:
             reactions: 'reactions emoji react like heart thumbs up gmail'
             calendars: "caldav ics subscribe feed comin soon shared chest"
             clock: "12 24 hour am pm time format"
-            compose_behaviour: "mailto email links default mail program forward quote send reply all default answer crew undo send delay cancel recall"
+            compose_behaviour: "mailto email links default mail program forward quote send reply all default answer crew undo send delay cancel recall archive stow"
             contacts: "carddav address book"
             conversation_view: 'threads yarns conversations single letters groupin'' flat list'
             dark_reading: 'dark night mode bottle letter readin'' invert original white'
@@ -6561,6 +6564,7 @@ shortcuts:
         select_starred: "Choose marked"
         select_unread: "Choose unread"
         send: "Send the message"
+        send_other: "Cast off t'other way: stow the conversation too, or not"
         settings_palette: "Search the ship's settings"
         snooze: "Snooze"
         spam: "Mark as bilge"

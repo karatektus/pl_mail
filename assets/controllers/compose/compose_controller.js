@@ -5,7 +5,7 @@ import { liftAbove, visible } from '../../place_above.js';
 import { forgetPendingCancel, markPendingCancel } from "../../compose/pending_cancel.js";
 import { requestFailed } from "../../request_errors.js";
 import { csrfToken } from "../../csrf.js";
-import { chordAction } from "../../chords.js";
+import { buttonKeyLabel, chordAction, chordOf } from "../../chords.js";
 import { askConfirm } from "../../confirm.js";
 import {
     fillMarkers,
@@ -33,7 +33,7 @@ import { ORIGINAL_CHOICE, editSignature, hasEdits, noEdits, readEdits, renderIma
  */
 
 export default class extends Controller {
-    static targets = ['toField', 'ccField', 'bccField', 'subject', 'body', 'saveStatus', 'toCollection', 'collapsible', 'minimizeIcon', 'expandIcon', 'ccBtn', 'bccBtn', 'replyToField', 'replyToBtn', 'title', 'accountSelect', 'fromBtn', 'fromLabel', 'fromChevron', 'fromDropdown', 'fromRow', 'fields', 'fieldsChevron', 'fileInput', 'imageInput', 'attachments', 'scroller', 'formatBar', 'formatToggle', 'sendBtn', 'sendLabel', 'sendProgress', 'sendDots', 'sendCancelHint', 'errors', 'plainBody', 'plainToggle', 'plainCheck', 'plainWarning', 'plainWarningConfirm', 'sendWarning', 'sendWarningBody', 'sendWarningConfirm', 'richOnly', 'imageSize', 'sendSize'];
+    static targets = ['toField', 'ccField', 'bccField', 'subject', 'body', 'saveStatus', 'toCollection', 'collapsible', 'minimizeIcon', 'expandIcon', 'ccBtn', 'bccBtn', 'replyToField', 'replyToBtn', 'title', 'accountSelect', 'fromBtn', 'fromLabel', 'fromChevron', 'fromDropdown', 'fromRow', 'fields', 'fieldsChevron', 'fileInput', 'imageInput', 'attachments', 'scroller', 'formatBar', 'formatToggle', 'sendBtn', 'sendLabel', 'sendKey', 'sendProgress', 'sendDots', 'sendCancelHint', 'errors', 'plainBody', 'plainToggle', 'plainCheck', 'plainWarning', 'plainWarningConfirm', 'sendWarning', 'sendWarningBody', 'sendWarningConfirm', 'richOnly', 'imageSize', 'sendSize'];
 
     /** Below this the dock window is the whole screen — matches Tailwind's md. */
     static MOBILE_QUERY = '(max-width: 767px)';
@@ -1515,9 +1515,12 @@ export default class extends Controller {
         // The one deliberate keyboard send, Gmail's shortcut: ⌘/Ctrl+Enter
         // unless the reader put it on another key (#1147, assets/chords.js).
         // Explicit, so it is not the footgun the bare key was.
-        if ('send' === chordAction(event)) {
+        // send_other is the chevron's other way to send (#1012).
+        const action = chordAction(event);
+
+        if ('send' === action || 'send_other' === action) {
             event.preventDefault();
-            this._requestSend();
+            this._requestSend('send_other' === action ? this._otherSendButton() : null);
 
             return;
         }
@@ -1673,11 +1676,19 @@ export default class extends Controller {
         }
     }
 
+    /** The key printed on Send and on the other way to send; nothing for one without a key. */
+    sendKeyTargetConnected(key) {
+        const binding = chordOf(key.dataset.shortcut);
+
+        key.textContent = null === binding ? '' : buttonKeyLabel(binding);
+    }
+
     /** The Tom Select instance behind a rendered `.ts-wrapper`. */
     _tomSelectFor(wrapper) {
         // The bundle hangs the instance off the original <select>, which Tom
         // Select leaves in the DOM (hidden) next to the wrapper it built.
-        const select = wrapper.parentElement?.querySelector('select');
+        // No wrapper yet while Tom Select is still building the row.
+        const select = wrapper?.parentElement?.querySelector('select');
 
         return select?.tomselect ?? null;
     }
@@ -4036,9 +4047,19 @@ export default class extends Controller {
         return null !== this.toFieldTarget.querySelector('select option:checked');
     }
 
-    /** Ask the form to submit, going through every guard in _handleSubmit. */
-    _requestSend() {
-        this.element.querySelector('form')?.requestSubmit();
+    /**
+     * Ask the form to submit, going through every guard in _handleSubmit.
+     *
+     * With no submitter the server does what the pill does (#1012); with the
+     * chevron's other entry (Send & archive, or Send) it does that.
+     */
+    _requestSend(submitter = null) {
+        this.element.querySelector('form')?.requestSubmit(submitter ?? undefined);
+    }
+
+    /** The chevron's other way to send, or null where a send archives nothing. */
+    _otherSendButton() {
+        return this.element.querySelector('[data-compose-send-other]');
     }
 
     /**

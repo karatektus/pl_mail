@@ -4,7 +4,8 @@ settings/_compose_behavior.html.twig
 How the compose window behaves for this user — whether a forward opens with
 its quoted original folded behind the "show quoted text" pill, what a send
 shows while it is held, how long it is held for (#1228), which of Reply and
-Reply all comes first (#1139) —
+Reply all comes first (#1139), which of Send and Send & archive a reply's Send
+pill is (#1012) —
 and, last, whether this browser hands its mailto:
 links to plMail at all.
 
@@ -110,6 +111,27 @@ idiom every boolean on the appearance page wears.
             { value: 'reply_all', label: 'settings.compose_behavior.reply_all'|trans },
         ], app.user.replyAllByDefault ? 'reply_all' : 'reply', {
             label:  'settings.compose_behavior.default_reply'|trans,
+            action: 'change->ui--auto-submit#submit',
+        }) }}
+    </div>
+</form>
+
+{# Which of the two the Send pill of a reply is. Only the default: the other
+   is under the pill's chevron either way, see _send_pill.html.twig. #}
+<form method="post" action="{{ path('app_settings_compose_behavior_update') }}" class="mt-4" data-controller="ui--auto-submit">
+    <input type="hidden" name="_token" value="{{ csrf_token('settings-compose-behavior') }}">
+
+    <div class="flex items-start justify-between gap-3">
+        <span class="min-w-0">
+            <span class="block text-xs font-medium text-ink-muted">{{ 'settings.compose_behavior.send_and_archive'|trans }}</span>
+            <span class="block text-[11px] text-ink-faint mt-0.5">{{ 'settings.compose_behavior.send_and_archive_hint'|trans }}</span>
+        </span>
+
+        {{ seg.control('sendAndArchive', [
+            { value: '0', label: 'compose.send'|trans },
+            { value: '1', label: 'compose.send_and_archive'|trans },
+        ], app.user.sendAndArchiveByDefault ? '1' : '0', {
+            label:  'settings.compose_behavior.send_and_archive'|trans,
             action: 'change->ui--auto-submit#submit',
         }) }}
     </div>

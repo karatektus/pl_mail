@@ -2683,6 +2683,7 @@ compose:
     save_and_close: 保存草稿并关闭
     send: 发送
     send_options: 发送选项
+    send_and_archive: "发送并归档"
     sending: 正在发送…
     signature: 插入签名
     signature_fixed: '签名由管理员设置'
@@ -5091,6 +5092,8 @@ settings:
         default_reply_hint: '发给多人的邮件上先显示哪种回复。另一种仍在旁边。'
         reply: '回复'
         reply_all: '全部回复'
+        send_and_archive: "回复的发送按钮"
+        send_and_archive_hint: "回复或从会话中打开的转发时，发送按钮的作用。另一个选项始终在旁边的菜单中。邮件发出后才会归档会话，因此撤销后会话仍留在收件箱。"
         heading: '撰写'
         mailto: '邮件链接'
         mailto_app_linux: 'plMail 正以已安装应用的形式运行。将它设为桌面的默认邮件程序后，其他程序中的链接才会来到这里：在桌面设置的“默认应用程序”中选择 plMail，或使用 ~/.local/share/applications 中 plMail 的 .desktop 文件运行 xdg-settings set default-url-scheme-handler mailto。'
@@ -5589,7 +5592,7 @@ settings:
             reactions: '回应 表情 反应 点赞 爱心 gmail'
             calendars: "caldav ics 订阅 近期安排 共享邮箱"
             clock: "12 24 小时 时间 格式"
-            compose_behaviour: "mailto 邮件链接 默认邮件程序 转发 引用 发送 全部回复 默认回复 撤销发送 撤回 延迟"
+            compose_behaviour: "mailto 邮件链接 默认邮件程序 转发 引用 发送 全部回复 默认回复 撤销发送 撤回 延迟 归档"
             contacts: "carddav 通讯录"
             conversation_view: '会话 线程 单封邮件 分组 平铺列表'
             dark_reading: '深色 暗色 夜间 模式 邮件 阅读 反转 原始 白色'
@@ -6038,6 +6041,7 @@ shortcuts:
         select_starred: '选择星标邮件'
         select_unread: '选择未读'
         send: "发送邮件"
+        send_other: "以另一种方式发送：同时归档会话，或不归档"
         settings_palette: "搜索设置"
         snooze: '稍后提醒'
         spam: '标为垃圾邮件'

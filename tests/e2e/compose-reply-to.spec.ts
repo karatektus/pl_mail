@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Response } from "./support/test";
-import { seed } from "./support/config";
+import { INBOX_SUBJECTS, mailRow, seed } from "./support/config";
 
 /**
  * The Reply-To row of the compose window (#1237), from the browser's side.
@@ -80,4 +80,20 @@ test.describe("Reply-To", () => {
         await expect(page.locator(ROW)).toBeVisible();
         await expect(page.locator(`${ROW} .ts-control .item`)).toContainText("replies@example.test");
     });
+});
+
+test("a reply inside a conversation opens without a script error", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(String(error)));
+
+    await page.goto("/mail/inbox");
+    await mailRow(page, INBOX_SUBJECTS.read).click();
+    await page.getByRole("link", { name: "Reply", exact: true }).first().click();
+
+    const window_ = page.locator("#compose_inline .compose-window");
+    await expect(window_).toBeVisible();
+    // The row the hint is for exists, folded away with the rest of the header.
+    await expect(window_.locator('[data-compose--compose-target="replyToField"] .ts-control input')).toHaveCount(1);
+
+    expect(errors).toEqual([]);
 });

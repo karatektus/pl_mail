@@ -556,7 +556,10 @@ so a change in your app shows on the web and the other way round.
   at once, `hold` waits until the server has the message) and `undoSendSeconds`
   ([#1228](https://github.com/karatektus/pl_mail/issues/1228)): how long a send is held so it can
   be called off, one of `undoSendChoices`; `0` is Off. Send with `HOLDFOR` set to it (none for `0`)
-  and offer Undo for two seconds less, as the web does; with `0` offer no Undo.
+  and offer Undo for two seconds less, as the web does; with `0` offer no Undo. And
+  `sendAndArchiveByDefault` ([#1012](https://github.com/karatektus/pl_mail/issues/1012)): whether the
+  Send button of a reply also archives the conversation, once the mail has gone; keep the other
+  choice beside it.
 - **`Preferences/set`** `update: { "singleton": { ... } }` with any of them. A patch is checked whole:
   a value out of range is `invalidProperties`, naming the property, and nothing in that patch is
   written. Values are refused, never clamped. `updated` reports what the server changed (a trimmed

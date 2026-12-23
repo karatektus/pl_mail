@@ -2678,6 +2678,7 @@ compose:
     save_and_close: '下書きを保存して閉じる'
     send: '送信'
     send_options: '送信オプション'
+    send_and_archive: "送信してアーカイブ"
     sending: '送信中…'
     signature: '署名を挿入'
     signature_fixed: '管理者が設定した署名'
@@ -5119,6 +5120,8 @@ settings:
         default_reply_hint: '複数の人に送られたメールで、どちらの返信を先に表示するか。もう一方もその隣に残ります。'
         reply: '返信'
         reply_all: '全員に返信'
+        send_and_archive: "返信の送信ボタン"
+        send_and_archive_hint: "返信、または会話から開いた転送で送信ボタンが行う動作です。もう一方は常に横のメニューにあります。会話はメールが送信された後にアーカイブされるため、元に戻すと受信トレイに残ります。"
         heading: '作成'
         mailto: 'メールリンク'
         mailto_app_linux: 'plMailはインストール済みアプリとして動作しています。ほかのプログラムからのリンクは、plMailがデスクトップのデフォルトのメールプログラムになると、ここに届きます。デスクトップの設定の「デフォルトのアプリケーション」でplMailを選ぶか、~/.local/share/applicationsにあるplMailの .desktopファイルを指定してxdg-settings set default-url-scheme-handler mailtoを実行してください。'
@@ -5617,7 +5620,7 @@ settings:
             reactions: 'リアクション 絵文字 いいね ハート gmail'
             calendars: 'カレンダー caldav ics 購読 フィード subscribe feed まもなく 共有メールボックス'
             clock: '時計 時刻 12 24 時間 午前 午後 形式 hour am pm time format'
-            compose_behaviour: '作成 mailto メールリンク デフォルト メールプログラム 転送 引用 送信 email links default forward quote send 全員に返信 既定の返信 reply all 送信取り消し 取り消し 遅延 undo'
+            compose_behaviour: '作成 mailto メールリンク デフォルト メールプログラム 転送 引用 送信 email links default forward quote send 全員に返信 既定の返信 reply all 送信取り消し 取り消し 遅延 undo アーカイブ archive'
             contacts: '連絡先 アドレス帳 carddav address book'
             conversation_view: 'スレッド 会話 個別のメール グループ化 リスト threads threading conversations single emails grouping flat list'
             dark_reading: 'ダーク ダークモード 夜 メール 閲覧 反転 オリジナル 白'
@@ -6067,6 +6070,7 @@ shortcuts:
         select_starred: 'スター付きを選択'
         select_unread: '未読を選択'
         send: "メッセージを送信"
+        send_other: "もう一方の方法で送信（会話もアーカイブする／しない）"
         settings_palette: "設定を検索"
         snooze: 'スヌーズ'
         spam: '迷惑メールにする'

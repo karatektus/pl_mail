@@ -101,6 +101,7 @@ enum ShortcutAction: string
 
     // ── Writing ───────────────────────────────────────────────────────────
     case Send             = 'send';
+    case SendOther        = 'send_other';
 
     /**
      * The key it has until somebody chooses another, or null for none.
@@ -167,6 +168,7 @@ enum ShortcutAction: string
             self::Workspace1, self::Workspace2, self::Workspace3, self::Workspace4, self::Workspace5,
             self::Workspace6, self::Workspace7, self::Workspace8, self::Workspace9 => sprintf('Alt+%d', $this->workspace()),
             self::Send             => 'Mod+Enter',
+            self::SendOther        => 'Mod+Shift+Enter',
         };
     }
 
@@ -185,7 +187,7 @@ enum ShortcutAction: string
             self::Archive, self::ArchiveNext, self::ArchivePrevious, self::Delete, self::Spam, self::Star,
             self::Pin, self::MarkRead, self::MarkUnread, self::Label, self::Move, self::Snooze => 'actions',
             self::Back, self::Reply, self::ReplyAll, self::Forward => 'conversation',
-            self::Send => 'compose',
+            self::Send, self::SendOther => 'compose',
             default => 'panes',
         };
     }

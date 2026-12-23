@@ -261,6 +261,10 @@ final class SettingsDefinitions
                 new SettingOption(false, 'settings.compose_behavior.reply'),
                 new SettingOption(true, 'settings.compose_behavior.reply_all'),
             ], 'settings.compose_behavior.default_reply_hint'),
+            self::choice('sendAndArchiveByDefault', 'card-compose-behaviour', 'settings.compose_behavior.send_and_archive', 'pref:sendAndArchiveByDefault', [
+                new SettingOption(false, 'compose.send'),
+                new SettingOption(true, 'compose.send_and_archive'),
+            ], 'settings.compose_behavior.send_and_archive_hint'),
             self::link('composeDefaults', 'card-read-receipts', 'settings.compose_defaults.heading', 'composeDefaults'),
             self::link('signature', 'card-signature', 'settings.signature.heading', 'signature'),
             self::link('templates', 'card-templates', 'settings.templates.heading', 'templates'),

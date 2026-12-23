@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:4ea914ae445b9851d05347617289947fa013b5df -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:505c279c3e2f91b13bcb715fde16a43152b35a0a -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -613,7 +613,9 @@ ist derselbe Wert, den das Web liest; eine Änderung in deiner App erscheint im 
   ([#1228](https://github.com/karatektus/pl_mail/issues/1228)): wie lange ein Senden zurückgehalten
   wird, damit es noch abgesagt werden kann, einer der Werte aus `undoSendChoices`; `0` ist Aus. Sende
   mit `HOLDFOR` auf diesen Wert (bei `0` ohne) und biete „Rückgängig“ zwei Sekunden kürzer an, wie
-  das Web; bei `0` biete keins an.
+  das Web; bei `0` biete keins an. Und `sendAndArchiveByDefault`
+  ([#1012](https://github.com/karatektus/pl_mail/issues/1012)): ob der Senden-Knopf einer Antwort auch
+  die Konversation archiviert, sobald die Mail raus ist; biete die andere Wahl daneben an.
 - **`Preferences/set`** `update: { "singleton": { ... } }` mit beliebigen davon. Ein Patch wird
   als Ganzes geprüft: Ein Wert außerhalb des Bereichs ist `invalidProperties` mit dem Namen der
   Eigenschaft, und nichts aus diesem Patch wird geschrieben. Werte werden abgelehnt, nie
