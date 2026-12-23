@@ -8,6 +8,7 @@ use App\Domain\Enum\Calendar\EventSource;
 use App\Domain\Enum\Calendar\EventStatus;
 use App\Domain\Enum\Calendar\ExtractionKind;
 use App\Domain\Helper\CharsetHelper;
+use App\Domain\Helper\IcsTimeZone;
 use App\Domain\Interface\EventExtractorInterface;
 use App\Entity\Mail\MessagePart;
 use App\Service\Calendar\RecurrenceRuleConverter;
@@ -212,7 +213,7 @@ final readonly class IcsEventExtractor implements EventExtractorInterface
 
         $title    = trim((string) ($vevent->SUMMARY ?? ''));
         $location = trim((string) ($vevent->LOCATION ?? ''));
-        $zone     = $this->zoneOf($vevent);
+        $zone     = IcsTimeZone::ofStart($vevent);
 
         return new ExtractedEvent(
             uid:           $uid,
@@ -590,21 +591,6 @@ final readonly class IcsEventExtractor implements EventExtractorInterface
         $start = $vevent->DTSTART ?? null;
 
         return null !== $start && 'DATE' === mb_strtoupper((string) ($start['VALUE'] ?? ''));
-    }
-
-    private function zoneOf(VEvent $vevent): ?string
-    {
-        $tzid = (string) ($vevent->DTSTART['TZID'] ?? '');
-
-        if ('' === $tzid) {
-            return null;
-        }
-
-        try {
-            return (new DateTimeZone($tzid))->getName();
-        } catch (\Exception) {
-            return null;
-        }
     }
 
     private function isoDuration(int $seconds): string

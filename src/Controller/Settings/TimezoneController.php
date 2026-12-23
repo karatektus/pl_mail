@@ -7,6 +7,7 @@ namespace App\Controller\Settings;
 use App\Controller\ChecksCsrf;
 use App\Domain\Helper\TimezoneHelper;
 use App\Entity\User\User;
+use App\Service\Calendar\FloatingEventAnchor;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,6 +23,7 @@ final class TimezoneController extends AbstractController
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
+        private readonly FloatingEventAnchor    $floating,
     ) {
     }
 
@@ -48,6 +50,9 @@ final class TimezoneController extends AbstractController
         }
 
         $user->timezone = '' === $timezone ? null : $timezone;
+
+        // An event with a time and no zone keeps its hour on the new clock.
+        $this->floating->follow($user);
 
         $this->entityManager->flush();
 

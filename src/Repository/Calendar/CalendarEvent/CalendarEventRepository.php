@@ -287,6 +287,16 @@ class CalendarEventRepository extends ServiceEntityRepository
     }
 
     /**
+     * The user's events that have a time and no zone (#1133).
+     *
+     * @return list<CalendarEvent>
+     */
+    public function findFloatingForUser(UserInterface $user): array
+    {
+        return $this->findBy(['usr' => $user, 'timeZone' => null, 'isAllDay' => false], ['id' => 'ASC']);
+    }
+
+    /**
      * Recurring events whose materialised occurrences may not reach far enough
      * yet — everything unbounded, plus anything ending after the horizon the
      * last sweep wrote.

@@ -292,6 +292,31 @@ final class CalendarEventSetMethodTest extends CalendarMethodTestCase
     }
 
     /**
+     * Nine o'clock with no zone is nine on the calendar's clock (#1133): it was
+     * stored as nine in UTC, and drawn an hour or two late in Berlin.
+     */
+    public function testATimeWithNoZoneIsOnTheCalendarsClockAndStaysThereWhenSomethingElseIsEdited(): void
+    {
+        $this->calendar->timeZone = 'Europe/Berlin';
+        $this->em->flush();
+
+        $event = $this->createdEvent(['title' => 'Water the plants', 'start' => $this->local(9), 'timeZone' => null]);
+        $nine  = new DateTimeImmutable($this->day->format('Y-m-d').' 09:00', new \DateTimeZone('Europe/Berlin'))->getTimestamp();
+
+        self::assertNull($event->timeZone);
+        self::assertSame($nine, $event->startsAt?->getTimestamp());
+
+        $this->method->handle([
+            'accountId' => $this->accountId(),
+            'update' => [(string) $event->id => ['title' => 'Water all the plants']],
+        ], $this->context());
+
+        self::assertNull($event->timeZone);
+        self::assertSame($nine, $event->startsAt->getTimestamp());
+        self::assertSame($this->local(9), $event->jscalendar['start']);
+    }
+
+    /**
      * An event's own colour (#616) is settable, kept by an update that does not
      * name it, and cleared by null — the three things the apps need to offer
      * the same picker the web editor has.

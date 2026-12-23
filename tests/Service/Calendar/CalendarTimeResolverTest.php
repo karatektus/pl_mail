@@ -185,12 +185,26 @@ final class CalendarTimeResolverTest extends TestCase
         self::assertSame('America/New_York', $resolver->eventZone($event, new User())->getName());
     }
 
-    /** Rows written before the column existed, and imports that omitted it. */
-    public function testAnEventWithNoZoneFallsBackToTheUsers(): void
+    /** iCalendar's `Z`, which is how most invitations are written. */
+    public function testAnEventInUtcIsReadOnTheUsersClock(): void
     {
         $resolver = $this->resolver('Europe/Berlin');
 
-        self::assertSame('Europe/Berlin', $resolver->eventZone(new CalendarEvent(), new User())->getName());
+        $event           = new CalendarEvent();
+        $event->timeZone = 'UTC';
+
+        self::assertSame('Europe/Berlin', $resolver->eventZone($event, new User())->getName());
+    }
+
+    /** Nine o'clock with no zone says nine to a reader anywhere (#1133). */
+    public function testAnEventWithNoZoneIsReadOnTheClockItWasPutOn(): void
+    {
+        $resolver = $this->resolver('Asia/Tokyo');
+
+        $event               = new CalendarEvent();
+        $event->floatingZone = 'Europe/Berlin';
+
+        self::assertSame('Europe/Berlin', $resolver->eventZone($event, new User())->getName());
     }
 
     /**

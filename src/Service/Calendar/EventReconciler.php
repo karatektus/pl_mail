@@ -309,7 +309,11 @@ final readonly class EventReconciler
             return null;
         }
 
-        $zone = $this->materialiser->zoneOf($event);
+        // An instance of a series with no zone comes without one too: its
+        // times are the digits that were written, and so are the keys.
+        $zone = true === $event->hasFloatingTime() && null === $claim->timeZone
+            ? new \DateTimeZone('UTC')
+            : $this->materialiser->zoneOf($event);
         $key  = $this->recurrence->overrideKey($recurrenceId, $zone);
 
         if (EventStatus::Cancelled === $claim->status) {
