@@ -2771,6 +2771,8 @@ compose:
         tomorrow_morning: Demain matin
         when: '%date%, %time%'
     status:
+        deleted_elsewhere: "Ce brouillon a été supprimé ailleurs."
+        deleted_elsewhere_kept: "Ce brouillon a été supprimé ailleurs. Votre texte est toujours là et sera enregistré comme nouveau brouillon. Les fichiers joints ont disparu ; ajoutez-les à nouveau si besoin."
         fetching: "Récupération…"
         pending_many: "%count% caractères de plus à enregistrer"
         pending_one: un caractère de plus à enregistrer
@@ -7070,6 +7072,7 @@ toolbar:
         show_all: Tout afficher
         show_unread: 'Afficher les non lus'
         unread_only: Non lus uniquement
+    move_labels_hidden: "Les libellés de %account% ne figurent pas ici. Activez « %switch% » dans le menu du compte, sous Paramètres → Comptes."
     pagination:
         next: Plus anciens
         of: sur

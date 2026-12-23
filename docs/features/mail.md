@@ -970,7 +970,8 @@ depends on the account:
 | JMAP | every label | Moves the mail into that mailbox |
 
 **Move to offers labels** is a switch on a Gmail account's row in **Settings → Accounts**, off until
-you turn it on. In a list whose selection spans several accounts, the picker offers what is a place
+you turn it on. While it is off, the picker ends with a line that says whose labels are not listed
+and leads to that page. In a list whose selection spans several accounts, the picker offers what is a place
 on any of them, and each conversation is moved the way its own account does it: into the folder
 where the label is one, and labelled and out of the inbox where it is a tag. A move never makes a
 folder.
@@ -1655,6 +1656,10 @@ least five characters of body **or** a subject — a subject typed on its own is
 Closing the window, popping it out, or attaching a file all force a save first. Below that
 threshold, leaving the page interrupts rather than losing what you typed. The trash button in the
 compose window genuinely deletes the draft rather than closing the window on top of it.
+
+A draft you have open here and delete somewhere else, in another browser or on your phone, closes
+here too, with a note saying so. If the window holds text that had not been saved yet, it stays and
+the text is saved as a new draft; files attached to the old one are gone with it.
 
 **Send** asks first, in the window, when the message has no subject, no text, a template blank
 still open, or **mentions an attachment that is not there**: "attached", "ci-joint", "pièce

@@ -26,6 +26,9 @@ use Twig\TwigFunction;
  * `account_folder_tree(account, labels)` for the folder rows under an account,
  * nested the way the server nests them (AccountFolderTree).
  *
+ * `accounts_hiding_labels(labels, account?)`: the Gmail accounts whose labels
+ * "Move to" leaves out, for the line that says so (#1158).
+ *
  * `picker_labels(account)`: the labels the two pickers start from for mail of
  * that account — the reader's own, or a shared mailbox's own once it owns its
  * labels (#1014), whoever is reading.
@@ -48,6 +51,7 @@ final class LabelKindsExtension extends AbstractExtension
     {
         return [
             new TwigFunction('move_labels', $this->places(...)),
+            new TwigFunction('accounts_hiding_labels', $this->accountsHidingLabels(...)),
             new TwigFunction('tag_labels', $this->tags(...)),
             new TwigFunction('is_place', $this->kinds->isPlaceOn(...)),
             new TwigFunction('in_labels', $this->inLabels(...)),
@@ -92,6 +96,18 @@ final class LabelKindsExtension extends AbstractExtension
         $user = $this->security->getUser();
 
         return $user instanceof User ? $this->kinds->tags($labels, $user, $account) : [];
+    }
+
+    /**
+     * @param Label[] $labels
+     *
+     * @return list<Account>
+     */
+    public function accountsHidingLabels(array $labels, ?Account $account = null): array
+    {
+        $user = $this->security->getUser();
+
+        return $user instanceof User ? $this->kinds->accountsHidingLabels($labels, $user, $account) : [];
     }
 
     /** A collapsed parent label's number (#807); see SidebarCounts::forLabelTree(). */

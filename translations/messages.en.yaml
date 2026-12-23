@@ -2761,6 +2761,8 @@ compose:
         tomorrow_morning: Tomorrow morning
         when: '%date%, %time%'
     status:
+        deleted_elsewhere: "This draft was deleted somewhere else."
+        deleted_elsewhere_kept: "This draft was deleted somewhere else. Your text is still here and is saved as a new draft. Attached files are gone; add them again if you need them."
         fetching: "Fetching…"
         pending_many: "%count% more characters to save"
         pending_one: one more character to save
@@ -7033,6 +7035,7 @@ toolbar:
         show_all: Show all
         show_unread: 'Show unread'
         unread_only: Unread only
+    move_labels_hidden: "The labels of %account% are not listed here. Turn on “%switch%” in the account's menu under Settings → Accounts."
     pagination:
         next: Older
         of: of

@@ -653,6 +653,12 @@ final class MessageCategorizerTest extends TestCase
         self::assertStringContainsString('Bulk headers: list-unsubscribe, precedence', $described);
         self::assertStringNotContainsString('secret', $described, 'the value is a tracking link, not evidence');
 
+        // A header that repeats is stored as a list (#1263); the cast that
+        // used to read it raised a warning, which fails this test.
+        $twice = $this->message(['List-Unsubscribe' => ['<https://a.test>', '<https://b.test>'], 'Precedence' => ['']], 'news@shop.test');
+
+        self::assertSame('Bulk headers: list-unsubscribe', (string) $line->invoke(null, $twice));
+
         // And ordinary correspondence carries no such line, so its absence is
         // as informative as its presence.
         self::assertSame('', (string) $line->invoke(null, $this->message([], 'kim@example.test')));

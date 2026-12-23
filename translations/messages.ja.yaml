@@ -2509,6 +2509,8 @@ compose:
         tomorrow_morning: '明日の朝'
         when: '%date% %time%'
     status:
+        deleted_elsewhere: "この下書きは別の場所で削除されました。"
+        deleted_elsewhere_kept: "この下書きは別の場所で削除されました。入力した本文は残っており、新しい下書きとして保存されます。添付ファイルは失われたため、必要な場合は追加し直してください。"
         fetching: '取得中…'
         pending_many: 'あと%count%文字入力すると保存されます'
         pending_one: 'あと1文字入力すると保存されます'
@@ -6312,6 +6314,7 @@ toolbar:
         show_all: 'すべて表示'
         show_unread: '未読を表示'
         unread_only: '未読のみ'
+    move_labels_hidden: "%account%のラベルはここには表示されません。「設定」→「アカウント」にあるこのアカウントのメニューで、%switch%をオンにしてください。"
     pagination:
         next: '古い'
         of: '/'

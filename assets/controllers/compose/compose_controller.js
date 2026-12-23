@@ -4,6 +4,7 @@ import { cleanPastedMarkup } from '../../compose/paste_markup.js';
 import { liftAbove, visible } from '../../place_above.js';
 import { forgetPendingCancel, markPendingCancel } from "../../compose/pending_cancel.js";
 import { requestFailed } from "../../request_errors.js";
+import { showToast } from "../../toast.js";
 import { csrfToken } from "../../csrf.js";
 import { buttonKeyLabel, chordAction, chordOf } from "../../chords.js";
 import { askConfirm } from "../../confirm.js";
@@ -109,6 +110,9 @@ export default class extends Controller {
     }
 
     #autosaveTimer = null
+
+    /** Collects a burst of mail changes into one question; see _checkDraftSoon(). */
+    #draftCheckTimer = null
 
     /** The draft save in flight, which the next one waits for — see saveDraft(). */
     #draftSave = Promise.resolve()
@@ -323,6 +327,9 @@ export default class extends Controller {
         };
 
         window.addEventListener('beforeunload', this._boundBeforeUnload);
+
+        this._boundCheckDraft = this._checkDraftSoon.bind(this);
+        document.addEventListener('core--mercure:mail-changed', this._boundCheckDraft);
 
         // A draft saved with a template variable still open comes back with
         // the marker in its body and, usually, the recipient it was waiting
@@ -1046,6 +1053,8 @@ export default class extends Controller {
         this._imageEditor = undefined;
 
         window.removeEventListener('beforeunload', this._boundBeforeUnload);
+        document.removeEventListener('core--mercure:mail-changed', this._boundCheckDraft);
+        clearTimeout(this.#draftCheckTimer);
         window.removeEventListener('plmail:integration-attached', this._boundIntegrationAttached);
         window.removeEventListener('plmail:integration-inline', this._boundIntegrationInline);
         const form = this.element.querySelector('form');
@@ -3464,6 +3473,14 @@ export default class extends Controller {
             return;
         }
 
+        // Deleted already, from another browser or a phone (#1116): what the
+        // trash button was asked for is done, so the window goes too.
+        if (404 === response.status) {
+            this._removeWindow(id);
+
+            return;
+        }
+
         // The draft is still there and the window stays open on it; the next
         // keystroke arms the autosave again. The toast says why the trash
         // button did nothing.
@@ -3472,6 +3489,110 @@ export default class extends Controller {
         }
 
         Turbo.renderStreamMessage(await response.text());
+    }
+
+    // ── Deleted elsewhere ─────────────────────────────────────────────
+
+    /**
+     * The user's mail changed, here or on another device: ask, once the burst
+     * is over, whether this window's draft is still there (#1116). A sync
+     * announces many changes in a row, and a window with no saved draft, or
+     * whose message is being sent, has nothing to ask.
+     */
+    _checkDraftSoon() {
+        clearTimeout(this.#draftCheckTimer);
+
+        this.#draftCheckTimer = setTimeout(() => this._checkDraft(), 500);
+    }
+
+    async _checkDraft() {
+        const id = this._messageId();
+
+        if (null === id || true === this._sending || true === this._submitting) {
+            return;
+        }
+
+        let exists = true;
+
+        try {
+            const response = await fetch(`/compose/draft-exists/${id}`, {
+                headers: { 'X-Requested-With': 'fetch' },
+            });
+
+            // Anything but an answer is not one: the window stays.
+            if (true === response.ok) {
+                exists = false !== (await response.json()).exists;
+            }
+        } catch {
+            return;
+        }
+
+        // The window may have closed, or been sent, while the question was out.
+        if (true === exists || false === this.element.isConnected || true === this._sending
+            || true === this._submitting || id !== this._messageId()) {
+            return;
+        }
+
+        this._draftIsGone();
+    }
+
+    /**
+     * The draft behind this window has been deleted somewhere else. The window
+     * goes with it, unless there is writing in it the server never had: that
+     * exists nowhere but on this screen, so it is kept and saved as a new
+     * draft.
+     */
+    _draftIsGone() {
+        const id = this._messageId();
+
+        if (false === this._hasUnsavedWriting()) {
+            showToast(this._t('deletedElsewhere', 'This draft was deleted somewhere else.'));
+            this._removeWindow(id);
+
+            return;
+        }
+
+        // Back to the routes a window without a saved draft has.
+        const forget = (url) => url.replace(new RegExp(`/${id}(?=\\?|$)`), '');
+
+        this.draftUrlValue = forget(this.draftUrlValue);
+        this.sendUrlValue  = forget(this.sendUrlValue);
+
+        if (true === this.hasScheduleUrlValue) {
+            this.scheduleUrlValue = forget(this.scheduleUrlValue);
+
+            for (const button of this.element.querySelectorAll('[data-compose-send-pill] button[formaction]')) {
+                button.setAttribute('formaction', this.scheduleUrlValue);
+            }
+        }
+
+        const form = this.element.querySelector('form');
+
+        if (null !== form) {
+            form.action = this.sendUrlValue;
+        }
+
+        // The files were the deleted draft's and went with it.
+        if (true === this.hasAttachmentsTarget) {
+            this.attachmentsTarget.innerHTML = '';
+        }
+
+        showToast(this._t('deletedElsewhereKept', 'This draft was deleted somewhere else. Your text is saved as a new draft.'));
+        this._scheduleAutosave();
+    }
+
+    /** Take the window away, and the row its draft had in the conversation. */
+    _removeWindow(id) {
+        clearTimeout(this.#autosaveTimer);
+        this._unsaved = false;
+
+        const frame = this.element.closest('turbo-frame');
+
+        document.getElementById(`thread_message_${id}`)?.remove();
+
+        if (null !== frame) {
+            frame.innerHTML = '';
+        }
     }
 
     _rowUrl(id) {
@@ -3721,6 +3842,9 @@ export default class extends Controller {
                 // What is on screen is now what is on the server, so leaving
                 // costs nothing and must not be interrupted.
                 this._unsaved = false;
+            } else if (404 === response.status && null !== this._messageId()) {
+                // Deleted elsewhere, and this save is how the window found out.
+                this._draftIsGone();
             } else {
                 throw new Error('Server error');
             }

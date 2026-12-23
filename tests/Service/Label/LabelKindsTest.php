@@ -97,6 +97,27 @@ final class LabelKindsTest extends TestCase
         self::assertTrue($this->kinds->isTagOn($label, $gmail), 'still put on with Label as');
     }
 
+    /** #1158: the picker says why a Gmail account's labels are not in it. */
+    public function testAGmailAccountWithLabelsAndTheSwitchOffIsNamedAsHidingThem(): void
+    {
+        $user    = new User();
+        $gmail   = $this->account(MailProvider::Google, $user);
+        $unused  = $this->account(MailProvider::Google, $user);
+        $imap    = $this->account(null, $user);
+        $label   = $this->label('Work', $gmail);
+        $this->bind($label, $imap);
+
+        self::assertSame([$gmail], $this->kinds->accountsHidingLabels([$label], $user));
+        self::assertSame([$gmail], $this->kinds->accountsHidingLabels([$label], $user, $gmail));
+        self::assertSame([], $this->kinds->accountsHidingLabels([$label], $user, $unused), 'no labels, nothing hidden');
+        self::assertSame([], $this->kinds->accountsHidingLabels([$label], $user, $imap));
+        self::assertSame([], $this->kinds->accountsHidingLabels([$label], new User(), $gmail), 'the switch is the owner\'s');
+
+        $gmail->gmailMoveOffersLabels = true;
+
+        self::assertSame([], $this->kinds->accountsHidingLabels([$label], $user));
+    }
+
     public function testOnJmapAMailboxIsBoth(): void
     {
         $jmap = $this->account();

@@ -319,6 +319,8 @@ final readonly class GraphCalendarPushManager implements CalendarPushSubscriptio
             $status   = $response->getStatusCode();
 
             if (200 > $status || 300 <= $status) {
+                $this->callback->noteRefusal($response->getContent(false));
+
                 $this->logger->warning('GraphCalendarPush: Microsoft refused a subscription call, staying on polling', [
                     'calendarId' => $calendar->id,
                     'method'     => $method,

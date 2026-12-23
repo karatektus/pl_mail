@@ -2489,6 +2489,8 @@ compose:
         tomorrow_morning: Morgenochtend
         when: '%date%, %time%'
     status:
+        deleted_elsewhere: "Dit concept is ergens anders verwijderd."
+        deleted_elsewhere_kept: "Dit concept is ergens anders verwijderd. Je tekst staat er nog en wordt als nieuw concept opgeslagen. Bijlagen zijn weg; voeg ze zo nodig opnieuw toe."
         fetching: Ophalen…
         pending_many: 'nog %count% tekens om op te slaan'
         pending_one: 'nog één teken om op te slaan'
@@ -6251,6 +6253,7 @@ toolbar:
         show_all: 'Alles tonen'
         show_unread: 'Ongelezen tonen'
         unread_only: 'Alleen ongelezen'
+    move_labels_hidden: "De labels van %account% staan hier niet. Zet ‘%switch%’ aan in het menu van het account onder Instellingen → Accounts."
     pagination:
         next: Ouder
         of: van

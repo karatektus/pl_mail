@@ -300,9 +300,10 @@ final readonly class JmapPushSubscriptionManager implements PushSubscriptionMana
     }
 
     /**
-     * The rule GraphSubscriptionManager states: a callback the server can
-     * reach is an HTTPS one on a public name, and checking here turns an
-     * unverifiable subscription into a log line that says why.
+     * An HTTPS address that is not this machine itself. Wider than
+     * PushCallbackUrl on purpose: the caller is the user's own JMAP server,
+     * which may sit on the same private network, so a LAN name works here.
+     * A callback it cannot reach is never verified, and says so in the log.
      */
     private function isPubliclyRoutable(): bool
     {

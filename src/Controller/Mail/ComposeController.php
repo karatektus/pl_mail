@@ -46,6 +46,7 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -1148,6 +1149,27 @@ class ComposeController extends AbstractController
                 $ctx->urlParams() + ['id' => $message->id],
             ),
         ]);
+    }
+
+    /**
+     * Whether a draft is still there, for a compose window that has it open.
+     *
+     * Asked when the user's mail changed: the draft may have been deleted in
+     * another browser or on a phone (#1116). An answer either way rather than
+     * a 404, because a deleted draft is one of the two things being asked.
+     */
+    #[Route('/draft-exists/{id}', name: 'draft_exists', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function draftExists(int $id): JsonResponse
+    {
+        $message = $this->messageRepository->find($id);
+
+        if (null === $message) {
+            return new JsonResponse(['exists' => false]);
+        }
+
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $message);
+
+        return new JsonResponse(['exists' => true]);
     }
 
     /**

@@ -23,6 +23,8 @@ Variables:
   labels      Label[]   the user's custom labels that are a place on the
                         account (move_labels(), LabelKinds), pre-ordered;
                         indentation derives from label.depth
+  hiding      Account[] the Gmail accounts whose labels are left out because
+                        "Move to offers labels" is off (accounts_hiding_labels())
   targetType  string    'thread', or 'message' for an email opened from the
                         email list (#615); 'thread' when not given
   targetId    int|null  the thread, in the reading pane; when null the pick is
@@ -147,5 +149,20 @@ Variables:
                 </button>
             {% endfor %}
         </div>
+
+        {# A Gmail account with that switch off lists no labels, and a picker
+           that only leaves them out reads as broken (#1158). #}
+        {% for account in hiding|default([]) %}
+            <a role="menuitem"
+               href="{{ path('app_settings_page', { page: 'accounts' }) }}"
+               data-turbo-frame="_top"
+               data-move-labels-hidden
+               class="block border-t border-line mt-1 px-3 pt-2 pb-1 text-xs text-ink-faint hover:text-ink transition-colors">
+                {{ 'toolbar.move_labels_hidden'|trans({
+                    '%account%': account.email,
+                    '%switch%': 'settings.accounts.gmail_move.title'|trans,
+                }) }}
+            </a>
+        {% endfor %}
     </div>
 </div>

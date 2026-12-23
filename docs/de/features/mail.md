@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:32ab4f38f8ba2fdee4b1e8236b370dd3d4f97b5a -->
+<!-- translated-from: features/mail.md sha1:80becb19e370a0baf37e78c93004ab83a6d19b8f -->
 
 # Mail
 
@@ -1059,7 +1059,8 @@ vom Konto ab:
 | JMAP | jedes Label | Verschiebt die Mail in dieses Postfach |
 
 **„Verschieben nach“ bietet Labels an** ist ein Schalter in der Zeile eines Gmail-Kontos unter
-**Einstellungen → Konten**, aus, bis du ihn einschaltest. In einer Liste, deren Auswahl mehrere
+**Einstellungen → Konten**, aus, bis du ihn einschaltest. Solange er aus ist, endet die Auswahl mit einer Zeile, die sagt, wessen
+Labels fehlen, und zu dieser Seite führt. In einer Liste, deren Auswahl mehrere
 Konten umfasst, bietet die Auswahl an, was auf irgendeinem davon ein Ort ist, und jede Konversation
 wird so verschoben, wie ihr eigenes Konto es tut: in den Ordner, wo das Label einer ist, und mit dem
 Label versehen und aus dem Posteingang genommen, wo es eine Markierung ist. Ein Verschieben legt nie
@@ -1820,6 +1821,11 @@ getippter Betreff ist es wert, behalten zu werden. Das Fenster zu schließen, es
 eine Datei anzuhängen erzwingt jeweils vorher ein Speichern. Unterhalb dieser Schwelle fragt das
 Verlassen der Seite nach, statt das Getippte zu verlieren. Der Papierkorbknopf im Schreibfenster
 löscht den Entwurf tatsächlich, statt das Fenster darüber zuzuklappen.
+
+Löschst du einen Entwurf, der hier offen ist, an anderer Stelle, in einem anderen Browser oder am
+Telefon, schließt sich auch das Fenster hier, mit einem Hinweis. Steht darin noch nicht gespeicherter
+Text, bleibt es offen und der Text wird als neuer Entwurf gespeichert; Dateien, die am alten Entwurf
+hingen, sind mit ihm weg.
 
 **Senden** fragt vorher im Fenster nach, wenn die Nachricht keinen Betreff, keinen Text oder einen
 offenen Vorlagen-Platzhalter hat, oder wenn sie **einen Anhang erwähnt, der fehlt**: „Anbei“,

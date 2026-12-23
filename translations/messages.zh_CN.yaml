@@ -2514,6 +2514,8 @@ compose:
         tomorrow_morning: 明天上午
         when: '%date%，%time%'
     status:
+        deleted_elsewhere: "此草稿已在别处删除。"
+        deleted_elsewhere_kept: "此草稿已在别处删除。您输入的内容仍在，并会保存为新草稿。附件已丢失，如有需要请重新添加。"
         fetching: 正在获取…
         pending_many: '再输入 %count% 个字符即可保存'
         pending_one: 再输入一个字符即可保存
@@ -6274,6 +6276,7 @@ toolbar:
         show_all: '显示全部'
         show_unread: '只看未读'
         unread_only: '仅显示未读'
+    move_labels_hidden: "此处未列出 %account% 的标签。请在“设置 → 账户”中该账户的菜单里开启%switch%。"
     pagination:
         next: '更早'
         of: '共'

@@ -2659,6 +2659,8 @@ compose:
         tomorrow_morning: "On th' morrow at first light"
         when: '%date%, %time%'
     status:
+        deleted_elsewhere: "This scroll was scuttled elsewhere."
+        deleted_elsewhere_kept: "This scroll was scuttled elsewhere. Yer words be still here and will be stowed as a new scroll. The cargo be gone; haul it aboard again if ye need it."
         fetching: "Fishin' it out…"
         pending_many: "%count% more marks afore stowin'"
         pending_one: one more mark afore stowin'
@@ -6805,6 +6807,7 @@ toolbar:
         show_all: Show every last one
         show_unread: 'Show unread'
         unread_only: Unread only
+    move_labels_hidden: "The flags o’ %account% be not listed here. Turn on “%switch%” in the account’s menu under Settings → Accounts."
     pagination:
         next: Saltier
         of: of
