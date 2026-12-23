@@ -3656,9 +3656,7 @@ message:
         always_domain: '%domain%의 모든 메일을 항상 보낸 그대로 보기'
         forget: '보낸 그대로 보기 중지'
         forget_domain: '%domain%의 모든 메일에 대해 보낸 그대로 보기 중지'
-        remembered: '%sender% 메일은 항상 보낸 그대로 표시됩니다'
-        remembered_domain: '%domain%의 모든 메일은 항상 보낸 그대로 표시됩니다'
-        remembered_pattern: '%pattern%와 일치하는 발신자의 메일은 항상 보낸 그대로 표시됩니다'
+        more: '다른 보기 방법'
         show_as_sent: '보낸 그대로 보기'
         show_dark: '어둡게 보기'
     filter_check:
@@ -3729,15 +3727,12 @@ message:
     images:
         always: '%sender%의 이미지 항상 표시'
         always_domain: '%domain% 도메인에서 보낸 이미지 항상 표시'
+        block: '이미지 차단'
         blocked: '{1}열람 여부가 알려지지 않도록 이미지 1개를 차단했습니다|]1,Inf[ 열람 여부가 알려지지 않도록 이미지 %count%개를 차단했습니다'
-        kept: '이 메일의 이미지를 표시합니다.'
         more: '이미지 표시 방법 더 보기'
         show_once: '이미지 표시'
-        stop_trusting: '이미지 자동 표시 끄기'
-        trusted: '%sender%의 이미지는 항상 표시합니다.'
-        trusted_domain: '%domain% 도메인의 모든 발신자 이미지를 항상 표시합니다'
-        trusted_pattern: '%pattern%에 해당하는 발신자의 이미지를 항상 표시합니다'
-        unkeep: '다시 차단'
+        stop_trusting: '이미지 항상 표시 중지'
+        stop_trusting_domain: '%domain% 도메인의 이미지 항상 표시 중지'
     original:
         copied: 복사했습니다.
         copy: '클립보드에 복사'
@@ -4354,7 +4349,7 @@ settings:
         add_label: '보낸 그대로 볼 발신자 추가'
         clear: '모두 삭제'
         clear_confirm: '{1}이 발신자의 메일을 다시 어둡게 표시할까요?|]1,Inf[발신자 %count%명의 메일을 다시 어둡게 표시할까요?'
-        empty: '아직 없습니다. 어두운 읽기 창에서 메시지 위의 "항상 보낸 그대로 보기" 버튼을 누르면 발신자가 여기에 추가됩니다.'
+        empty: '아직 없습니다. 어두운 읽기 창에서 메시지 위 "보낸 그대로 보기" 옆 메뉴의 "… 메일을 항상 보낸 그대로 보기"를 누르면 발신자가 여기에 추가됩니다.'
         heading: '보낸 그대로 보기'
         hint: '읽기 창이 어두울 때 이 발신자들의 메일은 보낸 그대로 흰 바탕에 열립니다. 주소, news+*@example.com 같은 패턴, 또는 *@example.com 형식의 도메인 전체. 쉼표나 공백으로 구분해 여러 개를 한 번에 추가할 수 있습니다.'
         rejected: '{1}주소나 도메인이 아니어서 추가하지 않았습니다: %entries%|]1,Inf[주소나 도메인이 아니어서 추가하지 않았습니다: %entries%'

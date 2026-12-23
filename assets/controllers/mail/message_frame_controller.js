@@ -2,6 +2,14 @@ import { Controller } from "@hotwired/stimulus";
 import { keepChoice } from "../../keep_choice.js";
 
 /**
+ * Frame heights by message body, handed from a body to the one that replaces
+ * it. A new frame starts at its minimum until it has measured itself, and a
+ * reader who pressed "Block images" beside the date, halfway down the mail,
+ * would be thrown back to the top by the page getting that short.
+ */
+const heights = new Map();
+
+/**
  * The parent side of the sandboxed reading frame.
  *
  * The frame has no allow-same-origin, so this controller cannot touch its
@@ -21,16 +29,22 @@ import { keepChoice } from "../../keep_choice.js";
  *   here  → frame  "theme"   the live mail-sheet colours, which CSS custom
  *                            properties cannot carry across a document boundary,
  *                            and whether that sheet is dark
- *   here  → frame  "show-images"  the reader clicked the bar
+ *   here  → frame  "show-images"  "Show images" was clicked
  *   here  → frame  "original"     "Show as sent" / "Show dark" was clicked
  */
 export default class extends Controller {
-    static targets = ["frame", "status", "original", "originalLabel", "originalRow", "always"];
+    static targets = ["frame", "status", "row", "original", "originalGroup", "originalLabel", "images", "imagesLabel", "blockImages"];
     static values  = { minHeight: { type: Number, default: 80 } };
 
     connect() {
         this.onMessage = this.handleMessage.bind(this);
         window.addEventListener("message", this.onMessage);
+
+        const bodyId = this.element.closest(".mail-message-body")?.id;
+        if (heights.has(bodyId)) {
+            this.frameTarget.style.height = heights.get(bodyId);
+            heights.delete(bodyId);
+        }
 
         // The frame may already have loaded before this controller connected —
         // srcdoc content is parsed synchronously and Stimulus connects on the
@@ -63,12 +77,12 @@ export default class extends Controller {
         this.themeObserver?.disconnect();
         this.headObserver?.disconnect();
         this.rowObserver?.disconnect();
-        this.headToggle?.removeEventListener("click", this.onHeadToggle);
-        if (this.headToggle) this.headToggle.hidden = true;
+        this.headChoices?.removeEventListener("click", this.onHeadChoice);
+        if (this.headChoices) this.headChoices.hidden = true;
     }
 
     /**
-     * "Show as sent" beside the date once the one above the mail has scrolled
+     * The row's links beside the date once the row above the mail has scrolled
      * under the message's sticky header, and gone again when it is back.
      *
      * Measured against the header's own height, which labels and a narrow pane
@@ -78,12 +92,17 @@ export default class extends Controller {
         const view = this.element.closest("[data-message-view]");
         const head = view?.querySelector("[data-message-head]");
 
-        this.headToggle = head?.querySelector("[data-dark-reading-head]") ?? null;
+        this.headChoices = head?.querySelector("[data-view-choices-head]") ?? null;
 
-        if (!this.headToggle || !this.hasOriginalRowTarget) return;
+        if (!this.headChoices || !this.hasRowTarget) return;
 
-        this.onHeadToggle = () => this.toggleOriginal();
-        this.headToggle.addEventListener("click", this.onHeadToggle);
+        this.onHeadChoice = (event) => {
+            const choice = event.target.closest("[data-head-choice]")?.dataset.headChoice;
+
+            if ("images" === choice) this.toggleImages();
+            if ("original" === choice) this.toggleOriginal();
+        };
+        this.headChoices.addEventListener("click", this.onHeadChoice);
 
         let scroller = view.parentElement;
         while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) {
@@ -93,14 +112,39 @@ export default class extends Controller {
         this.headObserver = new ResizeObserver(() => {
             this.rowObserver?.disconnect();
             this.rowObserver = new IntersectionObserver(([entry]) => {
-                // A row that is not drawn (light sheet, collapsed message)
-                // has no height, and nothing to stand in for.
+                // A row that is not drawn (nothing to choose, collapsed
+                // message) has no height, and nothing to stand in for.
                 const row = entry.boundingClientRect;
-                this.headToggle.hidden = 0 === row.height || row.bottom > (entry.rootBounds?.top ?? 0) + 1;
+                this.rowIsAway = 0 !== row.height && row.bottom <= (entry.rootBounds?.top ?? 0) + 1;
+                this.syncHead();
             }, { root: scroller, rootMargin: `-${Math.round(head.offsetHeight)}px 0px 0px 0px`, threshold: [0, 1] });
-            this.rowObserver.observe(this.originalRowTarget);
+            this.rowObserver.observe(this.rowTarget);
         });
         this.headObserver.observe(head);
+    }
+
+    /** The links beside the date, as the row's own stand: which there are, and what each says. */
+    syncHead() {
+        if (!this.headChoices) return;
+
+        const links = {
+            images:   this.hasImagesTarget ? this.imagesTarget : null,
+            original: this.hasOriginalGroupTarget && !this.originalGroupTarget.hidden ? this.originalTarget : null,
+        };
+
+        for (const [name, link] of Object.entries(links)) {
+            const button = this.headChoices.querySelector(`[data-head-choice="${name}"]`);
+
+            button.hidden = null === link;
+            if (null === link) continue;
+
+            const label = link.textContent.trim();
+            button.setAttribute("aria-pressed", link.getAttribute("aria-pressed"));
+            button.title = label;
+            button.querySelector("[data-head-choice-label]").textContent = label;
+        }
+
+        this.headChoices.hidden = !this.rowIsAway || Object.values(links).every((link) => null === link);
     }
 
     handleMessage(event) {
@@ -211,38 +255,26 @@ export default class extends Controller {
      * "Show as sent" above a message adapted to the dark sheet, "Show dark"
      * above one being shown as sent, and nothing under any other (#230).
      *
-     * Drawn here, outside the frame, like the images bar: the frame says what
+     * Drawn here, outside the frame, like "Show images": the frame says what
      * it did, and only this page can draw the control that undoes it — a
      * button inside the mail would be one the mail could forge. Per message
-     * and kept for that message, unless the reader keeps it for the sender
-     * (SenderExceptionPurpose::AsSent); the frame starts from either.
+     * and kept for that message and this reader; the menu beside it keeps the
+     * sender (SenderExceptionPurpose::AsSent). The frame starts from the
+     * message's own choice, else the sender's.
      */
     showRender(adapted, original) {
         if (!this.hasOriginalTarget) return;
 
-        this.originalTarget.hidden = !(adapted || original);
-        if (this.hasOriginalRowTarget) this.originalRowTarget.hidden = !(adapted || original);
-
-        // "Always show … as sent" is offered once the reader has seen it so.
-        this.alwaysTargets.forEach((form) => { form.hidden = !original; });
+        this.originalGroupTarget.hidden = !(adapted || original);
+        this.rowTarget.hidden = this.originalGroupTarget.hidden && !this.hasImagesTarget;
         this.originalTarget.setAttribute("aria-pressed", original ? "true" : "false");
-
-        if (this.hasOriginalLabelTarget) {
-            this.originalLabelTarget.textContent = original
-                ? this.originalTarget.dataset.labelAdapted
-                : this.originalTarget.dataset.labelOriginal;
-        }
-
-        if (this.headToggle) {
-            const label = original ? this.originalTarget.dataset.labelAdapted : this.originalTarget.dataset.labelOriginal;
-
-            this.headToggle.setAttribute("aria-pressed", original ? "true" : "false");
-            this.headToggle.title = label;
-            this.headToggle.querySelector("[data-dark-reading-head-label]").textContent = label;
-        }
+        this.originalLabelTarget.textContent = original
+            ? this.originalTarget.dataset.labelAdapted
+            : this.originalTarget.dataset.labelOriginal;
+        this.syncHead();
     }
 
-    /** Turns this message, and keeps the choice for it (keep_choice.js). */
+    /** Turns this message, and keeps the choice for it and this reader (keep_choice.js). */
     toggleOriginal() {
         const on = this.originalTarget.getAttribute("aria-pressed") !== "true";
 
@@ -250,9 +282,41 @@ export default class extends Controller {
         keepChoice(this.originalTarget, { on: on ? "1" : "0" });
     }
 
-    /** Called by the images bar (see remote_images_controller). */
-    showImages() {
-        this.post({ plmail: "show-images" });
+    /**
+     * "Show images" and "Block images", kept for this message and this reader.
+     *
+     * Showing needs no server to happen: the blocked body already carries a
+     * signed proxy URL for every image it hid, so it is a message posted into
+     * the frame, and the server is told afterwards. The reader's browser still
+     * never talks to the sender; the URLs swapped in point at our own proxy.
+     *
+     * Blocking is the server's: the body is drawn again without the images. It
+     * waits for a "Show images" still on its way, which would otherwise land
+     * last and win.
+     */
+    async toggleImages() {
+        const button = this.imagesTarget;
+
+        if (button.getAttribute("aria-pressed") !== "true") {
+            this.post({ plmail: "show-images" });
+            this.keepingImages = keepChoice(button);
+
+            button.setAttribute("aria-pressed", "true");
+            button.removeAttribute("title");
+            this.imagesLabelTarget.textContent = button.dataset.labelBlock;
+            this.syncHead();
+            return;
+        }
+
+        if (button.disabled) return;
+        button.disabled = true;
+
+        await this.keepingImages;
+
+        const body = this.element.closest(".mail-message-body");
+        if (body) heights.set(body.id, this.frameTarget.style.height);
+
+        this.blockImagesTarget.requestSubmit();
     }
 
     /**

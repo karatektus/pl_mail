@@ -6,6 +6,9 @@ namespace App\Tests\Service\Mail;
 
 use App\Domain\Enum\Mail\LabelRole;
 use App\Entity\Mail\Message;
+use App\Entity\Mail\SenderExceptionPurpose;
+use App\Repository\Mail\MessageDisplayChoice\MessageDisplayChoiceRepository;
+use App\Repository\Mail\SenderException\SenderExceptionRepository;
 use App\Service\Mail\MessageRender;
 use App\Service\Mail\MessageRenderer;
 use App\Tests\Support\Mail\SeedsMarkerFixtures;
@@ -26,6 +29,7 @@ final class KeptPerMessageTest extends KernelTestCase
     private const string BODY = '<p>Newsletter</p><img src="https://cdn.example.test/pixel.png" alt="">';
 
     private Connection $connection;
+    private MessageDisplayChoiceRepository $choices;
 
     protected function setUp(): void
     {
@@ -33,6 +37,8 @@ final class KeptPerMessageTest extends KernelTestCase
 
         $this->em         = static::getContainer()->get(EntityManagerInterface::class);
         $this->connection = static::getContainer()->get(Connection::class);
+
+        $this->choices    = static::getContainer()->get(MessageDisplayChoiceRepository::class);
 
         $this->connection->beginTransaction();
 
@@ -57,8 +63,8 @@ final class KeptPerMessageTest extends KernelTestCase
 
     public function testImagesShownOnAMessageLoadEveryTimeItOpens(): void
     {
-        $message              = $this->message();
-        $message->imagesShown = true;
+        $message = $this->message();
+        $this->choices->keepImages($this->user, $message, true);
 
         $render = $this->render($message);
 
@@ -70,8 +76,8 @@ final class KeptPerMessageTest extends KernelTestCase
 
     public function testImagesShownOnAMessageStopAtSpam(): void
     {
-        $message              = $this->message();
-        $message->imagesShown = true;
+        $message = $this->message();
+        $this->choices->keepImages($this->user, $message, true);
         $message->addLabel($this->seedLabel('Spam', LabelRole::Spam));
 
         $render = $this->render($message);
@@ -83,8 +89,8 @@ final class KeptPerMessageTest extends KernelTestCase
 
     public function testAMessageShownAsSentStartsAsSentWithoutASenderEntry(): void
     {
-        $message              = $this->message();
-        $message->shownAsSent = true;
+        $message = $this->message();
+        $this->choices->keepAsSent($this->user, $message, true);
 
         $render = $this->render($message);
 
@@ -98,6 +104,50 @@ final class KeptPerMessageTest extends KernelTestCase
 
         self::assertFalse($render->startsAsSent);
         self::assertFalse($render->imagesShownHere);
+    }
+
+    /** The message's own choice is the later and narrower one, both ways. */
+    public function testShowDarkOnAMessageWinsOverTheSendersList(): void
+    {
+        $message = $this->message();
+        static::getContainer()->get(SenderExceptionRepository::class)->trust($this->user, SenderExceptionPurpose::AsSent, $message->fromAddress);
+
+        self::assertTrue($this->render($message)->startsAsSent);
+
+        $this->choices->keepAsSent($this->user, $message, false);
+
+        $render = $this->render($message);
+
+        self::assertFalse($render->startsAsSent);
+        self::assertNotNull($render->shownAsSentBy, 'still on the list, so the menu still offers Stop');
+    }
+
+    /** The same for images: blocked on this message, the sender still trusted. */
+    public function testBlockImagesOnAMessageWinsOverTheAllowlist(): void
+    {
+        $message = $this->message();
+        static::getContainer()->get(SenderExceptionRepository::class)->trust($this->user, SenderExceptionPurpose::Images, $message->fromAddress);
+
+        self::assertTrue($this->render($message)->offersBlocking);
+
+        $this->choices->keepImages($this->user, $message, false);
+
+        $render = $this->render($message);
+
+        self::assertFalse($render->imagesAllowed);
+        self::assertTrue($render->offersImages);
+        self::assertTrue($render->senderTrusted, 'still on the list, so the menu still offers Stop');
+    }
+
+    /** The two are columns of one row: keeping one leaves the other. */
+    public function testTheTwoChoicesDoNotOverwriteEachOther(): void
+    {
+        $message = $this->message();
+        $this->choices->keepImages($this->user, $message, true);
+        $this->choices->keepAsSent($this->user, $message, true);
+        $this->choices->keepImages($this->user, $message, false);
+
+        self::assertSame(['imagesShown' => false, 'shownAsSent' => true], $this->choices->choicesAmong($this->user, [(int) $message->id])[$message->id]);
     }
 
     private function render(Message $message): MessageRender

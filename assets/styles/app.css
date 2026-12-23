@@ -7470,18 +7470,22 @@ html[data-list-star="always"] [data-row-star] {
         margin-right: auto;
     }
 
-    /* "Show as sent" follows the date here, as an icon: the label does not fit
-       between the date and the menu at phone width. */
-    .thread-message-meta:has(.dark-reading-head:not([hidden])) .thread-message-date {
+    /* "Show images" and "Show as sent" follow the date here, as icons: the
+       labels do not fit between the date and the menu at phone width. */
+    .thread-message-meta:has(.view-choices-head:not([hidden])) .thread-message-date {
         margin-right: 0.5rem;
     }
 
-    .dark-reading-head {
+    .view-choices-head {
+        gap: 0;
         margin-right: auto;
+    }
+
+    .view-choices-head button {
         padding: 0.5rem;
     }
 
-    .dark-reading-head [data-dark-reading-head-label] {
+    .view-choices-head [data-head-choice-label] {
         position: absolute;
         width: 1px;
         height: 1px;

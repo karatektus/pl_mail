@@ -5,7 +5,15 @@ declare(strict_types=1);
 namespace App\Tests\Controller\Mail;
 
 use App\Domain\Enum\Mail\LabelRole;
+use App\Domain\Enum\Mail\MailRight;
+use App\Domain\Enum\Mail\SendRight;
+use App\Entity\Mail\AccountAccess;
 use App\Entity\Mail\Message;
+use App\Entity\Mail\SenderExceptionPurpose;
+use App\Entity\User\User;
+use App\Repository\Mail\MessageDisplayChoice\MessageDisplayChoiceRepository;
+use App\Repository\Mail\SenderException\SenderExceptionRepository;
+use App\Service\System\InstanceSwitches;
 use App\Tests\Support\Mail\SeedsMarkerFixtures;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -58,7 +66,7 @@ final class KeptPerMessageControllerTest extends WebTestCase
         $this->post(sprintf('/mail/images/keep/%d', $message->id));
 
         self::assertResponseStatusCodeSame(204);
-        self::assertTrue($this->reloaded($message)->imagesShown);
+        self::assertTrue($this->choice($message)['imagesShown']);
     }
 
     public function testShowAsSentAndShowDarkAreKeptForTheMessage(): void
@@ -67,10 +75,10 @@ final class KeptPerMessageControllerTest extends WebTestCase
 
         $this->post(sprintf('/mail/as-sent/message/%d', $message->id), ['on' => '1']);
         self::assertResponseStatusCodeSame(204);
-        self::assertTrue($this->reloaded($message)->shownAsSent);
+        self::assertTrue($this->choice($message)['shownAsSent']);
 
         $this->post(sprintf('/mail/as-sent/message/%d', $message->id), ['on' => '0']);
-        self::assertFalse($this->reloaded($message)->shownAsSent);
+        self::assertFalse($this->choice($message)['shownAsSent']);
     }
 
     public function testWithoutTheTokenNothingIsKept(): void
@@ -80,7 +88,7 @@ final class KeptPerMessageControllerTest extends WebTestCase
         $this->client->request('POST', sprintf('/mail/images/keep/%d', $message->id));
 
         self::assertResponseStatusCodeSame(403);
-        self::assertFalse($this->reloaded($message)->imagesShown);
+        self::assertNull($this->choice($message));
     }
 
     public function testSomebodyElsesMessageIsNotTouched(): void
@@ -92,7 +100,95 @@ final class KeptPerMessageControllerTest extends WebTestCase
         $this->client->request('POST', sprintf('/mail/images/keep/%d', $message->id), [], [], ['HTTP_X_CSRF_TOKEN' => $token]);
 
         self::assertResponseStatusCodeSame(403);
-        self::assertFalse($this->reloaded($message)->imagesShown);
+        self::assertNull($this->choice($message));
+    }
+
+    /** The mail being read turns with the button, not only the list (found on #1189). */
+    public function testStopAndAlwaysForgetTheMessagesOwnChoice(): void
+    {
+        $message = $this->message();
+
+        $this->post(sprintf('/mail/as-sent/message/%d', $message->id), ['on' => '0']);
+        $this->press($message, 'dark-reading-always');
+        self::assertNull($this->choice($message)['shownAsSent'], 'Always, after Show dark, shows it as sent');
+        self::assertTrue($this->isListed($this->user, SenderExceptionPurpose::AsSent, $message));
+
+        $this->post(sprintf('/mail/as-sent/message/%d', $message->id), ['on' => '1']);
+        $this->press($message, 'dark-reading-forget');
+        self::assertNull($this->choice($message)['shownAsSent'], 'Stop, after Show as sent, shows it dark');
+        self::assertFalse($this->isListed($this->user, SenderExceptionPurpose::AsSent, $message));
+    }
+
+    public function testTheImagesMenuForgetsTheMessagesOwnChoiceToo(): void
+    {
+        $message = $this->message();
+
+        $this->post(sprintf('/mail/images/keep/%d', $message->id));
+        $this->press($message, 'images-block');
+        self::assertFalse($this->choice($message)['imagesShown']);
+
+        $this->press($message, 'always-show-images');
+        self::assertNull($this->choice($message)['imagesShown'], 'Always, after Block images, shows them');
+        self::assertTrue($this->isListed($this->user, SenderExceptionPurpose::Images, $message));
+
+        $this->press($message, 'images-block');
+        self::assertTrue($this->isListed($this->user, SenderExceptionPurpose::Images, $message), 'one message, not the sender');
+
+        $this->press($message, 'images-forget');
+        self::assertNull($this->choice($message)['imagesShown']);
+        self::assertFalse($this->isListed($this->user, SenderExceptionPurpose::Images, $message));
+    }
+
+    /** One member's choices are theirs: the owner's message stays as it was, and the other way round. */
+    public function testInASharedMailboxEachReaderChoosesForThemselves(): void
+    {
+        $message = $this->message();
+        $member  = $this->member();
+
+        $this->post(sprintf('/mail/images/keep/%d', $message->id));
+        $this->client->loginUser($member);
+
+        self::assertNull($this->choice($message, $member));
+        $page = $this->client->request('GET', '/mail/thread/' . $message->thread->id);
+        self::assertCount(1, $page->filter('[data-testid="show-images"][aria-pressed="false"]'), 'the owner\'s images do not load for the member');
+
+        $this->post(sprintf('/mail/images/keep/%d', $message->id));
+        self::assertResponseStatusCodeSame(204);
+        $this->post(sprintf('/mail/as-sent/message/%d', $message->id), ['on' => '1']);
+        self::assertResponseStatusCodeSame(204);
+        $this->press($message, 'images-block');
+
+        self::assertSame(['imagesShown' => false, 'shownAsSent' => true], $this->choice($message, $member));
+        self::assertSame(['imagesShown' => true, 'shownAsSent' => null], $this->choice($message));
+    }
+
+    public function testAMemberKeepsSendersOnTheirOwnLists(): void
+    {
+        $message = $this->message();
+        $member  = $this->member();
+        $this->client->loginUser($member);
+
+        $this->press($message, 'always-show-images');
+        $this->press($message, 'dark-reading-always');
+
+        foreach (SenderExceptionPurpose::cases() as $purpose) {
+            self::assertTrue($this->isListed($member, $purpose, $message));
+            self::assertFalse($this->isListed($this->user, $purpose, $message));
+        }
+    }
+
+    private function member(): User
+    {
+        $this->account->managed = true;
+        $member                 = $this->seedUser();
+        $access                 = AccountAccess::forUser($this->account, $member);
+        $access->mailRight      = MailRight::Read;
+        $access->sendRight      = SendRight::None;
+        $this->em->persist($access);
+        $this->em->flush();
+        static::getContainer()->get(InstanceSwitches::class)->setTeamFeatures(true);
+
+        return $member;
     }
 
     private function message(): Message
@@ -106,11 +202,27 @@ final class KeptPerMessageControllerTest extends WebTestCase
         return $message;
     }
 
-    private function reloaded(Message $message): Message
+    /** @return array{imagesShown: ?bool, shownAsSent: ?bool}|null */
+    private function choice(Message $message, ?User $user = null): ?array
     {
-        $this->em->clear();
+        return static::getContainer()->get(MessageDisplayChoiceRepository::class)
+            ->choicesAmong($user ?? $this->user, [(int) $message->id])[$message->id] ?? null;
+    }
 
-        return $this->em->find(Message::class, $message->id);
+    /** Presses a form of the message, as whoever is signed in sees it. */
+    private function press(Message $message, string $testId): void
+    {
+        $button = $this->client->request('GET', '/mail/thread/' . $message->thread->id)
+            ->filter(sprintf('[data-testid="%s"]', $testId));
+        self::assertCount(1, $button, $testId);
+
+        $this->client->submit($button->form());
+        self::assertResponseIsSuccessful();
+    }
+
+    private function isListed(User $user, SenderExceptionPurpose $purpose, Message $message): bool
+    {
+        return static::getContainer()->get(SenderExceptionRepository::class)->isTrusted($user, $purpose, $message->fromAddress);
     }
 
     /** @param array<string, string> $fields */

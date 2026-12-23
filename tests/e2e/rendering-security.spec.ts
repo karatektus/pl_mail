@@ -91,10 +91,10 @@ test.describe("K-06 · remote images", () => {
 
         const body = await openMessage(page, SUBJECTS.remote);
 
-        // The bar is offered, and it counts what it hid.
-        const bar = body.getByTestId("images-bar");
-        await expect(bar).toBeVisible();
-        await expect(bar).toContainText("blocked");
+        // The link is offered, and its title counts what was hidden.
+        const link = body.getByTestId("show-images");
+        await expect(link).toHaveText("Show images");
+        await expect(link).toHaveAttribute("title", /blocked/);
 
         // THE assertion. Not "the img has no src" — no request was made.
         await page.waitForTimeout(750);
@@ -130,9 +130,8 @@ test.describe("K-06 · remote images", () => {
     });
 
     /**
-     * The durable half of the bar. "Show images" is a message posted into the
-     * frame and forgotten; this one is a row in the database, so the test that
-     * matters is the one after the reload.
+     * The kept choices are rows in the database, so the tests that matter are
+     * the ones after the reload.
      */
     test("'Show images' on one message is kept for that message", async ({ page }) => {
         const hits = await watchRemoteHost(page);
@@ -142,18 +141,70 @@ test.describe("K-06 · remote images", () => {
         await body.getByTestId("show-images").click();
         expect((await kept).status()).toBe(204);
 
-        // Reopened: no bar, the images load, and the line says it is this
-        // message only, with the way back.
+        // Reopened: the images load, the link is the way back, and the menu
+        // offers Always, not Stop: one message, not the sender.
         body = await openMessage(page, SUBJECTS.remote);
-        await expect(body.getByTestId("images-bar")).toHaveCount(0);
-        await expect(body.getByTestId("images-kept")).toBeVisible();
-        await expect(body.getByTestId("images-trusted")).toHaveCount(0);
+        await expect(body.getByTestId("show-images")).toHaveText("Block images");
+        await expect(body.getByTestId("images-forget")).toHaveCount(0);
 
         expect(hits, `a kept message must not contact ${REMOTE_HOST}`).toHaveLength(0);
 
-        await body.getByTestId("images-unkeep").click();
-        await expect(body.getByTestId("images-bar")).toBeVisible({ timeout: 15_000 });
+        await body.getByTestId("show-images").click();
+        await expect(body.getByTestId("show-images")).toHaveText("Show images", { timeout: 15_000 });
+
+        // Shown and blocked again without reopening: the block is the last word.
+        await body.getByTestId("show-images").click();
+        await expect(body.getByTestId("show-images")).toHaveText("Block images");
+        await body.getByTestId("show-images").click();
+        await expect(body.getByTestId("show-images")).toHaveText("Show images", { timeout: 15_000 });
+        body = await openMessage(page, SUBJECTS.remote);
+        await expect(body.getByTestId("show-images")).toHaveText("Show images");
     });
+
+    for (const width of [1280, 390]) {
+        test(`Show images moves beside the date of a scrolled mail, and blocks again from there, ${width}px wide`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 420 });
+
+            const body = await openMessage(page, SUBJECTS.remote);
+            const frame = body.locator("iframe");
+            const lengthen = () => frame.contentFrame().locator("body").evaluate((el) => {
+                const filler = document.createElement("div");
+                filler.style.height = "3000px";
+                el.append(filler);
+            });
+            const scroller = (top?: number) => body.evaluate((element, y) => {
+                let box = element.parentElement!;
+                while (!/auto|scroll/.test(getComputedStyle(box).overflowY) || box.scrollHeight <= box.clientHeight) box = box.parentElement!;
+                if (undefined !== y) box.scrollTop = y;
+                return box.scrollTop;
+            }, top);
+
+            await lengthen();
+            await expect.poll(async () => (await frame.boundingBox())!.height).toBeGreaterThan(2500);
+
+            const head = page.locator("[data-message-view]", { has: body }).locator("[data-message-head]");
+            const show = head.getByRole("button", { name: "Show images" });
+            const block = head.getByRole("button", { name: "Block images" });
+
+            await expect(show).toBeHidden();
+            await scroller(600);
+            await expect(show).toBeVisible();
+
+            const link = (await show.boundingBox())!;
+            const date = (await head.locator(".thread-message-date").boundingBox())!;
+            expect(Math.abs(link.y + link.height / 2 - (date.y + date.height / 2))).toBeLessThan(3);
+
+            const kept = page.waitForResponse((response) => response.url().includes("/mail/images/keep/"));
+            await show.click();
+            expect((await kept).status()).toBe(204);
+            await expect(block).toBeVisible();
+            await expect(body.getByTestId("show-images")).toHaveText("Block images");
+
+            // Drawn again by the server, which must leave the row as it says.
+            await block.click();
+            await expect(body.getByTestId("show-images")).toHaveText("Show images", { timeout: 15_000 });
+        });
+    }
 
     test("'always for this sender' survives a reload", async ({ page }) => {
         const hits = await watchRemoteHost(page);
@@ -162,16 +213,16 @@ test.describe("K-06 · remote images", () => {
         await body.getByTestId("images-more").click();
         await body.getByTestId("always-show-images").click();
 
-        // The Turbo Stream swaps the body for its re-decided self: the offer is
-        // gone, and the standing permission is stated where it can be taken back.
-        await expect(body.getByTestId("images-trusted")).toBeVisible();
-        await expect(body.getByTestId("images-bar")).toHaveCount(0);
+        // The Turbo Stream swaps the body for its re-decided self: the images
+        // show, and the menu now holds the way off the list.
+        await expect(body.getByTestId("images-forget")).toHaveCount(1);
+        await expect(body.getByTestId("show-images")).toHaveText("Block images");
 
-        // Reopened from scratch — no bar at all this time, because the decision
-        // is now the reader's stored preference rather than a click.
+        // Reopened from scratch: shown, because the decision is now the
+        // reader's stored preference rather than a click.
         body = await openMessage(page, SUBJECTS.remote);
-        await expect(body.getByTestId("images-bar")).toHaveCount(0);
-        await expect(body.getByTestId("images-trusted")).toBeVisible();
+        await expect(body.getByTestId("show-images")).toHaveText("Block images");
+        await expect(body.getByTestId("images-forget")).toHaveCount(1);
 
         // And still nothing reached the sender.
         expect(hits, `trusting a sender must not contact ${REMOTE_HOST}`).toHaveLength(0);
@@ -184,14 +235,12 @@ test.describe("K-06 · remote images", () => {
         // button that is not offered for a sender already trusted. One flake
         // read as a second, unrelated bug.
         //
-        // Asserted in both directions rather than only on the bar returning:
-        // the standing permission disappearing is the optimistic half of the
-        // swap and lands immediately, while the bar is the server's answer
-        // coming back — so the two failures say different things, and a longer
-        // budget is given to the half that involves a round trip.
-        await body.getByRole("button", { name: /Stop showing/i }).click();
-        await expect(body.getByTestId("images-trusted")).toHaveCount(0);
-        await expect(body.getByTestId("images-bar")).toBeVisible({ timeout: 15_000 });
+        // Asserted in both directions: the way off the list is gone, and the
+        // images are blocked again.
+        await body.getByTestId("images-more").click();
+        await body.getByTestId("images-forget").click();
+        await expect(body.getByTestId("images-forget")).toHaveCount(0, { timeout: 15_000 });
+        await expect(body.getByTestId("show-images")).toHaveText("Show images");
     });
 
     /**
@@ -206,8 +255,8 @@ test.describe("K-06 · remote images", () => {
         await body.getByTestId("images-more").click();
         await body.getByTestId("always-show-images-domain").click();
 
-        await expect(body.getByTestId("images-trusted")).toContainText("everyone at e2e.test");
-        await expect(body.getByTestId("images-bar")).toHaveCount(0);
+        await expect(body.getByTestId("images-forget")).toContainText("everyone at e2e.test");
+        await expect(body.getByTestId("show-images")).toHaveText("Block images");
 
         await page.goto("/settings/reading");
         const entry = page.getByTestId("trusted-image-sender").filter({ hasText: "Everyone at e2e.test" });
@@ -216,7 +265,7 @@ test.describe("K-06 · remote images", () => {
         await expect(page.getByTestId("trusted-image-sender")).toHaveCount(0);
 
         body = await openMessage(page, SUBJECTS.remote);
-        await expect(body.getByTestId("images-bar")).toBeVisible();
+        await expect(body.getByTestId("show-images")).toHaveText("Show images");
 
         expect(hits, `trusting a domain must not contact ${REMOTE_HOST}`).toHaveLength(0);
     });

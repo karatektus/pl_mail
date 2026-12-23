@@ -91,116 +91,6 @@ Variables:
         </div>
     {% endif %}
 
-    {# ── The images bar ─────────────────────────────────────────────────── #}
-    {# ABOVE the frame, with the warnings, and below the attachment chips the
-       thread template draws before this include.
-
-       It used to sit under the body, which put it past the fold on anything
-       longer than a screen: the reader met a message full of gaps, scrolled to
-       the end to find out why, then scrolled back. The bar is not a footnote
-       about what happened — it is the control for reading the message at all,
-       so it belongs where the decision is made, before the reading starts.
-
-       Still outside the frame, which is the part that is not negotiable: a
-       "Show images" button the message could draw for itself is worse than no
-       button. #}
-    {% if render.offersImages %}
-        {% embed '_partials/_notice_bar.html.twig' with {
-            icon:       'fa-regular fa-image',
-            testid:     'images-bar',
-            controller: 'mail--remote-images',
-            class:      'mb-3',
-        } %}
-            {% block notice %}{{ 'message.images.blocked'|trans({'%count%': render.content.blocked}) }}{% endblock %}
-            {% block actions %}
-                {# One button and a menu, not three links side by side: the
-                   two "always" choices name a sender and a domain and run
-                   long, worst in French, and three of them wrapped the bar
-                   into a block of links (#1168). "Show images" is the common
-                   answer, so it is the button; the standing decisions wait
-                   one press away behind its chevron.
-
-                   The attachment chip's split shape, on purpose: it is the
-                   neutral button-with-a-menu this view already draws a few
-                   pixels above, so it reads as the same kind of control.
-                   Clipping on the inner box, positioning on the bar (which
-                   is `relative`), for the reason that file gives. #}
-                <div class="inline-flex" data-controller="ui--dropdown">
-                    <div class="inline-flex items-stretch rounded-lg bg-sunken border border-line overflow-hidden">
-                        <button
-                            type="button"
-                            data-action="click->mail--remote-images#show"
-                            data-testid="show-images"
-                            {% if not render.inSpam and message.id|default(null) %}data-keep-url="{{ path('app_mail_images_keep', {'id': message.id}) }}"{% endif %}
-                            class="px-2.5 py-1 text-xs font-medium text-ink-soft hover:bg-hover hover:text-ink transition-colors cursor-pointer
-                                   {{ render.inSpam ? 'rounded-lg' : 'rounded-l-lg' }} focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
-                        >{{ 'message.images.show_once'|trans }}</button>
-
-                        {# Only offered where it can be honoured. A message in
-                           Spam does not load images on an allowlist (see
-                           MessageRenderer), so offering to add one here would
-                           be a button that visibly does nothing. #}
-                        {% if not render.inSpam %}
-                            <button
-                                type="button"
-                                data-action="click->ui--dropdown#toggle"
-                                data-testid="images-more"
-                                aria-haspopup="true"
-                                aria-label="{{ 'message.images.more'|trans }}"
-                                title="{{ 'message.images.more'|trans }}"
-                                class="px-2 border-l border-line text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer
-                                       rounded-r-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
-                            >
-                                <i class="fa-solid fa-chevron-down text-[9px]" aria-hidden="true"></i>
-                            </button>
-                        {% endif %}
-                    </div>
-
-                    {% if not render.inSpam %}
-                        <div data-ui--dropdown-target="menu" hidden
-                             role="menu"
-                             aria-label="{{ 'message.images.more'|trans }}"
-                             class="absolute top-full mt-1 right-0 z-20 min-w-52 w-max max-w-[min(22rem,100%)] popover py-1">
-                            <form
-                                method="post"
-                                action="{{ path('app_mail_images_trust', {'id': message.id}) }}"
-                                data-turbo="true"
-                            >
-                                <input type="hidden" name="_token" value="{{ csrf_token('images-trust' ~ message.id) }}">
-                                <button
-                                    type="submit"
-                                    role="menuitem"
-                                    data-testid="always-show-images"
-                                    class="w-full px-3 py-2 text-sm text-left text-ink-muted hover:bg-hover hover:text-ink transition-colors cursor-pointer"
-                                >{{ 'message.images.always'|trans({'%sender%': message.fromAddress}) }}</button>
-                            </form>
-
-                            {# The whole domain, for senders whose address is new
-                               each time (#807). Not offered for gmail.com and the
-                               like, where the domain is everyone —
-                               MessageRenderer::trustableDomain(). #}
-                            {% if render.trustableDomain %}
-                                <form
-                                    method="post"
-                                    action="{{ path('app_mail_images_trust_domain', {'id': message.id}) }}"
-                                    data-turbo="true"
-                                >
-                                    <input type="hidden" name="_token" value="{{ csrf_token('images-trust-domain' ~ message.id) }}">
-                                    <button
-                                        type="submit"
-                                        role="menuitem"
-                                        data-testid="always-show-images-domain"
-                                        class="w-full px-3 py-2 text-sm text-left text-ink-muted hover:bg-hover hover:text-ink transition-colors cursor-pointer"
-                                    >{{ 'message.images.always_domain'|trans({'%domain%': render.trustableDomain}) }}</button>
-                                </form>
-                            {% endif %}
-                        </div>
-                    {% endif %}
-                </div>
-            {% endblock %}
-        {% endembed %}
-    {% endif %}
-
     {# ── OpenPGP and S/MIME ─────────────────────────────────────────────── #}
     {# The banner, and for an encrypted message the whole body: the server
        holds none, so the browser decrypts the raw source — OpenPGP or S/MIME
@@ -278,7 +168,7 @@ Variables:
                  data-mail--encrypted-message-target="frameHost"
                  class="relative"
                  hidden>
-                {% include 'mail/_dark_reading_toggle.html.twig' with {decryptedHere: true} %}
+                {% include 'mail/_view_choices.html.twig' with {decryptedHere: true} %}
                 <iframe data-mail--message-frame-target="frame"
                         data-mail--encrypted-message-target="frame"
                         aria-label="{{ 'message.body_frame'|trans }}"
@@ -435,7 +325,7 @@ Variables:
         >
             {# Above the frame: the link preview below is pinned to this
                box's bottom edge, which has to stay the frame's. #}
-            {% include 'mail/_dark_reading_toggle.html.twig' %}
+            {% include 'mail/_view_choices.html.twig' %}
 
             <iframe
                 data-mail--message-frame-target="frame"
@@ -469,38 +359,6 @@ Variables:
 
     {% if translation is not null %}
             </div>
-        </div>
-    {% endif %}
-
-    {% if render.senderTrusted and render.content.allowed > 0 %}
-        <div class="flex items-center gap-2 mt-3 text-xs text-ink-faint" data-testid="images-trusted">
-            <i class="fa-solid fa-check text-[10px]" aria-hidden="true"></i>
-            <span class="flex-1 min-w-0 truncate">
-                {% if render.trustedByDomain %}
-                    {{ 'message.images.trusted_domain'|trans({'%domain%': render.trustedDomain}) }}
-                {% elseif render.trustedByPattern %}
-                    {{ 'message.images.trusted_pattern'|trans({'%pattern%': render.trustedBy}) }}
-                {% else %}
-                    {{ 'message.images.trusted'|trans({'%sender%': message.fromAddress}) }}
-                {% endif %}
-            </span>
-            <form method="post" action="{{ path('app_mail_images_distrust', {'id': message.id}) }}" data-turbo="true">
-                <input type="hidden" name="_token" value="{{ csrf_token('images-distrust' ~ message.id) }}">
-                <button type="submit" class="font-medium text-link hover:underline">
-                    {{ 'message.images.stop_trusting'|trans }}
-                </button>
-            </form>
-        </div>
-    {% elseif render.imagesShownHere and render.content.allowed > 0 %}
-        <div class="flex items-center gap-2 mt-3 text-xs text-ink-faint" data-testid="images-kept">
-            <i class="fa-solid fa-check text-[10px]" aria-hidden="true"></i>
-            <span class="flex-1 min-w-0 truncate">{{ 'message.images.kept'|trans }}</span>
-            <form method="post" action="{{ path('app_mail_images_unkeep', {'id': message.id}) }}" data-turbo="true">
-                <input type="hidden" name="_token" value="{{ csrf_token('images-unkeep' ~ message.id) }}">
-                <button type="submit" class="font-medium text-link hover:underline" data-testid="images-unkeep">
-                    {{ 'message.images.unkeep'|trans }}
-                </button>
-            </form>
         </div>
     {% endif %}
 

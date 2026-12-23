@@ -9,19 +9,21 @@ use App\Entity\Mail\Message;
 use App\Entity\Mail\SenderExceptionPurpose;
 use App\Entity\User\User;
 use App\Repository\Mail\Contact\ContactRepository;
+use App\Repository\Mail\MessageDisplayChoice\MessageDisplayChoiceRepository;
 use App\Repository\Mail\SenderException\SenderExceptionRepository;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * Two per-sender questions a conversation asks once per message, answered once
- * per conversation.
+ * The questions a conversation asks once per message, answered once per
+ * conversation: two about its sender, and what the reader chose for it.
  *
  * Opening a thread renders every message, and each asked on its own whether
  * its sender is on the image allowlist or the shown-as-sent list
- * (MessageRenderer) and whether the reader has ever written to them (the
- * category report). Point queries per message; a ten-message thread spent
- * thirty queries learning the same few answers. prime() asks them all for
- * every sender of the thread in one IN() read each.
+ * (MessageRenderer), what the reader chose for this very message (#1188) and
+ * whether they have ever written to the sender (the category report). Point
+ * queries per message; a ten-message thread spent thirty queries learning the
+ * same few answers. prime() asks them all for the whole thread in one IN()
+ * read each.
  *
  * ONLY PRIMED ANSWERS ARE REMEMBERED. An address nobody primed goes straight to
  * the repository every time, exactly as before. That keeps a write path honest:
@@ -40,9 +42,13 @@ final class ThreadSenderFacts implements ResetInterface
     /** @var array<string, array<string, bool>> user id => lowercased email => correspondent */
     private array $correspondents = [];
 
+    /** @var array<string, array<int, array{imagesShown: ?bool, shownAsSent: ?bool}|null>> user id => message id => their choice, or null */
+    private array $choices = [];
+
     public function __construct(
         private readonly SenderExceptionRepository $trustedSenders,
         private readonly ContactRepository $contacts,
+        private readonly MessageDisplayChoiceRepository $displayChoices,
     ) {
     }
 
@@ -50,6 +56,7 @@ final class ThreadSenderFacts implements ResetInterface
     {
         $this->trusted        = [];
         $this->correspondents = [];
+        $this->choices        = [];
     }
 
     /**
@@ -60,8 +67,13 @@ final class ThreadSenderFacts implements ResetInterface
         $key       = $user->getUserIdentifier();
         $addresses = [];
         $emails    = [];
+        $ids       = [];
 
         foreach ($messages as $message) {
+            if (null !== $message->id) {
+                $ids[] = $message->id;
+            }
+
             $address = AddressHelper::email($message->fromAddress);
 
             if ('' !== $address) {
@@ -87,6 +99,12 @@ final class ThreadSenderFacts implements ResetInterface
 
         foreach (array_keys($emails) as $email) {
             $this->correspondents[$key][$email] = isset($correspondents[$email]);
+        }
+
+        $choices = $this->displayChoices->choicesAmong($user, $ids);
+
+        foreach ($ids as $id) {
+            $this->choices[$key][$id] = $choices[$id] ?? null;
         }
     }
 
@@ -118,6 +136,25 @@ final class ThreadSenderFacts implements ResetInterface
     public function hasEntry(User $user, SenderExceptionPurpose $purpose, string $entry): bool
     {
         return $this->trustedSenders->hasEntry($user, $purpose, $entry);
+    }
+
+    /**
+     * What this person chose for this message, from the primed set when there
+     * is one; null when they chose nothing.
+     *
+     * @return array{imagesShown: ?bool, shownAsSent: ?bool}|null
+     */
+    public function displayChoice(User $user, Message $message): ?array
+    {
+        if (null === $message->id) {
+            return null;
+        }
+
+        $primed = $this->choices[$user->getUserIdentifier()] ?? [];
+
+        return array_key_exists($message->id, $primed)
+            ? $primed[$message->id]
+            : $this->displayChoices->choicesAmong($user, [$message->id])[$message->id] ?? null;
     }
 
     /** ContactRepository::isCorrespondent(), from the primed set when there is one. */

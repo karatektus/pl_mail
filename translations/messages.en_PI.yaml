@@ -3903,9 +3903,7 @@ message:
         always_domain: 'Always show every hand at %domain% as it were sent'
         forget: 'Stop showin'' it as sent'
         forget_domain: 'Stop showin'' every hand at %domain% as it were sent'
-        remembered: 'Always shown as it were sent fer %sender%'
-        remembered_domain: 'Always shown as it were sent fer every hand at %domain%'
-        remembered_pattern: 'Always shown as it were sent fer senders matchin'' %pattern%'
+        more: 'More ways to show this letter'
         show_as_sent: 'Show it as it were sent'
         show_dark: 'Show it dark'
     filter_check:
@@ -3979,15 +3977,12 @@ message:
     images:
         always: 'Always show the pictures from %sender%'
         always_domain: 'Always show the pictures from the whole crew at %domain%'
+        block: 'Hold back the pictures'
         blocked: '{1}1 picture was held back so none may spy yer reading|]1,Inf[ %count% pictures were held back so none may spy yer reading'
-        kept: 'Pictures be shown fer this message'
         more: 'More ways to show the pictures'
         show_once: Show the pictures
-        stop_trusting: Hold them back again
-        trusted: 'Pictures from %sender% are always shown'
-        trusted_domain: 'Pictures from the whole crew at %domain% are always shown'
-        trusted_pattern: 'Pictures from senders matchin'' %pattern% are always shown'
-        unkeep: 'Hold them back again'
+        stop_trusting: 'Stop always showin'' the pictures'
+        stop_trusting_domain: 'Stop always showin'' the pictures from the whole crew at %domain%'
     original:
         copied: Copied
         copy: Copy to the slate
@@ -4667,7 +4662,7 @@ settings:
         add_label: 'Add senders shown as sent'
         clear: 'Toss ''em all'
         clear_confirm: '{1}Let this sender''s letters go dark again?|]1,Inf[Let letters from all %count% senders go dark again?'
-        empty: 'Nobody yet. The "Always show … as it were sent" button above a letter on a dark pane adds its sender here.'
+        empty: 'Nobody yet. "Always show … as it were sent", in the menu beside "Show it as it were sent" above a letter on a dark pane, adds its sender here.'
         heading: 'Shown as sent'
         hint: 'Letters from these senders open as they were sent, on white, when the readin'' pane be dark. Addresses, patterns such as news+*@example.com, or a whole domain as *@example.com; several at once, split by commas or spaces.'
         rejected: '{1}Not an address nor a domain, so not added: %entries%|]1,Inf[Not addresses nor domains, so not added: %entries%'

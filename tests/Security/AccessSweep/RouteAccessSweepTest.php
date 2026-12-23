@@ -267,6 +267,15 @@ final class RouteAccessSweepTest extends WebTestCase
         'app_thread_presence'       => 'saying they are looking at it, which Read allows (#980)',
         'app_settings_calendar_toggle_shared'      => 'showing or hiding its calendar in their own calendar (#982)',
         'app_settings_calendar_toggle_shared_soon' => 'its calendar in their own Happening soon (#1029)',
+        'app_mail_images_keep'             => 'whether this message\'s images load for them (#1188)',
+        'app_mail_images_unkeep'           => 'the same, taken back',
+        'app_mail_images_trust'            => 'their own list of senders whose images load',
+        'app_mail_images_trust_domain'     => 'their own list of senders whose images load',
+        'app_mail_images_distrust'         => 'their own list of senders whose images load',
+        'app_mail_as_sent_message'         => 'whether this message is dark for them (#1188)',
+        'app_mail_as_sent_remember'        => 'their own list of senders shown as sent (#1181)',
+        'app_mail_as_sent_remember_domain' => 'their own list of senders shown as sent (#1181)',
+        'app_mail_as_sent_forget'          => 'their own list of senders shown as sent (#1181)',
         'app_contact_keys_message_smime_signer' => 'keeps the signer\'s certificate for the mailbox; Read is enough by design',
     ];
 

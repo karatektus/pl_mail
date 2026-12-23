@@ -58,19 +58,33 @@ final class MessageRender
          * is. Null when no domain entry covers the sender.
          */
         public readonly ?string          $shownAsSentStopDomain = null,
-        /** "Show images" was pressed on this message and is kept for it. */
+        /** This reader pressed "Show images" on this message, and it is kept for them. */
         public readonly bool             $imagesShownHere = false,
-        /** "Show as sent" was pressed on this message and is kept for it. */
-        public readonly bool             $shownAsSentHere = false,
+        /**
+         * This reader's own "Show as sent" (true) or "Show dark" (false) on
+         * this message; null when they chose neither and the list decides.
+         */
+        public readonly ?bool            $shownAsSentHere = null,
+        /** shownAsSentStopDomain, for the image allowlist. */
+        public readonly ?string          $trustedStopDomain = null,
     ) {
     }
 
     /**
-     * Whether to offer the "Show images" bar: there is something to show, and
-     * it is not already showing.
+     * Whether to offer "Show images": there is something to show, and it is
+     * not already showing.
      */
     public bool $offersImages {
         get => false === $this->imagesAllowed && $this->content->blocked > 0;
+    }
+
+    /**
+     * Whether to offer "Block images": they show because this reader said so,
+     * on the message or for its sender. Not for the reader's own mail, nor for
+     * "Always show remote images", where nobody was asked about this one.
+     */
+    public bool $offersBlocking {
+        get => true === $this->imagesAllowed && $this->content->allowed > 0 && ($this->senderTrusted || $this->imagesShownHere);
     }
 
     /** Whether the sender is on the user's allowlist, by address or by domain. */
@@ -78,38 +92,13 @@ final class MessageRender
         get => null !== $this->trustedBy;
     }
 
-    /** Whether that entry is a whole domain, for the line under the message. */
-    public bool $trustedByDomain {
-        get => null !== $this->trustedBy && str_starts_with($this->trustedBy, SenderException::DOMAIN_PREFIX);
-    }
-
-    /** Whether that entry is a pattern, which the line names as it was written. */
-    public bool $trustedByPattern {
-        get => null !== $this->trustedBy && SenderException::isPatternEntry($this->trustedBy);
-    }
-
-    /** The domain the entry covers, without its `*@`. */
-    public ?string $trustedDomain {
-        get => true === $this->trustedByDomain ? substr((string) $this->trustedBy, strlen(SenderException::DOMAIN_PREFIX)) : null;
-    }
-
     /**
-     * Whether a dark reading pane starts this message as sent: its sender is
-     * on the list (SenderExceptionPurpose::AsSent), or it was shown so itself.
+     * Whether a dark reading pane starts this message as sent: what this
+     * reader chose for it, else whether its sender is on their list
+     * (SenderExceptionPurpose::AsSent).
      */
     public bool $startsAsSent {
-        get => null !== $this->shownAsSentBy || $this->shownAsSentHere;
-    }
-
-    /** The entry's domain when a whole domain is shown as sent, else null. */
-    public ?string $shownAsSentDomain {
-        get => null !== $this->shownAsSentBy && str_starts_with($this->shownAsSentBy, SenderException::DOMAIN_PREFIX)
-            ? substr($this->shownAsSentBy, strlen(SenderException::DOMAIN_PREFIX))
-            : null;
-    }
-
-    public bool $shownAsSentByPattern {
-        get => null !== $this->shownAsSentBy && SenderException::isPatternEntry($this->shownAsSentBy);
+        get => $this->shownAsSentHere ?? null !== $this->shownAsSentBy;
     }
 
     public bool $hasWarning {

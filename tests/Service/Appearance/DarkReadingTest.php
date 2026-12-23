@@ -131,12 +131,10 @@ final class DarkReadingTest extends KernelTestCase
         $request->setSession(new Session(new MockArraySessionStorage()));
         static::getContainer()->get(RequestStack::class)->push($request);
 
-        $html = static fn (?string $stopDomain): string => $twig->render('mail/_dark_reading_toggle.html.twig', [
+        $html = static fn (?string $stopDomain): string => $twig->render('mail/_view_choices.html.twig', [
             'render'  => [
                 'startsAsSent'          => true,
                 'shownAsSentBy'         => 'news@shop.example',
-                'shownAsSentDomain'     => null,
-                'shownAsSentByPattern'  => false,
                 'shownAsSentStopDomain' => $stopDomain,
                 'inSpam'                => false,
                 'trustableDomain'       => 'shop.example',

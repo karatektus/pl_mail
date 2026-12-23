@@ -4038,9 +4038,7 @@ message:
         always_domain: 'Toujours afficher tout %domain% tel qu’envoyé'
         forget: 'Ne plus afficher tel qu’envoyé'
         forget_domain: 'Ne plus afficher tout %domain% tel qu’envoyé'
-        remembered: 'Toujours affiché tel qu’envoyé pour %sender%'
-        remembered_domain: 'Toujours affiché tel qu’envoyé pour tout %domain%'
-        remembered_pattern: 'Toujours affiché tel qu’envoyé pour les expéditeurs correspondant à %pattern%'
+        more: 'Autres façons d’afficher ce message'
         show_as_sent: 'Afficher tel qu''envoyé'
         show_dark: 'Afficher en sombre'
     filter_check:
@@ -4132,15 +4130,12 @@ message:
     images:
         always: 'Toujours afficher les images de %sender%'
         always_domain: 'Toujours afficher les images de tout %domain%'
+        block: 'Bloquer les images'
         blocked: '{1}1 image a été bloquée pour que cette lecture reste privée|]1,Inf[ %count% images ont été bloquées pour que cette lecture reste privée'
-        kept: 'Les images sont affichées pour ce message'
         more: "Autres façons d'afficher les images"
         show_once: Afficher les images
-        stop_trusting: Ne plus afficher
-        trusted: 'Les images sont toujours affichées pour %sender%'
-        trusted_domain: 'Les images sont toujours affichées pour tout %domain%'
-        trusted_pattern: 'Les images sont toujours affichées pour les expéditeurs correspondant à %pattern%'
-        unkeep: 'Bloquer à nouveau'
+        stop_trusting: 'Ne plus toujours afficher les images'
+        stop_trusting_domain: 'Ne plus toujours afficher les images de tout %domain%'
     original:
         copied: Copié
         copy: Copier dans le presse-papiers
@@ -4841,7 +4836,7 @@ settings:
         add_label: 'Ajouter des expéditeurs affichés tels qu’envoyés'
         clear: 'Tout retirer'
         clear_confirm: '{1}Afficher de nouveau en sombre le courrier de cet expéditeur ?|]1,Inf[Afficher de nouveau en sombre le courrier des %count% expéditeurs ?'
-        empty: 'Personne pour l’instant. Le bouton « Toujours afficher … tel qu’envoyé » au-dessus d’un message sur un volet de lecture sombre ajoute son expéditeur ici.'
+        empty: 'Personne pour l’instant. « Toujours afficher … tel qu’envoyé », dans le menu à côté de « Afficher tel qu’envoyé » au-dessus d’un message sur un volet de lecture sombre, ajoute son expéditeur ici.'
         heading: 'Tel qu’envoyé'
         hint: 'Le courrier de ces expéditeurs s’ouvre tel qu’il a été envoyé, sur fond blanc, quand le volet de lecture est sombre. Adresses, motifs comme news+*@example.com ou un domaine entier sous la forme *@example.com ; plusieurs à la fois, séparés par des virgules ou des espaces.'
         rejected: '{1}Ni une adresse ni un domaine, donc non ajouté : %entries%|]1,Inf[Ni des adresses ni des domaines, donc non ajoutés : %entries%'

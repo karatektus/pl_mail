@@ -108,9 +108,8 @@ final readonly class MessageRenderer
 
         // The reader's own "always show images" (#124): every sender treated
         // as if it were on the allowlist. Kept apart from $trusted on purpose —
-        // $trusted is what draws the "Images are always shown for this sender /
-        // Stop trusting" line, and that line would offer to undo an entry that
-        // does not exist.
+        // $trusted is what puts "Stop always showing" in the menu, and that
+        // would offer to undo an entry that does not exist.
         $everyone  = $user instanceof User && true === $user->alwaysShowImages;
 
         // A message sitting in Spam never loads images on an allowlist. The
@@ -119,12 +118,15 @@ final readonly class MessageRenderer
         // the safe reading of a disagreement is the cautious one. The same goes
         // for the blanket setting: it widens the allowlist, so it stops where
         // the allowlist stops.
-        // "Show images" pressed on this very message, kept for it. Stops at
-        // Spam like the rest: it was asked of this message, not of a provider
-        // that has since filed it as spam.
-        $keptHere = true === $message->imagesShown;
+        // "Show images" or "Block images" pressed on this very message by this
+        // reader, kept for the two of them (#1188): the later and narrower
+        // answer, so it goes before the allowlist and the blanket setting.
+        // Stops at Spam like the rest: it was asked of this message, not of a
+        // provider that has since filed it as spam.
+        $choice = $user instanceof User ? $this->trustedSenders->displayChoice($user, $message) : null;
+        $chosen = $choice['imagesShown'] ?? null;
 
-        $allow = (true === $trusted || true === $own || true === $everyone || true === $keptHere || true === $forceImages) && false === $inSpam;
+        $allow = (true === $own || true === $forceImages || ($chosen ?? (true === $trusted || true === $everyone))) && false === $inSpam;
 
         // The blocker settles what the body may load; the collapser then folds
         // its trailing reply-history behind a "Show quoted text" toggle. Both
@@ -150,9 +152,10 @@ final readonly class MessageRenderer
             text:          $message->bodyHtmlSafe ? null : $message->bodyText,
             trustableDomain: $inSpam ? null : self::trustableDomain($message->fromAddress),
             shownAsSentBy:   $asSentBy,
-            shownAsSentStopDomain: $this->asSentStopDomain($user, $asSentBy, $message->fromAddress),
-            imagesShownHere: $keptHere && false === $inSpam,
-            shownAsSentHere: true === $message->shownAsSent,
+            shownAsSentStopDomain: $this->stopDomain($user, SenderExceptionPurpose::AsSent, $asSentBy, $message->fromAddress),
+            trustedStopDomain: $this->stopDomain($user, SenderExceptionPurpose::Images, $trustedBy, $message->fromAddress),
+            imagesShownHere: true === $chosen && false === $inSpam,
+            shownAsSentHere: $choice['shownAsSent'] ?? null,
         );
     }
 
@@ -194,19 +197,19 @@ final readonly class MessageRenderer
      * all and would block our own proxy along with everything else.
      */
     /**
-     * The domain Stop would take off the shown-as-sent list along with the
-     * entry shown (#1181), so its button can say so. Looked up only when a
-     * narrower entry is the one shown, which is the rare case.
+     * The domain Stop would take off a sender's list (images or as sent)
+     * along with the entry that matched (#1181), so its button can say so.
+     * Looked up only when a narrower entry matched, which is the rare case.
      */
-    private function asSentStopDomain(mixed $user, ?string $shownBy, ?string $address): ?string
+    private function stopDomain(mixed $user, SenderExceptionPurpose $purpose, ?string $matchedBy, ?string $address): ?string
     {
         $domainEntry = SenderException::domainEntryFor($address);
 
-        if (null === $shownBy || null === $domainEntry || false === $user instanceof User) {
+        if (null === $matchedBy || null === $domainEntry || false === $user instanceof User) {
             return null;
         }
 
-        if ($shownBy !== $domainEntry && false === $this->trustedSenders->hasEntry($user, SenderExceptionPurpose::AsSent, $domainEntry)) {
+        if ($matchedBy !== $domainEntry && false === $this->trustedSenders->hasEntry($user, $purpose, $domainEntry)) {
             return null;
         }
 

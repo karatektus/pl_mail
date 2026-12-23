@@ -81,7 +81,8 @@ final class AlwaysShowImagesTest extends KernelTestCase
         self::assertSame(0, $render->content->blocked);
         self::assertSame(1, $render->content->allowed, 'shown through the proxy, not fetched by the browser');
         self::assertFalse($render->offersImages);
-        self::assertFalse($render->senderTrusted, 'nobody trusted this sender, so no "Stop trusting" line');
+        self::assertFalse($render->senderTrusted, 'nobody trusted this sender, so nothing to stop');
+        self::assertFalse($render->offersBlocking, 'nobody was asked about this message');
     }
 
     public function testSpamStillWins(): void
