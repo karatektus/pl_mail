@@ -5612,7 +5612,7 @@ settings:
             integrations: '連携 nextcloud dropbox drive onedrive immich paperless クラウド webdav cloud'
             label_view: 'アカウント別 グループ 統合 フォルダー サイドバー by account grouped merged folders sidebar'
             labels: 'ラベル フォルダー タグ 未読 すべてのメール folders tags unread all mail'
-            language: '言語 ロケール 日本語 英語 ドイツ語 フランス語 中国語 locale english german french chinese'
+            language: '言語 ロケール 日本語 英語 ドイツ語 フランス語 中国語 韓国語 オランダ語 locale english german french chinese korean dutch'
             libravatar: 'libravatar アバター 画像 写真 共有 公開 プロフィール avatar picture photo share public profile'
             list_content: '添付ファイル チップ クリップ ファイル ラベル 差出人 日付 時刻 件数 返信済み attachments chips paperclip files labels sender date time count replied answered'
             list_layout: '行 1行 コンパクト 密度 プレビュー スニペット 縦 幅 rows one line compact dense preview snippet stacked lines width'

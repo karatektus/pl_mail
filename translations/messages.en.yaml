@@ -6264,7 +6264,7 @@ settings:
             integrations: "nextcloud dropbox drive onedrive immich paperless cloud webdav"
             label_view: "by account grouped merged folders sidebar"
             labels: "folders tags unread all mail"
-            language: "locale english german french chinese"
+            language: "locale english german french chinese japanese korean dutch"
             libravatar: 'libravatar avatar picture photo share public profile'
             list_content: 'attachments chips paperclip files labels sender date time count replied answered'
             list_layout: 'rows one line compact dense preview snippet stacked lines width'

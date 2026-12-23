@@ -6290,7 +6290,7 @@ settings:
             integrations: "nextcloud dropbox drive onedrive immich paperless cloud webdav"
             label_view: "nach konto gruppiert gemeinsam ordner seitenleiste"
             labels: "ordner tags ungelesen alle e-mails"
-            language: "sprache deutsch englisch französisch chinesisch"
+            language: "sprache deutsch englisch französisch chinesisch japanisch koreanisch niederländisch"
             libravatar: 'libravatar avatar bild foto teilen öffentlich profil'
             list_content: 'anhänge chips büroklammer dateien labels absender datum uhrzeit anzahl beantwortet'
             list_layout: 'zeilen einzeilig kompakt dicht vorschau gestapelt breite'

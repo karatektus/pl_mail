@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:09d1474314c0ffad16bcc45ebe1d7a20bbad738f -->
+<!-- translated-from: features/appearance.md sha1:dd9a0130efad431dd411e09d23b590e0bb2c084b -->
 
 # Darstellung
 
@@ -316,9 +316,10 @@ Seite der Einstellungen.
 wird. Deine Mail bleibt genau so, wie sie geschrieben wurde — es wird nichts übersetzt und
 nichts umgeschrieben.
 
-plMail liefert **English**, **Deutsch**, **Français**, **简体中文** (vereinfachtes Chinesisch) und
-**Pirate English** mit. Eine Änderung lädt die Seite neu, statt sie nachzubessern, denn jede Zeichenkette auf dem Bildschirm muss neu
-gerendert werden.
+plMail liefert **English**, **Deutsch**, **Français**, **简体中文** (vereinfachtes Chinesisch),
+**日本語** (Japanisch), **한국어** (Koreanisch), **Nederlands** (Niederländisch) und **Pirate English**
+mit. Eine Änderung lädt die Seite neu, statt sie nachzubessern, denn jede Zeichenkette auf dem
+Bildschirm muss neu gerendert werden.
 
 Derselbe Abschnitt trägt die **Zeitzone**, die über die Uhrzeiten und Daten entscheidet, die
 dir angezeigt werden. Auch sie schreibt nichts um — derselbe Zeitpunkt wird schlicht auf deiner
@@ -330,8 +331,9 @@ der Mailliste, in einem Thread, auf einem Kalender-Chip, in der Agenda, an der S
 Tagesrasters —, denn eine Einstellung, die an den meisten Stellen greift und an einer nicht, liest
 sich als Fehler und nicht als Wahlmöglichkeit.
 
-Der Standard ist **Der Sprache folgen**, und darauf steht anfangs jede: Deutsch und vereinfachtes
-Chinesisch lesen 14:30, Englisch liest 2:30 pm. Das ist ein echter Zustand und kein getarnter Wert — lässt du ihn stehen,
+Der Standard ist **Der Sprache folgen**, und darauf steht anfangs jede: Deutsch, Französisch,
+vereinfachtes Chinesisch, Japanisch, Koreanisch und Niederländisch lesen 14:30, Englisch liest
+2:30 pm. Das ist ein echter Zustand und kein getarnter Wert — lässt du ihn stehen,
 wandert das Format mit der Sprache mit. Wer eines von beiden ausdrücklich wählt, legt es fest,
 gleich welche Sprache später eingestellt wird.
 
