@@ -156,6 +156,49 @@ final class MessageSourceControllerTest extends WebTestCase
         self::assertNotSame('', $matches[1], 'the nonce attribute is empty, which authorises nothing');
     }
 
+    /**
+     * The print page opened as a 500 under strict variables, and in production
+     * as a page that never printed: it asked the render for a nonce that had
+     * gone when the frame script moved to a hash. No test opened the page.
+     *
+     * Both policies are checked, because the script runs only if both allow
+     * it. The header does by nonce, like every page's; the page's own <meta>
+     * does by hash, and has to name that one script and nothing else, since
+     * the sender's HTML is in this document and not in a frame.
+     */
+    public function testThePrintPageAllowsItsOwnScriptAndNoOther(): void
+    {
+        $client  = $this->signIn();
+        $message = $this->seedMessage();
+
+        $message->bodyHtmlSafe = '<p>' . self::HTML_MARKER . '</p>';
+        $this->em->flush();
+
+        $crawler = $client->request('GET', '/mail/message/' . $message->id . '/print');
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString(self::HTML_MARKER, $crawler->filter('.body')->html());
+
+        $script = $crawler->filter('script');
+        self::assertCount(1, $script, 'the print trigger is the only script on the page');
+        self::assertStringContainsString('window.print()', $script->text(null, false));
+
+        $own = (string) $crawler->filter('meta[http-equiv="Content-Security-Policy"]')->attr('content');
+        self::assertSame(1, preg_match('/script-src ([^;]*)/', $own, $sources), 'the page policy says nothing about scripts');
+        self::assertSame(
+            sprintf("'sha256-%s'", base64_encode(hash('sha256', $script->text(null, false), true))),
+            trim($sources[1]),
+            'the page policy must allow the print trigger and nothing else',
+        );
+
+        // Report-Only under debug, enforced in production: the same source list.
+        $headers = $client->getResponse()->headers;
+        $sent    = (string) ($headers->get('Content-Security-Policy-Report-Only') ?? $headers->get('Content-Security-Policy'));
+
+        self::assertNotSame('', (string) $script->attr('nonce'), 'an empty nonce authorises nothing');
+        self::assertStringContainsString(sprintf("'nonce-%s'", $script->attr('nonce')), $sent);
+    }
+
     // ── Fixtures ─────────────────────────────────────────────────────────────
 
     /**

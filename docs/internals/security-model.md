@@ -1178,8 +1178,8 @@ what is **absent**: no `allow-same-origin` (an opaque origin — no session cook
 no reach into the parent), no `allow-forms`, no `allow-top-navigation`, no `allow-modals`, no
 `allow-downloads`. `allow-scripts` is present because height is a fact only the framed document
 can measure and a frame without `allow-same-origin` cannot be measured from outside; it is paid
-for by the frame's own `<meta>` CSP, which restricts `script-src` to a **per-render nonce** that
-our ~30 lines of height-and-hover reporting carry and no markup arriving in an email can.
+for by the frame's own `<meta>` CSP, which restricts `script-src` to the **hash** of our own
+height-and-hover script, which no markup arriving in an email can match.
 
 The CSP's `img-src` names our own origin and `data:` explicitly — not `'self'`, which in an
 opaque origin matches nothing. So a remote image the blocker somehow missed is refused by the
@@ -1193,8 +1193,8 @@ destination.
 
 The print view (`templates/mail/print.html.twig`) is **not** framed, because a print dialog
 aimed at a page whose content is in a frame paginates the frame's scrollbox. It buys the same
-two properties differently: the same CSP, and no application DOM on the page for mail CSS to
-collide with. It blocks remote images on the same allowlist — printing is a read.
+two properties differently: the same CSP, whose one allowed script is the line that opens the
+print dialog, and no application DOM on the page for mail CSS to collide with. It blocks remote images on the same allowlist — printing is a read.
 
 ### The phishing heuristic, and exactly what sets it off
 
