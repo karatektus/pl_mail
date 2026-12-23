@@ -97,6 +97,16 @@ final class AlertMessageBuilderTest extends KernelTestCase
         self::assertStringContainsString('Room 3', $this->wording->body($due));
     }
 
+    /** The one that rings is the one that was renamed (#1140). */
+    public function testARenamedOccurrenceIsAnnouncedByItsOwnName(): void
+    {
+        $due = $this->due('Europe/Berlin', '2026-06-02 07:30:00');
+
+        $due->event->jscalendar = ['recurrenceOverrides' => ['2026-06-02T09:30:00' => ['title' => 'Retrospective']]];
+
+        self::assertSame('Retrospective', $this->wording->title($due));
+    }
+
     /** A notification with a blank title is a blank box on a lock screen. */
     public function testAnEventWithNoTitleStillHasSomethingToShow(): void
     {

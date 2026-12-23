@@ -37,7 +37,7 @@ final readonly class AlertMessageBuilder
     /** The event's name, or a stand-in — a notification with no title is a blank box. */
     public function title(DueAlert $due): string
     {
-        $title = trim((string) $due->event->title);
+        $title = trim($due->event->titleAt($due->recurrenceId));
 
         return '' === $title ? $this->translator->trans('calendar.alert.untitled') : $title;
     }

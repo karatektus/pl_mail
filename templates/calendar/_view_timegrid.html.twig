@@ -241,16 +241,25 @@ stop, and a double-click is not a gesture a keyboard has.
            handles the answer exactly as it handles the editor's save — a full
            navigation to the redirect, which redraws the grid with the new
            placements. A fetch would need its own re-render path beside the one
-           that already works. #}
+           that already works.
+
+           In a pane the answer belongs in that pane's frame, so the form names
+           it and comes back to this view of it. Sent to the whole window, the
+           pane stayed as it was: the block at its old time, and the next drag
+           starting from there (#913). #}
+        {% set drop_frame = false == isPane|default(false) ? '_top'
+            : (paneId|default(null) ? 'calendar-pane-frame-' ~ paneId : 'calendar-pane-frame') %}
         <form method="post"
               action="{{ path('app_calendar_event_move') }}"
-              data-turbo-frame="_top"
+              data-turbo-frame="{{ drop_frame }}"
               data-calendar--time-grid-target="form"
               class="hidden">
             <input type="hidden" name="_token" value="{{ csrf_token('calendar_event_move') }}">
             <input type="hidden" name="timeZone" value="{{ range.zone }}">
             <input type="hidden" name="view" value="{{ view.value }}">
-            <input type="hidden" name="returnTo" value="{{ app.request.pathInfo }}">
+            <input type="hidden" name="returnTo" value="{{ path('app_calendar_view', isPane|default(false)
+                ? { view: view.value, date: anchor|date('Y-m-d'), pane: paneId|default('1') }
+                : { view: view.value, date: anchor|date('Y-m-d') }) }}">
             <input type="hidden" name="eventId" data-calendar--time-grid-target="eventIdField">
             <input type="hidden" name="recurrenceId" data-calendar--time-grid-target="instanceField">
             <input type="hidden" name="scope" data-calendar--time-grid-target="scopeField">

@@ -312,7 +312,7 @@ final readonly class ShareLinkReader
             endsAt:       $occurrence->endsAt,
             isAllDay:     $event->isAllDay,
             uid:          $this->syntheticUid($link, $occurrence),
-            title:        true === $shows(ShareDetail::Title) ? $this->text($event->title) : null,
+            title:        true === $shows(ShareDetail::Title) ? $this->text($event->titleAt($occurrence->recurrenceId)) : null,
             location:     true === $shows(ShareDetail::Location) ? $this->text($event->location) : null,
             description:  true === $shows(ShareDetail::Description)
                 ? $this->text($this->stringField($event->jscalendar, 'description'))

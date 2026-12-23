@@ -427,4 +427,22 @@ class CalendarEvent
             return new \DateTimeZone('UTC');
         }
     }
+
+    /**
+     * What one occurrence is called: the name it was given, or the series'.
+     *
+     * An occurrence row says where it is and not what it is called; its name is
+     * in the patch filed under its original start. Everything that draws or
+     * announces an occurrence has to ask here, or a renamed one goes by the
+     * series' name (#1140).
+     */
+    public function titleAt(?\DateTimeInterface $recurrenceId): string
+    {
+        $key   = null === $recurrenceId ? '' : \DateTimeImmutable::createFromInterface($recurrenceId)
+            ->setTimezone($this->localZone())
+            ->format('Y-m-d\TH:i:s');
+        $title = $this->jscalendar['recurrenceOverrides'][$key]['title'] ?? null;
+
+        return true === is_string($title) && '' !== $title ? $title : (string) $this->title;
+    }
 }

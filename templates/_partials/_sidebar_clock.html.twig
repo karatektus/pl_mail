@@ -82,7 +82,7 @@ Accepts:
                             {%- if not soonest.event.isAllDay %} · {{ soonest.startsAt|date(clock.time) }}{% endif -%}
                         </span>
                         <span class="truncate text-xs font-medium text-ink">
-                            {{- soonest.event.title ?: 'calendar.soon.untitled'|trans -}}
+                            {{- soonest.title ?: 'calendar.soon.untitled'|trans -}}
                         </span>
                     </span>
                 </button>
