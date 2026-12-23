@@ -27,10 +27,27 @@ use Doctrine\Migrations\AbstractMigration;
  * stored twice while nothing reaches the server, and switched back on, each
  * folder's sweep sizes its copies before the sync asks for any new mail
  * (MessageSyncer::syncMailbox()).
+ *
+ * And only copies a sweep can still size. A sweep gives a size to every copy
+ * the server describes, so one that was there for a sweep and has none after
+ * it never gets one: a message deleted but not expunged, which iCloud lists and
+ * will not hand out. One of those held an install back for good (#1200). It
+ * is let through because waiting changes nothing, and a copy the server will
+ * not hand out is not one another client moves.
  */
 final class Version20261215120000 extends AbstractMigration
 {
-    /** Copies in synced folders of mail stored without a size. */
+    /**
+     * Copies in synced folders of mail stored without a size, unless their
+     * folder has been swept since, by a release that fills sizes in.
+     *
+     * swept_at alone does not say which release swept: the column is older
+     * than the sizes. So the sweep has to come after the migration that added
+     * them, and some mail of the account has to have one. The second is for an
+     * upgrade from before v0.4.1 straight to here: this check stops it with
+     * that migration already recorded, and the old release then goes on
+     * sweeping without sizing anything.
+     */
     public const string UNSIZED = <<<'SQL'
         SELECT count(*) FROM message m
         JOIN message_location l ON l.message_id = m.id
@@ -38,6 +55,15 @@ final class Version20261215120000 extends AbstractMigration
         JOIN account a ON a.id = mb.account_id
         WHERE l.imap_uid IS NOT NULL AND m.rfc822_size IS NULL
           AND mb.is_sync_enabled = true AND a.mail_enabled = true
+          AND NOT (
+            mb.swept_at IS NOT NULL
+            AND mb.swept_at > m.created_at
+            AND mb.swept_at > (
+                SELECT v.executed_at FROM doctrine_migration_versions v
+                WHERE v.version = 'DoctrineMigrations\Version20261029160000'
+            )
+            AND EXISTS (SELECT 1 FROM message s WHERE s.account_id = a.id AND s.rfc822_size IS NOT NULL)
+          ) IS TRUE
         SQL;
 
     /**
