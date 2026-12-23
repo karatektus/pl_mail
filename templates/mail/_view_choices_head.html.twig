@@ -1,0 +1,24 @@
+{#
+mail/_view_choices_head.html.twig
+─────────────────────────────────────────────────────────────────────────────
+"Show images" and "Show as sent" beside the date in the message's sticky
+header, shown once the row above the mail (_view_choices) has scrolled under
+that header.
+
+Outside the mail--message-frame controller's element, so they carry no target
+or action: the controller finds them by their data attributes, drives them, and
+gives each the label of the link it stands in for. In a narrow pane only the
+icons are drawn, and the label is the accessible name.
+#}
+<span hidden data-view-choices-head class="view-choices-head flex shrink-0 items-center gap-3 mr-2 text-xs font-medium whitespace-nowrap">
+    {% for name, icon in {images: 'fa-regular fa-image', original: 'fa-solid fa-circle-half-stroke'} %}
+        <button type="button"
+                hidden
+                data-head-choice="{{ name }}"
+                aria-pressed="false"
+                class="flex items-center gap-1.5 text-ink-muted hover:text-ink cursor-pointer">
+            <i class="{{ icon }} text-[11px]" aria-hidden="true"></i>
+            <span data-head-choice-label></span>
+        </button>
+    {% endfor %}
+</span>

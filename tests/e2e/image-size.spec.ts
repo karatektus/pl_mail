@@ -388,8 +388,8 @@ test("a draft with a file before its photos reopens with a working To field", as
     const fileInput = dock.locator('input[data-compose--compose-target="fileInput"]');
 
     await expect(editor).toBeVisible();
-    await dock.locator(".ts-control input").first().fill("pdf-first@example.test");
-    await dock.locator(".ts-control input").first().press("Enter");
+    await dock.locator("[data-compose--compose-target='toField'] .ts-control input").first().fill("pdf-first@example.test");
+    await dock.locator("[data-compose--compose-target='toField'] .ts-control input").first().press("Enter");
     await dock.getByPlaceholder("Subject").fill(subject);
     await editor.click();
     await editor.fill("a letter, then the photos");
@@ -406,8 +406,8 @@ test("a draft with a file before its photos reopens with a working To field", as
     await page.goto("/mail/drafts");
     await page.locator("#message-list li").filter({ hasText: subject }).first().click();
 
-    await expect(dock.locator(".ts-control").first()).toBeVisible();
-    await expect(dock.locator(".ts-control").first().locator(".item")).toContainText("pdf-first@example.test");
+    await expect(dock.locator("[data-compose--compose-target='toField'] .ts-control").first()).toBeVisible();
+    await expect(dock.locator("[data-compose--compose-target='toField'] .ts-control").first().locator(".item")).toContainText("pdf-first@example.test");
     // A list, whatever came first. Read from the row's data rather than
     // from what it draws, which depends on the size picked.
     expect(await dock.locator('[data-compose--compose-target="imageSize"]').getAttribute("data-image-parts")).toMatch(/^\[/);

@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:f02d57d2ab6026daa9fc8d924010ffeb4d1a5760 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:33701415c09cd935bdec358103a452a2b39494f0 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -429,10 +429,11 @@ Client keinen Weg anbietet, eine zu senden.
   - `canReact`: ob der Knopf zu zeigen ist. Darin stecken schon die Einstellung, das Senderecht im
     geteilten Postfach und Gmails Grenzen; prüf nichts weiter.
 - **`Email/react`** `{ accountId, emailId, emoji }` baut die Reaktion (eine Antwort an alle) und
-  sendet sie nach derselben Zehn-Sekunden-Pause wie eine geschriebene Mail. Die Antwort ist
+  sendet sie nach derselben Pause wie eine geschriebene Mail (`undoSendSeconds` der Person). Die
+  Antwort ist
   `{ accountId, emailId, undoWindow, newState }` mit der Email-Id der Reaktion und wie viele
-  Millisekunden „Rückgängig“ angeboten werden darf. `invalidArguments` für alles, was nicht genau ein
-  Emoji ist; `forbidden` mit einem `reason` (`settingOff`, `mailingList`, `tooManyRecipients`,
+  Millisekunden „Rückgängig“ angeboten werden darf; `0`, wenn Senden rückgängig machen aus ist, dann
+  biete keins an. `invalidArguments` für alles, was nicht genau ein Emoji ist; `forbidden` mit einem `reason` (`settingOff`, `mailingList`, `tooManyRecipients`,
   `notAddressed`, `tooManyReactions`, …) und einer lesbaren `description`, wenn der Server ablehnt.
 - **`Email/unreact`** `{ accountId, emailId }` nimmt eine Reaktion zurück, solange sie noch wartet
   ([#1155](https://github.com/karatektus/pl_mail/issues/1155)), wie Gmail es in seinem Zeitfenster
@@ -607,8 +608,12 @@ ist derselbe Wert, den das Web liest; eine Änderung in deiner App erscheint im 
   (das Aussehen der Liste: `layout`, `preview`, `attachments`, `labels`, `sender`, `date`,
   `messageCount`, `replied`, `star`, `avatars`, `accountCorner`, `unreadEmphasis`, `tabUnreadCount`;
   ein Patch darf beliebige davon nennen; zeichne deine Zeilen danach, soweit dein Design es zulässt),
-  `forwardQuoteFolded` und `sendFeedback` (`optimistic` gibt den Bildschirm sofort zurück, `hold`
-  wartet, bis der Server die Nachricht hat).
+  `forwardQuoteFolded`, `sendFeedback` (`optimistic` gibt den Bildschirm sofort zurück, `hold`
+  wartet, bis der Server die Nachricht hat) und `undoSendSeconds`
+  ([#1228](https://github.com/karatektus/pl_mail/issues/1228)): wie lange ein Senden zurückgehalten
+  wird, damit es noch abgesagt werden kann, einer der Werte aus `undoSendChoices`; `0` ist Aus. Sende
+  mit `HOLDFOR` auf diesen Wert (bei `0` ohne) und biete „Rückgängig“ zwei Sekunden kürzer an, wie
+  das Web; bei `0` biete keins an.
 - **`Preferences/set`** `update: { "singleton": { ... } }` mit beliebigen davon. Ein Patch wird
   als Ganzes geprüft: Ein Wert außerhalb des Bereichs ist `invalidProperties` mit dem Namen der
   Eigenschaft, und nichts aus diesem Patch wird geschrieben. Werte werden abgelehnt, nie
@@ -623,8 +628,9 @@ ist derselbe Wert, den das Web liest; eine Änderung in deiner App erscheint im 
   anbietet; zeig die anderen als von der Administration ausgeschaltet), `assistantReplyContexts`,
   `translationLanguages`, `assistantAboutMeMax` und `assistantInstructionsMax`. Ein längerer Text
   wird abgelehnt, nicht gekürzt. `messageList` ordnet jedem Listenschlüssel seine Auswahl zu (die
-  Schalter als `[true, false]`), und `sendFeedbacks` listet die Auswahl für die Rückmeldung beim
-  Senden.
+  Schalter als `[true, false]`), `sendFeedbacks` listet die Auswahl für die Rückmeldung beim
+  Senden und `undoSendChoices` die Zeiten für Senden rückgängig machen in Sekunden
+  (`[0, 5, 10, 20, 30]`).
 
 ### Einstellungen für die Einstellungsseiten einer App (`urn:ietf:params:jmap:usersettings`)
 
@@ -1206,7 +1212,7 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 | `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` / `CalendarEvent/changes` | Eine ID ist die Serie, nicht eine Termininstanz; `/query` verlangt einen Zeitraum, und `expandRecurrences: true` lässt sie je Termininstanz antworten. |
 | `TaskList/get` / `TaskList/changes` / `TaskList/set`, `Task/get` / `Task/changes` / `Task/set` / `Task/query` / `Task/queryChanges` | `urn:ietf:params:jmap:tasks`, draft-ietf-jmap-tasks-07, jede Liste im Konto ihres Eigentümers, wie Kalender. Ein Schritt ist eine Task mit `plmail.org:parentId`; „Mein Tag“ ist eine Ansicht nach Daten. Siehe [Aufgaben](internals/jmap.md#aufgaben). |
 | `EmailSubmission/get` / `EmailSubmission/set` / `EmailSubmission/changes` | |
-| `Identity/get` / `Identity/set` | `bcc` ist die Standard-Bcc der Adresse aus den Einstellungen und schreibbar; plMail ergänzt `bccInherited`. Siehe [Identitäten](#identities-bcc). `replyTo` wird abgelehnt. `/get` trägt außerdem `replyHtmlSignature` und `replyTextSignature`, nur lesbar: womit eine Antwort von dieser Identität unterschreibt; das weicht von `htmlSignature` ab, wenn das Konto eine Signatur für Antworten hat. Unterschreib Antworten damit und neue Mails mit den RFC-Eigenschaften. |
+| `Identity/get` / `Identity/set` | `bcc` ist die Standard-Bcc der Adresse aus den Einstellungen und schreibbar; plMail ergänzt `bccInherited`. Siehe [Identitäten](#identities-bcc). `replyTo` ist das Standard-Reply-To der Adresse, auf dieselbe Weise, mit `replyToInherited`. `/get` trägt außerdem `replyHtmlSignature` und `replyTextSignature`, nur lesbar: womit eine Antwort von dieser Identität unterschreibt; das weicht von `htmlSignature` ab, wenn das Konto eine Signatur für Antworten hat. Unterschreib Antworten damit und neue Mails mit den RFC-Eigenschaften. |
 | `Template/get` / `Template/set` / `Template/render` | `urn:plmail:params:jmap:templates`. Kein `accountId`-Argument bei get und set; pro Benutzer. Siehe [Vorlagen](#vorlagen). |
 | `TemplateFolder/get` / `TemplateFolder/set` | Dieselbe Capability. Die Ordner, die ein Benutzer angelegt hat; die Konto-Ordner des Web-Baums sind keine Objekte. |
 | `Email/import` | RFC 8621 §4.8, plus das plMail-Argument `fingerprints` für einen verschlüsselten Entwurf. Siehe [Ende-zu-Ende-Verschlüsselung](#ende-zu-ende-verschlüsselung-urnplmailparamsjmapkeys). |
@@ -1617,6 +1623,12 @@ gerade geltenden. Es gelten die Grenzen der Einstellungsseite: gültige Adressen
 Schreibbar ist nur die eigene Bcc eines Alias; die Liste des Kontos selbst wird in den
 Einstellungen gesetzt.
 
+<a id="identities-reply-to"></a>**Das `replyTo` einer Identität** ist das Standard-Reply-To, das der
+Web-Composer für diese Adresse einträgt. Setz es beim Wählen der Identität ins `replyTo` des
+Entwurfs und tausch es, wenn die Nutzerin Von wechselt; `Email/set` behält das `replyTo` eines
+Entwurfs wie sein `bcc`. Geschrieben wird es wie `bcc`, mit `replyToInherited`: `null` oder `[]`
+heißt, Antworten gehen an die eigene Adresse der Identität.
+
 **Welche Identität eine Nachricht beantwortet**, sagt der Server, und zwar in `replyFrom` — einer
 plMail-Eigenschaft von `Email/get`. Frag sie namentlich an, wenn du die Nachricht holst, aus der
 eine Antwort oder eine Weiterleitung gebaut wird; bei einem Get ohne `properties` fehlt sie, weil
@@ -1652,6 +1664,19 @@ Antwort öffnet — leite sie also nicht selbst aus An und Cc ab.
 - Ist das Konto so eingestellt, dass es von seiner Standardadresse antwortet (Settings → Aliases,
   **Antworten von**), ist es bei einer Nachricht, die für einen Alias ankam, `null`, und die Antwort
   bleibt bei der primären Identität.
+
+**Eine getippte Adresse an einer Catch-all-Domain.** Die `urn:ietf:params:jmap:mail`-Capability des
+Kontos nennt seine `catchAllDomains` ([#1173](https://github.com/karatektus/pl_mail/issues/1173));
+eine leere oder fehlende Liste heißt: keine. Für eine neue Nachricht darf deine Absenderauswahl
+jede Adresse an einer davon anbieten: Ihre Identitäts-ID ist `addr-`, gefolgt vom Base64url der
+kleingeschriebenen Adresse ohne Auffüllzeichen, und `EmailSubmission/set` und `Email/set` nehmen
+sie wie jede andere.
+
+**Wen „Allen antworten“ in Kopie setzt**, sagt ebenfalls der Server: `replyAllCc`, eine Liste von
+EmailAddress-Objekten ([#1251](https://github.com/karatektus/pl_mail/issues/1251)), wie `replyFrom`
+beim Namen anzufragen. Die eigenen Adressen des Kontos und alle, an die die Antwort ohnehin geht,
+fehlen darin. Biete „Allen antworten“ nur an, wenn sie nicht leer ist, und öffne die Antwort mit
+ihr als Cc. Ein älterer Server lässt die Eigenschaft weg.
 
 **Eine Adresse kann mehrere Identitäten haben, eine pro Name.** Ein Alias mit weiteren Namen in
 Settings → Aliases steht in `Identity/get` einmal unter seinem eigenen Namen, mit der Alias-ID, und

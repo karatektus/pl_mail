@@ -10,6 +10,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use OTPHP\TOTP;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
@@ -111,7 +112,7 @@ final class TwoFactorThrottleTest extends WebTestCase
 
         $enrolment = static::getContainer()->get(TwoFactorEnrolment::class);
         $enrolment->begin($user);
-        $enrolment->confirm($user, TOTP::create($user->totpSecret, 30, 'sha1', 6)->now());
+        $enrolment->confirm($user, TOTP::createFromSecret($user->totpSecret, new NativeClock())->now());
 
         return $user;
     }

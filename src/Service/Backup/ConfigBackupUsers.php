@@ -250,6 +250,10 @@ final readonly class ConfigBackupUsers
         User::SETTING_INSIGHT_PANE_DISABLED,
         User::SETTING_COMPOSE_FORWARD_QUOTE_COLLAPSED,
         User::SETTING_COMPOSE_SEND_FEEDBACK,
+        // How long a send is held for Undo (#1228): a number of seconds,
+        // no id, the same on any install. Left out, a restore would quietly
+        // give back the ten seconds to somebody who had chosen thirty, or Off.
+        User::SETTING_COMPOSE_UNDO_SEND_SECONDS,
         // Which of Reply and Reply all comes first (#1139): a choice, no id.
         User::SETTING_COMPOSE_DEFAULT_REPLY,
         // The order of the compose window's buttons. A choice about one's own
@@ -346,6 +350,8 @@ final readonly class ConfigBackupUsers
         // The addresses every mail is Bcc'd to (#692): a choice the person
         // made, naming mailboxes that are theirs wherever plMail runs.
         Account::SETTING_DEFAULT_BCC,
+        // Where replies go by default (#1237), the same kind of choice.
+        Account::SETTING_DEFAULT_REPLY_TO,
         // Whether this account keeps decrypted mail, and lets the models read
         // it. The person's choice, carried like any other; the decrypted text
         // itself is not in the backup, and a browser decrypts it anew on the
@@ -440,6 +446,8 @@ final readonly class ConfigBackupUsers
         Account::SETTING_JMAP_STATES => 'the server states the OTHER host had synced up to; carried, the target would ask only for changes since then and never import the mail it does not have',
         Account::SETTING_JMAP_IMPORT => 'where the other host\'s first import had got to, by Email ids for rows this host does not have; the target plans its own',
         Account::SETTING_JMAP_PUSH_SUBSCRIPTION => 'a PushSubscription the server holds for the OTHER host\'s webhook; the target registers its own at its own APP_PUBLIC_URL',
+        Account::SETTING_SEND_SIZE_LIMIT => 'a cache of the largest message the account\'s way out accepted when the other host last asked, like graph.well_known; with no answer kept the target asks again',
+        Account::SETTING_SEND_SIZE_CHECKED_AT => 'when that was asked, and it goes with it: carried alone, a time with no limit reads as "the server names none" for up to a week',
     ];
 
     public function __construct(
@@ -968,6 +976,7 @@ final readonly class ConfigBackupUsers
                 'signature'          => $account->getSetting(Account::signatureAliasSetting($alias->id ?? 0)),
                 'readReceiptDefault' => $account->getSetting(Account::readReceiptAliasSetting($alias->id ?? 0)),
                 'defaultBcc'         => $account->getSetting(Account::defaultBccAliasSetting($alias->id ?? 0)),
+                'defaultReplyTo'     => $account->getSetting(Account::defaultReplyToAliasSetting($alias->id ?? 0)),
             ];
         }
 

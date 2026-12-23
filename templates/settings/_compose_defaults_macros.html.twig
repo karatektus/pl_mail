@@ -4,11 +4,11 @@ settings/_compose_defaults_macros.html.twig
 The one-line summaries on the Compose defaults card: what an account does, and
 how an exception differs from it. Macros because two templates draw them — the
 card itself and the Bcc stream, which swaps only these lines after a chip
-(ComposeDefaultsController::bccResponse()) — and two copies of a summary are
-two summaries that eventually disagree.
+(ComposeDefaultsController::addressListResponse()) — and two copies of a
+summary are two summaries that eventually disagree.
 #}
 
-{# "Receipts: never send · Bcc: a@x, b@y · 2 exceptions" #}
+{# "Receipts: never send · Bcc: a@x, b@y · Replies to c@z · 2 exceptions" #}
 {% macro account_summary(account) %}
     {%- set mode = account.getSetting('compose.read_receipt.default')|default('never') -%}
     {%- set bcc = account.getSetting('compose.bcc')|default([]) -%}
@@ -19,6 +19,12 @@ two summaries that eventually disagree.
             ? 'settings.compose_defaults.summary.no_bcc'|trans
             : 'settings.compose_defaults.summary.bcc'|trans({ '%addresses%': bcc|join(', ') }),
     ] -%}
+    {#- Only when set: most accounts never have one, and "replies to the
+        sender" on every line would be noise. -#}
+    {%- set replyTo = account.getSetting('compose.reply_to')|default([]) -%}
+    {%- if replyTo is not empty -%}
+        {%- set parts = parts|merge(['settings.compose_defaults.summary.reply_to'|trans({ '%addresses%': replyTo|join(', ') })]) -%}
+    {%- endif -%}
     {%- if exceptions|length -%}
         {%- set parts = parts|merge(['settings.compose_defaults.summary.exceptions'|trans({ '%number%': exceptions|length })]) -%}
     {%- endif -%}
@@ -37,6 +43,12 @@ two summaries that eventually disagree.
         {%- set parts = parts|merge([bcc is empty
             ? 'settings.compose_defaults.summary.bcc_nobody'|trans
             : 'settings.compose_defaults.summary.bcc'|trans({ '%addresses%': bcc|join(', ') })]) -%}
+    {%- endif -%}
+    {%- set replyTo = account.getSetting('compose.reply_to.alias.' ~ alias.id) -%}
+    {%- if replyTo is not null -%}
+        {%- set parts = parts|merge([replyTo is empty
+            ? 'settings.compose_defaults.summary.reply_to_sender'|trans
+            : 'settings.compose_defaults.summary.reply_to'|trans({ '%addresses%': replyTo|join(', ') })]) -%}
     {%- endif -%}
     {{- parts is empty ? 'settings.compose_defaults.summary.same_as_account'|trans : parts|join(' · ') -}}
 {% endmacro %}

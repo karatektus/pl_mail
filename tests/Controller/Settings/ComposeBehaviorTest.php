@@ -37,6 +37,7 @@ final class ComposeBehaviorTest extends WebTestCase
         if (null !== $user = $this->find()) {
             $user->setSetting(User::SETTING_COMPOSE_FORWARD_QUOTE_COLLAPSED, null);
             $user->setSetting(User::SETTING_COMPOSE_DEFAULT_REPLY, null);
+            $user->setSetting(User::SETTING_COMPOSE_UNDO_SEND_SECONDS, null);
         }
 
         // The window test's throwaway account — the PHPUnit seed admin has no
@@ -94,6 +95,40 @@ final class ComposeBehaviorTest extends WebTestCase
 
         self::assertFalse($this->reread()->replyAllByDefault);
         self::assertNull($this->reread()->getSetting(User::SETTING_COMPOSE_DEFAULT_REPLY));
+    }
+
+    /**
+     * The undo send time (#1228): a choice is stored, the default ten is the
+     * absent key, and a value no control offers lands on the default.
+     */
+    public function testTheUndoSendTimeIsStoredOnlyWhenItIsAnOfferedChoice(): void
+    {
+        [$client] = $this->signedIn();
+
+        $client->request('POST', self::PATH, ['undoSendSeconds' => '0', '_token' => $this->token($client)]);
+
+        self::assertResponseRedirects();
+        self::assertSame(0, $this->reread()->undoSendSeconds, 'Off is a choice, not the absent value');
+
+        $client->request('POST', self::PATH, ['undoSendSeconds' => '3600', '_token' => $this->token($client)]);
+
+        self::assertSame(10, $this->reread()->undoSendSeconds);
+        self::assertNull($this->reread()->getSetting(User::SETTING_COMPOSE_UNDO_SEND_SECONDS));
+    }
+
+    /** The card draws the five choices with the stored one checked. */
+    public function testTheCardOffersTheChoicesWithTheCurrentOneChecked(): void
+    {
+        [$client, $user] = $this->signedIn();
+
+        $user->undoSendSeconds = 20;
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+
+        $crawler = $client->request('GET', '/settings/compose');
+        $radios  = $crawler->filter('input[name="undoSendSeconds"]');
+
+        self::assertSame(['0', '5', '10', '20', '30'], $radios->each(static fn ($radio): string => (string) $radio->attr('value')));
+        self::assertSame('20', $crawler->filter('input[name="undoSendSeconds"][checked]')->attr('value'));
     }
 
     public function testATokenlessPostIsRefusedAndWritesNothing(): void

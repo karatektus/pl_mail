@@ -515,7 +515,7 @@ row is laid out depends on how wide the list is.
 | **Preview** | What a stacked row shows of the message: **None**, **After the subject** on the subject's own line, **One line** or **Two lines** under it. A one-line row always shows the preview after the subject |
 | **Attachments** | **Hidden**, a **Paperclip**, or **Chips**: up to three files named under the preview, then "+N". A chip opens the viewer for a PDF, picture or video and downloads anything else |
 | **Labels** | **Before the subject** as chips, as **Dots** in the label's colour (its name shows on hover), on their **Own line**, or **Hidden** |
-| **Sender** | **Everyone** who wrote in the conversation, or the **Latest** sender alone. In Sent and Drafts a row names the recipients either way |
+| **Sender** | **Everyone** who wrote in the conversation, or the **Latest** sender alone. In Sent and Drafts a row names the recipients either way. A conversation holding a draft you have not sent ends the names in a red **Draft**, and its preview is the draft's, as in Gmail |
 | **Date** | **Smart** — the time today, the day this year, the full date before that — or **Date and time** on every row |
 | **Message count** | The number after a conversation's subject |
 | **Replied arrow** | An arrow in front of the subject when the newest mail in the conversation has been answered. Off by default |
@@ -688,8 +688,8 @@ note as it stands ready to edit. What the administrator does with the pile is un
 ## Threads
 
 Replies collapse into one conversation, ordered oldest to newest with the latest message
-expanded. Each message has its own menu: **Star**, **Archive**, **Mark as unread**,
-**Delete this message**, **Print**, and **Show original**.
+expanded. Each message has its own menu: **Forward as attachment**, **Star**, **Archive**,
+**Mark as unread**, **Delete this message**, **Print**, and **Show original**.
 
 To read a conversation from its latest message down, pick **Newest first** under **Settings →
 Reading & writing → Reading → Conversation order**. The newest message is then at the top, still
@@ -732,9 +732,20 @@ With it off, every list has one row per email, dated by that email:
 Nothing is lost by switching: a pin or a snooze made in one view shows in the other (see
 [Pinning](#pinning) and [Snooze](#snooze)).
 
-**Show original** reconstructs the message from the stored header map and the decoded body — no
-raw RFC 822 blob is kept — and prints the SPF, DKIM and DMARC verdicts alongside it where the
-provider recorded an `Authentication-Results` header. Both it and **Print** open in their own tab.
+**Show original** shows the message as it arrived, and prints the SPF, DKIM and DMARC verdicts
+alongside it where the provider recorded an `Authentication-Results` header. Both it and **Print**
+open in their own tab. plMail keeps every message's original as it syncs it; Gmail and Microsoft
+messages are fetched from the provider the first time something needs them. When that fetch fails,
+**Show original** shows a reconstruction from the stored headers and body instead, and says so.
+
+**Forward as attachment** opens a new message with the mail attached as an `.eml` file, named after
+its subject, instead of quoted: the recipient gets the message with all its headers and parts, as
+it arrived — what a support desk or an abuse report asks for. It is in each message's menu, and in
+the list's **More** menu for the ticked rows, one file each. A conversation row attaches its newest
+message; with conversation view off, each email attaches itself. If a message's original cannot be
+fetched, the window says which one and leaves it out rather than attaching a reconstruction. There
+is no size limit on the attached message itself; a message too large for your mail server fails
+when it is sent.
 
 HTML bodies are rendered inline rather than in an iframe. Before that happens the body is put
 through a sanitiser once, at ingest: `cid:` references are rewritten to plMail's own attachment
@@ -746,7 +757,7 @@ forms. Links are forced to open away from the app.
 ### Summarising a long conversation
 
 Where the assistant is switched on — by an administrator, and by you in **Settings → Assistant** —
-a conversation of two or more messages carries a **Summarise this conversation** button at the
+a conversation of two or more messages, your drafts not counted, carries a **Summarise this conversation** button at the
 right-hand end of its subject line. Nothing is summarised until you press it, and until you do
 there is no summary to look at: the card appears above the messages when you ask for one, and not
 before. A summary is the most expensive thing plMail
@@ -756,7 +767,9 @@ it and keeps nothing.
 
 The summary is written from the messages themselves and nothing else — not from your notes in
 **Settings → Assistant**, which are for how *you* want to be written for and have no business
-shaping a description of somebody else's mail. A German conversation gets a German summary.
+shaping a description of somebody else's mail. A German conversation gets a German summary. Your
+drafts are left out: a reply you have not sent is not part of what was said, and the summary does
+not go out of date while you write one.
 
 #### When the conversation is too long to send whole
 
@@ -1352,14 +1365,17 @@ There is no setting; this is on for everybody.
 ## Remote images
 
 Pictures that a message loads from the sender's servers are blocked until you ask for them: a
-picture fetched when you open a message tells its sender that, and when, you read it. The message
-says how many it held back, with two ways to show them — **Show images** for this message only, and
-**Always show images from** the sender, which remembers that sender for your account. A trusted
-sender's messages say so under the body, with **Stop showing** to take it back. Mail you sent
-yourself shows its pictures without asking.
+picture fetched when you open a message tells its sender that, and when, you read it. A row above the
+message offers **Show images**, for this message only; hold the pointer over it to see how many were
+held back. The arrow beside it opens a menu with **Always show images from** the sender, which
+remembers that sender for your account. A message whose images you showed keeps showing them when you
+open it again, and the button is **Block images** then, which is kept too, also for a sender you
+always show. For such a sender the menu has **Stop always showing images**. Scroll down, and the
+button moves beside the message's date. All of this is yours alone: in a shared mailbox, the other
+members decide for themselves. Mail you sent yourself shows its pictures without asking.
 
 Some senders never use the same address twice: Stripe's receipts come from
-`invoice+statements+acct_…@stripe.com`, a new one each time. For those the bar also offers
+`invoice+statements+acct_…@stripe.com`, a new one each time. For those the menu also offers
 **Always show images from everyone at** the sender's domain. It is not offered for gmail.com,
 outlook.com and the other providers where anybody can have an address, because everyone at those
 domains is everyone.
@@ -1376,8 +1392,8 @@ An entry can be:
   Stripe's receipts without trusting everything else Stripe sends. The part after the `@` is
   never a pattern.
 
-When several entries trust a sender, the line under the message names the narrowest, and **Stop
-showing** removes all of them, so the pictures really stop.
+When several entries trust a sender, **Stop always showing images** removes all of them, so the
+pictures really stop; when one of them is the sender's whole domain, it says so.
 
 Shown pictures always come through plMail, and only over an encrypted connection: a picture the
 mail links as `http://` is fetched as `https://`. The rare host that cannot answer that way leaves
@@ -1516,19 +1532,41 @@ to the browser's PDF plugin, which is what keeps the rule above intact: the file
 an attachment, and nothing in it gets to run on plMail's origin. Nothing is sent anywhere to make
 this work; the reading happens on your machine.
 
+**Fill window** in the reader's toolbar makes it take up the whole browser window — not the
+screen, so your tabs and the browser's own bar stay where they are. The dialog's title row goes
+away and the reader's toolbar, which names the file anyway, becomes the only header, with its own
+close button. Press it again to go back. The reader remembers the choice on that device. On a phone
+the reader already fills the screen and the button is not shown.
+
 **A PDF with a password asks for it.** Payslips and bank statements often arrive locked; the reader
 shows a password field where the pages would be, and **Open** draws them. A wrong password says so
 and asks again; **Cancel** leaves the document closed, with the download button still there. The
 password is used in your browser to open the file and goes nowhere else — it is not sent to the
-server and not remembered, so opening the same PDF again asks again. A PDF that only forbids
-printing or copying opens without asking.
+server. The reader keeps it while it is open, so the document can be signed or unlocked without
+typing it again, and forgets it when you close the reader: opening the same PDF again asks again.
+A PDF that only forbids printing or copying opens without asking.
+
+**Download unlocked** (the open padlock in the toolbar) saves the same file with its protection
+taken off: no password to open it, and nothing it forbids. It is offered for every protected PDF,
+including one that opened without a password but forbids printing or copying — plMail ignores
+those restrictions, so you can always print what you were sent. The copy is made in your browser.
 
 ### Signing a PDF
 
 **Sign** in the reader's toolbar opens a pad. Draw your signature with a mouse, a trackpad or a
-finger, press **Place on page**, and drag it where it belongs — the corner handle resizes it. Then
-either **Reply with signed copy**, which opens a reply with the signed file already attached, or
-**Download signed copy**.
+finger — the grip on the pad's top edge drags it taller when a trackpad stroke keeps running off it
+— and press **Place on page**: the signature then follows the pointer over the pages, and a
+click puts it down there, centred on the click. Esc puts it back without placing it, and Enter puts
+it in the middle of the page you are reading. Once placed it can still be dragged, the corner handle
+resizes it, and the × removes it. Then either **Reply with signed copy**, which opens a reply with
+the signed file already attached, or **Download signed copy**.
+
+**Text** in the same toolbar places a line of typed text the same way — a date beside the signature,
+a place, a name in capitals. **Today's date** fills in the date in the format of the language plMail
+is shown in. Text lands at about the size of a form's own print. Each placement adds to the page
+rather than replacing what is there, so a signature and a date can sit side by side, and the signed
+copy carries all of them. Like the signature, the text is drawn into the page as a picture: it reads
+and prints like text, but cannot be selected or searched in the signed copy.
 
 Two things are worth being plain about.
 
@@ -1548,9 +1586,13 @@ without asking you to draw again. It is stored as an image belonging to you, ser
 you can remove it from the same place. It changes nothing about what the signature *means* — it is
 the same picture of a name either way.
 
-A PDF that is password-protected cannot be signed here — the reader says so, and reading it still
-works. Editing one would mean stripping the protection it was given, which is not a decision plMail
-should make quietly on your behalf.
+**A PDF with a password can be signed once it is open.** The reader already has the password you
+typed and uses it. **Keep the password on the signed copy**, beside the two buttons, is ticked to
+begin with: the copy you reply with or download then opens with the same password, which the sender
+knows because they chose it. Untick it to send a plain PDF instead. Either way nothing inside the
+signed copy is restricted. A PDF that only forbids printing or copying is signed like any other, and
+the signed copy is a plain PDF: those restrictions are ignored. Signing before the password has been
+given is not possible — the reader asks you to open the PDF first.
 
 **Save to** on an attachment pushes it out to a connected service — see
 [Files and integrations](integrations.md). This works for Gmail and Microsoft messages whose
@@ -1588,7 +1630,13 @@ whether it is separated by semicolons, commas, new lines or spaces, and with or 
 it. An address already on the field is not added twice, and a
 piece that is not an address stays in the box, reported, for you to correct.
 
-**Attach files** takes files from your machine, capped at **25 MB per file**. **Attach from a
+**Mail to Bcc only** — To and Cc left empty, everybody in Bcc — goes out with
+`To: undisclosed-recipients:;`, the way other mail programs send it: the recipients see that the
+list was hidden rather than an empty To, and spam filters that count a missing To against a mail
+have nothing to count. There is no need to put your own address in To for that.
+
+**Attach files** takes files from your machine, up to **150 MB per file**; how large the whole
+message may be is the sending account's to say (see below). **Attach from a
 service** opens the file picker for any connected service plMail can download from.
 
 Drafts save themselves two seconds after you stop typing, and a draft is created once there are at
@@ -1605,6 +1653,35 @@ reasons come as one question, and **Send anyway** sends.
 
 On a phone the toolbar wraps rather than scrolling out of reach, and the send pill moves up into the
 window's header, where the old button used to be.
+
+### How large a message can be
+
+How much one message can carry is up to the account it is sent from, not a number of plMail's.
+plMail asks each account once a week, in the background, and keeps the answer:
+
+| Account | Where the limit comes from |
+|---|---|
+| Your own mail server (IMAP or POP3 with SMTP) | the `SIZE` its SMTP server announces, read before signing in |
+| Gmail | the `SIZE` Gmail's SMTP server announces, about 35 MB |
+| Outlook, over **Send over SMTP** | the `SIZE` Outlook's SMTP server announces |
+| Outlook, over Microsoft Graph (the default) | **4 MB**, Microsoft's limit for a message sent this way |
+| JMAP | the largest upload the server takes (`maxSizeUpload`) |
+
+The limit counts the message as it goes out. Attachments travel encoded, which makes a file about a
+third larger, so 25 MB of files is a message of about 34 MB.
+
+**Once a message gets close, the window says so**: below the text, "About 30 of 35 MB". Over the
+limit, the line says by how much, and **Send** refuses with the same words instead of sending
+something the server would turn away. For Outlook over Graph it also points at **Send over SMTP**,
+under **Settings → Accounts**, which takes far larger mail.
+
+A server that announces no number, or cannot be reached, holds you to none: the message is sent,
+and if the server refuses it after all, the conversation says **Not sent: too large for this
+account**. A server can also hold one person to less than it announces for everyone; that, too,
+shows only when it refuses.
+
+A single file can be up to **150 MB** — Exchange Online's largest — so no file an account could
+send is refused before it is uploaded.
 
 ### Reply and Reply all
 
@@ -1655,7 +1732,7 @@ a CDN at runtime, so the picker works on an install with no outbound internet ac
 
 The image button, a paste, and a drag-and-drop onto the editor all do the same thing: the picture
 goes **into the body**, where you placed it, rather than beside the message as an attachment. Same
-25 MB ceiling as an attachment, and only images — anything else is refused with a reason on the
+150 MB ceiling as an attachment, and only images — anything else is refused with a reason on the
 status line.
 
 Inline images travel as `cid:` parts of the message, which is what every mail client can resolve, so
@@ -1820,12 +1897,17 @@ retargeting — but forwarding always does, and the recipient is the one thing a
 so the field is the first thing under the caret rather than a line of text describing it.
 
 A forward carries the original's attachments with it, already attached and removable like any
-other; pictures that are part of the body stay in the quote. A reply does not carry them.
+other. Pictures that are part of the body stay in the quote, in a forward and in a reply alike; a
+reply does not carry the attachments.
 
 A forward opens with the original folded behind the **show quoted text** pill. If you would rather
 see it spread out from the start, **Settings → Reading & writing → Compose** has the switch — folded stays
 the default, and either way the quote counts as the message's content: sending a forward without a
 word of your own above it is not questioned as an empty mail.
+
+The folded quote is one block: the cursor stays outside it, and there is always a line above it to
+write in, however much you delete. To take the quote out, click the **×** in the **show quoted
+text** chip (Ctrl+Z puts it back), or unfold it and delete what is in it.
 
 ### Always Bcc
 
@@ -1847,6 +1929,23 @@ Changing **From** replaces the old address's copies with the new address's. An a
 Bcc yourself stays. A draft you open again keeps the Bcc row it was saved with.
 
 The JMAP identities carry the same list as their `bcc`, so the apps can copy mail to the same places.
+
+### Reply-To
+
+To have replies go somewhere other than the address you send from, click **Reply-To** at the end of
+the **From** line. A row opens under From where you add one or more addresses, the same way as in
+To. The mail goes out with them as its Reply-To. Nobody is sent anything through that row. While it is
+empty it shows the From address in grey, which is where replies go then.
+
+For an address that should always do this, such as a shared address whose answers belong in your
+own mailbox, set **Reply-To** under **Settings → Reading & writing → Compose → Compose defaults**.
+It works like [Always Bcc](#always-bcc): a list per account, and under **Addresses that differ** an
+address can use the account's list, its own, or none. The row then opens already filled on a new
+message, a reply and a forward. You can change or empty it for a single message, and changing
+**From** swaps in the new address's Reply-To. A reply never takes over the Reply-To of the mail you
+answer.
+
+The JMAP identities carry the same list as their `replyTo`.
 
 ### Scheduled send
 
@@ -1951,7 +2050,8 @@ common emoji and **More emoji** for the full picker; clicking a chip someone els
 same emoji.
 
 A reaction is a real mail. It goes to everybody the message went to, from the address the message
-came in for, and is sent at once — there is no undo window. Gmail shows it as a reaction; every
+came in for, and is held for your [undo send](#undo-send) time first, with an **Undo** in the
+toast, like a written mail; with undo send **Off** it goes at once. Gmail shows it as a reaction; every
 other program shows the fallback mail. plMail keeps Gmail's own limits, so the button is not offered:
 
 - on mail from a mailing list,
@@ -1996,8 +2096,16 @@ sent before anything is attached to anything.
 
 ## Undo send
 
-Pressing send queues the message with a **ten-second** delay. What the composer does meanwhile is
-yours to choose, under **Settings → Reading & writing → Compose → When you press Send**:
+Pressing send holds the message for a moment before it leaves, so a wrong recipient, a forgotten
+attachment or a typo can still be caught. How long is yours to choose, under **Settings → Reading &
+writing → Compose → Undo send**: **Off**, **5 s**, **10 s** (the default), **20 s** or **30 s**. The
+**Undo** is offered for two seconds less than that, so that a last-moment click does not race the
+mail out of the door; with **Off** the mail goes at once and there is nothing to undo. Longer holds
+are what [scheduled send](#scheduled-send) is for. The same time holds a [reaction](#reactions), and
+the phone apps read it too.
+
+What the composer does meanwhile is yours to choose as well, under **Settings → Reading & writing →
+Compose → When you press Send**:
 
 - **Close it**, the default. The composer closes as soon as the server has the message, and a
   **Sending…** toast with an **Undo** button counts the cancel down. While the server is still
@@ -2025,8 +2133,8 @@ was.
 
 Lose — press Undo in the last moments, after the job has already claimed the message — and you are
 told so plainly: *Too late — that message had already been sent.* You are not handed an editable copy
-of mail that has gone out. Because the window offered is eight seconds against a ten-second hold,
-losing is rare rather than routine.
+of mail that has gone out. Because the window offered ends two seconds before the hold does, losing
+is rare rather than routine.
 
 ## When a send fails
 

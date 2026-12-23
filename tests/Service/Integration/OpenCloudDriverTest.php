@@ -176,7 +176,7 @@ final class OpenCloudDriverTest extends TestCase
         )]);
 
         $this->expectException(IntegrationException::class);
-        $this->expectExceptionMessage('OpenCloud requires a password on public links');
+        $this->expectExceptionMessageIsOrContains('OpenCloud requires a password on public links');
 
         $driver->shareLink($this->integration(), 'Docs A/red.png');
     }
@@ -188,7 +188,7 @@ final class OpenCloudDriverTest extends TestCase
             ['http_code' => 404],
         )]);
 
-        $this->expectExceptionMessage("OpenCloud refused to create a share link: Wrong path, file/folder doesn't exist");
+        $this->expectExceptionMessageIsOrContains("OpenCloud refused to create a share link: Wrong path, file/folder doesn't exist");
 
         $driver->shareLink($this->integration(), 'nope.txt');
     }
@@ -197,7 +197,7 @@ final class OpenCloudDriverTest extends TestCase
     {
         $driver = $this->driver([new MockResponse('', ['http_code' => 401])]);
 
-        $this->expectExceptionMessage('OpenCloud rejected the username or app token.');
+        $this->expectExceptionMessageIsOrContains('OpenCloud rejected the username or app token.');
 
         $driver->verify($this->integration());
     }

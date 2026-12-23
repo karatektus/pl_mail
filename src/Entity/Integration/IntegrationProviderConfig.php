@@ -9,6 +9,7 @@ use App\Domain\Enum\Integration\Provider;
 use App\Domain\Trait\TimestampableTrait;
 use App\Infrastructure\Doctrine\Type\EncryptedStringType;
 use App\Repository\Integration\IntegrationProviderConfig\IntegrationProviderConfigRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -67,7 +68,7 @@ class IntegrationProviderConfig
     public ?string $clientSecret = null;
 
     /** @var array<string,mixed> */
-    #[ORM\Column(type: 'json', options: ['jsonb' => true])]
+    #[ORM\Column(type: Types::JSONB)]
     public array $settings = [];
 
     public function __construct(Provider $provider)

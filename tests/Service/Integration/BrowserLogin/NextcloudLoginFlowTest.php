@@ -53,7 +53,7 @@ final class NextcloudLoginFlowTest extends TestCase
         $flow = $this->flow([new MockResponse('', ['http_code' => 404])]);
 
         $this->expectException(IntegrationException::class);
-        $this->expectExceptionMessage('Nextcloud 16 or later');
+        $this->expectExceptionMessageIsOrContains('Nextcloud 16 or later');
 
         $flow->start(self::BASE);
     }
@@ -67,7 +67,7 @@ final class NextcloudLoginFlowTest extends TestCase
     {
         $flow = $this->flow([new JsonMockResponse(['poll' => ['token' => 't', 'endpoint' => $endpoint], 'login' => $login])]);
 
-        $this->expectExceptionMessage('different address');
+        $this->expectExceptionMessageIsOrContains('different address');
 
         $flow->start(self::BASE);
     }
@@ -111,7 +111,7 @@ final class NextcloudLoginFlowTest extends TestCase
     {
         $flow = $this->flow([]);
 
-        $this->expectExceptionMessage('can no longer be completed');
+        $this->expectExceptionMessageIsOrContains('can no longer be completed');
 
         $flow->poll(self::BASE, ['token' => 'poll-token', 'endpoint' => 'https://evil.example/poll']);
         self::assertSame([], $this->requests);
@@ -121,7 +121,7 @@ final class NextcloudLoginFlowTest extends TestCase
     {
         $flow = $this->flow([new JsonMockResponse(['loginName' => 'alice'])]);
 
-        $this->expectExceptionMessage('could not read');
+        $this->expectExceptionMessageIsOrContains('could not read');
 
         $flow->poll(self::BASE, $this->state());
     }

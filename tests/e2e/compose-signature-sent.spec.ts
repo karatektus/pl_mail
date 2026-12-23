@@ -50,7 +50,7 @@ test.describe("a signature with a blockquote in it", () => {
         await page.goto("/mail/sent");
         await mailRow(page, subject).click();
 
-        const frame = page.frameLocator("iframe[data-mail--message-frame-target=frame]").first();
+        const frame = page.locator("iframe[data-mail--message-frame-target=frame]").first().contentFrame();
 
         await expect(frame.getByText("Analytical Engines Ltd")).toBeVisible({ timeout: 15000 });
         expect(await frame.locator("blockquote").evaluate((node) => getComputedStyle(node).marginLeft)).toBe(editorMargin);
@@ -70,7 +70,7 @@ test.describe("a signature with a blockquote in it", () => {
         await page.goto("/mail/sent");
         await mailRow(page, subject).click();
 
-        const frame = page.frameLocator("iframe[data-mail--encrypted-message-target=frame]").first();
+        const frame = page.locator("iframe[data-mail--encrypted-message-target=frame]").first().contentFrame();
 
         await expect(frame.getByText("Analytical Engines Ltd")).toBeVisible({ timeout: 15000 });
         expect(await frame.locator("blockquote").evaluate((node) => getComputedStyle(node).marginLeft)).toBe(editorMargin);
@@ -132,9 +132,9 @@ async function person(page: Page): Promise<string> {
 async function compose(page: Page, recipients: string[], subject: string, body: string): Promise<void> {
     await page.goto("/mail/inbox");
     await page.getByRole("link", { name: "Compose" }).first().click();
-    await expect(page.locator(`${DOCK} .ts-control`).first()).toBeVisible();
+    await expect(page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control`).first()).toBeVisible();
 
-    const to = page.locator(`${DOCK} .ts-control input`).first();
+    const to = page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control input`).first();
 
     for (const recipient of recipients) {
         await to.fill(recipient);

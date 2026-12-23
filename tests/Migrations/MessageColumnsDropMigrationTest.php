@@ -71,7 +71,7 @@ final class MessageColumnsDropMigrationTest extends KernelTestCase
         $this->located($this->message('<a@example.test>', null), $this->inbox, 11);
 
         $this->expectException(AbortMigration::class);
-        $this->expectExceptionMessage('1 stored copies have no size');
+        $this->expectExceptionMessageIsOrContains('1 stored copies have no size');
 
         $this->migrate('up');
     }
@@ -92,9 +92,27 @@ final class MessageColumnsDropMigrationTest extends KernelTestCase
         $this->located($this->message('<twice@example.test>', 1200), $this->starred, 905);
 
         $this->expectException(AbortMigration::class);
-        $this->expectExceptionMessage('1 messages are stored more than once');
+        $this->expectExceptionMessageIsOrContains('1 messages are stored more than once');
 
         $this->migrate('up');
+    }
+
+    /**
+     * An account kept for its calendar alone is never synced, so nothing in
+     * it is ever sized or folded, and it must not hold the upgrade back
+     * (#1200).
+     */
+    public function testMailOfAnAccountWithMailSwitchedOffDoesNot(): void
+    {
+        $this->connection->executeStatement('UPDATE account SET mail_enabled = false WHERE id = ?', [$this->account]);
+
+        $this->located($this->message('<a@example.test>', null), $this->inbox, 11);
+        $this->located($this->message('<twice@example.test>', 1200), $this->inbox, 12);
+        $this->located($this->message('<twice@example.test>', 1200), $this->starred, 905);
+
+        $this->migrate('up');
+
+        self::assertSame([], $this->columns());
     }
 
     /** The merge job's own rule: two server ids that differ are two emails. */

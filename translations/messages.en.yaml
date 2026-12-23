@@ -1983,19 +1983,28 @@ attachment:
         # is no certificate, and saying otherwise would be a lie about what the
         # software does.
         action: Sign
-        draw: Draw your signature, then place it on the page.
+        draw: 'Draw your signature, then click where it goes on the page.'
         clear: Start over
+        resize: 'Drag to make the drawing area bigger'
         cancel: Cancel
         place: Place on page
-        hint: Drag it where it belongs, then attach it to a reply.
+        hint: 'Drag a stamp to adjust it, then attach the copy to a reply.'
+        keep_password: 'Keep the password on the signed copy'
         download: Download signed copy
         reply: Reply with signed copy
-        protected: This PDF is protected, so it cannot be signed here. Reading it still works.
+        protected: 'Open this PDF with its password to sign it.'
         unreadable: This PDF cannot be edited here. Reading it still works.
         use_saved: Use saved signature
+        placing: 'Click on the page where it goes. Esc cancels.'
+        remove: 'Remove'
+        text: 'Text'
+        text_label: 'Text to place, such as a date'
+        today: 'Today''s date'
     preview:
         download: Download
+        download_unlocked: 'Download unlocked'
         failed: This PDF could not be opened. You can still download it.
+        fill_window: 'Fill window'
         loading: Opening…
         media_failed: This file could not be shown here. You can still download it.
         password:
@@ -2712,7 +2721,9 @@ compose:
         normal: Normal
     quote:
         hide: hide quoted text
+        remove: remove quoted text
         show: show quoted text
+    reply_to: 'Reply-To'
     resize:
         hint: Drag to resize. Double-click for the standard size.
         label: Resize the compose window
@@ -2756,6 +2767,7 @@ compose:
         too_large: File too large
     add_bcc: Add Bcc recipients
     add_cc: Add Cc recipients
+    add_reply_to: 'Set where replies go'
     attach: Attach files
     attach_failed: Could not attach
     attach_remove_failed: Could not remove attachment
@@ -2807,6 +2819,13 @@ compose:
     expand: Expand
     formatting: Formatting options
     forward: Forward
+    forward_attached:
+        label: 'Forward as attachment'
+        missing: '"%subject%" was not attached: its original could not be fetched from the mail provider. Try again later.'
+    size:
+        meter: 'About %size% of %limit% MB'
+        too_large: 'This message is about %size% MB, and %account% accepts up to %limit% MB. Remove an attachment or make one smaller.'
+        too_large_graph: 'This message is about %size% MB, and Outlook takes up to %limit% MB through Microsoft Graph. Remove an attachment, or turn on Send over SMTP for %account% under Settings → Accounts.'
     from: From
     draft_only_refused: 'You may only draft from %mailbox%. Your draft is saved in its Drafts, for somebody who may send from it to send.'
     from_mode:
@@ -4004,6 +4023,11 @@ message:
         smime_unreadable: "This message is encrypted with S/MIME for a certificate plMail does not have. Import it in Settings → Encryption, or open the message in a mail program that holds it."
         smime_unsupported: "This message is encrypted with a cipher plMail cannot open; only AES is supported."
     dark_reading:
+        always: 'Always show %sender% as sent'
+        always_domain: 'Always show everyone at %domain% as sent'
+        forget: 'Stop showing as sent'
+        forget_domain: 'Stop showing everyone at %domain% as sent'
+        more: 'More ways to show this message'
         show_as_sent: 'Show as sent'
         show_dark: 'Show dark'
     filter_check:
@@ -4095,12 +4119,12 @@ message:
     images:
         always: 'Always show images from %sender%'
         always_domain: 'Always show images from everyone at %domain%'
+        block: 'Block images'
         blocked: '{1}1 image was blocked to keep this read private|]1,Inf[ %count% images were blocked to keep this read private'
+        more: 'More ways to show images'
         show_once: Show images
-        stop_trusting: Stop showing
-        trusted: 'Images are always shown for %sender%'
-        trusted_domain: 'Images are always shown for everyone at %domain%'
-        trusted_pattern: 'Images are always shown for senders matching %pattern%'
+        stop_trusting: 'Stop always showing images'
+        stop_trusting_domain: 'Stop always showing images from everyone at %domain%'
     original:
         copied: Copied
         copy: Copy to clipboard
@@ -4792,6 +4816,15 @@ settings:
         refresh: 'Refresh from provider'
         subheading: 'Addresses this account sends and receives as.'
         system: 'system'
+    as_sent:
+        add_label: 'Add senders shown as sent'
+        clear: 'Remove all'
+        clear_confirm: '{1}Let this sender''s mail go dark again?|]1,Inf[Let mail from all %count% senders go dark again?'
+        empty: 'Nobody yet. "Always show … as sent", in the menu beside "Show as sent" above a message on a dark reading pane, adds its sender here.'
+        heading: 'Shown as sent'
+        hint: 'Mail from these senders opens as it was sent, on white, when the reading pane is dark. Addresses, patterns such as news+*@example.com, or a whole domain as *@example.com; several at once, separated by commas or spaces.'
+        rejected: '{1}Not an address or a domain, so not added: %entries%|]1,Inf[Not addresses or domains, so not added: %entries%'
+        subheading: 'Senders whose mail stays as it was sent on a dark reading pane.'
     auto_advance:
         heading: 'Auto-advance'
         hint: 'After Archive, Delete, Move to, Snooze or Spam on an open conversation. Next is the one below it in the list, Previous the one above. The list comes back when there is none.'
@@ -5163,6 +5196,17 @@ settings:
                 always: 'Always send'
                 ask: 'Ask each time'
                 never: 'Never send'
+        reply_to:
+            for_alias: 'Reply-To for %alias%'
+            hint: 'Replies go to these addresses instead of the sender. Filled in when you start writing; you can change it for a single message.'
+            label: 'Reply-To'
+            per_address:
+                account_list: 'Same as the account: %addresses%'
+                account_none: 'Same as the account: replies to the sender'
+                inherit: 'Same as account'
+                nobody: 'None, replies go to this address'
+                override: 'Its own list'
+            placeholder: 'Add an address…'
         saved: 'Saved.'
         subheading: 'What each account does by default when it sends and receives, and the addresses that differ.'
         summary:
@@ -5171,6 +5215,8 @@ settings:
             exceptions: 'Exceptions: %number%'
             no_bcc: 'No Bcc'
             receipts: 'Receipts: %mode%'
+            reply_to: 'Replies to %addresses%'
+            reply_to_sender: 'Replies to the sender'
             same_as_account: 'Same as the account'
     filters:
         account: Account
@@ -5650,6 +5696,10 @@ settings:
         send_feedback_hint: 'Close the window straight away and count the undo down in a toast, or keep the window open and let its own Send button be the cancel.'
         send_optimistic: Close it
         send_hold: Keep it open
+        undo_send: Undo send
+        undo_send_hint: 'How long a sent mail is held before it leaves, so you can still call it off. Off sends straight away, with no Undo.'
+        undo_send_off: Off
+        undo_send_seconds: '%seconds% s'
         default_reply: 'Default reply'
         default_reply_hint: 'Which answer comes first on a mail that went to several people. The other stays beside it.'
         reply: 'Reply'
@@ -6214,11 +6264,12 @@ settings:
             ai: "ai artificial intelligence summary writing help model translation translate"
             aliases: "alias identity sender from address gmail gmailify collect duplicate twice merge"
             app_passwords: "imap smtp client thunderbird token api jmap"
+            as_sent: 'dark reading show as sent original light white newsletter senders domain'
             auto_advance: 'auto advance next previous archive delete after open conversation'
             reactions: 'reactions emoji react like heart thumbs up gmail'
             calendars: "caldav ics subscribe feed happening soon shared mailbox"
             clock: "12 24 hour am pm time format"
-            compose_behaviour: "mailto email links default mail program forward quote send reply all default answer"
+            compose_behaviour: "mailto email links default mail program forward quote send reply all default answer undo send delay cancel recall"
             contacts: "carddav address book"
             conversation_view: 'threads threading conversations single emails grouping flat list'
             dark_reading: 'dark mode night mail message reading pane invert original white'
@@ -6232,7 +6283,7 @@ settings:
             integrations: "nextcloud dropbox drive onedrive immich paperless cloud webdav"
             label_view: "by account grouped merged folders sidebar"
             labels: "folders tags unread all mail"
-            language: "locale english german french chinese"
+            language: "locale english german french chinese japanese korean dutch"
             libravatar: 'libravatar avatar picture photo share public profile'
             list_content: 'attachments chips paperclip files labels sender date time count replied answered'
             list_layout: 'rows one line compact dense preview snippet stacked lines width'
@@ -6244,7 +6295,7 @@ settings:
             password: "login sign-in"
             pinning: 'pin pinned thumbtack sticky top reminder'
             profile: "name avatar photo picture"
-            read_receipts: "mdn receipt confirmation bcc copy backup always"
+            read_receipts: "mdn receipt confirmation bcc copy backup always reply-to replies"
             search_meaning: "semantic meaning ai search similar"
             search_scope: "search scope workspace space filter"
             sender_pictures: 'avatar picture photo gravatar libravatar bimi logo icon sender'
@@ -6868,6 +6919,7 @@ thread_row:
         no_access: 'Not sent: you can no longer send from this mailbox'
         rate_limited: 'Not sent: your mail provider was limiting sends'
         refused: 'Not sent: the mail server refused it'
+        too_large: 'Not sent: too large for this account'
         unavailable: 'Not sent: your mail provider could not be reached'
     remove_label: 'Remove %label%'
     scheduled: 'Scheduled %when%'
@@ -6913,6 +6965,7 @@ toast:
     send_failed_no_access: 'That message could not be sent: %subject%. You can no longer send from this mailbox.'
     send_failed_rate_limited: 'That message could not be sent: %subject%. Your mail provider is limiting sends right now; try again in a few minutes.'
     send_failed_refused: 'That message could not be sent: %subject%. The mail server refused it.'
+    send_failed_too_large: 'That message could not be sent: %subject%. It is too large for its account.'
     send_failed_unavailable: 'That message could not be sent: %subject%. Your mail provider could not be reached.'
     sent: Message sent.
     spam_filtered: 'Moved to Spam. Future mail from %sender% goes there too.'
@@ -6937,6 +6990,7 @@ toolbar:
     actions:
         archive: Archive
         delete: Delete
+        forward_attached: 'Forward as attachment'
         label: Label as
         mark_read: Mark as read
         mark_unread: Mark as unread

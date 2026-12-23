@@ -17,7 +17,7 @@ optional `push` profile there is a ninth, ntfy.
 
 The numbers that are actually written down: PHP's `memory_limit` is `2G` in
 `frankenphp/conf.d/10-app.ini`, each Messenger worker is bounded by `--memory-limit=256M` and
-recycles at `--time-limit=3600`, and `upload_max_filesize` is `25M` with `post_max_size` at `60M`.
+recycles at `--time-limit=3600`, and `upload_max_filesize` is `151M` with `post_max_size` at `160M`.
 Postgres runs with `shared_preload_libraries=pg_stat_statements` and whatever the image's own
 defaults give it.
 
@@ -49,6 +49,18 @@ want the mail on a specific disk:
 **The failure mode is a bind mount whose parent Docker created as root.** Postgres exits during
 initialisation with a permissions error that names a path, and the app containers then spend their
 60 database attempts waiting for something that will never come up.
+
+## Hosted VPS on Weeny Cloud
+
+[![Deploy plMail on Weeny Cloud](https://weeny.cloud/deploy-on-weeny-cloud.svg)](https://weeny.cloud/deploy/plmail)
+
+Choose a server with at least 4 GB of RAM. Once the deployment finishes, open the private HTTPS
+link and create the first administrator. Keep that hostname when restoring a backup.
+
+The [Weeny Cloud recipe](https://weeny.cloud/recipes/plmail) runs the web server, worker and
+PostgreSQL on the same VPS. The [reverse proxy](reverse-proxy.md) terminates TLS, so the web
+container listens on HTTP with `SERVER_NAME=:80`. The database, mail files and shared secrets
+live under `/data/plmail` and survive container replacement.
 
 ## Windows, via WSL2
 

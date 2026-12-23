@@ -10,6 +10,8 @@
 # kernel. Its own header says it is auto-generated and for apps only — it is a
 # build artefact that exists to help an IDE, not source.
 /config/reference.php
+# Its JSON counterpart since Symfony 8.2, for YAML files. The same story.
+/config/schema.json
 /public/bundles/
 /var/
 /vendor/

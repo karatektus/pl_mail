@@ -196,6 +196,7 @@ final class GmailImportPagingTest extends TestCase
                 ),
                 $this->createStub(EntityManagerInterface::class),
             ),
+            $this->createStub(\App\Repository\Mail\Account\AccountRepository::class),
         );
     }
 

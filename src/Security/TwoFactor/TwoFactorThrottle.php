@@ -6,6 +6,7 @@ namespace App\Security\TwoFactor;
 
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorAuthenticationEvent;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Event\TwoFactorAuthenticationEvents;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -31,6 +32,7 @@ use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 final class TwoFactorThrottle
 {
     public function __construct(
+        #[Target('two_factor_code')]
         private readonly RateLimiterFactoryInterface $twoFactorCodeLimiter,
     ) {
     }

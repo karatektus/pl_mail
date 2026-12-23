@@ -63,7 +63,7 @@ final class PreferencesMapper
         'inboxTabs', 'tabSorting', 'tabSortingOverridesProvider',
         'assistantFeatures', 'assistantAboutMe', 'assistantInstructions',
         'assistantReplyContext', 'assistantTranslateInto',
-        'messageList', 'forwardQuoteFolded', 'sendFeedback', 'replyAllByDefault',
+        'messageList', 'forwardQuoteFolded', 'sendFeedback', 'undoSendSeconds', 'replyAllByDefault',
     ];
 
     /**
@@ -141,6 +141,10 @@ final class PreferencesMapper
             'sendFeedback'           => User::SEND_FEEDBACK_HOLD === $user->getSetting(User::SETTING_COMPOSE_SEND_FEEDBACK)
                 ? User::SEND_FEEDBACK_HOLD
                 : User::SEND_FEEDBACK_OPTIMISTIC,
+            // How long a send is held for Undo (#1228), in seconds; 0 is Off.
+            // An app hands it back as HOLDFOR, so its Undo lasts as long as
+            // the web's.
+            'undoSendSeconds'        => $user->undoSendSeconds,
         ];
 
         foreach (self::BOOLEANS as $property => $field) {
@@ -187,6 +191,7 @@ final class PreferencesMapper
             'assistantInstructionsMax' => AiPreferences::MAX_SYSTEM_PROMPT,
             'messageList'              => self::listChoices(),
             'sendFeedbacks'            => [User::SEND_FEEDBACK_OPTIMISTIC, User::SEND_FEEDBACK_HOLD],
+            'undoSendChoices'          => User::UNDO_SEND_CHOICES,
         ];
     }
 
@@ -253,6 +258,7 @@ final class PreferencesMapper
                 // Stored as the page stores them: the default is no value.
                 'forwardQuoteFolded'     => $user->setSetting(User::SETTING_COMPOSE_FORWARD_QUOTE_COLLAPSED, true === $value ? null : false),
                 'sendFeedback'           => $user->setSetting(User::SETTING_COMPOSE_SEND_FEEDBACK, User::SEND_FEEDBACK_HOLD === $value ? $value : null),
+                'undoSendSeconds'        => $user->undoSendSeconds = $value,
                 default           => null,
             };
         }
@@ -292,6 +298,9 @@ final class PreferencesMapper
             'messageList'           => $this->validList($value),
             'forwardQuoteFolded'    => is_bool($value),
             'sendFeedback'          => in_array($value, [User::SEND_FEEDBACK_OPTIMISTIC, User::SEND_FEEDBACK_HOLD], true),
+            // One of the offered choices, not any number of seconds: the
+            // web's control could not show anything else.
+            'undoSendSeconds'       => in_array($value, User::UNDO_SEND_CHOICES, true),
             default                 => false,
         };
 

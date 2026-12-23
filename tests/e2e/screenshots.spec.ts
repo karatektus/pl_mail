@@ -122,7 +122,7 @@ test.describe("README screenshots", () => {
         // Pick from the autocomplete rather than pressing Enter — Enter in the
         // recipient field submits the form and actually sends the message.
         const dock = page.locator("#compose_dock");
-        const to = dock.locator(".ts-control").first();
+        const to = dock.locator("[data-compose--compose-target='toField'] .ts-control").first();
         await to.locator("input").fill("priya");
         await page.locator(".ts-dropdown .option").first().click();
 

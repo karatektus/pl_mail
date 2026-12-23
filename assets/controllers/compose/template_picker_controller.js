@@ -163,7 +163,7 @@ export default class extends Controller {
         } else if (null !== editor) {
             const clone = markersAsTokens(editor);
 
-            clone.querySelectorAll("[data-quote-wrapped], [data-quoted], [data-quote-toggle], blockquote")
+            clone.querySelectorAll("[data-quote-wrapped], [data-quoted], [data-quote-chip], [data-quote-toggle], [data-quote-remove], blockquote")
                 .forEach((quote) => quote.remove());
 
             clone.querySelectorAll("[data-pl-signature]").forEach((signature) => {

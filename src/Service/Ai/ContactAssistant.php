@@ -344,6 +344,8 @@ final readonly class ContactAssistant
             'fr'    => 'French',
             'zh'    => 'Simplified Chinese',
             'ja'    => 'Japanese',
+            'ko'    => 'Korean',
+            'nl'    => 'Dutch',
             default => 'English',
         };
     }

@@ -252,6 +252,39 @@ final class EmailReplyFromTest extends JmapTestCase
         }
     }
 
+    // ── whom Reply all copies in ──────────────────────────────────────────
+
+    /** The account's own aliases and the sender are not copied in; everybody else is. */
+    public function testReplyAllCopiesInEveryoneButTheAccountAndTheSender(): void
+    {
+        $this->alias((string) $this->account->email, EmailAliasStatus::Primary);
+        $this->alias('sales@example.test');
+        $message              = $this->receivedFor('sales@example.test');
+        $message->ccAddresses = [
+            ['name' => 'Anna', 'address' => 'anna@elsewhere.test'],
+            ['name' => '', 'address' => (string) $this->account->email],
+        ];
+        $this->em->flush();
+
+        self::assertSame(
+            [['name' => 'Anna', 'email' => 'anna@elsewhere.test']],
+            $this->email($message, ['replyAllCc'])['replyAllCc'],
+        );
+        self::assertArrayNotHasKey('replyAllCc', $this->email($message, null), 'only when asked for by name');
+    }
+
+    /** Two of the account's own aliases are nobody to copy in. */
+    public function testReplyAllAddsNobodyToMailForTheAccountAlone(): void
+    {
+        $this->alias((string) $this->account->email, EmailAliasStatus::Primary);
+        $this->alias('sales@example.test');
+        $message              = $this->receivedFor('sales@example.test');
+        $message->ccAddresses = [['name' => '', 'address' => (string) $this->account->email]];
+        $this->em->flush();
+
+        self::assertSame([], $this->email($message, ['replyAllCc'])['replyAllCc']);
+    }
+
     // ── helpers ───────────────────────────────────────────────────────────
 
     /**

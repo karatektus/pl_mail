@@ -148,7 +148,7 @@ test.describe("composer writing help", () => {
     test("says what it is doing once the menu it lived in has closed", async ({ page }) => {
         await page.goto("/mail/inbox");
         await page.getByRole("link", { name: "Compose" }).first().click();
-        await expect(page.locator(`${DOCK} .ts-control`).first()).toBeVisible();
+        await expect(page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control`).first()).toBeVisible();
 
         // Nothing said before anything is asked for.
         await expect(page.locator(STATUS)).toBeHidden();
@@ -193,7 +193,7 @@ test.describe("composer writing help", () => {
         // ── A new message: no reply task, but the menu is there and populated.
         await page.goto("/mail/inbox");
         await page.getByRole("link", { name: "Compose" }).first().click();
-        await expect(page.locator(`${DOCK} .ts-control`).first()).toBeVisible();
+        await expect(page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control`).first()).toBeVisible();
 
         await pressAction(page.locator(DOCK), "Help me write");
 
@@ -239,7 +239,7 @@ test.describe("composer writing help", () => {
 
         await page.goto("/mail/inbox");
         await page.getByRole("link", { name: "Compose" }).first().click();
-        await expect(page.locator(`${DOCK} .ts-control`).first()).toBeVisible();
+        await expect(page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control`).first()).toBeVisible();
 
         await pressAction(page.locator(DOCK), "Help me write");
         await page.getByRole("button", { name: "Fix spelling and grammar" }).click();

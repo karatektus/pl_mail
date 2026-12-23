@@ -8,15 +8,16 @@ use App\Entity\Mail\Account;
 use App\Entity\Mail\EmailAlias;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Service\Mail\DefaultBccProvider;
+use App\Service\Mail\DefaultReplyToProvider;
 use Symfony\Bundle\SecurityBundle\Security;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
 /**
  * `default_bcc_map()` — every From option's default Bcc list (#692), keyed by
- * the From selector's own "accountId|address" token — and
- * `compose_default_exceptions()`, the addresses the Compose defaults card
- * lists.
+ * the From selector's own "accountId|address" token — its Reply-To twin
+ * `default_reply_to_map()` (#1237), and `compose_default_exceptions()`, the
+ * addresses the Compose defaults card lists.
  *
  * A function rather than a controller variable for the reason
  * `signature_map()` is one (see SignatureExtension): compose/_window.html.twig
@@ -27,9 +28,10 @@ use Twig\TwigFunction;
 final class DefaultBccExtension extends AbstractExtension
 {
     public function __construct(
-        private readonly DefaultBccProvider $defaultBcc,
-        private readonly AccountRepository  $accountRepository,
-        private readonly Security           $security,
+        private readonly DefaultBccProvider     $defaultBcc,
+        private readonly DefaultReplyToProvider $defaultReplyTo,
+        private readonly AccountRepository      $accountRepository,
+        private readonly Security               $security,
     ) {
     }
 
@@ -37,6 +39,7 @@ final class DefaultBccExtension extends AbstractExtension
     {
         return [
             new TwigFunction('default_bcc_map', $this->map(...)),
+            new TwigFunction('default_reply_to_map', $this->replyToMap(...)),
             new TwigFunction('compose_default_exceptions', self::exceptions(...)),
         ];
     }
@@ -56,8 +59,22 @@ final class DefaultBccExtension extends AbstractExtension
     }
 
     /**
-     * The addresses that differ from their account in either compose
-     * default — a read-receipt or a Bcc override, read by the key's presence.
+     * @return array<string, list<string>>
+     */
+    public function replyToMap(): array
+    {
+        $user = $this->security->getUser();
+
+        if (null === $user) {
+            return [];
+        }
+
+        return $this->defaultReplyTo->tokenMap($this->accountRepository->findForUserOrdered($user));
+    }
+
+    /**
+     * The addresses that differ from their account in any compose default —
+     * a read-receipt, Bcc or Reply-To override, read by the key's presence.
      * These, and only these, are listed on the Compose defaults card.
      *
      * @return list<EmailAlias>
@@ -70,7 +87,8 @@ final class DefaultBccExtension extends AbstractExtension
             $id = (int) $alias->id;
 
             if (null !== $account->getSetting(Account::readReceiptAliasSetting($id))
-                || null !== $account->getSetting(Account::defaultBccAliasSetting($id))) {
+                || null !== $account->getSetting(Account::defaultBccAliasSetting($id))
+                || null !== $account->getSetting(Account::defaultReplyToAliasSetting($id))) {
                 $exceptions[] = $alias;
             }
         }

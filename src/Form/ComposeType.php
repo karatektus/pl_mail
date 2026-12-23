@@ -16,6 +16,7 @@ use App\Service\Mail\DraftAddressFields;
 use App\Service\Mail\SenderResolver;
 use App\Service\Mail\SendPermission;
 use App\Service\Mail\SharedMailboxPreferences;
+use App\Service\Mail\SendSize\SendSizeLimit;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -46,6 +47,7 @@ class ComposeType extends AbstractType
         private readonly TranslatorInterface $translator,
         private readonly SendPermission    $permission,
         private readonly SharedMailboxPreferences $sharedMailboxes,
+        private readonly ?SendSizeLimit $sendSizes = null,
     ) {
     }
 
@@ -112,6 +114,15 @@ class ComposeType extends AbstractType
             ])
 
             ->add('bccAddresses', ContactAutocompleteField::class, [
+                'required'     => false,
+                'mapped'       => false,
+                'choice_label' => $this->recipientLabel($draft),
+            ])
+
+            // Where replies go (#1237). The same field as the recipients, so
+            // it suggests and checks addresses the same way; not counted by
+            // validateRecipients(), since nobody is sent anything through it.
+            ->add('replyToAddresses', ContactAutocompleteField::class, [
                 'required'     => false,
                 'mapped'       => false,
                 'choice_label' => $this->recipientLabel($draft),
@@ -234,6 +245,19 @@ class ComposeType extends AbstractType
     {
         $labels = $this->distinctLabels($options);
 
+        // What each From can send (#1205), for the window to measure the
+        // draft against before Send is pressed. Read from what is kept on the
+        // account; an answer that is missing or old is fetched by a worker,
+        // and the window shows nothing for that From until it is there.
+        $limits = [];
+        $graph  = [];
+
+        foreach ($options as $token => $option) {
+            $this->sendSizes?->refreshIfStale($option['account']);
+            $limits[$token] = $this->sendSizes?->limitFor($option['account']);
+            $graph[$token]  = true === $option['account']->isMicrosoft() && false === $option['account']->sendsOverOutlookSmtp;
+        }
+
         return [
             'label'                     => false,
             'mapped'                    => false,
@@ -243,9 +267,11 @@ class ComposeType extends AbstractType
             'choice_translation_domain' => false,
             // A shared mailbox's options say how they send (#1004); the
             // window draws them in a group of their own with that word.
-            'choice_attr'               => static fn (string $token): array => null !== ($options[$token]['mode'] ?? null)
-                ? ['data-send-mode' => $options[$token]['mode']->value]
-                : [],
+            'choice_attr'               => static fn (string $token): array => array_filter([
+                'data-send-mode'  => ($options[$token]['mode'] ?? null)?->value,
+                'data-send-limit' => $limits[$token] ?? null,
+                'data-send-via-graph' => true === ($graph[$token] ?? false) ? '1' : null,
+            ], static fn (mixed $value): bool => null !== $value),
             'attr'                      => ['class' => 'compose-from-select'],
             // ChoiceType keeps its errors to itself, and the window has no
             // place under a From line that is a custom menu; the message's

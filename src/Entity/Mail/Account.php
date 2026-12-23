@@ -737,7 +737,7 @@ class Account extends AccountModel
      * Free-form per-account settings. Empty by default; readers assume their
      * defaults at the call site via getSetting($key, $default).
      */
-    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '{}'])]
+    #[ORM\Column(type: Types::JSONB, options: ['default' => '{}'])]
     private array $settings = [];
 
     /**
@@ -1037,6 +1037,25 @@ class Account extends AccountModel
     }
 
     /**
+     * Where replies to mail from this account go by default (#1237), when not
+     * to the address it was sent from.
+     *
+     * Shaped exactly like SETTING_DEFAULT_BCC: a list of bare, lowercased
+     * addresses, absent and empty meaning the same at the account level.
+     */
+    public const string SETTING_DEFAULT_REPLY_TO = 'compose.reply_to';
+
+    /**
+     * The per-alias Reply-To override, keyed by alias id, read by its key's
+     * presence like defaultBccAliasSetting(): absent follows the account, an
+     * empty list means this address deliberately has no Reply-To.
+     */
+    public static function defaultReplyToAliasSetting(int $aliasId): string
+    {
+        return 'compose.reply_to.alias.' . $aliasId;
+    }
+
+    /**
      * The domains whose every address reaches this mailbox: a catch-all.
      *
      * A list of lowercased domain names. Any address at one of them counts as
@@ -1202,6 +1221,39 @@ class Account extends AccountModel
      * than plMail guessing from the account type.
      */
     public const string SETTING_OUTLOOK_SMTP_SEND = 'send.outlook_smtp';
+
+    /**
+     * The largest message, in bytes of MIME, this account's way out was last
+     * found to accept, and when that was asked (#1205). See SendSizeLimit,
+     * which reads, asks and decides; these only keep the answer. Null bytes
+     * with a time is an answer too: the server names no limit.
+     */
+    public const string SETTING_SEND_SIZE_LIMIT = 'send.size_limit';
+    public const string SETTING_SEND_SIZE_CHECKED_AT = 'send.size_limit_checked_at';
+
+    /** Virtual, out of the settings bag — see SETTING_SEND_SIZE_LIMIT. */
+    public ?int $sendSizeLimit {
+        get {
+            $bytes = $this->getSetting(self::SETTING_SEND_SIZE_LIMIT);
+
+            return is_int($bytes) && $bytes > 0 ? $bytes : null;
+        }
+        set(?int $bytes) {
+            $this->setSetting(self::SETTING_SEND_SIZE_LIMIT, null !== $bytes && $bytes > 0 ? $bytes : null);
+        }
+    }
+
+    /** Virtual, out of the settings bag — see SETTING_SEND_SIZE_CHECKED_AT. */
+    public ?DateTimeImmutable $sendSizeCheckedAt {
+        get {
+            $timestamp = $this->getSetting(self::SETTING_SEND_SIZE_CHECKED_AT);
+
+            return is_int($timestamp) ? (new DateTimeImmutable())->setTimestamp($timestamp) : null;
+        }
+        set(?DateTimeImmutable $at) {
+            $this->setSetting(self::SETTING_SEND_SIZE_CHECKED_AT, $at?->getTimestamp());
+        }
+    }
 
     /** Virtual, out of the settings bag — see SETTING_OUTLOOK_SMTP_SEND. */
     public bool $sendsOverOutlookSmtp {

@@ -8,6 +8,7 @@ use App\Entity\Mail\Account;
 use App\Entity\Mail\GmailSkippedMessage;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<GmailSkippedMessage>
@@ -87,7 +88,7 @@ class GmailSkippedMessageRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('s')
             ->where('s.account = :account')
             ->setParameter('account', $account)
-            ->orderBy('s.id', 'ASC')
+            ->orderBy('s.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

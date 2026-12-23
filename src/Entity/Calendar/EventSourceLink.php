@@ -108,6 +108,6 @@ class EventSourceLink
      *
      * @var array<string,mixed>
      */
-    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '{}'])]
+    #[ORM\Column(type: Types::JSONB, options: ['default' => '{}'])]
     public array $payload = [];
 }

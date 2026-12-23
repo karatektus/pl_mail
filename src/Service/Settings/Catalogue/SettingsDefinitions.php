@@ -225,6 +225,8 @@ final class SettingsDefinitions
             self::bool('alwaysShowImages', 'card-images', 'settings.images.always_show', 'user:alwaysShowImages', 'settings.images.always_show_hint'),
             // The senders whose images always load: a list to add to and prune.
             self::link('remoteImages', 'card-images', 'settings.images.senders.heading', 'remoteImages'),
+            // The senders left as sent on a dark reading pane (#1181): the web's only.
+            self::link('shownAsSent', 'card-as-sent', 'settings.as_sent.heading', null),
             ...array_map(static fn (SenderPictureKind $kind): Setting => self::bool(
                 sprintf('senderPicture.%s', $kind->value), 'card-sender-pictures',
                 sprintf('settings.sender_pictures.%s', $kind->value), sprintf('user:senderPicture.%s', $kind->value),
@@ -248,6 +250,13 @@ final class SettingsDefinitions
                 new SettingOption(User::SEND_FEEDBACK_OPTIMISTIC, 'settings.compose_behavior.send_optimistic'),
                 new SettingOption(User::SEND_FEEDBACK_HOLD, 'settings.compose_behavior.send_hold'),
             ], 'settings.compose_behavior.send_feedback_hint'),
+            // How long a send can be called off (#1228); 0 is Off.
+            self::choice('undoSendSeconds', 'card-compose-behaviour', 'settings.compose_behavior.undo_send', 'pref:undoSendSeconds', array_map(
+                static fn (int $seconds): SettingOption => 0 === $seconds
+                    ? new SettingOption($seconds, 'settings.compose_behavior.undo_send_off')
+                    : new SettingOption($seconds, 'settings.compose_behavior.undo_send_seconds', parameters: ['%seconds%' => $seconds]),
+                User::UNDO_SEND_CHOICES,
+            ), 'settings.compose_behavior.undo_send_hint'),
             self::choice('replyAllByDefault', 'card-compose-behaviour', 'settings.compose_behavior.default_reply', 'pref:replyAllByDefault', [
                 new SettingOption(false, 'settings.compose_behavior.reply'),
                 new SettingOption(true, 'settings.compose_behavior.reply_all'),

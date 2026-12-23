@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# PHPUnit and PHPStan for one checkout, on a test stack of its own.
+# PHPUnit and PHPStan for one checkout, on a test stack shared per base branch.
 #
-#   bin/agent-test [--no-stan | --stan-only] [path ...]
-#   bin/agent-test --down
+#   bin/agent-test [--base=BRANCH] [--no-stan | --stan-only] [path ...]
+#   bin/agent-test [--base=BRANCH] --down | --reset | --prune
 #
 # WHY THIS EXISTS
 # ───────────────
@@ -15,17 +15,35 @@
 # shared checkout's code under test. CONTRIBUTING.md → Tests explains the
 # pieces; this is them in one place.
 #
-# The project name comes from the checkout's directory, so one worktree is
-# one stack, and a second run reuses it (and its port) instead of starting
-# another. The shared checkout keeps the default `pl_mail_test` project.
+# ONE STACK PER BASE BRANCH, NOT PER WORKTREE
+# ───────────────────────────────────────────
+# The stack used to be named after the checkout's directory. Every agent
+# session works in a fresh worktree, so every session built a new stack (a
+# Postgres volume, a port, containers) and nothing removed the old ones: 51
+# containers and 120 volumes by 2026-12-18 (#1196). Now the name comes from
+# the base branch — the origin/milestone/* or origin/main nearest to HEAD's
+# merge-base, or --base / AGENT_TEST_BASE — so `plmail_milestone-v0_6_0` is
+# shared by every worktree on that milestone. A stack last started from
+# another worktree is simply `up`ped again from this one: the bind mount of
+# the source changes, so compose recreates the containers that carry it and
+# keeps the image and the database volume.
+#
+# A run holds a lock on its stack (a directory under the repository's common
+# git dir, so every worktree sees it). A run that finds the stack locked takes
+# slot -2, -3, … with a stack and port of its own rather than waiting, or
+# sharing a database with a suite that is running.
+#
+# --prune removes stacks whose base branch is gone from origin, extra slots
+# that are idle, and the per-worktree stacks of the old naming. --reset drops
+# this stack's database volume (the next run migrates afresh). --down removes
+# the whole stack. None of them touches a stack a run is holding.
 #
 # Paths go to PHPUnit (those under tests/) and PHPStan (the .php files and
 # directories); none means the whole suite and the whole project. So the
 # changed source and its tests can be named in one go.
 #
-# --down stops the stack and deletes its volumes. Do that before removing the
-# worktree: files the containers wrote are root-owned on Linux and need a
-# container to delete.
+# Files the containers write into the checkout (vendor/) are root-owned on
+# Linux and need a container, or sudo, to delete with the worktree.
 #
 # Written for bash 3.2 (macOS's /bin/bash): no mapfile, no associative arrays.
 set -u
@@ -35,37 +53,172 @@ cd "$root" || exit 2
 
 run_unit=1
 run_stan=1
-down=0
+action=run
+base=${AGENT_TEST_BASE:-}
 paths=()
 for arg in "$@"; do
     case "$arg" in
         --no-stan) run_stan=0 ;;
         --stan-only) run_unit=0 ;;
-        --down) down=1 ;;
-        -h|--help) sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --down) action=down ;;
+        --reset) action=reset ;;
+        --prune) action=prune ;;
+        --base=*) base=${arg#--base=} ;;
+        -h|--help) sed -n '2,5p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         -*) echo "agent-test: unknown option $arg" >&2; exit 2 ;;
         *) paths+=("$arg") ;;
     esac
 done
 
-dir=$(basename "$root")
-if [ "$dir" = "pl_mail" ]; then
-    project=pl_mail_test
-else
-    project=$(printf 'plmail_%s' "$dir" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9_\n' '_')
-fi
-compose=(docker compose -p "$project" -f compose.test.yaml)
+# Locks and the record of which base each stack belongs to live in the common
+# git dir: one place for every worktree of this repository.
+state=$(cd "$(git rev-parse --git-common-dir)" && pwd)/agent-test
+mkdir -p "$state/locks" "$state/stacks" || exit 2
 
-if [ "$down" = 1 ]; then
-    "${compose[@]}" down -v
-    exit $?
+# The base is the remote branch whose merge-base with HEAD is the fewest
+# commits behind HEAD; on a tie, the one whose own tip is nearest, and among
+# milestones still tied the highest (a new milestone branch starts at the
+# commit of the last). main loses ties: a milestone branch cut from main
+# shares its commit until the first merge into it.
+detect_base() {
+    best= best_d= best_t=
+    for ref in $(git for-each-ref --sort=v:refname --format='%(refname:short)' 'refs/remotes/origin/milestone/*') origin/main; do
+        mb=$(git merge-base HEAD "$ref" 2>/dev/null) || continue
+        d=$(git rev-list --count "$mb..HEAD")
+        t=$(git rev-list --count "$mb..$ref")
+        if [ -z "$best" ] || [ "$d" -lt "$best_d" ] \
+            || { [ "$d" -eq "$best_d" ] && [ "$t" -lt "$best_t" ]; } \
+            || { [ "$d" -eq "$best_d" ] && [ "$t" -eq "$best_t" ] && [ "$ref" != origin/main ]; }; then
+            best=$ref best_d=$d best_t=$t
+        fi
+    done
+    printf '%s' "${best#origin/}"
+}
+
+[ -n "$base" ] || base=$(detect_base)
+[ -n "$base" ] || { echo "agent-test: no origin/main or origin/milestone/* to take a base from; pass --base=BRANCH" >&2; exit 2; }
+base=${base#origin/}
+stem=$(printf 'plmail_%s' "$base" | tr 'A-Z/' 'a-z-' | tr -c 'a-z0-9_\n-' '_')
+
+project_for_slot() {
+    if [ "$1" = 1 ]; then printf '%s' "$stem"; else printf '%s-%s' "$stem" "$1"; fi
+}
+
+# A lock is a directory holding the pid of the run that made it. A pid that
+# is gone is a run that was killed: its lock is taken over. A directory with
+# no pid yet is a run between mkdir and echo, and counts as held.
+lock_held() {
+    [ -d "$state/locks/$1" ] || return 1
+    [ -f "$state/locks/$1/pid" ] || return 0
+    kill -0 "$(cat "$state/locks/$1/pid" 2>/dev/null)" 2>/dev/null
+}
+
+held_lock=
+try_lock() {
+    if ! mkdir "$state/locks/$1" 2>/dev/null; then
+        lock_held "$1" && return 1
+        rm -rf "$state/locks/$1"
+        mkdir "$state/locks/$1" 2>/dev/null || return 1
+    fi
+    echo $$ > "$state/locks/$1/pid"
+    held_lock=$1
+}
+trap '[ -n "$held_lock" ] && rm -rf "$state/locks/$held_lock"' EXIT
+trap 'exit 130' INT TERM
+
+compose_for() {
+    compose=(docker compose -p "$1" -f compose.test.yaml)
+}
+
+remove_stack() {
+    compose_for "$1"
+    "${compose[@]}" down -v --remove-orphans </dev/null || return 1
+    # Volumes outlive `down -v` when the compose file no longer lists them.
+    vols=$(docker volume ls -q --filter "label=com.docker.compose.project=$1")
+    [ -z "$vols" ] || docker volume rm $vols >/dev/null || return 1
+    rm -f "$state/stacks/$1"
+}
+
+if [ "$action" = prune ]; then
+    heads=$(git ls-remote --heads origin) || { echo "agent-test: cannot reach origin to see which branches exist" >&2; exit 1; }
+    projects=$( { docker ps -a --format '{{.Label "com.docker.compose.project"}}'
+                  docker volume ls --format '{{.Label "com.docker.compose.project"}}'
+                  ls "$state/stacks"; } | grep '^plmail_' | sort -u)
+    status=0
+    for p in $projects; do
+        if lock_held "$p"; then
+            echo "agent-test: keep   $p (a run holds it)"
+            continue
+        fi
+        reason=
+        if [ ! -f "$state/stacks/$p" ]; then
+            # The old naming had no lock, so a stack whose worktree still
+            # exists may be in use by a session running the old script.
+            any=$(docker ps -a -q --filter "label=com.docker.compose.project=$p" | head -n 1)
+            from=
+            [ -z "$any" ] || from=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$any" 2>/dev/null)
+            if [ -n "$from" ] && [ -d "$from" ]; then
+                echo "agent-test: keep   $p (per-worktree stack; $from still exists)"
+                continue
+            fi
+            reason="per-worktree stack from before #1196"
+        else
+            p_base=$(sed -n 1p "$state/stacks/$p")
+            p_slot=$(sed -n 2p "$state/stacks/$p")
+            if ! printf '%s\n' "$heads" | grep -q "	refs/heads/$p_base\$"; then
+                reason="$p_base is gone from origin"
+            elif [ "$p_slot" != 1 ]; then
+                reason="idle extra slot $p_slot"
+            fi
+        fi
+        if [ -z "$reason" ]; then
+            echo "agent-test: keep   $p"
+            continue
+        fi
+        echo "agent-test: remove $p ($reason)"
+        remove_stack "$p" >/dev/null 2>&1 || { echo "agent-test: removing $p failed" >&2; status=1; }
+    done
+    exit $status
 fi
 
-# Reuse the port of a stack that is already up; otherwise take the first free
-# one from 8100, clear of the shared stack's 8001.
-port=$("${compose[@]}" port app 80 2>/dev/null | sed 's/.*://')
+if [ "$action" = down ] || [ "$action" = reset ]; then
+    project=$stem
+    try_lock "$project" || { echo "agent-test: a run holds $project; try again when it is done" >&2; exit 1; }
+    if [ "$action" = down ]; then
+        remove_stack "$project"
+        exit $?
+    fi
+    compose_for "$project"
+    "${compose[@]}" down </dev/null || exit 1
+    docker volume rm "${project}_database_data_test" || exit 1
+    echo "agent-test: dropped the database of $project; the next run migrates afresh"
+    exit 0
+fi
+
+slot=1
+while ! try_lock "$(project_for_slot "$slot")"; do
+    slot=$((slot + 1))
+    [ "$slot" -le 20 ] || { echo "agent-test: 20 runs hold stacks of $stem already" >&2; exit 1; }
+done
+project=$(project_for_slot "$slot")
+[ "$slot" = 1 ] || echo "agent-test: $stem is in use by another run; taking slot $slot"
+printf '%s\n%s\n' "$base" "$slot" > "$state/stacks/$project"
+compose_for "$project"
+
+app_id=$("${compose[@]}" ps -a -q app 2>/dev/null | head -n 1)
+if [ -n "$app_id" ]; then
+    from=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$app_id" 2>/dev/null)
+    [ "$from" = "$root" ] || echo "agent-test: $project was last started from $from; moving it to this checkout"
+fi
+
+# The port is the one the stack's app container was created with, so a stack
+# keeps its port from run to run, stopped or not. A new stack starts looking
+# at a port derived from its name, so two stacks rarely probe the same range.
+port=
+[ -z "$app_id" ] || port=$(docker inspect -f '{{range $k, $v := .HostConfig.PortBindings}}{{range $v}}{{.HostPort}}{{end}}{{end}}' "$app_id" 2>/dev/null)
 if [ -z "$port" ]; then
-    port=8100
+    hash=$(printf '%s' "$project" | cksum | cut -d' ' -f1)
+    port=$((8100 + hash % 400))
     while nc -z 127.0.0.1 "$port" >/dev/null 2>&1; do
         port=$((port + 1))
     done
@@ -122,5 +275,5 @@ if [ "$run_stan" = 1 ]; then
     fi
 fi
 
-echo "agent-test: stack $project stays up on port $port; bin/agent-test --down removes it"
+echo "agent-test: stack $project stays up on port $port; bin/agent-test --down removes it, --prune the stale ones"
 exit $status

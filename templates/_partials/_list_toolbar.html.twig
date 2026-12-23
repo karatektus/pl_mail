@@ -40,7 +40,7 @@ tbtn macro — icon button with tooltip.
 The label is the native title, and on the button too when the user asked for
 words (Settings → Appearance; see @utility action-btn).
 #}
-{% macro tbtn(action, icon, label, extra_classes) %}
+{% macro tbtn(action, icon, label, extra_classes = '') %}
     <button
         type="button"
         data-action="{{ action }}"
@@ -51,7 +51,7 @@ words (Settings → Appearance; see @utility action-btn).
            text-ink-muted
            hover:text-ink
            hover:bg-hover
-           transition-colors duration-100 cursor-pointer {{ extra_classes ?? '' }}"
+           transition-colors duration-100 cursor-pointer {{ extra_classes }}"
     >
         <i class="{{ icon }} text-[15px]" aria-hidden="true"></i>
         <span class="action-btn-label">{{ label }}</span>
@@ -69,16 +69,16 @@ closes the menu: ui--dropdown closes on a click OUTSIDE it, and a row is inside.
 {#- `ticked_only`: a row that acts on ticked conversations and never on a
     whole list (Star, Pin). The toolbar disables it while "All N in this view"
     is selected rather than let it be pressed and do nothing (#804). -#}
-{% macro mrow(action, icon, label, extra_classes, flyout, ticked_only) %}
+{% macro mrow(action, icon, label, extra_classes = '', flyout = null, ticked_only = false) %}
     <button
         type="button"
         role="menuitem"
         data-action="{{ action }} click->ui--dropdown#close"
-        {% if flyout ?? false %}data-mail--list-toolbar-flyout-param="{{ flyout }}"{% endif %}
-        {% if ticked_only ?? false %}data-mail--list-toolbar-target="tickedOnly"{% endif %}
+        {% if flyout %}data-mail--list-toolbar-flyout-param="{{ flyout }}"{% endif %}
+        {% if ticked_only %}data-mail--list-toolbar-target="tickedOnly"{% endif %}
         class="w-full flex items-center gap-2.5 px-3 py-1.5 text-sm text-left whitespace-nowrap
                text-ink-soft hover:bg-hover transition-colors cursor-pointer
-               disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent {{ extra_classes ?? '' }}"
+               disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent {{ extra_classes }}"
     >
         <i class="{{ icon }} w-4 text-center text-[13px] text-ink-muted" aria-hidden="true"></i>
         {{ label }}
@@ -369,6 +369,11 @@ closes the menu: ui--dropdown closes on a click OUTSIDE it, and a row is inside.
                 {{ m.mrow('click->mail--list-toolbar#markUnreadSelected', 'fa-solid fa-envelope',      'toolbar.actions.mark_unread'|trans) }}
                 {{ m.mrow('click->mail--list-toolbar#openFlyout',         'fa-solid fa-clock',         'toolbar.actions.snooze'|trans, '', 'snooze') }}
                 {{ m.mrow('click->mail--list-toolbar#openFlyout',         'fa-solid fa-tag',           'toolbar.actions.label'|trans,  '', 'label') }}
+                {# The ticked rows as .eml files on a new forward (#1199): a
+                   conversation's newest message, or the email itself in the
+                   email list. Ticked rows only — a whole view is not something
+                   to attach to one mail. #}
+                {{ m.mrow('click->mail--list-toolbar#forwardAttached',    'fa-solid fa-paperclip',     'toolbar.actions.forward_attached'|trans, '', false, true) }}
                 {# Not where the selection is already thrown away. In the bin the move
                    would pull mail back out of it and into Spam; in Spam it is nothing. #}
                 {% if list_scope|default('') not in ['spam', 'trash'] %}

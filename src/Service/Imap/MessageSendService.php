@@ -13,6 +13,8 @@ use App\Domain\Enum\Mail\SendRight;
 use App\Domain\Exception\SendFailureException;
 use App\Domain\Exception\SendOutcomeUnknownException;
 use App\Domain\Exception\SendRefusedException;
+use App\Domain\Helper\MimeSize;
+use App\Service\Mail\SendSize\SendSizeLimit;
 use App\Domain\Helper\AttachmentStorageHelper;
 use App\Domain\Helper\MessageIdHelper;
 use App\Domain\Interface\MailDeliveryInterface;
@@ -34,6 +36,7 @@ use App\Service\Mail\MailboxActivityLog;
 use App\Service\Mail\MailChangeRecorder;
 use App\Service\Mail\MailSenderRegistry;
 use App\Service\Mail\Mime\DataImageEmbedder;
+use App\Service\Mail\Mime\OutgoingEmail;
 use App\Service\Mail\Mime\ReactionBody;
 use App\Service\Mail\Mime\SealedEntityPart;
 use App\Service\Mail\RawMessageResolver;
@@ -76,6 +79,7 @@ class MessageSendService
         private readonly DataImageEmbedder       $dataImages = new DataImageEmbedder(),
         private readonly ?SendPermission         $permission = null,
         private readonly ?MailboxActivityLog     $activity = null,
+        private readonly ?SendSizeLimit          $sendSizes = null,
     ) {
     }
 
@@ -147,6 +151,16 @@ class MessageSendService
         }
 
         $email = $this->buildEmail($message, $account);
+
+        // Measured, not estimated: the compose window refused what it could
+        // see coming, but a send can still come from a client that never
+        // asked, or from a draft whose limit was learnt after it was queued.
+        // Not sent to be refused by the server after a full upload (#1205).
+        $limit = $this->sendSizes?->limitFor($account);
+
+        if (null !== $limit && MimeSize::measure($email) > $limit) {
+            throw new SendRefusedException(sprintf('The message is larger than the %d bytes this account accepts.', $limit), SendFailure::TooLarge);
+        }
 
         // Committed before the first attempt, not after the last: a send whose
         // answer is lost is settled by looking for this id in Sent, and the
@@ -569,7 +583,9 @@ class MessageSendService
             ? $this->permission->senderNameFor($writer, $account, $fromAddress, $message->fromName)
             : $account->senderNameFor($fromAddress, $message->fromName)) ?? '';
 
-        $email = new Email()
+        // An OutgoingEmail, so a mail to Bcc recipients alone is written with
+        // `To: undisclosed-recipients:;` on every path it leaves by (#1235).
+        $email = new OutgoingEmail()
             ->from(new Address($fromAddress, $fromName))
             ->subject($subject);
 
@@ -599,6 +615,11 @@ class MessageSendService
             foreach ($bccAddresses as $addr) {
                 $email->addBcc($this->toAddress($addr));
             }
+        }
+
+        // Where replies go, when not to From (#1237).
+        foreach ($message->replyToAddresses ?? [] as $addr) {
+            $email->addReplyTo($this->toAddress($addr));
         }
 
         // Built in the browser: the body is that message, byte for byte, and

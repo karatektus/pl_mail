@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus";
-import { chordAction } from "../../chords.js";
+import { MAC, chordAction } from "../../chords.js";
 import * as Turbo from "@hotwired/turbo";
 import { mailWasAskedFor, registerPane } from "../../panes.js";
 import { showToast } from "../../toast.js";
@@ -321,7 +321,7 @@ export default class extends Controller {
         };
         document.addEventListener("pointerdown", this._onOutside, true);
 
-        if (false === /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) {
+        if (false === MAC) {
             this.#altLabels(this.element);
         }
 
@@ -3637,7 +3637,7 @@ export default class extends Controller {
 
     #fillLayoutMenu(menu) {
         const list = menu.querySelector("[data-preset-workspaces]");
-        const alt = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌥" : "Alt+";
+        const alt = MAC ? "⌥" : "Alt+";
 
         list.replaceChildren(...this.doc.workspaces.map((workspace, index) => {
             const button = document.createElement("button");
@@ -3715,7 +3715,7 @@ export default class extends Controller {
         const popover = template.content.firstElementChild.cloneNode(true);
         this.element.append(popover);
 
-        if (false === /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) {
+        if (false === MAC) {
             this.#altLabels(popover);
         }
 

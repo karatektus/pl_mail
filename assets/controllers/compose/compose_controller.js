@@ -33,7 +33,7 @@ import { ORIGINAL_CHOICE, editSignature, hasEdits, noEdits, readEdits, renderIma
  */
 
 export default class extends Controller {
-    static targets = ['toField', 'ccField', 'bccField', 'subject', 'body', 'saveStatus', 'toCollection', 'collapsible', 'minimizeIcon', 'expandIcon', 'ccBtn', 'bccBtn', 'title', 'accountSelect', 'fromBtn', 'fromLabel', 'fromChevron', 'fromDropdown', 'fromRow', 'fields', 'fieldsChevron', 'fileInput', 'imageInput', 'attachments', 'scroller', 'formatBar', 'formatToggle', 'sendBtn', 'sendLabel', 'sendProgress', 'sendDots', 'sendCancelHint', 'errors', 'plainBody', 'plainToggle', 'plainCheck', 'plainWarning', 'plainWarningConfirm', 'sendWarning', 'sendWarningBody', 'sendWarningConfirm', 'richOnly', 'imageSize'];
+    static targets = ['toField', 'ccField', 'bccField', 'subject', 'body', 'saveStatus', 'toCollection', 'collapsible', 'minimizeIcon', 'expandIcon', 'ccBtn', 'bccBtn', 'replyToField', 'replyToBtn', 'title', 'accountSelect', 'fromBtn', 'fromLabel', 'fromChevron', 'fromDropdown', 'fromRow', 'fields', 'fieldsChevron', 'fileInput', 'imageInput', 'attachments', 'scroller', 'formatBar', 'formatToggle', 'sendBtn', 'sendLabel', 'sendProgress', 'sendDots', 'sendCancelHint', 'errors', 'plainBody', 'plainToggle', 'plainCheck', 'plainWarning', 'plainWarningConfirm', 'sendWarning', 'sendWarningBody', 'sendWarningConfirm', 'richOnly', 'imageSize', 'sendSize'];
 
     /** Below this the dock window is the whole screen — matches Tailwind's md. */
     static MOBILE_QUERY = '(max-width: 767px)';
@@ -100,9 +100,18 @@ export default class extends Controller {
         signatures: { type: Object, default: {} },
         // Every From option's default Bcc list (#692), on the same tokens.
         defaultBcc: { type: Object, default: {} },
+        // Every From option's default Reply-To list (#1237), on the same tokens.
+        defaultReplyTo: { type: Object, default: {} },
+        // The request that opened this window saved its draft, to hold the
+        // files or pictures a reply or forward copies (#1206). Closed with
+        // nothing done to it, that draft is deleted again — see close().
+        openedSaved: { type: Boolean, default: false },
     }
 
     #autosaveTimer = null
+
+    /** The draft save in flight, which the next one waits for — see saveDraft(). */
+    #draftSave = Promise.resolve()
 
     /**
      * The id of the turbo-frame this window was rendered into.
@@ -115,6 +124,24 @@ export default class extends Controller {
     #frameId = null
 
     connect() {
+        // The size line follows the strip, which is replaced whole whenever a
+        // file comes or goes (#1205).
+        // Untouched until anything at all is done in the window: a key, a
+        // changed field, a file added or taken off. Wider than _contentLength()
+        // on purpose — a recipient picked or a copied file removed is work
+        // somebody would expect to find in Drafts.
+        this._openedSavedUntouched = true === this.openedSavedValue;
+
+        if (true === this.hasAttachmentsTarget) {
+            this._sendSizeObserver = new MutationObserver(() => {
+                this._openedSavedUntouched = false;
+                this.syncSendSize();
+            });
+            this._sendSizeObserver.observe(this.attachmentsTarget, { childList: true, subtree: true });
+        }
+
+        this.syncSendSize();
+
         const input = this.element.querySelector('.compose-to[data-prototype]');
         this._ensureEntry(input);
         this.#frameId = this.element.closest('turbo-frame')?.id ?? null;
@@ -149,7 +176,19 @@ export default class extends Controller {
             form.action = this.sendUrlValue;
             form.addEventListener('submit', this._boundHandleSubmit);
             form.addEventListener('input', this._boundAutosave);
+
+            if (true === this._openedSavedUntouched) {
+                const touched = () => { this._openedSavedUntouched = false; };
+
+                form.addEventListener('input', touched, { once: true });
+                form.addEventListener('change', touched, { once: true });
+            }
         }
+
+        // What "untouched" is measured against — see _contentLength(). Taken
+        // before anything can type into it: a template fills the subject
+        // later, and that is the user's doing.
+        this._openedSubject = this.hasSubjectTarget ? this.subjectTarget.value.trim() : '';
 
         // Mirror subject into header title
         const subjectInput = this.element.querySelector('[name$="[subject]"]');
@@ -174,6 +213,10 @@ export default class extends Controller {
             if ('forward' !== this.modeValue || true === this.collapseForwardQuoteValue) {
                 this._collapseQuotedContent();
             }
+
+            // A draft can come back with its quote first: the line its
+            // writer deleted is not in what was saved (#1210).
+            this._keepLineAboveQuote();
 
             // A window with nobody to send to starts in To: the recipient is
             // the one thing the mail cannot leave without, and it is the
@@ -204,6 +247,17 @@ export default class extends Controller {
             this.bodyTarget.addEventListener('paste',    this._boundBodyPaste);
             this.bodyTarget.addEventListener('drop',     this._boundBodyDrop);
             this.bodyTarget.addEventListener('dragover', this._boundBodyDragOver);
+
+            // After every edit: an emptied quote goes, and a line stays above
+            // the one that is left (#1210).
+            this._boundKeepLineAboveQuote = (event) => {
+                this._dropEmptiedQuote(event);
+                this._keepLineAboveQuote();
+            };
+            this.bodyTarget.addEventListener('input', this._boundKeepLineAboveQuote);
+
+            this._boundGuardQuoteDelete = this._guardQuoteDelete.bind(this);
+            this.bodyTarget.addEventListener('beforeinput', this._boundGuardQuoteDelete);
 
             this._connectImageEditor();
         }
@@ -292,7 +346,7 @@ export default class extends Controller {
      * copies it onto whatever Tom Select actually built.
      */
     _nameAddressFields() {
-        for (const row of this._addressRows()) {
+        for (const row of this._addressFieldRows()) {
             const label = row.querySelector('label');
             const input = row.querySelector('.ts-control input');
 
@@ -300,7 +354,11 @@ export default class extends Controller {
                 continue;
             }
 
-            input.setAttribute('aria-label', label.textContent.trim());
+            // A label that is abbreviated on screen carries its full name in
+            // `title` (Reply-To, #1237); that is the one to say out loud.
+            const name = (label.title || label.textContent).trim();
+
+            input.setAttribute('aria-label', name);
 
             // The original <select> too. Tom Select leaves it in the DOM under
             // `ts-hidden-accessible` — visually hidden, still in the
@@ -310,7 +368,7 @@ export default class extends Controller {
             const original = row.querySelector('select.ts-hidden-accessible, select');
 
             if (null !== original) {
-                original.setAttribute('aria-label', label.textContent.trim());
+                original.setAttribute('aria-label', name);
             }
 
             // The error is about the FIELD, so it has to point at the field.
@@ -322,8 +380,15 @@ export default class extends Controller {
             input.setAttribute('aria-describedby', this._errorsId());
 
             this._tameAddressField(this._tomSelectFor(row.querySelector('.ts-wrapper')), input);
-            this._acceptDraggedChips(this._tomSelectFor(row.querySelector('.ts-wrapper')));
+
+            // Chips move between recipient rows only: a recipient dragged
+            // into Reply-To would silently stop being sent the mail.
+            if (this._addressRows().includes(row)) {
+                this._acceptDraggedChips(this._tomSelectFor(row.querySelector('.ts-wrapper')));
+            }
         }
+
+        this._hintReplyTo();
 
         this._markInvalid(this.hasErrorsTarget && false === this.errorsTarget.classList.contains('hidden'));
     }
@@ -949,6 +1014,7 @@ export default class extends Controller {
     }
 
     disconnect() {
+        this._sendSizeObserver?.disconnect();
         clearTimeout(this.#autosaveTimer);
         clearInterval(this._sendingTicker);
         clearTimeout(this._sendHoldTimer);
@@ -971,6 +1037,8 @@ export default class extends Controller {
             this.bodyTarget.removeEventListener('paste',    this._boundBodyPaste);
             this.bodyTarget.removeEventListener('drop',     this._boundBodyDrop);
             this.bodyTarget.removeEventListener('dragover', this._boundBodyDragOver);
+            this.bodyTarget.removeEventListener('input', this._boundKeepLineAboveQuote);
+            this.bodyTarget.removeEventListener('beforeinput', this._boundGuardQuoteDelete);
             this.bodyTarget.removeEventListener('input', this._boundBodyHistory);
         }
 
@@ -1623,6 +1691,19 @@ export default class extends Controller {
         ].filter((row) => null !== row);
     }
 
+    /**
+     * Every row that takes addresses: the recipients and Reply-To (#1237).
+     * For what any address field needs — a name, the paste and typo
+     * handling, committing what was typed before a send. What is about who
+     * receives the mail stays on _addressRows(), which Reply-To is not in.
+     */
+    _addressFieldRows() {
+        return [
+            this.hasReplyToFieldTarget ? this.replyToFieldTarget : null,
+            ...this._addressRows(),
+        ].filter((row) => null !== row);
+    }
+
     /** Focus the first visible address row after `wrapper`, else the subject. */
     _focusAfterAddressRow(wrapper) {
         const rows  = this._addressRows();
@@ -1660,6 +1741,21 @@ export default class extends Controller {
     /**
      * Wraps every top-level blockquote and forwarded-message div in a
      * collapsible toggle so the compose window doesn't grow unbounded.
+     *
+     * The box is sealed (`contenteditable="false"`), not just its button
+     * (#1210). Only the button used to be, so the box itself was ordinary
+     * text: the caret could stand in it in front of the button, and whatever
+     * was typed or pasted there went into the box. Send's emptiness check
+     * takes the box out before counting, so it asked "This message has no
+     * text" about lines the writer could read. Deleting the quote was the
+     * usual way in — the line above went, the box stayed because its button
+     * cannot be deleted, and everything typed after that went in with it.
+     * Sealed, the caret cannot enter it and a delete takes it whole.
+     *
+     * Unfolded, the quote itself is editable, so it can still be trimmed; the
+     * box around it stays sealed, so the button's side of it never becomes
+     * somewhere to write. In front of the box is outside it, and
+     * _keepLineAboveQuote() keeps a line there to write in.
      */
     _collapseQuotedContent() {
         const editor = this.bodyTarget;
@@ -1681,44 +1777,68 @@ export default class extends Controller {
 
             const wrapper = document.createElement('div');
             wrapper.dataset.quoteWrapped = '1';
+            wrapper.contentEditable = 'false';
             wrapper.style.cssText = 'margin-top: 0.5em;';
+
+            // One chip, drawn by the rule that draws the recipient chips
+            // (.quote-chip beside .ts-control .item in tom-select.css), with
+            // its × inside it. It was two outlined pills of its own, styled
+            // inline, which looked like nothing else in the window.
+            const chip = document.createElement('span');
+            chip.contentEditable = 'false';
+            chip.dataset.quoteChip = '1';
+            chip.className = 'quote-chip';
 
             const toggle = document.createElement('button');
             toggle.type = 'button';
-            toggle.contentEditable = 'false';
             toggle.dataset.quoteToggle = '1';
-            toggle.textContent = `··· (${this._t('quoteShow', 'show quoted text')})`;
-            toggle.style.cssText = [
-                'display: inline-block',
-                'margin-bottom: 0.4em',
-                'padding: 0.1em 0.6em',
-                'font-size: 0.75em',
-                'border: 1px solid #d1d5db',
-                'border-radius: 9999px',
-                'background: transparent',
-                'color: #6b7280',
-                'cursor: pointer',
-                'user-select: none',
-            ].join(';');
-
-            // Prevent clicks on the toggle from moving the editor cursor.
-            toggle.addEventListener('mousedown', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-            });
+            toggle.className = 'quote-chip-label';
+            toggle.textContent = `··· ${this._t('quoteShow', 'show quoted text')}`;
 
             toggle.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopPropagation();
                 const isHidden = node.style.display === 'none';
                 node.style.display = isHidden ? '' : 'none';
+
+                if (isHidden) {
+                    node.contentEditable = 'true';
+                } else {
+                    node.removeAttribute('contenteditable');
+                }
+
                 toggle.textContent = isHidden
-                    ? `··· (${this._t('quoteHide', 'hide quoted text')})`
-                    : `··· (${this._t('quoteShow', 'show quoted text')})`;
+                    ? `··· ${this._t('quoteHide', 'hide quoted text')}`
+                    : `··· ${this._t('quoteShow', 'show quoted text')}`;
             });
 
+            // The way to delete the quote on purpose. Sealed, it cannot be
+            // selected with the writer's text any more — select-all stops at
+            // the box — and a caret's Backspace or Delete beside it is
+            // refused (_guardQuoteDelete), so it needs a control of its own.
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.dataset.quoteRemove = '1';
+            remove.className = 'remove';
+            remove.textContent = '×';
+            remove.title = this._t('quoteRemove', 'remove quoted text');
+            remove.setAttribute('aria-label', remove.title);
+
+            remove.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                this._removeQuote(wrapper);
+            });
+
+            // Clicks on the chip must not move the editor's caret.
+            chip.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+            });
+
+            chip.append(toggle, remove);
             node.parentNode.insertBefore(wrapper, node);
-            wrapper.appendChild(toggle);
+            wrapper.appendChild(chip);
             wrapper.appendChild(node);
 
             // Start collapsed.
@@ -1798,7 +1918,229 @@ export default class extends Controller {
             }
         }
 
-        return editor.firstChild;
+        // Nothing but the folded quote. This used to return the box itself,
+        // which put the caret inside it, in front of its button (#1210); the
+        // line connect() keeps above it is where the caret goes instead.
+        this._keepLineAboveQuote();
+
+        const box = editor.querySelector(':scope > [data-quote-wrapped]');
+        const line = box?.previousElementSibling ?? null;
+
+        return null === line ? editor.firstChild : line;
+    }
+
+    /** A new empty line in front of `node`, in the editor's own line shape (a <div>, #807). */
+    _lineBefore(node) {
+        const line = document.createElement('div');
+
+        line.appendChild(document.createElement('br'));
+        node.before(line);
+
+        return line;
+    }
+
+    /**
+     * A caret's Backspace or Delete never takes the folded quote (#1210).
+     *
+     * Sealing the quote made it something a delete takes whole, and Chrome
+     * takes it from places it should not: Backspace in an empty first line
+     * removed the line and the quote with it, while the range Chrome
+     * announced for that delete was the empty line alone — so the announced
+     * range cannot be what this goes by, and the caret's position is.
+     * Cancelled: a delete at the very start of the body (there is nothing
+     * before it to delete), backwards from the line just below the quote,
+     * and forwards from the line just above it. A selection is the writer
+     * saying what goes, and is left to the browser: selecting the quote and
+     * deleting it still deletes it.
+     */
+    _guardQuoteDelete(event) {
+        if (false === event.inputType.startsWith('delete')) {
+            return;
+        }
+
+        const selection = window.getSelection();
+
+        if (null === selection || 0 === selection.rangeCount || false === selection.isCollapsed) {
+            return;
+        }
+
+        const backward = event.inputType.endsWith('Backward');
+        const forward = event.inputType.endsWith('Forward');
+
+        if (false === backward && false === forward) {
+            return;
+        }
+
+        const line = this._topLevelBlock(selection.anchorNode);
+
+        if (null === line || this.bodyTarget.querySelector(':scope > [data-quote-wrapped]') === null) {
+            return;
+        }
+
+        const edge = document.createRange();
+
+        if (backward) {
+            edge.setStart(line, 0);
+            edge.setEnd(selection.anchorNode, selection.anchorOffset);
+        } else {
+            edge.setStart(selection.anchorNode, selection.anchorOffset);
+            edge.setEnd(line, line.childNodes.length);
+        }
+
+        // Not at the line's edge: the delete stays inside the line.
+        if ('' !== edge.toString() || null !== edge.cloneContents().querySelector('img')) {
+            return;
+        }
+
+        const neighbour = this._blockBeside(line, backward ? 'previousSibling' : 'nextSibling');
+        const sealed = neighbour instanceof Element && neighbour.matches('[data-quote-wrapped]');
+
+        if (true === sealed || (true === backward && null === neighbour)) {
+            event.preventDefault();
+        }
+    }
+
+    /**
+     * Delete a folded quote, box and all, as one undoable step.
+     *
+     * Through the editor's own delete rather than node.remove(): that keeps
+     * it on the undo stack, so Ctrl+Z brings the quote back — with its
+     * buttons, which are the same nodes and keep their listeners.
+     *
+     * The selection runs from the end of the line above to the start of an
+     * empty line put in after the box, not around the box alone. A selection
+     * that ends after a sealed block has no caret position to end at when the
+     * block is last in the editor, so Chrome collapsed it to the end of the
+     * line above and the "delete" was a Backspace: the last character the
+     * writer typed went, and the quote stayed. The empty line rather than
+     * whatever follows, because the delete joins the two ends: joined to the
+     * signature, its first line would have run on from the writer's last.
+     */
+    _removeQuote(box) {
+        this._keepLineAboveQuote();
+
+        const above = this._blockBeside(box, 'previousSibling');
+
+        if (null === above) {
+            return;
+        }
+
+        const below = document.createElement('div');
+
+        below.appendChild(document.createElement('br'));
+        box.after(below);
+
+        const selection = window.getSelection();
+        const range = document.createRange();
+
+        range.selectNodeContents(above);
+        range.collapse(false);
+        range.setEnd(below, 0);
+
+        this.bodyTarget.focus({ preventScroll: true });
+        selection.removeAllRanges();
+        selection.addRange(range);
+        document.execCommand('delete');
+
+        this._afterBodyEdit();
+    }
+
+    /**
+     * An unfolded quote edited down to nothing takes its box with it.
+     *
+     * The other way to delete the quote on purpose: unfold it, select what is
+     * in it, delete. Without this, the box stayed behind with nothing in it,
+     * a "hide quoted text" pill over an empty space. Only the quote the edit
+     * was in, so a quote that arrived empty is not swept away by a keystroke
+     * elsewhere, and never one still waiting for its decrypted original
+     * (data-quote-sealed, filled in by the encryption controller).
+     */
+    _dropEmptiedQuote(event) {
+        const box = event.target instanceof Element ? event.target.closest('[data-quote-wrapped]') : null;
+        const quote = box?.querySelector(':scope > [data-quoted], :scope > blockquote, :scope > div[style*="border-top"]') ?? null;
+
+        if (null === quote || null !== quote.querySelector('img, [data-quote-sealed]') || '' !== quote.textContent.trim()) {
+            return;
+        }
+
+        this._removeQuote(box);
+    }
+
+    /** The child of the editor that holds `node`, or null outside it. */
+    _topLevelBlock(node) {
+        let current = node;
+
+        while (null !== current && current.parentNode !== this.bodyTarget) {
+            current = current.parentNode;
+        }
+
+        return current;
+    }
+
+    /** The next block in `direction`, past the whitespace between blocks. */
+    _blockBeside(node, direction) {
+        let current = node[direction];
+
+        while (current?.nodeType === Node.TEXT_NODE && '' === current.textContent.trim()) {
+            current = current[direction];
+        }
+
+        return current;
+    }
+
+    /**
+     * Keep a line above the folded quote when nothing else is (#1210).
+     *
+     * The writer asked for the caret to be able to stand in front of the
+     * quote and still be outside it. Next to a sealed block at the top of an
+     * editor there is no such place without a line: Chrome has no caret
+     * position in front of a non-editable first block, so a click there lands
+     * nowhere and typed keys do nothing at all — not even a beforeinput to
+     * catch. Making the line on the first key was tried for that reason, and
+     * there is no first key to catch. So the line is kept instead: on open,
+     * and after every edit, which is how it goes — deleting the quote's
+     * neighbour, selecting from the top and cutting.
+     *
+     * Only above the first block. Below the quote is where the signature and
+     * a bottom-posted answer go, and both make their own line.
+     */
+    _keepLineAboveQuote() {
+        if (false === this.hasBodyTarget) {
+            return;
+        }
+
+        // The reply arrives as indented server HTML: whitespace-only text
+        // between blocks is layout, not a line.
+        let first = this.bodyTarget.firstChild;
+
+        while (first?.nodeType === Node.TEXT_NODE && '' === first.textContent.trim()) {
+            first = first.nextSibling;
+        }
+
+        if (false === (first instanceof Element && first.matches('[data-quote-wrapped]'))) {
+            return;
+        }
+
+        const line = this._lineBefore(first);
+
+        // Backspace on the last line above the quote removes it and leaves
+        // the caret at the top level of the editor, where it is drawn nowhere
+        // and the next Delete takes the quote with it. The caret goes into
+        // the new line — but only from there: a caret anywhere else is the
+        // writer's, and stays.
+        const selection = window.getSelection();
+        const anchor = selection?.anchorNode ?? null;
+        const stranded = anchor === this.bodyTarget
+            || (anchor?.parentNode === this.bodyTarget && anchor.nodeType === Node.TEXT_NODE && '' === anchor.textContent.trim());
+
+        if (true === stranded && true === selection.isCollapsed) {
+            const range = document.createRange();
+
+            range.setStart(line, 0);
+            range.collapse(true);
+            selection.removeAllRanges();
+            selection.addRange(range);
+        }
     }
 
     // ── Minimize ──────────────────────────────────────────────────────
@@ -2042,8 +2384,107 @@ export default class extends Controller {
         // what they have written.
         this._swapSignature(value);
         this._swapDefaultBcc(previous, value);
+        this._swapDefaultReplyTo(previous, value);
+        this._hintReplyTo();
+        this.syncSendSize();
 
         this._closeFromDropdown();
+    }
+
+    // ── What the From can send (#1205) ────────────────────────────────
+
+    /**
+     * The size line under the body: nothing while the draft is under half of
+     * what its From can send, "About 12 of 35 MB" above that, and the refusal
+     * Send would give once it is over. Nothing at all for a From whose limit
+     * is not known yet.
+     */
+    syncSendSize() {
+        if (false === this.hasSendSizeTarget) {
+            return;
+        }
+
+        const state = this._sendSizeState();
+
+        if (null === state || state.bytes * 2 < state.limit) {
+            this.sendSizeTarget.hidden = true;
+            this.sendSizeTarget.textContent = '';
+
+            return;
+        }
+
+        this.sendSizeTarget.hidden = false;
+        this.sendSizeTarget.textContent = true === state.over ? state.refusal : this._t('sendSizeMeter', 'About %size% of %limit% MB')
+            .replace('%size%', state.size)
+            .replace('%limit%', state.limitText);
+        this.sendSizeTarget.classList.toggle('text-danger', true === state.over);
+        this.sendSizeTarget.classList.toggle('text-ink-muted', false === state.over);
+    }
+
+    /** The draft against the chosen From's limit, or null when it has none. */
+    _sendSizeState() {
+        const from  = this.hasFromDropdownTarget && this.hasAccountSelectTarget
+            ? [...this.fromDropdownTarget.querySelectorAll('button[data-value]')]
+                .find((button) => button.dataset.value === this.accountSelectTarget.value)
+            : undefined;
+        const limit = Number(from?.dataset.sendLimit ?? 0);
+
+        if (undefined === from || false === limit > 0) {
+            return null;
+        }
+
+        const bytes     = this._estimatedMimeBytes();
+        const over      = bytes > limit;
+        const size      = this._megabytes(bytes);
+        const limitText = this._megabytes(limit);
+        const key       = undefined !== from.dataset.sendViaGraph ? 'sendSizeOverGraph' : 'sendSizeOver';
+        const refusal   = this._t(key, 'This message is about %size% MB, and %account% accepts up to %limit% MB.')
+            .replace('%size%', size)
+            .replace('%limit%', limitText)
+            .replace('%account%', from.dataset.label ?? '');
+
+        return { bytes, limit, over, size, limitText, refusal };
+    }
+
+    /**
+     * The message as the server will count it, from what the window holds.
+     * Roughly App\Domain\Helper\MimeSize::estimate(), kept in step by hand:
+     * the files exactly (base64 in 76-character lines), headers and body
+     * roughly. The server's own estimate decides at Send.
+     */
+    _estimatedMimeBytes() {
+        const base64 = (bytes) => {
+            if (false === bytes > 0) {
+                return 0;
+            }
+
+            const encoded = 4 * Math.ceil(bytes / 3);
+
+            return encoded + 2 * Math.ceil(encoded / 76);
+        };
+
+        let bytes = 4 * 1024;
+
+        if (true === this.hasAttachmentsTarget) {
+            for (const part of this.attachmentsTarget.querySelectorAll('[data-compose-part]')) {
+                bytes += 512 + (part.dataset.partName ?? '').length + base64(Number(part.dataset.partSize ?? 0));
+            }
+        }
+
+        if (true === this.hasBodyTarget) {
+            const html = this.bodyTarget.innerHTML;
+
+            bytes += new TextEncoder().encode(html).length * 1.1;
+        }
+
+        return Math.round(bytes);
+    }
+
+    /** Whole megabytes above ten, one decimal below — SendSizeCheck::megabytes(). */
+    _megabytes(bytes) {
+        const mb = bytes / (1024 * 1024);
+
+        return mb >= 10 ? String(Math.round(mb)) : Math.max(0.1, Math.round(mb * 10) / 10).toFixed(1);
     }
 
     // ── Default Bcc ───────────────────────────────────────────────────
@@ -2124,6 +2565,94 @@ export default class extends Controller {
             if (this.hasBccBtnTarget) {
                 this.bccBtnTarget.classList.add('hidden');
             }
+        }
+    }
+
+    /** The default Reply-To list of one From token. See DefaultReplyToProvider::tokenMap(). */
+    _defaultReplyToFor(token) {
+        const map = this.hasDefaultReplyToValue ? this.defaultReplyToValue : {};
+        const key = this._fromKeys(token).find((candidate) => undefined !== map?.[candidate]);
+
+        return undefined !== key ? map[key] : [];
+    }
+
+    /**
+     * Trade the old From's default Reply-To for the new one's (#1237), as
+     * _swapDefaultBcc() trades the copies: only the old address's defaults
+     * are taken out, so a Reply-To typed for this message stays. Unlike Bcc,
+     * nothing is held back for being in To or Cc — a Reply-To sends nobody
+     * anything, so naming a recipient there is no second copy.
+     */
+    _swapDefaultReplyTo(previous, next) {
+        if (previous === next || false === this.hasReplyToFieldTarget) {
+            return;
+        }
+
+        const select = this._tomSelectFor(this.replyToFieldTarget.querySelector('.ts-wrapper'));
+
+        if (null === select) {
+            return;
+        }
+
+        const lower    = (list) => list.map((address) => String(address).toLowerCase());
+        const outgoing = lower(this._defaultReplyToFor(previous));
+        const incoming = lower(this._defaultReplyToFor(next));
+        const present  = new Set();
+
+        [...select.items].forEach((value) => {
+            const address = this._chipAddress(select, value).toLowerCase();
+
+            if (outgoing.includes(address) && false === incoming.includes(address)) {
+                select.removeItem(value);
+            } else {
+                present.add(address);
+            }
+        });
+
+        const added = incoming.filter((address) => false === present.has(address));
+
+        added.forEach((address) => select.createItem(address, false));
+
+        // Shown when the new From brings one, without unfolding an inline
+        // window's header, as the Bcc row is.
+        if (added.length > 0) {
+            this._setReplyToOpen(true);
+        }
+    }
+
+    /**
+     * The From address, greyed, in a Reply-To row with nothing in it: that is
+     * where replies go then. Only a hint, never sent, and gone while there is
+     * an address, which is why the row's own changes come through here too.
+     */
+    _hintReplyTo() {
+        const select = this.hasReplyToFieldTarget
+            ? this._tomSelectFor(this.replyToFieldTarget.querySelector('.ts-wrapper'))
+            : null;
+
+        if (null === select) {
+            return;
+        }
+
+        if (true !== select.plmailHinted) {
+            select.plmailHinted = true;
+            select.on('item_add', () => this._hintReplyTo());
+            select.on('item_remove', () => this._hintReplyTo());
+        }
+
+        const from = this.hasAccountSelectTarget ? this.accountSelectTarget.value : '';
+
+        select.settings.placeholder = 0 === select.items.length ? (String(from).split('|')[1] ?? '') : '';
+        select.control_input.setAttribute('placeholder', select.settings.placeholder);
+    }
+
+    /** The Reply-To row shown and the word on the From line hidden, or back. */
+    _setReplyToOpen(open) {
+        this.replyToFieldTarget.classList.toggle('hidden', false === open);
+
+        if (this.hasReplyToBtnTarget) {
+            this.replyToBtnTarget.classList.toggle('hidden', open);
+            this.fromBtnTarget.classList.toggle('col-span-2', open);
         }
     }
 
@@ -2810,11 +3339,23 @@ export default class extends Controller {
         return false === body && false === plain && false === subject;
     }
 
-    async close() {
+    async close(event = null) {
         document.body.style.overflow = '';
 
         const frame = this.element.closest('turbo-frame');
         const id    = this._messageId();
+
+        // A reply or forward whose draft the server saved only to hold the
+        // copies it made, closed with nothing done to it: deleted, so it
+        // leaves no draft, as an untouched window without copies does
+        // (#1216). Only from the close button — `event` is its click. The
+        // other callers close a window whose draft is spoken for: the trash
+        // button has already deleted it, and a send has turned it into mail.
+        if (null !== event && null !== id && true === this._closesUntouched()) {
+            await this.#deleteDraft(id);
+
+            return;
+        }
 
         // In-place draft: the frame IS the row, so put the row markup back
         // rather than leaving a hole in the conversation. Rendered server
@@ -2858,6 +3399,24 @@ export default class extends Controller {
             return;
         }
 
+        await this.#deleteDraft(id);
+    }
+
+    /**
+     * Whether close() deletes the window's draft rather than keeping it: the
+     * server saved it on opening (`openedSaved`), nothing has been done in the
+     * window since, and nothing is written in it.
+     */
+    _closesUntouched() {
+        return true === this._openedSavedUntouched && 0 === this._contentLength();
+    }
+
+    /**
+     * Delete the draft everywhere and take the window and its row away — the
+     * trash button's work once it has asked, and close()'s for a draft nobody
+     * touched.
+     */
+    async #deleteDraft(id) {
         clearTimeout(this.#autosaveTimer);
 
         const frame  = this.element.closest('turbo-frame');
@@ -2949,9 +3508,14 @@ export default class extends Controller {
      * Move the inline draft into the floating dock. The draft has to be saved
      * first so the dock can load it by id — saveDraft() rewrites sendUrlValue
      * to /compose/send/{id}, which is where the id comes from.
+     *
+     * `allowEmpty`, because a reply popped out before anything is written in
+     * it still needs that row. It used to get one only because its "Re: …"
+     * subject counted as writing; once it no longer did (#1216), popping out
+     * an untouched reply saved nothing and the dock never opened.
      */
     async popOut() {
-        await this.saveDraft(null, { force: true });
+        await this.saveDraft(null, { force: true, allowEmpty: true });
 
         const id = this.sendUrlValue.match(/\/send\/(\d+)/)?.[1];
         const dock = document.querySelector('turbo-frame#compose_dock');
@@ -3071,7 +3635,13 @@ export default class extends Controller {
             return;
         }
 
-        const url    = this.hasDraftUrlValue ? this.draftUrlValue : form.action;
+        // The same window when the server saved it on opening: close() deletes
+        // that draft, and the close button calls this first — a save sent now
+        // would race the delete, and could arrive after it.
+        if (false === allowEmpty && true === this._closesUntouched()) {
+            return;
+        }
+
         const status = this.hasSaveStatusTarget ? this.saveStatusTarget : null;
         const body   = new FormData(form);
 
@@ -3087,7 +3657,22 @@ export default class extends Controller {
 
         this._setStatus(this._t('saving', 'Saving…'), 'text-ink-faint');
 
+        // One save at a time, and the URL read only once the one before has
+        // finished. A window's first save goes to the "create" route and
+        // learns its id from the answer (_adoptSavedUrls()); a second save
+        // that started before then went to the create route too, and made a
+        // second draft. The close button does exactly that when it is pressed
+        // just as an autosave is out, and two identical rows stayed in Drafts
+        // (#1221). What is saved is still what was on screen at the call:
+        // the body is read above, before the wait.
+        const previous = this.#draftSave;
+        let finished;
+        this.#draftSave = new Promise((resolve) => { finished = resolve; });
+
         try {
+            await previous;
+
+            const url      = this.hasDraftUrlValue ? this.draftUrlValue : form.action;
             const response = await fetch(url, {
                 method: 'POST',
                 body,
@@ -3130,6 +3715,8 @@ export default class extends Controller {
             }
         } catch (_) {
             this._setStatus(this._t('saveFailed', 'Could not save the draft'), 'text-danger');
+        } finally {
+            finished();
         }
     }
 
@@ -3231,14 +3818,17 @@ export default class extends Controller {
      *
      * Counting the subject does not weaken what the threshold is FOR. Its job
      * is to stop a composer that was merely opened from littering the Drafts
-     * list — and a composer that was merely opened has an empty subject. The
-     * only drafts this newly saves are ones with something deliberately typed
-     * in them.
+     * list — so the subject counts only once it differs from the one the
+     * window opened with. A reply opens as "Re: …" and a forward as
+     * "Fwd: …", and when any subject counted, the close gate in saveDraft()
+     * never held for them: Reply, then the X, left a "Re: …" draft in Drafts
+     * with nothing written in it (#1216).
      */
     _contentLength() {
-        const subject = this.hasSubjectTarget ? this.subjectTarget.value.trim().length : 0;
+        const subject = this.hasSubjectTarget ? this.subjectTarget.value.trim() : '';
+        const written = subject === this._openedSubject ? 0 : subject.length;
 
-        return subject + this._typedLength();
+        return written + this._typedLength();
     }
 
     /**
@@ -3477,6 +4067,20 @@ export default class extends Controller {
             return false;
         }
 
+        // Too large for its From: not a question with "send anyway" on it,
+        // because the server would refuse it anyway. The size line beside
+        // the attachments already says so in red; it is brought into view
+        // rather than said a second time. The server refuses the same if this
+        // is skipped (SendSizeCheck).
+        const size = this._sendSizeState();
+
+        if (null !== size && true === size.over) {
+            this.syncSendSize();
+            this.sendSizeTarget.scrollIntoView({ block: 'nearest' });
+
+            return false;
+        }
+
         this._clearError();
 
         // Answered already, on the panel below. One question, one answer.
@@ -3533,7 +4137,7 @@ export default class extends Controller {
      *                    had typed to fix it.
      */
     _commitPendingAddresses() {
-        for (const row of this._addressRows()) {
+        for (const row of this._addressFieldRows()) {
             const input  = row.querySelector('.ts-control input');
             const select = this._tomSelectFor(row.querySelector('.ts-wrapper'));
 
@@ -4133,9 +4737,22 @@ export default class extends Controller {
         this._dimmed = [];
     }
 
-    /** Whether this window is a forward whose body still carries the quote. */
+    /**
+     * Whether this window is a forward that still carries the original:
+     * quoted in the body, or attached as an .eml (#1199), where the file is
+     * the message and an empty body is the usual case, not a mistake.
+     */
     _forwardCarryingQuote() {
-        if ('forward' !== this.modeValue || false === this.hasBodyTarget) {
+        if ('forward' !== this.modeValue) {
+            return false;
+        }
+
+        if (true === this.hasAttachmentsTarget
+            && null !== this.attachmentsTarget.querySelector('[data-compose-part][data-part-type="message/rfc822"]')) {
+            return true;
+        }
+
+        if (false === this.hasBodyTarget) {
             return false;
         }
 
@@ -6089,6 +6706,16 @@ export default class extends Controller {
         if (this.hasBccBtnTarget) {
             this.bccBtnTarget.classList.add('hidden');
         }
+    }
+
+    /**
+     * Open the Reply-To row (#1237) and put the cursor in it: the word on
+     * the From line is only ever clicked to type an address there.
+     */
+    showReplyTo() {
+        this._revealFields();
+        this._setReplyToOpen(true);
+        this._tomSelectFor(this.replyToFieldTarget.querySelector('.ts-wrapper'))?.focus();
     }
     // ── Helpers ───────────────────────────────────────────────────────
 

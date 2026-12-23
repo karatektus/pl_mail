@@ -119,7 +119,7 @@ final class GraphTaskDriverTest extends TestCase
         $http = new MockHttpClient([$this->json(['error' => ['code' => 'ErrorAccessDenied', 'message' => 'Access is denied.']], 403)]);
 
         $this->expectException(CalendarSyncPermanentException::class);
-        $this->expectExceptionMessage('Reconnect the account and allow tasks');
+        $this->expectExceptionMessageIsOrContains('Reconnect the account and allow tasks');
 
         $this->driver($http)->pull($this->list(), null);
     }
@@ -136,7 +136,7 @@ final class GraphTaskDriverTest extends TestCase
         $list->account->oauthGrantedScopes = 'Mail.ReadWrite Tasks.ReadWrite User.Read';
 
         $this->expectException(CalendarSyncPermanentException::class);
-        $this->expectExceptionMessage('it has no Exchange Online mailbox');
+        $this->expectExceptionMessageIsOrContains('it has no Exchange Online mailbox');
 
         $this->driver($http)->discover(CalendarSource::ofAccount($list->account));
     }
@@ -150,7 +150,7 @@ final class GraphTaskDriverTest extends TestCase
         $list->account->oauthGrantedScopes = 'Mail.ReadWrite Tasks.ReadWrite User.Read';
 
         $this->expectException(CalendarSyncPermanentException::class);
-        $this->expectExceptionMessage('it has no Exchange Online mailbox');
+        $this->expectExceptionMessageIsOrContains('it has no Exchange Online mailbox');
 
         $this->driver($http)->pull($list, null);
     }

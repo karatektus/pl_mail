@@ -12,7 +12,6 @@ use App\Jmap\Method\Mail\EmailUnreactMethod;
 use App\Jmap\Protocol\Capability;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Session\SessionBuilder;
-use App\Service\Mail\Reaction\ReactionSender;
 use App\Tests\Jmap\JmapTestCase;
 use DateTimeImmutable;
 use Symfony\Component\Messenger\Envelope;
@@ -131,11 +130,40 @@ final class EmailReactionsTest extends JmapTestCase
 
         $answer = $this->react->handle(['accountId' => $this->accountId(), 'emailId' => (string) $target->id, 'emoji' => '❤️'], $this->context());
 
-        self::assertSame(ReactionSender::UNDO_WINDOW_MS, $answer['undoWindow']);
-        self::assertLessThan(ReactionSender::HOLD_MS, ReactionSender::UNDO_WINDOW_MS, 'Undo ends before the send');
+        // The ten seconds everybody has until they choose (#1228), with Undo
+        // ending two seconds before the send.
+        self::assertSame(8_000, $answer['undoWindow']);
 
         $envelope = $this->sendFor($answer['emailId']);
-        self::assertSame(ReactionSender::HOLD_MS, $envelope?->last(DelayStamp::class)?->getDelay());
+        self::assertSame(10_000, $envelope?->last(DelayStamp::class)?->getDelay());
+    }
+
+    /**
+     * The person's undo send time holds a reaction too (#1228), and with it
+     * Off the reaction goes at once and the answer offers no Undo.
+     */
+    public function testReactFollowsTheUndoSendSetting(): void
+    {
+        [$target] = $this->conversation();
+        $this->user->sendReactions   = true;
+        $this->user->undoSendSeconds = 30;
+        $this->em->flush();
+
+        $answer = $this->react->handle(['accountId' => $this->accountId(), 'emailId' => (string) $target->id, 'emoji' => '❤️'], $this->context());
+
+        self::assertSame(28_000, $answer['undoWindow']);
+        self::assertSame(30_000, $this->sendFor($answer['emailId'])?->last(DelayStamp::class)?->getDelay());
+
+        $this->user->undoSendSeconds = 0;
+        $this->em->flush();
+
+        $answer = $this->react->handle(['accountId' => $this->accountId(), 'emailId' => (string) $target->id, 'emoji' => '🎉'], $this->context());
+
+        self::assertSame(0, $answer['undoWindow'], 'nothing to undo');
+
+        $envelope = $this->sendFor($answer['emailId']);
+        self::assertNotNull($envelope, 'sent all the same');
+        self::assertNull($envelope->last(DelayStamp::class), 'and not held');
     }
 
     /** Taken back in time: the reaction is gone, and so is the chip it made. */
@@ -204,7 +232,7 @@ final class EmailReactionsTest extends JmapTestCase
         $this->user->sendReactions = true;
 
         $this->expectException(MethodException::class);
-        $this->expectExceptionMessage('exactly one emoji');
+        $this->expectExceptionMessageIsOrContains('exactly one emoji');
 
         $this->react->handle(['accountId' => $this->accountId(), 'emailId' => (string) $target->id, 'emoji' => 'yes'], $this->context());
     }

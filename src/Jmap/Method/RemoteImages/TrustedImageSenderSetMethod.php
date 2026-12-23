@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\RemoteImages;
 
-use App\Entity\Mail\TrustedImageSender;
+use App\Entity\Mail\SenderException;
+use App\Entity\Mail\SenderExceptionPurpose;
 use App\Entity\User\User;
 use App\Jmap\Mapper\TrustedImageSenderMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
-use App\Repository\Mail\TrustedImageSender\TrustedImageSenderRepository;
+use App\Repository\Mail\SenderException\SenderExceptionRepository;
 
 /**
  * "TrustedImageSender/set" (pl_mail_android#57): trust a sender, a pattern or a
@@ -32,7 +33,7 @@ use App\Repository\Mail\TrustedImageSender\TrustedImageSenderRepository;
 final class TrustedImageSenderSetMethod implements JmapMethod
 {
     public function __construct(
-        private readonly TrustedImageSenderRepository $repository,
+        private readonly SenderExceptionRepository $repository,
         private readonly TrustedImageSenderMapper $mapper,
     ) {
     }
@@ -73,7 +74,7 @@ final class TrustedImageSenderSetMethod implements JmapMethod
         foreach ($arguments['create'] ?? [] as $creationId => $properties) {
             $creationId = (string) $creationId;
             $input      = is_array($properties) ? ($properties['address'] ?? null) : null;
-            $entry      = is_string($input) ? TrustedImageSender::entryFor($input) : null;
+            $entry      = is_string($input) ? SenderException::entryFor($input) : null;
 
             if (null === $entry || array_diff(array_keys((array) $properties), ['address', 'kind']) !== []) {
                 $notCreated[$creationId] = [
@@ -87,9 +88,9 @@ final class TrustedImageSenderSetMethod implements JmapMethod
                 continue;
             }
 
-            $this->repository->add($user, $entry);
+            $this->repository->add($user, SenderExceptionPurpose::Images, $entry);
 
-            foreach ($this->repository->findForUser($user) as $stored) {
+            foreach ($this->repository->findForUser($user, SenderExceptionPurpose::Images) as $stored) {
                 if ($stored->address === $entry) {
                     $created[$creationId] = $this->mapper->toJmap($stored);
                     $context->recordCreatedId($creationId, (string) $stored->id);
@@ -107,7 +108,7 @@ final class TrustedImageSenderSetMethod implements JmapMethod
                 continue;
             }
 
-            $this->repository->removeEntry($user, (int) $id);
+            $this->repository->removeEntry($user, SenderExceptionPurpose::Images, (int) $id);
             $destroyed[] = $id;
         }
 
@@ -116,7 +117,7 @@ final class TrustedImageSenderSetMethod implements JmapMethod
                 throw new MethodException('invalidArguments', '"distrust" must be a list of addresses.');
             }
 
-            $this->repository->distrust($user, $address);
+            $this->repository->distrust($user, SenderExceptionPurpose::Images, $address);
         }
 
         if ([] !== ($arguments['distrust'] ?? [])) {
@@ -143,7 +144,7 @@ final class TrustedImageSenderSetMethod implements JmapMethod
     {
         $ids = [];
 
-        foreach ($this->repository->findForUser($user) as $entry) {
+        foreach ($this->repository->findForUser($user, SenderExceptionPurpose::Images) as $entry) {
             $ids[$entry->address] = (string) $entry->id;
         }
 

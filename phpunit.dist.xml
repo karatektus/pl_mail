@@ -19,6 +19,13 @@
              environment actually runs on must not be the thing it overwrites. -->
         <server name="APP_SECRETS_FILE" value="var/secrets/phpunit.env" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
+        <!-- Doctrine's deprecations as PHP ones, so that they fail a test.
+             DoctrineBundle only writes them to the log otherwise. Every one of
+             them, too: by default Doctrine reports each issue link once per
+             process, and one link covers several calls, so the first hides the
+             rest. -->
+        <server name="DOCTRINE_DEPRECATIONS" value="trigger" force="true" />
+        <server name="DOCTRINE_DEPRECATIONS_DEDUPLICATION" value="0" force="true" />
         <!-- compose.test.yaml switches the sign-in limits off for the browser
              suite; the tests here run with them on, and the throttle tests
              prove the real configuration is active. -->
@@ -40,8 +47,15 @@
         </testsuite>
     </testsuites>
 
+    <!-- Indirect ones count too. "Indirect" is a package calling a package, and
+         that is what a deprecated call in a template or a DQL string looks like:
+         Twig's runtime or Doctrine's parser reports it, never a file of ours.
+         Ignoring them is how the list toolbar came to write dozens of lines to
+         every production log with this suite green (#1241). One that really is
+         between two packages gets #[IgnoreDeprecations] on the test it shows
+         up in, with the package's name. -->
     <source ignoreSuppressionOfDeprecations="true"
-            ignoreIndirectDeprecations="true"
+            ignoreIndirectDeprecations="false"
             restrictNotices="true"
             restrictWarnings="true"
     >

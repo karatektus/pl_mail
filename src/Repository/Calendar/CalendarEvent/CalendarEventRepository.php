@@ -14,6 +14,7 @@ use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 use App\Jmap\Account\Owner;
 
@@ -64,8 +65,8 @@ class CalendarEventRepository extends ServiceEntityRepository
             ->andWhere('event.uid = :uid')
             ->setParameter('usr', $user)
             ->setParameter('uid', $uid)
-            ->orderBy('calendar.sortOrder', 'ASC')
-            ->addOrderBy('event.id', 'ASC')
+            ->orderBy('calendar.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('event.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -186,8 +187,8 @@ class CalendarEventRepository extends ServiceEntityRepository
             ->setParameter('user', $user)
             ->setParameter('calendarIds', $calendarIds)
             ->setParameter('deleted', SyncState::PendingDelete)
-            ->orderBy('event.startsAt', 'ASC')
-            ->addOrderBy('event.id', 'ASC')
+            ->orderBy('event.startsAt', SortDirection::Ascending)
+            ->addOrderBy('event.id', SortDirection::Ascending)
             ->getQuery()
             ->getSingleColumnResult();
 
@@ -246,7 +247,7 @@ class CalendarEventRepository extends ServiceEntityRepository
             ->where('event.calendar = :calendar')
             ->andWhere('event.remoteId IS NULL')
             ->setParameter('calendar', $calendar)
-            ->orderBy('event.id', 'ASC')
+            ->orderBy('event.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -279,8 +280,8 @@ class CalendarEventRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('event')
             ->where('event.calendar = :calendar')
             ->setParameter('calendar', $calendar)
-            ->orderBy('event.startsAt', 'ASC')
-            ->addOrderBy('event.id', 'ASC')
+            ->orderBy('event.startsAt', SortDirection::Ascending)
+            ->addOrderBy('event.id', SortDirection::Ascending)
             ->getQuery()
             ->toIterable();
     }
@@ -301,7 +302,7 @@ class CalendarEventRepository extends ServiceEntityRepository
             ->where('event.isRecurring = true')
             ->andWhere('event.recurrenceUntil IS NULL OR event.recurrenceUntil > :horizonEnd')
             ->setParameter('horizonEnd', $horizonEnd)
-            ->orderBy('event.id', 'ASC')
+            ->orderBy('event.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

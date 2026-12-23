@@ -134,7 +134,7 @@ test.describe("templates", () => {
         await expect(editor.locator("[data-pl-var]")).toHaveCount(2);
 
         // A typed address has an address and no name.
-        const to = page.locator(`${DOCK} .ts-control input`).first();
+        const to = page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control input`).first();
 
         await to.fill("dana@example.org");
         await to.press("Enter");

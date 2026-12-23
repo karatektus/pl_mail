@@ -190,7 +190,7 @@ final class CardDavDriverTest extends TestCase
         );
 
         $this->expectException(CalendarSyncException::class);
-        $this->expectExceptionMessage('The contacts server listed changed contacts but returned none of them when asked.');
+        $this->expectExceptionMessageIsOrContains('The contacts server listed changed contacts but returned none of them when asked.');
 
         $fixture->driver->pull(CardDavFixture::book(self::BOOK), null);
     }

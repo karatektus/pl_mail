@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:ce9c89806caf518b3252645af3036f14f80f2d28 -->
+<!-- translated-from: features/mail.md sha1:acfe4b676f9871571bd2b8431cdf975c4137636e -->
 
 # Mail
 
@@ -573,7 +573,7 @@ der Breite der Liste ab.
 | **Vorschau** | Was eine gestapelte Zeile von der Nachricht zeigt: **Keine**, **Hinter dem Betreff** in dessen eigener Zeile, **Eine Zeile** oder **Zwei Zeilen** darunter. Eine einzeilige Zeile zeigt die Vorschau immer hinter dem Betreff |
 | **Anhänge** | **Ausgeblendet**, eine **Büroklammer** oder **Chips**: bis zu drei Dateien mit Namen unter der Vorschau, dann „+N“. Ein Chip öffnet den Betrachter für PDF, Bild oder Video und lädt alles andere herunter |
 | **Labels** | **Vor dem Betreff** als Chips, als **Punkte** in der Farbe des Labels (der Name erscheint beim Überfahren), in einer **Eigenen Zeile** oder **Ausgeblendet** |
-| **Absender** | **Alle**, die in der Unterhaltung geschrieben haben, oder nur der **Zuletzt** schreibende. In Gesendet und Entwürfe nennt eine Zeile so oder so die Empfänger |
+| **Absender** | **Alle**, die in der Unterhaltung geschrieben haben, oder nur der **Zuletzt** schreibende. In Gesendet und Entwürfe nennt eine Zeile so oder so die Empfänger. Liegt in einer Unterhaltung ein Entwurf, den du noch nicht gesendet hast, enden die Namen mit einem roten **Entwurf**, und die Vorschau ist die des Entwurfs, wie bei Gmail |
 | **Datum** | **Intelligent** — heute die Uhrzeit, in diesem Jahr der Tag, davor das ganze Datum — oder **Datum und Uhrzeit** in jeder Zeile |
 | **Anzahl der Nachrichten** | Die Zahl hinter dem Betreff einer Unterhaltung |
 | **Pfeil für Beantwortet** | Ein Pfeil vor dem Betreff, wenn die neueste Mail der Unterhaltung beantwortet ist. Standardmäßig aus |
@@ -764,8 +764,9 @@ deine Notiz steht dabei zum Ändern bereit. Was die Administration mit dem Stape
 ## Konversationen
 
 Antworten klappen zu einer Konversation zusammen, von alt nach neu sortiert, die letzte
-Nachricht aufgeklappt. Jede Nachricht hat ihr eigenes Menü: **Markieren**, **Archivieren**,
-**Als ungelesen markieren**, **Diese Nachricht löschen**, **Drucken** und **Original anzeigen**.
+Nachricht aufgeklappt. Jede Nachricht hat ihr eigenes Menü: **Als Anhang weiterleiten**,
+**Markieren**, **Archivieren**, **Als ungelesen markieren**, **Diese Nachricht löschen**,
+**Drucken** und **Original anzeigen**.
 
 Um eine Konversation von ihrer neuesten Nachricht an zu lesen, wähle **Neueste zuerst** unter
 **Einstellungen → Lesen & Schreiben → Lesen → Reihenfolge in Konversationen**. Die neueste
@@ -810,11 +811,22 @@ Ist sie aus, hat jede Liste eine Zeile pro E-Mail, mit dem Datum dieser E-Mail:
 Beim Wechseln geht nichts verloren: Eine Anheftung oder Zurückstellung aus der einen Ansicht zeigt
 sich in der anderen (siehe [Anheften](#anheften) und [Zurückstellen](#zurückstellen)).
 
-**Original anzeigen** setzt die Nachricht aus der gespeicherten Header-Zuordnung und dem
-dekodierten Text wieder zusammen — ein roher RFC-822-Blob wird nicht aufbewahrt — und stellt
-die SPF-, DKIM- und DMARC-Urteile daneben, sofern der Anbieter einen
-`Authentication-Results`-Header hinterlassen hat. Sowohl dieser Punkt als auch **Drucken**
-öffnen in einem eigenen Tab.
+**Original anzeigen** zeigt die Nachricht so, wie sie angekommen ist, und stellt die SPF-, DKIM-
+und DMARC-Urteile daneben, sofern der Anbieter einen `Authentication-Results`-Header hinterlassen
+hat. Sowohl dieser Punkt als auch **Drucken** öffnen in einem eigenen Tab. plMail bewahrt beim
+Synchronisieren das Original jeder Nachricht auf; Nachrichten von Gmail und Microsoft werden beim
+ersten Bedarf vom Anbieter geholt. Schlägt das fehl, zeigt **Original anzeigen** stattdessen eine
+Rekonstruktion aus den gespeicherten Headern und dem Text und sagt das auch.
+
+**Als Anhang weiterleiten** öffnet eine neue Nachricht, an der die Mail als `.eml`-Datei hängt,
+benannt nach ihrem Betreff, statt zitiert zu werden: Der Empfänger bekommt die Nachricht mit allen
+Headern und Teilen so, wie sie angekommen ist — das, was ein Support oder eine Missbrauchsmeldung
+verlangt. Der Punkt steht im Menü jeder Nachricht und für die angehakten Zeilen im Menü **Mehr**
+der Liste, eine Datei pro Zeile. Eine Konversationszeile hängt ihre neueste Nachricht an; ist die
+Konversationsansicht aus, hängt jede E-Mail sich selbst an. Lässt sich das Original einer Nachricht
+nicht holen, sagt das Fenster, welche es ist, und lässt sie weg, statt eine Rekonstruktion
+anzuhängen. Für die angehängte Nachricht selbst gibt es keine Größengrenze; eine Nachricht, die für
+deinen Mailserver zu groß ist, scheitert beim Senden.
 
 HTML-Texte werden direkt eingebettet dargestellt und nicht in einem iframe. Vorher läuft der
 Text genau einmal, beim Import, durch einen Sanitizer: `cid:`-Verweise werden auf plMails
@@ -827,7 +839,7 @@ außerhalb der App zu öffnen.
 ### Ein langes Gespräch zusammenfassen
 
 Wo der Assistent eingeschaltet ist — von einer Administratorin, und von dir unter
-**Einstellungen → Assistent** — trägt eine Konversation aus zwei oder mehr Nachrichten am rechten
+**Einstellungen → Assistent** — trägt eine Konversation aus zwei oder mehr Nachrichten, deine Entwürfe nicht mitgezählt, am rechten
 Ende ihrer Betreffzeile einen Knopf **Gespräch zusammenfassen**. Vorher wird nichts
 zusammengefasst, und vorher gibt es auch nichts anzusehen: Die Karte erscheint über den
 Nachrichten, wenn du danach fragst, und nicht früher. Eine
@@ -838,7 +850,9 @@ Stück an, du siehst also, dass etwas passiert. **Anhalten** bricht ab und behä
 Die Zusammenfassung entsteht aus den Nachrichten selbst und aus sonst nichts — nicht aus deinen
 Notizen unter **Einstellungen → Assistent**, die dafür da sind, wie *du* angeschrieben werden
 möchtest, und die in einer Beschreibung fremder Mail nichts zu suchen haben. Ein deutsches Gespräch
-bekommt eine deutsche Zusammenfassung.
+bekommt eine deutsche Zusammenfassung. Deine Entwürfe bleiben draußen: Eine Antwort, die du noch
+nicht gesendet hast, gehört nicht zu dem, was gesagt wurde, und die Zusammenfassung veraltet nicht,
+während du eine schreibst.
 
 #### Wenn das Gespräch zu lang ist, um es ganz zu schicken
 
@@ -1482,13 +1496,17 @@ Eine Einstellung gibt es nicht; das gilt für alle.
 
 Bilder, die eine Mail von den Servern des Absenders lädt, bleiben blockiert, bis du sie anforderst:
 Ein Bild, das beim Öffnen geladen wird, verrät dem Absender, dass und wann du seine Mail gelesen
-hast. Die Mail sagt, wie viele sie zurückgehalten hat, und bietet zwei Wege an — **Bilder anzeigen**
-nur für diese Mail und **Bilder von … immer anzeigen**, das sich den Absender für dein Konto merkt.
-Unter der Mail eines vertrauten Absenders steht das dann, mit **Nicht mehr anzeigen**, um es
-zurückzunehmen. Mail, die du selbst gesendet hast, zeigt ihre Bilder ohne Nachfrage.
+hast. Eine Zeile über der Mail bietet **Bilder anzeigen** an, nur für diese Mail; halte den Zeiger
+darüber, um zu sehen, wie viele zurückgehalten wurden. Der Pfeil daneben öffnet ein Menü mit **Bilder
+von … immer anzeigen**, das sich den Absender für dein Konto merkt. Eine Mail, deren Bilder du
+angezeigt hast, zeigt sie beim nächsten Öffnen wieder, und der Knopf heißt dann **Bilder blockieren**;
+auch das bleibt so, selbst bei einem Absender, den du immer anzeigst. Bei einem solchen Absender steht
+im Menü **Bilder nicht mehr immer anzeigen**. Scrollst du nach unten, rückt der Knopf neben das Datum
+der Mail. All das gilt nur für dich: In einem geteilten Postfach entscheiden die anderen Mitglieder
+selbst. Mail, die du selbst gesendet hast, zeigt ihre Bilder ohne Nachfrage.
 
 Manche Absender verwenden nie zweimal dieselbe Adresse: Stripes Belege kommen von
-`invoice+statements+acct_…@stripe.com`, jedes Mal einer anderen. Für solche bietet die Leiste auch
+`invoice+statements+acct_…@stripe.com`, jedes Mal einer anderen. Für solche bietet das Menü auch
 **Bilder von allen bei** der Domain des Absenders **immer anzeigen** an. Bei gmail.com, outlook.com
 und den anderen Anbietern, bei denen jeder eine Adresse haben kann, fehlt das Angebot, denn alle bei
 diesen Domains sind alle.
@@ -1505,8 +1523,8 @@ getrennt durch Kommas oder Leerzeichen. Ein Eintrag kann sein:
   vertraut Stripes Belegen, ohne allem anderen zu vertrauen, was Stripe schickt. Der Teil hinter
   dem `@` ist nie ein Muster.
 
-Vertrauen mehrere Einträge einem Absender, nennt die Zeile unter der Mail den engsten, und **Nicht
-mehr anzeigen** entfernt alle, damit die Bilder wirklich wegbleiben.
+Vertrauen mehrere Einträge einem Absender, entfernt **Bilder nicht mehr immer anzeigen** alle, damit
+die Bilder wirklich wegbleiben; ist die ganze Domain des Absenders darunter, steht das dabei.
 
 Angezeigte Bilder kommen immer über plMail, und nur über eine verschlüsselte Verbindung: Ein Bild,
 das die Mail mit `http://` verlinkt, wird mit `https://` geholt. Der seltene Server, der so nicht
@@ -1657,20 +1675,46 @@ in deinem Browser, nicht vom PDF-Plugin des Browsers; genau das hält die Regel 
 Datei wird weiterhin als Anhang ausgeliefert, und nichts darin darf auf plMails Herkunft laufen.
 Dafür wird nichts irgendwohin geschickt — gelesen wird auf deinem Rechner.
 
+**Fenster füllen** in der Werkzeugleiste des Lesers lässt ihn das ganze Browserfenster einnehmen —
+nicht den Bildschirm, deine Tabs und die Leiste des Browsers bleiben, wo sie sind. Die Titelzeile
+des Dialogs verschwindet, und die Werkzeugleiste des Lesers, die den Dateinamen ohnehin zeigt, ist
+der einzige Kopf, mit einem eigenen Schließen-Knopf. Ein zweiter Klick stellt es zurück. Der Leser
+merkt sich die Wahl auf diesem Gerät. Auf dem Handy füllt der Leser den Bildschirm schon, und der
+Knopf erscheint nicht.
+
 **Ein PDF mit Passwort fragt danach.** Gehaltsabrechnungen und Kontoauszüge kommen oft verschlossen
 an; der Leser zeigt dann ein Passwortfeld, wo die Seiten wären, und **Öffnen** zeichnet sie. Ein
 falsches Passwort sagt das und fragt noch einmal; **Abbrechen** lässt das Dokument zu, der
 Download-Knopf bleibt da. Das Passwort öffnet die Datei in deinem Browser und geht nirgendwohin —
-es wird nicht an den Server geschickt und nicht gemerkt, also fragt dasselbe PDF beim nächsten Öffnen
-wieder. Ein PDF, das nur Drucken oder Kopieren verbietet, öffnet sich ohne Frage.
+es wird nicht an den Server geschickt. Solange der Leser offen ist, behält er es, damit du das
+Dokument unterschreiben oder entsperren kannst, ohne es noch einmal einzugeben; schließt du den
+Leser, ist es vergessen, und dasselbe PDF fragt beim nächsten Öffnen wieder. Ein PDF, das nur
+Drucken oder Kopieren verbietet, öffnet sich ohne Frage.
+
+**Entsperrt herunterladen** (das offene Schloss in der Werkzeugleiste) speichert dieselbe Datei
+ohne ihren Schutz: kein Passwort zum Öffnen, und nichts, was sie verbietet. Der Knopf erscheint bei
+jedem geschützten PDF, auch bei einem, das sich ohne Passwort öffnet, aber Drucken oder Kopieren
+verbietet — plMail ignoriert solche Beschränkungen, du kannst also immer drucken, was man dir
+geschickt hat. Die Kopie entsteht in deinem Browser.
 
 ### Ein PDF unterschreiben
 
 **Unterschreiben** in der Werkzeugleiste des Lesers öffnet ein Feld zum Zeichnen. Zeichne deine
-Unterschrift mit Maus, Trackpad oder Finger, klick auf **Auf die Seite setzen** und zieh sie an die
-richtige Stelle — der Griff in der Ecke ändert die Größe. Danach entweder **Mit unterschriebener
-Kopie antworten**, was eine Antwort mit der fertigen Datei im Anhang öffnet, oder **Unterschriebene
-Kopie herunterladen**.
+Unterschrift mit Maus, Trackpad oder Finger – am Griff oben am Feld ziehst du es größer, wenn ein
+Strich auf dem Trackpad immer wieder darüber hinausläuft – und klick auf **Auf die Seite setzen**: Die Unterschrift
+folgt dann dem Zeiger über die Seiten, und ein Klick setzt sie dort ab, mittig auf den Klick. Esc
+legt sie zurück, ohne sie zu setzen, und Enter setzt sie in die Mitte der Seite, die du gerade
+liest. Einmal gesetzt, lässt sie sich weiter verschieben, der Griff in der Ecke ändert die Größe,
+und das × entfernt sie. Danach entweder **Mit unterschriebener Kopie antworten**, was eine Antwort
+mit der fertigen Datei im Anhang öffnet, oder **Unterschriebene Kopie herunterladen**.
+
+**Text** in derselben Werkzeugleiste setzt eine Zeile getippten Text auf dieselbe Weise — ein Datum
+neben die Unterschrift, einen Ort, einen Namen in Druckbuchstaben. **Heutiges Datum** fügt das Datum
+im Format der Sprache ein, in der plMail angezeigt wird. Text landet etwa in der Größe der Schrift
+eines Formulars. Jedes Setzen kommt auf der Seite hinzu, statt zu ersetzen, was schon dort ist, also
+können Unterschrift und Datum nebeneinander stehen, und die unterschriebene Kopie trägt alle. Wie die
+Unterschrift wird der Text als Bild in die Seite gezeichnet: Er liest und druckt sich wie Text, lässt
+sich in der unterschriebenen Kopie aber nicht markieren oder durchsuchen.
 
 Zwei Dinge gehören klar gesagt.
 
@@ -1692,9 +1736,15 @@ wird als Bild gespeichert, gehört dir, wird nur an dich ausgeliefert, und du ka
 Stelle wieder entfernen. Was die Unterschrift *bedeutet*, ändert das nicht — es ist so oder so
 dasselbe Bild eines Namens.
 
-Ein passwortgeschütztes PDF lässt sich hier nicht unterschreiben — der Leser sagt das, und lesen
-funktioniert weiterhin. Es zu bearbeiten hieße, den Schutz zu entfernen, den es bekommen hat, und
-das ist keine Entscheidung, die plMail still für dich treffen sollte.
+**Ein PDF mit Passwort lässt sich unterschreiben, sobald es offen ist.** Der Leser hat das
+Passwort, das du eingegeben hast, schon und benutzt es. **Passwort auf der unterschriebenen Kopie
+behalten**, neben den beiden Knöpfen, ist zu Beginn angehakt: Die Kopie, mit der du antwortest oder
+die du herunterlädst, öffnet sich dann mit demselben Passwort, das der Absender selbst
+ausgesucht hat und also kennt. Nimm den Haken weg, um stattdessen ein einfaches PDF zu schicken. So oder so ist in
+der unterschriebenen Kopie nichts beschränkt. Ein PDF, das nur Drucken oder Kopieren verbietet,
+wird wie jedes andere unterschrieben, und die unterschriebene Kopie ist ein einfaches PDF: Solche
+Beschränkungen werden ignoriert. Bevor das Passwort eingegeben ist, geht Unterschreiben nicht — der
+Leser bittet dich, das PDF zuerst zu öffnen.
 
 **Speichern in** auf einem Anhang schiebt ihn hinaus in einen verbundenen Dienst — siehe
 [Dateien und Integrationen](integrations.md). Das funktioniert auch für Gmail- und
@@ -1741,7 +1791,13 @@ trennt ihn nicht. Eine Adresse, die schon im Feld steht, kommt nicht doppelt
 hinzu, und was keine Adresse ist, bleibt mit einem Hinweis im Feld stehen, damit du es korrigieren
 kannst.
 
-**Dateien anhängen** nimmt Dateien von deinem Rechner, gedeckelt auf **25 MB je Datei**. **Aus
+**Mail nur an Bcc** — An und Cc leer, alle in Bcc — geht mit `To: undisclosed-recipients:;` hinaus,
+so wie andere Mailprogramme sie senden: Die Empfänger sehen, dass die Liste verborgen ist, statt
+eines leeren An, und Spamfilter, die ein fehlendes To gegen eine Mail zählen, haben nichts zu
+zählen. Deine eigene Adresse musst du dafür nicht in An setzen.
+
+**Dateien anhängen** nimmt Dateien von deinem Rechner, bis zu **150 MB je Datei**; wie groß die
+ganze Nachricht sein darf, sagt das sendende Konto (siehe unten). **Aus
 einem Dienst anhängen** öffnet die Dateiauswahl für jeden verbundenen Dienst, aus dem plMail
 herunterladen kann.
 
@@ -1760,6 +1816,35 @@ mit Anhang fragt also nicht. Alle Gründe kommen als eine Frage, und **Trotzdem 
 
 Auf dem Telefon bricht die Werkzeugleiste um, statt aus dem Bild zu scrollen, und die Sendepille
 wandert hinauf in die Kopfzeile des Fensters, dorthin, wo früher der Knopf saß.
+
+### Wie groß eine Nachricht sein darf
+
+Wie viel eine Nachricht tragen darf, bestimmt das Konto, von dem sie gesendet wird, nicht eine Zahl
+von plMail. plMail fragt jedes Konto einmal pro Woche im Hintergrund und merkt sich die Antwort:
+
+| Konto | Woher die Grenze kommt |
+|---|---|
+| Dein eigener Mailserver (IMAP oder POP3 mit SMTP) | das `SIZE`, das sein SMTP-Server ankündigt, gelesen vor der Anmeldung |
+| Gmail | das `SIZE`, das Gmails SMTP-Server ankündigt, etwa 35 MB |
+| Outlook, über **Über SMTP senden** | das `SIZE`, das Outlooks SMTP-Server ankündigt |
+| Outlook, über Microsoft Graph (die Vorgabe) | **4 MB**, Microsofts Grenze für eine auf diesem Weg gesendete Nachricht |
+| JMAP | der größte Upload, den der Server annimmt (`maxSizeUpload`) |
+
+Die Grenze zählt die Nachricht so, wie sie hinausgeht. Anhänge reisen kodiert, das macht eine Datei
+etwa ein Drittel größer, 25 MB an Dateien sind also eine Nachricht von etwa 34 MB.
+
+**Kommt eine Nachricht in die Nähe, sagt das Fenster es**: unter dem Text, „Etwa 30 von 35 MB“.
+Über der Grenze sagt die Zeile, um wie viel, und **Senden** lehnt mit denselben Worten ab, statt
+etwas zu senden, das der Server zurückweisen würde. Bei Outlook über Graph verweist sie außerdem auf
+**Über SMTP senden** unter **Einstellungen → Konten**, das weit größere Mails annimmt.
+
+Ein Server, der keine Zahl nennt oder nicht erreichbar ist, hält dich an keine: Die Nachricht wird
+gesendet, und lehnt der Server sie doch ab, steht in der Unterhaltung **Nicht gesendet: zu groß für
+dieses Konto**. Ein Server kann eine Person auch an weniger halten, als er für alle ankündigt; auch
+das zeigt sich erst, wenn er ablehnt.
+
+Eine einzelne Datei darf bis zu **150 MB** groß sein — das Größte, was Exchange Online nimmt —, damit
+keine Datei, die ein Konto senden könnte, schon vor dem Hochladen abgelehnt wird.
 
 ### Antworten und Allen antworten
 
@@ -1815,7 +1900,7 @@ Installation ganz ohne Weg nach draußen funktioniert.
 
 Der Bildknopf, ein Einfügen aus der Zwischenablage und ein Ziehen-und-Ablegen auf den Editor tun
 alle dasselbe: Das Bild kommt **in den Text**, an die Stelle, an der du es abgelegt hast, und nicht
-als Anhang daneben. Dieselbe Obergrenze von 25 MB wie bei einem Anhang, und nur Bilder — alles
+als Anhang daneben. Dieselbe Obergrenze von 150 MB wie bei einem Anhang, und nur Bilder — alles
 andere wird mit einer Begründung in der Statuszeile abgelehnt.
 
 Eingebettete Bilder reisen als `cid:`-Teile der Nachricht, was jedes Mailprogramm auflösen kann;
@@ -1994,12 +2079,17 @@ immer, und genau sie fehlt einer Weiterleitung ja noch. Also steht dort das Feld
 Zeile, die davon erzählt.
 
 Eine Weiterleitung nimmt die Anhänge des Originals mit, schon angehängt und wie jeder andere
-entfernbar; Bilder, die zum Text gehören, bleiben im Zitat. Eine Antwort nimmt sie nicht mit.
+entfernbar. Bilder, die zum Text gehören, bleiben im Zitat, bei einer Weiterleitung wie bei einer
+Antwort; die Anhänge nimmt eine Antwort nicht mit.
 
 Eine Weiterleitung öffnet mit dem Original hinter der Kapsel **Zitierten Text anzeigen**. Wenn du
 es lieber gleich ausgeklappt siehst: Der Schalter steht unter **Einstellungen → Lesen & Schreiben →
 Verfassen** — eingeklappt bleibt die Vorgabe. So oder so zählt das Zitat als Inhalt der Nachricht:
 Eine Weiterleitung ohne ein eigenes Wort darüber wird nicht als leere Mail hinterfragt.
+
+Das eingeklappte Zitat ist ein Block: Der Cursor bleibt außerhalb, und darüber steht immer eine
+Zeile zum Schreiben, egal wie viel du löschst. Um das Zitat zu entfernen, klick auf das **×** in der Kapsel
+**Zitierten Text anzeigen** (Strg+Z holt es zurück), oder klapp es aus und lösch, was darin steht.
 
 ### Immer Bcc an
 
@@ -2024,6 +2114,25 @@ hast, bleibt. Ein Entwurf, den du wieder öffnest, behält das Bcc, mit dem er g
 
 Die JMAP-Identitäten tragen dieselbe Liste als `bcc`, damit die Apps Mail an dieselben Stellen
 kopieren können.
+
+### Antwort an
+
+Sollen Antworten woanders ankommen als bei der Adresse, von der du sendest, klick auf **Antwort an**
+am Ende der **Von**-Zeile. Unter Von geht eine Zeile auf, in die du eine oder mehrere Adressen
+einträgst, genauso wie bei An. Die Mail geht mit ihnen als Reply-To raus. Über diese Zeile bekommt
+niemand etwas zugeschickt. Solange sie leer ist, steht dort in Grau die Von-Adresse: Dorthin gehen
+Antworten dann.
+
+Für eine Adresse, die das immer tun soll, etwa eine gemeinsame Adresse, deren Antworten in dein
+eigenes Postfach gehören, stell **Antwort an** unter **Einstellungen → Lesen & Schreiben →
+Verfassen → Standards fürs Verfassen** ein. Das funktioniert wie [Immer Bcc an](#immer-bcc-an):
+eine Liste je Konto, und unter **Adressen, die abweichen** kann eine Adresse die Liste des Kontos,
+eine eigene oder keine nehmen. Die Zeile ist dann bei einer neuen Nachricht, einer Antwort und beim
+Weiterleiten schon ausgefüllt. Du kannst sie für eine einzelne Nachricht ändern oder leeren, und
+wechselst du **Von**, kommt das „Antwort an“ der neuen Adresse hinein. Eine Antwort übernimmt nie
+das Reply-To der Mail, auf die du antwortest.
+
+Die JMAP-Identitäten tragen dieselbe Liste als `replyTo`.
 
 ### Später senden
 
@@ -2140,7 +2249,9 @@ darunter einen Smiley-Knopf mit sechs häufigen Emoji und **Weitere Emoji** für
 Klick auf einen Chip, den jemand anderes gewählt hat, sendet dasselbe Emoji.
 
 Eine Reaktion ist eine echte Mail. Sie geht an alle, an die die Nachricht ging, von der Adresse, an
-die die Nachricht kam, und wird sofort gesendet – ohne Zeitfenster zum Rückgängigmachen. Gmail zeigt
+die die Nachricht kam, und wird vorher so lange zurückgehalten, wie du es unter
+[Senden rückgängig machen](#senden-rückgängig-machen) eingestellt hast, mit **Rückgängig** in der
+Einblendung, wie eine geschriebene Mail; steht das auf **Aus**, geht sie sofort. Gmail zeigt
 sie als Reaktion, jedes andere Programm die Ersatz-Mail. plMail hält Gmails eigene Grenzen ein, der
 Knopf fehlt also:
 
@@ -2189,8 +2300,17 @@ wird.
 
 ## Senden rückgängig machen
 
-Auf Senden zu drücken reiht die Nachricht mit **zehn Sekunden** Verzögerung ein. Was das Fenster
-währenddessen tut, wählst du unter **Einstellungen → Lesen & Schreiben → Verfassen → Beim Senden**:
+Auf Senden zu drücken hält die Nachricht einen Moment zurück, bevor sie rausgeht, damit ein falscher
+Empfänger, ein vergessener Anhang oder ein Tippfehler noch auffallen kann. Wie lange, wählst du unter
+**Einstellungen → Lesen & Schreiben → Verfassen → Senden rückgängig machen**: **Aus**, **5 s**,
+**10 s** (die Vorgabe), **20 s** oder **30 s**. **Rückgängig** wird zwei Sekunden kürzer angeboten,
+damit ein Klick im letzten Moment nicht mit der Mail um die Wette läuft; bei **Aus** geht die Mail
+sofort, und es gibt nichts rückgängig zu machen. Für längeres Zurückhalten ist
+[Später senden](#später-senden) da. Dieselbe Zeit gilt für eine [Reaktion](#reaktionen), und die
+Apps lesen sie auch.
+
+Was das Fenster währenddessen tut, wählst du ebenfalls, unter **Einstellungen → Lesen & Schreiben →
+Verfassen → Beim Senden**:
 
 - **Schließen**, die Vorgabe. Das Fenster schließt sich, sobald der Server die Nachricht hat, und
   eine Einblendung **Wird gesendet…** mit einem Knopf **Rückgängig** zählt den Abbruch herunter.
@@ -2221,7 +2341,7 @@ der sie war, und der Editor öffnet sich dort wieder, wo er stand.
 Verlierst du — drückst du Rückgängig in den letzten Momenten, nachdem der Auftrag die Nachricht
 bereits an sich genommen hat —, wird dir das klar gesagt: *Zu spät — diese Nachricht war schon
 gesendet.* Du bekommst keine bearbeitbare Kopie von Post, die schon draußen ist. Weil das angebotene
-Fenster acht Sekunden gegen zehn Sekunden Rückhaltung ist, ist Verlieren selten und nicht die Regel.
+Fenster zwei Sekunden vor der Rückhaltung endet, ist Verlieren selten und nicht die Regel.
 
 ## Wenn das Senden scheitert
 

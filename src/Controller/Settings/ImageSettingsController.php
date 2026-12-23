@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace App\Controller\Settings;
 
 use App\Controller\ChecksCsrf;
+use App\Entity\Mail\SenderExceptionPurpose;
 use App\Entity\User\User;
-use App\Repository\Mail\TrustedImageSender\TrustedImageSenderRepository;
+use App\Repository\Mail\SenderException\SenderExceptionRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -40,7 +41,7 @@ final class ImageSettingsController extends AbstractController
     use ChecksCsrf;
 
     public function __construct(
-        private readonly TrustedImageSenderRepository $senders,
+        private readonly SenderExceptionRepository $senders,
         private readonly TranslatorInterface          $translator,
     ) {}
 
@@ -79,7 +80,7 @@ final class ImageSettingsController extends AbstractController
         $rejected = [];
 
         foreach (array_filter($parts, static fn (string $part): bool => '' !== $part) as $part) {
-            if (false === $this->senders->add($user, $part)) {
+            if (false === $this->senders->add($user, SenderExceptionPurpose::Images, $part)) {
                 $rejected[] = $part;
             }
         }
@@ -101,7 +102,7 @@ final class ImageSettingsController extends AbstractController
 
         $this->assertCsrf($request, 'settings-images-sender-remove' . $id);
 
-        $this->senders->removeEntry($user, $id);
+        $this->senders->removeEntry($user, SenderExceptionPurpose::Images, $id);
 
         return $this->backToCard();
     }
@@ -113,7 +114,7 @@ final class ImageSettingsController extends AbstractController
 
         $this->assertCsrf($request, 'settings-images-senders-clear');
 
-        $this->senders->deleteForUser($user);
+        $this->senders->deleteForUser($user, SenderExceptionPurpose::Images);
 
         return $this->backToCard();
     }

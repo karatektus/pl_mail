@@ -55,7 +55,7 @@ final class EmailPatchApplier
      * draft that could rewrite them could forge one.
      */
     private const array DRAFT_PROPERTIES = [
-        'subject', 'to', 'cc', 'bcc', 'textBody', 'htmlBody', 'bodyValues',
+        'subject', 'to', 'cc', 'bcc', 'replyTo', 'textBody', 'htmlBody', 'bodyValues',
         'inReplyTo', 'references', 'attachments',
         // plMail's own: the identity the draft is written from. See
         // JmapDraftWriter::senderFor().

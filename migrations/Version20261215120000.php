@@ -20,6 +20,13 @@ use Doctrine\Migrations\AbstractMigration;
  * when another client moves it, so the migration refuses to run, and says
  * which of the two is not done. Both are one sync of every folder under
  * v0.5.0 or earlier — v0.4.1 at least, which brought them.
+ *
+ * Only accounts whose mail is switched on count (#1200). One that is kept for
+ * its calendar alone is never synced, so its folders are never swept, and
+ * waiting for them held the upgrade back for good. Nothing it holds can be
+ * stored twice while nothing reaches the server, and switched back on, each
+ * folder's sweep sizes its copies before the sync asks for any new mail
+ * (MessageSyncer::syncMailbox()).
  */
 final class Version20261215120000 extends AbstractMigration
 {
@@ -28,17 +35,21 @@ final class Version20261215120000 extends AbstractMigration
         SELECT count(*) FROM message m
         JOIN message_location l ON l.message_id = m.id
         JOIN mailbox mb ON mb.id = l.mailbox_id
-        WHERE l.imap_uid IS NOT NULL AND m.rfc822_size IS NULL AND mb.is_sync_enabled = true
+        JOIN account a ON a.id = mb.account_id
+        WHERE l.imap_uid IS NOT NULL AND m.rfc822_size IS NULL
+          AND mb.is_sync_enabled = true AND a.mail_enabled = true
         SQL;
 
     /**
      * Groups of messages the merge job would fold into one: its own rule
-     * (MessageImapRepository::findDuplicateCopyGroups()), account-wide.
+     * (MessageImapRepository::findDuplicateCopyGroups()), account-wide, in
+     * the accounts it runs for: it is queued by a sweep.
      */
     public const string UNMERGED = <<<'SQL'
         SELECT count(*) FROM (
             SELECT 1 FROM message m
-            WHERE m.message_id IS NOT NULL AND m.rfc822_size IS NOT NULL
+            JOIN account a ON a.id = m.account_id
+            WHERE m.message_id IS NOT NULL AND m.rfc822_size IS NOT NULL AND a.mail_enabled = true
               AND EXISTS (SELECT 1 FROM message_location l WHERE l.message_id = m.id)
             GROUP BY m.account_id, m.message_id, m.rfc822_size
             HAVING count(*) > 1 AND count(DISTINCT m.server_email_id) <= 1

@@ -1994,19 +1994,28 @@ attachment:
     download_named: '%name% herunterladen'
     sign:
         action: Unterschreiben
-        draw: Zeichne deine Unterschrift und setze sie dann auf die Seite.
+        draw: 'Zeichne deine Unterschrift und klick dann auf die Stelle der Seite, an die sie gehört.'
         clear: Neu zeichnen
+        resize: 'Ziehen, um die Zeichenfläche zu vergrößern'
         cancel: Abbrechen
         place: Auf die Seite setzen
-        hint: Zieh sie an die richtige Stelle und häng sie dann an eine Antwort.
+        hint: 'Zieh einen Stempel zum Nachjustieren und häng die Kopie dann an eine Antwort.'
+        keep_password: 'Passwort auf der unterschriebenen Kopie behalten'
         download: Unterschriebene Kopie herunterladen
         reply: Mit unterschriebener Kopie antworten
-        protected: Dieses PDF ist geschützt und kann hier nicht unterschrieben werden. Lesen geht weiterhin.
+        protected: 'Öffne dieses PDF mit seinem Passwort, um es zu unterschreiben.'
         unreadable: Dieses PDF lässt sich hier nicht bearbeiten. Lesen geht weiterhin.
         use_saved: Gespeicherte Unterschrift verwenden
+        placing: 'Klick auf die Stelle der Seite, an die es gehört. Esc bricht ab.'
+        remove: 'Entfernen'
+        text: 'Text'
+        text_label: 'Text zum Einsetzen, etwa ein Datum'
+        today: 'Heutiges Datum'
     preview:
         download: Herunterladen
+        download_unlocked: 'Entsperrt herunterladen'
         failed: Dieses PDF konnte nicht geöffnet werden. Du kannst es trotzdem herunterladen.
+        fill_window: 'Fenster füllen'
         loading: Wird geöffnet…
         media_failed: Diese Datei kann hier nicht angezeigt werden. Du kannst sie trotzdem herunterladen.
         password:
@@ -2728,7 +2737,9 @@ compose:
         normal: Normal
     quote:
         hide: zitierten Text ausblenden
+        remove: zitierten Text entfernen
         show: zitierten Text anzeigen
+    reply_to: 'Antwort an'
     resize:
         hint: Ziehen, um die Größe zu ändern. Doppelklick für die Standardgröße.
         label: Größe des Fensters ändern
@@ -2767,6 +2778,7 @@ compose:
         too_large: Datei zu groß
     add_bcc: Bcc-Empfänger hinzufügen
     add_cc: Cc-Empfänger hinzufügen
+    add_reply_to: 'Antwortadresse festlegen'
     attach: Dateien anhängen
     attach_failed: Anhängen fehlgeschlagen
     attach_remove_failed: Anhang konnte nicht entfernt werden
@@ -2818,6 +2830,13 @@ compose:
     expand: Fenster vergrößern
     formatting: Formatierung
     forward: Weiterleiten
+    forward_attached:
+        label: 'Als Anhang weiterleiten'
+        missing: '„%subject%“ wurde nicht angehängt: Das Original ließ sich nicht vom Mailanbieter abrufen. Versuch es später noch einmal.'
+    size:
+        meter: 'Etwa %size% von %limit% MB'
+        too_large: 'Diese Nachricht ist etwa %size% MB groß, %account% nimmt höchstens %limit% MB an. Entferne einen Anhang oder mach einen kleiner.'
+        too_large_graph: 'Diese Nachricht ist etwa %size% MB groß, und Outlook nimmt über Microsoft Graph höchstens %limit% MB an. Entferne einen Anhang oder schalte für %account% unter Einstellungen → Konten „Über SMTP senden“ ein.'
     from: Von
     draft_only_refused: 'Aus %mailbox% darfst du nur Entwürfe schreiben. Dein Entwurf liegt in seinen Entwürfen, damit jemand, der aus dem Postfach senden darf, ihn sendet.'
     from_mode:
@@ -4008,6 +4027,11 @@ message:
         smime_unreadable: "Diese Nachricht ist mit S/MIME für ein Zertifikat verschlüsselt, das plMail nicht hat. Importiere es unter Einstellungen → Verschlüsselung oder öffne die Nachricht in einem Mailprogramm, das es hat."
         smime_unsupported: "Diese Nachricht ist mit einem Verfahren verschlüsselt, das plMail nicht öffnen kann; unterstützt wird nur AES."
     dark_reading:
+        always: '%sender% immer wie gesendet anzeigen'
+        always_domain: 'Alle von %domain% immer wie gesendet anzeigen'
+        forget: 'Nicht mehr wie gesendet anzeigen'
+        forget_domain: 'Alle von %domain% nicht mehr wie gesendet anzeigen'
+        more: 'Weitere Möglichkeiten, diese Nachricht anzuzeigen'
         show_as_sent: 'Wie gesendet anzeigen'
         show_dark: 'Dunkel anzeigen'
     filter_check:
@@ -4081,12 +4105,12 @@ message:
     images:
         always: 'Bilder von %sender% immer anzeigen'
         always_domain: 'Bilder von allen bei %domain% immer anzeigen'
+        block: 'Bilder blockieren'
         blocked: '{1}1 Bild wurde blockiert, damit dieser Aufruf privat bleibt|]1,Inf[ %count% Bilder wurden blockiert, damit dieser Aufruf privat bleibt'
+        more: 'Weitere Möglichkeiten, Bilder anzuzeigen'
         show_once: Bilder anzeigen
-        stop_trusting: Nicht mehr anzeigen
-        trusted: 'Bilder von %sender% werden immer angezeigt'
-        trusted_domain: 'Bilder von allen bei %domain% werden immer angezeigt'
-        trusted_pattern: 'Bilder von Absendern, die auf %pattern% passen, werden immer angezeigt'
+        stop_trusting: 'Bilder nicht mehr immer anzeigen'
+        stop_trusting_domain: 'Bilder von allen bei %domain% nicht mehr immer anzeigen'
     original:
         copied: Kopiert
         copy: In die Zwischenablage kopieren
@@ -4784,6 +4808,15 @@ settings:
         refresh: 'Vom Anbieter aktualisieren'
         subheading: 'Adressen, unter denen dieses Konto sendet und empfängt.'
         system: 'System'
+    as_sent:
+        add_label: 'Absender hinzufügen, die wie gesendet angezeigt werden'
+        clear: 'Alle entfernen'
+        clear_confirm: '{1}Mail dieses Absenders wieder dunkel anzeigen?|]1,Inf[Mail aller %count% Absender wieder dunkel anzeigen?'
+        empty: 'Noch niemand. „… immer wie gesendet anzeigen“ im Menü neben „Wie gesendet anzeigen“ über einer Nachricht im dunklen Lesebereich fügt den Absender hier hinzu.'
+        heading: 'Wie gesendet'
+        hint: 'Mail dieser Absender öffnet sich im dunklen Lesebereich so, wie sie gesendet wurde, auf Weiß. Adressen, Muster wie news+*@example.com oder eine ganze Domain als *@example.com; mehrere auf einmal, getrennt durch Kommas oder Leerzeichen.'
+        rejected: '{1}Weder Adresse noch Domain, daher nicht hinzugefügt: %entries%|]1,Inf[Weder Adressen noch Domains, daher nicht hinzugefügt: %entries%'
+        subheading: 'Absender, deren Mail im dunklen Lesebereich so bleibt, wie sie gesendet wurde.'
     auto_advance:
         heading: 'Automatisch weiter'
         hint: 'Nach Archivieren, Löschen, Verschieben, Zurückstellen oder Spam bei einer geöffneten Konversation. „Nächste“ ist die darunter in der Liste, „Vorherige“ die darüber. Gibt es keine, kommt die Liste zurück.'
@@ -5160,6 +5193,17 @@ settings:
                 always: 'Immer senden'
                 ask: 'Jedes Mal fragen'
                 never: 'Nie senden'
+        reply_to:
+            for_alias: 'Antwort an für %alias%'
+            hint: 'Antworten gehen an diese Adressen statt an den Absender. Wird beim Schreiben eingetragen und lässt sich für eine einzelne Nachricht ändern.'
+            label: 'Antwort an'
+            per_address:
+                account_list: 'Wie das Konto: %addresses%'
+                account_none: 'Wie das Konto: Antworten an den Absender'
+                inherit: 'Wie das Konto'
+                nobody: 'Keine, Antworten gehen an diese Adresse'
+                override: 'Eigene Liste'
+            placeholder: 'Adresse hinzufügen…'
         saved: 'Gespeichert.'
         subheading: 'Was jedes Konto beim Senden und Empfangen standardmäßig tut, und welche Adressen davon abweichen.'
         summary:
@@ -5168,6 +5212,8 @@ settings:
             exceptions: 'Ausnahmen: %number%'
             no_bcc: 'Kein Bcc'
             receipts: 'Lesebestätigungen: %mode%'
+            reply_to: 'Antworten an %addresses%'
+            reply_to_sender: 'Antworten an den Absender'
             same_as_account: 'Wie das Konto'
     filters:
         account: Account
@@ -5667,6 +5713,10 @@ settings:
         send_feedback_hint: 'Fenster sofort schließen und den Rückgängig-Countdown in einer Einblendung zeigen — oder das Fenster offen lassen, sodass sein eigener Senden-Knopf der Abbruch ist.'
         send_optimistic: Schließen
         send_hold: Offen lassen
+        undo_send: Senden rückgängig machen
+        undo_send_hint: 'Wie lange eine gesendete Mail zurückgehalten wird, bevor sie rausgeht, damit du sie noch abbrechen kannst. Aus sendet sofort, ohne Rückgängig.'
+        undo_send_off: Aus
+        undo_send_seconds: '%seconds% s'
         default_reply: 'Standardantwort'
         default_reply_hint: 'Welche Antwort bei einer Mail an mehrere Leute zuerst kommt. Die andere bleibt daneben.'
         reply: 'Antworten'
@@ -6240,11 +6290,12 @@ settings:
             ai: "ki künstliche intelligenz zusammenfassung schreibhilfe modell ai übersetzung übersetzen translation"
             aliases: "alias identität absender von adresse gmail gmailify abholen doppelt zusammenführen"
             app_passwords: "imap smtp programm thunderbird token api jmap"
+            as_sent: 'dunkel lesen wie gesendet original hell weiß newsletter absender domain'
             auto_advance: 'automatisch weiter nächste vorherige archivieren löschen danach'
             reactions: 'reaktionen emoji reagieren gefällt herz daumen gmail'
             calendars: "caldav ics abonnieren feed demnächst geteiltes postfach"
             clock: "12 24 stunden uhrzeit format am pm"
-            compose_behaviour: "mailto e-mail-links standard-mailprogramm weiterleiten zitat senden allen antworten standardantwort"
+            compose_behaviour: "mailto e-mail-links standard-mailprogramm weiterleiten zitat senden allen antworten standardantwort rückgängig widerrufen verzögerung abbrechen"
             contacts: "carddav adressbuch"
             conversation_view: 'Threads Konversationen einzelne E-Mails gruppieren flache Liste'
             dark_reading: 'dunkel nachtmodus dark mode mail nachricht lesebereich invertieren original weiß'
@@ -6258,7 +6309,7 @@ settings:
             integrations: "nextcloud dropbox drive onedrive immich paperless cloud webdav"
             label_view: "nach konto gruppiert gemeinsam ordner seitenleiste"
             labels: "ordner tags ungelesen alle e-mails"
-            language: "sprache deutsch englisch französisch chinesisch"
+            language: "sprache deutsch englisch französisch chinesisch japanisch koreanisch niederländisch"
             libravatar: 'libravatar avatar bild foto teilen öffentlich profil'
             list_content: 'anhänge chips büroklammer dateien labels absender datum uhrzeit anzahl beantwortet'
             list_layout: 'zeilen einzeilig kompakt dicht vorschau gestapelt breite'
@@ -6270,7 +6321,7 @@ settings:
             password: "kennwort anmeldung login"
             pinning: 'anheften angeheftet reißzwecke oben erinnerung pin'
             profile: "name avatar foto bild"
-            read_receipts: "mdn empfangsbestätigung bestätigung bcc kopie sicherung blindkopie"
+            read_receipts: "mdn empfangsbestätigung bestätigung bcc kopie sicherung blindkopie antwort an antwortadresse reply-to"
             search_meaning: "semantisch bedeutung ki suche ähnlich"
             search_scope: "suche bereich arbeitsbereich space filter"
             sender_pictures: 'avatar bild foto gravatar libravatar bimi logo symbol absender'
@@ -6897,6 +6948,7 @@ thread_row:
         no_access: 'Nicht gesendet: Du darfst aus diesem Postfach nicht mehr senden'
         rate_limited: 'Nicht gesendet: dein Mailanbieter hat das Senden begrenzt'
         refused: 'Nicht gesendet: der Mailserver hat sie abgelehnt'
+        too_large: 'Nicht gesendet: zu groß für dieses Konto'
         unavailable: 'Nicht gesendet: dein Mailanbieter war nicht erreichbar'
     remove_label: '%label% entfernen'
     scheduled: 'Geplant %when%'
@@ -6925,6 +6977,7 @@ toast:
     send_failed_no_access: 'Die Nachricht konnte nicht gesendet werden: %subject%. Du darfst aus diesem Postfach nicht mehr senden.'
     send_failed_rate_limited: 'Diese Nachricht konnte nicht gesendet werden: %subject%. Dein Mailanbieter begrenzt gerade das Senden; versuch es in ein paar Minuten noch einmal.'
     send_failed_refused: 'Diese Nachricht konnte nicht gesendet werden: %subject%. Der Mailserver hat sie abgelehnt.'
+    send_failed_too_large: 'Diese Nachricht konnte nicht gesendet werden: %subject%. Sie ist zu groß für ihr Konto.'
     send_failed_unavailable: 'Diese Nachricht konnte nicht gesendet werden: %subject%. Dein Mailanbieter war nicht erreichbar.'
     sent: Nachricht gesendet.
     spam_filtered: 'In den Spam verschoben. Künftige Mail von %sender% landet auch dort.'
@@ -6944,6 +6997,7 @@ toolbar:
     actions:
         archive: Archivieren
         delete: Löschen
+        forward_attached: 'Als Anhang weiterleiten'
         label: Label vergeben
         mark_read: Als gelesen markieren
         mark_unread: Als ungelesen markieren

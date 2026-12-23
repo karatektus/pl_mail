@@ -8,6 +8,7 @@ use App\Entity\Crypto\AddressKey;
 use App\Entity\User\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<AddressKey>
@@ -33,7 +34,7 @@ class AddressKeyRepository extends ServiceEntityRepository
             ->leftJoin('addressKey.bindings', 'binding')
             ->where('addressKey.usr = :usr')
             ->setParameter('usr', $user)
-            ->orderBy('addressKey.id', 'ASC')
+            ->orderBy('addressKey.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

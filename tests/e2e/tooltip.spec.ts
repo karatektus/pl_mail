@@ -190,9 +190,9 @@ test.describe("tooltips", () => {
         await page.getByRole("link", { name: "Compose" }).first().click();
 
         const dock = page.locator("#compose_dock");
-        await expect(dock.locator(".ts-control").first()).toBeVisible();
+        await expect(dock.locator("[data-compose--compose-target='toField'] .ts-control").first()).toBeVisible();
 
-        const to = dock.locator(".ts-control input").first();
+        const to = dock.locator("[data-compose--compose-target='toField'] .ts-control input").first();
         await to.fill("tooltip-orphan@example.test");
         await to.press("Enter");
         await dock.locator('input[id$="subject"]').fill("Tooltip orphan");
@@ -220,7 +220,7 @@ test.describe("tooltips", () => {
 
         // Long enough to cover the cancel window the composer holds itself open
         // for, plus the settle request that closes it.
-        await expect(dock.locator(".ts-control").first()).toBeHidden({ timeout: 20_000 });
+        await expect(dock.locator("[data-compose--compose-target='toField'] .ts-control").first()).toBeHidden({ timeout: 20_000 });
         await expect(tip, "the bubble must not outlive the button it describes").toBeHidden();
     });
 });

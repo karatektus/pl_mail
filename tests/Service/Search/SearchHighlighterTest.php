@@ -95,9 +95,10 @@ final class SearchHighlighterTest extends TestCase
         $filler = trim(str_repeat('filler ', 40));
         $html   = $this->fallback(null, 'chargecloud', $filler.' hit chargecloud.de here '.$filler);
 
-        self::assertStringStartsWith('… filler', $html ?? '');
-        self::assertStringEndsWith('filler …', $html ?? '');
-        self::assertStringContainsString('hit <mark>chargecloud</mark>.de here', $html ?? '');
+        self::assertNotNull($html);
+        self::assertStringStartsWith('… filler', $html);
+        self::assertStringEndsWith('filler …', $html);
+        self::assertStringContainsString('hit <mark>chargecloud</mark>.de here', $html);
         self::assertLessThanOrEqual(
             24,
             substr_count((string) $html, ' '),

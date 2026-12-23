@@ -10,8 +10,7 @@ use App\Repository\Mail\MessagePart\MessagePartRepository;
 use App\Repository\Mail\Message\MessageJmapRepository;
 use App\Repository\Mail\UploadedBlob\UploadedBlobRepository;
 use App\Service\Mail\AttachmentResolver;
-use App\Service\Mail\MessageSourceBuilder;
-use App\Service\Mail\RawMessageResolver;
+use App\Service\Mail\MessageSource;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -30,8 +29,7 @@ final class BlobResolver
         private readonly UploadedBlobRepository $uploadRepository,
         private readonly UploadStorage $uploadStorage,
         private readonly AttachmentResolver $attachmentResolver,
-        private readonly MessageSourceBuilder $sourceBuilder,
-        private readonly RawMessageResolver $rawResolver,
+        private readonly MessageSource $source,
         private readonly LoggerInterface $logger
     ) {
     }
@@ -125,7 +123,7 @@ final class BlobResolver
 
         // The genuine article when we have it (or can fetch it), which is what
         // a blobId is supposed to be.
-        $rawPath = $this->rawResolver->absolutePathFor($message);
+        $rawPath = $this->source->originalPath($message);
 
         if (null !== $rawPath) {
             return ResolvedBlob::fromPath($rawPath, 'message/rfc822', $filename);
@@ -134,10 +132,10 @@ final class BlobResolver
         // Fallback only: a reconstruction from the parsed headers and decoded
         // body. Byte-faithful to neither the transfer encoding nor the MIME
         // structure, so it will not verify a DKIM signature — see
-        // MessageSourceBuilder. Reached by plain-IMAP messages synced before
-        // raw storage existed, and when a provider fetch fails.
+        // MessageSource. Reached when a provider fetch fails or the Gmail
+        // account that holds the message is no longer connected.
         return ResolvedBlob::fromContent(
-            $this->sourceBuilder->build($message),
+            $this->source->reconstruction($message),
             'message/rfc822',
             $filename,
         );

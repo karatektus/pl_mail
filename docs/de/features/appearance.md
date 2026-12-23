@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:822326a6297ba93f384d79dac1e04d1589950455 -->
+<!-- translated-from: features/appearance.md sha1:dd9a0130efad431dd411e09d23b590e0bb2c084b -->
 
 # Darstellung
 
@@ -25,9 +25,18 @@ kurz das falsche zeigt.
 auf dem du Mails liest. **Wie das Theme**, die Vorgabe, macht es ebenfalls dunkel: Eine Nachricht
 ohne eigene Farben bekommt die Schrift des Themes auf dessen Sheet, und bei einer gestalteten (etwa
 einem Newsletter) werden die Farben invertiert und die Bilder zurückgedreht. Ein Knopf über jeder
-angepassten Nachricht, **Wie gesendet anzeigen**, zeigt sie so, wie sie gesendet wurde, auf Weiß, bis du
-sie wieder öffnest. **Immer hell** behält das helle Sheet in jedem Theme. Ein helles Theme verändert
-keine Mail.
+angepassten Nachricht, **Wie gesendet anzeigen**, zeigt sie so, wie sie gesendet wurde, auf Weiß,
+und sie öffnet sich für dich weiter so, bis du bei ihr **Dunkel anzeigen** drückst. **Immer hell**
+behält das helle Sheet in jedem Theme. Ein helles Theme verändert keine Mail.
+
+Der Pfeil neben diesem Knopf öffnet ein Menü mit **… immer wie gesendet anzeigen** für den Absender
+und **Alle von … immer wie gesendet anzeigen** für seine Domain (nicht für gmail.com und Ähnliche,
+und nicht im Spam). Deren Mail öffnet sich dann gleich wie gesendet, und im selben Menü steht **Nicht
+mehr wie gesendet anzeigen**; **Dunkel anzeigen** macht eine einzelne Nachricht trotzdem dunkel, und
+sie bleibt es. Die Liste steht unter **Einstellungen → Lesen & Schreiben → Lesen → Wie gesendet**, wo
+sich Einträge auch eintippen lassen: Adressen, Muster wie `news+*@example.com` oder eine ganze Domain
+als `*@example.com`. All das gilt nur für dich: In einem geteilten Postfach ändert es für die anderen
+Mitglieder nichts.
 
 **Layout** ist **Flach** oder **Kacheln**. Flach setzt Kopf- und Seitenleiste direkt auf den
 Hintergrund und lässt nur den Hauptbereich als Karte stehen; Kacheln lässt jede Fläche als
@@ -307,9 +316,10 @@ Seite der Einstellungen.
 wird. Deine Mail bleibt genau so, wie sie geschrieben wurde — es wird nichts übersetzt und
 nichts umgeschrieben.
 
-plMail liefert **English**, **Deutsch**, **Français**, **简体中文** (vereinfachtes Chinesisch) und
-**Pirate English** mit. Eine Änderung lädt die Seite neu, statt sie nachzubessern, denn jede Zeichenkette auf dem Bildschirm muss neu
-gerendert werden.
+plMail liefert **English**, **Deutsch**, **Français**, **简体中文** (vereinfachtes Chinesisch),
+**日本語** (Japanisch), **한국어** (Koreanisch), **Nederlands** (Niederländisch) und **Pirate English**
+mit. Eine Änderung lädt die Seite neu, statt sie nachzubessern, denn jede Zeichenkette auf dem
+Bildschirm muss neu gerendert werden.
 
 Derselbe Abschnitt trägt die **Zeitzone**, die über die Uhrzeiten und Daten entscheidet, die
 dir angezeigt werden. Auch sie schreibt nichts um — derselbe Zeitpunkt wird schlicht auf deiner
@@ -321,8 +331,9 @@ der Mailliste, in einem Thread, auf einem Kalender-Chip, in der Agenda, an der S
 Tagesrasters —, denn eine Einstellung, die an den meisten Stellen greift und an einer nicht, liest
 sich als Fehler und nicht als Wahlmöglichkeit.
 
-Der Standard ist **Der Sprache folgen**, und darauf steht anfangs jede: Deutsch und vereinfachtes
-Chinesisch lesen 14:30, Englisch liest 2:30 pm. Das ist ein echter Zustand und kein getarnter Wert — lässt du ihn stehen,
+Der Standard ist **Der Sprache folgen**, und darauf steht anfangs jede: Deutsch, Französisch,
+vereinfachtes Chinesisch, Japanisch, Koreanisch und Niederländisch lesen 14:30, Englisch liest
+2:30 pm. Das ist ein echter Zustand und kein getarnter Wert — lässt du ihn stehen,
 wandert das Format mit der Sprache mit. Wer eines von beiden ausdrücklich wählt, legt es fest,
 gleich welche Sprache später eingestellt wird.
 

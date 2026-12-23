@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Command\Messenger;
 
 use App\Infrastructure\Messaging\Message\SyncAccountMessage;
+use App\Tests\Support\EventTap;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -15,7 +16,6 @@ use Symfony\Component\Messenger\Event\WorkerStoppedEvent;
 use Symfony\Component\Messenger\Stamp\RedeliveryStamp;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use Symfony\Component\Messenger\Transport\Serialization\SerializerInterface;
-use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * The child half of #610: one message from stdin, handled as a worker would
@@ -30,14 +30,11 @@ final class HandleOneMessageCommandTest extends KernelTestCase
     {
         self::bootKernel();
 
-        /** @var \Symfony\Component\EventDispatcher\EventDispatcherInterface $dispatcher */
-        $dispatcher = self::getContainer()->get(EventDispatcherInterface::class);
-
-        foreach ([WorkerMessageHandledEvent::class, WorkerMessageFailedEvent::class, WorkerStoppedEvent::class] as $event) {
-            $dispatcher->addListener($event, function (object $fired): void {
+        self::getContainer()->get(EventTap::class)->open(function (object $fired): void {
+            if (in_array($fired::class, [WorkerMessageHandledEvent::class, WorkerMessageFailedEvent::class, WorkerStoppedEvent::class], true)) {
                 $this->events[] = $fired::class;
-            });
-        }
+            }
+        });
 
         $this->ingest()->reset();
     }

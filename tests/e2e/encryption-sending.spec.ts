@@ -356,7 +356,7 @@ test.describe("writing encrypted mail", () => {
         await expect(hint).toContainText("Unlock them to send this message");
         await expect(hint).toHaveClass(/text-danger/);
         await expect(returning.locator(`${DOCK} [data-compose--compose-target=errors]`)).toBeHidden();
-        await expect(returning.locator(`${DOCK} .ts-control input`).first()).not.toHaveAttribute("aria-invalid", "true");
+        await expect(returning.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control input`).first()).not.toHaveAttribute("aria-invalid", "true");
         expect(errors).toEqual([]);
         expect(held(email, subject)).toBeNull();
 
@@ -466,6 +466,30 @@ test.describe("writing encrypted mail", () => {
         await expect(page.locator(`${DOCK} [data-testid=compose-encrypted]`)).toBeHidden();
     });
 
+    /**
+     * #1237. Where replies go is no recipient: nothing is sent there, so it
+     * needs no key. `[replyToAddresses]` used to be read as To, and an address
+     * without a key in it stopped the mail being encrypted.
+     */
+    test("encrypts with a Reply-To nobody has a key for, to the recipients alone", async ({ page }) => {
+        const email = await person(page);
+        const subject = `Replies elsewhere ${Date.now()}`;
+
+        await compose(page, [OWN], subject, "Answers go to the team.");
+
+        await page.locator(`${DOCK} [data-compose--compose-target="replyToBtn"]`).click();
+        const replyTo = page.locator(`${DOCK} [data-compose--compose-target="replyToField"] .ts-control input`);
+        await replyTo.fill("nobody-with-a-key@example.test");
+        await replyTo.press("Enter");
+
+        await expect(page.locator(`${DOCK} [data-testid=compose-encrypted]`)).toBeVisible({ timeout: 15000 });
+        await expect(page.getByTestId("compose-crypto-hint")).not.toContainText("nobody-with-a-key@example.test");
+
+        await send(page);
+        await expect.poll(() => held(email, subject)?.entity ?? null, { timeout: 15000 }).not.toBeNull();
+        expect(held(email, subject)!.seal?.recipients).toEqual([OWN]);
+    });
+
     test("quotes an encrypted message decrypted, in a reply that is encrypted too", async ({ page }) => {
         const email = await person(page);
         const subject = `Sealed question ${Date.now()}`;
@@ -516,9 +540,9 @@ async function person(page: Page): Promise<string> {
 async function compose(page: Page, recipients: string[], subject: string, body: string): Promise<void> {
     await page.goto("/mail/inbox");
     await page.getByRole("link", { name: "Compose" }).first().click();
-    await expect(page.locator(`${DOCK} .ts-control`).first()).toBeVisible();
+    await expect(page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control`).first()).toBeVisible();
 
-    const to = page.locator(`${DOCK} .ts-control input`).first();
+    const to = page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control input`).first();
 
     for (const recipient of recipients) {
         await to.fill(recipient);

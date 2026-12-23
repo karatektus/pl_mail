@@ -113,7 +113,7 @@ final class ImmichDriverTest extends TestCase
         ]);
 
         $this->expectException(IntegrationException::class);
-        $this->expectExceptionMessage('That album is not in this Immich account.');
+        $this->expectExceptionMessageIsOrContains('That album is not in this Immich account.');
 
         $driver->assertDestination($this->integration(), 'someone-elses-album');
     }
@@ -341,7 +341,7 @@ final class ImmichDriverTest extends TestCase
         $driver = $this->driver([new MockResponse('', ['http_code' => 401])]);
 
         $this->expectException(IntegrationException::class);
-        $this->expectExceptionMessage('Immich rejected the API key.');
+        $this->expectExceptionMessageIsOrContains('Immich rejected the API key.');
 
         $driver->verify($this->integration());
     }

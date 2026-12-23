@@ -9,6 +9,7 @@ use App\Entity\Crypto\ContactCertificate;
 use App\Entity\User\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<ContactCertificate>
@@ -31,9 +32,9 @@ class ContactCertificateRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('certificate')
             ->where('certificate.usr = :usr')
             ->setParameter('usr', $user)
-            ->orderBy('certificate.email', 'ASC')
-            ->addOrderBy('certificate.status', 'DESC')
-            ->addOrderBy('certificate.id', 'ASC')
+            ->orderBy('certificate.email', SortDirection::Ascending)
+            ->addOrderBy('certificate.status', SortDirection::Descending)
+            ->addOrderBy('certificate.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
