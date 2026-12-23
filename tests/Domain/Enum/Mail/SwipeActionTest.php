@@ -27,7 +27,7 @@ use Symfony\Component\Yaml\Yaml;
 final class SwipeActionTest extends KernelTestCase
 {
     /** The locales the shipped catalogue carries; a key missing from one is a gap a user would see. */
-    private const array LOCALES = ['de', 'en', 'en_PI', 'fr', 'ja', 'ko', 'zh_CN'];
+    private const array LOCALES = ['de', 'en', 'en_PI', 'fr', 'ja', 'ko', 'nl', 'zh_CN'];
 
     public function testTheCaseSetIsExactlyTheSixTheDesignAllows(): void
     {
@@ -187,7 +187,7 @@ final class SwipeActionTest extends KernelTestCase
     public function testAskingForTheRouteOfAnUnmappedActionThrowsNamingIt(): void
     {
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('"none"');
+        $this->expectExceptionMessageIsOrContains('"none"');
 
         SwipeAction::None->requireRoute();
     }

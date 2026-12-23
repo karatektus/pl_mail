@@ -225,6 +225,8 @@ final class SettingsDefinitions
             self::bool('alwaysShowImages', 'card-images', 'settings.images.always_show', 'user:alwaysShowImages', 'settings.images.always_show_hint'),
             // The senders whose images always load: a list to add to and prune.
             self::link('remoteImages', 'card-images', 'settings.images.senders.heading', 'remoteImages'),
+            // The senders left as sent on a dark reading pane (#1181): the web's only.
+            self::link('shownAsSent', 'card-as-sent', 'settings.as_sent.heading', null),
             ...array_map(static fn (SenderPictureKind $kind): Setting => self::bool(
                 sprintf('senderPicture.%s', $kind->value), 'card-sender-pictures',
                 sprintf('settings.sender_pictures.%s', $kind->value), sprintf('user:senderPicture.%s', $kind->value),

@@ -13,6 +13,7 @@ use App\Domain\Helper\AddressHelper;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessagePart;
+use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\SendMessageMessage;
 use App\Repository\Mail\Message\MessageRepository;
@@ -24,6 +25,7 @@ use App\Service\Label\LabelChangePropagator;
 use App\Service\Mail\ComposeFormFactory;
 use App\Service\Mail\ComposeWindow;
 use App\Service\Mail\DefaultBccProvider;
+use App\Service\Mail\DefaultReplyToProvider;
 use App\Service\Mail\DraftAddressFields;
 use App\Service\Mail\DraftAttachmentService;
 use App\Service\Mail\DraftPersister;
@@ -116,6 +118,7 @@ class ComposeController extends AbstractController
         private readonly RequestStack            $requestStack,
         private readonly SealedDrafts            $sealedDrafts,
         private readonly DefaultBccProvider      $defaultBcc,
+        private readonly DefaultReplyToProvider  $defaultReplyTo,
         private readonly SendSizeCheck           $sendSize,
         private readonly UndoSendWindow          $undoSend,
         private readonly SendAndArchive          $sendAndArchive,
@@ -175,6 +178,7 @@ class ComposeController extends AbstractController
             // being built: a saved draft reopened below keeps the Bcc row the
             // sender left it with.
             $this->defaultBcc->applyTo($message, $account, $account->displayAddress);
+            $this->defaultReplyTo->applyTo($message, $account, $account->displayAddress);
         } else {
             $this->denyAccessUnlessGranted(MailboxVoter::DRAFT, $message);
             $this->assertEditableDraft($message);
@@ -537,7 +541,7 @@ class ComposeController extends AbstractController
 
         $form->handleRequest($request);
 
-        // Apply Tom Select address fields (override whatever CollectionType bound)
+        // The address rows are unmapped: copied onto the draft here.
         $this->addressFields->apply($form, $message);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -675,11 +679,14 @@ class ComposeController extends AbstractController
             // nothing, so the send is not routed through the delayed queue.
             $hold = $this->undoSend->holdMs($this->currentUser());
 
+            $answered = $this->conversationToArchive($request, $message, $ctx);
+
             $this->bus->dispatch(
                 new SendMessageMessage(
                     $message->id,
                     $message->submissionSendAt,
-                    $this->conversationToArchive($request, $message, $ctx),
+                    $answered?->id,
+                    null !== $answered ? SendAndArchive::newestIn($answered) : null,
                 ),
                 $hold > 0 ? [new DelayStamp($hold)] : [],
             );
@@ -1294,15 +1301,8 @@ class ComposeController extends AbstractController
 
     // ── Private helpers ───────────────────────────────────────────────────────
 
-    /**
-     * Re-attach a freshly created draft to the conversation it answers.
-     *
-     * The lookup is the controller's half of it: `replyTo` is a number that
-     * came back from the browser, so the message it names is only the original
-     * if the user owns it.
-     *
-     */
-    private function conversationToArchive(Request $request, Message $message, ComposeContext $ctx): ?int
+    /** The conversation to archive once this send has gone (#1012), or null for none. */
+    private function conversationToArchive(Request $request, Message $message, ComposeContext $ctx): ?MessageThread
     {
         // Which of the two the button pressed asked for: the pill and its
         // chevron entry each submit their own value. A send with no submitter
@@ -1315,9 +1315,17 @@ class ComposeController extends AbstractController
             return null;
         }
 
-        return $this->sendAndArchive->conversationFor($message, $ctx, $this->currentUser())?->id;
+        return $this->sendAndArchive->conversationFor($message, $ctx, $this->currentUser());
     }
 
+    /**
+     * Re-attach a freshly created draft to the conversation it answers.
+     *
+     * The lookup is the controller's half of it: `replyTo` is a number that
+     * came back from the browser, so the message it names is only the original
+     * if the user owns it.
+     *
+     */
     private function applyReplyContext(Message $message, ComposeContext $ctx): void
     {
         if (null !== $message->thread || null === $ctx->replyTo) {

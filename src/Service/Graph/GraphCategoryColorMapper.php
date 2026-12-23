@@ -77,7 +77,7 @@ final readonly class GraphCategoryColorMapper
      * Token to preset, using the lightest preset of each hue — Outlook renders
      * these on a white category strip, where the dark variants read as muddy.
      *
-     * @var array<string, string>
+     * @var array<value-of<LabelColor>, string>
      */
     private const array OUTBOUND = [
         'gray'   => 'preset12',
@@ -108,6 +108,6 @@ final readonly class GraphCategoryColorMapper
     {
         return null === $color
             ? self::NO_COLOR
-            : (self::OUTBOUND[$color->value] ?? self::NO_COLOR);
+            : self::OUTBOUND[$color->value];
     }
 }

@@ -1,8 +1,9 @@
 {#
 settings/_compose_defaults.html.twig
 ─────────────────────────────────────────────────────────────────────────────
-The Compose defaults card: per account, what it does with read receipts and
-which addresses it always Bccs (#692) — and the addresses that differ.
+The Compose defaults card: per account, what it does with read receipts,
+which addresses it always Bccs (#692) and where replies go (#1237) — and the
+addresses that differ.
 
 WHY IT LOOKS LIKE THIS
 ──────────────────────
@@ -14,14 +15,14 @@ aliases was a screen of identical dropdowns (#692). So:
     account being edited is open; with none being edited, the first is.
   • Inside, the account's own settings, and then ONLY the addresses that
     differ — "Addresses that differ". An address appears there once it has an
-    override of either setting (compose_default_exceptions()), and "Add an
+    override of any setting (compose_default_exceptions()), and "Add an
     exception for…" reveals the editor for one that does not yet. It becomes
     a stored exception when one of its controls is changed, and stops being
-    one when both are put back ("Remove exception").
-  • Always Bcc is a chip field with the composer's contact suggestions
-    (settings--address-chips) that saves on every chip. Its responses replace
-    only the summary lines, never the field — see
-    ComposeDefaultsController::bccResponse().
+    one when all are put back ("Remove exception").
+  • Always Bcc and Reply-To are chip fields with the composer's contact
+    suggestions (settings--address-chips) that save on every chip. Their
+    responses replace only the summary lines, never the field — see
+    ComposeDefaultsController::addressListResponse().
 
 Every control is a plain form post with its own CSRF token, as before; the
 selects and chips submit themselves.
@@ -51,6 +52,7 @@ Variables:
         {% for account in manageableAccounts %}
             {% set accountMode = account.getSetting('compose.read_receipt.default')|default('never') %}
             {% set accountBcc = account.getSetting('compose.bcc')|default([]) %}
+            {% set accountReplyTo = account.getSetting('compose.reply_to')|default([]) %}
             {% set exceptions = compose_default_exceptions(account) %}
             {% set exceptionIds = exceptions|map(a => a.id) %}
             {% set isOpen = openAccountId is not null ? openAccountId == account.id : loop.first %}
@@ -109,6 +111,24 @@ Variables:
                         } only %}
                     </div>
 
+                    {# ── Reply-To, the account-wide list (#1237) ────────────── #}
+                    <div class="py-2">
+                        <label for="reply-to-default-{{ account.id }}-ts-control">
+                            <span class="block text-sm text-ink">{{ 'settings.compose_defaults.reply_to.label'|trans }}</span>
+                            <span class="block text-xs text-ink-faint">{{ 'settings.compose_defaults.reply_to.hint'|trans }}</span>
+                        </label>
+
+                        {% include 'settings/_compose_defaults_chips.html.twig' with {
+                            id:          'reply-to-default-' ~ account.id,
+                            action:      path('app_compose_defaults_reply_to_default', { id: account.id }),
+                            token:       csrf_token('compose-defaults-reply-to' ~ account.id),
+                            addresses:   accountReplyTo,
+                            placeholder: 'settings.compose_defaults.reply_to.placeholder'|trans,
+                            label:       'settings.compose_defaults.reply_to.label'|trans,
+                            i18n:        chipI18n,
+                        } only %}
+                    </div>
+
                     {# ── Addresses that differ ──────────────────────────────── #}
                     {% if account.aliases|length %}
                         <div class="mt-2">
@@ -119,6 +139,7 @@ Variables:
                                     {% set isException = alias.id in exceptionIds %}
                                     {% set aliasMode = account.getSetting('compose.read_receipt.alias.' ~ alias.id) %}
                                     {% set aliasBcc = account.getSetting('compose.bcc.alias.' ~ alias.id) %}
+                                    {% set aliasReplyTo = account.getSetting('compose.reply_to.alias.' ~ alias.id) %}
 
                                     {# Every address has its editor in the markup; one that
                                        is not an exception is hidden until "Add an exception
@@ -169,48 +190,27 @@ Variables:
                                                     </select>
                                                 </form>
 
-                                                {# Always Bcc for this address: the account's list, or its own #}
-                                                <div>
-                                                    <div class="flex items-center justify-between gap-3">
-                                                        <span class="min-w-0 flex-1 text-sm text-ink-muted">{{ 'settings.compose_defaults.bcc.label'|trans }}</span>
-                                                        <form method="post"
-                                                              action="{{ path('app_compose_defaults_bcc_alias', { id: account.id, aliasId: alias.id }) }}"
-                                                              data-turbo-stream
-                                                              class="shrink-0 grid grid-flow-col auto-cols-fr rounded-lg border border-line overflow-hidden"
-                                                              role="group" aria-label="{{ 'settings.compose_defaults.bcc.for_alias'|trans({'%alias%': alias.address}) }}">
-                                                            <input type="hidden" name="_token"
-                                                                   value="{{ csrf_token('compose-defaults-bcc-alias' ~ alias.id) }}">
-                                                            {% for choice in ['inherit', 'override'] %}
-                                                                {% set pressed = (choice == 'inherit') == (aliasBcc is null) %}
-                                                                <button type="submit" name="{{ choice }}" value="1"
-                                                                        aria-pressed="{{ pressed ? 'true' : 'false' }}"
-                                                                        class="px-3 py-1.5 text-xs transition-colors cursor-pointer
-                                                                               {{ pressed ? 'bg-accent text-accent-ink' : 'text-ink-muted hover:bg-hover' }}">
-                                                                    {{ ('settings.compose_defaults.bcc.per_address.' ~ choice)|trans }}
-                                                                </button>
-                                                            {% endfor %}
-                                                        </form>
-                                                    </div>
+                                                {% include 'settings/_compose_defaults_alias_list.html.twig' with {
+                                                    kind:        'bcc',
+                                                    route:       'app_compose_defaults_bcc_alias',
+                                                    token:       'compose-defaults-bcc-alias',
+                                                    account:     account,
+                                                    alias:       alias,
+                                                    aliasList:   aliasBcc,
+                                                    accountList: accountBcc,
+                                                    i18n:        chipI18n,
+                                                } only %}
 
-                                                    {% if aliasBcc is null %}
-                                                        <p class="mt-1 text-xs text-ink-faint" data-bcc-account-caption="{{ account.id }}">
-                                                            {{ accountBcc is empty
-                                                                ? 'settings.compose_defaults.bcc.per_address.account_none'|trans
-                                                                : 'settings.compose_defaults.bcc.per_address.account_list'|trans({ '%addresses%': accountBcc|join(', ') }) }}
-                                                        </p>
-                                                    {% else %}
-                                                        {% include 'settings/_compose_defaults_chips.html.twig' with {
-                                                            id:          'bcc-alias-' ~ alias.id,
-                                                            action:      path('app_compose_defaults_bcc_alias', { id: account.id, aliasId: alias.id }),
-                                                            token:       csrf_token('compose-defaults-bcc-alias' ~ alias.id),
-                                                            addresses:   aliasBcc,
-                                                            placeholder: 'settings.compose_defaults.bcc.placeholder'|trans,
-                                                            empty:       'settings.compose_defaults.bcc.per_address.nobody'|trans,
-                                                            label:       'settings.compose_defaults.bcc.for_alias'|trans({'%alias%': alias.address}),
-                                                            i18n:        chipI18n,
-                                                        } only %}
-                                                    {% endif %}
-                                                </div>
+                                                {% include 'settings/_compose_defaults_alias_list.html.twig' with {
+                                                    kind:        'reply_to',
+                                                    route:       'app_compose_defaults_reply_to_alias',
+                                                    token:       'compose-defaults-reply-to-alias',
+                                                    account:     account,
+                                                    alias:       alias,
+                                                    aliasList:   aliasReplyTo,
+                                                    accountList: accountReplyTo,
+                                                    i18n:        chipI18n,
+                                                } only %}
 
                                                 <form method="post"
                                                       action="{{ path('app_compose_defaults_exception_remove', { id: account.id, aliasId: alias.id }) }}"

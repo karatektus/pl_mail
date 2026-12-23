@@ -65,7 +65,7 @@ test.describe("mobile compose window", () => {
     test("gives To a second line only when there is something to put on it", async ({ page }) => {
         await openCompose(page);
 
-        const control = page.locator(`${composeWindow} .ts-control`).first();
+        const control = page.locator(`${composeWindow} [data-compose--compose-target='toField'] .ts-control`).first();
         const to = control.locator("input");
 
         const measure = () => control.evaluate((element) => {

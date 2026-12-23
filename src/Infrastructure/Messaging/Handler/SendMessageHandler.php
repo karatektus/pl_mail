@@ -221,7 +221,7 @@ readonly class SendMessageHandler
         }
 
         try {
-            $this->sendAndArchive->archiveAfterSend($sent, $threadId);
+            $this->sendAndArchive->archiveAfterSend($sent, $threadId, $msg->archivesUpTo());
         } catch (Throwable $failure) {
             $this->logger->warning('SendAndArchive: the mail went, the conversation was not archived', [
                 'message' => $msg->messageId,

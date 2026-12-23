@@ -2,6 +2,10 @@ import { Controller } from "@hotwired/stimulus";
 import { pdfRect, stampAnchor, trimAlpha } from "../../pdf_geometry.js";
 import { protectionFor } from "../../pdf_protection.js";
 import { requestFailed } from "../../request_errors.js";
+import FrameTarget from "../compose/frame_target_controller.js";
+
+/** The frame a reply opens in at the foot of its conversation (_reply_zone). */
+const INLINE_FRAME = "compose_inline";
 
 /**
  * Signing a PDF by drawing on it, and replying with the signed copy.
@@ -75,7 +79,6 @@ import { requestFailed } from "../../request_errors.js";
  * |------------|-------------------------------------------------------------|
  * | action     | where the signed copy is posted                              |
  * | token      | the CSRF token for that post                                 |
- * | frame      | the turbo-frame the compose window should land in            |
  * | filename   | what the signed copy is called, for the download only        |
  * | unlockedFilename | what the unlocked copy is called                      |
  * | encryptedText | why signing waits on a document not yet opened with its password |
@@ -85,6 +88,9 @@ import { requestFailed } from "../../request_errors.js";
  * | Targets    |                                                             |
  * |------------|-------------------------------------------------------------|
  * | pad, ink, apply | the drawing pad, its canvas, its "Place on page"        |
+ *
+ * The pad's grip has no target: it calls startResize/resize/endResize and
+ * resizeKey with itself as the event's currentTarget.
  * | textPad, text, textApply | the typed-text pad, its field, its "Place on page" |
  * | surface    | the reader's scroller, where the pointer is followed         |
  * | stamps     | where placed stamps and the ghost are put                    |
@@ -108,7 +114,6 @@ export default class extends Controller {
     static values = {
         action: String,
         token: String,
-        frame: String,
         filename: String,
         unlockedFilename: String,
         encryptedText: String,
@@ -138,6 +143,15 @@ export default class extends Controller {
     /** A placed signature's width, as a fraction of its page's width. */
     static SIGNATURE_WIDTH = 1 / 6;
 
+    /** The pad's canvas never gets shorter than its h-28, in CSS pixels. */
+    static INK_MIN_HEIGHT = 112;
+
+    /** Nor taller than this share of the reader, so the pages stay in view. */
+    static INK_MAX_SHARE = 0.7;
+
+    /** How far one arrow key moves the grip, in CSS pixels. */
+    static INK_KEY_STEP = 24;
+
     /** The size text is drawn at before it becomes an image, in pixels. */
     static TEXT_PIXELS = 160;
 
@@ -147,6 +161,7 @@ export default class extends Controller {
         this._drawing = false;
         this._busy = false;
         this._grab = null;
+        this._resizing = null;
         this._onKey = (event) => this.#armedKey(event);
 
         // The page stack is what changes size on a zoom: the reader rebuilds
@@ -292,6 +307,57 @@ export default class extends Controller {
 
         this.#prepareInk();
         this.applyTarget.disabled = true;
+    }
+
+    /**
+     * Drag the grip above the pad to make the canvas taller or shorter.
+     *
+     * Upwards is taller, because the pad sits at the bottom of the reader. The
+     * height lives only on the canvas's style: it is not remembered, and
+     * closing and reopening the pad keeps it only for as long as the reader
+     * is open.
+     */
+    startResize(event) {
+        event.preventDefault();
+
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        this._resizing = {
+            y: event.clientY,
+            height: this.inkTarget.getBoundingClientRect().height,
+        };
+    }
+
+    resize(event) {
+        if (null === this._resizing) {
+            return;
+        }
+
+        event.preventDefault();
+        this.#setInkHeight(this._resizing.height + this._resizing.y - event.clientY);
+    }
+
+    endResize(event) {
+        if (null === this._resizing) {
+            return;
+        }
+
+        this._resizing = null;
+        event.currentTarget.releasePointerCapture?.(event.pointerId);
+    }
+
+    /** The grip is a separator, so the arrow keys move it too. */
+    resizeKey(event) {
+        const step = { ArrowUp: 1, ArrowDown: -1 }[event.key];
+
+        if (undefined === step) {
+            return;
+        }
+
+        event.preventDefault();
+
+        const height = this.inkTarget.getBoundingClientRect().height;
+
+        this.#setInkHeight(height + step * this.constructor.INK_KEY_STEP);
     }
 
     /**
@@ -532,12 +598,58 @@ export default class extends Controller {
 
         transfer.items.add(file);
         this.fileTarget.files = transfer.files;
-        this.frameFieldTarget.value = this.frameValue;
+        this.#aimAt(this.#composeFrame());
 
         // A real form submitted by Turbo, so the compose window comes back into
         // the frame that asked for it and modal_controller closes the dialog on
         // turbo:submit-end with no code of ours. _message_actions does the same.
         this.formTarget.requestSubmit();
+    }
+
+    /**
+     * Where the reply window goes: inline under its own conversation when that
+     * conversation is on screen, the dock otherwise.
+     *
+     * Decided on the click, not baked into the markup, because the reader is
+     * opened from more than the conversation: a chip on a list row opens it
+     * with no conversation shown, or with another one shown. Aimed at a
+     * `compose_inline` that is not there, Turbo submitted the form as a page,
+     * drew the window as the whole page at /compose/reply-signed/…, reloaded
+     * it for its missing <head>, and that reload is a GET on a POST-only
+     * route: a 405, over a draft that had in fact been made. Aimed at the
+     * `compose_inline` of another conversation, the reply would open under
+     * the wrong thread.
+     *
+     * Below md it is the dock whatever is on screen, for the reason
+     * compose--frame-target gives.
+     */
+    #composeFrame() {
+        const thread = new URL(this.formTarget.action, window.location.origin).searchParams.get("thread");
+
+        if (null === thread || window.matchMedia(FrameTarget.MOBILE_QUERY).matches) {
+            return FrameTarget.DOCK_FRAME;
+        }
+
+        const zone = document.getElementById(`reply_zone_${thread}`);
+
+        // Visible, not merely present: a pane can be hidden with a
+        // conversation still in it, and a window opened there is not seen.
+        return true === zone?.checkVisibility() && null !== zone.querySelector(`#${INLINE_FRAME}`)
+            ? INLINE_FRAME
+            : FrameTarget.DOCK_FRAME;
+    }
+
+    /**
+     * Point the form at a frame: the frame Turbo renders into, and the `frame`
+     * the server reads off the query to decide what kind of window it draws.
+     */
+    #aimAt(frame) {
+        const url = new URL(this.formTarget.action, window.location.origin);
+
+        url.searchParams.set("frame", frame);
+        this.formTarget.action = `${url.pathname}${url.search}`;
+        this.formTarget.dataset.turboFrame = frame;
+        this.frameFieldTarget.value = frame;
     }
 
     /** Flatten, and hand the result straight to the reader instead. */
@@ -693,11 +805,42 @@ export default class extends Controller {
         link.click();
     }
 
-    /** Sized to what it is shown at, backed at four times that. */
-    #prepareInk() {
+    /**
+     * Clamped between the pad's own height and most of the reader, then
+     * re-backed with what is drawn kept in place.
+     */
+    #setInkHeight(wanted) {
+        const most = this.element.getBoundingClientRect().height * this.constructor.INK_MAX_SHARE;
+        const least = this.constructor.INK_MIN_HEIGHT;
+        const height = Math.round(Math.max(least, Math.min(wanted, Math.max(least, most))));
+
+        if (height === Math.round(this.inkTarget.getBoundingClientRect().height)) {
+            return;
+        }
+
+        this.inkTarget.style.height = `${height}px`;
+        this.#prepareInk(true);
+    }
+
+    /**
+     * Sized to what it is shown at, backed at four times that.
+     *
+     * Resizing a canvas wipes it, so `keep` copies the ink out first and puts
+     * it back at the top left, unscaled: a stroke is the size it was drawn at,
+     * and the pad only grows or shrinks around it.
+     */
+    #prepareInk(keep = false) {
         const canvas = this.inkTarget;
         const box = canvas.getBoundingClientRect();
         const scale = this.constructor.SUPERSAMPLE;
+        let previous = null;
+
+        if (keep && canvas.width > 0 && canvas.height > 0) {
+            previous = document.createElement("canvas");
+            previous.width = canvas.width;
+            previous.height = canvas.height;
+            previous.getContext("2d").drawImage(canvas, 0, 0);
+        }
 
         canvas.width = Math.round(box.width * scale);
         canvas.height = Math.round(box.height * scale);
@@ -705,6 +848,11 @@ export default class extends Controller {
         const context = canvas.getContext("2d");
 
         context.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (null !== previous) {
+            context.drawImage(previous, 0, 0);
+        }
+
         context.lineWidth = 2.5 * scale;
         context.lineCap = "round";
         context.lineJoin = "round";

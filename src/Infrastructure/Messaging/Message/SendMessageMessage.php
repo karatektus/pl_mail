@@ -25,6 +25,7 @@ readonly class SendMessageMessage
         public int                $messageId,
         public ?DateTimeImmutable $sendAt = null,
         public ?int               $archiveThreadId = null,
+        public ?int               $archiveUpToId = null,
     ) {
     }
 
@@ -44,6 +45,19 @@ readonly class SendMessageMessage
         }
 
         return $this->archiveThreadId;
+    }
+
+    /**
+     * The newest message of that conversation when Send was pressed. One that
+     * arrived since has not been answered, and stays in the Inbox.
+     */
+    public function archivesUpTo(): ?int
+    {
+        if (false === new ReflectionProperty(self::class, 'archiveUpToId')->isInitialized($this)) {
+            return null;
+        }
+
+        return $this->archiveUpToId;
     }
 
     /**

@@ -6,11 +6,14 @@ namespace App\Tests\Service\Mail;
 
 use App\Domain\DTO\Mail\ComposeContext;
 use App\Domain\Enum\Mail\LabelRole;
+use App\Domain\Enum\Mail\MailRight;
 use App\Domain\Enum\Mail\MailboxSpecialUse;
 use App\Domain\Enum\Mail\SendFailure;
+use App\Domain\Enum\Mail\SendRight;
 use App\Domain\Enum\Mail\ThreadingMethod;
 use App\Domain\Exception\SendRefusedException;
 use App\Entity\Mail\Account;
+use App\Entity\Mail\AccountAccess;
 use App\Entity\Mail\Mailbox;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
@@ -21,6 +24,7 @@ use App\Repository\Label\Label\LabelRepository;
 use App\Repository\Mail\Mailbox\MailboxRepository;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\Message\MessageSendRepository;
+use App\Repository\System\InstanceFeatures\InstanceFeaturesRepository;
 use App\Service\Crypto\AutocryptHeader;
 use App\Service\Crypto\SealGuard;
 use App\Service\Crypto\SealedDrafts;
@@ -125,6 +129,48 @@ final class SendAndArchiveTest extends KernelTestCase
         self::assertSame(['inbox'], $this->roles($theirs), 'an id out of a queue is not proof of ownership');
     }
 
+    /** It has not been answered: archived with the rest, nobody would see it. */
+    public function testAMailThatArrivedWhileTheSendWasHeldStaysInTheInbox(): void
+    {
+        [$thread, $draft] = $this->conversationWithReply($this->account);
+        $upTo = SendAndArchive::newestIn($this->em->find(MessageThread::class, $thread));
+
+        $late = $this->received($this->em->find(Account::class, $this->account->id), 'late@example.test');
+        $this->em->find(MessageThread::class, $thread)->addMessage($late);
+        $this->em->flush();
+        $this->em->clear();
+
+        $this->handler(new ScriptedDeliverySender([null]))(new SendMessageMessage($draft, null, $thread, $upTo));
+
+        self::assertSame(['archive'], $this->roles($thread), 'what was answered is archived');
+        self::assertSame(['inbox'], $this->roles($thread, 'late@example.test'), 'what came later is not');
+    }
+
+    public function testAMemberWhoMayOrganizeASharedMailboxArchivesInIt(): void
+    {
+        [$thread, $draft] = $this->sharedConversation(MailRight::Organize);
+
+        $this->handler(new ScriptedDeliverySender([null]))(new SendMessageMessage($draft, null, $thread));
+
+        self::assertSame(['archive'], $this->roles($thread));
+        self::assertSame(1, (int) $this->connection->fetchOne(
+            "SELECT COUNT(*) FROM mailbox_activity WHERE action = 'archived' AND actor_id = :member",
+            ['member' => $this->em->find(Message::class, $draft)->sentBy?->id],
+        ), 'the mailbox log names who sent it');
+    }
+
+    public function testAMemberWhoMayOnlyReadIsOfferedNothingAndArchivesNothing(): void
+    {
+        [$thread, $draft] = $this->sharedConversation(MailRight::Read);
+        $reply            = $this->em->find(Message::class, $draft);
+
+        self::assertNull($this->service()->conversationFor($reply, $this->context($thread), $reply->sentBy));
+
+        $this->handler(new ScriptedDeliverySender([null]))(new SendMessageMessage($draft, null, $thread));
+
+        self::assertSame(['inbox'], $this->roles($thread));
+    }
+
     public function testAnEnvelopeQueuedBeforeTheFeatureArchivesNothing(): void
     {
         // What unserialize() makes of an envelope written by the previous
@@ -132,6 +178,7 @@ final class SendAndArchiveTest extends KernelTestCase
         $old = new ReflectionClass(SendMessageMessage::class)->newInstanceWithoutConstructor();
 
         self::assertNull($old->threadToArchive());
+        self::assertNull($old->archivesUpTo());
     }
 
     public function testAForwardFromAConversationOffersThatConversation(): void
@@ -176,8 +223,8 @@ final class SendAndArchiveTest extends KernelTestCase
         return new ComposeContext(inline: false, frame: ComposeContext::DOCK_FRAME, thread: $thread);
     }
 
-    /** @return list<string> the system roles the conversation's received message carries */
-    private function roles(int $threadId): array
+    /** @return list<string> the system roles the message received from this address carries */
+    private function roles(int $threadId, string $from = 'sender@example.test'): array
     {
         $roles = $this->connection->fetchFirstColumn(
             <<<'SQL'
@@ -185,11 +232,11 @@ final class SendAndArchiveTest extends KernelTestCase
                   FROM message m
                   JOIN message_label ml ON ml.message_id = m.id
                   JOIN label l ON l.id = ml.label_id
-                 WHERE m.thread_id = :thread AND m.from_address = 'sender@example.test'
+                 WHERE m.thread_id = :thread AND m.from_address = :from
                    AND l.role IS NOT NULL
                  ORDER BY l.role
                 SQL,
-            ['thread' => $threadId],
+            ['thread' => $threadId, 'from' => $from],
         );
 
         return array_values(array_map('strval', $roles));
@@ -198,8 +245,6 @@ final class SendAndArchiveTest extends KernelTestCase
     /** @return array{int, int} the conversation's id, and the reply draft's */
     private function conversationWithReply(Account $account): array
     {
-        $inbox = self::getContainer()->get(LabelResolver::class)->systemLabel(LabelRole::Inbox, $account);
-
         $thread = new MessageThread();
         $thread->account           = $account;
         $thread->subject           = 'Question';
@@ -208,15 +253,7 @@ final class SendAndArchiveTest extends KernelTestCase
         $thread->threadingMethod   = ThreadingMethod::References;
         $this->em->persist($thread);
 
-        $received = new Message();
-        $received->account        = $account;
-        $received->subject        = 'Question';
-        $received->fromAddress    = 'sender@example.test';
-        $received->receivedAt     = new \DateTimeImmutable('-1 hour');
-        $received->hasAttachments = false;
-        $received->flags          = [];
-        $received->messageId      = sprintf('<question-%s@example.test>', uniqid('', true));
-        $received->addLabel($inbox);
+        $received = $this->received($account, 'sender@example.test');
         $thread->addMessage($received);
         $this->em->persist($received);
 
@@ -238,6 +275,48 @@ final class SendAndArchiveTest extends KernelTestCase
         $this->em->clear();
 
         return $ids;
+    }
+
+    private function received(Account $account, string $from): Message
+    {
+        $received = new Message();
+        $received->account        = $account;
+        $received->subject        = 'Question';
+        $received->fromAddress    = $from;
+        $received->receivedAt     = new \DateTimeImmutable('-1 hour');
+        $received->hasAttachments = false;
+        $received->flags          = [];
+        $received->messageId      = sprintf('<question-%s@example.test>', uniqid('', true));
+        $received->addLabel(self::getContainer()->get(LabelResolver::class)->systemLabel(LabelRole::Inbox, $account));
+        $this->em->persist($received);
+
+        return $received;
+    }
+
+    /**
+     * The conversation in a mailbox shared with somebody, answered by them.
+     *
+     * @return array{int, int} the conversation's id, and the reply draft's
+     */
+    private function sharedConversation(MailRight $right): array
+    {
+        $features = self::getContainer()->get(InstanceFeaturesRepository::class)->currentOrNew();
+        $features->teamFeatures = true;
+        $this->em->persist($features);
+
+        $member            = $this->seedAccount('member')->usr;
+        $access            = AccountAccess::forUser($this->account, $member);
+        $access->mailRight = $right;
+        $access->sendRight = SendRight::As;
+        $this->em->persist($access);
+        $this->em->flush();
+
+        [$thread, $draft] = $this->conversationWithReply($this->account);
+
+        $this->em->find(Message::class, $draft)->sentBy = $this->em->find(User::class, $member->id);
+        $this->em->flush();
+
+        return [$thread, $draft];
     }
 
     private function seedAccount(string $name): Account

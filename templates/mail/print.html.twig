@@ -4,12 +4,15 @@ mail/print.html.twig
 Standalone printable view of a single message (opened in a new tab, fires the
 print dialog on load). Only the sanitized body is rendered as markup.
 
+Accepts `message`, `print_policy` (MessageRenderer::printPolicy()) and
+`print_script` (MessagePrintScript::SOURCE).
+
 NOT iframed, unlike the reading pane — this page IS the message, and a print
 dialog aimed at a page whose content is in a frame paginates the frame's
 scrollbox rather than the mail. The two things the frame was buying are bought
-here another way: the CSP below refuses to execute anything (the print trigger
-carries the one nonce), and there is no application DOM on this page for mail
-CSS to collide with.
+here another way: the CSP below executes nothing but the print trigger, which it
+names by hash, and there is no application DOM on this page for mail CSS to
+collide with.
 
 Remote images follow the SAME rule as the reading pane — blocked unless the
 sender is on the reader's allowlist. Printing is a read, and a tracking pixel
@@ -20,7 +23,7 @@ does not care which stylesheet fired it.
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="Content-Security-Policy" content="{{ render.csp }}">
+    <meta http-equiv="Content-Security-Policy" content="{{ print_policy }}">
     {% include '_partials/_favicon.html.twig' %}
     <title>{{ message.subject ?: ('thread.no_subject'|trans) }}</title>
     <style>
@@ -41,7 +44,16 @@ does not care which stylesheet fired it.
            sender warnings above it, which are the two things this page most
            needs the reader to see. The sanitiser drops the declarations that
            do this; bodies stored before it did are why this is here as well. */
-        .body { word-break: break-word; position: relative; contain: layout; overflow: hidden; }
+        .body { position: relative; contain: layout; overflow: hidden; }
+        /* Long addresses wrap, but a table column is never narrower than its
+           longest word, as in the reading frame (#747). The frame scrolls when
+           that makes a table wider than the sheet; paper cannot, and the clip
+           above would cut the last columns off. So the box grows with the
+           table, and the browser scales the page down to fit when printing.
+           Only so far, which is why a long address in a table is given places
+           to wrap by break_long_text (LongTextBreaker). */
+        .body { width: fit-content; min-width: 100%; overflow-wrap: anywhere; }
+        .body table { overflow-wrap: break-word; }
         .body img { max-width: 100%; height: auto; }
         .attachments { margin-top: 24px; border-top: 1px solid #e0e0e0; padding-top: 12px; font-size: 12px; color: #5f6368; }
         .warning { border: 1px solid #b91c1c; color: #b91c1c; border-radius: 6px; padding: 8px 12px; margin-bottom: 16px; font-size: 12px; }
@@ -83,7 +95,7 @@ does not care which stylesheet fired it.
 
 <div class="body">
     {% if render.content.html is not empty %}
-        {{ render.content.html|raw }}
+        {{ render.content.html|break_long_text|raw }}
     {% else %}
         <pre style="white-space: pre-wrap; font: inherit;">{{ render.text }}</pre>
     {% endif %}
@@ -100,7 +112,9 @@ does not care which stylesheet fired it.
     </div>
 {% endif %}
 
-<script nonce="{{ render.nonce }}">window.addEventListener('load', () => window.print());</script>
+{# Both, because two policies govern it: the nonce is for the response header,
+   the hash of this exact text for the <meta> above. See MessagePrintScript. #}
+<script nonce="{{ csp_nonce() }}">{{ print_script|raw }}</script>
 
 </body>
 </html>

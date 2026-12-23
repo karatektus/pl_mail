@@ -271,7 +271,7 @@ export async function writePkcs12({ certificate, chain = "", pkcs8, password }) 
  */
 export async function envelope(content, certificates) {
     const { asn1js, pkijs } = await libraries();
-    const { cbc } = await import("@noble/ciphers/aes");
+    const { cbc } = await import("@noble/ciphers/aes.js");
     const contentKey = randomBytes(32);
     const iv = randomBytes(16);
     const ciphertext = cbc(contentKey, iv).encrypt(content);
@@ -360,7 +360,7 @@ export async function openEnvelope(der, keys) {
         }
     }
 
-    const { cbc } = await import("@noble/ciphers/aes");
+    const { cbc } = await import("@noble/ciphers/aes.js");
 
     for (const [transport, key] of attempts) {
         try {

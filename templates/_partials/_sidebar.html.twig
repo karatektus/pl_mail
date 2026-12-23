@@ -682,7 +682,7 @@ controller instead — the scroll position and which trees are open.
        {# The inline copy fills .sidebar-pane, which carries the width the user
           dragged (#699) and the rail's transition; see _sidebar_pane.html.twig.
           The drawer copy keeps the fixed width it always had. #}
-       class="flex flex-col {{ _drawerMode is defined and _drawerMode ? 'w-56' : 'w-full' }} h-full flex-shrink-0 overflow-hidden pane
+       class="flex flex-col {{ _drawerMode is defined and _drawerMode ? 'w-56' : 'w-full' }} h-full shrink-0 overflow-hidden pane
               {{ _drawerMode is defined and _drawerMode ? '' : 'shell-chrome' }}">
 
     {# Compose. The strip is a pane header's height (pane-header), so the rule

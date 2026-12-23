@@ -12,6 +12,7 @@ use App\Entity\Label\Label;
 use App\Entity\Label\LabelBinding;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -104,7 +105,7 @@ class LabelBindingRepository extends ServiceEntityRepository
             ->andWhere(sprintf('binding.%s = :remoteId', $field))
             ->setParameter('account', $account)
             ->setParameter('remoteId', $remoteId)
-            ->orderBy('binding.id', 'ASC')
+            ->orderBy('binding.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -265,7 +266,7 @@ class LabelBindingRepository extends ServiceEntityRepository
             ->innerJoin('binding.label', 'label')
             ->where('binding.account = :account')
             ->setParameter('account', $accountId)
-            ->orderBy('label.sortOrder', 'ASC')
-            ->addOrderBy('sortName', 'ASC');
+            ->orderBy('label.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('sortName', SortDirection::Ascending);
     }
 }

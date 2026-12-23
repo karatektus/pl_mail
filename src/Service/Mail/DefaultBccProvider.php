@@ -6,7 +6,6 @@ namespace App\Service\Mail;
 
 use App\Domain\Helper\AddressHelper;
 use App\Entity\Mail\Account;
-use App\Entity\Mail\EmailAlias;
 use App\Entity\Mail\Message;
 
 /**
@@ -48,38 +47,22 @@ final readonly class DefaultBccProvider
      */
     public const int MAX_ADDRESSES = 10;
 
+    private DefaultAddressList $list;
+
+    public function __construct()
+    {
+        $this->list = DefaultAddressList::bcc();
+    }
+
     /**
-     * The addresses in force for one sending address, lowercased, never
-     * containing the sending address itself.
-     *
-     * The address is matched against the account's aliases the way
-     * SignatureProvider matches it, from the From selector's address string.
+     * The Bcc list in force for one sending address. See
+     * DefaultAddressList::addressesFor().
      *
      * @return list<string>
      */
     public function addressesFor(Account $account, ?string $address): array
     {
-        $alias  = $this->aliasFor($account, $address);
-        $stored = $account->getSetting(Account::SETTING_DEFAULT_BCC);
-
-        if (null !== $alias && null !== $alias->id) {
-            $override = $account->getSetting(Account::defaultBccAliasSetting((int) $alias->id));
-
-            // Present-but-empty is an answer: this address Bccs nobody.
-            if (null !== $override) {
-                $stored = $override;
-            }
-        }
-
-        $from = AddressHelper::email($address ?? $account->displayAddress ?? $account->email);
-
-        // A copy to the address it is sent from is a second copy of the Sent
-        // folder, and an account Bcc'ing itself from its own alias list is the
-        // easy way to set that up by accident.
-        return array_values(array_filter(
-            self::normalize($stored),
-            static fn (string $bcc): bool => $bcc !== $from,
-        ));
+        return $this->list->addressesFor($account, $address);
     }
 
     /**
@@ -114,12 +97,7 @@ final readonly class DefaultBccProvider
     }
 
     /**
-     * Every sending address of every account, keyed by the From selector's
-     * "accountId|address" token, mapped to its Bcc list — so the composer
-     * swaps the Bcc on a From change without asking the server. Built over
-     * the same tokens as SignatureProvider::tokenMap(), catch-all wildcard
-     * included, so that every option that has a signature also has an answer
-     * here.
+     * Every From option's Bcc list. See DefaultAddressList::tokenMap().
      *
      * @param iterable<Account> $accounts
      *
@@ -127,35 +105,7 @@ final readonly class DefaultBccProvider
      */
     public function tokenMap(iterable $accounts): array
     {
-        $map = [];
-
-        foreach ($accounts as $account) {
-            if (false === $account->sendEnabled) {
-                continue;
-            }
-
-            $addresses = [];
-
-            foreach ($account->sendableAliases as $alias) {
-                $addresses[] = $alias->address;
-            }
-
-            $addresses[] = $account->displayAddress ?? $account->email ?? '';
-
-            foreach ($addresses as $address) {
-                if ('' === $address) {
-                    continue;
-                }
-
-                $map[$account->id . '|' . $address] = $this->addressesFor($account, $address);
-            }
-
-            if ([] !== $account->catchAllDomains) {
-                $map[$account->id . '|*'] = self::normalize($account->getSetting(Account::SETTING_DEFAULT_BCC));
-            }
-        }
-
-        return $map;
+        return $this->list->tokenMap($accounts);
     }
 
     /**
@@ -229,22 +179,5 @@ final readonly class DefaultBccProvider
         }
 
         return array_slice(array_map('strval', array_keys($out)), 0, self::MAX_ADDRESSES);
-    }
-
-    private function aliasFor(Account $account, ?string $address): ?EmailAlias
-    {
-        $wanted = AddressHelper::email($address);
-
-        if ('' === $wanted) {
-            return null;
-        }
-
-        foreach ($account->aliases as $alias) {
-            if (AddressHelper::email($alias->address) === $wanted) {
-                return $alias;
-            }
-        }
-
-        return null;
     }
 }

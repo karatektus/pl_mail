@@ -8,6 +8,7 @@ use App\Entity\Contacts\ContactChangeLog;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * Reading contact_change_log in its two scopes: rows about contacts (the
@@ -87,7 +88,7 @@ final class ContactChangeLogRepository extends ServiceEntityRepository
         return $builder
             ->andWhere('c.sequence > :since')
             ->setParameter('since', $since)
-            ->orderBy('c.sequence', 'ASC')
+            ->orderBy('c.sequence', SortDirection::Ascending)
             ->setMaxResults($limit + 1)
             ->getQuery()
             ->getResult();

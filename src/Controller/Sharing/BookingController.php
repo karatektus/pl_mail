@@ -17,6 +17,7 @@ use App\Service\User\ClockFormatResolver;
 use DateTimeImmutable;
 use DateTimeZone;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -106,6 +107,7 @@ final class BookingController extends AbstractController
         private readonly BookingService              $bookings,
         private readonly PublicAppearanceResolver    $appearance,
         private readonly ClockFormatResolver         $clocks,
+        #[Target('booking_attempt')]
         private readonly RateLimiterFactoryInterface $bookingAttemptLimiter,
     ) {
     }

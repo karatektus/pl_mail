@@ -1,4 +1,4 @@
-<!-- translated-from: features/accounts.md sha1:698f9be9009c09de02c5b7bdcfc9f0ff51680977 -->
+<!-- translated-from: features/accounts.md sha1:e6a76196396f0256170112054b2eaeeaa0112d88 -->
 
 # Konten und Aliase
 
@@ -778,13 +778,14 @@ IMAP-Synchronisierung holt nur Mail, die neuer ist als das, was sie schon hat.
 Zwei Einstellungen hängen an der Aliasliste statt am Konto, denn sie sind Eigenschaften der
 Adresse, die andere zu sehen bekommen, und nicht des Postfachs, in dem sie wohnt.
 
-**Standards fürs Verfassen**, unter **Einstellungen → Lesen & Schreiben → Verfassen**, trägt zwei
+**Standards fürs Verfassen**, unter **Einstellungen → Lesen & Schreiben → Verfassen**, trägt drei
 Einstellungen je Konto und listet unter **Adressen, die abweichen** die Adressen, die sie anders
 setzen. Die erste ist, was diese Adresse tut, wenn ein Absender darüber informiert
 werden will, dass seine Mail gelesen wurde. Die Vorgabe ist **Nie senden**, und es lohnt sich, das
 zu verstehen, bevor man daran dreht — siehe den Abschnitt *Lesebestätigungen* unter [Mail](mail.md).
 Die zweite ist **Immer Bcc an**, die Adressen, an die jede Mail von diesem Konto in Kopie geht —
-siehe [Immer Bcc an](mail.md#immer-bcc-an).
+siehe [Immer Bcc an](mail.md#immer-bcc-an). Die dritte ist **Antwort an**, wohin Antworten auf die
+Mail dieses Kontos gehen — siehe [Antwort an](mail.md#antwort-an).
 
 **Einstellungen → Signaturen** ist ein eigener Abschnitt. Das Konto hat eine Signatur, und jede
 seiner Adressen kann sie entweder erben, ersetzen oder bewusst ohne Signatur senden. Die drei

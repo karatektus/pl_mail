@@ -41,6 +41,7 @@ final readonly class SendAndArchive
     public function __construct(
         private MessageThreadRepository $threads,
         private ThreadStatusUpdater     $status,
+        private MailboxAccess           $access,
     ) {}
 
     /**
@@ -52,7 +53,7 @@ final readonly class SendAndArchive
         if (null !== $ctx->thread) {
             $thread = $this->threads->find($ctx->thread);
 
-            if (null !== $thread && true === $this->ownedBy($thread, $user)) {
+            if (null !== $thread && true === $this->mayArchive($thread, $user)) {
                 return $thread;
             }
         }
@@ -64,40 +65,63 @@ final readonly class SendAndArchive
             return null;
         }
 
-        return true === $this->ownedBy($draft->thread, $user) ? $draft->thread : null;
+        return true === $this->mayArchive($draft->thread, $user) ? $draft->thread : null;
+    }
+
+    /** The newest message a conversation has, for the send's envelope. */
+    public static function newestIn(MessageThread $thread): ?int
+    {
+        $ids = array_filter($thread->messages->map(static fn (Message $message): ?int => $message->id)->toArray());
+
+        return [] === $ids ? null : max($ids);
     }
 
     /**
      * File the conversation, now that the reply to it has gone.
      *
-     * Checked against the sent message's owner again, because the id came out
-     * of a queue and a queue is not a place ownership was proven. A thread
-     * that has gone since — deleted, or merged into another — is not an error:
-     * the mail went, and there is nothing left to archive.
+     * The right to archive is checked again for the person who sent it, because
+     * the id came out of a queue and a queue is not a place anything was
+     * proven. A thread that has gone since — deleted, or merged into another —
+     * is not an error: the mail went, and there is nothing left to archive.
+     *
+     * @param int|null $upTo the newest message there was when Send was pressed;
+     *                       a later one was not answered and stays in the Inbox
      */
-    public function archiveAfterSend(Message $sent, int $threadId): void
+    public function archiveAfterSend(Message $sent, int $threadId, ?int $upTo = null): void
     {
         $thread = $this->threads->find($threadId);
+        $user   = $sent->sentBy ?? $sent->account->usr;
 
-        if (null === $thread || false === $this->ownedBy($thread, $sent->account->usr)) {
+        if (null === $thread || null === $user || false === $this->mayArchive($thread, $user)) {
             return;
         }
 
-        $messages = array_values($thread->messages->toArray());
+        $messages = array_values(array_filter(
+            $thread->messages->toArray(),
+            static fn (Message $message): bool => null === $upTo || $message->id <= $upTo,
+        ));
 
         if ([] === $messages) {
             return;
         }
 
-        $this->status->archive($messages);
+        $this->status->archive($messages, $user);
     }
 
     /**
-     * By id rather than by object: the send may have cleared the entity
-     * manager, and the same person is then a second object for the same row.
+     * What the Archive button asks: the owner, or a member of a shared mailbox
+     * who may organize its mail. The owner by id rather than by object, since
+     * the send may have cleared the entity manager, and the same person is
+     * then a second object for the same row.
      */
-    private function ownedBy(MessageThread $thread, User $user): bool
+    private function mayArchive(MessageThread $thread, User $user): bool
     {
-        return null !== $user->id && $thread->account?->usr->id === $user->id;
+        $account = $thread->account;
+
+        if (null === $account || null === $user->id) {
+            return false;
+        }
+
+        return $account->usr?->id === $user->id || true === $this->access->rightsFor($user, $account)->mayOrganize();
     }
 }

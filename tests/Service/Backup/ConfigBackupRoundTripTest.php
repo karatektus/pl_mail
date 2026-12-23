@@ -34,6 +34,7 @@ use App\Repository\Monitoring\LogSettings\LogSettingsRepository;
 use App\Repository\User\User\UserRepository;
 use App\Service\Backup\ConfigBackupExporter;
 use App\Service\Backup\ConfigBackupImporter;
+use App\Tests\Support\EmptiesDatabase;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -46,6 +47,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class ConfigBackupRoundTripTest extends KernelTestCase
 {
+    use EmptiesDatabase;
+
     /** Two workspaces, the second active — nothing a fresh install would derive. */
     private const array WORKSPACES = [
         'workspaces' => [
@@ -284,6 +287,7 @@ final class ConfigBackupRoundTripTest extends KernelTestCase
         $this->check('account setting compose.signature', '<p>Viele Grüße, Anna</p>', $account->getSetting(Account::SETTING_SIGNATURE));
         $this->check('account setting compose.read_receipt.default', 'ask', $account->getSetting(Account::SETTING_READ_RECEIPT_DEFAULT));
         $this->check('account setting compose.bcc', ['backup@audit.test'], $account->getSetting(Account::SETTING_DEFAULT_BCC));
+        $this->check('account setting compose.reply_to', ['replies@audit.test'], $account->getSetting(Account::SETTING_DEFAULT_REPLY_TO));
         $this->check('account setting mail.catch_all_domains', ['shop.test'], $account->catchAllDomains);
         $this->check(
             'account setting compose.signature.alias.N',
@@ -299,6 +303,11 @@ final class ConfigBackupRoundTripTest extends KernelTestCase
             'account setting compose.bcc.alias.N (empty is "nobody", and must survive as such)',
             [],
             $account->getSetting(Account::defaultBccAliasSetting((int) $restoredAlias->id)),
+        );
+        $this->check(
+            'account setting compose.reply_to.alias.N',
+            ['private@audit.test'],
+            $account->getSetting(Account::defaultReplyToAliasSetting((int) $restoredAlias->id)),
         );
 
         // ── The app password ──────────────────────────────────────────────
@@ -541,6 +550,7 @@ final class ConfigBackupRoundTripTest extends KernelTestCase
         $account->setSetting(Account::SETTING_SIGNATURE, '<p>Viele Grüße, Anna</p>');
         $account->setSetting(Account::SETTING_READ_RECEIPT_DEFAULT, 'ask');
         $account->setSetting(Account::SETTING_DEFAULT_BCC, ['backup@audit.test']);
+        $account->setSetting(Account::SETTING_DEFAULT_REPLY_TO, ['replies@audit.test']);
         $account->catchAllDomains = ['shop.test'];
 
         $this->entityManager->persist($account);
@@ -645,6 +655,7 @@ final class ConfigBackupRoundTripTest extends KernelTestCase
         $account->setSetting(Account::signatureAliasSetting($aliasId), '<p>Anna, privat</p>');
         $account->setSetting(Account::readReceiptAliasSetting($aliasId), 'always');
         $account->setSetting(Account::defaultBccAliasSetting($aliasId), []);
+        $account->setSetting(Account::defaultReplyToAliasSetting($aliasId), ['private@audit.test']);
 
         $this->entityManager->flush();
         $this->entityManager->clear();
@@ -654,12 +665,7 @@ final class ConfigBackupRoundTripTest extends KernelTestCase
 
     private function emptyTheInstall(): void
     {
-        $tables = array_filter(
-            $this->connection->createSchemaManager()->listTableNames(),
-            static fn (string $table): bool => 'doctrine_migration_versions' !== $table,
-        );
-
-        $this->connection->executeStatement(sprintf('TRUNCATE TABLE %s CASCADE', implode(', ', $tables)));
+        $this->truncateEveryTable($this->connection);
         $this->entityManager->clear();
     }
 

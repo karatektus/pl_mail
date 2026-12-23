@@ -14,6 +14,7 @@ use App\Repository\Rule\MailRule\MailRuleRepository;
 use App\Repository\User\User\UserRepository;
 use App\Service\Backup\ConfigBackupExporter;
 use App\Service\Backup\ConfigBackupImporter;
+use App\Tests\Support\EmptiesDatabase;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -35,6 +36,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class ConfigBackupInboxCategoriesTest extends KernelTestCase
 {
+    use EmptiesDatabase;
+
     private const string EMAIL = 'tabs@backup-categories.test';
 
     private const string OTHER_KEY = 'YW5vdGhlciBpbnN0YWxsYXRpb25zIGtleSwgMzIgYnk=';
@@ -258,12 +261,7 @@ final class ConfigBackupInboxCategoriesTest extends KernelTestCase
 
     private function emptyTheInstall(): void
     {
-        $tables = array_filter(
-            $this->connection->createSchemaManager()->listTableNames(),
-            static fn (string $table): bool => 'doctrine_migration_versions' !== $table,
-        );
-
-        $this->connection->executeStatement(sprintf('TRUNCATE TABLE %s CASCADE', implode(', ', $tables)));
+        $this->truncateEveryTable($this->connection);
         $this->entityManager->clear();
     }
 

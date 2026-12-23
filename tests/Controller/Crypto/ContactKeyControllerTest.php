@@ -242,6 +242,7 @@ final class ContactKeyControllerTest extends WebTestCase
         try {
             return (string) static::getContainer()->get('security.csrf.token_manager')->getToken($id)->getValue();
         } finally {
+            $this->client->getRequest()->getSession()->save();
             $stack->pop();
         }
     }

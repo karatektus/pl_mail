@@ -12,6 +12,7 @@ use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<PushDelivery>
@@ -53,8 +54,8 @@ class PushDeliveryRepository extends ServiceEntityRepository
         $qb = $this->filtered($userId, $transport, $outcome)
             ->join('d.usr', 'owner')
             ->addSelect('owner')
-            ->orderBy('d.createdAt', 'DESC')
-            ->addOrderBy('d.id', 'DESC')
+            ->orderBy('d.createdAt', SortDirection::Descending)
+            ->addOrderBy('d.id', SortDirection::Descending)
             ->setMaxResults($limit)
             ->setFirstResult($offset);
 
@@ -86,7 +87,7 @@ class PushDeliveryRepository extends ServiceEntityRepository
         $rows = $this->createQueryBuilder('d')
             ->select('DISTINCT u.id AS id, u.email AS email')
             ->join('d.usr', 'u')
-            ->orderBy('u.email', 'ASC')
+            ->orderBy('u.email', SortDirection::Ascending)
             ->getQuery()
             ->getScalarResult();
 

@@ -109,7 +109,7 @@ final class WebDavDriverTest extends TestCase
         $integration->secret = null;
 
         $this->expectException(IntegrationException::class);
-        $this->expectExceptionMessage('missing its username or password or token');
+        $this->expectExceptionMessageIsOrContains('missing its username or password or token');
 
         $this->driver([])->verify($integration);
     }
@@ -179,7 +179,7 @@ final class WebDavDriverTest extends TestCase
     {
         $driver = $this->driver([new MockResponse('', ['http_code' => 404])]);
 
-        $this->expectExceptionMessage('Check the path, for example the source name in /dav/<source>/.');
+        $this->expectExceptionMessageIsOrContains('Check the path, for example the source name in /dav/<source>/.');
 
         $driver->verify($this->integration());
     }
@@ -192,7 +192,7 @@ final class WebDavDriverTest extends TestCase
     {
         $driver = $this->driver([new MockResponse('', ['http_code' => 404])]);
 
-        $this->expectExceptionMessage('WebDAV could not find that folder or file.');
+        $this->expectExceptionMessageIsOrContains('WebDAV could not find that folder or file.');
 
         $driver->list($this->integration(), 'Gone');
     }
@@ -211,7 +211,7 @@ final class WebDavDriverTest extends TestCase
             </d:multistatus>
             XML, ['http_code' => 207])]);
 
-        $this->expectExceptionMessage('The WebDAV server answered, but not for that address.');
+        $this->expectExceptionMessageIsOrContains('The WebDAV server answered, but not for that address.');
 
         $driver->verify($this->integration());
     }

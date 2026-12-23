@@ -625,7 +625,7 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
             )
             ->join('t.account', 'a')
             ->join('t.labels', 'l')
-            ->join(Message::class, 'm', 'WITH', 'm.thread = t')
+            ->join(Message::class, 'm', 'ON', 'm.thread = t')
             ->where(MessageThreadListCriteria::inboxReaders())
             ->andWhere('l.role = :inbox')
             ->setParameter('user', $user)

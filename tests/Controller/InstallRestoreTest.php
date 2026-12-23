@@ -12,6 +12,7 @@ use App\Repository\Push\FcmConfig\FcmConfigRepository;
 use App\Repository\User\User\UserRepository;
 use App\Service\Backup\ConfigBackupDatabase;
 use App\Service\Backup\ConfigBackupExporter;
+use App\Tests\Support\EmptiesDatabase;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -52,6 +53,8 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final class InstallRestoreTest extends WebTestCase
 {
+    use EmptiesDatabase;
+
     private const string PASSWORD = 'a properly long backup password';
 
     private ?Connection $connection = null;
@@ -255,12 +258,7 @@ final class InstallRestoreTest extends WebTestCase
 
         $this->connection->beginTransaction();
 
-        $tables = array_filter(
-            $this->connection->createSchemaManager()->listTableNames(),
-            static fn (string $table): bool => 'doctrine_migration_versions' !== $table,
-        );
-
-        $this->connection->executeStatement(sprintf('TRUNCATE TABLE %s CASCADE', implode(', ', $tables)));
+        $this->truncateEveryTable($this->connection);
         $entityManager->clear();
 
         // Outside the transaction, so remembered and put back by hand.

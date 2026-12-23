@@ -6680,6 +6680,25 @@ html {
     line-height: 1.625;
 }
 
+/* The toolbar's sizes, drawn as the em they are sent as (FONT_SIZES in
+   compose_toolbar_controller.js), in px so one inside another does not multiply. */
+[data-compose--compose-toolbar-target="editor"] font[size="1"]:not([data-quoted] *, blockquote *),
+[data-compose--compose-toolbar-target="editor"] span[style*="font-size: x-small"]:not([data-quoted] *, blockquote *) {
+    font-size: 11.2px !important;
+}
+[data-compose--compose-toolbar-target="editor"] font[size="3"]:not([data-quoted] *, blockquote *),
+[data-compose--compose-toolbar-target="editor"] span[style*="font-size: medium"]:not([data-quoted] *, blockquote *) {
+    font-size: 14px !important;
+}
+[data-compose--compose-toolbar-target="editor"] font[size="5"]:not([data-quoted] *, blockquote *),
+[data-compose--compose-toolbar-target="editor"] span[style*="font-size: x-large"]:not([data-quoted] *, blockquote *) {
+    font-size: 18.2px !important;
+}
+[data-compose--compose-toolbar-target="editor"] font[size="6"]:not([data-quoted] *, blockquote *),
+[data-compose--compose-toolbar-target="editor"] span[style*="font-size: xx-large"]:not([data-quoted] *, blockquote *) {
+    font-size: 25.2px !important;
+}
+
 /* ── A visually-hidden input must not escape its own label ─────────────────
    `sr-only` is `position: absolute`, and a <label> is `position: static` by
    default — so the containing block of every `peer sr-only` radio was not its
@@ -7447,7 +7466,31 @@ html[data-list-star="always"] [data-row-star] {
     }
 
     .thread-message-date {
+        order: -1;
         margin-right: auto;
+    }
+
+    /* "Show images" and "Show as sent" follow the date here, as icons: the
+       labels do not fit between the date and the menu at phone width. */
+    .thread-message-meta:has(.view-choices-head:not([hidden])) .thread-message-date {
+        margin-right: 0.5rem;
+    }
+
+    .view-choices-head {
+        gap: 0;
+        margin-right: auto;
+    }
+
+    .view-choices-head button {
+        padding: 0.5rem;
+    }
+
+    .view-choices-head [data-head-choice-label] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
     }
 }
 

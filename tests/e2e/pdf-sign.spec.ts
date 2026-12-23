@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "./support/test";
-import { seed } from "./support/config";
+import { mailRow, INBOX_SUBJECTS, seed } from "./support/config";
+import { resetListSettings, saveListSettings } from "./support/message-list";
+import { only, row, useWorkspace } from "./support/workspace";
 
 /**
  * Signing a PDF by drawing on it, and replying with the signed copy.
@@ -173,6 +175,59 @@ test.describe("signing a PDF", () => {
 
         await page.getByRole("button", { name: "Sign" }).click();
         await expect(page.getByRole("button", { name: "Place on page" })).toBeDisabled();
+    });
+
+    /**
+     * #1239: a trackpad stroke wanders off a short pad, so the grip above it makes the
+     * pad taller. Re-backing a canvas wipes it; what was drawn has to survive
+     * the drag, or growing the pad half-way through a signature throws it away.
+     */
+    test("the pad grows from its grip and keeps what was drawn", async ({ page }) => {
+        await openReader(page);
+        await scribble(page);
+
+        const pad = page.locator(PAD);
+        const grip = page.getByRole("separator", { name: "Drag to make the drawing area bigger" });
+        const inked = () => pad.evaluate((canvas: HTMLCanvasElement) => {
+            const data = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
+            let count = 0;
+
+            for (let i = 3; i < data.length; i += 4) {
+                count += data[i] > 0 ? 1 : 0;
+            }
+
+            return count;
+        });
+
+        const before = (await pad.boundingBox())!;
+        const ink = await inked();
+        expect(ink).toBeGreaterThan(0);
+
+        const handle = (await grip.boundingBox())!;
+        const x = handle.x + handle.width / 2;
+        const y = handle.y + handle.height / 2;
+
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x, y - 60, { steps: 3 });
+        await page.mouse.move(x, y - 120, { steps: 3 });
+        await page.mouse.up();
+
+        const after = (await pad.boundingBox())!;
+        expect(Math.abs(after.height - before.height - 120)).toBeLessThan(3);
+        expect(await inked()).toBe(ink);
+        await expect(page.getByRole("button", { name: "Place on page" })).toBeEnabled();
+
+        // The arrow keys move it too, and it never gets shorter than it began.
+        await grip.focus();
+        await page.keyboard.press("ArrowDown");
+        expect(Math.round((await pad.boundingBox())!.height)).toBe(Math.round(after.height) - 24);
+
+        for (let press = 0; press < 10; press += 1) {
+            await page.keyboard.press("ArrowDown");
+        }
+
+        expect(Math.round((await pad.boundingBox())!.height)).toBe(Math.round(before.height));
     });
 
     /**
@@ -690,6 +745,65 @@ test.describe("a protected document", () => {
 
         await expect(page.locator(".compose-window").first()).toBeVisible({ timeout: 20000 });
         await expect(page.getByText("e2e-locked-signed.pdf")).toBeVisible({ timeout: 20000 });
+    });
+
+    /**
+     * The reader opened from a chip on a list row, where the conversation the
+     * reply belongs to is not on screen. The reply goes to the dock then: aimed
+     * at an inline frame that was not there, it became a page load that ended
+     * in a 405, over a draft that had been made.
+     */
+    test.describe("opened from the list", () => {
+        test.beforeEach(async ({ page }) => {
+            await saveListSettings(page, { attachments: "chips" });
+        });
+
+        test.afterEach(async ({ page }) => {
+            await resetListSettings(page);
+        });
+
+        async function replyFromChip(page: Page): Promise<void> {
+            // Its left edge: in a narrow list the row's hover buttons lie over
+            // the rest of the last chip.
+            await page
+                .locator("#message-list [data-row-attachments]")
+                .getByText("e2e-locked.pdf")
+                .click({ position: { x: 5, y: 5 } });
+            await unlock(page);
+            await signHere(page);
+            await page.getByRole("button", { name: "Reply with signed copy" }).click();
+        }
+
+        test("the reply opens in the dock", async ({ page }) => {
+            await page.goto("/mail/inbox");
+            await replyFromChip(page);
+
+            const dock = page.locator("#compose_dock");
+
+            await expect(dock.locator(".compose-window")).toBeVisible({ timeout: 20000 });
+            await expect(dock.getByText("e2e-locked-signed.pdf")).toBeVisible();
+            expect(new URL(page.url()).pathname).not.toContain("reply-signed");
+        });
+
+        /** Needs the list and a conversation on screen together. */
+        test.describe("beside another conversation", () => {
+            test.use({ viewport: { width: 1920, height: 1000 } });
+
+            test.afterEach(async ({ page }) => {
+                await useWorkspace(page, only("list"));
+            });
+
+            test("the reply does not open under it", async ({ page }) => {
+                await useWorkspace(page, row("list", "message"));
+                await mailRow(page, INBOX_SUBJECTS.read).click();
+                await expect(page.locator("[data-reply-zone]")).toBeVisible();
+
+                await replyFromChip(page);
+
+                await expect(page.locator("#compose_dock .compose-window")).toBeVisible({ timeout: 20000 });
+                await expect(page.locator("[data-reply-zone] .compose-window")).toHaveCount(0);
+            });
+        });
     });
 
     test("download unlocked takes the password off", async ({ page }) => {

@@ -79,3 +79,51 @@ test("Ctrl+Shift+Enter posts the chevron's other choice", async ({ page }) => {
 
     expect(await posted).toBe("1");
 });
+
+test("both ways to send have their key printed on them", async ({ page }) => {
+    const window_ = await openReply(page);
+    const pill    = window_.locator('[data-compose-send-pill="bar"]');
+
+    await expect(pill.locator('[data-shortcut="send"]')).toHaveText(/^(⌘|Ctrl) Enter$/);
+    // For the eye only: the button is still called what it was.
+    await expect(pill.getByRole("button", { name: "Send", exact: true })).toBeVisible();
+
+    await pill.getByRole("button", { name: "Send options" }).click();
+    await expect(pill.locator('[data-shortcut="send_other"]')).toBeVisible();
+    await expect(pill.locator('[data-shortcut="send_other"]')).toHaveText(/^(⌘ ⇧|Ctrl Shift) Enter$/);
+});
+
+test("a changed key is the one printed, and an action without one prints nothing", async ({ page }) => {
+    await page.route("**/mail/**", async (route) => {
+        if ("document" !== route.request().resourceType()) {
+            return route.continue();
+        }
+
+        const response = await route.fetch();
+        const body     = (await response.text()).replace(/data-chords="[^"]*"/, `data-chords="{&quot;Alt+s&quot;:&quot;send&quot;}"`);
+
+        return route.fulfill({ response, body });
+    });
+
+    const pill = (await openReply(page)).locator('[data-compose-send-pill="bar"]');
+
+    await expect(pill.locator('[data-shortcut="send"]')).toHaveText(/^(⌥|Alt) S$/);
+
+    await pill.getByRole("button", { name: "Send options" }).click();
+    await expect(pill.locator('[data-shortcut="send_other"]')).toBeHidden();
+});
+
+test("a narrow window prints no key", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.goto("/mail/inbox");
+    await mailRow(page, INBOX_SUBJECTS.read).click();
+    await page.getByRole("link", { name: "Reply", exact: true }).first().click();
+
+    const pill = page.locator('.compose-window [data-compose-send-pill="header"]').filter({ visible: true });
+
+    await pill.getByRole("button", { name: "Send options" }).click();
+    await expect(pill.getByRole("button", { name: "Send & archive" })).toBeVisible();
+    // There and filled in, only not shown.
+    await expect(pill.locator('[data-shortcut="send"]')).toHaveText(/ Enter$/);
+    await expect(pill.locator("[data-shortcut]").filter({ visible: true })).toHaveCount(0);
+});

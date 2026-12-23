@@ -5,7 +5,7 @@ import { liftAbove, visible } from '../../place_above.js';
 import { forgetPendingCancel, markPendingCancel } from "../../compose/pending_cancel.js";
 import { requestFailed } from "../../request_errors.js";
 import { csrfToken } from "../../csrf.js";
-import { chordAction } from "../../chords.js";
+import { buttonKeyLabel, chordAction, chordOf } from "../../chords.js";
 import { askConfirm } from "../../confirm.js";
 import {
     fillMarkers,
@@ -33,7 +33,7 @@ import { ORIGINAL_CHOICE, editSignature, hasEdits, noEdits, readEdits, renderIma
  */
 
 export default class extends Controller {
-    static targets = ['toField', 'ccField', 'bccField', 'subject', 'body', 'saveStatus', 'toCollection', 'collapsible', 'minimizeIcon', 'expandIcon', 'ccBtn', 'bccBtn', 'title', 'accountSelect', 'fromBtn', 'fromLabel', 'fromChevron', 'fromDropdown', 'fromRow', 'fields', 'fieldsChevron', 'fileInput', 'imageInput', 'attachments', 'scroller', 'formatBar', 'formatToggle', 'sendBtn', 'sendLabel', 'sendProgress', 'sendDots', 'sendCancelHint', 'errors', 'plainBody', 'plainToggle', 'plainCheck', 'plainWarning', 'plainWarningConfirm', 'sendWarning', 'sendWarningBody', 'sendWarningConfirm', 'richOnly', 'imageSize', 'sendSize'];
+    static targets = ['toField', 'ccField', 'bccField', 'subject', 'body', 'saveStatus', 'toCollection', 'collapsible', 'minimizeIcon', 'expandIcon', 'ccBtn', 'bccBtn', 'replyToField', 'replyToBtn', 'title', 'accountSelect', 'fromBtn', 'fromLabel', 'fromChevron', 'fromDropdown', 'fromRow', 'fields', 'fieldsChevron', 'fileInput', 'imageInput', 'attachments', 'scroller', 'formatBar', 'formatToggle', 'sendBtn', 'sendLabel', 'sendKey', 'sendProgress', 'sendDots', 'sendCancelHint', 'errors', 'plainBody', 'plainToggle', 'plainCheck', 'plainWarning', 'plainWarningConfirm', 'sendWarning', 'sendWarningBody', 'sendWarningConfirm', 'richOnly', 'imageSize', 'sendSize'];
 
     /** Below this the dock window is the whole screen — matches Tailwind's md. */
     static MOBILE_QUERY = '(max-width: 767px)';
@@ -100,6 +100,8 @@ export default class extends Controller {
         signatures: { type: Object, default: {} },
         // Every From option's default Bcc list (#692), on the same tokens.
         defaultBcc: { type: Object, default: {} },
+        // Every From option's default Reply-To list (#1237), on the same tokens.
+        defaultReplyTo: { type: Object, default: {} },
         // The request that opened this window saved its draft, to hold the
         // files or pictures a reply or forward copies (#1206). Closed with
         // nothing done to it, that draft is deleted again — see close().
@@ -344,7 +346,7 @@ export default class extends Controller {
      * copies it onto whatever Tom Select actually built.
      */
     _nameAddressFields() {
-        for (const row of this._addressRows()) {
+        for (const row of this._addressFieldRows()) {
             const label = row.querySelector('label');
             const input = row.querySelector('.ts-control input');
 
@@ -352,7 +354,11 @@ export default class extends Controller {
                 continue;
             }
 
-            input.setAttribute('aria-label', label.textContent.trim());
+            // A label that is abbreviated on screen carries its full name in
+            // `title` (Reply-To, #1237); that is the one to say out loud.
+            const name = (label.title || label.textContent).trim();
+
+            input.setAttribute('aria-label', name);
 
             // The original <select> too. Tom Select leaves it in the DOM under
             // `ts-hidden-accessible` — visually hidden, still in the
@@ -362,7 +368,7 @@ export default class extends Controller {
             const original = row.querySelector('select.ts-hidden-accessible, select');
 
             if (null !== original) {
-                original.setAttribute('aria-label', label.textContent.trim());
+                original.setAttribute('aria-label', name);
             }
 
             // The error is about the FIELD, so it has to point at the field.
@@ -374,8 +380,15 @@ export default class extends Controller {
             input.setAttribute('aria-describedby', this._errorsId());
 
             this._tameAddressField(this._tomSelectFor(row.querySelector('.ts-wrapper')), input);
-            this._acceptDraggedChips(this._tomSelectFor(row.querySelector('.ts-wrapper')));
+
+            // Chips move between recipient rows only: a recipient dragged
+            // into Reply-To would silently stop being sent the mail.
+            if (this._addressRows().includes(row)) {
+                this._acceptDraggedChips(this._tomSelectFor(row.querySelector('.ts-wrapper')));
+            }
         }
+
+        this._hintReplyTo();
 
         this._markInvalid(this.hasErrorsTarget && false === this.errorsTarget.classList.contains('hidden'));
     }
@@ -1663,11 +1676,19 @@ export default class extends Controller {
         }
     }
 
+    /** The key printed on Send and on the other way to send; nothing for one without a key. */
+    sendKeyTargetConnected(key) {
+        const binding = chordOf(key.dataset.shortcut);
+
+        key.textContent = null === binding ? '' : buttonKeyLabel(binding);
+    }
+
     /** The Tom Select instance behind a rendered `.ts-wrapper`. */
     _tomSelectFor(wrapper) {
         // The bundle hangs the instance off the original <select>, which Tom
         // Select leaves in the DOM (hidden) next to the wrapper it built.
-        const select = wrapper.parentElement?.querySelector('select');
+        // No wrapper yet while Tom Select is still building the row.
+        const select = wrapper?.parentElement?.querySelector('select');
 
         return select?.tomselect ?? null;
     }
@@ -1678,6 +1699,19 @@ export default class extends Controller {
             this.hasToFieldTarget ? this.toFieldTarget : null,
             this.hasCcFieldTarget ? this.ccFieldTarget : null,
             this.hasBccFieldTarget ? this.bccFieldTarget : null,
+        ].filter((row) => null !== row);
+    }
+
+    /**
+     * Every row that takes addresses: the recipients and Reply-To (#1237).
+     * For what any address field needs — a name, the paste and typo
+     * handling, committing what was typed before a send. What is about who
+     * receives the mail stays on _addressRows(), which Reply-To is not in.
+     */
+    _addressFieldRows() {
+        return [
+            this.hasReplyToFieldTarget ? this.replyToFieldTarget : null,
+            ...this._addressRows(),
         ].filter((row) => null !== row);
     }
 
@@ -2361,6 +2395,8 @@ export default class extends Controller {
         // what they have written.
         this._swapSignature(value);
         this._swapDefaultBcc(previous, value);
+        this._swapDefaultReplyTo(previous, value);
+        this._hintReplyTo();
         this.syncSendSize();
 
         this._closeFromDropdown();
@@ -2540,6 +2576,94 @@ export default class extends Controller {
             if (this.hasBccBtnTarget) {
                 this.bccBtnTarget.classList.add('hidden');
             }
+        }
+    }
+
+    /** The default Reply-To list of one From token. See DefaultReplyToProvider::tokenMap(). */
+    _defaultReplyToFor(token) {
+        const map = this.hasDefaultReplyToValue ? this.defaultReplyToValue : {};
+        const key = this._fromKeys(token).find((candidate) => undefined !== map?.[candidate]);
+
+        return undefined !== key ? map[key] : [];
+    }
+
+    /**
+     * Trade the old From's default Reply-To for the new one's (#1237), as
+     * _swapDefaultBcc() trades the copies: only the old address's defaults
+     * are taken out, so a Reply-To typed for this message stays. Unlike Bcc,
+     * nothing is held back for being in To or Cc — a Reply-To sends nobody
+     * anything, so naming a recipient there is no second copy.
+     */
+    _swapDefaultReplyTo(previous, next) {
+        if (previous === next || false === this.hasReplyToFieldTarget) {
+            return;
+        }
+
+        const select = this._tomSelectFor(this.replyToFieldTarget.querySelector('.ts-wrapper'));
+
+        if (null === select) {
+            return;
+        }
+
+        const lower    = (list) => list.map((address) => String(address).toLowerCase());
+        const outgoing = lower(this._defaultReplyToFor(previous));
+        const incoming = lower(this._defaultReplyToFor(next));
+        const present  = new Set();
+
+        [...select.items].forEach((value) => {
+            const address = this._chipAddress(select, value).toLowerCase();
+
+            if (outgoing.includes(address) && false === incoming.includes(address)) {
+                select.removeItem(value);
+            } else {
+                present.add(address);
+            }
+        });
+
+        const added = incoming.filter((address) => false === present.has(address));
+
+        added.forEach((address) => select.createItem(address, false));
+
+        // Shown when the new From brings one, without unfolding an inline
+        // window's header, as the Bcc row is.
+        if (added.length > 0) {
+            this._setReplyToOpen(true);
+        }
+    }
+
+    /**
+     * The From address, greyed, in a Reply-To row with nothing in it: that is
+     * where replies go then. Only a hint, never sent, and gone while there is
+     * an address, which is why the row's own changes come through here too.
+     */
+    _hintReplyTo() {
+        const select = this.hasReplyToFieldTarget
+            ? this._tomSelectFor(this.replyToFieldTarget.querySelector('.ts-wrapper'))
+            : null;
+
+        if (null === select) {
+            return;
+        }
+
+        if (true !== select.plmailHinted) {
+            select.plmailHinted = true;
+            select.on('item_add', () => this._hintReplyTo());
+            select.on('item_remove', () => this._hintReplyTo());
+        }
+
+        const from = this.hasAccountSelectTarget ? this.accountSelectTarget.value : '';
+
+        select.settings.placeholder = 0 === select.items.length ? (String(from).split('|')[1] ?? '') : '';
+        select.control_input.setAttribute('placeholder', select.settings.placeholder);
+    }
+
+    /** The Reply-To row shown and the word on the From line hidden, or back. */
+    _setReplyToOpen(open) {
+        this.replyToFieldTarget.classList.toggle('hidden', false === open);
+
+        if (this.hasReplyToBtnTarget) {
+            this.replyToBtnTarget.classList.toggle('hidden', open);
+            this.fromBtnTarget.classList.toggle('col-span-2', open);
         }
     }
 
@@ -4034,7 +4158,7 @@ export default class extends Controller {
      *                    had typed to fix it.
      */
     _commitPendingAddresses() {
-        for (const row of this._addressRows()) {
+        for (const row of this._addressFieldRows()) {
             const input  = row.querySelector('.ts-control input');
             const select = this._tomSelectFor(row.querySelector('.ts-wrapper'));
 
@@ -6603,6 +6727,16 @@ export default class extends Controller {
         if (this.hasBccBtnTarget) {
             this.bccBtnTarget.classList.add('hidden');
         }
+    }
+
+    /**
+     * Open the Reply-To row (#1237) and put the cursor in it: the word on
+     * the From line is only ever clicked to type an address there.
+     */
+    showReplyTo() {
+        this._revealFields();
+        this._setReplyToOpen(true);
+        this._tomSelectFor(this.replyToFieldTarget.querySelector('.ts-wrapper'))?.focus();
     }
     // ── Helpers ───────────────────────────────────────────────────────
 

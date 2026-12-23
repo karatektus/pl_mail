@@ -8,6 +8,7 @@ use App\Entity\Calendar\CalendarShareLink;
 use App\Entity\User\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<CalendarShareLink>
@@ -38,8 +39,8 @@ class CalendarShareLinkRepository extends ServiceEntityRepository
             ->leftJoin('link.calendars', 'calendar')
             ->where('link.usr = :usr')
             ->setParameter('usr', $user)
-            ->orderBy('link.createdAt', 'DESC')
-            ->addOrderBy('link.id', 'DESC')
+            ->orderBy('link.createdAt', SortDirection::Descending)
+            ->addOrderBy('link.id', SortDirection::Descending)
             ->getQuery()
             ->getResult();
     }

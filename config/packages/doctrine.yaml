@@ -37,6 +37,10 @@ doctrine:
             # comparator sees the same type on both sides and stops asking to
             # rewrite the column on every diff.
             tsrange: text
+            # DBAL still reads a jsonb column back as JSON with a "jsonb" option,
+            # the form it deprecates. The entities say Types::JSONB; this makes
+            # the database say the same when the two are compared.
+            jsonb: jsonb
 
 
         # IMPORTANT: You MUST configure your server version,
@@ -61,13 +65,11 @@ doctrine:
                 is_bundle: false
                 dir: '%kernel.project_dir%/src/Entity'
                 prefix: 'App\Entity'
-                alias: App
             Jmap:
                 type: attribute
                 is_bundle: false
                 dir: '%kernel.project_dir%/src/Jmap/State'
                 prefix: 'App\Jmap\State'
-                alias: Jmap
 
 when@test:
     doctrine:

@@ -7,12 +7,15 @@ namespace App\Entity\Mail;
 use App\Domain\Helper\AddressHelper;
 use App\Domain\Trait\TimestampableTrait;
 use App\Entity\User\User;
-use App\Repository\Mail\TrustedImageSender\TrustedImageSenderRepository;
+use App\Repository\Mail\SenderException\SenderExceptionRepository;
 use Doctrine\ORM\Mapping as ORM;
 use InvalidArgumentException;
 
 /**
- * "Always show images from this sender", per user.
+ * A sender a user has made an exception for, per user and per purpose: "always
+ * show images from this sender" (#807) and "always show this sender as sent"
+ * (#1181). One table for both because both are the same thing, a list of
+ * senders matched the same way; the purpose keeps the lists apart.
  *
  * Its own table rather than a key in User::$settings, which is where the free-
  * form preferences live. Two reasons, and the second is the real one:
@@ -49,11 +52,11 @@ use InvalidArgumentException;
  * A `*` is a legal character in a local part, but nobody's real address has
  * one, and a pattern still matches the literal address it spells.
  */
-#[ORM\Entity(repositoryClass: TrustedImageSenderRepository::class)]
-#[ORM\Table(name: 'trusted_image_sender')]
-#[ORM\UniqueConstraint(name: 'uniq_trusted_image_sender', columns: ['usr_id', 'address'])]
+#[ORM\Entity(repositoryClass: SenderExceptionRepository::class)]
+#[ORM\Table(name: 'sender_exception')]
+#[ORM\UniqueConstraint(name: 'uniq_sender_exception', columns: ['usr_id', 'purpose', 'address'])]
 #[ORM\HasLifecycleCallbacks]
-class TrustedImageSender
+class SenderException
 {
     use TimestampableTrait;
 
@@ -71,6 +74,9 @@ class TrustedImageSender
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     public User $usr;
 
+    #[ORM\Column(length: 16, enumType: SenderExceptionPurpose::class)]
+    public SenderExceptionPurpose $purpose = SenderExceptionPurpose::Images;
+
     /** What a domain entry starts with, in front of the domain. */
     public const string DOMAIN_PREFIX = '*@';
 
@@ -86,7 +92,7 @@ class TrustedImageSender
     public string $address {
         set (string $value) {
             if ('' === trim($value)) {
-                throw new InvalidArgumentException('A trusted image sender needs an address.');
+                throw new InvalidArgumentException('A sender exception needs an address.');
             }
 
             $entry = self::entryFor($value);

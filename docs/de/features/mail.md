@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:8731688c83c03b904e8b8ad65cac7636fb72920c -->
+<!-- translated-from: features/mail.md sha1:aae92531f3a651ed950cce49efbaeec70fcfeb94 -->
 
 # Mail
 
@@ -1496,13 +1496,17 @@ Eine Einstellung gibt es nicht; das gilt für alle.
 
 Bilder, die eine Mail von den Servern des Absenders lädt, bleiben blockiert, bis du sie anforderst:
 Ein Bild, das beim Öffnen geladen wird, verrät dem Absender, dass und wann du seine Mail gelesen
-hast. Die Mail sagt, wie viele sie zurückgehalten hat, und bietet zwei Wege an — **Bilder anzeigen**
-nur für diese Mail und **Bilder von … immer anzeigen**, das sich den Absender für dein Konto merkt.
-Unter der Mail eines vertrauten Absenders steht das dann, mit **Nicht mehr anzeigen**, um es
-zurückzunehmen. Mail, die du selbst gesendet hast, zeigt ihre Bilder ohne Nachfrage.
+hast. Eine Zeile über der Mail bietet **Bilder anzeigen** an, nur für diese Mail; halte den Zeiger
+darüber, um zu sehen, wie viele zurückgehalten wurden. Der Pfeil daneben öffnet ein Menü mit **Bilder
+von … immer anzeigen**, das sich den Absender für dein Konto merkt. Eine Mail, deren Bilder du
+angezeigt hast, zeigt sie beim nächsten Öffnen wieder, und der Knopf heißt dann **Bilder blockieren**;
+auch das bleibt so, selbst bei einem Absender, den du immer anzeigst. Bei einem solchen Absender steht
+im Menü **Bilder nicht mehr immer anzeigen**. Scrollst du nach unten, rückt der Knopf neben das Datum
+der Mail. All das gilt nur für dich: In einem geteilten Postfach entscheiden die anderen Mitglieder
+selbst. Mail, die du selbst gesendet hast, zeigt ihre Bilder ohne Nachfrage.
 
 Manche Absender verwenden nie zweimal dieselbe Adresse: Stripes Belege kommen von
-`invoice+statements+acct_…@stripe.com`, jedes Mal einer anderen. Für solche bietet die Leiste auch
+`invoice+statements+acct_…@stripe.com`, jedes Mal einer anderen. Für solche bietet das Menü auch
 **Bilder von allen bei** der Domain des Absenders **immer anzeigen** an. Bei gmail.com, outlook.com
 und den anderen Anbietern, bei denen jeder eine Adresse haben kann, fehlt das Angebot, denn alle bei
 diesen Domains sind alle.
@@ -1519,8 +1523,8 @@ getrennt durch Kommas oder Leerzeichen. Ein Eintrag kann sein:
   vertraut Stripes Belegen, ohne allem anderen zu vertrauen, was Stripe schickt. Der Teil hinter
   dem `@` ist nie ein Muster.
 
-Vertrauen mehrere Einträge einem Absender, nennt die Zeile unter der Mail den engsten, und **Nicht
-mehr anzeigen** entfernt alle, damit die Bilder wirklich wegbleiben.
+Vertrauen mehrere Einträge einem Absender, entfernt **Bilder nicht mehr immer anzeigen** alle, damit
+die Bilder wirklich wegbleiben; ist die ganze Domain des Absenders darunter, steht das dabei.
 
 Angezeigte Bilder kommen immer über plMail, und nur über eine verschlüsselte Verbindung: Ein Bild,
 das die Mail mit `http://` verlinkt, wird mit `https://` geholt. Der seltene Server, der so nicht
@@ -1696,7 +1700,8 @@ geschickt hat. Die Kopie entsteht in deinem Browser.
 ### Ein PDF unterschreiben
 
 **Unterschreiben** in der Werkzeugleiste des Lesers öffnet ein Feld zum Zeichnen. Zeichne deine
-Unterschrift mit Maus, Trackpad oder Finger und klick auf **Auf die Seite setzen**: Die Unterschrift
+Unterschrift mit Maus, Trackpad oder Finger – am Griff oben am Feld ziehst du es größer, wenn ein
+Strich auf dem Trackpad immer wieder darüber hinausläuft – und klick auf **Auf die Seite setzen**: Die Unterschrift
 folgt dann dem Zeiger über die Seiten, und ein Klick setzt sie dort ab, mittig auf den Klick. Esc
 legt sie zurück, ohne sie zu setzen, und Enter setzt sie in die Mitte der Seite, die du gerade
 liest. Einmal gesetzt, lässt sie sich weiter verschieben, der Griff in der Ecke ändert die Größe,
@@ -1785,6 +1790,11 @@ Namen (`jo@jo.fr; Ann <ann@example.org>`, `jo@jo.fr jo2@jo.fr`). Ein Leerzeichen
 trennt ihn nicht. Eine Adresse, die schon im Feld steht, kommt nicht doppelt
 hinzu, und was keine Adresse ist, bleibt mit einem Hinweis im Feld stehen, damit du es korrigieren
 kannst.
+
+**Mail nur an Bcc** — An und Cc leer, alle in Bcc — geht mit `To: undisclosed-recipients:;` hinaus,
+so wie andere Mailprogramme sie senden: Die Empfänger sehen, dass die Liste verborgen ist, statt
+eines leeren An, und Spamfilter, die ein fehlendes To gegen eine Mail zählen, haben nichts zu
+zählen. Deine eigene Adresse musst du dafür nicht in An setzen.
 
 **Dateien anhängen** nimmt Dateien von deinem Rechner, bis zu **150 MB je Datei**; wie groß die
 ganze Nachricht sein darf, sagt das sendende Konto (siehe unten). **Aus
@@ -2105,6 +2115,25 @@ hast, bleibt. Ein Entwurf, den du wieder öffnest, behält das Bcc, mit dem er g
 Die JMAP-Identitäten tragen dieselbe Liste als `bcc`, damit die Apps Mail an dieselben Stellen
 kopieren können.
 
+### Antwort an
+
+Sollen Antworten woanders ankommen als bei der Adresse, von der du sendest, klick auf **Antwort an**
+am Ende der **Von**-Zeile. Unter Von geht eine Zeile auf, in die du eine oder mehrere Adressen
+einträgst, genauso wie bei An. Die Mail geht mit ihnen als Reply-To raus. Über diese Zeile bekommt
+niemand etwas zugeschickt. Solange sie leer ist, steht dort in Grau die Von-Adresse: Dorthin gehen
+Antworten dann.
+
+Für eine Adresse, die das immer tun soll, etwa eine gemeinsame Adresse, deren Antworten in dein
+eigenes Postfach gehören, stell **Antwort an** unter **Einstellungen → Lesen & Schreiben →
+Verfassen → Standards fürs Verfassen** ein. Das funktioniert wie [Immer Bcc an](#immer-bcc-an):
+eine Liste je Konto, und unter **Adressen, die abweichen** kann eine Adresse die Liste des Kontos,
+eine eigene oder keine nehmen. Die Zeile ist dann bei einer neuen Nachricht, einer Antwort und beim
+Weiterleiten schon ausgefüllt. Du kannst sie für eine einzelne Nachricht ändern oder leeren, und
+wechselst du **Von**, kommt das „Antwort an“ der neuen Adresse hinein. Eine Antwort übernimmt nie
+das Reply-To der Mail, auf die du antwortest.
+
+Die JMAP-Identitäten tragen dieselbe Liste als `replyTo`.
+
 ### Senden & archivieren
 
 Wenn du auf eine Konversation antwortest, bietet der Pfeil neben **Senden** auch **Senden &
@@ -2115,13 +2144,16 @@ bietet es nicht an.
 
 Archiviert wird die Konversation **erst, wenn die Mail wirklich raus ist**, nicht beim Klick. Solange
 **Senden rückgängig machen** sie zurückhält, liegt sie noch im Posteingang; nimmst du das Senden
-zurück, bleibt sie dort, und ein Senden, das scheitert, archiviert nichts.
+zurück, bleibt sie dort, und ein Senden, das scheitert, archiviert nichts. Eine neue Mail, die in der
+Zwischenzeit in der Konversation ankommt, bleibt im Posteingang. In einem mit dir geteilten Postfach
+gibt es das, wenn du seine Mail organisieren darfst.
 
 Wenn du nach den meisten Antworten archivierst, mach es zum Knopf selbst, unter **Einstellungen →
 Lesen & Schreiben → Verfassen → Senden-Knopf bei Antworten**. Der Knopf heißt dann **Senden &
 archivieren**, und das einfache **Senden** steht im Menü des Pfeils, so ist beides immer einen
 Klick entfernt. Auf der Tastatur tut Strg+Enter (⌘+Enter auf dem Mac), was der Knopf tut, und
-Strg+Umschalt+Enter (⌘+Umschalt+Enter) das andere. Ein **geplantes** Senden archiviert nie.
+Strg+Umschalt+Enter (⌘+Umschalt+Enter) das andere; auf jedem Knopf steht
+seine Taste, und zwar deine, wenn du sie geändert hast. Ein **geplantes** Senden archiviert nie.
 
 ### Später senden
 
