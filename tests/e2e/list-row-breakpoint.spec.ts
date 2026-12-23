@@ -1,3 +1,4 @@
+import { settled } from "./support/motion";
 import { test, expect, type Page } from "./support/test";
 import { INBOX_SUBJECTS, mailRow, seed } from "./support/config";
 import { paintListSettings } from "./support/message-list";
@@ -73,6 +74,18 @@ const openInbox = async (page: Page, width: number, lines: 0 | 1 | 2 = 2) => {
     await setPreviewLines(page, lines);
 };
 
+/** The WCAG contrast ratio of two colours, each as red, green and blue from 0 to 255. */
+const contrast = (one: number[], other: number[]): number => {
+    const [light, dark] = [one, other]
+        .map((color) => color
+            .map((value) => value / 255)
+            .map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)))
+        .map(([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b)
+        .sort((x, y) => y - x);
+
+    return (light + 0.05) / (dark + 0.05);
+};
+
 test.describe("list row layout around the one-line breakpoint", () => {
     test.beforeAll(() => {
         seed("seed-mail");
@@ -146,6 +159,91 @@ test.describe("list row layout around the one-line breakpoint", () => {
         // within a line's height of its top.
         expect(g.snippet.x).toBeGreaterThanOrEqual(g.subject.x + g.subject.width - 2);
         expect(Math.abs(g.snippet.y - g.subject.y)).toBeLessThan(8);
+    });
+
+    /**
+     * The strip used to lie over the end of the text, which showed through and
+     * was cut through the middle of its letters. The text on its line now ends
+     * before it, the row stays as tall as it was, and on one line the subject
+     * does not move either.
+     */
+    for (const [shape, width] of [["one line", 1500], ["two lines", 1000], ["three lines", 420]] as const) {
+        test(`the text ends before the hover actions on ${shape}`, async ({ page }) => {
+            await openInbox(page, width, 1);
+
+            // By its id: the subject it is found by is replaced below.
+            const row = page.locator(`#${await mailRow(page, SUBJECT).getAttribute("id")}`);
+            const box = async (selector: string) => (await row.locator(selector).first().boundingBox())!;
+
+            // Text too long for any width: what runs under the strip is the
+            // end of a long line, and a short one would pass either way.
+            await row.evaluate((element) => {
+                for (const selector of ["[data-row-sender-name='everyone']", "[data-row-subject]", "[data-row-snippet]"]) {
+                    element.querySelector(selector)!.textContent = "A long line of text ".repeat(20);
+                }
+            });
+
+            const height = (await row.boundingBox())!.height;
+            const subject = await box("[data-row-subject]");
+
+            await row.hover({ position: { x: 100, y: height / 2 } });
+            const strip = row.getByRole("button", { name: "Archive" });
+            await expect(strip).toBeVisible();
+            const left = (await strip.boundingBox())!.x;
+
+            const beside = {
+                "one line": ["[data-row-subject]", "[data-row-snippet]"],
+                "two lines": ["[data-row-subject]"],
+                "three lines": ["[data-row-sender] > span"],
+            }[shape];
+
+            for (const selector of beside) {
+                const text = await box(selector);
+                expect(text.x + text.width, `${selector} ends before the strip`).toBeLessThanOrEqual(left);
+            }
+
+            expect((await row.boundingBox())!.height, "the row keeps its height").toBe(height);
+
+            if ("one line" === shape) {
+                expect((await box("[data-row-subject]")).width, "the subject holds still").toBeCloseTo(subject.width, 0);
+            }
+        });
+    }
+
+    /** The swing paints the tack in the accent, which is the colour of the tile it is on. */
+    test("the thumbtack stands out from its tile while it swings", async ({ page }) => {
+        await openInbox(page, 1500, 1);
+
+        const pin = mailRow(page, SUBJECT).locator("[data-row-pin]");
+
+        await mailRow(page, SUBJECT).hover();
+        await pin.hover();
+
+        // The class the swing puts on, without the race of catching it mid-air.
+        await pin.locator("svg").evaluate((icon) => icon.classList.add("text-accent"));
+        await expect(pin).toHaveCSS("background-color", /^(?!rgba\(0, 0, 0, 0\))/);
+        // Past the 150ms the tile fades in over.
+        await settled(page);
+
+        // Painted and read back: a computed colour comes as rgb() or as
+        // oklab(), whichever the stylesheet arrived at it through.
+        const [icon, tile] = await pin.evaluate((button) => {
+            const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+
+            return [
+                getComputedStyle(button.querySelector("svg")!).color,
+                getComputedStyle(button).backgroundColor,
+            ].map((color) => {
+                context.fillStyle = color;
+                context.fillRect(0, 0, 1, 1);
+
+                return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+            });
+        });
+
+        // WCAG's figure for an icon. The two accents are not quite the same
+        // brown, so "a different colour" was true of the one nobody could see.
+        expect(contrast(icon, tile)).toBeGreaterThanOrEqual(3);
     });
 
     test("the hover actions are reachable below the one-line breakpoint", async ({ page }) => {

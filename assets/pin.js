@@ -161,7 +161,7 @@ export async function redrawAndPlace(id, html, pinned) {
  * taken off before a pin animates from 45° by transform, and put on after an
  * unpin has animated to it.
  *
- * @param {Element|null} icon    the <i> of the thumbtack
+ * @param {Element|null} icon    the thumbtack itself, the <svg> on a row or the <i> in a header
  * @param {boolean}      pinned  which way it went
  */
 export async function swingTack(icon, pinned) {

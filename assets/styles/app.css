@@ -7169,31 +7169,161 @@ html[data-list-star="always"] [data-row-star] {
 }
 
 /*
-   The hover strip on a list row: the colour of a hovered row, solid (#654).
+   The buttons on a list row, the hover strip's and the pin and star after it:
+   one size and one line weight, so the seven read as one row of buttons. The
+   one under the pointer is a solid tile in the accent, because a small icon
+   that only got darker was hard to tell from its neighbours.
 
-   A hovered row is hover:bg-white/60 (dark: white/[0.06]) over the list's
-   surface — translucent, so a strip painted with it would still let the
-   preview underneath show through. color-mix() makes the same colour opaque.
-   The ::before is a fade into it on the strip's leading edge, so the text it
-   covers trails off instead of being cut at a hard line.
+   28 by 24px where the row has two or three lines, whose lines are 24px apart;
+   32px square on one line, which has the height for it.
 */
-.row-actions-bg {
-    --row-actions-bg: color-mix(in srgb, rgb(255 255 255) 60%, rgb(var(--rgb-surface)));
-    background-color: var(--row-actions-bg);
+@layer components {
+    [data-row-meta] {
+        --row-action-w: 1.75rem;
+        --row-action-h: 1.5rem;
+        --row-actions-gap: 0.125rem;
+
+        @variant row-line {
+            --row-action-w: 2rem;
+            --row-action-h: 2rem;
+        }
+    }
+
+    .row-action {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: var(--row-action-w);
+        height: var(--row-action-h);
+        border-radius: 0.5rem;
+        color: var(--color-ink-muted);
+        cursor: pointer;
+        transition: color 150ms, background-color 150ms;
+    }
+
+    .row-icon {
+        width: 1.125rem;
+        height: 1.125rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
 }
 
-.dark .row-actions-bg {
-    --row-actions-bg: color-mix(in srgb, rgb(255 255 255) 6%, rgb(var(--rgb-surface)));
+/* On: starred, and pinned, which is the thumbtack without its outline class. */
+.row-icon-on,
+.row-icon[data-icon="pin"]:not(.pin-outline) {
+    fill: currentColor;
 }
 
-.row-actions-bg::before {
-    content: "";
-    position: absolute;
-    inset-block: 0;
-    right: 100%;
-    width: 1.5rem;
-    background: linear-gradient(to right, transparent, var(--row-actions-bg));
-    pointer-events: none;
+/*
+   On the tile the icon is the tile's ink, whatever colour it carries itself:
+   the pin's swing (assets/pin.js) paints the tack in the accent, which is the
+   tile's own colour, and it vanished into it just as it moved.
+*/
+@media (hover: hover) {
+    button.row-action:hover .row-icon {
+        color: inherit;
+    }
+}
+
+/* The button whose menu is open keeps its tile while the pointer is in there. */
+.row-action[aria-expanded="true"] {
+    background-color: var(--color-accent);
+    color: var(--color-accent-ink);
+}
+
+@media (hover: hover) {
+    button.row-action:hover {
+        background-color: var(--color-accent);
+        color: var(--color-accent-ink);
+    }
+
+    button.row-action-danger:hover {
+        background-color: var(--color-danger);
+        color: white;
+    }
+}
+
+/*
+   A button is wider than the icon in it. Pulled out by the difference, the
+   star stands where the row's edge is, over the unread dot, and the strip's
+   last icon stands over the star.
+*/
+.row-marks {
+    margin-right: calc((0.875rem - var(--row-action-w)) / 2);
+}
+
+.row-actions {
+    right: calc((0.875rem - var(--row-action-w)) / 2);
+    gap: var(--row-actions-gap);
+
+    @variant row-line {
+        right: 0;
+    }
+}
+
+/*
+   While the strip shows, the text on its line ends before it. The strip is
+   out of the flow, so the text is told how much wider than the date it is.
+   Counted from the buttons it has: five in the inbox, one or two in the bin.
+
+   The one that gives way is the preview on one line, the subject on two and
+   the sender on three. On one line the subject keeps its width, so running
+   the pointer down the list moves nothing but the end of the preview. The
+   labels and files under it are faded out instead of narrowed: narrower, they
+   could wrap, and the row would grow under the pointer.
+*/
+.group:has(.row-actions) {
+    --row-actions-n: 0;
+    --row-actions-room: calc(var(--row-actions-n) * 1.875rem - 1.75rem);
+
+    &:has(.row-actions > :nth-child(1)) { --row-actions-n: 1; }
+    &:has(.row-actions > :nth-child(2)) { --row-actions-n: 2; }
+    &:has(.row-actions > :nth-child(3)) { --row-actions-n: 3; }
+    &:has(.row-actions > :nth-child(4)) { --row-actions-n: 4; }
+    &:has(.row-actions > :nth-child(5)) { --row-actions-n: 5; }
+}
+
+@media (hover: hover) {
+    .group:is(:hover, :has(.row-actions [aria-expanded="true"])) {
+        [data-row-sender] {
+            margin-right: max(0px, var(--row-actions-room));
+
+            @variant @xl {
+                margin-right: 0;
+            }
+        }
+
+        [data-row-subject] {
+            @variant row-split {
+                margin-right: max(0px, var(--row-actions-room));
+            }
+        }
+
+        [data-row-preview] {
+            @variant @xl {
+                @variant row-inline {
+                    margin-right: max(0px, var(--row-actions-room));
+                }
+            }
+
+            @variant row-line {
+                margin-right: max(0px, calc(var(--row-actions-n) * 2.125rem - 6.25rem));
+            }
+        }
+
+        [data-row-labels="below"],
+        [data-row-attachments] {
+            @variant row-line {
+                --row-covered: max(0px, calc(var(--row-actions-n) * 2.125rem - 6.25rem));
+                mask-image: linear-gradient(to left, transparent var(--row-covered), black calc(var(--row-covered) + 1.5rem));
+            }
+        }
+    }
 }
 
 /*
