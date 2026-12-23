@@ -3170,6 +3170,7 @@ inbox:
 
 insights:
     card:
+        copy: 'コピー'
         heading: 'このスレッドで見つかった情報'
     kind:
         flight: 'フライト'
