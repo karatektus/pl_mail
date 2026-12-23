@@ -7423,16 +7423,6 @@ html[data-list-star="always"] [data-row-star] {
     z-index: 30;
 }
 
-/* "Show as sent", held under the sticky header as the mail
-   scrolls. Below the header's z-10, so its menu opens over the row; the pixel
-   of overlap keeps a fractional height from showing the mail in between. The
-   height is measured by mail--message-frame#pinUnderHead. */
-.dark-reading-row {
-    position: sticky;
-    top: calc(var(--message-head-height, 0px) - 1px);
-    z-index: 5;
-}
-
 /* ═══ A message header in a narrow pane ═════════════════════════════════════
    The header is one row: avatar, sender, and a block holding the date, the ⋮
    menu and the chevron. The last of those is as wide as it is on a desktop
@@ -7476,7 +7466,27 @@ html[data-list-star="always"] [data-row-star] {
     }
 
     .thread-message-date {
+        order: -1;
         margin-right: auto;
+    }
+
+    /* "Show as sent" follows the date here, as an icon: the label does not fit
+       between the date and the menu at phone width. */
+    .thread-message-meta:has(.dark-reading-head:not([hidden])) .thread-message-date {
+        margin-right: 0.5rem;
+    }
+
+    .dark-reading-head {
+        margin-right: auto;
+        padding: 0.5rem;
+    }
+
+    .dark-reading-head [data-dark-reading-head-label] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
     }
 }
 

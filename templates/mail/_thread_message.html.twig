@@ -250,6 +250,7 @@ Variables:
         </div>
 
         <div class="thread-message-meta flex items-center gap-1 shrink-0">
+            {% include 'mail/_dark_reading_head_toggle.html.twig' only %}
             <span class="thread-message-date text-xs text-ink-faint whitespace-nowrap">
                 {# Date through the locale, time through the user's 12/24-hour
                    setting: the two answer different questions and only one of

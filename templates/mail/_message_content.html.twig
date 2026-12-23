@@ -54,11 +54,14 @@
                    was addressed to was not on the page at all. #}
                 {% include 'mail/_message_details.html.twig' with { message: message } only %}
             </div>
+            <div class="flex items-center shrink-0">
+            {% include 'mail/_dark_reading_head_toggle.html.twig' only %}
             <p class="text-xs text-ink-faint shrink-0">
                 {# Sent mail shows its sentAt: it has no receivedAt to show. #}
                 {% set shownAt = message.receivedAt ?? message.sentAt %}
                 {{ shownAt ? shownAt|intl_date('dMMMy') ~ ', ' ~ shownAt|date(clock.time) : '' }}
             </p>
+            </div>
         </div>
 
         {# What plMail read out of this conversation, before the conversation. #}

@@ -11,13 +11,14 @@ is: a button the mail could draw for itself would be worth nothing.
 
 Included inside a mail--message-frame controller, in both places a frame is
 drawn: the server's body and an encrypted one opened in the browser; above
-the frame, right-aligned, because the link preview owns its bottom edge. Pinned
-under the message's header while the mail scrolls (.dark-reading-row).
+the frame, right-aligned, because the link preview owns its bottom edge. Once
+it scrolls under the message's header, _dark_reading_head_toggle takes over
+beside the date.
 #}
 <div hidden
      data-mail--message-frame-target="originalRow"
      data-testid="dark-reading-row"
-     class="dark-reading-row flex justify-end pb-2 text-xs bg-surface">
+     class="flex justify-end pb-2 text-xs">
     <button type="button"
             hidden
             data-mail--message-frame-target="original"

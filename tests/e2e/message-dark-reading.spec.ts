@@ -104,7 +104,7 @@ test("Show as sent puts the mail on white, and Show dark brings it back", async 
 });
 
 for (const width of [1280, 390]) {
-    test(`Show as sent stays under the header of a scrolled mail, ${width}px wide`, async ({ page }) => {
+    test(`Show as sent moves beside the date of a scrolled mail, ${width}px wide`, async ({ page }) => {
         await page.setViewportSize({ width, height: 420 });
 
         const { host, frame, toggle } = await open(page, TABLE);
@@ -120,27 +120,38 @@ for (const width of [1280, 390]) {
         await expect.poll(async () => (await host.boundingBox())!.height).toBeGreaterThan(2500);
 
         const head = page.locator("[data-message-view]", { has: host }).locator("[data-message-head]");
+        const beside = head.getByRole("button", { name: "Show as sent" });
 
-        await host.evaluate((element) => {
+        await expect(beside).toBeHidden();
+
+        const scrollTo = (top: number) => host.evaluate((element, y) => {
             let scroller = element.parentElement!;
 
             while (!/auto|scroll/.test(getComputedStyle(scroller).overflowY) || scroller.scrollHeight <= scroller.clientHeight) {
                 scroller = scroller.parentElement!;
             }
 
-            scroller.scrollTop = 1200;
-        });
+            scroller.scrollTop = y;
+        }, top);
 
-        // Right under the header, and on top of the mail: the click lands.
-        await expect.poll(async () => {
-            const above = (await head.boundingBox())!;
-            const row = (await host.getByTestId("dark-reading-row").boundingBox())!;
+        await scrollTo(1200);
 
-            return Math.abs(row.y - (above.y + above.height));
-        }).toBeLessThan(2);
+        await expect(beside).toBeVisible();
 
-        await toggle.click();
+        // On the date's line, not on one of its own.
+        const link = (await beside.boundingBox())!;
+        const date = (await head.locator(".thread-message-date").boundingBox())!;
+        expect(Math.abs(link.y + link.height / 2 - (date.y + date.height / 2))).toBeLessThan(3);
+
+        await beside.click();
         await expect(frame.locator("html")).toHaveAttribute("data-plmail-render", "original");
+        await head.getByRole("button", { name: "Show dark" }).click();
+        await expect(frame.locator("html")).toHaveAttribute("data-plmail-render", "restyled");
+
+        // Back at the top there is one again, above the mail.
+        await scrollTo(0);
+        await expect(beside).toBeHidden();
+        await expect(toggle).toBeVisible();
     });
 }
 
