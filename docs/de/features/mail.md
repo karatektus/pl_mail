@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:9b37476789554183a1724e1e61fd3bd3d684b647 -->
+<!-- translated-from: features/mail.md sha1:4744b8c24b77cab49d515bb58aaf63874365f518 -->
 
 # Mail
 
@@ -1786,6 +1786,11 @@ Namen (`jo@jo.fr; Ann <ann@example.org>`, `jo@jo.fr jo2@jo.fr`). Ein Leerzeichen
 trennt ihn nicht. Eine Adresse, die schon im Feld steht, kommt nicht doppelt
 hinzu, und was keine Adresse ist, bleibt mit einem Hinweis im Feld stehen, damit du es korrigieren
 kannst.
+
+**Mail nur an Bcc** — An und Cc leer, alle in Bcc — geht mit `To: undisclosed-recipients:;` hinaus,
+so wie andere Mailprogramme sie senden: Die Empfänger sehen, dass die Liste verborgen ist, statt
+eines leeren An, und Spamfilter, die ein fehlendes To gegen eine Mail zählen, haben nichts zu
+zählen. Deine eigene Adresse musst du dafür nicht in An setzen.
 
 **Dateien anhängen** nimmt Dateien von deinem Rechner, bis zu **150 MB je Datei**; wie groß die
 ganze Nachricht sein darf, sagt das sendende Konto (siehe unten). **Aus

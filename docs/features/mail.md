@@ -1627,6 +1627,11 @@ whether it is separated by semicolons, commas, new lines or spaces, and with or 
 it. An address already on the field is not added twice, and a
 piece that is not an address stays in the box, reported, for you to correct.
 
+**Mail to Bcc only** — To and Cc left empty, everybody in Bcc — goes out with
+`To: undisclosed-recipients:;`, the way other mail programs send it: the recipients see that the
+list was hidden rather than an empty To, and spam filters that count a missing To against a mail
+have nothing to count. There is no need to put your own address in To for that.
+
 **Attach files** takes files from your machine, up to **150 MB per file**; how large the whole
 message may be is the sending account's to say (see below). **Attach from a
 service** opens the file picker for any connected service plMail can download from.
