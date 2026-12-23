@@ -250,10 +250,14 @@ final class GraphCalendarPushManagerTest extends KernelTestCase
     /** #1262: 72 refusals in 72 hours, for one calendar. */
     public function testAnAddressMicrosoftCannotResolveIsNotOfferedAgainUntilItChanges(): void
     {
-        $_SERVER['APP_PUBLIC_URL'] = 'https://mail.example.ts.net';
+        // A name of its own per run: what is remembered about an address is
+        // kept in a cache the test's rollback does not reach.
+        $host = sprintf('mail-%s.example.ts.net', uniqid());
+
+        $_SERVER['APP_PUBLIC_URL'] = 'https://' . $host;
 
         $manager = $this->manager([new MockResponse(
-            json_encode(['error' => ['code' => 'InvalidRequest', 'message' => 'Failed to resolve domain mail.example.ts.net: No such host is known']], JSON_THROW_ON_ERROR),
+            json_encode(['error' => ['code' => 'InvalidRequest', 'message' => sprintf('Failed to resolve domain %s: No such host is known', $host)]], JSON_THROW_ON_ERROR),
             ['http_code' => 400, 'response_headers' => ['content-type' => 'application/json']],
         )]);
 
