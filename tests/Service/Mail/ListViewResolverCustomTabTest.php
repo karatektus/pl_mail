@@ -99,8 +99,8 @@ final class ListViewResolverCustomTabTest extends KernelTestCase
      * or somebody else's — selects NOTHING. It must not fall back to Primary the
      * way a mistyped built-in name does: a whole-view action is queued from the
      * stale page and runs later, and "archive everything" over a view that no
-     * longer exists would archive up to ten thousand Primary conversations that
-     * were never on screen. The same answer a label that is not yours gets.
+     * longer exists would archive every Primary conversation, none of which
+     * was on screen. The same answer a label that is not yours gets.
      */
     public function testATabThatHasGoneSelectsNothingRatherThanReachingPrimary(): void
     {
@@ -125,7 +125,7 @@ final class ListViewResolverCustomTabTest extends KernelTestCase
     {
         $subjects = array_map(
             static fn (MessageThread $thread): string => (string) $thread->subject,
-            $this->resolver->threadsIn($this->user, 'inbox', $key, false),
+            iterator_to_array($this->resolver->threadsIn($this->user, 'inbox', $key, false), false),
         );
         sort($subjects);
 

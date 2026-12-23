@@ -162,13 +162,13 @@ final class UnifiedInboxListTest extends WebTestCase
 
         self::assertEqualsCanonicalizing(
             ['Quarterly report', 'Team offsite'],
-            $subjects($resolver->threadsIn($this->user, 'inbox', UnifiedInboxes::listValue($this->work, 'primary'), false)),
+            $subjects(iterator_to_array($resolver->threadsIn($this->user, 'inbox', UnifiedInboxes::listValue($this->work, 'primary'), false), false)),
         );
 
         // A value from before there were several inboxes is the first one.
-        self::assertSame(['Holiday photos'], $subjects($resolver->threadsIn($this->user, 'inbox', 'primary', false)));
+        self::assertSame(['Holiday photos'], $subjects(iterator_to_array($resolver->threadsIn($this->user, 'inbox', 'primary', false), false)));
 
         // One that is not the reader's selects nothing.
-        self::assertSame([], $resolver->threadsIn($this->user, 'inbox', '999999999:primary', false));
+        self::assertSame([], iterator_to_array($resolver->threadsIn($this->user, 'inbox', '999999999:primary', false), false));
     }
 }
