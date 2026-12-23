@@ -458,7 +458,7 @@ final class SeedRenderingCommand extends Command
         );
 
         return '<div style="border: 1px solid #ccc; padding: 20px;">'
-            . '<p><strong>E2E Commits</strong> pushed 2 commits to the repository:</p>'
+            . '<p><strong>E2E Commits</strong> pushed 2 commits to the repository (https://example.test/repository):</p>'
             . '<table style="width: 100%; border-collapse: collapse;" width="100%">'
             . sprintf(
                 '<tr><th style="%1$s width: 132px;" width="132">Author</th>'

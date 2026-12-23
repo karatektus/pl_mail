@@ -50,12 +50,50 @@ final class TextLinkifierTest extends TestCase
             'https://example.org/?a=1&b=2',
             '<a href="https://example.org/?a=1&amp;b=2" target="_blank" rel="noopener noreferrer" class="text-accent underline">https://example.org/?a=1&amp;b=2</a>',
         ];
+        yield 'a Japanese full stop ends it, with no space after' => [
+            'https://example.org/a。次の文',
+            '<a href="https://example.org/a" target="_blank" rel="noopener noreferrer" class="text-accent underline">https://example.org/a</a>。次の文',
+        ];
+        yield 'an ellipsis stays outside' => [
+            'https://example.org/a…',
+            '<a href="https://example.org/a" target="_blank" rel="noopener noreferrer" class="text-accent underline">https://example.org/a</a>…',
+        ];
+        yield 'a typographic apostrophe stays outside' => [
+            'https://example.org/a’',
+            '<a href="https://example.org/a" target="_blank" rel="noopener noreferrer" class="text-accent underline">https://example.org/a</a>’',
+        ];
+        yield 'a star for bold stays outside' => [
+            'https://example.org/a*',
+            '<a href="https://example.org/a" target="_blank" rel="noopener noreferrer" class="text-accent underline">https://example.org/a</a>*',
+        ];
+        yield 'a character that turns the text around ends it' => [
+            "https://example.org/a\u{202E}gpj.exe",
+            "<a href=\"https://example.org/a\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-accent underline\">https://example.org/a</a>\u{202E}gpj.exe",
+        ];
+        yield 'a scheme with nothing after it stays text' => ['https:// and www.', 'https:// and www.'];
+        yield 'a www inside another name stays text' => ['me@www.example.org', 'me@www.example.org'];
+        yield 'a name with no scheme stays text' => ['example.org, report.md', 'example.org, report.md'];
     }
 
     #[DataProvider('cases')]
     public function testItEscapesTheTextAndLinksOnlyAddresses(string $text, string $expected): void
     {
         self::assertSame($expected, (new TextLinkifier())->linkify($text));
+    }
+
+    /**
+     * A stranger writes the mail this reads. Recounting the brackets for each
+     * one taken off made this very text half a minute of work.
+     */
+    public function testAnAddressEndingInVeryManyBracketsIsQuick(): void
+    {
+        $brackets = str_repeat(')', 100_000);
+        $started  = hrtime(true);
+
+        $addresses = (new TextLinkifier())->addresses('https://example.org' . $brackets);
+
+        self::assertSame('https://example.org', $addresses[0]['text']);
+        self::assertLessThan(2.0, (hrtime(true) - $started) / 1e9);
     }
 
     public function testNothingIsNothing(): void

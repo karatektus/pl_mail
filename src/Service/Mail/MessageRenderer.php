@@ -60,6 +60,7 @@ final readonly class MessageRenderer
         private RemoteContentBlocker         $blocker,
         private InlineAttachmentLinker       $inlineImages,
         private QuoteCollapser               $quoteCollapser,
+        private BareAddressLinker            $addressLinker,
         private SenderIdentityChecker        $identityChecker,
         private ThreadSenderFacts            $trustedSenders,
         private Security                     $security,
@@ -129,13 +130,14 @@ final readonly class MessageRenderer
         $allow = (true === $own || true === $forceImages || ($chosen ?? (true === $trusted || true === $everyone))) && false === $inSpam;
 
         // The blocker settles what the body may load; the collapser then folds
-        // its trailing reply-history behind a "Show quoted text" toggle. Both
+        // its trailing reply-history behind a "Show quoted text" toggle, and
+        // the linker makes bare web addresses clickable. All
         // are pure display transformations over the same safe HTML — the image
         // counts the blocker measured are about images, so wrapping a quote
         // leaves them untouched.
         $blocked = $this->blocker->rewrite($this->inlineImages->link($message->bodyHtmlSafe, $message), $allow);
         $content = new RemoteContent(
-            $this->onItsOwnPage(WideScreenLayout::apply($this->quoteCollapser->collapse($blocked->html)), $message),
+            $this->onItsOwnPage(WideScreenLayout::apply($this->addressLinker->link($this->quoteCollapser->collapse($blocked->html))), $message),
             $blocked->blocked,
             $blocked->allowed,
         );

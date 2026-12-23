@@ -97,7 +97,7 @@ does not care which stylesheet fired it.
     {% if render.content.html is not empty %}
         {{ render.content.html|break_long_text|raw }}
     {% else %}
-        <pre style="white-space: pre-wrap; font: inherit;">{{ render.text }}</pre>
+        <pre style="white-space: pre-wrap; font: inherit;">{{ render.text|linkify }}</pre>
     {% endif %}
 </div>
 
