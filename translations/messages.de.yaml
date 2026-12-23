@@ -2735,6 +2735,7 @@ compose:
         hide: zitierten Text ausblenden
         remove: zitierten Text entfernen
         show: zitierten Text anzeigen
+    reply_to: 'Antwort an'
     resize:
         hint: Ziehen, um die Größe zu ändern. Doppelklick für die Standardgröße.
         label: Größe des Fensters ändern
@@ -2773,6 +2774,7 @@ compose:
         too_large: Datei zu groß
     add_bcc: Bcc-Empfänger hinzufügen
     add_cc: Cc-Empfänger hinzufügen
+    add_reply_to: 'Antwortadresse festlegen'
     attach: Dateien anhängen
     attach_failed: Anhängen fehlgeschlagen
     attach_remove_failed: Anhang konnte nicht entfernt werden
@@ -5187,6 +5189,17 @@ settings:
                 always: 'Immer senden'
                 ask: 'Jedes Mal fragen'
                 never: 'Nie senden'
+        reply_to:
+            for_alias: 'Antwort an für %alias%'
+            hint: 'Antworten gehen an diese Adressen statt an den Absender. Wird beim Schreiben eingetragen und lässt sich für eine einzelne Nachricht ändern.'
+            label: 'Antwort an'
+            per_address:
+                account_list: 'Wie das Konto: %addresses%'
+                account_none: 'Wie das Konto: Antworten an den Absender'
+                inherit: 'Wie das Konto'
+                nobody: 'Keine, Antworten gehen an diese Adresse'
+                override: 'Eigene Liste'
+            placeholder: 'Adresse hinzufügen…'
         saved: 'Gespeichert.'
         subheading: 'Was jedes Konto beim Senden und Empfangen standardmäßig tut, und welche Adressen davon abweichen.'
         summary:
@@ -5195,6 +5208,8 @@ settings:
             exceptions: 'Ausnahmen: %number%'
             no_bcc: 'Kein Bcc'
             receipts: 'Lesebestätigungen: %mode%'
+            reply_to: 'Antworten an %addresses%'
+            reply_to_sender: 'Antworten an den Absender'
             same_as_account: 'Wie das Konto'
     filters:
         account: Account
@@ -6302,7 +6317,7 @@ settings:
             password: "kennwort anmeldung login"
             pinning: 'anheften angeheftet reißzwecke oben erinnerung pin'
             profile: "name avatar foto bild"
-            read_receipts: "mdn empfangsbestätigung bestätigung bcc kopie sicherung blindkopie"
+            read_receipts: "mdn empfangsbestätigung bestätigung bcc kopie sicherung blindkopie antwort an antwortadresse reply-to"
             search_meaning: "semantisch bedeutung ki suche ähnlich"
             search_scope: "suche bereich arbeitsbereich space filter"
             sender_pictures: 'avatar bild foto gravatar libravatar bimi logo symbol absender'

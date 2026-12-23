@@ -17,8 +17,8 @@ async function composeDraft(page: Page, subject: string): Promise<void> {
     await page.getByRole("link", { name: "Compose" }).click();
 
     const dockEl = page.locator(dock);
-    await dockEl.locator(".ts-control input").first().fill("draftee@example.test");
-    await dockEl.locator(".ts-control input").first().press("Enter");
+    await dockEl.locator("[data-compose--compose-target='toField'] .ts-control input").first().fill("draftee@example.test");
+    await dockEl.locator("[data-compose--compose-target='toField'] .ts-control input").first().press("Enter");
     await dockEl.locator('input[name="compose[subject]"]').fill(subject);
     await dockEl.locator('[data-compose--compose-toolbar-target="editor"]').fill("Draft body");
 
@@ -232,8 +232,8 @@ test.describe("drafts list", () => {
         const firstSave = page.waitForRequest((r) =>
             r.url().includes("/compose/draft") && r.method() === "POST"
         );
-        await dockEl.locator(".ts-control input").first().fill("draftee@example.test");
-        await dockEl.locator(".ts-control input").first().press("Enter");
+        await dockEl.locator("[data-compose--compose-target='toField'] .ts-control input").first().fill("draftee@example.test");
+        await dockEl.locator("[data-compose--compose-target='toField'] .ts-control input").first().press("Enter");
         await dockEl.locator('input[name="compose[subject]"]').fill("Raced Draft");
         await dockEl.locator('[data-compose--compose-toolbar-target="editor"]').fill("Draft body");
         await firstSave;
@@ -273,8 +273,8 @@ test.describe("drafts list", () => {
         await page.getByRole("link", { name: "Compose" }).click();
 
         const dockEl = page.locator(dock);
-        await dockEl.locator(".ts-control input").first().fill("preview@example.test");
-        await dockEl.locator(".ts-control input").first().press("Enter");
+        await dockEl.locator("[data-compose--compose-target='toField'] .ts-control input").first().fill("preview@example.test");
+        await dockEl.locator("[data-compose--compose-target='toField'] .ts-control input").first().press("Enter");
         await dockEl.locator('input[name="compose[subject]"]').fill("Preview markup");
 
         // insertText, not fill(): the body is a contenteditable, and typing is

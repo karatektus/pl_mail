@@ -39,15 +39,15 @@ test.beforeAll(() => {
 async function openCompose(page: Page): Promise<void> {
     await page.goto("/mail/inbox");
     await page.getByRole("link", { name: "Compose" }).first().click();
-    await expect(page.locator(`${DOCK} .ts-control`).first()).toBeVisible();
+    await expect(page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control`).first()).toBeVisible();
 }
 
 function toInput(page: Page) {
-    return page.locator(`${DOCK} .ts-control input`).first();
+    return page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control input`).first();
 }
 
 function chips(page: Page) {
-    return page.locator(`${DOCK} .ts-control`).first().locator(".item");
+    return page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control`).first().locator(".item");
 }
 
 /**
@@ -99,7 +99,7 @@ test.describe("compose safety", () => {
 
         expect(sends).toHaveLength(0);
 
-        await expect(page.locator(`${DOCK} .ts-control`).first()).toBeVisible();
+        await expect(page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control`).first()).toBeVisible();
         await expect(
             page.locator(`${DOCK} [data-compose--compose-toolbar-target="editor"]`),
         ).toBeVisible();
@@ -388,7 +388,7 @@ test.describe("compose safety", () => {
         const before = await balance();
 
         await page.getByRole("link", { name: "Compose" }).first().click();
-        await expect(page.locator(`${DOCK} .ts-control`).first()).toBeVisible();
+        await expect(page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control`).first()).toBeVisible();
 
         await toInput(page).fill(VALID);
         await toInput(page).press("Enter");
@@ -609,7 +609,7 @@ test.describe("compose localization", () => {
         await page.getByRole("link", { name: "写邮件", exact: true }).first().click();
 
         const dock = page.locator(DOCK);
-        await expect(dock.locator(".ts-control").first()).toBeVisible();
+        await expect(dock.locator("[data-compose--compose-target='toField'] .ts-control").first()).toBeVisible();
         const text = await dock.innerText();
         for (const chinese of ["新邮件", "发件人", "收件人", "主题", "发送"]) {
             expect(text).toContain(chinese);
@@ -642,7 +642,7 @@ test.describe("compose localization", () => {
         await page.getByRole("link", { name: "作成", exact: true }).first().click();
 
         const dock = page.locator(DOCK);
-        await expect(dock.locator(".ts-control").first()).toBeVisible();
+        await expect(dock.locator("[data-compose--compose-target='toField'] .ts-control").first()).toBeVisible();
         const text = await dock.innerText();
         for (const japanese of ["新規メール", "差出人", "宛先", "件名", "送信"]) {
             expect(text).toContain(japanese);
@@ -671,7 +671,7 @@ test.describe("compose localization", () => {
         await page.getByRole("link", { name: /Schreiben|Compose/ }).first().click();
 
         const dock = page.locator(DOCK);
-        await expect(dock.locator(".ts-control").first()).toBeVisible();
+        await expect(dock.locator("[data-compose--compose-target='toField'] .ts-control").first()).toBeVisible();
 
         const text = await dock.innerText();
 

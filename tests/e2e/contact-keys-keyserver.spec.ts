@@ -104,7 +104,7 @@ test.describe("contacts' keys from key servers", () => {
         await page.getByRole("link", { name: "Compose" }).first().click();
 
         const dock = page.locator("#compose_dock");
-        const to = dock.locator(".ts-control input").first();
+        const to = dock.locator("[data-compose--compose-target='toField'] .ts-control input").first();
 
         await to.fill(REPORTED);
         await to.press("Enter");

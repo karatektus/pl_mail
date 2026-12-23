@@ -1037,6 +1037,25 @@ class Account extends AccountModel
     }
 
     /**
+     * Where replies to mail from this account go by default (#1237), when not
+     * to the address it was sent from.
+     *
+     * Shaped exactly like SETTING_DEFAULT_BCC: a list of bare, lowercased
+     * addresses, absent and empty meaning the same at the account level.
+     */
+    public const string SETTING_DEFAULT_REPLY_TO = 'compose.reply_to';
+
+    /**
+     * The per-alias Reply-To override, keyed by alias id, read by its key's
+     * presence like defaultBccAliasSetting(): absent follows the account, an
+     * empty list means this address deliberately has no Reply-To.
+     */
+    public static function defaultReplyToAliasSetting(int $aliasId): string
+    {
+        return 'compose.reply_to.alias.' . $aliasId;
+    }
+
+    /**
      * The domains whose every address reaches this mailbox: a catch-all.
      *
      * A list of lowercased domain names. Any address at one of them counts as

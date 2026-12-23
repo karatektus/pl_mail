@@ -43,7 +43,7 @@ test.describe("compose window", () => {
         await page.goto("/mail/inbox");
         await page.getByRole("link", { name: "Compose" }).click();
 
-        await expect(page.locator(dock).locator(".ts-control input").first()).toBeFocused();
+        await expect(page.locator(dock).locator("[data-compose--compose-target='toField'] .ts-control input").first()).toBeFocused();
     });
 
     test("reveals the Cc field on demand", async ({ page }) => {
@@ -62,7 +62,7 @@ test.describe("compose window", () => {
         await page.getByRole("link", { name: "Compose" }).click();
 
         const dockEl = page.locator(dock);
-        const toInput = dockEl.locator(".ts-control input").first();
+        const toInput = dockEl.locator("[data-compose--compose-target='toField'] .ts-control input").first();
 
         await toInput.click();
         // Nothing typed, so Tom Select leaves the keystroke alone — it must
@@ -79,7 +79,7 @@ test.describe("compose window", () => {
         const dockEl = page.locator(dock);
         await dockEl.getByRole("button", { name: "Cc", exact: true }).click();
 
-        const toInput = dockEl.locator(".ts-control input").first();
+        const toInput = dockEl.locator("[data-compose--compose-target='toField'] .ts-control input").first();
         await toInput.click();
         await toInput.press("Tab");
 
@@ -95,8 +95,8 @@ test.describe("compose window", () => {
         await page.getByRole("link", { name: "Compose" }).click();
 
         const firstWindow = page.locator(dock);
-        await firstWindow.locator(".ts-control input").first().fill(RECIPIENT);
-        await firstWindow.locator(".ts-control input").first().press("Enter");
+        await firstWindow.locator("[data-compose--compose-target='toField'] .ts-control input").first().fill(RECIPIENT);
+        await firstWindow.locator("[data-compose--compose-target='toField'] .ts-control input").first().press("Enter");
         await firstWindow.locator('[data-compose--compose-toolbar-target="editor"]').fill("Draft body");
         await page.waitForResponse((r) =>
             r.url().includes("/compose/draft") && r.request().method() === "POST"
@@ -105,7 +105,7 @@ test.describe("compose window", () => {
         await page.goto("/mail/inbox");
         await page.getByRole("link", { name: "Compose" }).click();
 
-        const toControl = page.locator(dock).locator(".ts-control").first();
+        const toControl = page.locator(dock).locator("[data-compose--compose-target='toField'] .ts-control").first();
         const toInput = toControl.locator("input");
         await toInput.fill(RECIPIENT.split("@")[0]);
 
@@ -167,7 +167,7 @@ test.describe("compose window", () => {
         await page.getByRole("link", { name: "Compose" }).click();
 
         // First .ts-control is To (Cc/Bcc are hidden until revealed).
-        const toControl = page.locator(dock).locator(".ts-control").first();
+        const toControl = page.locator(dock).locator("[data-compose--compose-target='toField'] .ts-control").first();
         await toControl.locator("input").fill("someone@example.test");
         await toControl.locator("input").press("Enter");
 
@@ -179,7 +179,7 @@ test.describe("compose window", () => {
         await page.getByRole("link", { name: "Compose" }).click();
 
         const dockEl = page.locator(dock);
-        const toControl = dockEl.locator(".ts-control").first();
+        const toControl = dockEl.locator("[data-compose--compose-target='toField'] .ts-control").first();
         await toControl.locator("input").fill(RECIPIENT);
         await toControl.locator("input").press("Enter");
         await expect(toControl.locator(".item")).toContainText(RECIPIENT);
@@ -223,7 +223,7 @@ test.describe("work in progress is not lost", () => {
         await page.getByRole("link", { name: "Compose" }).first().click();
 
         const dockEl = page.locator(dock);
-        await expect(dockEl.locator(".ts-control").first()).toBeVisible();
+        await expect(dockEl.locator("[data-compose--compose-target='toField'] .ts-control").first()).toBeVisible();
 
         await dockEl.locator('[data-compose--compose-target="subject"]').fill(subject);
 
@@ -262,7 +262,7 @@ test.describe("work in progress is not lost", () => {
         await page.getByRole("link", { name: "Compose" }).first().click();
 
         const dockEl = page.locator(dock);
-        await expect(dockEl.locator(".ts-control").first()).toBeVisible();
+        await expect(dockEl.locator("[data-compose--compose-target='toField'] .ts-control").first()).toBeVisible();
 
         // Under the threshold on purpose: this is the residual case the
         // threshold cannot cover.

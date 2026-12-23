@@ -7,6 +7,7 @@ namespace App\Tests\Jmap\Method\Mail;
 use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\MessageFlag;
 use App\Entity\Mail\Message;
+use App\Jmap\Mapper\EmailMapper;
 use App\Jmap\Method\Mail\EmailSetMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
@@ -189,6 +190,30 @@ final class EmailSetMethodTest extends JmapTestCase
             [['name' => 'Ada', 'address' => 'ada@example.test']],
             $this->messageFrom($result, 'c1')->toAddresses,
         );
+    }
+
+    /**
+     * #1237. A draft's replyTo is kept, on create and on update, and comes
+     * back from Email/get, so a phone composer reopening the draft finds it.
+     */
+    public function testADraftsReplyToIsKeptAndCanBeChangedOrCleared(): void
+    {
+        $result  = $this->handle([
+            'create' => ['c1' => ['replyTo' => [['name' => 'Team', 'email' => 'team@example.test']]]],
+        ]);
+        $message = $this->messageFrom($result, 'c1');
+
+        self::assertSame([['name' => 'Team', 'address' => 'team@example.test']], $message->replyToAddresses);
+        self::assertSame(
+            [['name' => 'Team', 'email' => 'team@example.test']],
+            self::getContainer()->get(EmailMapper::class)->toJmap($message, ['replyTo'])['replyTo'] ?? 'missing',
+        );
+
+        $this->handle(['update' => [(string) $message->id => ['replyTo' => [['email' => 'ann@example.test']]]]]);
+        self::assertSame([['name' => null, 'address' => 'ann@example.test']], $message->replyToAddresses);
+
+        $this->handle(['update' => [(string) $message->id => ['replyTo' => null]]]);
+        self::assertNull($message->replyToAddresses);
     }
 
     /**

@@ -2451,6 +2451,7 @@ compose:
         hide: 'geciteerde tekst verbergen'
         remove: 'geciteerde tekst verwijderen'
         show: 'geciteerde tekst tonen'
+    reply_to: Antwoordadres
     resize:
         hint: 'Sleep om het formaat te wijzigen. Dubbelklik voor de standaardgrootte.'
         label: 'Het formaat van het opstelvenster wijzigen'
@@ -2489,6 +2490,7 @@ compose:
         too_large: 'Bestand te groot'
     add_bcc: 'Bcc-ontvangers toevoegen'
     add_cc: 'Cc-ontvangers toevoegen'
+    add_reply_to: 'Instellen waar antwoorden heen gaan'
     attach: 'Bestanden bijvoegen'
     attach_failed: 'Kon niet worden bijgevoegd'
     attach_remove_failed: 'Bijlage kon niet worden verwijderd'
@@ -4742,6 +4744,17 @@ settings:
                 always: 'Altijd sturen'
                 ask: 'Elke keer vragen'
                 never: 'Nooit sturen'
+        reply_to:
+            for_alias: 'Antwoordadres voor %alias%'
+            hint: 'Antwoorden gaan naar deze adressen in plaats van naar de afzender. Ze worden ingevuld als je begint te schrijven, en je kunt ze voor één bericht wijzigen.'
+            label: Antwoordadres
+            per_address:
+                account_list: 'Zelfde als het account: %addresses%'
+                account_none: 'Zelfde als het account: antwoorden naar de afzender'
+                inherit: 'Zelfde als account'
+                nobody: 'Geen, antwoorden gaan naar dit adres'
+                override: 'Een eigen lijst'
+            placeholder: 'Een adres toevoegen…'
         saved: Opgeslagen.
         subheading: 'Wat elk account standaard doet bij verzenden en ontvangen, en de adressen die afwijken.'
         summary:
@@ -4750,6 +4763,8 @@ settings:
             exceptions: 'Uitzonderingen: %number%'
             no_bcc: 'Geen Bcc'
             receipts: 'Bevestigingen: %mode%'
+            reply_to: 'Antwoorden naar %addresses%'
+            reply_to_sender: 'Antwoorden naar de afzender'
             same_as_account: 'Zelfde als het account'
     filters:
         account: Account
@@ -5574,7 +5589,7 @@ settings:
             password: 'login inloggen wachtwoord'
             pinning: 'vastzetten vastgezet punaise bovenaan herinnering'
             profile: 'naam avatar foto afbeelding'
-            read_receipts: 'mdn leesbevestiging bevestiging bcc kopie reservekopie altijd'
+            read_receipts: 'mdn leesbevestiging bevestiging bcc kopie reservekopie altijd antwoordadres antwoorden reply-to'
             search_meaning: 'semantisch betekenis ai zoeken vergelijkbaar'
             search_scope: 'zoeken bereik werkruimte space filter'
             sender_pictures: 'avatar afbeelding foto gravatar libravatar bimi logo pictogram afzender'

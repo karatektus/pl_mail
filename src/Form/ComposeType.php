@@ -119,6 +119,15 @@ class ComposeType extends AbstractType
                 'choice_label' => $this->recipientLabel($draft),
             ])
 
+            // Where replies go (#1237). The same field as the recipients, so
+            // it suggests and checks addresses the same way; not counted by
+            // validateRecipients(), since nobody is sent anything through it.
+            ->add('replyToAddresses', ContactAutocompleteField::class, [
+                'required'     => false,
+                'mapped'       => false,
+                'choice_label' => $this->recipientLabel($draft),
+            ])
+
             // Each recipient's name as the message has it, across the round
             // trip: see DraftAddressFields::carryNames().
             ->add(DraftAddressFields::NAMES_FIELD, HiddenType::class, [

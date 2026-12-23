@@ -2470,6 +2470,7 @@ compose:
         hide: '引用部分を隠す'
         remove: '引用部分を削除'
         show: '引用部分を表示'
+    reply_to: '返信先'
     resize:
         hint: 'ドラッグしてサイズを変更。ダブルクリックで標準サイズに戻ります。'
         label: '作成ウィンドウのサイズを変更'
@@ -2508,6 +2509,7 @@ compose:
         too_large: 'ファイルが大きすぎます'
     add_bcc: 'Bccを追加'
     add_cc: 'Ccを追加'
+    add_reply_to: '返信先を設定'
     attach: 'ファイルを添付'
     attach_failed: '添付できませんでした'
     attach_remove_failed: '添付ファイルを削除できませんでした'
@@ -4789,6 +4791,17 @@ settings:
                 always: '常に送信'
                 ask: '毎回確認'
                 never: '送信しない'
+        reply_to:
+            for_alias: '%alias%の返信先'
+            hint: '返信は差出人ではなくこれらのアドレスに届きます。作成開始時に入力され、メッセージごとに変更できます。'
+            label: '返信先'
+            per_address:
+                account_list: 'アカウントと同じ: %addresses%'
+                account_none: 'アカウントと同じ: 差出人に返信'
+                inherit: 'アカウントと同じ'
+                nobody: 'なし（返信はこのアドレスに届きます）'
+                override: '独自のリスト'
+            placeholder: 'アドレスを追加…'
         saved: '保存しました。'
         subheading: '各アカウントが送受信時にデフォルトで行う動作と、設定が異なるアドレス。'
         summary:
@@ -4797,6 +4810,8 @@ settings:
             exceptions: '例外: %number%件'
             no_bcc: 'Bccなし'
             receipts: '開封確認: %mode%'
+            reply_to: '返信先: %addresses%'
+            reply_to_sender: '差出人に返信'
             same_as_account: 'アカウントと同じ'
     filters:
         account: 'アカウント'
@@ -5624,7 +5639,7 @@ settings:
             password: 'パスワード ログイン login sign-in'
             pinning: 'ピン留め ピン 固定 先頭 リマインダー pin pinned thumbtack sticky top reminder'
             profile: 'プロフィール 名前 アバター 写真 画像 name avatar photo picture'
-            read_receipts: '開封確認 既読通知 mdn receipt confirmation bcc コピー バックアップ 常時 copy backup always'
+            read_receipts: '開封確認 既読通知 mdn receipt confirmation bcc コピー バックアップ 常時 copy backup always 返信先 reply-to'
             search_meaning: '意味 セマンティック 類似 意味で検索 semantic meaning ai search similar'
             search_scope: '検索 範囲 ワークスペース フィルター search scope workspace space filter'
             sender_pictures: '差出人 画像 写真 アバター gravatar libravatar bimi ロゴ アイコン avatar picture photo logo icon sender'

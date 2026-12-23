@@ -1106,7 +1106,7 @@ Everything registered in [`src/Jmap/Method/`](../src/Jmap/Method/):
 | `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` / `CalendarEvent/changes` | An id is the series, not an occurrence; `/query` requires a date window, and `expandRecurrences: true` makes it answer per occurrence. |
 | `TaskList/get` / `TaskList/changes` / `TaskList/set`, `Task/get` / `Task/changes` / `Task/set` / `Task/query` / `Task/queryChanges` | `urn:ietf:params:jmap:tasks`, draft-ietf-jmap-tasks-07, each list in its owner's account, as calendars are. A step is a Task with `plmail.org:parentId`; My Day is a view by dates. See [Tasks](internals/jmap.md#tasks). |
 | `EmailSubmission/get` / `EmailSubmission/set` / `EmailSubmission/changes` | |
-| `Identity/get` / `Identity/set` | `bcc` is the address's default Bcc from Settings, and writable; plMail adds `bccInherited`. See [Identities](#identities-bcc). `replyTo` is refused. `/get` also carries `replyHtmlSignature` and `replyTextSignature`, read-only: what a reply from that identity signs with, which differs from `htmlSignature` when the account has a signature for replies. Sign replies with these, new mail with the RFC ones. |
+| `Identity/get` / `Identity/set` | `bcc` is the address's default Bcc from Settings, and writable; plMail adds `bccInherited`. See [Identities](#identities-bcc). `replyTo` is the address's default Reply-To, the same way, with `replyToInherited`. `/get` also carries `replyHtmlSignature` and `replyTextSignature`, read-only: what a reply from that identity signs with, which differs from `htmlSignature` when the account has a signature for replies. Sign replies with these, new mail with the RFC ones. |
 | `Template/get` / `Template/set` / `Template/render` | `urn:plmail:params:jmap:templates`. No `accountId` argument on get and set; per-user. See [Templates](#templates). |
 | `TemplateFolder/get` / `TemplateFolder/set` | Same capability. The folders a user made; the per-account folders of the web tree are not objects. |
 | `Email/import` | RFC 8621 §4.8, plus the plMail argument `fingerprints` for an encrypted draft. See [End-to-end encryption](#end-to-end-encryption-urnplmailparamsjmapkeys). |
@@ -1480,6 +1480,11 @@ Identity 3 now has its own list, 4 Bccs nobody (`[]` says the same), and 5 goes 
 account's list. `bccInherited: false` on its own starts an own list from the one in force. The
 limits are the Settings page's: valid addresses, at most 10. Only an alias's own Bcc can be written;
 the account's list itself is set in Settings.
+
+<a id="identities-reply-to"></a>**An identity's `replyTo`** is the default Reply-To the web composer
+fills in for that address. Put it on the draft's `replyTo` when the identity is chosen, and swap it
+when the user changes From; `Email/set` keeps a draft's `replyTo` like its `bcc`. Writing it works
+as for `bcc`, with `replyToInherited`: `null` or `[]` means replies go to the identity's own address.
 
 **Which identity answers a mail** is the server's to say, and it says it in `replyFrom` — a plMail
 property of `Email/get`. Ask for it by name when you fetch the message a reply or a forward is built

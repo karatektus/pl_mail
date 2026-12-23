@@ -1930,6 +1930,23 @@ Bcc yourself stays. A draft you open again keeps the Bcc row it was saved with.
 
 The JMAP identities carry the same list as their `bcc`, so the apps can copy mail to the same places.
 
+### Reply-To
+
+To have replies go somewhere other than the address you send from, click **Reply-To** at the end of
+the **From** line. A row opens under From where you add one or more addresses, the same way as in
+To. The mail goes out with them as its Reply-To. Nobody is sent anything through that row. While it is
+empty it shows the From address in grey, which is where replies go then.
+
+For an address that should always do this, such as a shared address whose answers belong in your
+own mailbox, set **Reply-To** under **Settings → Reading & writing → Compose → Compose defaults**.
+It works like [Always Bcc](#always-bcc): a list per account, and under **Addresses that differ** an
+address can use the account's list, its own, or none. The row then opens already filled on a new
+message, a reply and a forward. You can change or empty it for a single message, and changing
+**From** swaps in the new address's Reply-To. A reply never takes over the Reply-To of the mail you
+answer.
+
+The JMAP identities carry the same list as their `replyTo`.
+
 ### Scheduled send
 
 The chevron beside **Send** opens **Send later**: *Tomorrow morning* (08:00), *Tomorrow afternoon*

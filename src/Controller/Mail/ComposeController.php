@@ -24,6 +24,7 @@ use App\Service\Label\LabelChangePropagator;
 use App\Service\Mail\ComposeFormFactory;
 use App\Service\Mail\ComposeWindow;
 use App\Service\Mail\DefaultBccProvider;
+use App\Service\Mail\DefaultReplyToProvider;
 use App\Service\Mail\DraftAddressFields;
 use App\Service\Mail\DraftAttachmentService;
 use App\Service\Mail\DraftPersister;
@@ -108,6 +109,7 @@ class ComposeController extends AbstractController
         private readonly RequestStack            $requestStack,
         private readonly SealedDrafts            $sealedDrafts,
         private readonly DefaultBccProvider      $defaultBcc,
+        private readonly DefaultReplyToProvider  $defaultReplyTo,
         private readonly SendSizeCheck           $sendSize,
         private readonly UndoSendWindow          $undoSend,
     )
@@ -166,6 +168,7 @@ class ComposeController extends AbstractController
             // being built: a saved draft reopened below keeps the Bcc row the
             // sender left it with.
             $this->defaultBcc->applyTo($message, $account, $account->displayAddress);
+            $this->defaultReplyTo->applyTo($message, $account, $account->displayAddress);
         } else {
             $this->denyAccessUnlessGranted(MailboxVoter::DRAFT, $message);
             $this->assertEditableDraft($message);
@@ -528,7 +531,7 @@ class ComposeController extends AbstractController
 
         $form->handleRequest($request);
 
-        // Apply Tom Select address fields (override whatever CollectionType bound)
+        // The address rows are unmapped: copied onto the draft here.
         $this->addressFields->apply($form, $message);
 
         if ($form->isSubmitted() && $form->isValid()) {

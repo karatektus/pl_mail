@@ -2620,6 +2620,7 @@ compose:
         hide: stow the quoted words
         remove: scuttle the quoted words
         show: unfurl the quoted words
+    reply_to: 'Reply-To'
     resize:
         hint: Haul to stretch it. Double-click for the ship’s standard.
         label: Stretch the writin’ desk
@@ -2658,6 +2659,7 @@ compose:
         too_large: Too heavy by far
     add_bcc: Add shadow crew
     add_cc: Add copied crew
+    add_reply_to: 'Set where answers sail'
     attach: Lash on some cargo
     attach_failed: Could not lash it on
     attach_remove_failed: Could not heave the cargo overboard
@@ -5038,6 +5040,17 @@ settings:
                 always: 'Always send word'
                 ask: 'Ask me each time'
                 never: 'Never send word'
+        reply_to:
+            for_alias: 'Reply-To fer %alias%'
+            hint: 'Answers sail to these addresses instead of the sender. Filled in when ye start writin’; change it fer any one message.'
+            label: 'Reply-To'
+            per_address:
+                account_list: 'Same as the ship: %addresses%'
+                account_none: 'Same as the ship: answers go to the sender'
+                inherit: 'Same as the ship'
+                nobody: 'None, answers come to this name'
+                override: 'Its own list'
+            placeholder: 'Add a name…'
         saved: 'Set down.'
         subheading: 'What each ship does by default, sendin'' an'' receivin'', an'' the names that sail different.'
         summary:
@@ -5046,6 +5059,8 @@ settings:
             exceptions: 'Exceptions: %number%'
             no_bcc: 'No secret copy'
             receipts: 'Word back: %mode%'
+            reply_to: 'Answers to %addresses%'
+            reply_to_sender: 'Answers to the sender'
             same_as_account: 'Same as the ship'
     filters:
         account: Account
@@ -6086,7 +6101,7 @@ settings:
             password: "login sign-in"
             pinning: 'pin pinned nail mast top nag'
             profile: "name avatar photo picture"
-            read_receipts: "mdn receipt confirmation bcc copy backup always"
+            read_receipts: "mdn receipt confirmation bcc copy backup always reply-to replies"
             search_meaning: "semantic meaning ai search similar"
             search_scope: "search scope berth space filter"
             sender_pictures: 'avatar picture photo gravatar libravatar bimi logo icon sender likeness flag'

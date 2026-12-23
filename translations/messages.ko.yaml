@@ -2427,6 +2427,7 @@ compose:
         hide: '인용문 숨기기'
         remove: '인용문 삭제'
         show: '인용문 표시'
+    reply_to: '회신 주소'
     resize:
         hint: '끌어서 크기를 조절하세요. 두 번 클릭하면 기본 크기로 돌아갑니다.'
         label: '작성창 크기 조절'
@@ -2465,6 +2466,7 @@ compose:
         too_large: '파일이 너무 큽니다.'
     add_bcc: '숨은참조 추가'
     add_cc: '참조 추가'
+    add_reply_to: '회신 주소 설정'
     attach: '파일 첨부'
     attach_failed: '파일을 첨부할 수 없습니다.'
     attach_remove_failed: '첨부파일을 제거할 수 없습니다.'
@@ -4718,6 +4720,17 @@ settings:
                 always: '항상 보내기'
                 ask: '매번 확인'
                 never: '보내지 않음'
+        reply_to:
+            for_alias: '%alias%의 회신 주소'
+            hint: '답장이 보낸 사람 대신 이 주소로 갑니다. 작성을 시작할 때 채워지며 메시지마다 바꿀 수 있습니다.'
+            label: '회신 주소'
+            per_address:
+                account_list: '계정 설정과 동일 · %addresses%'
+                account_none: '계정 설정과 동일 · 보낸 사람에게 회신'
+                inherit: '계정 설정 따르기'
+                nobody: '없음, 답장은 이 주소로 갑니다'
+                override: '별도 주소 목록 사용'
+            placeholder: '주소 추가…'
         saved: 저장했습니다.
         subheading: '계정별 발신·수신 기본 동작과 별도 설정을 사용할 주소를 지정하세요.'
         summary:
@@ -4726,6 +4739,8 @@ settings:
             exceptions: '예외 %number%개'
             no_bcc: '숨은 참조 없음'
             receipts: '읽음 확인 · %mode%'
+            reply_to: '회신 주소 %addresses%'
+            reply_to_sender: '보낸 사람에게 회신'
             same_as_account: '계정 설정 따르기'
     filters:
         account: 계정
@@ -5545,7 +5560,7 @@ settings:
             password: '로그인 접속 비밀번호 비번'
             pinning: '고정 압정 상단 알림'
             profile: '이름 프로필 사진 이미지'
-            read_receipts: 'MDN 수신 확인 숨은참조 사본 백업 항상'
+            read_receipts: 'MDN 수신 확인 숨은참조 사본 백업 항상 회신 주소 reply-to'
             search_meaning: '의미 문맥 AI 검색 유사'
             search_scope: '검색 범위 작업 공간 필터'
             sender_pictures: '프로필 사진 아바타 Gravatar Libravatar BIMI 로고 아이콘 보낸 사람'

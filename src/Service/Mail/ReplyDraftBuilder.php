@@ -33,6 +33,7 @@ final class ReplyDraftBuilder
         private readonly MailBodySanitizer $sanitizer,
         private readonly ReplyFromResolver $replyFrom = new ReplyFromResolver(),
         private readonly DefaultBccProvider $defaultBcc = new DefaultBccProvider(),
+        private readonly DefaultReplyToProvider $defaultReplyTo = new DefaultReplyToProvider(),
     ) {
     }
 
@@ -50,7 +51,7 @@ final class ReplyDraftBuilder
 
         // After the recipients, so an address the reply already goes to is
         // not copied a second time — see DefaultBccProvider::applyTo().
-        $this->defaultBcc->applyTo($draft, $account, $draft->fromAddress);
+        $this->applyDefaults($draft, $account);
 
         return $draft;
     }
@@ -242,7 +243,7 @@ final class ReplyDraftBuilder
 
         // Unsigned, but not uncopied: the Bcc is a record of what left the
         // mailbox, and a forward leaves it like anything else.
-        $this->defaultBcc->applyTo($draft, $original->account, $draft->fromAddress);
+        $this->applyDefaults($draft, $original->account);
 
         return $draft;
     }
@@ -275,7 +276,7 @@ final class ReplyDraftBuilder
         $draft->toAddresses    = [];
 
         if (null !== $account) {
-            $this->defaultBcc->applyTo($draft, $account, $draft->fromAddress);
+            $this->applyDefaults($draft, $account);
         }
 
         return $draft;
@@ -460,5 +461,15 @@ final class ReplyDraftBuilder
                 <div>{$body}</div>
             </div>
             HTML;
+    }
+
+    /**
+     * The From address's default Bcc and Reply-To. The Reply-To is its own,
+     * never the original's, which was somebody else's (#1237).
+     */
+    private function applyDefaults(Message $draft, Account $account): void
+    {
+        $this->defaultBcc->applyTo($draft, $account, $draft->fromAddress);
+        $this->defaultReplyTo->applyTo($draft, $account, $draft->fromAddress);
     }
 }
