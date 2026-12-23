@@ -541,6 +541,43 @@ class MessageBackfillRepository extends ServiceEntityRepository
     }
 
     /**
+     * Messages whose original has a media query asking for a minimum width:
+     * the set the wide-screen repair walks. A body that names `min-width`
+     * only in a query that still stays out is in the set too, which only
+     * costs it a sanitising that arrives at the same copy.
+     *
+     * @return list<Message>
+     */
+    public function findWithMinWidthMediaQuery(int $afterId, int $limit): array
+    {
+        return $this->minWidthMediaQueryBuilder($afterId)
+            ->orderBy('m.id', SortDirection::Ascending)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /** Counted through the same builder, so the total and the walk agree. */
+    public function countWithMinWidthMediaQuery(): int
+    {
+        return (int) $this->minWidthMediaQueryBuilder(0)
+            ->select('COUNT(m.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /** Shared so the count and the walk can never disagree about the set. */
+    private function minWidthMediaQueryBuilder(int $afterId): \Doctrine\ORM\QueryBuilder
+    {
+        return $this->createQueryBuilder('m')
+            ->andWhere('m.id > :afterId')
+            ->andWhere('m.bodyHtml IS NOT NULL')
+            ->andWhere("LOWER(m.bodyHtml) LIKE '%@media%'")
+            ->andWhere("LOWER(m.bodyHtml) LIKE '%min-width%'")
+            ->setParameter('afterId', $afterId);
+    }
+
+    /**
      * Messages whose sanitized body shows an Outlook conditional-comment
      * marker as text — the set the conditional-comment repair has to walk.
      *
