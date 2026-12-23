@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:1f39be8586f3ca379ab9fd2a4e96f08e8b85afe8 -->
+<!-- translated-from: features/mail.md sha1:32ab4f38f8ba2fdee4b1e8236b370dd3d4f97b5a -->
 
 # Mail
 
@@ -640,7 +640,9 @@ Rechnungen mit Betrag und Fälligkeit sowie Abos, die sich demnächst verlänger
 auslaufen. Jeder Fund wird eine kleine Karte.
 Was ein Datum trägt, reiht sich im Kalender-Panel **Demnächst** ein, unter **Auf deinem Radar**;
 eine Konversation, in der etwas gefunden wurde, zeigt ihre Karten außerdem in einer Leiste
-**In dieser Konversation gefunden** über den Nachrichten.
+**In dieser Konversation gefunden** über den Nachrichten. Die Karte eines Einmalcodes hat überall,
+wo sie erscheint, eine Schaltfläche **Kopieren**; über den Nachrichten genügt ein Klick irgendwo auf
+die Karte.
 
 Mail im Spam ergibt keine Karten, auch nicht Mail, die du später dorthin verschiebst: Ihre Karten
 verschwinden aus dem Panel und aus dem Bereich „Steht bald an“, und eine Spam-Konversation zeigt
@@ -682,7 +684,7 @@ aussieht.
 
 Datierte Insights erscheinen außerdem im Bereich **Steht bald an**: höchstens drei, das Nächste
 zuerst, jeweils mit dem, was es ist, wann es ist, und der einen Schaltfläche, die sich lohnt
-(**Verfolgen**, oder die Sache auf GitHub). Es ist dieselbe Menge, die auch das Radar-Panel führt,
+(**Verfolgen**, die Sache auf GitHub, oder **Kopieren** bei einem Einmalcode). Es ist dieselbe Menge, die auch das Radar-Panel führt,
 nur dort gesagt, wo du ohnehin bist: Das Panel beantwortet "Was steht an?", wenn du danach suchst,
 der Bereich sagt dir, dass ein Paket in Zustellung ist, wenn du nicht gesucht hast.
 

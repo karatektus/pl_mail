@@ -3490,6 +3490,7 @@ inbox:
 
 insights:
     card:
+        copy: Copier
         heading: Trouvé dans cette conversation
     kind:
         flight: Vol

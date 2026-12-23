@@ -23,10 +23,18 @@ namespace App\Service\Task;
  */
 final class TextLinkifier
 {
-    private const string ADDRESS = '~(?:\bhttps?://(?=[\pL\pN\[])|(?<![\w.@/-])www\.(?=[\pL\pN]))[^\s<>"\'“”«»\x{200B}]+~iu';
+    private const string ADDRESS = '~(?:\bhttps?://(?=[\pL\pN\[])|(?<![\w.@/-])www\.(?=[\pL\pN]))[^\s<>"\'' . self::ENDS . ']+~iu';
+
+    /**
+     * What no address holds unencoded, so it ends there: typographic quotes, an
+     * ellipsis, the full-width punctuation Chinese and Japanese put straight
+     * after an address with no space, and the invisible characters that would
+     * let a link read differently from where it goes.
+     */
+    private const string ENDS = '“”„‘’«»…。、，．；：！？（）「」『』【】《》\x{200B}\x{202A}-\x{202E}\x{2066}-\x{2069}';
 
     /** What ends a sentence after an address and is not part of it. */
-    private const string TRAILING = '.,;:!?';
+    private const string TRAILING = '.,;:!?*';
 
     public function linkify(?string $text): string
     {
@@ -84,19 +92,25 @@ final class TextLinkifier
      */
     private function withoutTrailing(string $address): string
     {
-        do {
-            $before  = $address;
-            $address = rtrim($address, self::TRAILING);
+        // Counted once, not again for every bracket taken off: a stranger's mail
+        // can end an address in a hundred thousand of them.
+        $unopened = [];
 
-            foreach ([')' => '(', ']' => '[', '}' => '{'] as $closing => $opening) {
-                if (true === str_ends_with($address, $closing)
-                    && substr_count($address, $closing) > substr_count($address, $opening)) {
-                    $address = substr($address, 0, -1);
-                }
+        foreach ([')' => '(', ']' => '[', '}' => '{'] as $closing => $opening) {
+            $unopened[$closing] = substr_count($address, $closing) - substr_count($address, $opening);
+        }
+
+        for ($end = strlen($address); $end > 0; --$end) {
+            $last = $address[$end - 1];
+
+            if (0 < ($unopened[$last] ?? 0)) {
+                --$unopened[$last];
+            } elseif (false === str_contains(self::TRAILING, $last)) {
+                break;
             }
-        } while ($before !== $address);
+        }
 
-        return $address;
+        return substr($address, 0, $end);
     }
 
     private function escape(string $text): string

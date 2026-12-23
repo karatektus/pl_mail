@@ -3357,6 +3357,7 @@ inbox:
 
 insights:
     card:
+        copy: Pocket it
         heading: Spied in this here parley
     kind:
         flight: Passage by air

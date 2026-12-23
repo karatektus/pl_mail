@@ -576,7 +576,9 @@ pull-request activity from GitHub notifications, one-time login codes, invoices 
 a due date, and subscriptions about to renew or trials about to run out. Each find becomes a small
 card. Dated ones queue
 up in the calendar's **Happening Soon** panel, under **On your radar**; a conversation that yielded
-something also shows its cards in a **Found in this conversation** strip above the messages.
+something also shows its cards in a **Found in this conversation** strip above the messages. A login
+code's card has a **Copy** button wherever it is shown; above the messages, a click anywhere on the
+card does the same.
 
 Mail in Spam yields no cards, and neither does mail you move there later: its cards leave the panel
 and the Happening soon pane, and a spam conversation shows none above its messages, because a
@@ -614,8 +616,8 @@ come. And a number labelled as something else, such as "Order number", "Referenc
 ### The Happening soon pane
 
 Dated insights also appear in the **Happening soon** pane: up to three of them, soonest first, each
-with what it is, when it is, and the one button worth having (**Track package**, or the thing on
-GitHub). It is the same set the radar panel holds, said where you already are: the panel answers
+with what it is, when it is, and the one button worth having (**Track package**, the thing on
+GitHub, or **Copy** for a login code). It is the same set the radar panel holds, said where you already are: the panel answers
 "what is coming up?" for someone who went looking, the pane tells you a parcel is out for delivery
 when you did not.
 

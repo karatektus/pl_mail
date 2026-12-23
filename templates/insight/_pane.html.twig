@@ -126,6 +126,7 @@ pane's bar shows while it is minimised (layout--workspace).
                 {% for insight in rows %}
                     {% set trackingUrl = insight.payload.trackingUrl|default(null) %}
                     {% set externalUrl = insight.payload.url|default(null) %}
+                    {% set code        = insight.payload.code|default(null) %}
                     {% set status      = insight.payload.status|default(null) %}
                     {# Only the vocabulary the catalogue knows — an extractor's
                        stray status must not print a raw key onto a card. The
@@ -166,9 +167,10 @@ pane's bar shows while it is minimised (layout--workspace).
                         </div>
 
                         {# One primary action per row: the tracking page where there
-                           is one, else the thing on GitHub. Never both — the strip's
-                           whole claim is that it costs less attention than the mail
-                           under it, and a row with two buttons has neither pressed. #}
+                           is one, else the thing on GitHub, else the code to copy.
+                           Never two — the strip's whole claim is that it costs less
+                           attention than the mail under it, and a row with two
+                           buttons has neither pressed. #}
                         {% if trackingUrl is not empty %}
                             <a href="{{ trackingUrl }}"
                                target="_blank" rel="noopener noreferrer"
@@ -181,6 +183,8 @@ pane's bar shows while it is minimised (layout--workspace).
                         {% elseif externalUrl is not empty %}
                             {% include 'insight/_external_link.html.twig'
                                 with { url: externalUrl, kind: insight.kind } only %}
+                        {% elseif code is not empty %}
+                            {% include 'insight/_copy_code.html.twig' with { code: code } only %}
                         {% endif %}
 
                         {# The row's own overflow menu. A second bare ✕ beside the
