@@ -150,6 +150,35 @@ final class DraftAddressFieldsTest extends TestCase
         self::assertSame([['name' => 'Katharina', 'address' => 'k@example.test']], $message->toAddresses);
     }
 
+    /**
+     * #1237. Emptying a row is how an address is taken off. An empty row used
+     * to mean "unchanged", so a Cc taken off in the window came back when the
+     * draft was opened again, and went out with the mail.
+     */
+    public function testARowEmptiedInASubmittedFormIsCleared(): void
+    {
+        $message                   = new Message();
+        $message->ccAddresses      = [['name' => null, 'address' => 'carol@example.test']];
+        $message->replyToAddresses = [['name' => null, 'address' => 'team@example.test']];
+
+        $form = $this->form(['toAddresses' => [$this->contact('k@example.test', 'Katharina')]], submitted: true);
+
+        $this->fields()->apply($form, $message);
+
+        self::assertSame([['name' => 'Katharina', 'address' => 'k@example.test']], $message->toAddresses);
+        self::assertNull($message->ccAddresses);
+        self::assertNull($message->replyToAddresses);
+    }
+
+    public function testTheChosenReplyToIsStored(): void
+    {
+        $message = new Message();
+
+        $this->fields()->apply($this->form(['replyToAddresses' => [$this->contact('team@example.test', 'Team')]], submitted: true), $message);
+
+        self::assertSame([['name' => 'Team', 'address' => 'team@example.test']], $message->replyToAddresses);
+    }
+
     /** A contact with no address cannot be a recipient. */
     public function testAContactWithoutAnAddressIsDropped(): void
     {
@@ -282,9 +311,11 @@ final class DraftAddressFieldsTest extends TestCase
     /**
      * @param array<string, list<Contact>> $selected what each field submitted
      */
-    private function form(array $selected = []): FormInterface
+    private function form(array $selected = [], bool $submitted = false): FormInterface
     {
         $form = $this->createStub(FormInterface::class);
+
+        $form->method('isSubmitted')->willReturn($submitted);
 
         $form->method('has')->willReturnCallback(
             fn (string $name): bool => DraftAddressFields::NAMES_FIELD !== $name || null !== $this->postedNames,

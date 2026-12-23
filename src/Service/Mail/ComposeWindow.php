@@ -140,7 +140,8 @@ final readonly class ComposeWindow
      *
      * Cc and Bcc are checked as well as To: a malformed address anywhere in the
      * envelope fails the send at the SMTP layer, and failing it here says which
-     * one rather than leaving a bounce to explain it.
+     * one rather than leaving a bounce to explain it. Reply-To too (#1237): it
+     * is no recipient, but a malformed one cannot be written as a header.
      */
     public function firstUnsendableAddress(Message $message): ?string
     {
@@ -148,6 +149,7 @@ final readonly class ComposeWindow
             $message->toAddresses ?? [],
             $message->ccAddresses ?? [],
             $message->bccAddresses ?? [],
+            $message->replyToAddresses ?? [],
         ];
 
         foreach ($groups as $addresses) {

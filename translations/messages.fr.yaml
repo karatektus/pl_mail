@@ -2729,6 +2729,7 @@ compose:
         hide: masquer le texte cité
         remove: supprimer le texte cité
         show: afficher le texte cité
+    reply_to: 'Répondre à'
     resize:
         hint: Faites glisser pour redimensionner. Double-cliquez pour la taille standard.
         label: Redimensionner la fenêtre
@@ -2772,6 +2773,7 @@ compose:
         too_large: Fichier trop volumineux
     add_bcc: Ajouter des destinataires en Cci
     add_cc: Ajouter des destinataires en Cc
+    add_reply_to: 'Choisir où vont les réponses'
     attach: Joindre des fichiers
     attach_failed: Impossible de joindre
     attach_remove_failed: Impossible de retirer la pièce jointe

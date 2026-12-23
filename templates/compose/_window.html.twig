@@ -555,21 +555,33 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                  class="flex-1 min-h-0 overflow-y-auto flex flex-col">
 
             {# ── Addresses + subject (folded away inline) ──────────── #}
-            <div data-compose--compose-target="fields" class="shrink-0 {{ fieldsOpen ? '' : 'hidden' }}">
+            {# One grid for every row: the labels share its first column,
+               as wide as the widest label shown, so a translation never has
+               to fit a width and the fields still start in one line — as the
+               agenda's time lane does (calendar/_agenda_shell.html.twig).
+               `fit-content(7rem)` caps a pathological translation, which
+               wraps rather than taking the window; `min-w-10` on the labels
+               keeps the 2.5rem the column always had. Each row is a subgrid;
+               a row folded away is display:none and does not count. The side
+               padding is here and not on the rows, where a subgrid would add
+               it to the label column. #}
+            <div data-compose--compose-target="fields"
+                 class="shrink-0 grid grid-cols-[fit-content(7rem)_1fr_auto] gap-x-3 px-4 {{ fieldsOpen ? '' : 'hidden' }}">
 
             {# ── From ─────────────────────────────────────────────── #}
-            <div class="relative shrink-0">
-                <div class="flex items-center gap-3 px-4 pt-3 pb-1"
+            <div class="relative col-span-full grid grid-cols-subgrid">
+                <div class="col-span-full grid grid-cols-subgrid items-center pt-3 pb-1"
                      data-compose--compose-target="fromRow">
                     <span id="{{ form.vars.id }}_from_label"
-                          class="text-xs font-medium text-ink-faint w-10 shrink-0 text-right">{{ 'compose.from'|trans }}</span>
+                          class="text-xs font-medium text-ink-faint min-w-10 text-right">{{ 'compose.from'|trans }}</span>
                     <button type="button"
                             data-action="click->compose--compose#toggleFromDropdown"
                             data-compose--compose-target="fromBtn"
                             aria-haspopup="listbox"
                             aria-labelledby="{{ form.vars.id }}_from_label {{ form.vars.id }}_from_value"
-                            class="flex-1 flex items-center justify-between gap-2 text-sm
-                                   text-ink-soft text-left">
+                            {# Up to the edge once the word after it is gone. #}
+                            class="min-w-0 flex items-center justify-between gap-2 text-sm
+                                   text-ink-soft text-left {{ form.replyToAddresses.vars.value is not empty ? 'col-span-2' }}">
                         <span data-compose--compose-target="fromLabel" id="{{ form.vars.id }}_from_value" class="truncate">
                             {%- set from_label = null -%}
                             {%- for choice in form.account.vars.choices -%}
@@ -579,6 +591,18 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                         </span>
                         <i class="fa-solid fa-chevron-down text-[10px] text-ink-faint shrink-0 transition-transform duration-150"
                            data-compose--compose-target="fromChevron"></i>
+                    </button>
+                    {# Where replies go (#1237): rarely wanted, so a word at the
+                       end of the From line, as Cc and Bcc are at the end of
+                       the To line, rather than a row everybody scrolls past.
+                       Gone once the row is open. title, not aria-label, for
+                       the reason the Cc button gives. #}
+                    <button type="button"
+                            data-compose--compose-target="replyToBtn"
+                            data-action="click->compose--compose#showReplyTo"
+                            title="{{ 'compose.add_reply_to'|trans }}"
+                            class="justify-self-end text-xs text-ink-faint hover:text-accent transition-colors {{ form.replyToAddresses.vars.value is not empty ? 'hidden' }}">
+                        {{- 'compose.reply_to'|trans -}}
                     </button>
                 </div>
 
@@ -590,7 +614,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                    folded away. #}
                 <div data-compose--compose-target="fromDropdown"
                      data-enter="slide-down"
-                     class="hidden absolute left-4 right-4 top-full z-20 rounded-pane overflow-hidden
+                     class="hidden absolute inset-x-0 top-full z-20 rounded-pane overflow-hidden
                             bg-pane-soft
                             backdrop-blur-sm
                             border border-line
@@ -686,6 +710,21 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                 </div>
             </div>
 
+            {# ── Reply-To ─────────────────────────────────────────── #}
+            {# Under From, which it belongs to: it says where answers to this
+               address go. Open when the draft has one, so a Reply-To that will
+               be sent is never out of sight. Folded with From in an inline
+               window. #}
+            <div data-compose--compose-target="replyToField"
+                 class="col-span-full grid grid-cols-subgrid {{ form.replyToAddresses.vars.value is empty ? 'hidden' }} items-center py-1.5 min-h-[36px]">
+                <label for="{{ form.replyToAddresses.vars.id }}"
+                       id="{{ form.replyToAddresses.vars.id }}_label"
+                       class="text-xs font-medium text-ink-faint min-w-10 text-right">{{ 'compose.reply_to'|trans }}</label>
+                <div class="col-span-2 min-w-0">
+                    {{ form_widget(form.replyToAddresses) }}
+                </div>
+            </div>
+
             {# ── To ───────────────────────────────────────────────── #}
             {# The dock only. An inline window renders the same partial in its
                header — one To row per window, wherever it sits, because every
@@ -700,44 +739,44 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                hidden over addresses that WILL be sent to is a recipient the
                sender never saw. The same for Bcc, where it matters more. #}
             <div data-compose--compose-target="ccField"
-                 class="flex {{ form.ccAddresses.vars.value is empty ? 'hidden' }} items-center gap-3 px-4 py-1.5 shrink-0 min-h-[36px]">
+                 class="col-span-full grid grid-cols-subgrid {{ form.ccAddresses.vars.value is empty ? 'hidden' }} items-center py-1.5 min-h-[36px]">
                 <label for="{{ form.ccAddresses.vars.id }}"
                        id="{{ form.ccAddresses.vars.id }}_label"
-                       class="text-xs font-medium text-ink-faint w-10 shrink-0 text-right">{{ 'compose.cc'|trans }}</label>
-                <div class="flex-1 min-w-0">
+                       class="text-xs font-medium text-ink-faint min-w-10 text-right">{{ 'compose.cc'|trans }}</label>
+                <div class="col-span-2 min-w-0">
                     {{ form_widget(form.ccAddresses) }}
                 </div>
             </div>
 
             {# ── Bcc ──────────────────────────────────────────────── #}
             <div data-compose--compose-target="bccField"
-                 class="flex {{ form.bccAddresses.vars.value is empty ? 'hidden' }} items-center gap-3 px-4 py-1.5 shrink-0 min-h-[36px]">
+                 class="col-span-full grid grid-cols-subgrid {{ form.bccAddresses.vars.value is empty ? 'hidden' }} items-center py-1.5 min-h-[36px]">
                 <label for="{{ form.bccAddresses.vars.id }}"
                        id="{{ form.bccAddresses.vars.id }}_label"
-                       class="text-xs font-medium text-ink-faint w-10 shrink-0 text-right">{{ 'compose.bcc'|trans }}</label>
-                <div class="flex-1 min-w-0">
+                       class="text-xs font-medium text-ink-faint min-w-10 text-right">{{ 'compose.bcc'|trans }}</label>
+                <div class="col-span-2 min-w-0">
                     {{ form_widget(form.bccAddresses) }}
                 </div>
             </div>
 
             {# ── Divider ──────────────────────────────────────────── #}
-            <div class="mx-4 border-t border-line mt-1 shrink-0"></div>
+            <div class="col-span-full border-t border-line mt-1"></div>
 
             {# ── Subject ──────────────────────────────────────────── #}
-            <div class="flex items-center gap-3 px-4 py-2 shrink-0">
+            <div class="col-span-full grid grid-cols-subgrid items-center py-2">
                 <label for="{{ form.subject.vars.id }}"
-                       class="text-xs font-medium text-ink-faint w-10 shrink-0 text-right">{{ 'compose.subject_label'|trans }}</label>
+                       class="text-xs font-medium text-ink-faint min-w-10 text-right">{{ 'compose.subject_label'|trans }}</label>
                 <input type="text"
                        id="{{ form.subject.vars.id }}"
                        name="{{ form.subject.vars.full_name }}"
                        data-compose--compose-target="subject"
                        value="{{ form.subject.vars.value ?: '' }}"
                        placeholder="{{ 'compose.subject_placeholder'|trans }}"
-                       class="flex-1 bg-transparent outline-none text-sm
+                       class="col-span-2 min-w-0 bg-transparent outline-none text-sm
                               text-ink
                               placeholder:text-ink-faint"/>
             </div>
-            <div class="mx-4 border-t border-line shrink-0"></div>
+            <div class="col-span-full border-t border-line"></div>
 
             </div>
 

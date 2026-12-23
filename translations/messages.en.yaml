@@ -2719,6 +2719,7 @@ compose:
         hide: hide quoted text
         remove: remove quoted text
         show: show quoted text
+    reply_to: 'Reply-To'
     resize:
         hint: Drag to resize. Double-click for the standard size.
         label: Resize the compose window
@@ -2762,6 +2763,7 @@ compose:
         too_large: File too large
     add_bcc: Add Bcc recipients
     add_cc: Add Cc recipients
+    add_reply_to: 'Set where replies go'
     attach: Attach files
     attach_failed: Could not attach
     attach_remove_failed: Could not remove attachment

@@ -33,7 +33,7 @@ import { ORIGINAL_CHOICE, editSignature, hasEdits, noEdits, readEdits, renderIma
  */
 
 export default class extends Controller {
-    static targets = ['toField', 'ccField', 'bccField', 'subject', 'body', 'saveStatus', 'toCollection', 'collapsible', 'minimizeIcon', 'expandIcon', 'ccBtn', 'bccBtn', 'title', 'accountSelect', 'fromBtn', 'fromLabel', 'fromChevron', 'fromDropdown', 'fromRow', 'fields', 'fieldsChevron', 'fileInput', 'imageInput', 'attachments', 'scroller', 'formatBar', 'formatToggle', 'sendBtn', 'sendLabel', 'sendProgress', 'sendDots', 'sendCancelHint', 'errors', 'plainBody', 'plainToggle', 'plainCheck', 'plainWarning', 'plainWarningConfirm', 'sendWarning', 'sendWarningBody', 'sendWarningConfirm', 'richOnly', 'imageSize', 'sendSize'];
+    static targets = ['toField', 'ccField', 'bccField', 'subject', 'body', 'saveStatus', 'toCollection', 'collapsible', 'minimizeIcon', 'expandIcon', 'ccBtn', 'bccBtn', 'replyToField', 'replyToBtn', 'title', 'accountSelect', 'fromBtn', 'fromLabel', 'fromChevron', 'fromDropdown', 'fromRow', 'fields', 'fieldsChevron', 'fileInput', 'imageInput', 'attachments', 'scroller', 'formatBar', 'formatToggle', 'sendBtn', 'sendLabel', 'sendProgress', 'sendDots', 'sendCancelHint', 'errors', 'plainBody', 'plainToggle', 'plainCheck', 'plainWarning', 'plainWarningConfirm', 'sendWarning', 'sendWarningBody', 'sendWarningConfirm', 'richOnly', 'imageSize', 'sendSize'];
 
     /** Below this the dock window is the whole screen — matches Tailwind's md. */
     static MOBILE_QUERY = '(max-width: 767px)';
@@ -344,7 +344,7 @@ export default class extends Controller {
      * copies it onto whatever Tom Select actually built.
      */
     _nameAddressFields() {
-        for (const row of this._addressRows()) {
+        for (const row of this._addressFieldRows()) {
             const label = row.querySelector('label');
             const input = row.querySelector('.ts-control input');
 
@@ -352,7 +352,11 @@ export default class extends Controller {
                 continue;
             }
 
-            input.setAttribute('aria-label', label.textContent.trim());
+            // A label that is abbreviated on screen carries its full name in
+            // `title` (Reply-To, #1237); that is the one to say out loud.
+            const name = (label.title || label.textContent).trim();
+
+            input.setAttribute('aria-label', name);
 
             // The original <select> too. Tom Select leaves it in the DOM under
             // `ts-hidden-accessible` — visually hidden, still in the
@@ -362,7 +366,7 @@ export default class extends Controller {
             const original = row.querySelector('select.ts-hidden-accessible, select');
 
             if (null !== original) {
-                original.setAttribute('aria-label', label.textContent.trim());
+                original.setAttribute('aria-label', name);
             }
 
             // The error is about the FIELD, so it has to point at the field.
@@ -374,7 +378,12 @@ export default class extends Controller {
             input.setAttribute('aria-describedby', this._errorsId());
 
             this._tameAddressField(this._tomSelectFor(row.querySelector('.ts-wrapper')), input);
-            this._acceptDraggedChips(this._tomSelectFor(row.querySelector('.ts-wrapper')));
+
+            // Chips move between recipient rows only: a recipient dragged
+            // into Reply-To would silently stop being sent the mail.
+            if (this._addressRows().includes(row)) {
+                this._acceptDraggedChips(this._tomSelectFor(row.querySelector('.ts-wrapper')));
+            }
         }
 
         this._markInvalid(this.hasErrorsTarget && false === this.errorsTarget.classList.contains('hidden'));
@@ -1678,6 +1687,19 @@ export default class extends Controller {
         ].filter((row) => null !== row);
     }
 
+    /**
+     * Every row that takes addresses: the recipients and Reply-To (#1237).
+     * For what any address field needs — a name, the paste and typo
+     * handling, committing what was typed before a send. What is about who
+     * receives the mail stays on _addressRows(), which Reply-To is not in.
+     */
+    _addressFieldRows() {
+        return [
+            this.hasReplyToFieldTarget ? this.replyToFieldTarget : null,
+            ...this._addressRows(),
+        ].filter((row) => null !== row);
+    }
+
     /** Focus the first visible address row after `wrapper`, else the subject. */
     _focusAfterAddressRow(wrapper) {
         const rows  = this._addressRows();
@@ -2537,6 +2559,16 @@ export default class extends Controller {
             if (this.hasBccBtnTarget) {
                 this.bccBtnTarget.classList.add('hidden');
             }
+        }
+    }
+
+    /** The Reply-To row shown and the word on the From line hidden, or back. */
+    _setReplyToOpen(open) {
+        this.replyToFieldTarget.classList.toggle('hidden', false === open);
+
+        if (this.hasReplyToBtnTarget) {
+            this.replyToBtnTarget.classList.toggle('hidden', open);
+            this.fromBtnTarget.classList.toggle('col-span-2', open);
         }
     }
 
@@ -4021,7 +4053,7 @@ export default class extends Controller {
      *                    had typed to fix it.
      */
     _commitPendingAddresses() {
-        for (const row of this._addressRows()) {
+        for (const row of this._addressFieldRows()) {
             const input  = row.querySelector('.ts-control input');
             const select = this._tomSelectFor(row.querySelector('.ts-wrapper'));
 
@@ -6590,6 +6622,16 @@ export default class extends Controller {
         if (this.hasBccBtnTarget) {
             this.bccBtnTarget.classList.add('hidden');
         }
+    }
+
+    /**
+     * Open the Reply-To row (#1237) and put the cursor in it: the word on
+     * the From line is only ever clicked to type an address there.
+     */
+    showReplyTo() {
+        this._revealFields();
+        this._setReplyToOpen(true);
+        this._tomSelectFor(this.replyToFieldTarget.querySelector('.ts-wrapper'))?.focus();
     }
     // ── Helpers ───────────────────────────────────────────────────────
 

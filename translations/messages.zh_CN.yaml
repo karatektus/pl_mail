@@ -2475,6 +2475,7 @@ compose:
         hide: 隐藏引用文字
         remove: 删除引用文字
         show: 显示引用文字
+    reply_to: '回复至'
     resize:
         hint: 拖动以调整大小。双击恢复默认大小。
         label: 调整写信窗口大小
@@ -2513,6 +2514,7 @@ compose:
         too_large: 文件过大
     add_bcc: 添加密送收件人
     add_cc: 添加抄送收件人
+    add_reply_to: '设置回复地址'
     attach: 添加附件
     attach_failed: 无法添加附件
     attach_remove_failed: 无法移除附件

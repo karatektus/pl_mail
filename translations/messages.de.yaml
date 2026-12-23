@@ -2735,6 +2735,7 @@ compose:
         hide: zitierten Text ausblenden
         remove: zitierten Text entfernen
         show: zitierten Text anzeigen
+    reply_to: 'Antwort an'
     resize:
         hint: Ziehen, um die Größe zu ändern. Doppelklick für die Standardgröße.
         label: Größe des Fensters ändern
@@ -2773,6 +2774,7 @@ compose:
         too_large: Datei zu groß
     add_bcc: Bcc-Empfänger hinzufügen
     add_cc: Cc-Empfänger hinzufügen
+    add_reply_to: 'Antwortadresse festlegen'
     attach: Dateien anhängen
     attach_failed: Anhängen fehlgeschlagen
     attach_remove_failed: Anhang konnte nicht entfernt werden

@@ -995,7 +995,9 @@ export default class extends Controller {
         const emails = new Set();
 
         for (const select of this.element.querySelectorAll("select[name*='Addresses']")) {
-            const row = /(to|cc|bcc)Addresses/i.exec(select.name)?.[1]?.toLowerCase();
+            // Bracketed, so `[replyToAddresses]` (#1237) is not read as To:
+            // where replies go is no recipient, and needs no key.
+            const row = /\[(to|cc|bcc)Addresses\]/i.exec(select.name)?.[1]?.toLowerCase();
 
             if (false === rows.includes(row)) {
                 continue;

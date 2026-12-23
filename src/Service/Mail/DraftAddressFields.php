@@ -28,7 +28,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 final readonly class DraftAddressFields
 {
     /** @var list<string> */
-    private const array FIELDS = ['toAddresses', 'ccAddresses', 'bccAddresses'];
+    private const array FIELDS = ['toAddresses', 'ccAddresses', 'bccAddresses', 'replyToAddresses'];
 
     /**
      * The hidden field that carries each recipient's name from the header
@@ -108,12 +108,16 @@ final readonly class DraftAddressFields
     }
 
     /**
-     * Write the selected contacts back onto the draft, replacing whatever the
-     * Symfony CollectionType may have bound.
+     * Write the selected contacts back onto the draft.
      *
-     * An empty selection is deliberately not written through: the Tom Select
-     * fields and the mapped collection are two sources for one property, and a
-     * field that submitted nothing means "unchanged", not "cleared".
+     * A submitted row with nothing in it clears the draft's field: emptying a
+     * row is how an address is taken off. A multiple select with nothing chosen
+     * posts nothing, so "empty" and "absent" cannot be told apart, and the
+     * window always carries every row. An empty row used to mean "unchanged",
+     * from when a mapped CollectionType was a second source for the same
+     * property; with that gone, a Cc taken off came back when the draft was
+     * opened again, and went out with the mail (#1237). A form that was not
+     * submitted changes nothing.
      */
     public function apply(FormInterface $form, Message $message): void
     {
@@ -124,6 +128,8 @@ final readonly class DraftAddressFields
 
             if ([] !== $addresses) {
                 $message->{$field} = $addresses;
+            } elseif (true === $form->isSubmitted()) {
+                $message->{$field} = null;
             }
         }
     }
@@ -235,11 +241,13 @@ final readonly class DraftAddressFields
      */
     private function storedAddresses(Message $message): array
     {
-        return [
-            'toAddresses'  => $message->toAddresses ?? [],
-            'ccAddresses'  => $message->ccAddresses ?? [],
-            'bccAddresses' => $message->bccAddresses ?? [],
-        ];
+        $stored = [];
+
+        foreach (self::FIELDS as $field) {
+            $stored[$field] = $message->{$field} ?? [];
+        }
+
+        return $stored;
     }
 
     /**

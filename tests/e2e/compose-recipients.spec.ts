@@ -235,6 +235,32 @@ test.describe("compose recipients", () => {
      * search string: `;` from Outlook, `Name <address>,` from Gmail, or just
      * spaces. What is not an address stays in the box and is reported.
      */
+    // The labels share one column, as wide as the widest shown: a translation
+    // never has to fit a width chosen for English. A long text stands in for
+    // one, so this does not hang on what any language says today.
+    test("a long label widens the label column, and the fields stay in one line", async ({ page }) => {
+        await openCompose(page);
+        await page.locator(DOCK).getByRole("button", { name: "Cc", exact: true }).click();
+
+        const cc = page.locator(`${DOCK} [data-compose--compose-target='ccField']`);
+        await expect(cc).toBeVisible();
+
+        const left = (selector: string): Promise<number> =>
+            page.locator(selector).first().evaluate((node) => Math.round(node.getBoundingClientRect().left));
+        const to = `${DOCK} [data-compose--compose-target='toField'] .ts-control`;
+        const before = await left(to);
+
+        const label = cc.locator("label");
+        await label.evaluate((node) => {
+            node.textContent = "A label far wider than forty pixels";
+        });
+
+        expect(await label.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+        expect(await left(to)).toBeGreaterThan(before);
+        expect(await left(`${DOCK} [data-compose--compose-target='ccField'] .ts-control`)).toBe(await left(to));
+        expect(await left(`${DOCK} [data-compose--compose-target='subject']`)).toBe(await left(to));
+    });
+
     test("a pasted list becomes one chip per address", async ({ page }) => {
         await openCompose(page);
 

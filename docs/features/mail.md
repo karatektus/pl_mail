@@ -1922,6 +1922,13 @@ Bcc yourself stays. A draft you open again keeps the Bcc row it was saved with.
 
 The JMAP identities carry the same list as their `bcc`, so the apps can copy mail to the same places.
 
+### Reply-To
+
+To have replies go somewhere other than the address you send from, click **Reply-To** at the end of
+the **From** line. A row opens under From where you add one or more addresses, the same way as in
+To. The mail goes out with them as its Reply-To. Nobody is sent anything through that row. A draft
+you open again keeps them.
+
 ### Scheduled send
 
 The chevron beside **Send** opens **Send later**: *Tomorrow morning* (08:00), *Tomorrow afternoon*

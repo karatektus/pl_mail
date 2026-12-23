@@ -2470,6 +2470,7 @@ compose:
         hide: '引用部分を隠す'
         remove: '引用部分を削除'
         show: '引用部分を表示'
+    reply_to: '返信先'
     resize:
         hint: 'ドラッグしてサイズを変更。ダブルクリックで標準サイズに戻ります。'
         label: '作成ウィンドウのサイズを変更'
@@ -2508,6 +2509,7 @@ compose:
         too_large: 'ファイルが大きすぎます'
     add_bcc: 'Bccを追加'
     add_cc: 'Ccを追加'
+    add_reply_to: '返信先を設定'
     attach: 'ファイルを添付'
     attach_failed: '添付できませんでした'
     attach_remove_failed: '添付ファイルを削除できませんでした'

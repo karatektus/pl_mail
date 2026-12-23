@@ -528,7 +528,7 @@ class ComposeController extends AbstractController
 
         $form->handleRequest($request);
 
-        // Apply Tom Select address fields (override whatever CollectionType bound)
+        // The address rows are unmapped: copied onto the draft here.
         $this->addressFields->apply($form, $message);
 
         if ($form->isSubmitted() && $form->isValid()) {

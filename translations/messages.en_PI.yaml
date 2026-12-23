@@ -2620,6 +2620,7 @@ compose:
         hide: stow the quoted words
         remove: scuttle the quoted words
         show: unfurl the quoted words
+    reply_to: 'Reply-To'
     resize:
         hint: Haul to stretch it. Double-click for the ship’s standard.
         label: Stretch the writin’ desk
@@ -2658,6 +2659,7 @@ compose:
         too_large: Too heavy by far
     add_bcc: Add shadow crew
     add_cc: Add copied crew
+    add_reply_to: 'Set where answers sail'
     attach: Lash on some cargo
     attach_failed: Could not lash it on
     attach_remove_failed: Could not heave the cargo overboard

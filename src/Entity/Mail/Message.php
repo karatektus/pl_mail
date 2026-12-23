@@ -295,6 +295,15 @@ class Message extends MessageModel
     #[ORM\Column(nullable: true)]
     public ?array $bccAddresses = null;
 
+    /**
+     * Where replies go when not to From (#1237), written as the Reply-To header
+     * on send. Mail that came in keeps its own in $headers.
+     *
+     * @var list<array{name: ?string, address: string}>|null
+     */
+    #[ORM\Column(nullable: true)]
+    public ?array $replyToAddresses = null;
+
 
 
     /**

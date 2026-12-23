@@ -614,6 +614,11 @@ class MessageSendService
             }
         }
 
+        // Where replies go, when not to From (#1237).
+        foreach ($message->replyToAddresses ?? [] as $addr) {
+            $email->addReplyTo($this->toAddress($addr));
+        }
+
         // Built in the browser: the body is that message, byte for byte, and
         // nothing on the row — body, parts — is any part of it.
         $entity = $this->sealedDrafts->entityOf($message);

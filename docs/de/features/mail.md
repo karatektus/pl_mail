@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:9b37476789554183a1724e1e61fd3bd3d684b647 -->
+<!-- translated-from: features/mail.md sha1:1fc88250a77574daba77a4840722941aa6535dae -->
 
 # Mail
 
@@ -2105,6 +2105,13 @@ hast, bleibt. Ein Entwurf, den du wieder öffnest, behält das Bcc, mit dem er g
 
 Die JMAP-Identitäten tragen dieselbe Liste als `bcc`, damit die Apps Mail an dieselben Stellen
 kopieren können.
+
+### Antwort an
+
+Sollen Antworten woanders ankommen als bei der Adresse, von der du sendest, klick auf **Antwort an**
+am Ende der **Von**-Zeile. Unter Von geht eine Zeile auf, in die du eine oder mehrere Adressen
+einträgst, genauso wie bei An. Die Mail geht mit ihnen als Reply-To raus. Über diese Zeile bekommt
+niemand etwas zugeschickt. Ein Entwurf, den du wieder öffnest, behält sie.
 
 ### Später senden
 
