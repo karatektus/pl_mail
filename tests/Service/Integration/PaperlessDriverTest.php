@@ -68,7 +68,7 @@ final class PaperlessDriverTest extends TestCase
         $driver = $this->driver([new MockResponse('', ['http_code' => 401])]);
 
         $this->expectException(IntegrationException::class);
-        $this->expectExceptionMessage('Paperless rejected the API token.');
+        $this->expectExceptionMessageIsOrContains('Paperless rejected the API token.');
 
         $driver->verify($this->integration());
     }
@@ -411,7 +411,7 @@ final class PaperlessDriverTest extends TestCase
         $driver = $this->driver([]);
 
         $this->expectException(IntegrationException::class);
-        $this->expectExceptionMessage('Paperless is still filing that document, so it cannot be attached yet.');
+        $this->expectExceptionMessageIsOrContains('Paperless is still filing that document, so it cannot be attached yet.');
 
         // Refused before any request is made — the point of marking the id is
         // that the driver recognises its own.
@@ -462,7 +462,7 @@ final class PaperlessDriverTest extends TestCase
         $driver = $this->driver([new MockResponse('', ['http_code' => 404])]);
 
         $this->expectException(IntegrationException::class);
-        $this->expectExceptionMessage('That tag is not in this Paperless account.');
+        $this->expectExceptionMessageIsOrContains('That tag is not in this Paperless account.');
 
         $driver->assertDestination($this->integration(), '9999');
     }

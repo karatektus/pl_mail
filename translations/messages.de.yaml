@@ -1992,6 +1992,7 @@ attachment:
         action: Unterschreiben
         draw: 'Zeichne deine Unterschrift und klick dann auf die Stelle der Seite, an die sie gehört.'
         clear: Neu zeichnen
+        resize: 'Ziehen, um die Zeichenfläche zu vergrößern'
         cancel: Abbrechen
         place: Auf die Seite setzen
         hint: 'Zieh einen Stempel zum Nachjustieren und häng die Kopie dann an eine Antwort.'

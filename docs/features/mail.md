@@ -1552,7 +1552,8 @@ those restrictions, so you can always print what you were sent. The copy is made
 ### Signing a PDF
 
 **Sign** in the reader's toolbar opens a pad. Draw your signature with a mouse, a trackpad or a
-finger and press **Place on page**: the signature then follows the pointer over the pages, and a
+finger — the grip on the pad's top edge drags it taller when a trackpad stroke keeps running off it
+— and press **Place on page**: the signature then follows the pointer over the pages, and a
 click puts it down there, centred on the click. Esc puts it back without placing it, and Enter puts
 it in the middle of the page you are reading. Once placed it can still be dragged, the corner handle
 resizes it, and the × removes it. Then either **Reply with signed copy**, which opens a reply with
@@ -1626,6 +1627,11 @@ whether it is separated by semicolons, commas, new lines or spaces, and with or 
 (`jo@jo.fr; Ann <ann@example.org>`, `jo@jo.fr jo2@jo.fr`). A space inside a name does not split
 it. An address already on the field is not added twice, and a
 piece that is not an address stays in the box, reported, for you to correct.
+
+**Mail to Bcc only** — To and Cc left empty, everybody in Bcc — goes out with
+`To: undisclosed-recipients:;`, the way other mail programs send it: the recipients see that the
+list was hidden rather than an empty To, and spam filters that count a missing To against a mail
+have nothing to count. There is no need to put your own address in To for that.
 
 **Attach files** takes files from your machine, up to **150 MB per file**; how large the whole
 message may be is the sending account's to say (see below). **Attach from a

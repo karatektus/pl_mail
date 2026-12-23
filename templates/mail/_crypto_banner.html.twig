@@ -65,7 +65,7 @@ Variables:
             {{ tone == 'secure' ? 'border-emerald-500/40 bg-emerald-500/10' : (tone == 'danger' ? 'border-danger/40 bg-danger/10' : 'border-line bg-raised') }}"
      data-testid="crypto-banner">
     <i class="fa-solid {{ not crypto ? 'fa-key' : (encrypted ? 'fa-lock' : (warning ? 'fa-triangle-exclamation' : (state == 'valid' ? 'fa-circle-check' : 'fa-signature'))) }}
-              {{ tone == 'secure' ? 'text-emerald-600' : (tone == 'danger' ? 'text-danger' : 'text-ink-faint') }} mt-0.5 flex-shrink-0"
+              {{ tone == 'secure' ? 'text-emerald-600' : (tone == 'danger' ? 'text-danger' : 'text-ink-faint') }} mt-0.5 shrink-0"
        aria-hidden="true"></i>
     <div class="min-w-0">
         <p class="text-sm font-semibold {{ tone == 'danger' ? 'text-danger' : 'text-ink' }}">

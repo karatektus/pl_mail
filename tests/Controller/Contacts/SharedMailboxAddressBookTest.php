@@ -230,6 +230,7 @@ final class SharedMailboxAddressBookTest extends WebTestCase
         try {
             return static::getContainer()->get('security.csrf.token_manager')->getToken($id)->getValue();
         } finally {
+            $this->client->getRequest()->getSession()->save();
             $stack->pop();
         }
     }

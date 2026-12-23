@@ -11,6 +11,7 @@ use App\Entity\User\User;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -87,7 +88,7 @@ class TrustedDeviceRepository extends ServiceEntityRepository
             ->andWhere('d.expiresAt > :now')
             ->setParameter('user', $user)
             ->setParameter('now', new DateTimeImmutable())
-            ->orderBy('d.lastUsedAt', 'DESC')
+            ->orderBy('d.lastUsedAt', SortDirection::Descending)
             ->getQuery()
             ->getResult();
     }

@@ -1981,6 +1981,7 @@ attachment:
         action: Sign
         draw: 'Draw your signature, then click where it goes on the page.'
         clear: Start over
+        resize: 'Drag to make the drawing area bigger'
         cancel: Cancel
         place: Place on page
         hint: 'Drag a stamp to adjust it, then attach the copy to a reply.'

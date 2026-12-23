@@ -7,6 +7,7 @@ namespace App\Controller\Auth;
 use App\Repository\User\User\UserRepository;
 use App\Security\PasswordKdf;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -34,6 +35,7 @@ final class PreloginController extends AbstractController
     public function __construct(
         private readonly UserRepository              $users,
         private readonly PasswordKdf                 $kdf,
+        #[Target('login_prelogin')]
         private readonly RateLimiterFactoryInterface $loginPreloginLimiter,
     ) {
     }

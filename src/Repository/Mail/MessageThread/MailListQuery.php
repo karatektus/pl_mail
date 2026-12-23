@@ -18,6 +18,7 @@ use App\Entity\User\User;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -595,7 +596,7 @@ final readonly class MailListQuery
             return;
         }
 
-        $direction = ListSortOrder::Oldest === $sort ? 'ASC' : 'DESC';
+        $direction = ListSortOrder::Oldest === $sort ? SortDirection::Ascending : SortDirection::Descending;
 
         $qb->addSelect(sprintf(
             '(SELECT MAX(COALESCE(sortDraft.receivedAt, sortDraft.updatedAt)) FROM %1$s sortDraft JOIN sortDraft.labels sortDraftLabel

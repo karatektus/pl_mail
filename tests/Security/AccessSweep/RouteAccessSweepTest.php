@@ -40,6 +40,7 @@ use App\Service\System\InstanceSwitches;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use ReflectionMethod;
 use ReflectionNamedType;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -72,6 +73,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
  * One request per route and person, in one transaction, and every failure is
  * reported together rather than the first.
  */
+#[IgnoreDeprecations('RunCommandMessage" to the "maintenance" transport is deprecated')]
 final class RouteAccessSweepTest extends WebTestCase
 {
     use SeedsAlice;

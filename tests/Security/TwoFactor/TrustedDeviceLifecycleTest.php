@@ -13,6 +13,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use OTPHP\TOTP;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\NativeClock;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
@@ -244,7 +245,7 @@ final class TrustedDeviceLifecycleTest extends WebTestCase
         self::assertSame('/2fa', $this->currentPath(), 'expected the code prompt');
 
         $fields = [
-            '_auth_code' => TOTP::create($this->user->totpSecret, 30, 'sha1', 6)->now(),
+            '_auth_code' => TOTP::createFromSecret($this->user->totpSecret, new NativeClock())->now(),
         ];
 
         if (true === $remember) {
@@ -341,7 +342,7 @@ final class TrustedDeviceLifecycleTest extends WebTestCase
 
         $enrolment = static::getContainer()->get(TwoFactorEnrolment::class);
         $enrolment->begin($user);
-        $enrolment->confirm($user, TOTP::create($user->totpSecret, 30, 'sha1', 6)->now());
+        $enrolment->confirm($user, TOTP::createFromSecret($user->totpSecret, new NativeClock())->now());
 
         return $user;
     }

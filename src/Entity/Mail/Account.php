@@ -737,7 +737,7 @@ class Account extends AccountModel
      * Free-form per-account settings. Empty by default; readers assume their
      * defaults at the call site via getSetting($key, $default).
      */
-    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '{}'])]
+    #[ORM\Column(type: Types::JSONB, options: ['default' => '{}'])]
     private array $settings = [];
 
     /**

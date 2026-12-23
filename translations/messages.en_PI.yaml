@@ -1898,6 +1898,7 @@ attachment:
         action: Make yer mark
         draw: 'Scrawl yer mark, then click where it be goin'' on the page.'
         clear: Scrub it out
+        resize: 'Haul to make the scribblin’ space bigger'
         cancel: Belay that
         place: Slap it on
         hint: 'Drag a stamp to nudge it, then lash the copy to a reply.'

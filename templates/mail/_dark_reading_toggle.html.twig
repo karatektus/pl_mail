@@ -21,7 +21,9 @@ either. Both are forms that redraw the body, like the images bar's.
 
 Included inside a mail--message-frame controller, in both places a frame is
 drawn: the server's body and an encrypted one opened in the browser; above
-the frame, right-aligned, because the link preview owns its bottom edge.
+the frame, right-aligned, because the link preview owns its bottom edge. Once
+it scrolls under the message's header, _dark_reading_head_toggle takes over
+beside the date.
 #}
 <div hidden
      data-mail--message-frame-target="originalRow"

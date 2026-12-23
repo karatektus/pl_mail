@@ -40,7 +40,11 @@
     <meta name="csp-nonce" content="{{ csp_nonce() }}">
     {{ importmap('app', { nonce: csp_nonce() }) }}
 </head>
-<body class="app-bg text-ink">
+{# Left by a full page load. Turbo swaps the body and keeps this <html>, and
+   an error raised before the firewall ran — a 404, a 405 — was drawn without
+   knowing the user, so the app would come back in the default theme until the
+   next reload. #}
+<body class="app-bg text-ink" data-turbo="false">
     <main class="min-h-screen flex items-center justify-center px-4">
         <div class="w-full max-w-md text-center">
 

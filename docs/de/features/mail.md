@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:9345372681afcea2d253ecbceb5b06314b0d98df -->
+<!-- translated-from: features/mail.md sha1:7976ba625fd2184d3d71246f683669210565ce69 -->
 
 # Mail
 
@@ -1697,7 +1697,8 @@ geschickt hat. Die Kopie entsteht in deinem Browser.
 ### Ein PDF unterschreiben
 
 **Unterschreiben** in der Werkzeugleiste des Lesers öffnet ein Feld zum Zeichnen. Zeichne deine
-Unterschrift mit Maus, Trackpad oder Finger und klick auf **Auf die Seite setzen**: Die Unterschrift
+Unterschrift mit Maus, Trackpad oder Finger – am Griff oben am Feld ziehst du es größer, wenn ein
+Strich auf dem Trackpad immer wieder darüber hinausläuft – und klick auf **Auf die Seite setzen**: Die Unterschrift
 folgt dann dem Zeiger über die Seiten, und ein Klick setzt sie dort ab, mittig auf den Klick. Esc
 legt sie zurück, ohne sie zu setzen, und Enter setzt sie in die Mitte der Seite, die du gerade
 liest. Einmal gesetzt, lässt sie sich weiter verschieben, der Griff in der Ecke ändert die Größe,
@@ -1786,6 +1787,11 @@ Namen (`jo@jo.fr; Ann <ann@example.org>`, `jo@jo.fr jo2@jo.fr`). Ein Leerzeichen
 trennt ihn nicht. Eine Adresse, die schon im Feld steht, kommt nicht doppelt
 hinzu, und was keine Adresse ist, bleibt mit einem Hinweis im Feld stehen, damit du es korrigieren
 kannst.
+
+**Mail nur an Bcc** — An und Cc leer, alle in Bcc — geht mit `To: undisclosed-recipients:;` hinaus,
+so wie andere Mailprogramme sie senden: Die Empfänger sehen, dass die Liste verborgen ist, statt
+eines leeren An, und Spamfilter, die ein fehlendes To gegen eine Mail zählen, haben nichts zu
+zählen. Deine eigene Adresse musst du dafür nicht in An setzen.
 
 **Dateien anhängen** nimmt Dateien von deinem Rechner, bis zu **150 MB je Datei**; wie groß die
 ganze Nachricht sein darf, sagt das sendende Konto (siehe unten). **Aus

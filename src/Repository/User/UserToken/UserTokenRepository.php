@@ -10,6 +10,7 @@ use App\Entity\User\UserToken;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<UserToken>
@@ -45,7 +46,7 @@ final class UserTokenRepository extends ServiceEntityRepository
             ->setParameter('user', $user)
             ->setParameter('purpose', $purpose)
             ->setParameter('now', $now)
-            ->orderBy('t.expiresAt', 'DESC')
+            ->orderBy('t.expiresAt', SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();

@@ -129,7 +129,8 @@ Variables:
     /* The "show quoted text" pill (QuoteCollapser) is drawn for a light
        sheet; on the theme's it takes the theme's ink like the text round it. */
     :root[data-plmail-render="restyled"] [data-plmail-quote-toggle] {
-        color: color-mix(in srgb, var(--plmail-ink) 65%, transparent) !important;
+        color: color-mix(in srgb, var(--plmail-ink) 90%, transparent) !important;
+        background: color-mix(in srgb, var(--plmail-ink) 15%, transparent) !important;
         border-color: color-mix(in srgb, var(--plmail-ink) 30%, transparent) !important;
     }
     :root[data-plmail-render="restyled"] blockquote { border-left-color: color-mix(in srgb, var(--plmail-ink) 30%, transparent) !important; }

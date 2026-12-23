@@ -8,6 +8,7 @@ use App\Entity\Crypto\MailboxKey;
 use App\Entity\Mail\Account;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<MailboxKey>
@@ -30,8 +31,8 @@ class MailboxKeyRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('mailboxKey')
             ->where('mailboxKey.account = :account')
             ->setParameter('account', $account)
-            ->orderBy('mailboxKey.status', 'ASC')
-            ->addOrderBy('mailboxKey.id', 'DESC')
+            ->orderBy('mailboxKey.status', SortDirection::Ascending)
+            ->addOrderBy('mailboxKey.id', SortDirection::Descending)
             ->getQuery()
             ->getResult();
     }
@@ -54,8 +55,8 @@ class MailboxKeyRepository extends ServiceEntityRepository
             ->join('mailboxKey.account', 'account')
             ->where('account.id IN (:accounts)')
             ->setParameter('accounts', $accountIds)
-            ->orderBy('account.id', 'ASC')
-            ->addOrderBy('mailboxKey.id', 'DESC')
+            ->orderBy('account.id', SortDirection::Ascending)
+            ->addOrderBy('mailboxKey.id', SortDirection::Descending)
             ->getQuery()
             ->getResult();
     }
@@ -83,7 +84,7 @@ class MailboxKeyRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('mailboxKey')
             ->addSelect('account')
             ->join('mailboxKey.account', 'account')
-            ->orderBy('mailboxKey.id', 'ASC')
+            ->orderBy('mailboxKey.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

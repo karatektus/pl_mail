@@ -223,7 +223,7 @@ final class TaskMethodsTest extends TaskMethodTestCase
 
     public function testQueryChangesAlwaysSaysRunItAgain(): void
     {
-        $this->expectExceptionMessage('Run Task/query again');
+        $this->expectExceptionMessageIsOrContains('Run Task/query again');
 
         $this->call(TaskQueryChangesMethod::class, ['sinceQueryState' => '0']);
     }

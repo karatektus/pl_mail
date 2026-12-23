@@ -10,6 +10,7 @@ use App\Entity\User\User;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<CalendarBooking>
@@ -98,7 +99,7 @@ class CalendarBookingRepository extends ServiceEntityRepository
             ->andWhere('booking.startsAt >= :from')
             ->setParameter('usr', $user)
             ->setParameter('from', $from)
-            ->orderBy('booking.startsAt', 'ASC')
+            ->orderBy('booking.startsAt', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

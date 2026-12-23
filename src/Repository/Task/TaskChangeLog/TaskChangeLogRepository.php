@@ -8,6 +8,7 @@ use App\Entity\Task\TaskChangeLog;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * Reading the task change log: one user's rows, about tasks or about lists.
@@ -65,7 +66,7 @@ final class TaskChangeLogRepository extends ServiceEntityRepository
         $rows = $this->scoped($userId, $lists)
             ->andWhere('c.sequence > :since')
             ->setParameter('since', $since)
-            ->orderBy('c.sequence', 'ASC')
+            ->orderBy('c.sequence', SortDirection::Ascending)
             ->setMaxResults($limit + 1)
             ->getQuery()
             ->getResult();

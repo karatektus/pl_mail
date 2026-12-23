@@ -187,7 +187,7 @@ final class SwipeActionTest extends KernelTestCase
     public function testAskingForTheRouteOfAnUnmappedActionThrowsNamingIt(): void
     {
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('"none"');
+        $this->expectExceptionMessageIsOrContains('"none"');
 
         SwipeAction::None->requireRoute();
     }

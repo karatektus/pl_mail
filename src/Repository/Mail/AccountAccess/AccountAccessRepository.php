@@ -12,6 +12,7 @@ use App\Entity\User\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<AccountAccess>
@@ -90,7 +91,7 @@ class AccountAccessRepository extends ServiceEntityRepository
 
         $grouped = $this->createQueryBuilder('x')
             ->addSelect('IDENTITY(m.usr) AS member')
-            ->join(GroupMember::class, 'm', 'WITH', 'm.group = x.grp');
+            ->join(GroupMember::class, 'm', 'ON', 'm.group = x.grp');
 
         $rows = [];
 
@@ -153,8 +154,8 @@ class AccountAccessRepository extends ServiceEntityRepository
                 GroupMember::class,
             ))
             ->setParameter('user', $user)
-            ->orderBy('a.sortOrder', 'ASC')
-            ->addOrderBy('a.id', 'ASC')
+            ->orderBy('a.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('a.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -256,7 +257,7 @@ class AccountAccessRepository extends ServiceEntityRepository
 
         $grouped = $this->createQueryBuilder('x')
             ->select('IDENTITY(x.account) AS account', 'IDENTITY(m.usr) AS member')
-            ->join(GroupMember::class, 'm', 'WITH', 'm.group = x.grp');
+            ->join(GroupMember::class, 'm', 'ON', 'm.group = x.grp');
 
         $members = [];
 

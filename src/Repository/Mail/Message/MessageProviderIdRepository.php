@@ -10,6 +10,7 @@ use App\Entity\User\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * Messages by the id a provider gave them: Gmail message ids and Graph ids.
@@ -86,7 +87,7 @@ class MessageProviderIdRepository extends ServiceEntityRepository
             ->where('m.account = :account')
             ->andWhere('m.gmailId IS NOT NULL')
             ->setParameter('account', $account)
-            ->orderBy('m.id', 'DESC')
+            ->orderBy('m.id', SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getSingleColumnResult());

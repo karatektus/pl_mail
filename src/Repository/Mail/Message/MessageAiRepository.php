@@ -14,6 +14,7 @@ use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * Messages the assistant works on: extraction candidates, mail without a vector,
@@ -275,7 +276,7 @@ class MessageAiRepository extends ServiceEntityRepository
     public function findPendingCategorization(int $accountId, bool $includeCategorized, int $afterId, int $limit): array
     {
         return $this->pendingCategorizationQueryBuilder($accountId, $includeCategorized, $afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -389,7 +390,7 @@ class MessageAiRepository extends ServiceEntityRepository
             ->andWhere('m.categoryReleasedAt IS NULL')
             ->andWhere('m.categoryHeldAt < :before')
             ->setParameter('before', $before)
-            ->orderBy('m.categoryHeldAt', 'ASC')
+            ->orderBy('m.categoryHeldAt', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

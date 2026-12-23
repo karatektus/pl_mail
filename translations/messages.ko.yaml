@@ -1789,6 +1789,7 @@ attachment:
         action: 서명하기
         draw: '서명을 그린 다음 문서에 배치하세요.'
         clear: '다시 그리기'
+        resize: '드래그해서 그리기 영역 넓히기'
         cancel: 취소
         place: '문서에 배치'
         hint: '서명을 원하는 곳으로 드래그한 다음 답장에 첨부하세요.'

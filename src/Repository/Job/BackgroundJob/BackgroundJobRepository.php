@@ -9,6 +9,7 @@ use App\Entity\Job\BackgroundJob;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -88,7 +89,7 @@ class BackgroundJobRepository extends ServiceEntityRepository
             ->setParameter('failed', JobState::Failed)
             ->setParameter('moving', new DateTimeImmutable(sprintf('-%d seconds', $staleAfterSeconds)))
             ->setParameter('since', new DateTimeImmutable(sprintf('-%d seconds', $failureWindowSeconds)))
-            ->orderBy('job.createdAt', 'DESC')
+            ->orderBy('job.createdAt', SortDirection::Descending)
             ->setMaxResults(20)
             ->getQuery()
             ->getResult();
@@ -117,7 +118,7 @@ class BackgroundJobRepository extends ServiceEntityRepository
             ->setParameter('before', $before)
             // Oldest first, so a capped run always retires the jobs that have
             // been misleading somebody the longest.
-            ->orderBy('job.lastProgressAt', 'ASC')
+            ->orderBy('job.lastProgressAt', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

@@ -65,7 +65,7 @@ Variables:
     {% if render.inSpam %}
         <div class="flex items-start gap-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 mb-3"
              data-testid="spam-warning">
-            <i class="fa-solid fa-triangle-exclamation text-danger mt-0.5 flex-shrink-0" aria-hidden="true"></i>
+            <i class="fa-solid fa-triangle-exclamation text-danger mt-0.5 shrink-0" aria-hidden="true"></i>
             <div class="min-w-0">
                 <p class="text-sm font-semibold text-danger">{{ 'message.security.spam.title'|trans }}</p>
                 <p class="text-xs text-ink-muted">{{ 'message.security.spam.body'|trans }}</p>
@@ -76,7 +76,7 @@ Variables:
     {% if render.mismatch is not null %}
         <div class="flex items-start gap-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2.5 mb-3"
              data-testid="sender-mismatch-warning">
-            <i class="fa-solid fa-user-shield text-warning mt-0.5 flex-shrink-0" aria-hidden="true"></i>
+            <i class="fa-solid fa-user-shield text-warning mt-0.5 shrink-0" aria-hidden="true"></i>
             <div class="min-w-0">
                 <p class="text-sm font-semibold text-ink">{{ 'message.security.mismatch.title'|trans }}</p>
                 {# Shows its working: the claim, and the address it came from.

@@ -9,6 +9,7 @@ use App\Infrastructure\Backup\ConfigBackupCipher;
 use App\Infrastructure\Setup\GeneratedSecretsFile;
 use App\Repository\User\User\UserRepository;
 use App\Service\Backup\ConfigBackupExporter;
+use App\Tests\Support\EmptiesDatabase;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -41,6 +42,8 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final class InstallRestoreUsersTest extends WebTestCase
 {
+    use EmptiesDatabase;
+
     private const string PASSWORD = 'a properly long backup password';
 
     private const string ADMIN_EMAIL = 'anna@restored.test';
@@ -260,12 +263,7 @@ final class InstallRestoreUsersTest extends WebTestCase
 
         $this->connection->beginTransaction();
 
-        $tables = array_filter(
-            $this->connection->createSchemaManager()->listTableNames(),
-            static fn (string $table): bool => 'doctrine_migration_versions' !== $table,
-        );
-
-        $this->connection->executeStatement(sprintf('TRUNCATE TABLE %s CASCADE', implode(', ', $tables)));
+        $this->truncateEveryTable($this->connection);
         $entityManager->clear();
 
         $this->secretsPath   = static::getContainer()->get(GeneratedSecretsFile::class)->path();

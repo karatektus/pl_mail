@@ -2,12 +2,12 @@
 # docker compose -f compose.yaml -f compose.pgvector.yaml up -d --wait
 
 x-pgvector-database: &pgvector-database
-  image: plmail/postgres-pgvector:${POSTGRES_VERSION:-18}-${PGVECTOR_VERSION:-v0.8.6}
+  image: plmail/postgres-pgvector:${POSTGRES_VERSION:-18}-${PGVECTOR_VERSION:-v0.8.7}
   build:
     context: ./docker/postgres
     args:
       POSTGRES_VERSION: ${POSTGRES_VERSION:-18}
-      PGVECTOR_VERSION: ${PGVECTOR_VERSION:-v0.8.6}
+      PGVECTOR_VERSION: ${PGVECTOR_VERSION:-v0.8.7}
 
 services:
   database:

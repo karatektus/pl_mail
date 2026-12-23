@@ -26,7 +26,7 @@ FROM docker.io/dunglas/mercure:v1 AS mercure_upstream
 # for most of an evening on 2026-10-21, failing every build. PIE takes them
 # from the extensions' own releases. The binary image is only the PHAR; it is
 # mounted for the one RUN that needs it, so it is not in the final image.
-FROM ghcr.io/php/pie:1.5.2-bin AS pie_upstream
+FROM ghcr.io/php/pie:1.6.4-bin AS pie_upstream
 
 # The different stages of this Dockerfile are meant to be built into separate images
 # https://docs.docker.com/develop/develop-images/multistage-build/#stop-at-a-specific-build-stage
@@ -35,6 +35,13 @@ FROM ghcr.io/php/pie:1.5.2-bin AS pie_upstream
 
 # Base FrankenPHP image
 FROM frankenphp_upstream AS frankenphp_base
+
+# The tag above follows PHP 8.4's own releases, but a machine that pulled it
+# before a security release would quietly go on building with the old one. This
+# is the oldest PHP plMail may ship with: 8.4.29 closes the fifteen CVEs of
+# 2026-12-17. Raise it with the next security release. Failing here? Pull the
+# base image: docker build --pull.
+RUN php -r 'if (PHP_VERSION_ID < 80429) { fwrite(STDERR, "PHP ".PHP_VERSION." has known security holes; build with --pull.\n"); exit(1); }'
 
 WORKDIR /app
 

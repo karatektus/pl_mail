@@ -13,6 +13,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use SortDirection;
 
 // One thread per provider conversation per account: Gmail's threadId and Graph's
 // conversationId already express the grouping those backends show their own users,
@@ -162,7 +163,7 @@ class MessageThread
      * @var Collection<int, Message>
      */
     #[ORM\OneToMany(targetEntity: Message::class, mappedBy: 'thread')]
-    #[ORM\OrderBy(['receivedAt' => 'ASC', 'id' => 'ASC'])]
+    #[ORM\OrderBy(['receivedAt' => SortDirection::Ascending, 'id' => SortDirection::Ascending])]
     public private(set) Collection $messages;
 
     /**

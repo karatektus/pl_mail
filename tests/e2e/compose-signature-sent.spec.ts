@@ -50,7 +50,7 @@ test.describe("a signature with a blockquote in it", () => {
         await page.goto("/mail/sent");
         await mailRow(page, subject).click();
 
-        const frame = page.frameLocator("iframe[data-mail--message-frame-target=frame]").first();
+        const frame = page.locator("iframe[data-mail--message-frame-target=frame]").first().contentFrame();
 
         await expect(frame.getByText("Analytical Engines Ltd")).toBeVisible({ timeout: 15000 });
         expect(await frame.locator("blockquote").evaluate((node) => getComputedStyle(node).marginLeft)).toBe(editorMargin);
@@ -70,7 +70,7 @@ test.describe("a signature with a blockquote in it", () => {
         await page.goto("/mail/sent");
         await mailRow(page, subject).click();
 
-        const frame = page.frameLocator("iframe[data-mail--encrypted-message-target=frame]").first();
+        const frame = page.locator("iframe[data-mail--encrypted-message-target=frame]").first().contentFrame();
 
         await expect(frame.getByText("Analytical Engines Ltd")).toBeVisible({ timeout: 15000 });
         expect(await frame.locator("blockquote").evaluate((node) => getComputedStyle(node).marginLeft)).toBe(editorMargin);

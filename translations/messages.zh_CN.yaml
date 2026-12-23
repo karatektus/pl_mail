@@ -1837,6 +1837,7 @@ attachment:
         action: 签名
         draw: '画出你的签名，然后点击页面上要放置的位置。'
         clear: 重新开始
+        resize: '拖动以放大绘制区域'
         cancel: 取消
         place: 放到页面上
         hint: '拖动印章进行调整，然后将副本附加到回复中。'

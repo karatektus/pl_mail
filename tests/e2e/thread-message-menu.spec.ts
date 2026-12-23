@@ -95,7 +95,7 @@ test("a message's menu closes on a press inside the message, and on Escape", asy
     await toggle.click();
     await expect(open).toHaveCount(1);
 
-    await page.frameLocator('iframe[data-mail--message-frame-target="frame"]').first()
+    await page.locator('iframe[data-mail--message-frame-target="frame"]').first().contentFrame()
         .locator("body").click({ position: { x: 5, y: 5 } });
     await expect(open, "a press inside the message left the menu open").toHaveCount(0);
 

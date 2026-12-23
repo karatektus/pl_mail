@@ -1990,6 +1990,7 @@ attachment:
         action: Signer
         draw: 'Dessinez votre signature, puis cliquez à l''endroit de la page où elle doit aller.'
         clear: Recommencer
+        resize: 'Faire glisser pour agrandir la zone de dessin'
         cancel: Annuler
         place: Placer sur la page
         hint: 'Faites glisser un tampon pour l''ajuster, puis joignez la copie à une réponse.'

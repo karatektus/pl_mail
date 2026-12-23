@@ -20,11 +20,13 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\EventDispatcher\ScopedEventDispatcher;
 use Symfony\Component\Messenger\EventListener\StopWorkerOnMemoryLimitListener;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Transport\Serialization\SerializerInterface;
 use Symfony\Component\Messenger\Worker;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Symfony\Contracts\EventDispatcher\ListenerIntrospectionInterface;
 
 /**
  * messenger:consume for one queue, with every message handled in a process of
@@ -75,7 +77,8 @@ final class ConsumeIsolatedCommand extends Command implements SignalableCommandI
         private readonly ContainerInterface       $receivers,
         #[Autowire(service: 'messenger.routable_message_bus')]
         private readonly MessageBusInterface      $bus,
-        private readonly EventDispatcherInterface $dispatcher,
+        #[Autowire(service: 'event_dispatcher')]
+        private readonly EventDispatcherInterface&ListenerIntrospectionInterface $dispatcher,
         #[Autowire(service: 'messenger.default_serializer')]
         private readonly SerializerInterface      $serializer,
         #[Autowire(service: 'monolog.logger.messenger')]
@@ -117,24 +120,22 @@ final class ConsumeIsolatedCommand extends Command implements SignalableCommandI
             askedAgain: self::ASKED_AGAIN,
         );
 
-        $this->worker = new Worker(
-            [$transport => $this->receivers->get($transport)],
-            $this->bus,
-            $this->dispatcher,
-            null,
-            messageExecutionStrategy: $this->strategy,
-        );
-
-        $subscribers = [];
+        // The container's own dispatcher cannot be added to; this wraps it and
+        // holds what belongs to this one run.
+        $dispatcher  = new ScopedEventDispatcher($this->dispatcher);
         $memoryLimit = $input->getOption('memory-limit');
 
         if (null !== $memoryLimit) {
-            $subscribers[] = new StopWorkerOnMemoryLimitListener($this->bytes((string) $memoryLimit), $this->logger);
+            $dispatcher->addSubscriber(new StopWorkerOnMemoryLimitListener($this->bytes((string) $memoryLimit), $this->logger));
         }
 
-        foreach ($subscribers as $subscriber) {
-            $this->dispatcher->addSubscriber($subscriber);
-        }
+        $this->worker = new Worker(
+            [$transport => $this->receivers->get($transport)],
+            $this->bus,
+            $dispatcher,
+            null,
+            messageExecutionStrategy: $this->strategy,
+        );
 
         $timeLimit = $input->getOption('time-limit');
 
@@ -145,10 +146,6 @@ final class ConsumeIsolatedCommand extends Command implements SignalableCommandI
                 'time_limit' => null !== $timeLimit ? (int) $timeLimit : null,
             ]);
         } finally {
-            foreach ($subscribers as $subscriber) {
-                $this->dispatcher->removeSubscriber($subscriber);
-            }
-
             $this->worker   = null;
             $this->strategy = null;
         }
