@@ -93,7 +93,7 @@ final class ListViewResolverSearchTest extends KernelTestCase
 
         self::assertSame(
             ['Invoice for April', 'Invoice for March'],
-            $this->subjects($this->resolver->threadsIn($this->user, 'search', 'invoice', false)),
+            $this->subjects(iterator_to_array($this->resolver->threadsIn($this->user, 'search', 'invoice', false), false)),
         );
     }
 
@@ -108,7 +108,7 @@ final class ListViewResolverSearchTest extends KernelTestCase
 
         self::assertSame(
             ['Invoice from billing'],
-            $this->subjects($this->resolver->threadsIn($this->user, 'search', 'invoice from:acme', false)),
+            $this->subjects(iterator_to_array($this->resolver->threadsIn($this->user, 'search', 'invoice from:acme', false), false)),
         );
     }
 
@@ -122,7 +122,7 @@ final class ListViewResolverSearchTest extends KernelTestCase
     {
         $this->thread('Anything at all');
 
-        self::assertSame([], $this->resolver->threadsIn($this->user, 'search', $value, false));
+        self::assertSame([], iterator_to_array($this->resolver->threadsIn($this->user, 'search', $value, false), false));
     }
 
     /** @return iterable<string, array{string}> */
@@ -147,11 +147,11 @@ final class ListViewResolverSearchTest extends KernelTestCase
 
         self::assertSame(
             ['Invoice still live'],
-            $this->subjects($this->resolver->threadsIn($this->user, 'search', 'invoice', false)),
+            $this->subjects(iterator_to_array($this->resolver->threadsIn($this->user, 'search', 'invoice', false), false)),
         );
         self::assertSame(
             ['Invoice already binned'],
-            $this->subjects($this->resolver->threadsIn($this->user, 'search', 'invoice in:trash', false)),
+            $this->subjects(iterator_to_array($this->resolver->threadsIn($this->user, 'search', 'invoice in:trash', false), false)),
         );
     }
 
@@ -167,7 +167,7 @@ final class ListViewResolverSearchTest extends KernelTestCase
 
         self::assertSame(
             ['Quarterly figures'],
-            $this->subjects($this->resolver->threadsIn($this->user, 'search', 'elica', false)),
+            $this->subjects(iterator_to_array($this->resolver->threadsIn($this->user, 'search', 'elica', false), false)),
         );
     }
 
@@ -183,7 +183,7 @@ final class ListViewResolverSearchTest extends KernelTestCase
 
         self::assertSame(
             ['Invoice of mine'],
-            $this->subjects($this->resolver->threadsIn($mine, 'search', 'invoice', false)),
+            $this->subjects(iterator_to_array($this->resolver->threadsIn($mine, 'search', 'invoice', false), false)),
         );
     }
 
@@ -196,7 +196,7 @@ final class ListViewResolverSearchTest extends KernelTestCase
     {
         $this->thread('Invoice for March');
 
-        self::assertSame([], $this->resolver->emailsIn($this->user, 'search', 'invoice', false));
+        self::assertSame([], iterator_to_array($this->resolver->emailsIn($this->user, 'search', 'invoice', false), false));
     }
 
     /**
@@ -219,6 +219,33 @@ final class ListViewResolverSearchTest extends KernelTestCase
         yield 'the layout default' => ['*', false];
         yield 'nothing' => ['', false];
         yield 'a role with no list' => ['important', false];
+    }
+
+    /**
+     * #1184: a view stopped at ten thousand rows, and the job over it finished
+     * as Done. Counted a row at a time and let go of, the way the job reads it.
+     */
+    public function testAViewOfMoreThanTenThousandIsResolvedInFull(): void
+    {
+        $this->thread('Copied');
+        $this->em->getConnection()->executeStatement(<<<'SQL'
+            INSERT INTO message_thread
+            SELECT (jsonb_populate_record(t, jsonb_build_object(
+                'id', (SELECT MAX(id) FROM message_thread) + n,
+                'starred_at', '2026-01-01 00:00:00'
+            ))).*
+            FROM message_thread t, generate_series(1, 10050) n
+            WHERE t.id = (SELECT MAX(id) FROM message_thread)
+            SQL);
+
+        $ids = [];
+
+        foreach ($this->resolver->threadsIn($this->user, 'starred', '', false) as $thread) {
+            $ids[(int) $thread->id] = true;
+            $this->em->detach($thread);
+        }
+
+        self::assertCount(10_050, $ids);
     }
 
     /**

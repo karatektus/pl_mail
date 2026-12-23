@@ -249,9 +249,9 @@ final class MessageThreadRepositoryTest extends KernelTestCase
 
         $resolver = self::getContainer()->get(ListViewResolver::class);
 
-        self::assertCount(51, $resolver->threadsIn($this->user, 'all_mail', (string) $this->account->id, false));
-        self::assertSame([], $resolver->threadsIn($this->user, 'all_mail', (string) $foreign->id, false));
-        self::assertSame([], $resolver->threadsIn($this->user, 'all_mail', '1invalid', false));
+        self::assertCount(51, iterator_to_array($resolver->threadsIn($this->user, 'all_mail', (string) $this->account->id, false), false));
+        self::assertSame([], iterator_to_array($resolver->threadsIn($this->user, 'all_mail', (string) $foreign->id, false), false));
+        self::assertSame([], iterator_to_array($resolver->threadsIn($this->user, 'all_mail', '1invalid', false), false));
     }
 
     /**
@@ -315,8 +315,8 @@ final class MessageThreadRepositoryTest extends KernelTestCase
 
         $resolver = self::getContainer()->get(ListViewResolver::class);
 
-        self::assertCount(53, $resolver->threadsIn($this->user, 'all_mail', '', false));
-        self::assertSame([], $resolver->threadsIn($this->user, 'all_mail', (string) $foreign->id, false));
+        self::assertCount(53, iterator_to_array($resolver->threadsIn($this->user, 'all_mail', '', false), false));
+        self::assertSame([], iterator_to_array($resolver->threadsIn($this->user, 'all_mail', (string) $foreign->id, false), false));
     }
 
     // ── rethread carry-over ──────────────────────────────────────────────────
