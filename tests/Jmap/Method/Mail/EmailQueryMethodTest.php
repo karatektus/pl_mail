@@ -89,6 +89,28 @@ final class EmailQueryMethodTest extends JmapTestCase
         self::assertSame([$this->id(1)], $filtered['ids']);
     }
 
+    /**
+     * #1186: mail sent from here has no received_at. Email/get answers with
+     * its sent date, so the order and the date filters have to use it too.
+     */
+    public function testMailSentFromHereIsOrderedAndFilteredByItsSentDate(): void
+    {
+        $sent             = $this->messages[1];
+        $sent->receivedAt = null;
+        $sent->sentAt     = new \DateTimeImmutable('-1 second');
+        $this->em->flush();
+
+        $sorted = $this->query(['sort' => [['property' => 'receivedAt', 'isAscending' => false]]]);
+
+        self::assertSame($this->id(1), $sorted['ids'][0], 'the mail just sent comes first when a sort is asked for');
+        self::assertSame($this->id(1), $this->query([])['ids'][0], 'and in the default order');
+
+        $bound = (new \DateTimeImmutable('-1 minute'))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+
+        self::assertContains($this->id(1), $this->query(['filter' => ['after' => $bound]])['ids']);
+        self::assertNotContains($this->id(1), $this->query(['filter' => ['before' => $bound]])['ids']);
+    }
+
     private function id(int $index): string
     {
         return (string) $this->messages[$index]->id;

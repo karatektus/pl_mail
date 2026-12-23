@@ -353,6 +353,20 @@ final class MessageSearchTest extends KernelTestCase
         self::assertSame(['Unread old'], $this->search('before:2025-01-01'));
     }
 
+    /** #1186: mail sent from here has no received_at and was in no date range. */
+    public function testMailSentFromHereIsFoundByItsSentDate(): void
+    {
+        $this->seedMessage(subject: 'Sent from here', receivedAt: '2026-03-01');
+
+        $sent             = $this->em->getRepository(Message::class)->findOneBy(['subject' => 'Sent from here']);
+        $sent->receivedAt = null;
+        $sent->sentAt     = new DateTimeImmutable('2026-03-01');
+        $this->em->flush();
+
+        self::assertSame(['Sent from here'], $this->search('after:2026-02-01 before:2026-04-01'));
+        self::assertSame([], $this->search('before:2026-02-01'));
+    }
+
     /** Operators are ANDed: each one may only ever narrow the result. */
     public function testOperatorsCombine(): void
     {

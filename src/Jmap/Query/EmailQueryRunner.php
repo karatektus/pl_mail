@@ -24,7 +24,7 @@ final class EmailQueryRunner
      * unsupportedSort, per RFC 8621 §5.5.
      */
     private const array SORTABLE = [
-        'receivedAt' => 'm.received_at',
+        'receivedAt' => MessageJmapRepository::DATED_AT,
         'sentAt' => 'm.sent_at',
         'size' => 'm.size',
         'subject' => 'm.subject',
@@ -86,7 +86,7 @@ final class EmailQueryRunner
         if (null === $sort || 0 === count($sort)) {
             // The spec has no default sort; newest-first is what every mail
             // client wants and what plMail's own list view uses.
-            return 'm.received_at DESC NULLS LAST, m.id DESC';
+            return MessageJmapRepository::DATED_AT . ' DESC NULLS LAST, m.id DESC';
         }
 
         $parts = [];
