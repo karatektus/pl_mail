@@ -138,6 +138,13 @@ class MessageThreadSearchRepository extends ServiceEntityRepository
      */
     private const int SEARCH_SEMANTIC_TIMEOUT_MS = 5000;
 
+    /**
+     * What `after:` and `before:` compare with: Message::occurredAt() in SQL.
+     * Mail sent from here has no received_at, and on the bare column it was in
+     * no date range at all (#1186).
+     */
+    private const string OCCURRED_AT = 'COALESCE(m.received_at, m.sent_at, m.created_at)';
+
     public function __construct(
         ManagerRegistry $registry,
         private readonly FreeTextCompiler $freeText = new FreeTextCompiler(),
@@ -1205,12 +1212,12 @@ class MessageThreadSearchRepository extends ServiceEntityRepository
         }
 
         if (null !== $query->after) {
-            $where[]          = 'm.received_at >= :after';
+            $where[]          = self::OCCURRED_AT . ' >= :after';
             $params['after']  = $query->after->format('Y-m-d H:i:s');
         }
 
         if (null !== $query->before) {
-            $where[]           = 'm.received_at < :before';
+            $where[]           = self::OCCURRED_AT . ' < :before';
             $params['before']  = $query->before->format('Y-m-d H:i:s');
         }
 

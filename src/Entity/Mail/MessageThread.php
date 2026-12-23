@@ -490,4 +490,37 @@ class MessageThread
 
         return true === $outside ? $unread : $unreadAside;
     }
+
+    /**
+     * The value of $lastMessageAt for a conversation of these messages: when
+     * the newest one happened, or null when there is none.
+     *
+     * MessageThreader::recordActivity() only ever moves the sort key forward,
+     * which is right for mail that arrives and wrong once mail leaves. Delete
+     * the newest reply and the conversation stayed where that reply had put it,
+     * above mail newer than anything left in it (#1141).
+     *
+     * The same two rules, asked of the whole conversation. Mail in Spam or the
+     * bin does not count while there is mail outside them, as in unreadAmong().
+     * An unsent draft does not count while there is anything else, so writing
+     * one moves nothing.
+     *
+     * @param iterable<Message> $messages
+     */
+    public static function lastActivityAmong(iterable $messages): ?\DateTimeImmutable
+    {
+        // Per kind, best first: kept mail, kept drafts, then what is set aside.
+        $latest = [null, null, null, null];
+
+        foreach ($messages as $message) {
+            $rank = (true === $message->isSetAside() ? 2 : 0) + (true === $message->isUnsentDraft() ? 1 : 0);
+            $at   = $message->occurredAt();
+
+            if (null === $latest[$rank] || $at > $latest[$rank]) {
+                $latest[$rank] = $at;
+            }
+        }
+
+        return $latest[0] ?? $latest[1] ?? $latest[2] ?? $latest[3];
+    }
 }

@@ -210,8 +210,8 @@ readonly class MessageEraser
     }
 
     /**
-     * Every counter the thread publishes, taken from the messages it still
-     * holds. Never decremented — see the class docblock.
+     * Every counter the thread publishes, and its place in the lists, taken
+     * from the messages it still holds. Never decremented — see the class docblock.
      */
     private function recount(MessageThread $thread): void
     {
@@ -226,5 +226,6 @@ readonly class MessageEraser
         $thread->messageCount    = $thread->messages->count();
         $thread->unreadCount     = MessageThread::unreadAmong($thread->messages);
         $thread->attachmentCount = $withAttachments;
+        $thread->lastMessageAt   = MessageThread::lastActivityAmong($thread->messages) ?? $thread->lastMessageAt;
     }
 }

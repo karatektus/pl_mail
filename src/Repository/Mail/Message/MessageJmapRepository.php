@@ -18,6 +18,18 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class MessageJmapRepository extends ServiceEntityRepository
 {
+    /**
+     * The date an Email's `receivedAt` says, in SQL: what EmailMapper falls
+     * back through for mail that has no received_at, such as a message sent
+     * from here. Sorting and filtering on the bare column put sent mail last
+     * and left it out of every date range, while Email/get answered with a
+     * perfectly good date (#1186).
+     *
+     * idx_message_account_dated_at is built on this expression, letter for
+     * letter: change one and the index is no longer used.
+     */
+    public const string DATED_AT = 'COALESCE(m.received_at, m.sent_at, m.created_at)';
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Message::class);
@@ -40,7 +52,7 @@ class MessageJmapRepository extends ServiceEntityRepository
      * order (a message with no thread is its own group, keyed by its negated
      * id so it cannot meet a real thread id), and the outer query sorts and
      * pages those. The default order is served by
-     * idx_message_account_received_at.
+     * idx_message_account_dated_at.
      *
      * $orderBySql is interpolated because ORDER BY takes expressions, not bound
      * values. It is safe by construction: EmailQueryRunner builds it from a

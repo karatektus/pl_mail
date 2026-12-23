@@ -68,10 +68,15 @@ use SortDirection;
 // first. Without it, every poll of every folder sequentially scans the
 // account's messages to find the handful that went missing.
 #[ORM\Index(name: 'idx_message_vanished', columns: ['account_id', 'vanished_at'])]
-// Email/query's default order, newest first. The migration creates it as
-// (account_id, received_at DESC NULLS LAST, id DESC) to match that ORDER BY;
+// An account's mail by arrival, for the reads bounded by received_at. The
+// migration creates it as (account_id, received_at DESC NULLS LAST, id DESC);
 // the comparator does not see directions. See Version20260923140200.
 #[ORM\Index(name: 'idx_message_account_received_at', columns: ['account_id', 'received_at', 'id'])]
+// Email/query's default order, newest first, over the date a client is shown
+// (MessageJmapRepository::DATED_AT). The migration creates it as (account_id,
+// COALESCE(received_at, sent_at, created_at) DESC NULLS LAST, id DESC); the
+// comparator sees neither directions nor the expression, only the two columns.
+#[ORM\Index(name: 'idx_message_account_dated_at', columns: ['account_id', 'id'])]
 // Admin → Performance's two arrival queries: one account's mail by when the
 // provider accepted it. They cannot use the index above, because they no
 // longer measure from received_at.
@@ -1224,6 +1229,33 @@ class Message extends MessageModel
         }
 
         return false;
+    }
+
+    /**
+     * The instant the message counts as having happened, for ordering purposes.
+     * Mail sent from plMail has no receivedAt of its own, so sentAt answers for
+     * it.
+     *
+     * createdAt closes the chain: every Message sets it in its constructor and
+     * the column is NOT NULL, so there is always an instant to order by even
+     * for a draft that has neither been received nor sent.
+     */
+    public function occurredAt(): DateTimeImmutable
+    {
+        return $this->receivedAt ?? $this->sentAt ?? $this->createdAt;
+    }
+
+    /**
+     * A draft that has not gone out.
+     *
+     * sentAt as well as the keyword: MessageSendService clears $draft and sets
+     * sentAt in the same breath, but a caller holding a stale entity — or a row
+     * that lost the keyword some other way — must still not count as a draft
+     * while it has never been sent.
+     */
+    public function isUnsentDraft(): bool
+    {
+        return null === $this->sentAt && true === $this->hasFlag(MessageFlag::DRAFT);
     }
 
     /** Whether the message carries the Inbox label, which a rule may remove. */
