@@ -200,6 +200,20 @@ final class GmailMessageBuilder
         return $message;
     }
 
+    /**
+     * The two bodies of a message resource, read as build() reads them.
+     *
+     * For a repair that has to replace a stored body with what a sync would
+     * store today (GmailCharsetBackfillTask) and must touch nothing else on the
+     * row.
+     *
+     * @param array<string,mixed> $payload Decoded JSON from messages.get (format=full)
+     */
+    public function bodyOf(array $payload): ExtractedBody
+    {
+        return $this->extractBody($payload['payload'] ?? []);
+    }
+
     // ── Private helpers ───────────────────────────────────────────────────────
 
     /**
@@ -381,10 +395,28 @@ final class GmailMessageBuilder
      * The mimeType field cannot be used for this — Gmail reports the bare type
      * there ("text/html") with the parameters left on the header.
      *
+     * **The header can describe bytes Gmail no longer sends (#1234).** For a
+     * part in ISO-2022-JP, Shift_JIS and their like, Gmail converts the body to
+     * UTF-8 itself and leaves the sender's Content-Type as it was. Converted
+     * from that label a second time, every Japanese character became `?` and
+     * half-width katakana. So bytes that are already UTF-8 are kept whatever
+     * the label says.
+     *
+     * Here and not in CharsetHelper: over IMAP nobody has converted anything,
+     * and there a multi-byte label is the sender's own word about the bytes.
+     * Text that happens to be valid in both is only safe to call UTF-8 because
+     * Gmail is known to have been at it. ISO-2022-JP that Gmail did not convert
+     * is seven-bit and has no byte for the test to match, so it is still
+     * converted.
+     *
      * @param array<string,mixed> $part
      */
     private function toUtf8(string $bytes, array $part): string
     {
+        if (1 === preg_match('/[\x80-\xFF]/', $bytes) && true === mb_check_encoding($bytes, 'UTF-8')) {
+            return CharsetHelper::ensureUtf8($bytes);
+        }
+
         $headers = $this->indexHeaders($part['headers'] ?? []);
 
         return CharsetHelper::toUtf8(

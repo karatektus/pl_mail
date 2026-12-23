@@ -240,6 +240,41 @@ final class GraphMessageBuilder
         return $message;
     }
 
+    /**
+     * Whether the attachments of a message have to be asked for.
+     *
+     * `hasAttachments` alone is not the answer: Graph documents it as false for
+     * a message whose only attachments are inline, so a mail with a logo or a
+     * screenshot in its text and no file beside it was stored with nothing
+     * behind its `cid:` and showed a blank rectangle (#1202). The body says
+     * what the flag does not, and it is already here — plain mail still costs
+     * no request.
+     *
+     * @param array<string,mixed> $payload a Graph message resource
+     */
+    public static function wantsAttachments(array $payload): bool
+    {
+        if (true === ($payload['hasAttachments'] ?? false)) {
+            return true;
+        }
+
+        return 'html' === strtolower((string) ($payload['body']['contentType'] ?? 'text'))
+            && 1 === preg_match('/\bcid:/i', (string) ($payload['body']['content'] ?? ''));
+    }
+
+    /**
+     * Give a stored message the attachments its sync did not ask for.
+     *
+     * Only for a message that has none (GraphInlineImageBackfillTask): the parts
+     * are added, not compared with what is there.
+     *
+     * @param list<array<string,mixed>> $attachments
+     */
+    public function addAttachments(Message $message, array $attachments): void
+    {
+        $message->hasAttachments = $this->applyAttachments($message, $attachments);
+    }
+
     // ── Private helpers ───────────────────────────────────────────────────────
 
     /**

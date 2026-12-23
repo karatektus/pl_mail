@@ -589,12 +589,24 @@ admin:
 
                     Only mail that could carry an event is read, and only as far back as the window says. Events you edited or removed stay as you left them.
                 summary: 'Read stored mail again for calendar events'
+            gmail_charset:
+                explanation: >-
+                    Gmail sends mail in Japanese and some Chinese and Korean character sets already converted, and it was converted a second time, so the text was stored as question marks and stray characters.
+
+                    This fetches Gmail messages that use such a character set again and replaces the text where it differs. It needs the Gmail accounts to be signed in.
+                summary: 'Repair garbled Japanese, Chinese and Korean text in Gmail mail'
             gmailify_placement:
                 explanation: >-
                     For an IMAP account whose mail a Gmail account also collects, plMail used to copy Gmail's placement onto the IMAP copy: mail Gmail had archived or deleted went to Archive or Trash here while the IMAP server still had it in the Inbox.
 
                     This puts each such message back where its IMAP folder says it is. Run it while nobody is moving mail, or a move that has not reached the server yet may flicker back for a moment.
                 summary: 'Put Gmail-collected IMAP mail back in its own folder'
+            graph_inline_images:
+                explanation: >-
+                    Microsoft 365 mail whose only attachments were images inside the text was stored without them, so the images showed as blank rectangles.
+
+                    This asks Microsoft for the attachments of those messages and cleans their display copy again. It needs the Microsoft accounts to be signed in.
+                summary: 'Fetch images missing from the text of Microsoft 365 mail'
             headers:
                 explanation: >-
                     Mail stored before header names were made uniform kept them as each provider spelled them ("List-Id", "list_id"). Filters that test a header did not match those messages. This rewrites the stored header names into one form; values are not changed.

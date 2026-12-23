@@ -6,6 +6,7 @@ namespace App\Repository\Mail\Message;
 
 use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\MailboxSpecialUse;
+use App\Domain\Enum\Mail\MessageFlag;
 use App\Domain\Helper\CalendarAttachment;
 use App\Domain\Helper\EmailReaction;
 use App\Entity\Label\Label;
@@ -1014,6 +1015,99 @@ class MessageBackfillRepository extends ServiceEntityRepository
         return (int) $this->spamInArchive($this->createQueryBuilder('m')->select('COUNT(m.id)'))
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    /**
+     * Gmail mail that may have had its body converted from a charset it was no
+     * longer in (#1234): what GmailCharsetBackfillTask reads again.
+     *
+     * The charset a part declared is not stored, so this goes by what is: a
+     * multi-byte charset named in the headers (a single-part message's
+     * Content-Type, or the encoded words of a subject or a name), one named in
+     * the HTML itself, or half-width katakana in the text, which is what UTF-8
+     * read as Japanese turns into and which mail otherwise hardly contains.
+     * Wider than the damage on purpose. The task compares with what Gmail
+     * sends, and a message that was right stays as it is.
+     *
+     * Drafts are left out: the row may hold writing Gmail does not have yet.
+     *
+     * Raw SQL because DQL has neither `~*` nor a cast of the header map to
+     * text; ids, and findByIds() for the entities.
+     *
+     * @return list<int>
+     */
+    public function findGmailIdsInMultiByteCharset(int $afterId, int $limit): array
+    {
+        return array_map('intval', $this->getEntityManager()->getConnection()->fetchFirstColumn(
+            'SELECT m.id ' . self::GMAIL_MULTI_BYTE . ' AND m.id > :afterId ORDER BY m.id LIMIT :batch',
+            [...self::gmailMultiByteParameters(), 'afterId' => $afterId, 'batch' => $limit],
+            ['afterId' => Types::INTEGER, 'batch' => Types::INTEGER],
+        ));
+    }
+
+    public function countGmailInMultiByteCharset(): int
+    {
+        return (int) $this->getEntityManager()->getConnection()->fetchOne(
+            'SELECT COUNT(m.id) ' . self::GMAIL_MULTI_BYTE,
+            self::gmailMultiByteParameters(),
+        );
+    }
+
+    /** Shared so the count and the walk can never disagree about the set. */
+    private const string GMAIL_MULTI_BYTE = <<<'SQL'
+        FROM message m
+        WHERE m.gmail_id IS NOT NULL
+          AND NOT jsonb_exists(COALESCE(m.flags, '[]')::jsonb, :draft)
+          AND (m.headers::text ~* :charset OR m.body_html ~* :htmlCharset
+               OR m.body_text ~ :katakana OR m.body_html ~ :katakana)
+        SQL;
+
+    /** @return array<string, string> */
+    private static function gmailMultiByteParameters(): array
+    {
+        $names = '(iso-2022-|shift[_-]?jis|x-sjis|windows-31j|cp932|euc-|gb2312|gbk|gb18030|big5|ks_c_5601)';
+
+        return [
+            'draft'       => MessageFlag::DRAFT->value,
+            'charset'     => $names,
+            'htmlCharset' => 'charset\s*=\s*["\']?' . $names,
+            'katakana'    => "[\u{FF61}-\u{FF9F}]",
+        ];
+    }
+
+    /**
+     * Microsoft 365 mail whose HTML embeds an image and that has no part at all,
+     * so the image cannot be there: what GraphInlineImageBackfillTask asks for
+     * again (#1202).
+     *
+     * @return list<Message>
+     */
+    public function findGraphWithoutEmbeddedImages(int $afterId, int $limit): array
+    {
+        return $this->graphWithoutEmbeddedImages($afterId)
+            ->orderBy('m.id', SortDirection::Ascending)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function countGraphWithoutEmbeddedImages(): int
+    {
+        return (int) $this->graphWithoutEmbeddedImages(0)
+            ->select('COUNT(m.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /** Shared so the count and the walk can never disagree about the set. */
+    private function graphWithoutEmbeddedImages(int $afterId): QueryBuilder
+    {
+        return $this->createQueryBuilder('m')
+            ->andWhere('m.id > :afterId')
+            ->andWhere('m.graphId IS NOT NULL')
+            ->andWhere("LOWER(m.bodyHtml) LIKE '%cid:%'")
+            ->andWhere('NOT EXISTS (SELECT p.id FROM ' . MessagePart::class . ' p WHERE p.message = m)')
+            ->setParameter('afterId', $afterId);
     }
 
     private function spamInArchive(QueryBuilder $qb): QueryBuilder
