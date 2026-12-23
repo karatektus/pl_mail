@@ -159,6 +159,7 @@ final class RouteAccessSweepTest extends WebTestCase
         'app_compose_defaults_exception_remove'  => ['aliasId' => 'alias'],
         'app_compose_defaults_read_receipt_alias'=> ['aliasId' => 'alias'],
         'app_compose_defaults_reply_to_alias'    => ['aliasId' => 'alias'],
+        'app_compose_draft_exists'               => ['id' => 'message'],
         'app_signature_alias'                    => ['aliasId' => 'alias'],
         'app_account_service'                    => ['service' => '=mail'],
         'app_settings_categories_adopt'          => ['key' => '=c1'],
