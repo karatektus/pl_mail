@@ -3654,6 +3654,11 @@ message:
         smime_unreadable: '이 메일은 S/MIME으로 암호화되었으며 plMail에 필요한 인증서가 없습니다. 설정 → 암호화에서 인증서를 가져오거나 인증서가 있는 메일 앱에서 여세요.'
         smime_unsupported: '지원하지 않는 방식으로 암호화된 메일입니다. AES 방식만 지원합니다.'
     dark_reading:
+        always: '%sender% 메일을 항상 보낸 그대로 보기'
+        always_domain: '%domain%의 모든 메일을 항상 보낸 그대로 보기'
+        forget: '보낸 그대로 보기 중지'
+        forget_domain: '%domain%의 모든 메일에 대해 보낸 그대로 보기 중지'
+        more: '다른 보기 방법'
         show_as_sent: '보낸 그대로 보기'
         show_dark: '어둡게 보기'
     filter_check:
@@ -3724,13 +3729,12 @@ message:
     images:
         always: '%sender%의 이미지 항상 표시'
         always_domain: '%domain% 도메인에서 보낸 이미지 항상 표시'
+        block: '이미지 차단'
         blocked: '{1}열람 여부가 알려지지 않도록 이미지 1개를 차단했습니다|]1,Inf[ 열람 여부가 알려지지 않도록 이미지 %count%개를 차단했습니다'
         more: '이미지 표시 방법 더 보기'
         show_once: '이미지 표시'
-        stop_trusting: '이미지 자동 표시 끄기'
-        trusted: '%sender%의 이미지는 항상 표시합니다.'
-        trusted_domain: '%domain% 도메인의 모든 발신자 이미지를 항상 표시합니다'
-        trusted_pattern: '%pattern%에 해당하는 발신자의 이미지를 항상 표시합니다'
+        stop_trusting: '이미지 항상 표시 중지'
+        stop_trusting_domain: '%domain% 도메인의 이미지 항상 표시 중지'
     original:
         copied: 복사했습니다.
         copy: '클립보드에 복사'
@@ -4343,6 +4347,15 @@ settings:
         refresh: '제공업체에서 새로 불러오기'
         subheading: '이 계정으로 메일을 주고받을 때 사용하는 주소입니다.'
         system: 시스템
+    as_sent:
+        add_label: '보낸 그대로 볼 발신자 추가'
+        clear: '모두 삭제'
+        clear_confirm: '{1}이 발신자의 메일을 다시 어둡게 표시할까요?|]1,Inf[발신자 %count%명의 메일을 다시 어둡게 표시할까요?'
+        empty: '아직 없습니다. 어두운 읽기 창에서 메시지 위 "보낸 그대로 보기" 옆 메뉴의 "… 메일을 항상 보낸 그대로 보기"를 누르면 발신자가 여기에 추가됩니다.'
+        heading: '보낸 그대로 보기'
+        hint: '읽기 창이 어두울 때 이 발신자들의 메일은 보낸 그대로 흰 바탕에 열립니다. 주소, news+*@example.com 같은 패턴, 또는 *@example.com 형식의 도메인 전체. 쉼표나 공백으로 구분해 여러 개를 한 번에 추가할 수 있습니다.'
+        rejected: '{1}주소나 도메인이 아니어서 추가하지 않았습니다: %entries%|]1,Inf[주소나 도메인이 아니어서 추가하지 않았습니다: %entries%'
+        subheading: '어두운 읽기 창에서도 보낸 그대로 표시할 발신자.'
     auto_advance:
         heading: '자동으로 다음 대화로 이동'
         hint: '열려 있는 대화에서 보관, 삭제, 이동, 다시 알림, 스팸을 실행한 뒤의 동작입니다. 다음은 목록에서 아래에 있는 대화, 이전은 위에 있는 대화입니다. 해당하는 대화가 없으면 목록으로 돌아갑니다.'
@@ -5516,6 +5529,7 @@ settings:
             ai: 'AI 인공지능 요약 작성 도움 모델 번역'
             aliases: '별칭 발신자 보내는 주소 Gmail 지메일 Gmailify 가져오기 중복 병합'
             app_passwords: 'IMAP SMTP 메일 앱 클라이언트 Thunderbird 썬더버드 토큰 API JMAP'
+            as_sent: '어두운 읽기 보낸 그대로 원본 밝은 흰색 뉴스레터 발신자 도메인'
             auto_advance: '자동 이동 다음 이전 보관 삭제 후 열린 대화 auto advance'
             reactions: '리액션 이모지 반응 좋아요 하트 엄지 gmail reactions'
             calendars: 'CalDAV ICS 구독 피드'
@@ -5534,7 +5548,7 @@ settings:
             integrations: 'Nextcloud Dropbox 드라이브 OneDrive Immich Paperless 클라우드 WebDAV'
             label_view: '계정별 그룹 통합 폴더 사이드바'
             labels: '폴더 태그 읽지 않음 전체 메일'
-            language: '언어 한국어 영어 독일어 프랑스어 중국어'
+            language: '언어 한국어 영어 독일어 프랑스어 중국어 일본어 네덜란드어'
             libravatar: 'Libravatar 아바타 사진 공유 공개 프로필'
             list_content: '첨부파일 버튼 클립 파일 라벨 보낸 사람 날짜 시간 개수 답장'
             list_layout: '행 한 줄 간격 좁게 미리보기 요약 여러 줄 너비'

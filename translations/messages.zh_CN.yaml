@@ -3702,6 +3702,11 @@ message:
         smime_unreadable: "此邮件使用 S/MIME 加密，但 plMail 没有对应证书。请在“设置 → 加密”中导入证书，或使用持有该证书的邮件客户端打开。"
         smime_unsupported: "此邮件使用了 plMail 无法解密的算法，目前仅支持 AES。"
     dark_reading:
+        always: '始终按原样显示 %sender% 的邮件'
+        always_domain: '始终按原样显示 %domain% 的所有邮件'
+        forget: '不再按原样显示'
+        forget_domain: '不再按原样显示 %domain% 的所有邮件'
+        more: '更多显示方式'
         show_as_sent: '按发送样式显示'
         show_dark: '以深色显示'
     filter_check:
@@ -3775,13 +3780,12 @@ message:
     images:
         always: '始终显示来自 %sender% 的图片'
         always_domain: '始终显示来自 %domain% 所有人的图片'
+        block: '屏蔽图片'
         blocked: '{1}为保护阅读隐私，已屏蔽 1 张图片|]1,Inf[ 为保护阅读隐私，已屏蔽 %count% 张图片'
         more: '更多显示图片的方式'
         show_once: '显示图片'
-        stop_trusting: '停止自动显示'
-        trusted: '始终显示来自 %sender% 的图片'
-        trusted_domain: '始终显示来自 %domain% 所有人的图片'
-        trusted_pattern: '始终显示匹配 %pattern% 的发件人的图片'
+        stop_trusting: '不再始终显示图片'
+        stop_trusting_domain: '不再始终显示来自 %domain% 所有人的图片'
     original:
         copied: '已复制'
         copy: '复制到剪贴板'
@@ -4386,6 +4390,15 @@ settings:
         refresh: '从服务商刷新'
         subheading: '此账户用于收发邮件的地址。'
         system: '系统'
+    as_sent:
+        add_label: '添加按原样显示的发件人'
+        clear: '全部移除'
+        clear_confirm: '{1}让此发件人的邮件重新以深色显示？|]1,Inf[让全部 %count% 个发件人的邮件重新以深色显示？'
+        empty: '暂无。在深色阅读窗格中，点击邮件上方“按发送样式显示”旁菜单里的“始终按原样显示 … 的邮件”，即可将发件人添加到这里。'
+        heading: '按原样显示'
+        hint: '阅读窗格为深色时，这些发件人的邮件会按发送时的原样以白色背景打开。可填写地址、news+*@example.com 这样的模式，或以 *@example.com 表示整个域名；可用逗号或空格分隔一次添加多个。'
+        rejected: '{1}不是地址或域名，因此未添加：%entries%|]1,Inf[不是地址或域名，因此未添加：%entries%'
+        subheading: '在深色阅读窗格中仍按原样显示其邮件的发件人。'
     auto_advance:
         heading: '自动前进'
         hint: '对已打开的会话执行归档、删除、移动、稍后提醒或标记为垃圾邮件之后。“下一封”是列表中位于其下方的会话，“上一封”是其上方的会话；若没有，则返回列表。'
@@ -5567,6 +5580,7 @@ settings:
             ai: "ai 人工智能 摘要 写作 帮助 模型 翻译 translation"
             aliases: "别名 身份 发件人 地址 gmail gmailify 收取 重复 合并"
             app_passwords: "imap smtp 客户端 thunderbird 令牌 api jmap"
+            as_sent: '深色 阅读 按原样 原始 浅色 白色 新闻邮件 发件人 域名'
             auto_advance: '自动 前进 下一封 上一封 归档 删除'
             reactions: '回应 表情 反应 点赞 爱心 gmail'
             calendars: "caldav ics 订阅 近期安排 共享邮箱"
@@ -5585,7 +5599,7 @@ settings:
             integrations: "nextcloud dropbox drive onedrive immich paperless 云 webdav"
             label_view: "按账户 分组 合并 文件夹 侧边栏"
             labels: "文件夹 标签 未读 所有邮件"
-            language: "语言 中文 英语 德语 法语"
+            language: "语言 中文 英语 德语 法语 日语 韩语 荷兰语"
             libravatar: 'libravatar 头像 图片 照片 分享 公开 个人资料'
             list_content: '附件 文件标签 回形针 文件 标签 发件人 日期 时间 数量 已回复'
             list_layout: '行 单行 紧凑 预览 摘要 分行 宽度'

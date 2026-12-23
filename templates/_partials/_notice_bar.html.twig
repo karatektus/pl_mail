@@ -1,6 +1,7 @@
 {#
 A notice bar above or below a message: an icon, a sentence, and the actions
-that answer it — the blocked-images bar and the read-receipt prompt.
+that answer it: the read-receipt prompt, and once the blocked-images bar too
+(now a link in _view_choices).
 
 Both were written out by hand, and both gave the sentence `flex-1`, whose flex
 basis is 0. A basis of 0 never claims room on the line, so the actions never
@@ -18,9 +19,9 @@ the height of the buttons beside it.
 EMBED, because the actions are forms and buttons the caller writes.
 
     {% embed '_partials/_notice_bar.html.twig' with {
-        icon:   'fa-regular fa-image',
-        testid: 'images-bar',
-        class:  'mb-3',
+        icon:   'fa-regular fa-envelope-open',
+        testid: 'receipt-bar',
+        class:  'mt-3',
     } %}
         {% block notice %}…{% endblock %}
         {% block actions %}…{% endblock %}

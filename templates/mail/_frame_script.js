@@ -102,7 +102,8 @@
     var dark = root.getAttribute("data-plmail-dark") === "on"
         || (root.getAttribute("data-plmail-dark") === "auto"
             && !!window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    var original = false;
+    // Shown as sent from the start for a sender on the reader's list.
+    var original = root.hasAttribute("data-plmail-as-sent");
     var lastReport = "";
 
     // Whether the mail brought colours of its own: any element that paints a

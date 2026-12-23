@@ -1365,14 +1365,17 @@ There is no setting; this is on for everybody.
 ## Remote images
 
 Pictures that a message loads from the sender's servers are blocked until you ask for them: a
-picture fetched when you open a message tells its sender that, and when, you read it. The message
-says how many it held back, with two ways to show them — **Show images** for this message only, and
-**Always show images from** the sender, which remembers that sender for your account. A trusted
-sender's messages say so under the body, with **Stop showing** to take it back. Mail you sent
-yourself shows its pictures without asking.
+picture fetched when you open a message tells its sender that, and when, you read it. A row above the
+message offers **Show images**, for this message only; hold the pointer over it to see how many were
+held back. The arrow beside it opens a menu with **Always show images from** the sender, which
+remembers that sender for your account. A message whose images you showed keeps showing them when you
+open it again, and the button is **Block images** then, which is kept too, also for a sender you
+always show. For such a sender the menu has **Stop always showing images**. Scroll down, and the
+button moves beside the message's date. All of this is yours alone: in a shared mailbox, the other
+members decide for themselves. Mail you sent yourself shows its pictures without asking.
 
 Some senders never use the same address twice: Stripe's receipts come from
-`invoice+statements+acct_…@stripe.com`, a new one each time. For those the bar also offers
+`invoice+statements+acct_…@stripe.com`, a new one each time. For those the menu also offers
 **Always show images from everyone at** the sender's domain. It is not offered for gmail.com,
 outlook.com and the other providers where anybody can have an address, because everyone at those
 domains is everyone.
@@ -1389,8 +1392,8 @@ An entry can be:
   Stripe's receipts without trusting everything else Stripe sends. The part after the `@` is
   never a pattern.
 
-When several entries trust a sender, the line under the message names the narrowest, and **Stop
-showing** removes all of them, so the pictures really stop.
+When several entries trust a sender, **Stop always showing images** removes all of them, so the
+pictures really stop; when one of them is the sender's whole domain, it says so.
 
 Shown pictures always come through plMail, and only over an encrypted connection: a picture the
 mail links as `http://` is fetched as `https://`. The rare host that cannot answer that way leaves
@@ -1626,6 +1629,11 @@ whether it is separated by semicolons, commas, new lines or spaces, and with or 
 (`jo@jo.fr; Ann <ann@example.org>`, `jo@jo.fr jo2@jo.fr`). A space inside a name does not split
 it. An address already on the field is not added twice, and a
 piece that is not an address stays in the box, reported, for you to correct.
+
+**Mail to Bcc only** — To and Cc left empty, everybody in Bcc — goes out with
+`To: undisclosed-recipients:;`, the way other mail programs send it: the recipients see that the
+list was hidden rather than an empty To, and spam filters that count a missing To against a mail
+have nothing to count. There is no need to put your own address in To for that.
 
 **Attach files** takes files from your machine, up to **150 MB per file**; how large the whole
 message may be is the sending account's to say (see below). **Attach from a

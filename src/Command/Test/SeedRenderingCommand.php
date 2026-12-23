@@ -12,13 +12,14 @@ use App\Entity\Mail\Account;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessagePart;
 use App\Entity\Mail\MessageThread;
+use App\Entity\Mail\SenderExceptionPurpose;
 use App\Entity\User\User;
 use App\Jmap\State\JmapObjectType;
 use App\Jmap\State\StateManager;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
 use App\Repository\Mail\Message\MessageRepository;
-use App\Repository\Mail\TrustedImageSender\TrustedImageSenderRepository;
+use App\Repository\Mail\SenderException\SenderExceptionRepository;
 use App\Repository\User\User\UserRepository;
 use App\Service\Label\LabelResolver;
 use DateTimeImmutable;
@@ -73,6 +74,7 @@ final class SeedRenderingCommand extends Command
     public const string SUBJECT_FETCHABLE = 'E2E Fetchable Image';
     public const string SUBJECT_QUOTED    = 'E2E Quoted Reply';
     public const string SUBJECT_TABLE     = 'E2E Commit Table';
+    public const string SUBJECT_FORWARD   = 'E2E Outlook Forward';
 
     /**
      * Markers the collapse-quoted-text spec keys off: the sender's new line must
@@ -80,6 +82,10 @@ final class SeedRenderingCommand extends Command
      */
     public const string QUOTED_NEW    = 'This is my brand-new reply text.';
     public const string QUOTED_BURIED = 'This is the original quoted history that starts hidden.';
+
+    /** The line Outlook for iOS writes above a forward, and the mail under it. */
+    public const string FORWARD_NEW    = 'Get Outlook for iOS';
+    public const string FORWARD_BURIED = 'This is the forwarded mail under the divider.';
 
     /**
      * The one remote reference in these fixtures that points at a host the proxy
@@ -139,7 +145,7 @@ final class SeedRenderingCommand extends Command
         private readonly StateManager            $stateManager,
         #[Autowire('%kernel.environment%')]
         private readonly string                  $environment,
-        private readonly TrustedImageSenderRepository $trustedImageSenderRepository,
+        private readonly SenderExceptionRepository $senderExceptions,
     ) {
         parent::__construct();
     }
@@ -169,7 +175,7 @@ final class SeedRenderingCommand extends Command
 
         $account = $this->account($user);
 
-        foreach ([self::SUBJECT_REMOTE, self::SUBJECT_PHISH, self::SUBJECT_LONG, self::SUBJECT_FETCHABLE, self::SUBJECT_QUOTED, self::SUBJECT_TABLE] as $subject) {
+        foreach ([self::SUBJECT_REMOTE, self::SUBJECT_PHISH, self::SUBJECT_LONG, self::SUBJECT_FETCHABLE, self::SUBJECT_QUOTED, self::SUBJECT_TABLE, self::SUBJECT_FORWARD] as $subject) {
             $this->removePreviousSeed($account, $subject);
         }
 
@@ -239,6 +245,17 @@ final class SeedRenderingCommand extends Command
             when:     $now->modify('-4 minutes'),
         );
 
+        $forward = $this->seedMessage(
+            account:  $account,
+            user:     $user,
+            label:    $inbox,
+            subject:  self::SUBJECT_FORWARD,
+            fromName: 'E2E Forwarder',
+            fromAddr: 'forwarder@e2e.test',
+            html:     $this->outlookForwardBody(),
+            when:     $now->modify('-4 minutes -30 seconds'),
+        );
+
         $table = $this->seedMessage(
             account:  $account,
             user:     $user,
@@ -258,7 +275,7 @@ final class SeedRenderingCommand extends Command
         $accountId = (int) $account->id;
         $threadIds = [];
 
-        foreach ([$remote, $phish, $long, $fetchable, $quoted, $table] as $message) {
+        foreach ([$remote, $phish, $long, $fetchable, $quoted, $forward, $table] as $message) {
             $this->stateManager->recordCreated($accountId, JmapObjectType::Email, (string) $message->id);
 
             if (null !== $message->thread) {
@@ -269,7 +286,7 @@ final class SeedRenderingCommand extends Command
         $this->stateManager->recordThreadsTouched($accountId, $threadIds);
         $this->entityManager->flush();
 
-        $io->success('Seeded 6 rendering threads.');
+        $io->success('Seeded 7 rendering threads.');
 
         return Command::SUCCESS;
     }
@@ -383,6 +400,26 @@ final class SeedRenderingCommand extends Command
             . '<div dir="ltr">%s</div></blockquote></div>',
             self::QUOTED_NEW,
             self::QUOTED_BURIED,
+        );
+    }
+
+    /**
+     * A forward from Outlook for iOS: its one line, then its divider, an
+     * inline-block `<hr>` 98% wide, then the header block and the mail. The
+     * toggle lands between the divider and the header block.
+     */
+    private function outlookForwardBody(): string
+    {
+        return sprintf(
+            '<div dir="ltr">%s</div>'
+            . '<hr style="display:inline-block; width:98%%" tabindex="-1">'
+            . '<div dir="ltr"><b>From:</b> Jane Roe &lt;jane@e2e.test&gt;<br>'
+            . '<b>Sent:</b> Thursday, December 17, 2026 9:27 AM<br>'
+            . '<b>To:</b> quoter@e2e.test<br>'
+            . '<b>Subject:</b> Your quote</div>'
+            . '<div>%s</div>',
+            self::FORWARD_NEW,
+            self::FORWARD_BURIED,
         );
     }
 
@@ -543,7 +580,7 @@ final class SeedRenderingCommand extends Command
      *
      * Part of seeding rather than a separate step, because a seed's job is to
      * put the mailbox into a KNOWN state and "which senders am I already
-     * trusting" is part of that state. Reseeding the messages while leaving the
+     * trusting", with images or to show as sent, is part of that state. Reseeding the messages while leaving the
      * decisions about them behind produces a mailbox no run ever started from.
      *
      * The spec that needs this restores its own trust at the end, and that was
@@ -560,7 +597,9 @@ final class SeedRenderingCommand extends Command
      */
     private function forgetTrustedSenders(User $user): void
     {
-        $this->trustedImageSenderRepository->deleteForUser($user);
+        foreach (SenderExceptionPurpose::cases() as $purpose) {
+            $this->senderExceptions->deleteForUser($user, $purpose);
+        }
     }
 
     private function removePreviousSeed(Account $account, string $subject): void

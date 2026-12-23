@@ -38,7 +38,7 @@ test.describe("compose lists in a reply", () => {
         await page.locator(`${DOCK} button[title="Bullet list"]`).click();
         await page.keyboard.type("first point");
 
-        const list = page.locator(`${EDITOR} > ul`);
+        const list = page.locator(`${EDITOR} ul`);
         await expect(list).toHaveCount(1);
         await expect(list.locator("li")).toHaveText("first point");
 
@@ -47,7 +47,7 @@ test.describe("compose lists in a reply", () => {
 
         // Before the quote in document order, not after it.
         const order = await page.locator(EDITOR).evaluate(editor => {
-            const ul = editor.querySelector(":scope > ul")!;
+            const ul = editor.querySelector("ul")!;
             const quote = editor.querySelector("[data-quoted]")!;
 
             return ul.compareDocumentPosition(quote) & Node.DOCUMENT_POSITION_FOLLOWING;
@@ -62,8 +62,45 @@ test.describe("compose lists in a reply", () => {
         await page.locator(`${DOCK} button[title="Numbered list"]`).click();
         await page.keyboard.type("step one");
 
-        const list = page.locator(`${EDITOR} > ol`);
+        const list = page.locator(`${EDITOR} ol`);
         await expect(list).toHaveCount(1);
         expect(await list.evaluate(el => getComputedStyle(el).listStyleType)).toBe("decimal");
+    });
+
+    /**
+     * A paste lands inside the one line the caret was in, so the whole message
+     * is a single top-level block. The button used to turn that block into one
+     * list item, and moved it by script, which the browser's undo cannot take
+     * back.
+     */
+    test("a list in a pasted message takes only the chosen lines, and undo takes it back", async ({ page }) => {
+        await openReply(page);
+
+        const editor = page.locator(EDITOR);
+
+        await page.locator(`${EDITOR} > :first-child`).click();
+        await editor.evaluate((element) => {
+            const data = new DataTransfer();
+
+            data.setData("text/html", "<p>Hello Dana,</p><p>red paint<br>blue paint</p><p>Thank you</p>");
+            element.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+        });
+
+        const pasted = await editor.innerHTML();
+
+        await editor.evaluate((element) => {
+            const lines = [...element.querySelectorAll("p")].find((p) => p.textContent!.includes("red paint"))!;
+
+            window.getSelection()!.selectAllChildren(lines);
+        });
+        await page.locator(`${DOCK} button[title="Numbered list"]`).click();
+
+        await expect(editor.locator("ol > li")).toHaveText(["red paint", "blue paint"]);
+
+        await page.keyboard.press("ControlOrMeta+z");
+        expect(await editor.innerHTML(), "undo did not take the list back").toBe(pasted);
+
+        await page.keyboard.press("ControlOrMeta+z");
+        await expect(editor, "undo did not reach the paste").not.toContainText("Hello Dana");
     });
 });

@@ -1,0 +1,74 @@
+{#
+settings/_as_sent.html.twig
+─────────────────────────────────────────────────────────────────────────────
+The senders whose mail a dark reading pane always shows as sent (#1181):
+the list the "Always show … as sent" buttons above a message build, laid out
+as the images card's allowlist is. Domains first, each entry with its own
+remove button, one field that adds several at once, and Remove all.
+
+Accepts:
+  entries  list<SenderException>
+#}
+<div class="px-4 py-3 space-y-3" data-testid="as-sent-senders">
+    <div class="flex items-start justify-between gap-3">
+        <span class="min-w-0">
+            <span class="block text-[11px] text-ink-faint">{{ 'settings.as_sent.hint'|trans }}</span>
+        </span>
+
+        {% if entries is not empty %}
+            <form method="post" action="{{ path('app_settings_as_sent_clear') }}" class="shrink-0"
+                  data-turbo-confirm="{{ 'settings.as_sent.clear_confirm'|trans({'%count%': entries|length}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('settings-as-sent-clear') }}">
+                <button type="submit" data-testid="as-sent-clear"
+                        class="text-[11px] text-ink-faint hover:text-red-400 transition-colors cursor-pointer">
+                    {{ 'settings.as_sent.clear'|trans }}
+                </button>
+            </form>
+        {% endif %}
+    </div>
+
+    <form method="post" action="{{ path('app_settings_as_sent_add') }}" class="flex items-center gap-2">
+        <input type="hidden" name="_token" value="{{ csrf_token('settings-as-sent') }}">
+        <input type="text" name="entries" required
+               autocomplete="off" autocapitalize="off" spellcheck="false"
+               data-1p-ignore data-lpignore="true"
+               aria-label="{{ 'settings.as_sent.add_label'|trans }}"
+               placeholder="{{ 'settings.images.senders.placeholder'|trans }}"
+               data-testid="as-sent-input"
+               class="min-w-0 flex-1 h-9 rounded-lg border border-line bg-surface px-3 text-sm text-ink
+                      placeholder:text-ink-faint focus:border-accent focus:outline-none">
+        <button type="submit"
+                class="shrink-0 inline-flex items-center gap-2 px-3 h-9 rounded-lg text-sm font-medium border border-line text-ink hover:bg-hover transition-colors cursor-pointer">
+            <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
+            {{ 'settings.images.senders.add'|trans }}
+        </button>
+    </form>
+
+    {% if entries is empty %}
+        <p class="text-[11px] text-ink-faint italic">{{ 'settings.as_sent.empty'|trans }}</p>
+    {% else %}
+        <ul class="divide-y divide-line rounded-lg border border-line">
+            {% for entry in entries %}
+                <li class="flex items-center gap-3 px-3 py-2" data-testid="as-sent-entry">
+                    <i class="fa-solid {{ entry.isDomain ? 'fa-globe' : (entry.isPattern ? 'fa-asterisk' : 'fa-at') }} text-ink-faint text-xs shrink-0" aria-hidden="true"></i>
+                    <span class="flex-1 min-w-0 truncate text-sm text-ink" title="{{ entry.address }}">
+                        {% if entry.isDomain %}
+                            {{ 'settings.images.senders.domain'|trans({'%domain%': entry.address|slice(2)}) }}
+                        {% else %}
+                            {{ entry.address }}
+                        {% endif %}
+                    </span>
+                    <form method="post" action="{{ path('app_settings_as_sent_remove', {id: entry.id}) }}" class="shrink-0">
+                        <input type="hidden" name="_token" value="{{ csrf_token('settings-as-sent-remove' ~ entry.id) }}">
+                        <button type="submit"
+                                aria-label="{{ 'settings.images.senders.remove'|trans({'%entry%': entry.address}) }}"
+                                data-tooltip="{{ 'settings.images.senders.remove'|trans({'%entry%': entry.address}) }}"
+                                class="w-7 h-7 inline-flex items-center justify-center rounded-md text-ink-faint hover:text-red-400 hover:bg-hover transition-colors cursor-pointer">
+                            <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+                        </button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>

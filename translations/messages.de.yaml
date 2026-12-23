@@ -4023,6 +4023,11 @@ message:
         smime_unreadable: "Diese Nachricht ist mit S/MIME für ein Zertifikat verschlüsselt, das plMail nicht hat. Importiere es unter Einstellungen → Verschlüsselung oder öffne die Nachricht in einem Mailprogramm, das es hat."
         smime_unsupported: "Diese Nachricht ist mit einem Verfahren verschlüsselt, das plMail nicht öffnen kann; unterstützt wird nur AES."
     dark_reading:
+        always: '%sender% immer wie gesendet anzeigen'
+        always_domain: 'Alle von %domain% immer wie gesendet anzeigen'
+        forget: 'Nicht mehr wie gesendet anzeigen'
+        forget_domain: 'Alle von %domain% nicht mehr wie gesendet anzeigen'
+        more: 'Weitere Möglichkeiten, diese Nachricht anzuzeigen'
         show_as_sent: 'Wie gesendet anzeigen'
         show_dark: 'Dunkel anzeigen'
     filter_check:
@@ -4096,13 +4101,12 @@ message:
     images:
         always: 'Bilder von %sender% immer anzeigen'
         always_domain: 'Bilder von allen bei %domain% immer anzeigen'
+        block: 'Bilder blockieren'
         blocked: '{1}1 Bild wurde blockiert, damit dieser Aufruf privat bleibt|]1,Inf[ %count% Bilder wurden blockiert, damit dieser Aufruf privat bleibt'
         more: 'Weitere Möglichkeiten, Bilder anzuzeigen'
         show_once: Bilder anzeigen
-        stop_trusting: Nicht mehr anzeigen
-        trusted: 'Bilder von %sender% werden immer angezeigt'
-        trusted_domain: 'Bilder von allen bei %domain% werden immer angezeigt'
-        trusted_pattern: 'Bilder von Absendern, die auf %pattern% passen, werden immer angezeigt'
+        stop_trusting: 'Bilder nicht mehr immer anzeigen'
+        stop_trusting_domain: 'Bilder von allen bei %domain% nicht mehr immer anzeigen'
     original:
         copied: Kopiert
         copy: In die Zwischenablage kopieren
@@ -4800,6 +4804,15 @@ settings:
         refresh: 'Vom Anbieter aktualisieren'
         subheading: 'Adressen, unter denen dieses Konto sendet und empfängt.'
         system: 'System'
+    as_sent:
+        add_label: 'Absender hinzufügen, die wie gesendet angezeigt werden'
+        clear: 'Alle entfernen'
+        clear_confirm: '{1}Mail dieses Absenders wieder dunkel anzeigen?|]1,Inf[Mail aller %count% Absender wieder dunkel anzeigen?'
+        empty: 'Noch niemand. „… immer wie gesendet anzeigen“ im Menü neben „Wie gesendet anzeigen“ über einer Nachricht im dunklen Lesebereich fügt den Absender hier hinzu.'
+        heading: 'Wie gesendet'
+        hint: 'Mail dieser Absender öffnet sich im dunklen Lesebereich so, wie sie gesendet wurde, auf Weiß. Adressen, Muster wie news+*@example.com oder eine ganze Domain als *@example.com; mehrere auf einmal, getrennt durch Kommas oder Leerzeichen.'
+        rejected: '{1}Weder Adresse noch Domain, daher nicht hinzugefügt: %entries%|]1,Inf[Weder Adressen noch Domains, daher nicht hinzugefügt: %entries%'
+        subheading: 'Absender, deren Mail im dunklen Lesebereich so bleibt, wie sie gesendet wurde.'
     auto_advance:
         heading: 'Automatisch weiter'
         hint: 'Nach Archivieren, Löschen, Verschieben, Zurückstellen oder Spam bei einer geöffneten Konversation. „Nächste“ ist die darunter in der Liste, „Vorherige“ die darüber. Gibt es keine, kommt die Liste zurück.'
@@ -6273,6 +6286,7 @@ settings:
             ai: "ki künstliche intelligenz zusammenfassung schreibhilfe modell ai übersetzung übersetzen translation"
             aliases: "alias identität absender von adresse gmail gmailify abholen doppelt zusammenführen"
             app_passwords: "imap smtp programm thunderbird token api jmap"
+            as_sent: 'dunkel lesen wie gesendet original hell weiß newsletter absender domain'
             auto_advance: 'automatisch weiter nächste vorherige archivieren löschen danach'
             reactions: 'reaktionen emoji reagieren gefällt herz daumen gmail'
             calendars: "caldav ics abonnieren feed demnächst geteiltes postfach"
@@ -6291,7 +6305,7 @@ settings:
             integrations: "nextcloud dropbox drive onedrive immich paperless cloud webdav"
             label_view: "nach konto gruppiert gemeinsam ordner seitenleiste"
             labels: "ordner tags ungelesen alle e-mails"
-            language: "sprache deutsch englisch französisch chinesisch"
+            language: "sprache deutsch englisch französisch chinesisch japanisch koreanisch niederländisch"
             libravatar: 'libravatar avatar bild foto teilen öffentlich profil'
             list_content: 'anhänge chips büroklammer dateien labels absender datum uhrzeit anzahl beantwortet'
             list_layout: 'zeilen einzeilig kompakt dicht vorschau gestapelt breite'
