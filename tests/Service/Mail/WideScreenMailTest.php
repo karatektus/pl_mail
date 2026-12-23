@@ -72,6 +72,23 @@ final class WideScreenMailTest extends KernelTestCase
         self::assertSame('640{display:table-cell}', $document->getElementById('t')?->getAttribute('data-plmail-wide'));
     }
 
+    /** Within the query, too: a later rule does not undo an !important one. */
+    public function testALaterPlainRuleDoesNotUndoAnImportantOne(): void
+    {
+        $document = $this->document($this->sanitize(
+            '<html><head><style>@media (min-width:640px){.half{width:50% !important}p{width:100%;justify-content:center}}</style></head>'
+            . '<body><p id="t" class="half">x</p></body></html>',
+        ));
+
+        self::assertSame('640{width:50%;justify-content:center}', $document->getElementById('t')?->getAttribute('data-plmail-wide'));
+    }
+
+    /** The rules are for showing this mail: a quote of it that is sent on has none. */
+    public function testAQuoteDoesNotCarryTheRules(): void
+    {
+        self::assertStringNotContainsString('data-plmail-wide', $this->sanitizer->sanitizeQuotedBody($this->sanitize(self::PHONE_FIRST)));
+    }
+
     /** No minimum-width query, no attribute: a narrow-screen rule is still left out. */
     public function testANarrowScreenRuleLeavesNoTrace(): void
     {

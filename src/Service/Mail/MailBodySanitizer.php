@@ -133,7 +133,10 @@ final readonly class MailBodySanitizer
         // sanitizeComposedBody().
         $sanitizer = true === $message->hasFlag(MessageFlag::DRAFT)
             ? $this->buildComposeSanitizer()
-            : $this->buildSanitizer();
+            // A rule for wide screens, kept for the browser to apply where the
+            // frame is wide enough: see WideScreenRules and WideScreenLayout.
+            // Only on the copy that is shown, not in a quote that is sent on.
+            : new HtmlSanitizer($this->allowList()->allowAttribute(WideScreenRules::ATTRIBUTE, '*'));
 
         $html = $sanitizer->sanitize(self::withoutStyleSheets($html));
 
@@ -589,9 +592,6 @@ final readonly class MailBodySanitizer
             // NOT allowing class/id: stripping them is Gmail-faithful and avoids
             // email selectors colliding with the app's own CSS in the shared DOM.
             ->allowAttribute('style', '*')
-            // A rule for wide screens, kept for the browser to apply where the
-            // frame is wide enough: see WideScreenRules and WideScreenLayout.
-            ->allowAttribute(WideScreenRules::ATTRIBUTE, '*')
             // URL policy. http stays allowed; upgrading/proxying remote images
             // is a render-time concern (image proxy), not an ingest one.
             ->allowLinkSchemes(['https', 'http', 'mailto', 'tel'])

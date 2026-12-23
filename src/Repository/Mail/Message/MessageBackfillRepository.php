@@ -551,7 +551,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithMinWidthMediaQuery(int $afterId, int $limit): array
     {
         return $this->minWidthMediaQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

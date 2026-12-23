@@ -636,6 +636,9 @@ admin:
             safe_html_unknown_elements:
                 explanation: 'HTML-mail met elementen die de opschoner niet kende — sommige boekingsbevestigingen bijvoorbeeld — kon met een lege tekst worden getoond. Dit leest elk HTML-bericht en schoont de weergavekopie opnieuw op voor de berichten die zo’n element bevatten.'
                 summary: 'HTML-mail herstellen die leeg werd getoond door onbekende elementen'
+            safe_html_wide_screen_media:
+                explanation: 'HTML-mail die eerst voor de telefoon is gebouwd en de desktopindeling inschakelt met een schermregel voor een minimale breedte, werd ook in het leesvenster op de desktop met de telefoonindeling getoond: kolommen naast elkaar werden gestapeld en knoppen naar één kant geschoven. Dit schoont de weergavekopie van die berichten opnieuw op met de gerepareerde regels.'
+                summary: 'De desktopindeling herstellen van HTML-mail die eerst voor de telefoon is gebouwd'
             safe_html_xhtml_namespace:
                 explanation: 'HTML-mail die de XHTML-namespace opgeeft, zoals veel nieuwsbriefsjablonen doen, werd zonder stylesheet opgeslagen: witruimte, linkstijlen en de indeling van afbeeldingen gingen verloren. Dit schoont de weergavekopie van die berichten opnieuw op met de gerepareerde regels.'
                 summary: 'De stijlen herstellen van HTML-mail die als XHTML is geschreven'

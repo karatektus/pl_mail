@@ -44,6 +44,13 @@ final class WideScreenLayoutTest extends TestCase
         yield 'at-rule'    => ['width:@import', '@import'];
         yield 'expression' => ['width:expression(alert(1))', 'expression'];
         yield 'bad name'   => ['wid/th:1px', 'wid/th'];
+        yield 'src()'      => ['mask:src(&quot;https://tracker.example.test/p.gif&quot;)', 'src('];
+        yield 'comment'    => ['width:1px/*', '/*'];
+        // What is taken out of an inline style has to stay out here too.
+        yield 'over the app'  => ['position:fixed', 'position'];
+        yield 'colour'        => ['background-color:#fff', 'background'];
+        yield 'viewport unit' => ['min-height:100vh', 'min-height'];
+        yield 'dynamic unit'  => ['height:calc(100dvh - 1px)', 'height'];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('unsafeValues')]

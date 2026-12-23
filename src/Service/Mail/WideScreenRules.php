@@ -45,9 +45,6 @@ final class WideScreenRules
 
     private const string MIN_WIDTH_CONDITION = '/^\(\s*min-width\s*:\s*(\d+(?:\.\d+)?)\s*(px|r?em)\s*\)$/i';
 
-    /** A property that is about colour, or could load something, is never carried. */
-    private const string LEFT_OUT_PROPERTY = '/color|background|shadow|border|outline|filter|fill|stroke|image|content|position|font-face|cursor/i';
-
     /**
      * The body with `data-plmail-wide` on every element a wide-screen rule
      * matches, or the body as it was when its stylesheets have none.
@@ -76,7 +73,7 @@ final class WideScreenRules
             return $html;
         }
 
-        /** @var SplObjectStorage<Element, array<int, array<string, string>>> $wide */
+        /** @var SplObjectStorage<Element, array<int, array<string, array{string, bool}>>> $wide */
         $wide = new SplObjectStorage();
 
         foreach ($blocks as [$px, $rules]) {
@@ -98,8 +95,13 @@ final class WideScreenRules
                             continue;
                         }
 
+                        // A later rule wins, but not over an !important one.
+                        if (!$important && true === ($byWidth[$px][$property][1] ?? false)) {
+                            continue;
+                        }
+
                         unset($byWidth[$px][$property]);
-                        $byWidth[$px][$property] = $value;
+                        $byWidth[$px][$property] = [$value, $important];
                     }
 
                     $wide[$element] = $byWidth;
@@ -122,7 +124,7 @@ final class WideScreenRules
                 }
 
                 $value .= $px . '{' . implode(';', array_map(
-                    static fn (string $property, string $v): string => $property . ':' . $v,
+                    static fn (string $property, array $v): string => $property . ':' . $v[0],
                     array_keys($properties),
                     $properties,
                 )) . '}';
@@ -252,11 +254,7 @@ final class WideScreenRules
                 continue;
             }
 
-            $declarations = array_filter(
-                self::declarations($body),
-                static fn (string $property): bool => 1 !== preg_match(self::LEFT_OUT_PROPERTY, $property),
-                ARRAY_FILTER_USE_KEY,
-            );
+            $declarations = self::declarations($body);
 
             if ([] !== $declarations) {
                 $rules[] = [$selector, $declarations];
@@ -285,7 +283,7 @@ final class WideScreenRules
             $important = 1 === preg_match('/!\s*important\s*$/i', $value);
             $value     = trim((string) preg_replace('/!\s*important\s*$/i', '', $value));
 
-            if (1 !== preg_match('/^-?[a-z][a-z-]*$/', $property) || !WideScreenLayout::isSafeValue($value)) {
+            if (!WideScreenLayout::carries($property, $value)) {
                 continue;
             }
 
