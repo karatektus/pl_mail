@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:0af41e8a9be3457636517445e7b530a5912886ca -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:33701415c09cd935bdec358103a452a2b39494f0 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -1212,7 +1212,7 @@ Alles, was in [`src/Jmap/Method/`](../src/Jmap/Method/) registriert ist:
 | `CalendarEvent/get` / `CalendarEvent/query` / `CalendarEvent/set` / `CalendarEvent/changes` | Eine ID ist die Serie, nicht eine Termininstanz; `/query` verlangt einen Zeitraum, und `expandRecurrences: true` lässt sie je Termininstanz antworten. |
 | `TaskList/get` / `TaskList/changes` / `TaskList/set`, `Task/get` / `Task/changes` / `Task/set` / `Task/query` / `Task/queryChanges` | `urn:ietf:params:jmap:tasks`, draft-ietf-jmap-tasks-07, jede Liste im Konto ihres Eigentümers, wie Kalender. Ein Schritt ist eine Task mit `plmail.org:parentId`; „Mein Tag“ ist eine Ansicht nach Daten. Siehe [Aufgaben](internals/jmap.md#aufgaben). |
 | `EmailSubmission/get` / `EmailSubmission/set` / `EmailSubmission/changes` | |
-| `Identity/get` / `Identity/set` | `bcc` ist die Standard-Bcc der Adresse aus den Einstellungen und schreibbar; plMail ergänzt `bccInherited`. Siehe [Identitäten](#identities-bcc). `replyTo` wird abgelehnt. `/get` trägt außerdem `replyHtmlSignature` und `replyTextSignature`, nur lesbar: womit eine Antwort von dieser Identität unterschreibt; das weicht von `htmlSignature` ab, wenn das Konto eine Signatur für Antworten hat. Unterschreib Antworten damit und neue Mails mit den RFC-Eigenschaften. |
+| `Identity/get` / `Identity/set` | `bcc` ist die Standard-Bcc der Adresse aus den Einstellungen und schreibbar; plMail ergänzt `bccInherited`. Siehe [Identitäten](#identities-bcc). `replyTo` ist das Standard-Reply-To der Adresse, auf dieselbe Weise, mit `replyToInherited`. `/get` trägt außerdem `replyHtmlSignature` und `replyTextSignature`, nur lesbar: womit eine Antwort von dieser Identität unterschreibt; das weicht von `htmlSignature` ab, wenn das Konto eine Signatur für Antworten hat. Unterschreib Antworten damit und neue Mails mit den RFC-Eigenschaften. |
 | `Template/get` / `Template/set` / `Template/render` | `urn:plmail:params:jmap:templates`. Kein `accountId`-Argument bei get und set; pro Benutzer. Siehe [Vorlagen](#vorlagen). |
 | `TemplateFolder/get` / `TemplateFolder/set` | Dieselbe Capability. Die Ordner, die ein Benutzer angelegt hat; die Konto-Ordner des Web-Baums sind keine Objekte. |
 | `Email/import` | RFC 8621 §4.8, plus das plMail-Argument `fingerprints` für einen verschlüsselten Entwurf. Siehe [Ende-zu-Ende-Verschlüsselung](#ende-zu-ende-verschlüsselung-urnplmailparamsjmapkeys). |
@@ -1622,6 +1622,12 @@ nutzt wieder die Liste des Kontos. `bccInherited: false` allein beginnt eine eig
 gerade geltenden. Es gelten die Grenzen der Einstellungsseite: gültige Adressen, höchstens 10.
 Schreibbar ist nur die eigene Bcc eines Alias; die Liste des Kontos selbst wird in den
 Einstellungen gesetzt.
+
+<a id="identities-reply-to"></a>**Das `replyTo` einer Identität** ist das Standard-Reply-To, das der
+Web-Composer für diese Adresse einträgt. Setz es beim Wählen der Identität ins `replyTo` des
+Entwurfs und tausch es, wenn die Nutzerin Von wechselt; `Email/set` behält das `replyTo` eines
+Entwurfs wie sein `bcc`. Geschrieben wird es wie `bcc`, mit `replyToInherited`: `null` oder `[]`
+heißt, Antworten gehen an die eigene Adresse der Identität.
 
 **Welche Identität eine Nachricht beantwortet**, sagt der Server, und zwar in `replyFrom` — einer
 plMail-Eigenschaft von `Email/get`. Frag sie namentlich an, wenn du die Nachricht holst, aus der

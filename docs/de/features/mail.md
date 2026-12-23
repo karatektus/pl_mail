@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:ba909081a75c0aee367ae38ceb972435dda8a041 -->
+<!-- translated-from: features/mail.md sha1:673662710b0d17fc833a8536ce46a6e590dd7178 -->
 
 # Mail
 
@@ -2121,6 +2121,8 @@ eine eigene oder keine nehmen. Die Zeile ist dann bei einer neuen Nachricht, ein
 Weiterleiten schon ausgefüllt. Du kannst sie für eine einzelne Nachricht ändern oder leeren, und
 wechselst du **Von**, kommt das „Antwort an“ der neuen Adresse hinein. Eine Antwort übernimmt nie
 das Reply-To der Mail, auf die du antwortest.
+
+Die JMAP-Identitäten tragen dieselbe Liste als `replyTo`.
 
 ### Später senden
 

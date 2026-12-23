@@ -1936,6 +1936,8 @@ message, a reply and a forward. You can change or empty it for a single message,
 **From** swaps in the new address's Reply-To. A reply never takes over the Reply-To of the mail you
 answer.
 
+The JMAP identities carry the same list as their `replyTo`.
+
 ### Scheduled send
 
 The chevron beside **Send** opens **Send later**: *Tomorrow morning* (08:00), *Tomorrow afternoon*
