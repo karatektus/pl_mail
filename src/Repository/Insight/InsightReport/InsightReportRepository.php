@@ -9,6 +9,7 @@ use App\Entity\Mail\Message;
 use App\Entity\User\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * Reads over the reported mail — one writer (the report button) and one
@@ -48,7 +49,7 @@ class InsightReportRepository extends ServiceEntityRepository
     public function latest(int $limit = 100, bool $pendingOnly = false): array
     {
         $qb = $this->createQueryBuilder('r')
-            ->orderBy('r.createdAt', 'DESC')
+            ->orderBy('r.createdAt', SortDirection::Descending)
             ->setMaxResults($limit);
 
         if (true === $pendingOnly) {
@@ -71,7 +72,7 @@ class InsightReportRepository extends ServiceEntityRepository
     public function forExport(bool $pendingOnly = false): array
     {
         $qb = $this->createQueryBuilder('r')
-            ->orderBy('r.createdAt', 'ASC');
+            ->orderBy('r.createdAt', SortDirection::Ascending);
 
         if (true === $pendingOnly) {
             $qb->andWhere('r.handledAt IS NULL');

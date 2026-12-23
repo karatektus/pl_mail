@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:3c9ce277700d80ec2a4780566a3d62bb8f83619b -->
+<!-- translated-from: features/mail.md sha1:4744b8c24b77cab49d515bb58aaf63874365f518 -->
 
 # Mail
 
@@ -573,7 +573,7 @@ der Breite der Liste ab.
 | **Vorschau** | Was eine gestapelte Zeile von der Nachricht zeigt: **Keine**, **Hinter dem Betreff** in dessen eigener Zeile, **Eine Zeile** oder **Zwei Zeilen** darunter. Eine einzeilige Zeile zeigt die Vorschau immer hinter dem Betreff |
 | **Anhänge** | **Ausgeblendet**, eine **Büroklammer** oder **Chips**: bis zu drei Dateien mit Namen unter der Vorschau, dann „+N“. Ein Chip öffnet den Betrachter für PDF, Bild oder Video und lädt alles andere herunter |
 | **Labels** | **Vor dem Betreff** als Chips, als **Punkte** in der Farbe des Labels (der Name erscheint beim Überfahren), in einer **Eigenen Zeile** oder **Ausgeblendet** |
-| **Absender** | **Alle**, die in der Unterhaltung geschrieben haben, oder nur der **Zuletzt** schreibende. In Gesendet und Entwürfe nennt eine Zeile so oder so die Empfänger |
+| **Absender** | **Alle**, die in der Unterhaltung geschrieben haben, oder nur der **Zuletzt** schreibende. In Gesendet und Entwürfe nennt eine Zeile so oder so die Empfänger. Liegt in einer Unterhaltung ein Entwurf, den du noch nicht gesendet hast, enden die Namen mit einem roten **Entwurf**, und die Vorschau ist die des Entwurfs, wie bei Gmail |
 | **Datum** | **Intelligent** — heute die Uhrzeit, in diesem Jahr der Tag, davor das ganze Datum — oder **Datum und Uhrzeit** in jeder Zeile |
 | **Anzahl der Nachrichten** | Die Zahl hinter dem Betreff einer Unterhaltung |
 | **Pfeil für Beantwortet** | Ein Pfeil vor dem Betreff, wenn die neueste Mail der Unterhaltung beantwortet ist. Standardmäßig aus |
@@ -839,7 +839,7 @@ außerhalb der App zu öffnen.
 ### Ein langes Gespräch zusammenfassen
 
 Wo der Assistent eingeschaltet ist — von einer Administratorin, und von dir unter
-**Einstellungen → Assistent** — trägt eine Konversation aus zwei oder mehr Nachrichten am rechten
+**Einstellungen → Assistent** — trägt eine Konversation aus zwei oder mehr Nachrichten, deine Entwürfe nicht mitgezählt, am rechten
 Ende ihrer Betreffzeile einen Knopf **Gespräch zusammenfassen**. Vorher wird nichts
 zusammengefasst, und vorher gibt es auch nichts anzusehen: Die Karte erscheint über den
 Nachrichten, wenn du danach fragst, und nicht früher. Eine
@@ -850,7 +850,9 @@ Stück an, du siehst also, dass etwas passiert. **Anhalten** bricht ab und behä
 Die Zusammenfassung entsteht aus den Nachrichten selbst und aus sonst nichts — nicht aus deinen
 Notizen unter **Einstellungen → Assistent**, die dafür da sind, wie *du* angeschrieben werden
 möchtest, und die in einer Beschreibung fremder Mail nichts zu suchen haben. Ein deutsches Gespräch
-bekommt eine deutsche Zusammenfassung.
+bekommt eine deutsche Zusammenfassung. Deine Entwürfe bleiben draußen: Eine Antwort, die du noch
+nicht gesendet hast, gehört nicht zu dem, was gesagt wurde, und die Zusammenfassung veraltet nicht,
+während du eine schreibst.
 
 #### Wenn das Gespräch zu lang ist, um es ganz zu schicken
 
@@ -1694,7 +1696,8 @@ geschickt hat. Die Kopie entsteht in deinem Browser.
 ### Ein PDF unterschreiben
 
 **Unterschreiben** in der Werkzeugleiste des Lesers öffnet ein Feld zum Zeichnen. Zeichne deine
-Unterschrift mit Maus, Trackpad oder Finger und klick auf **Auf die Seite setzen**: Die Unterschrift
+Unterschrift mit Maus, Trackpad oder Finger – am Griff oben am Feld ziehst du es größer, wenn ein
+Strich auf dem Trackpad immer wieder darüber hinausläuft – und klick auf **Auf die Seite setzen**: Die Unterschrift
 folgt dann dem Zeiger über die Seiten, und ein Klick setzt sie dort ab, mittig auf den Klick. Esc
 legt sie zurück, ohne sie zu setzen, und Enter setzt sie in die Mitte der Seite, die du gerade
 liest. Einmal gesetzt, lässt sie sich weiter verschieben, der Griff in der Ecke ändert die Größe,
@@ -1783,6 +1786,11 @@ Namen (`jo@jo.fr; Ann <ann@example.org>`, `jo@jo.fr jo2@jo.fr`). Ein Leerzeichen
 trennt ihn nicht. Eine Adresse, die schon im Feld steht, kommt nicht doppelt
 hinzu, und was keine Adresse ist, bleibt mit einem Hinweis im Feld stehen, damit du es korrigieren
 kannst.
+
+**Mail nur an Bcc** — An und Cc leer, alle in Bcc — geht mit `To: undisclosed-recipients:;` hinaus,
+so wie andere Mailprogramme sie senden: Die Empfänger sehen, dass die Liste verborgen ist, statt
+eines leeren An, und Spamfilter, die ein fehlendes To gegen eine Mail zählen, haben nichts zu
+zählen. Deine eigene Adresse musst du dafür nicht in An setzen.
 
 **Dateien anhängen** nimmt Dateien von deinem Rechner, bis zu **150 MB je Datei**; wie groß die
 ganze Nachricht sein darf, sagt das sendende Konto (siehe unten). **Aus
@@ -2067,7 +2075,8 @@ immer, und genau sie fehlt einer Weiterleitung ja noch. Also steht dort das Feld
 Zeile, die davon erzählt.
 
 Eine Weiterleitung nimmt die Anhänge des Originals mit, schon angehängt und wie jeder andere
-entfernbar; Bilder, die zum Text gehören, bleiben im Zitat. Eine Antwort nimmt sie nicht mit.
+entfernbar. Bilder, die zum Text gehören, bleiben im Zitat, bei einer Weiterleitung wie bei einer
+Antwort; die Anhänge nimmt eine Antwort nicht mit.
 
 Eine Weiterleitung öffnet mit dem Original hinter der Kapsel **Zitierten Text anzeigen**. Wenn du
 es lieber gleich ausgeklappt siehst: Der Schalter steht unter **Einstellungen → Lesen & Schreiben →
@@ -2217,7 +2226,9 @@ darunter einen Smiley-Knopf mit sechs häufigen Emoji und **Weitere Emoji** für
 Klick auf einen Chip, den jemand anderes gewählt hat, sendet dasselbe Emoji.
 
 Eine Reaktion ist eine echte Mail. Sie geht an alle, an die die Nachricht ging, von der Adresse, an
-die die Nachricht kam, und wird sofort gesendet – ohne Zeitfenster zum Rückgängigmachen. Gmail zeigt
+die die Nachricht kam, und wird vorher so lange zurückgehalten, wie du es unter
+[Senden rückgängig machen](#senden-rückgängig-machen) eingestellt hast, mit **Rückgängig** in der
+Einblendung, wie eine geschriebene Mail; steht das auf **Aus**, geht sie sofort. Gmail zeigt
 sie als Reaktion, jedes andere Programm die Ersatz-Mail. plMail hält Gmails eigene Grenzen ein, der
 Knopf fehlt also:
 
@@ -2266,8 +2277,17 @@ wird.
 
 ## Senden rückgängig machen
 
-Auf Senden zu drücken reiht die Nachricht mit **zehn Sekunden** Verzögerung ein. Was das Fenster
-währenddessen tut, wählst du unter **Einstellungen → Lesen & Schreiben → Verfassen → Beim Senden**:
+Auf Senden zu drücken hält die Nachricht einen Moment zurück, bevor sie rausgeht, damit ein falscher
+Empfänger, ein vergessener Anhang oder ein Tippfehler noch auffallen kann. Wie lange, wählst du unter
+**Einstellungen → Lesen & Schreiben → Verfassen → Senden rückgängig machen**: **Aus**, **5 s**,
+**10 s** (die Vorgabe), **20 s** oder **30 s**. **Rückgängig** wird zwei Sekunden kürzer angeboten,
+damit ein Klick im letzten Moment nicht mit der Mail um die Wette läuft; bei **Aus** geht die Mail
+sofort, und es gibt nichts rückgängig zu machen. Für längeres Zurückhalten ist
+[Später senden](#später-senden) da. Dieselbe Zeit gilt für eine [Reaktion](#reaktionen), und die
+Apps lesen sie auch.
+
+Was das Fenster währenddessen tut, wählst du ebenfalls, unter **Einstellungen → Lesen & Schreiben →
+Verfassen → Beim Senden**:
 
 - **Schließen**, die Vorgabe. Das Fenster schließt sich, sobald der Server die Nachricht hat, und
   eine Einblendung **Wird gesendet…** mit einem Knopf **Rückgängig** zählt den Abbruch herunter.
@@ -2298,7 +2318,7 @@ der sie war, und der Editor öffnet sich dort wieder, wo er stand.
 Verlierst du — drückst du Rückgängig in den letzten Momenten, nachdem der Auftrag die Nachricht
 bereits an sich genommen hat —, wird dir das klar gesagt: *Zu spät — diese Nachricht war schon
 gesendet.* Du bekommst keine bearbeitbare Kopie von Post, die schon draußen ist. Weil das angebotene
-Fenster acht Sekunden gegen zehn Sekunden Rückhaltung ist, ist Verlieren selten und nicht die Regel.
+Fenster zwei Sekunden vor der Rückhaltung endet, ist Verlieren selten und nicht die Regel.
 
 ## Wenn das Senden scheitert
 

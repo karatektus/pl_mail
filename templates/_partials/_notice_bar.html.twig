@@ -1,0 +1,56 @@
+{#
+A notice bar above or below a message: an icon, a sentence, and the actions
+that answer it — the blocked-images bar and the read-receipt prompt.
+
+Both were written out by hand, and both gave the sentence `flex-1`, whose flex
+basis is 0. A basis of 0 never claims room on the line, so the actions never
+wrapped: in a narrow pane the sentence was squeezed to a word per line while the
+actions kept their full width (#1168). The sentence now has a real basis, so the
+actions move below it once the two do not fit side by side.
+
+The actions move AS ONE ROW, at the right edge. Loose, the shortest one stayed
+beside the sentence and the long ones stacked under it a line each, ragged.
+Grouped, they sit either all beside the sentence or all under it, right-aligned
+both ways, and only wrap among themselves when the row alone is wider than the
+pane. The icon is part of the sentence, so it stays on its first line whatever
+the height of the buttons beside it.
+
+EMBED, because the actions are forms and buttons the caller writes.
+
+    {% embed '_partials/_notice_bar.html.twig' with {
+        icon:   'fa-regular fa-image',
+        testid: 'images-bar',
+        class:  'mb-3',
+    } %}
+        {% block notice %}…{% endblock %}
+        {% block actions %}…{% endblock %}
+    {% endembed %}
+
+Params:
+    icon        Font Awesome classes for the leading icon
+    testid      data-testid on the bar
+    class       extra classes on the bar, usually its margin
+    controller  optional Stimulus controller on the bar
+
+The bar is `relative`, so an action's menu can hang from the bar's own edge
+rather than the button's, which may have wrapped to the far side.
+
+Blocks:
+    notice      the sentence
+    actions     the buttons and forms, each a flex item of one row
+#}
+<div
+    class="relative flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-line bg-raised px-3 py-2 {{ class|default('') }}"
+    {% if testid is defined %}data-testid="{{ testid }}"{% endif %}
+    {% if controller is defined %}data-controller="{{ controller }}"{% endif %}
+>
+    <span class="flex gap-2 text-xs leading-4 text-ink-muted flex-[1_1_16rem] min-w-0">
+        <i class="{{ icon }} text-ink-faint leading-4 shrink-0" aria-hidden="true"></i>
+        <span class="min-w-0" data-notice-bar-text>
+            {%- block notice %}{% endblock -%}
+        </span>
+    </span>
+    <div class="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-xs leading-4 [&_button]:text-left" data-notice-bar-actions>
+        {% block actions %}{% endblock %}
+    </div>
+</div>

@@ -73,6 +73,7 @@ final class SeedRenderingCommand extends Command
     public const string SUBJECT_FETCHABLE = 'E2E Fetchable Image';
     public const string SUBJECT_QUOTED    = 'E2E Quoted Reply';
     public const string SUBJECT_TABLE     = 'E2E Commit Table';
+    public const string SUBJECT_FORWARD   = 'E2E Outlook Forward';
 
     /**
      * Markers the collapse-quoted-text spec keys off: the sender's new line must
@@ -80,6 +81,10 @@ final class SeedRenderingCommand extends Command
      */
     public const string QUOTED_NEW    = 'This is my brand-new reply text.';
     public const string QUOTED_BURIED = 'This is the original quoted history that starts hidden.';
+
+    /** The line Outlook for iOS writes above a forward, and the mail under it. */
+    public const string FORWARD_NEW    = 'Get Outlook for iOS';
+    public const string FORWARD_BURIED = 'This is the forwarded mail under the divider.';
 
     /**
      * The one remote reference in these fixtures that points at a host the proxy
@@ -169,7 +174,7 @@ final class SeedRenderingCommand extends Command
 
         $account = $this->account($user);
 
-        foreach ([self::SUBJECT_REMOTE, self::SUBJECT_PHISH, self::SUBJECT_LONG, self::SUBJECT_FETCHABLE, self::SUBJECT_QUOTED, self::SUBJECT_TABLE] as $subject) {
+        foreach ([self::SUBJECT_REMOTE, self::SUBJECT_PHISH, self::SUBJECT_LONG, self::SUBJECT_FETCHABLE, self::SUBJECT_QUOTED, self::SUBJECT_TABLE, self::SUBJECT_FORWARD] as $subject) {
             $this->removePreviousSeed($account, $subject);
         }
 
@@ -239,6 +244,17 @@ final class SeedRenderingCommand extends Command
             when:     $now->modify('-4 minutes'),
         );
 
+        $forward = $this->seedMessage(
+            account:  $account,
+            user:     $user,
+            label:    $inbox,
+            subject:  self::SUBJECT_FORWARD,
+            fromName: 'E2E Forwarder',
+            fromAddr: 'forwarder@e2e.test',
+            html:     $this->outlookForwardBody(),
+            when:     $now->modify('-4 minutes -30 seconds'),
+        );
+
         $table = $this->seedMessage(
             account:  $account,
             user:     $user,
@@ -258,7 +274,7 @@ final class SeedRenderingCommand extends Command
         $accountId = (int) $account->id;
         $threadIds = [];
 
-        foreach ([$remote, $phish, $long, $fetchable, $quoted, $table] as $message) {
+        foreach ([$remote, $phish, $long, $fetchable, $quoted, $forward, $table] as $message) {
             $this->stateManager->recordCreated($accountId, JmapObjectType::Email, (string) $message->id);
 
             if (null !== $message->thread) {
@@ -269,7 +285,7 @@ final class SeedRenderingCommand extends Command
         $this->stateManager->recordThreadsTouched($accountId, $threadIds);
         $this->entityManager->flush();
 
-        $io->success('Seeded 6 rendering threads.');
+        $io->success('Seeded 7 rendering threads.');
 
         return Command::SUCCESS;
     }
@@ -383,6 +399,26 @@ final class SeedRenderingCommand extends Command
             . '<div dir="ltr">%s</div></blockquote></div>',
             self::QUOTED_NEW,
             self::QUOTED_BURIED,
+        );
+    }
+
+    /**
+     * A forward from Outlook for iOS: its one line, then its divider, an
+     * inline-block `<hr>` 98% wide, then the header block and the mail. The
+     * toggle lands between the divider and the header block.
+     */
+    private function outlookForwardBody(): string
+    {
+        return sprintf(
+            '<div dir="ltr">%s</div>'
+            . '<hr style="display:inline-block; width:98%%" tabindex="-1">'
+            . '<div dir="ltr"><b>From:</b> Jane Roe &lt;jane@e2e.test&gt;<br>'
+            . '<b>Sent:</b> Thursday, December 17, 2026 9:27 AM<br>'
+            . '<b>To:</b> quoter@e2e.test<br>'
+            . '<b>Subject:</b> Your quote</div>'
+            . '<div>%s</div>',
+            self::FORWARD_NEW,
+            self::FORWARD_BURIED,
         );
     }
 

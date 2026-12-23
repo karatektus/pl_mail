@@ -515,7 +515,7 @@ row is laid out depends on how wide the list is.
 | **Preview** | What a stacked row shows of the message: **None**, **After the subject** on the subject's own line, **One line** or **Two lines** under it. A one-line row always shows the preview after the subject |
 | **Attachments** | **Hidden**, a **Paperclip**, or **Chips**: up to three files named under the preview, then "+N". A chip opens the viewer for a PDF, picture or video and downloads anything else |
 | **Labels** | **Before the subject** as chips, as **Dots** in the label's colour (its name shows on hover), on their **Own line**, or **Hidden** |
-| **Sender** | **Everyone** who wrote in the conversation, or the **Latest** sender alone. In Sent and Drafts a row names the recipients either way |
+| **Sender** | **Everyone** who wrote in the conversation, or the **Latest** sender alone. In Sent and Drafts a row names the recipients either way. A conversation holding a draft you have not sent ends the names in a red **Draft**, and its preview is the draft's, as in Gmail |
 | **Date** | **Smart** — the time today, the day this year, the full date before that — or **Date and time** on every row |
 | **Message count** | The number after a conversation's subject |
 | **Replied arrow** | An arrow in front of the subject when the newest mail in the conversation has been answered. Off by default |
@@ -757,7 +757,7 @@ forms. Links are forced to open away from the app.
 ### Summarising a long conversation
 
 Where the assistant is switched on — by an administrator, and by you in **Settings → Assistant** —
-a conversation of two or more messages carries a **Summarise this conversation** button at the
+a conversation of two or more messages, your drafts not counted, carries a **Summarise this conversation** button at the
 right-hand end of its subject line. Nothing is summarised until you press it, and until you do
 there is no summary to look at: the card appears above the messages when you ask for one, and not
 before. A summary is the most expensive thing plMail
@@ -767,7 +767,9 @@ it and keeps nothing.
 
 The summary is written from the messages themselves and nothing else — not from your notes in
 **Settings → Assistant**, which are for how *you* want to be written for and have no business
-shaping a description of somebody else's mail. A German conversation gets a German summary.
+shaping a description of somebody else's mail. A German conversation gets a German summary. Your
+drafts are left out: a reply you have not sent is not part of what was said, and the summary does
+not go out of date while you write one.
 
 #### When the conversation is too long to send whole
 
@@ -1549,7 +1551,8 @@ those restrictions, so you can always print what you were sent. The copy is made
 ### Signing a PDF
 
 **Sign** in the reader's toolbar opens a pad. Draw your signature with a mouse, a trackpad or a
-finger and press **Place on page**: the signature then follows the pointer over the pages, and a
+finger — the grip on the pad's top edge drags it taller when a trackpad stroke keeps running off it
+— and press **Place on page**: the signature then follows the pointer over the pages, and a
 click puts it down there, centred on the click. Esc puts it back without placing it, and Enter puts
 it in the middle of the page you are reading. Once placed it can still be dragged, the corner handle
 resizes it, and the × removes it. Then either **Reply with signed copy**, which opens a reply with
@@ -1623,6 +1626,11 @@ whether it is separated by semicolons, commas, new lines or spaces, and with or 
 (`jo@jo.fr; Ann <ann@example.org>`, `jo@jo.fr jo2@jo.fr`). A space inside a name does not split
 it. An address already on the field is not added twice, and a
 piece that is not an address stays in the box, reported, for you to correct.
+
+**Mail to Bcc only** — To and Cc left empty, everybody in Bcc — goes out with
+`To: undisclosed-recipients:;`, the way other mail programs send it: the recipients see that the
+list was hidden rather than an empty To, and spam filters that count a missing To against a mail
+have nothing to count. There is no need to put your own address in To for that.
 
 **Attach files** takes files from your machine, up to **150 MB per file**; how large the whole
 message may be is the sending account's to say (see below). **Attach from a
@@ -1886,7 +1894,8 @@ retargeting — but forwarding always does, and the recipient is the one thing a
 so the field is the first thing under the caret rather than a line of text describing it.
 
 A forward carries the original's attachments with it, already attached and removable like any
-other; pictures that are part of the body stay in the quote. A reply does not carry them.
+other. Pictures that are part of the body stay in the quote, in a forward and in a reply alike; a
+reply does not carry the attachments.
 
 A forward opens with the original folded behind the **show quoted text** pill. If you would rather
 see it spread out from the start, **Settings → Reading & writing → Compose** has the switch — folded stays
@@ -2021,7 +2030,8 @@ common emoji and **More emoji** for the full picker; clicking a chip someone els
 same emoji.
 
 A reaction is a real mail. It goes to everybody the message went to, from the address the message
-came in for, and is sent at once — there is no undo window. Gmail shows it as a reaction; every
+came in for, and is held for your [undo send](#undo-send) time first, with an **Undo** in the
+toast, like a written mail; with undo send **Off** it goes at once. Gmail shows it as a reaction; every
 other program shows the fallback mail. plMail keeps Gmail's own limits, so the button is not offered:
 
 - on mail from a mailing list,
@@ -2066,8 +2076,16 @@ sent before anything is attached to anything.
 
 ## Undo send
 
-Pressing send queues the message with a **ten-second** delay. What the composer does meanwhile is
-yours to choose, under **Settings → Reading & writing → Compose → When you press Send**:
+Pressing send holds the message for a moment before it leaves, so a wrong recipient, a forgotten
+attachment or a typo can still be caught. How long is yours to choose, under **Settings → Reading &
+writing → Compose → Undo send**: **Off**, **5 s**, **10 s** (the default), **20 s** or **30 s**. The
+**Undo** is offered for two seconds less than that, so that a last-moment click does not race the
+mail out of the door; with **Off** the mail goes at once and there is nothing to undo. Longer holds
+are what [scheduled send](#scheduled-send) is for. The same time holds a [reaction](#reactions), and
+the phone apps read it too.
+
+What the composer does meanwhile is yours to choose as well, under **Settings → Reading & writing →
+Compose → When you press Send**:
 
 - **Close it**, the default. The composer closes as soon as the server has the message, and a
   **Sending…** toast with an **Undo** button counts the cancel down. While the server is still
@@ -2095,8 +2113,8 @@ was.
 
 Lose — press Undo in the last moments, after the job has already claimed the message — and you are
 told so plainly: *Too late — that message had already been sent.* You are not handed an editable copy
-of mail that has gone out. Because the window offered is eight seconds against a ten-second hold,
-losing is rare rather than routine.
+of mail that has gone out. Because the window offered ends two seconds before the hold does, losing
+is rare rather than routine.
 
 ## When a send fails
 

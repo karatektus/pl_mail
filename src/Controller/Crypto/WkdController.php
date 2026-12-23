@@ -6,6 +6,7 @@ namespace App\Controller\Crypto;
 
 use App\Service\Crypto\WkdDirectory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -55,6 +56,7 @@ final class WkdController extends AbstractController
 
     public function __construct(
         private readonly WkdDirectory                $directory,
+        #[Target('wkd_serve')]
         private readonly RateLimiterFactoryInterface $wkdServeLimiter,
     ) {}
 

@@ -73,13 +73,13 @@ class MailRule
      *
      * @var array<string,mixed>
      */
-    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '{}'])]
+    #[ORM\Column(type: Types::JSONB, options: ['default' => '{}'])]
     public array $conditions = [];
 
     /**
      * @var list<array<string,mixed>> list of {type, ...}
      */
-    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '[]'])]
+    #[ORM\Column(type: Types::JSONB, options: ['default' => '[]'])]
     public array $actions = [];
 
     #[ORM\Column(options: ['default' => true])]

@@ -33,6 +33,7 @@ use App\Service\Mail\InvalidScheduleException;
 use App\Service\Mail\MessageEraser;
 use App\Service\Mail\ReplyDraftBuilder;
 use App\Service\Mail\ScheduledSendResolver;
+use App\Service\Mail\UndoSendWindow;
 use App\Service\Mail\SenderResolver;
 use App\Service\Mail\SendSize\SendSizeCheck;
 use Doctrine\ORM\EntityManagerInterface;
@@ -67,28 +68,23 @@ class ComposeController extends AbstractController
     use ChecksCsrf;
     use RendersTurboStreams;
 
-    /** Matches the DelayStamp on the send job. */
-    private const int SEND_DELAY_MS = 10_000;
+    // How long a send is held and how long its cancel is offered are the
+    // user's (#1228) and come from UndoSendWindow, which also says why the
+    // cancel window is shorter than the hold. They were constants here.
 
     /**
-     * How long the cancel affordance is actually offered for — deliberately
-     * SHORTER than the hold above, and that gap is the fix for a reproducible
-     * bug rather than a comfort margin.
+     * The window's draft was saved by the request that opened it, to hold the
+     * files or pictures a forward or reply copies — not because anything was
+     * written. Closed untouched, the composer deletes it again (#1206): an
+     * untouched reply or forward leaves no draft (#1216), and a draft the
+     * server made only to hang copies off is no exception to that.
      *
-     * The inline reply bar used to count the full ten seconds, so the last
-     * click it accepted was at the very instant the worker picked the envelope
-     * up. Cancelling at 9.9s then meant a POST whose UPDATE landed after the
-     * send had begun: HTTP 200, "send cancelled", mail delivered. The dock's
-     * toast never showed this because it happened to close at eight seconds,
-     * which is where this number comes from — the two surfaces now share it
-     * instead of one of them being accidentally safe.
-     *
-     * The two seconds are not the guarantee, they are the margin. The
-     * guarantee is MessageSendRepository::claimForSend(): a cancel that loses
-     * anyway — a slow request, a busy worker — is now TOLD it lost. This is
-     * what keeps that path rare enough to be an edge case.
+     * A render-time extra rather than part of the context, on purpose: only
+     * the first render of the window is the one the server saved for. Any
+     * later render — a validation error, a cancelled send — is of a draft
+     * somebody has since worked on, and must not be deleted on close.
      */
-    private const int CANCEL_WINDOW_MS = 8_000;
+    private const string OPENED_SAVED = 'openedSaved';
 
     public function __construct(
         private readonly EntityManagerInterface  $em,
@@ -113,6 +109,7 @@ class ComposeController extends AbstractController
         private readonly SealedDrafts            $sealedDrafts,
         private readonly DefaultBccProvider      $defaultBcc,
         private readonly SendSizeCheck           $sendSize,
+        private readonly UndoSendWindow          $undoSend,
     )
     {
     }
@@ -295,6 +292,8 @@ class ComposeController extends AbstractController
             (string) file_get_contents($file->getPathname()),
         );
 
+        $this->embedQuotedImages($original, $draft, $account);
+
         return $this->composeWindow($ctx, $draft, $account);
     }
 
@@ -315,6 +314,22 @@ class ComposeController extends AbstractController
     }
 
     /**
+     * The images the quoted original shows, copied onto a draft that is already
+     * saved (#1206) — saved because the copies are bucketed by message id.
+     *
+     * Saved again when any came along: embed() marks the quote's references as
+     * the draft's own, and the row has to hold the body the window shows even
+     * when the window is closed before its first autosave. One copy for the
+     * forward and every kind of reply, so they cannot come to differ.
+     */
+    private function embedQuotedImages(Message $original, Message $draft, Account $account): void
+    {
+        if (0 < $this->forwardedAttachments->embed($original, $draft)) {
+            $this->drafts->save($draft, $account);
+        }
+    }
+
+    /**
      * The body reply() and replyAll() share, which was the whole of both.
      */
     private function replyWindow(ComposeContext $ctx, Message $original, bool $replyAll = false): Response
@@ -325,7 +340,18 @@ class ComposeController extends AbstractController
         $account = $this->replyAccount($original);
         $draft   = $this->replyDrafts->reply($original, $account, replyAll: $replyAll);
 
-        return $this->composeWindow($ctx, $draft, $account);
+        // The images the quoted original shows come along, as on a forward;
+        // its files do not. A reply to a mail without such images stays
+        // unsaved until its first autosave, as before.
+        if (false === $this->forwardedAttachments->showsImages($original)) {
+            return $this->composeWindow($ctx, $draft, $account);
+        }
+
+        $draft->sentBy = $this->currentUser();
+        $this->drafts->save($draft, $account);
+        $this->embedQuotedImages($original, $draft, $account);
+
+        return $this->composeWindow($ctx, $draft, $account, [self::OPENED_SAVED => true]);
     }
 
     /**
@@ -343,14 +369,18 @@ class ComposeController extends AbstractController
         return $this->window->defaultAccountFor($this->currentUser());
     }
 
-    /** A built draft, dressed as the window that edits it. */
-    private function composeWindow(ComposeContext $ctx, Message $draft, Account $account): Response
+    /**
+     * A built draft, dressed as the window that edits it.
+     *
+     * @param array<string, mixed> $extra render-time variables, as renderWindow() takes them
+     */
+    private function composeWindow(ComposeContext $ctx, Message $draft, Account $account, array $extra = []): Response
     {
         $form = $this->formFactory->create($draft, $ctx, $this->currentUser());
         $form->get('account')->setData($this->senders->tokenFor($draft, $account));
         $this->addressFields->hydrate($form, $draft, $this->getUser());
 
-        return $this->renderWindow($form, $draft, $ctx);
+        return $this->renderWindow($form, $draft, $ctx, $extra);
     }
 
     #[Route('/forward/{id}', name: 'forward', methods: ['GET'])]
@@ -378,18 +408,19 @@ class ComposeController extends AbstractController
         // the bytes are bucketed by message id and a draft the window has
         // merely built does not have one — the window then edits that row
         // instead of creating one on its first autosave. A mail with nothing
-        // to attach stays unsaved, as before.
+        // to copy stays unsaved, as before. The images the body shows come
+        // along too.
+        $saved = false;
+
         if (true === $this->forwardedAttachments->has($original)) {
             $draft->sentBy = $this->currentUser();
             $this->drafts->save($draft, $account);
             $this->forwardedAttachments->copy($original, $draft);
+            $this->embedQuotedImages($original, $draft, $account);
+            $saved = true;
         }
 
-        $form = $this->formFactory->create($draft, $ctx, $this->currentUser());
-        $form->get('account')->setData($this->senders->tokenFor($draft, $account));
-        $this->addressFields->hydrate($form, $draft, $this->getUser());
-
-        return $this->renderWindow($form, $draft, $ctx);
+        return $this->composeWindow($ctx, $draft, $account, [self::OPENED_SAVED => $saved]);
     }
 
     /**
@@ -630,10 +661,14 @@ class ComposeController extends AbstractController
 
             // The row's schedule as it stands, usually none: the envelope is
             // only honoured while the row still says the same. See
-            // SendMessageMessage.
+            // SendMessageMessage. Held for the user's undo window (#1228);
+            // Off dispatches with no delay at all rather than a DelayStamp of
+            // nothing, so the send is not routed through the delayed queue.
+            $hold = $this->undoSend->holdMs($this->currentUser());
+
             $this->bus->dispatch(
                 new SendMessageMessage($message->id, $message->submissionSendAt),
-                [new DelayStamp(self::SEND_DELAY_MS)],
+                $hold > 0 ? [new DelayStamp($hold)] : [],
             );
 
             return $this->sendResponse($message, $ctx);
@@ -653,8 +688,8 @@ class ComposeController extends AbstractController
      * to have an unsendable address is a bounce nobody is watching for, three
      * days after the window that could have said so was closed.
      *
-     * What it does NOT share is the send guard's fixed ten seconds. That delay
-     * *is* the undo window (SEND_DELAY_MS); here the hold is whatever was
+     * What it does NOT share is the send guard's hold. That delay *is* the
+     * undo window (UndoSendWindow); here the hold is whatever was
      * asked for, and the cancel affordance is the schedule itself — the toast
      * and the menu both offer it for as long as the mail has not left.
      */
@@ -863,7 +898,7 @@ class ComposeController extends AbstractController
      *
      * Same act as undo(), different surface — and the difference is the whole
      * point of it. undo() answers with the composer reopened, because it exists
-     * to catch a send you regretted while the ten seconds were still running
+     * to catch a send you regretted while its undo window was still running
      * and you were still looking at what you wrote. A hold set on Friday is
      * called off on Monday from a list of forty rows, where reopening the
      * window would be an interruption, not a rescue. So this one answers with
@@ -997,6 +1032,16 @@ class ComposeController extends AbstractController
             User::SEND_FEEDBACK_OPTIMISTIC,
         );
 
+        $cancelWindow = $this->undoSend->cancelMs($user);
+
+        // Off (#1228): there is nothing to cancel, so there is nothing to
+        // count down — in either shape. The window closes now and the message
+        // is filed the way the end of a cancel window files it; the outcome
+        // toast is the worker's, as always.
+        if (0 === $cancelWindow) {
+            return $this->sent($ctx, $message);
+        }
+
         $undoUrl = $this->generateUrl(
             'app_compose_mail_undo',
             $ctx->urlParams() + ['id' => $message->id],
@@ -1011,8 +1056,8 @@ class ComposeController extends AbstractController
                 'thread'  => $message->thread,
                 'ctx'     => $ctx,
                 'undoUrl' => $undoUrl,
-                // The CANCEL window, not the send delay — see CANCEL_WINDOW_MS.
-                'cancelWindow' => self::CANCEL_WINDOW_MS,
+                // The CANCEL window, not the send delay — see UndoSendWindow.
+                'cancelWindow' => $cancelWindow,
             ]);
         }
 
@@ -1025,8 +1070,8 @@ class ComposeController extends AbstractController
             ),
             // The CANCEL window, not the send delay. Offering the whole delay
             // is what let a click land after the worker had already claimed
-            // the message — see CANCEL_WINDOW_MS.
-            'cancelWindow' => self::CANCEL_WINDOW_MS,
+            // the message — see UndoSendWindow.
+            'cancelWindow' => $cancelWindow,
         ]);
     }
 
@@ -1034,7 +1079,7 @@ class ComposeController extends AbstractController
      * The cancel window has run out: file the message and close the window.
      *
      * Deliberately a separate request rather than something the send response
-     * could have done, because it happens eight seconds after that response
+     * could have done, because it happens a cancel window after that response
      * and the difference between the two moments is the entire feature. Until
      * it runs, the composer is still on screen with the message in it and one
      * click calls the send off.

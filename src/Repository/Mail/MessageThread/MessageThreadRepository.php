@@ -20,6 +20,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -491,13 +492,13 @@ class MessageThreadRepository extends ServiceEntityRepository
         // Pins first, as in every folder list (#654) — see
         // ListSortOrder::pinnedFirst().
         return ListSortOrder::pinnedFirst($qb, 'thread')
-            ->addOrderBy('thread.lastMessageAt', 'DESC')
+            ->addOrderBy('thread.lastMessageAt', SortDirection::Descending)
             // This one is paginated, which is the case the rule exists for:
             // LIMIT/OFFSET over a non-deterministic sort can show one
             // conversation on two pages and another on none. The folder lists
             // get this from ListSortOrder::applyTo(); this method predates that
             // and spells its own order, so it has to spell the tiebreaker too.
-            ->addOrderBy('thread.id', 'DESC')
+            ->addOrderBy('thread.id', SortDirection::Descending)
             ->setFirstResult(($page - 1) * $perPage)
             ->setMaxResults($perPage)
             ->getQuery()

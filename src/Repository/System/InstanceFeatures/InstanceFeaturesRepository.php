@@ -8,6 +8,7 @@ use App\Entity\System\InstanceFeatures;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<InstanceFeatures>
@@ -29,7 +30,7 @@ final class InstanceFeaturesRepository extends ServiceEntityRepository
     public function current(): ?InstanceFeatures
     {
         return $this->createQueryBuilder('features')
-            ->orderBy('features.id', 'ASC')
+            ->orderBy('features.id', SortDirection::Ascending)
             ->setMaxResults(1)
             ->getQuery()
             ->setHint(Query::HINT_REFRESH, true)

@@ -10,6 +10,7 @@ use App\Entity\User\User;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<TaskList>
@@ -67,8 +68,8 @@ class TaskListRepository extends ServiceEntityRepository
             ->setParameter('before', $before)
             ->setParameter('now', $now ?? new DateTimeImmutable())
             ->setParameter('epoch', new DateTimeImmutable('@0'))
-            ->orderBy('dueSince', 'ASC')
-            ->addOrderBy('list.id', 'ASC')
+            ->orderBy('dueSince', SortDirection::Ascending)
+            ->addOrderBy('list.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -121,9 +122,9 @@ class TaskListRepository extends ServiceEntityRepository
             ->where('account.id IN (:accounts)')
             ->andWhere('list.usr = account.usr')
             ->setParameter('accounts', $accountIds)
-            ->orderBy('account.id', 'ASC')
-            ->addOrderBy('list.sortOrder', 'ASC')
-            ->addOrderBy('list.name', 'ASC')
+            ->orderBy('account.id', SortDirection::Ascending)
+            ->addOrderBy('list.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('list.name', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

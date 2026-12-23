@@ -213,6 +213,18 @@ conversation, and the email list shows the conversation's arrival on its emails.
        thread), and the hold belongs to the draft either way. #}
     {% set scheduledId = scheduledAt is not null ? draftMessage.id : null %}
 
+    {# The red "Draft" after the participants (#1223), as Gmail writes it. The
+       snippet beside it is the newest message's, and when that is an unsent
+       reply it read as one that had gone: nothing on the row said otherwise
+       outside the Drafts list. Not in Drafts, where every row is one and the
+       column names the recipients; not in the bin, which has its own badge for
+       a thrown-away draft; not on a scheduled draft, whose clock badge already
+       says more than "Draft" would. #}
+    {% set draftMark = draftMessage
+        and not draft_scope
+        and not bin_view()
+        and scheduledAt is null %}
+
     {% set hasAttachment = row.narrowed ? row.hasAttachments : item.attachmentCount > 0 %}
     {% set senderSeed = latest ? (latest.fromAddress ?: sender) : sender %}
     {# The sender picture (#639) belongs to the newest message somebody ELSE
@@ -282,6 +294,11 @@ conversation, and the email list shows the conversation's arrival on its emails.
     {% set scheduledAt = (item.isDraft and item.sentAt is null)
         ? item.submissionSendAt : null %}
     {% set scheduledId = scheduledAt is not null ? item.id : null %}
+    {# The conversation row's rule, for a draft listed on its own (#615). #}
+    {% set draftMark = item.isDraft
+        and not draft_scope
+        and not bin_view()
+        and scheduledAt is null %}
 
     {% set href = path('app_mail_message', { id: item.id }) %}
     {% set rowId = item.id %}
@@ -506,7 +523,7 @@ be a worse regression than the one this feature fixes.
            Colour comes from the address and is never stored, so it is the same
            circle for the same person on every device — see
            SenderAvatarExtension. #}
-        <label class="relative z-10 pointer-events-auto flex-shrink-0 cursor-pointer group/avatar"
+        <label class="relative z-10 pointer-events-auto shrink-0 cursor-pointer group/avatar"
                data-action="mousedown->mail--message-row#keepTextSelection click->mail--message-row#pickModified">
             {# `click` before `change`: the click knows whether Shift was held,
                which is what makes it a range (#667); the change tells the
@@ -575,7 +592,7 @@ be a worse regression than the one this feature fixes.
                column (one line). `min-w-0` is for the middle one: a grid item
                will not shrink under its content without it, and a long sender
                would push the column past its 10rem. #}
-            <div data-row-sender class="min-w-0 flex items-center justify-between gap-2 row-line:justify-start row-line:w-40 row-line:flex-shrink-0">
+            <div data-row-sender class="min-w-0 flex items-center justify-between gap-2 row-line:justify-start row-line:w-40 row-line:shrink-0">
                 {# Sender and its marker travel together in one group, so the
                    badge sits to the LEFT of the name at both container widths.
                    Hanging it off the outer flex instead would have put it at
@@ -661,6 +678,14 @@ be a worse regression than the one this feature fixes.
                         <span data-row-sender-name="everyone">{{ sender }}</span>
                         <span data-row-sender-name="latest">{{ latestSender }}</span>
                     </span>
+
+                    {# Outside the truncated names, so a long participant list
+                       cuts the names short and never the mark. #}
+                    {% if draftMark %}
+                        <span class="shrink-0 text-sm font-normal text-danger" data-row-draft-mark>
+                            {{- 'message.draft'|trans -}}
+                        </span>
+                    {% endif %}
                 </span>
             </div>
 
@@ -687,7 +712,7 @@ be a worse regression than the one this feature fixes.
                    on this box rather than on the subject, so the two sit level
                    when they share a line. #}
                 <div class="min-w-0 flex flex-col mt-1 row-band:mt-0 row-line:mt-0 row-split:contents row-inline:flex-row row-inline:items-baseline row-inline:gap-2">
-                    <span data-row-subject class="truncate text-sm row-inline:flex-shrink-0 row-inline:max-w-[45%]
+                    <span data-row-subject class="truncate text-sm row-inline:shrink-0 row-inline:max-w-[45%]
                                  {{ unread ? 'font-semibold text-ink' : 'font-normal text-ink-soft' }}">
                         {# Labels in front of the subject, as Gmail's list has
                            them — or as coloured dots in the same place. One of
@@ -936,7 +961,7 @@ be a worse regression than the one this feature fixes.
            the star's own `mt-1`, so the two sit level with the two lines of
            text. #}
         <div data-row-meta
-             class="flex flex-shrink-0 ml-2
+             class="flex shrink-0 ml-2
                     flex-col items-end self-start
                     row-line:flex-row-reverse row-line:items-center row-line:justify-end row-line:gap-2
                     row-line:self-center row-line:w-36">

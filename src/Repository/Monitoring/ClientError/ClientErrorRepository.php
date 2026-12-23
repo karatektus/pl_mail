@@ -7,6 +7,7 @@ namespace App\Repository\Monitoring\ClientError;
 use App\Entity\Monitoring\ClientError;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<ClientError>
@@ -31,8 +32,8 @@ final class ClientErrorRepository extends ServiceEntityRepository
     {
         /** @var list<ClientError> $rows */
         $rows = $this->createQueryBuilder('e')
-            ->orderBy('e.lastSeenAt', 'DESC')
-            ->addOrderBy('e.id', 'DESC')
+            ->orderBy('e.lastSeenAt', SortDirection::Descending)
+            ->addOrderBy('e.id', SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

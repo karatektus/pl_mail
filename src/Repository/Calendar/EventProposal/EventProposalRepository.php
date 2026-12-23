@@ -11,6 +11,7 @@ use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<EventProposal>
@@ -60,7 +61,7 @@ class EventProposalRepository extends ServiceEntityRepository
             ->join('proposal.message', 'message')
             ->where('message.thread = :thread')
             ->setParameter('thread', $thread)
-            ->orderBy('proposal.id', 'ASC')
+            ->orderBy('proposal.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -77,7 +78,7 @@ class EventProposalRepository extends ServiceEntityRepository
             ->join('proposal.message', 'message')
             ->where('proposal.message = :message')
             ->setParameter('message', $message)
-            ->orderBy('proposal.id', 'ASC')
+            ->orderBy('proposal.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

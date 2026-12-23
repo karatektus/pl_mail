@@ -170,6 +170,37 @@ final readonly class MailBodySanitizer
     }
 
     /**
+     * A received mail's body, on its way into the quote under a reply or a
+     * forward.
+     *
+     * sanitizeFragment() with one difference: `cid:` images keep their src.
+     * The quote used to go through sanitizeFragment() itself, whose allow-list
+     * has no `cid:` scheme, so every embedded image arrived in the draft as an
+     * `<img>` with no src at all — not even a broken icon, just nothing where
+     * the screenshot was, in the window and for the recipient (#1206). Kept, the
+     * reference is what ForwardedAttachments::embed() pairs with the copy of
+     * the part it names; a `cid:` it could not copy shows as a broken image,
+     * which at least says something was there.
+     *
+     * Still the mail allow-list and not the compose one: the compose markers
+     * (`data-quoted`, `data-pl-signature`, …) are the composer's own, and a
+     * stranger's mail must not arrive carrying them. The `cid:` references are
+     * restored as sanitizeComposedBody() restores them, for the same reason.
+     */
+    public function sanitizeQuotedBody(?string $html): string
+    {
+        if (null === $html || '' === trim($html)) {
+            return '';
+        }
+
+        $sanitizer = new HtmlSanitizer($this->allowList()->allowMediaSchemes(['https', 'http', 'data', 'cid']));
+
+        return trim($this->restoreCidReferences(
+            $sanitizer->sanitize(self::withoutStyleSheets(CharsetHelper::retagHtmlAsUtf8($html))),
+        ));
+    }
+
+    /**
      * A body the user composed here, on its way into the database.
      *
      * The same allow-list as inbound mail, because a composed body contains

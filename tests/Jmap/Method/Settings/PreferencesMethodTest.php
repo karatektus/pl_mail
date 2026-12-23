@@ -158,6 +158,28 @@ final class PreferencesMethodTest extends JmapTestCase
         self::assertSame([true, false], $capability['messageList']['avatars']);
     }
 
+    /**
+     * The undo send time (#1228): what the web stores, read and written as
+     * seconds, with only the offered choices accepted — an app that hands
+     * back 45 is told so rather than finding the web showing ten.
+     */
+    public function testTheUndoSendTimeIsOneOfTheOfferedChoices(): void
+    {
+        self::assertSame(10, $this->get()['list'][0]['undoSendSeconds'], 'the default');
+
+        $result = $this->set(['undoSendSeconds' => 0]);
+        self::assertNull($result['updated']['singleton'], 'stored as sent');
+        self::assertSame(0, $this->get()['list'][0]['undoSendSeconds']);
+        self::assertSame(0, $this->user->undoSendSeconds, 'what the web reads');
+
+        $refused = static fn (array $result): string => $result['notUpdated']['singleton']['type'] ?? 'accepted';
+        self::assertSame('invalidProperties', $refused($this->set(['undoSendSeconds' => 45])));
+        self::assertSame('invalidProperties', $refused($this->set(['undoSendSeconds' => '10'])));
+
+        $capability = self::getContainer()->get(SessionBuilder::class)->build($this->user)['capabilities'][Capability::PREFERENCES];
+        self::assertSame(User::UNDO_SEND_CHOICES, $capability['undoSendChoices']);
+    }
+
     public function testANewSortingSourceReFilesTheMailbox(): void
     {
         $this->set(['inboxTabs' => false]);

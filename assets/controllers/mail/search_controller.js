@@ -973,7 +973,7 @@ export default class extends Controller {
                     class="group w-full flex items-center gap-2.5 px-3 py-2 text-sm text-ink-soft
                            hover:bg-hover transition-colors text-left"
                 >
-                    <i class="fa-solid fa-clock-rotate-left text-ink-faint w-3.5 flex-shrink-0" aria-hidden="true"></i>
+                    <i class="fa-solid fa-clock-rotate-left text-ink-faint w-3.5 shrink-0" aria-hidden="true"></i>
                     <span class="flex-1 truncate">${this._escape(item.query)}</span>
                     <span
                         role="button"
@@ -996,8 +996,8 @@ export default class extends Controller {
         // else keeps the icon. The URL is same-origin and owner-gated.
         const avatar = item.photoUrl
             ? `<img src="${this._escape(item.photoUrl)}" alt="" aria-hidden="true"
-                    class="w-3.5 h-3.5 rounded-full object-cover flex-shrink-0">`
-            : `<i class="fa-solid ${icon} text-ink-faint w-3.5 flex-shrink-0" aria-hidden="true"></i>`;
+                    class="w-3.5 h-3.5 rounded-full object-cover shrink-0">`
+            : `<i class="fa-solid ${icon} text-ink-faint w-3.5 shrink-0" aria-hidden="true"></i>`;
 
         return `
             <li role="presentation">

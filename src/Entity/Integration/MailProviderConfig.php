@@ -8,6 +8,7 @@ use App\Domain\Enum\Account\MailProvider;
 use App\Domain\Trait\TimestampableTrait;
 use App\Infrastructure\Doctrine\Type\EncryptedStringType;
 use App\Repository\Integration\MailProviderConfig\MailProviderConfigRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -75,7 +76,7 @@ class MailProviderConfig
     public ?string $pushVerificationToken = null;
 
     /** @var array<string,mixed> */
-    #[ORM\Column(type: 'json', options: ['jsonb' => true])]
+    #[ORM\Column(type: Types::JSONB)]
     public array $settings = [];
 
     /**

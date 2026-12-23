@@ -55,7 +55,7 @@ Variables:
                 data-controller="compose--frame-target"
                 class="flex items-center gap-3 cursor-pointer group"
             >
-                <div class="w-9 h-9 rounded-full bg-sunken border border-line flex-shrink-0 flex items-center justify-center text-ink-faint text-sm">
+                <div class="w-9 h-9 rounded-full bg-sunken border border-line shrink-0 flex items-center justify-center text-ink-faint text-sm">
                     <i class="fa-regular fa-pen-to-square text-xs" aria-hidden="true"></i>
                 </div>
 
@@ -148,7 +148,7 @@ Variables:
         {# And the same picture (#639), over the initial. #}
         {% set senderPicture = sender_picture(message.fromAddress, message.senderVerified) %}
         <div {{ pictures.attributes(message.fromAddress, message.senderVerified, senderPicture) }}
-             class="relative overflow-hidden w-9 h-9 rounded-full flex-shrink-0 flex items-center justify-center text-sm font-semibold select-none
+             class="relative overflow-hidden w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-sm font-semibold select-none
                     {{ (message.fromAddress ?: message.fromName)|avatar_tone }}">
             {{ message.fromName|avatar_initial(message.fromAddress) }}{{ pictures.image(senderPicture) }}
         </div>
@@ -249,7 +249,7 @@ Variables:
             </div>
         </div>
 
-        <div class="thread-message-meta flex items-center gap-1 flex-shrink-0">
+        <div class="thread-message-meta flex items-center gap-1 shrink-0">
             <span class="thread-message-date text-xs text-ink-faint whitespace-nowrap">
                 {# Date through the locale, time through the user's 12/24-hour
                    setting: the two answer different questions and only one of

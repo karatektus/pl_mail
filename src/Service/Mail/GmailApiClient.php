@@ -50,6 +50,12 @@ final class GmailApiClient
      */
     private const int MESSAGES_PER_REQUEST = 5;
 
+    /**
+     * Records per history.list page: the most Gmail accepts. See
+     * historyPages().
+     */
+    private const int HISTORY_PAGE_SIZE = 500;
+
     private const array TRANSIENT_REASONS = [
         'rateLimitExceeded',
         'userRateLimitExceeded',
@@ -540,20 +546,42 @@ final class GmailApiClient
     // ── history ───────────────────────────────────────────────────────────────
 
     /**
-     * Fetch history records since a given historyId.
+     * The history records since a given historyId, one page at a time.
+     *
+     * A generator, and not the list it used to return (#1185). That list held
+     * every record of the window until the last page had come in, and after a
+     * mass action in Gmail — a category trashed, then Trash emptied — the
+     * window holds hundreds of thousands of them, each a nested array. The
+     * sync child grew past the machine's memory, was killed, and started again
+     * from the same cursor at the next schedule, so the account never received
+     * mail again. A page at a time, the caller holds at most one page.
+     *
+     * Each page carries the cursor that is safe to store once it has been
+     * dealt with. Gmail returns the records in increasing historyId order, so
+     * on every page but the last that is the id of the page's last record:
+     * everything up to it has been seen, and a sync that dies on the next page
+     * resumes there rather than at the start of the window. The response's own
+     * `historyId` is the mailbox's current one, not the page's, and is safe
+     * only on the last page — stored earlier, the records of the pages still
+     * to come would be skipped for good.
+     *
+     * Nothing is requested until the caller starts iterating, so an expired
+     * cursor's 404 comes out of the first iteration, not out of this call.
      *
      * @param array<string,string|int> $params
-     * @return array{history: list<array<string,mixed>>, historyId: string}
+     * @return \Generator<int, array{history: list<array<string,mixed>>, cursor: string}>
      */
-    public function listHistory(Account $account, string $startHistoryId, array $params = []): array
+    public function historyPages(Account $account, string $startHistoryId, array $params = []): \Generator
     {
-        $token           = $this->tokenManager->getValidAccessToken($account);
-        $history         = [];
-        $page            = null;
-        $latestHistoryId = $startHistoryId;
+        $token  = $this->tokenManager->getValidAccessToken($account);
+        $page   = null;
+        $cursor = $startHistoryId;
 
         do {
-            $query = array_merge($params, ['startHistoryId' => $startHistoryId]);
+            // The largest page Gmail allows. A page is bounded memory either
+            // way; the default of 100 only multiplies the round trips through
+            // a window of hundreds of thousands of records by five.
+            $query = array_merge(['maxResults' => self::HISTORY_PAGE_SIZE], $params, ['startHistoryId' => $startHistoryId]);
 
             if (null !== $page) {
                 $query['pageToken'] = $page;
@@ -564,22 +592,25 @@ final class GmailApiClient
                 'query'       => $query,
             ]);
 
-            $body = $this->decode($account, $response, 'history.list');
-            $page = $body['nextPageToken'] ?? null;
+            $body    = $this->decode($account, $response, 'history.list');
+            $page    = $body['nextPageToken'] ?? null;
+            $history = array_values($body['history'] ?? []);
 
-            if (true === isset($body['historyId'])) {
-                $latestHistoryId = (string) $body['historyId'];
+            unset($body['history']);
+
+            if (null === $page) {
+                if (true === isset($body['historyId'])) {
+                    $cursor = (string) $body['historyId'];
+                }
+            } elseif ([] !== $history && true === isset($history[array_key_last($history)]['id'])) {
+                $cursor = (string) $history[array_key_last($history)]['id'];
             }
 
-            foreach ($body['history'] ?? [] as $record) {
-                $history[] = $record;
-            }
+            yield [
+                'history' => $history,
+                'cursor'  => $cursor,
+            ];
         } while (null !== $page);
-
-        return [
-            'history'   => $history,
-            'historyId' => $latestHistoryId,
-        ];
     }
 
     // ── watch / push ──────────────────────────────────────────────────────────

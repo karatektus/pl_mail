@@ -12,7 +12,7 @@ language. One copy for the composer's picker and the reaction picker
 {% macro values(controller) -%}
     {%- set locale = app.request.locale|split('_')|first -%}
     data-{{ controller }}-locale-value="{{ locale }}"
-    data-{{ controller }}-data-source-value="{{ asset('emoji/' ~ (locale in ['de', 'fr', 'zh', 'ja'] ? locale : 'en') ~ '/data.json') }}"
+    data-{{ controller }}-data-source-value="{{ asset('emoji/' ~ (locale in ['de', 'fr', 'zh', 'ja', 'ko'] ? locale : 'en') ~ '/data.json') }}"
     data-{{ controller }}-i18n-value="{{ {
         categoriesLabel:         'compose.emoji.categories'|trans,
         emojiUnsupportedMessage: 'compose.emoji.unsupported'|trans,

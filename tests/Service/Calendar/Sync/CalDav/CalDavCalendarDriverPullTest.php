@@ -197,7 +197,7 @@ final class CalDavCalendarDriverPullTest extends TestCase
         );
 
         $this->expectException(CalendarSyncException::class);
-        $this->expectExceptionMessage('returned none of them');
+        $this->expectExceptionMessageIsOrContains('returned none of them');
 
         $fixture->driver->pull(CalDavFixture::calendar(), 'sync-token-17');
     }

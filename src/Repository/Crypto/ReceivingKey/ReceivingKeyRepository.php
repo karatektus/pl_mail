@@ -9,6 +9,7 @@ use App\Entity\Crypto\ReceivingKey;
 use App\Entity\User\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<ReceivingKey>
@@ -53,7 +54,7 @@ class ReceivingKeyRepository extends ServiceEntityRepository
             ->andWhere('userKey.status = :active')
             ->setParameter('users', $userIds)
             ->setParameter('active', UserKeyStatus::Active)
-            ->orderBy('userKey.id', 'ASC')
+            ->orderBy('userKey.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 

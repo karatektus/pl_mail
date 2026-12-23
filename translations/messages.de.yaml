@@ -1992,6 +1992,7 @@ attachment:
         action: Unterschreiben
         draw: 'Zeichne deine Unterschrift und klick dann auf die Stelle der Seite, an die sie gehört.'
         clear: Neu zeichnen
+        resize: 'Ziehen, um die Zeichenfläche zu vergrößern'
         cancel: Abbrechen
         place: Auf die Seite setzen
         hint: 'Zieh einen Stempel zum Nachjustieren und häng die Kopie dann an eine Antwort.'
@@ -4094,6 +4095,7 @@ message:
         always: 'Bilder von %sender% immer anzeigen'
         always_domain: 'Bilder von allen bei %domain% immer anzeigen'
         blocked: '{1}1 Bild wurde blockiert, damit dieser Aufruf privat bleibt|]1,Inf[ %count% Bilder wurden blockiert, damit dieser Aufruf privat bleibt'
+        more: 'Weitere Möglichkeiten, Bilder anzuzeigen'
         show_once: Bilder anzeigen
         stop_trusting: Nicht mehr anzeigen
         trusted: 'Bilder von %sender% werden immer angezeigt'
@@ -5679,6 +5681,10 @@ settings:
         send_feedback_hint: 'Fenster sofort schließen und den Rückgängig-Countdown in einer Einblendung zeigen — oder das Fenster offen lassen, sodass sein eigener Senden-Knopf der Abbruch ist.'
         send_optimistic: Schließen
         send_hold: Offen lassen
+        undo_send: Senden rückgängig machen
+        undo_send_hint: 'Wie lange eine gesendete Mail zurückgehalten wird, bevor sie rausgeht, damit du sie noch abbrechen kannst. Aus sendet sofort, ohne Rückgängig.'
+        undo_send_off: Aus
+        undo_send_seconds: '%seconds% s'
         default_reply: 'Standardantwort'
         default_reply_hint: 'Welche Antwort bei einer Mail an mehrere Leute zuerst kommt. Die andere bleibt daneben.'
         reply: 'Antworten'
@@ -6256,7 +6262,7 @@ settings:
             reactions: 'reaktionen emoji reagieren gefällt herz daumen gmail'
             calendars: "caldav ics abonnieren feed demnächst geteiltes postfach"
             clock: "12 24 stunden uhrzeit format am pm"
-            compose_behaviour: "mailto e-mail-links standard-mailprogramm weiterleiten zitat senden allen antworten standardantwort"
+            compose_behaviour: "mailto e-mail-links standard-mailprogramm weiterleiten zitat senden allen antworten standardantwort rückgängig widerrufen verzögerung abbrechen"
             contacts: "carddav adressbuch"
             conversation_view: 'Threads Konversationen einzelne E-Mails gruppieren flache Liste'
             dark_reading: 'dunkel nachtmodus dark mode mail nachricht lesebereich invertieren original weiß'

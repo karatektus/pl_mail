@@ -12,6 +12,7 @@ use App\Entity\Label\Label;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -134,8 +135,8 @@ class LabelRepository extends ServiceEntityRepository
             ->setParameter('owner', $owner)
             ->setParameter('name', mb_strtolower($name))
             ->setParameter('exact', $name)
-            ->orderBy('distance', 'ASC')
-            ->addOrderBy('label.id', 'ASC')
+            ->orderBy('distance', SortDirection::Ascending)
+            ->addOrderBy('label.id', SortDirection::Ascending)
             ->setMaxResults(1);
 
         if (null === $parent) {
@@ -171,7 +172,7 @@ class LabelRepository extends ServiceEntityRepository
             ->where(sprintf('label.%s = :owner', self::ownerField($owner)))
             ->andWhere('label.role IS NULL')
             ->setParameter('owner', $owner)
-            ->orderBy('label.name', 'ASC');
+            ->orderBy('label.name', SortDirection::Ascending);
     }
 
     /**
@@ -191,8 +192,8 @@ class LabelRepository extends ServiceEntityRepository
             ->addSelect('LOWER(label.name) AS HIDDEN sortName')
             ->where('label.usr = :usr')
             ->setParameter('usr', $user)
-            ->orderBy('label.sortOrder', 'ASC')
-            ->addOrderBy('sortName', 'ASC')
+            ->orderBy('label.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('sortName', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -239,7 +240,7 @@ class LabelRepository extends ServiceEntityRepository
             ->andWhere('label.usr IS NOT NULL')
             ->andWhere('label.role IS NULL')
             ->setParameter('account', $account)
-            ->orderBy('label.id', 'ASC')
+            ->orderBy('label.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
 
@@ -263,8 +264,8 @@ class LabelRepository extends ServiceEntityRepository
             ->andWhere('label.isVisible = :isVisible OR label.role IS NOT NULL')
             ->setParameter('usr', $user)
             ->setParameter('isVisible', true)
-            ->orderBy('label.sortOrder', 'ASC')
-            ->addOrderBy('sortName', 'ASC')
+            ->orderBy('label.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('sortName', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -285,8 +286,8 @@ class LabelRepository extends ServiceEntityRepository
             ->andWhere('label.isVisible = :isVisible')
             ->setParameter('usr', $user)
             ->setParameter('isVisible', true)
-            ->orderBy('label.sortOrder', 'ASC')
-            ->addOrderBy('sortName', 'ASC')
+            ->orderBy('label.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('sortName', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -389,8 +390,8 @@ class LabelRepository extends ServiceEntityRepository
             ->innerJoin('label.bindings', 'binding')
             ->where('binding.account = :account')
             ->setParameter('account', $account)
-            ->orderBy('label.sortOrder', 'ASC')
-            ->addOrderBy('sortName', 'ASC')
+            ->orderBy('label.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('sortName', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

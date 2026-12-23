@@ -1990,6 +1990,7 @@ attachment:
         action: Signer
         draw: 'Dessinez votre signature, puis cliquez à l''endroit de la page où elle doit aller.'
         clear: Recommencer
+        resize: 'Faire glisser pour agrandir la zone de dessin'
         cancel: Annuler
         place: Placer sur la page
         hint: 'Faites glisser un tampon pour l''ajuster, puis joignez la copie à une réponse.'
@@ -4125,6 +4126,7 @@ message:
         always: 'Toujours afficher les images de %sender%'
         always_domain: 'Toujours afficher les images de tout %domain%'
         blocked: '{1}1 image a été bloquée pour que cette lecture reste privée|]1,Inf[ %count% images ont été bloquées pour que cette lecture reste privée'
+        more: "Autres façons d'afficher les images"
         show_once: Afficher les images
         stop_trusting: Ne plus afficher
         trusted: 'Les images sont toujours affichées pour %sender%'
@@ -5716,6 +5718,10 @@ settings:
         send_feedback_hint: 'Fermer la fenêtre tout de suite et décompter l’annulation dans une notification, ou garder la fenêtre ouverte et faire de son propre bouton Envoyer le bouton d’annulation.'
         send_optimistic: La fermer
         send_hold: La garder ouverte
+        undo_send: Annuler l’envoi
+        undo_send_hint: 'Combien de temps un message envoyé est retenu avant de partir, pour que vous puissiez encore l’annuler. Désactivé l’envoie tout de suite, sans Annuler.'
+        undo_send_off: Désactivé
+        undo_send_seconds: '%seconds% s'
         default_reply: 'Réponse par défaut'
         default_reply_hint: 'La réponse proposée en premier sur un message envoyé à plusieurs personnes. L’autre reste à côté.'
         reply: 'Répondre'
@@ -6293,7 +6299,7 @@ settings:
             reactions: 'réactions emoji réagir aimer cœur pouce gmail'
             calendars: "caldav ics abonner flux bientôt boîte partagée"
             clock: "12 24 heures format am pm"
-            compose_behaviour: "mailto liens e-mail messagerie par défaut transférer citation envoyer répondre à tous réponse par défaut"
+            compose_behaviour: "mailto liens e-mail messagerie par défaut transférer citation envoyer répondre à tous réponse par défaut annuler envoi délai rappeler"
             contacts: "carddav carnet adresses"
             conversation_view: 'fils conversations e-mails individuels regroupement liste simple'
             dark_reading: 'sombre mode nuit lecture message courriel inverser original blanc'

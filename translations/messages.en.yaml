@@ -1981,6 +1981,7 @@ attachment:
         action: Sign
         draw: 'Draw your signature, then click where it goes on the page.'
         clear: Start over
+        resize: 'Drag to make the drawing area bigger'
         cancel: Cancel
         place: Place on page
         hint: 'Drag a stamp to adjust it, then attach the copy to a reply.'
@@ -4108,6 +4109,7 @@ message:
         always: 'Always show images from %sender%'
         always_domain: 'Always show images from everyone at %domain%'
         blocked: '{1}1 image was blocked to keep this read private|]1,Inf[ %count% images were blocked to keep this read private'
+        more: 'More ways to show images'
         show_once: Show images
         stop_trusting: Stop showing
         trusted: 'Images are always shown for %sender%'
@@ -5662,6 +5664,10 @@ settings:
         send_feedback_hint: 'Close the window straight away and count the undo down in a toast, or keep the window open and let its own Send button be the cancel.'
         send_optimistic: Close it
         send_hold: Keep it open
+        undo_send: Undo send
+        undo_send_hint: 'How long a sent mail is held before it leaves, so you can still call it off. Off sends straight away, with no Undo.'
+        undo_send_off: Off
+        undo_send_seconds: '%seconds% s'
         default_reply: 'Default reply'
         default_reply_hint: 'Which answer comes first on a mail that went to several people. The other stays beside it.'
         reply: 'Reply'
@@ -6230,7 +6236,7 @@ settings:
             reactions: 'reactions emoji react like heart thumbs up gmail'
             calendars: "caldav ics subscribe feed happening soon shared mailbox"
             clock: "12 24 hour am pm time format"
-            compose_behaviour: "mailto email links default mail program forward quote send reply all default answer"
+            compose_behaviour: "mailto email links default mail program forward quote send reply all default answer undo send delay cancel recall"
             contacts: "carddav address book"
             conversation_view: 'threads threading conversations single emails grouping flat list'
             dark_reading: 'dark mode night mail message reading pane invert original white'

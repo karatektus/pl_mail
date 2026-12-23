@@ -96,8 +96,8 @@ async function pbkdf2(secret, salt, iterations) {
     }
 
     const [{ pbkdf2Async }, { sha256 }] = await Promise.all([
-        import("@noble/hashes/pbkdf2"),
-        import("@noble/hashes/sha2"),
+        import("@noble/hashes/pbkdf2.js"),
+        import("@noble/hashes/sha2.js"),
     ]);
 
     return pbkdf2Async(sha256, secret, salt, { c: iterations, dkLen: 32 });

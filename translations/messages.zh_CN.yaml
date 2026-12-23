@@ -1837,6 +1837,7 @@ attachment:
         action: 签名
         draw: '画出你的签名，然后点击页面上要放置的位置。'
         clear: 重新开始
+        resize: '拖动以放大绘制区域'
         cancel: 取消
         place: 放到页面上
         hint: '拖动印章进行调整，然后将副本附加到回复中。'
@@ -3773,6 +3774,7 @@ message:
         always: '始终显示来自 %sender% 的图片'
         always_domain: '始终显示来自 %domain% 所有人的图片'
         blocked: '{1}为保护阅读隐私，已屏蔽 1 张图片|]1,Inf[ 为保护阅读隐私，已屏蔽 %count% 张图片'
+        more: '更多显示图片的方式'
         show_once: '显示图片'
         stop_trusting: '停止自动显示'
         trusted: '始终显示来自 %sender% 的图片'
@@ -5049,6 +5051,10 @@ settings:
         send_feedback_hint: '立即关闭窗口，在提示条中倒计时以便撤销；或保持窗口打开，将发送按钮用作取消按钮。'
         send_optimistic: '关闭窗口'
         send_hold: '保持打开'
+        undo_send: '撤销发送等待时间'
+        undo_send_hint: '发送的邮件在真正发出前保留多久，期间你仍可撤销。关闭则立即发送，不提供撤销。'
+        undo_send_off: '关闭'
+        undo_send_seconds: '%seconds% 秒'
         default_reply: '默认回复'
         default_reply_hint: '发给多人的邮件上先显示哪种回复。另一种仍在旁边。'
         reply: '回复'
@@ -5550,7 +5556,7 @@ settings:
             reactions: '回应 表情 反应 点赞 爱心 gmail'
             calendars: "caldav ics 订阅 近期安排 共享邮箱"
             clock: "12 24 小时 时间 格式"
-            compose_behaviour: "mailto 邮件链接 默认邮件程序 转发 引用 发送 全部回复 默认回复"
+            compose_behaviour: "mailto 邮件链接 默认邮件程序 转发 引用 发送 全部回复 默认回复 撤销发送 撤回 延迟"
             contacts: "carddav 通讯录"
             conversation_view: '会话 线程 单封邮件 分组 平铺列表'
             dark_reading: '深色 暗色 夜间 模式 邮件 阅读 反转 原始 白色'

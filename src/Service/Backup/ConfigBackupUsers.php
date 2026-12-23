@@ -250,6 +250,10 @@ final readonly class ConfigBackupUsers
         User::SETTING_INSIGHT_PANE_DISABLED,
         User::SETTING_COMPOSE_FORWARD_QUOTE_COLLAPSED,
         User::SETTING_COMPOSE_SEND_FEEDBACK,
+        // How long a send is held for Undo (#1228): a number of seconds,
+        // no id, the same on any install. Left out, a restore would quietly
+        // give back the ten seconds to somebody who had chosen thirty, or Off.
+        User::SETTING_COMPOSE_UNDO_SEND_SECONDS,
         // Which of Reply and Reply all comes first (#1139): a choice, no id.
         User::SETTING_COMPOSE_DEFAULT_REPLY,
         // The order of the compose window's buttons. A choice about one's own

@@ -90,7 +90,8 @@ enum ClockFormat: string
             AppLocale::German,
             AppLocale::French,
             AppLocale::SimplifiedChinese,
-            AppLocale::Japanese => self::TwentyFour,
+            AppLocale::Japanese,
+            AppLocale::Korean => self::TwentyFour,
             default           => self::Twelve,
         };
     }

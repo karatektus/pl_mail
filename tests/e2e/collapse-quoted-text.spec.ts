@@ -38,7 +38,7 @@ test.describe("collapse quoted text", () => {
         await mailRow(page, SUBJECT).click();
 
         await expect(iframe(page)).toBeVisible();
-        const frame = page.frameLocator(".mail-message-body iframe").first();
+        const frame = page.locator(".mail-message-body iframe").first().contentFrame();
 
         // The sender's own words are on screen; the quoted history is in the DOM
         // but hidden behind the toggle.
@@ -83,5 +83,29 @@ test.describe("collapse quoted text", () => {
         await expect
             .poll(async () => frameHeight(page), { timeout: 5000 })
             .toBeLessThan(expandedHeight);
+    });
+
+    // Outlook's divider is an inline-block <hr> 98% wide. An inline pill after
+    // it was pushed into the last 2% of that line, at the far right, unseen.
+    // Only on a wide pane: on a narrow one 2% is too little and the pill wrapped.
+    test("puts the toggle on a line of its own under Outlook's divider", async ({ page }) => {
+        await page.setViewportSize({ width: 2560, height: 1200 });
+        await page.goto("/mail/inbox");
+        await mailRow(page, "E2E Outlook Forward").click();
+
+        const frame = page.frameLocator(".mail-message-body iframe").first();
+        await expect(frame.getByText("Get Outlook for iOS")).toBeVisible();
+        await expect(frame.getByText("This is the forwarded mail under the divider.")).toBeHidden();
+
+        const toggle = frame.getByRole("button", { name: "Show quoted text" });
+        await expect(toggle).toBeVisible();
+
+        const rule = await frame.locator("hr").first().boundingBox();
+        const pill = await toggle.boundingBox();
+        expect(rule).not.toBeNull();
+        expect(pill).not.toBeNull();
+        expect(pill!.y).toBeGreaterThanOrEqual(rule!.y + rule!.height);
+        expect(pill!.x).toBeLessThan(rule!.x + 20);
+        expect(pill!.width).toBeLessThan(100);
     });
 });

@@ -1898,6 +1898,7 @@ attachment:
         action: Make yer mark
         draw: 'Scrawl yer mark, then click where it be goin'' on the page.'
         clear: Scrub it out
+        resize: 'Haul to make the scribblin’ space bigger'
         cancel: Belay that
         place: Slap it on
         hint: 'Drag a stamp to nudge it, then lash the copy to a reply.'
@@ -3972,6 +3973,7 @@ message:
         always: 'Always show the pictures from %sender%'
         always_domain: 'Always show the pictures from the whole crew at %domain%'
         blocked: '{1}1 picture was held back so none may spy yer reading|]1,Inf[ %count% pictures were held back so none may spy yer reading'
+        more: 'More ways to show the pictures'
         show_once: Show the pictures
         stop_trusting: Hold them back again
         trusted: 'Pictures from %sender% are always shown'
@@ -5478,6 +5480,10 @@ settings:
         send_feedback_hint: "Close the window straight away and count the undo down in a toast, or keep the window open and let its own Send button be the belay."
         send_optimistic: "Close it"
         send_hold: "Keep it open"
+        undo_send: "Call back a sent letter"
+        undo_send_hint: "How long a sent letter be held in port afore she sails, so ye can still call her back. Off sends her straight away, with no Undo."
+        undo_send_off: "Off"
+        undo_send_seconds: "%seconds% s"
         default_reply: 'Default answer'
         default_reply_hint: 'Which answer stands first on a letter sent to a whole crew. T''other stays alongside.'
         reply: 'Answer'
@@ -6040,7 +6046,7 @@ settings:
             reactions: 'reactions emoji react like heart thumbs up gmail'
             calendars: "caldav ics subscribe feed comin soon shared chest"
             clock: "12 24 hour am pm time format"
-            compose_behaviour: "mailto email links default mail program forward quote send reply all default answer crew"
+            compose_behaviour: "mailto email links default mail program forward quote send reply all default answer crew undo send delay cancel recall"
             contacts: "carddav address book"
             conversation_view: 'threads yarns conversations single letters groupin'' flat list'
             dark_reading: 'dark night mode bottle letter readin'' invert original white'

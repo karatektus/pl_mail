@@ -14,8 +14,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * User-level compose behaviour: whether a forward opens with its quoted
- * original folded behind the pill, what pressing Send does to the screen, and
- * which of Reply and Reply all comes first (#1139).
+ * original folded behind the pill, what pressing Send does to the screen, how
+ * long a send can be called off (#1228), and which of Reply and Reply all
+ * comes first (#1139).
  *
  * A sibling of ClockController rather than a route on ComposeDefaults,
  * because that controller is per-ACCOUNT (read receipts, keyed into the
@@ -66,6 +67,14 @@ final class ComposeBehaviorController extends AbstractController
                 User::SETTING_COMPOSE_SEND_FEEDBACK,
                 $hold ? User::SEND_FEEDBACK_HOLD : null,
             );
+        }
+
+        if (true === $request->request->has('undoSendSeconds')) {
+            // Through the property, which keeps only one of the offered
+            // choices and stores the default as nothing: a hand-written POST
+            // of 3600 lands on the ten seconds rather than on a hold no
+            // control could show.
+            $user->undoSendSeconds = (int) $request->request->get('undoSendSeconds');
         }
 
         if (true === $request->request->has('defaultReply')) {

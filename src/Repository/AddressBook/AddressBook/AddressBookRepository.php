@@ -10,6 +10,7 @@ use App\Entity\Mail\Account;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -62,9 +63,9 @@ class AddressBookRepository extends ServiceEntityRepository
             ->where('account.id IN (:accounts)')
             ->andWhere('book.usr = account.usr')
             ->setParameter('accounts', $accountIds)
-            ->orderBy('account.id', 'ASC')
-            ->addOrderBy('book.name', 'ASC')
-            ->addOrderBy('book.id', 'ASC')
+            ->orderBy('account.id', SortDirection::Ascending)
+            ->addOrderBy('book.name', SortDirection::Ascending)
+            ->addOrderBy('book.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -159,8 +160,8 @@ class AddressBookRepository extends ServiceEntityRepository
             ->andWhere('book.lastSyncedAt IS NULL OR book.lastSyncedAt < :before')
             ->setParameter('before', $before)
             ->setParameter('epoch', new DateTimeImmutable('@0'))
-            ->orderBy('dueSince', 'ASC')
-            ->addOrderBy('book.id', 'ASC')
+            ->orderBy('dueSince', SortDirection::Ascending)
+            ->addOrderBy('book.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
