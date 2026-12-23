@@ -75,7 +75,7 @@ final class ThreadRowReadToggleIconTest extends KernelTestCase
 
         self::assertSame('true', $button->attr('data-mail--message-row-read-param'), 'pressing it marks the row read');
         self::assertSame('Mark as read', $button->attr('title'));
-        self::assertSame(['fa-solid', 'fa-envelope-open'], $this->iconClasses($button));
+        self::assertSame('mail-open', $this->icon($button));
     }
 
     public function testAReadRowOffersMarkAsUnreadWithTheClosedEnvelope(): void
@@ -84,7 +84,7 @@ final class ThreadRowReadToggleIconTest extends KernelTestCase
 
         self::assertSame('false', $button->attr('data-mail--message-row-read-param'), 'pressing it marks the row unread');
         self::assertSame('Mark as unread', $button->attr('title'));
-        self::assertSame(['fa-solid', 'fa-envelope'], $this->iconClasses($button));
+        self::assertSame('mail', $this->icon($button));
     }
 
     private function readToggle(MessageThread $thread): Crawler
@@ -98,12 +98,9 @@ final class ThreadRowReadToggleIconTest extends KernelTestCase
         return $button;
     }
 
-    /** @return list<string> the icon's classes, minus the sizing utilities */
-    private function iconClasses(Crawler $button): array
+    private function icon(Crawler $button): ?string
     {
-        $classes = preg_split('/\s+/', trim((string) $button->filter('i')->attr('class'))) ?: [];
-
-        return array_values(array_filter($classes, static fn (string $c): bool => str_starts_with($c, 'fa-')));
+        return $button->filter('svg')->attr('data-icon');
     }
 
     private function seedThread(int $unreadCount): MessageThread
