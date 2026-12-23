@@ -1403,8 +1403,8 @@ final readonly class ConfigBackupUserRestorer
     }
 
     /**
-     * Put the per-alias signature, read-receipt and Bcc overrides back, under the
-     * ids the aliases have on THIS install.
+     * Put the per-alias signature, read-receipt, Bcc and Reply-To overrides back,
+     * under the ids the aliases have on THIS install.
      *
      * The account settings bag keys them by alias row id, so they cannot be
      * copied across verbatim — `compose.signature.alias.41` on the source names
@@ -1469,6 +1469,11 @@ final readonly class ConfigBackupUserRestorer
                 // addresses.
                 if (array_key_exists('defaultBcc', $aliasRow) && null !== $aliasRow['defaultBcc']) {
                     $account->setSetting(Account::defaultBccAliasSetting($id), DefaultBccProvider::normalize($aliasRow['defaultBcc']));
+                }
+
+                // The Reply-To override (#1237), by the same rules.
+                if (array_key_exists('defaultReplyTo', $aliasRow) && null !== $aliasRow['defaultReplyTo']) {
+                    $account->setSetting(Account::defaultReplyToAliasSetting($id), DefaultBccProvider::normalize($aliasRow['defaultReplyTo']));
                 }
             }
         }

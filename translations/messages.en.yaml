@@ -5179,6 +5179,17 @@ settings:
                 always: 'Always send'
                 ask: 'Ask each time'
                 never: 'Never send'
+        reply_to:
+            for_alias: 'Reply-To for %alias%'
+            hint: 'Replies go to these addresses instead of the sender. Filled in when you start writing; you can change it for a single message.'
+            label: 'Reply-To'
+            per_address:
+                account_list: 'Same as the account: %addresses%'
+                account_none: 'Same as the account: replies to the sender'
+                inherit: 'Same as account'
+                nobody: 'None, replies go to this address'
+                override: 'Its own list'
+            placeholder: 'Add an address…'
         saved: 'Saved.'
         subheading: 'What each account does by default when it sends and receives, and the addresses that differ.'
         summary:
@@ -5187,6 +5198,8 @@ settings:
             exceptions: 'Exceptions: %number%'
             no_bcc: 'No Bcc'
             receipts: 'Receipts: %mode%'
+            reply_to: 'Replies to %addresses%'
+            reply_to_sender: 'Replies to the sender'
             same_as_account: 'Same as the account'
     filters:
         account: Account

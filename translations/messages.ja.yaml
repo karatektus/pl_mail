@@ -4778,6 +4778,17 @@ settings:
                 always: '常に送信'
                 ask: '毎回確認'
                 never: '送信しない'
+        reply_to:
+            for_alias: '%alias%の返信先'
+            hint: '返信は差出人ではなくこれらのアドレスに届きます。作成開始時に入力され、メッセージごとに変更できます。'
+            label: '返信先'
+            per_address:
+                account_list: 'アカウントと同じ: %addresses%'
+                account_none: 'アカウントと同じ: 差出人に返信'
+                inherit: 'アカウントと同じ'
+                nobody: 'なし（返信はこのアドレスに届きます）'
+                override: '独自のリスト'
+            placeholder: 'アドレスを追加…'
         saved: '保存しました。'
         subheading: '各アカウントが送受信時にデフォルトで行う動作と、設定が異なるアドレス。'
         summary:
@@ -4786,6 +4797,8 @@ settings:
             exceptions: '例外: %number%件'
             no_bcc: 'Bccなし'
             receipts: '開封確認: %mode%'
+            reply_to: '返信先: %addresses%'
+            reply_to_sender: '差出人に返信'
             same_as_account: 'アカウントと同じ'
     filters:
         account: 'アカウント'

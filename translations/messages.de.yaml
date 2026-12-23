@@ -5176,6 +5176,17 @@ settings:
                 always: 'Immer senden'
                 ask: 'Jedes Mal fragen'
                 never: 'Nie senden'
+        reply_to:
+            for_alias: 'Antwort an für %alias%'
+            hint: 'Antworten gehen an diese Adressen statt an den Absender. Wird beim Schreiben eingetragen und lässt sich für eine einzelne Nachricht ändern.'
+            label: 'Antwort an'
+            per_address:
+                account_list: 'Wie das Konto: %addresses%'
+                account_none: 'Wie das Konto: Antworten an den Absender'
+                inherit: 'Wie das Konto'
+                nobody: 'Keine, Antworten gehen an diese Adresse'
+                override: 'Eigene Liste'
+            placeholder: 'Adresse hinzufügen…'
         saved: 'Gespeichert.'
         subheading: 'Was jedes Konto beim Senden und Empfangen standardmäßig tut, und welche Adressen davon abweichen.'
         summary:
@@ -5184,6 +5195,8 @@ settings:
             exceptions: 'Ausnahmen: %number%'
             no_bcc: 'Kein Bcc'
             receipts: 'Lesebestätigungen: %mode%'
+            reply_to: 'Antworten an %addresses%'
+            reply_to_sender: 'Antworten an den Absender'
             same_as_account: 'Wie das Konto'
     filters:
         account: Account

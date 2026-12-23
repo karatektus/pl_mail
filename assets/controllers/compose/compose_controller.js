@@ -100,6 +100,8 @@ export default class extends Controller {
         signatures: { type: Object, default: {} },
         // Every From option's default Bcc list (#692), on the same tokens.
         defaultBcc: { type: Object, default: {} },
+        // Every From option's default Reply-To list (#1237), on the same tokens.
+        defaultReplyTo: { type: Object, default: {} },
         // The request that opened this window saved its draft, to hold the
         // files or pictures a reply or forward copies (#1206). Closed with
         // nothing done to it, that draft is deleted again — see close().
@@ -2380,6 +2382,7 @@ export default class extends Controller {
         // what they have written.
         this._swapSignature(value);
         this._swapDefaultBcc(previous, value);
+        this._swapDefaultReplyTo(previous, value);
         this.syncSendSize();
 
         this._closeFromDropdown();
@@ -2559,6 +2562,58 @@ export default class extends Controller {
             if (this.hasBccBtnTarget) {
                 this.bccBtnTarget.classList.add('hidden');
             }
+        }
+    }
+
+    /** The default Reply-To list of one From token. See DefaultReplyToProvider::tokenMap(). */
+    _defaultReplyToFor(token) {
+        const map = this.hasDefaultReplyToValue ? this.defaultReplyToValue : {};
+        const key = this._fromKeys(token).find((candidate) => undefined !== map?.[candidate]);
+
+        return undefined !== key ? map[key] : [];
+    }
+
+    /**
+     * Trade the old From's default Reply-To for the new one's (#1237), as
+     * _swapDefaultBcc() trades the copies: only the old address's defaults
+     * are taken out, so a Reply-To typed for this message stays. Unlike Bcc,
+     * nothing is held back for being in To or Cc — a Reply-To sends nobody
+     * anything, so naming a recipient there is no second copy.
+     */
+    _swapDefaultReplyTo(previous, next) {
+        if (previous === next || false === this.hasReplyToFieldTarget) {
+            return;
+        }
+
+        const select = this._tomSelectFor(this.replyToFieldTarget.querySelector('.ts-wrapper'));
+
+        if (null === select) {
+            return;
+        }
+
+        const lower    = (list) => list.map((address) => String(address).toLowerCase());
+        const outgoing = lower(this._defaultReplyToFor(previous));
+        const incoming = lower(this._defaultReplyToFor(next));
+        const present  = new Set();
+
+        [...select.items].forEach((value) => {
+            const address = this._chipAddress(select, value).toLowerCase();
+
+            if (outgoing.includes(address) && false === incoming.includes(address)) {
+                select.removeItem(value);
+            } else {
+                present.add(address);
+            }
+        });
+
+        const added = incoming.filter((address) => false === present.has(address));
+
+        added.forEach((address) => select.createItem(address, false));
+
+        // Shown when the new From brings one, without unfolding an inline
+        // window's header, as the Bcc row is.
+        if (added.length > 0) {
+            this._setReplyToOpen(true);
         }
     }
 

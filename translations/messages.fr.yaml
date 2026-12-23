@@ -5230,6 +5230,17 @@ settings:
                 always: 'Toujours envoyer'
                 ask: 'Demander à chaque fois'
                 never: 'Ne jamais envoyer'
+        reply_to:
+            for_alias: 'Répondre à pour %alias%'
+            hint: 'Les réponses vont à ces adresses au lieu de l’expéditeur. Rempli quand vous commencez à écrire, modifiable pour un seul message.'
+            label: 'Répondre à'
+            per_address:
+                account_list: 'Comme le compte : %addresses%'
+                account_none: 'Comme le compte : réponses à l’expéditeur'
+                inherit: 'Comme le compte'
+                nobody: 'Aucune, les réponses vont à cette adresse'
+                override: 'Sa propre liste'
+            placeholder: 'Ajouter une adresse…'
         saved: 'Enregistré.'
         subheading: 'Ce que fait chaque compte par défaut quand il envoie et reçoit, et les adresses qui diffèrent.'
         summary:
@@ -5238,6 +5249,8 @@ settings:
             exceptions: 'Exceptions : %number%'
             no_bcc: 'Pas de Cci'
             receipts: 'Accusés : %mode%'
+            reply_to: 'Réponses à %addresses%'
+            reply_to_sender: 'Réponses à l’expéditeur'
             same_as_account: 'Comme le compte'
     filters:
         account: Compte

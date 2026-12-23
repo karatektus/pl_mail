@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:1fc88250a77574daba77a4840722941aa6535dae -->
+<!-- translated-from: features/mail.md sha1:ba909081a75c0aee367ae38ceb972435dda8a041 -->
 
 # Mail
 
@@ -2111,7 +2111,16 @@ kopieren können.
 Sollen Antworten woanders ankommen als bei der Adresse, von der du sendest, klick auf **Antwort an**
 am Ende der **Von**-Zeile. Unter Von geht eine Zeile auf, in die du eine oder mehrere Adressen
 einträgst, genauso wie bei An. Die Mail geht mit ihnen als Reply-To raus. Über diese Zeile bekommt
-niemand etwas zugeschickt. Ein Entwurf, den du wieder öffnest, behält sie.
+niemand etwas zugeschickt.
+
+Für eine Adresse, die das immer tun soll, etwa eine gemeinsame Adresse, deren Antworten in dein
+eigenes Postfach gehören, stell **Antwort an** unter **Einstellungen → Lesen & Schreiben →
+Verfassen → Standards fürs Verfassen** ein. Das funktioniert wie [Immer Bcc an](#immer-bcc-an):
+eine Liste je Konto, und unter **Adressen, die abweichen** kann eine Adresse die Liste des Kontos,
+eine eigene oder keine nehmen. Die Zeile ist dann bei einer neuen Nachricht, einer Antwort und beim
+Weiterleiten schon ausgefüllt. Du kannst sie für eine einzelne Nachricht ändern oder leeren, und
+wechselst du **Von**, kommt das „Antwort an“ der neuen Adresse hinein. Eine Antwort übernimmt nie
+das Reply-To der Mail, auf die du antwortest.
 
 ### Später senden
 

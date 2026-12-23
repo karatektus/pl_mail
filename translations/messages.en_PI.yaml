@@ -5027,6 +5027,17 @@ settings:
                 always: 'Always send word'
                 ask: 'Ask me each time'
                 never: 'Never send word'
+        reply_to:
+            for_alias: 'Reply-To fer %alias%'
+            hint: 'Answers sail to these addresses instead of the sender. Filled in when ye start writin’; change it fer any one message.'
+            label: 'Reply-To'
+            per_address:
+                account_list: 'Same as the ship: %addresses%'
+                account_none: 'Same as the ship: answers go to the sender'
+                inherit: 'Same as the ship'
+                nobody: 'None, answers come to this name'
+                override: 'Its own list'
+            placeholder: 'Add a name…'
         saved: 'Set down.'
         subheading: 'What each ship does by default, sendin'' an'' receivin'', an'' the names that sail different.'
         summary:
@@ -5035,6 +5046,8 @@ settings:
             exceptions: 'Exceptions: %number%'
             no_bcc: 'No secret copy'
             receipts: 'Word back: %mode%'
+            reply_to: 'Answers to %addresses%'
+            reply_to_sender: 'Answers to the sender'
             same_as_account: 'Same as the ship'
     filters:
         account: Account

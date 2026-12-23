@@ -148,6 +148,9 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
             the same reason: changing From swaps the copies the old address
             asked for for the ones the new one asks for. See default_bcc_map(). #}
          data-compose--compose-default-bcc-value="{{ default_bcc_map()|json_encode|e('html_attr') }}"
+         {# The default Reply-To of every From option (#1237), swapped on a
+            From change like the Bcc. See default_reply_to_map(). #}
+         data-compose--compose-default-reply-to-value="{{ default_reply_to_map()|json_encode|e('html_attr') }}"
          data-compose--compose-inline-value="{{ inline ? 'true' : 'false' }}"
          {# Encryption: see compose--encryption. Encrypted from the start when
             the draft is already sealed, or when it answers encrypted mail —

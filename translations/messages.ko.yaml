@@ -4707,6 +4707,17 @@ settings:
                 always: '항상 보내기'
                 ask: '매번 확인'
                 never: '보내지 않음'
+        reply_to:
+            for_alias: '%alias%의 회신 주소'
+            hint: '답장이 보낸 사람 대신 이 주소로 갑니다. 작성을 시작할 때 채워지며 메시지마다 바꿀 수 있습니다.'
+            label: '회신 주소'
+            per_address:
+                account_list: '계정 설정과 동일 · %addresses%'
+                account_none: '계정 설정과 동일 · 보낸 사람에게 회신'
+                inherit: '계정 설정 따르기'
+                nobody: '없음, 답장은 이 주소로 갑니다'
+                override: '별도 주소 목록 사용'
+            placeholder: '주소 추가…'
         saved: 저장했습니다.
         subheading: '계정별 발신·수신 기본 동작과 별도 설정을 사용할 주소를 지정하세요.'
         summary:
@@ -4715,6 +4726,8 @@ settings:
             exceptions: '예외 %number%개'
             no_bcc: '숨은 참조 없음'
             receipts: '읽음 확인 · %mode%'
+            reply_to: '회신 주소 %addresses%'
+            reply_to_sender: '보낸 사람에게 회신'
             same_as_account: '계정 설정 따르기'
     filters:
         account: 계정

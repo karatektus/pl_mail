@@ -1,13 +1,15 @@
 {#
-After a Bcc chip was added or removed: the summary lines and the captions that
-quote the account's list, and nothing else — the chip field being typed in is
-left alone. See ComposeDefaultsController::bccResponse().
+After a Bcc or Reply-To chip was added or removed: the summary lines and the
+captions that quote the account's lists, and nothing else — the chip field
+being typed in is left alone. See
+ComposeDefaultsController::addressListResponse().
 
 Variables:
   account  Account
 #}
 {% import 'settings/_compose_defaults_macros.html.twig' as summaries %}
 {% set accountBcc = account.getSetting('compose.bcc')|default([]) %}
+{% set accountReplyTo = account.getSetting('compose.reply_to')|default([]) %}
 
 {% include '_partials/_toast.stream.html.twig' with { message: 'settings.compose_defaults.saved'|trans, type: 'success' } only %}
 
@@ -25,4 +27,10 @@ Variables:
     <template>{{ accountBcc is empty
         ? 'settings.compose_defaults.bcc.per_address.account_none'|trans
         : 'settings.compose_defaults.bcc.per_address.account_list'|trans({ '%addresses%': accountBcc|join(', ') }) }}</template>
+</turbo-stream>
+
+<turbo-stream action="update" targets="[data-reply-to-account-caption='{{ account.id }}']">
+    <template>{{ accountReplyTo is empty
+        ? 'settings.compose_defaults.reply_to.per_address.account_none'|trans
+        : 'settings.compose_defaults.reply_to.per_address.account_list'|trans({ '%addresses%': accountReplyTo|join(', ') }) }}</template>
 </turbo-stream>

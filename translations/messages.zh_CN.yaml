@@ -4750,6 +4750,17 @@ settings:
                 always: '始终发送'
                 ask: '每次询问'
                 never: '从不发送'
+        reply_to:
+            for_alias: '%alias% 的回复地址'
+            hint: '回复将发送到这些地址，而不是发件人。开始写邮件时自动填入，每封邮件都可以更改。'
+            label: '回复至'
+            per_address:
+                account_list: '与账户相同：%addresses%'
+                account_none: '与账户相同：回复发件人'
+                inherit: '与账户相同'
+                nobody: '无，回复发送到此地址'
+                override: '单独列表'
+            placeholder: '添加地址…'
         saved: '已保存。'
         subheading: '各账户在收发邮件时的默认行为，以及与之不同的地址。'
         summary:
@@ -4758,6 +4769,8 @@ settings:
             exceptions: '例外：%number%'
             no_bcc: '不密送'
             receipts: '回执：%mode%'
+            reply_to: '回复至 %addresses%'
+            reply_to_sender: '回复发件人'
             same_as_account: '与账户相同'
     filters:
         account: '账户'
