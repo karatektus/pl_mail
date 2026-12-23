@@ -147,7 +147,7 @@ final readonly class MessageRenderer
             inSpam:        $inSpam,
             mismatch:      $this->identityChecker->check($message),
             sandbox:       self::SANDBOX,
-            csp:           $this->contentSecurityPolicy(),
+            csp:           $this->contentSecurityPolicy($this->frameScript->hash()),
             frameScript:   $this->frameScript->source(),
             text:          $message->bodyHtmlSafe ? null : $message->bodyText,
             trustableDomain: $inSpam ? null : self::trustableDomain($message->fromAddress),
@@ -157,6 +157,16 @@ final readonly class MessageRenderer
             imagesShownHere: true === $chosen && false === $inSpam,
             shownAsSentHere: $choice['shownAsSent'] ?? null,
         );
+    }
+
+    /**
+     * The print page's policy: the frame's, with the print trigger as the one
+     * script it allows. That page has no frame and measures nothing, so the
+     * frame's own script is not allowed there.
+     */
+    public function printPolicy(): string
+    {
+        return $this->contentSecurityPolicy(MessagePrintScript::hash());
     }
 
     /**
@@ -237,7 +247,7 @@ final readonly class MessageRenderer
         return true === PersonalMailDomains::contains($domain) ? null : $domain;
     }
 
-    private function contentSecurityPolicy(): string
+    private function contentSecurityPolicy(string $scriptHash): string
     {
         $request = $this->requestStack->getCurrentRequest();
         $origin  = null !== $request ? $request->getSchemeAndHttpHost() : '';
@@ -247,7 +257,7 @@ final readonly class MessageRenderer
             trim(sprintf('img-src %s data:', $origin)),
             "style-src 'unsafe-inline'",
             'font-src data:',
-            sprintf("script-src '%s'", $this->frameScript->hash()),
+            sprintf("script-src '%s'", $scriptHash),
             "form-action 'none'",
             "frame-src 'none'",
             "connect-src 'none'",

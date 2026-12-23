@@ -1,4 +1,4 @@
-<!-- translated-from: internals/security-model.md sha1:b2792737f244585605c6ac15342ca5a61c1fbcb3 -->
+<!-- translated-from: internals/security-model.md sha1:5d5cbc2080ca4c06cad66c612cfa1389ee89f2c3 -->
 # Sicherheitsmodell
 
 Verschlüsselung ruhender Daten und die Prüfung, die den Start ohne brauchbaren Schlüssel
@@ -1299,8 +1299,8 @@ Storage, kein Zugriff auf das Elterndokument), kein `allow-forms`, kein `allow-t
 kein `allow-modals`, kein `allow-downloads`. `allow-scripts` ist da, weil die Höhe eine Tatsache
 ist, die nur das eingebettete Dokument messen kann, und ein Frame ohne `allow-same-origin` von
 außen nicht messbar ist; bezahlt wird das durch die eigene `<meta>`-CSP des Frames, die
-`script-src` auf eine **Nonce pro Render** beschränkt, die unsere ~30 Zeilen Höhen- und
-Hover-Meldung tragen und Markup aus einer E-Mail unmöglich tragen kann.
+`script-src` auf den **Hash** unseres eigenen Höhen- und Hover-Skripts beschränkt, den Markup aus
+einer E-Mail unmöglich treffen kann.
 
 `img-src` der CSP benennt unsere eigene Origin und `data:` ausdrücklich — nicht `'self'`, was in
 einer opaken Origin auf nichts passt. Ein externes Bild, das der Blocker übersehen hätte, wird
@@ -1314,8 +1314,8 @@ keine Nachricht eine Statusleiste malen kann, die ein anderes Ziel behauptet.
 
 Die Druckansicht (`templates/mail/print.html.twig`) ist **nicht** eingerahmt, weil ein
 Druckdialog auf einer Seite, deren Inhalt in einem Frame steckt, dessen Scrollbox paginiert.
-Sie erkauft dieselben zwei Eigenschaften anders: dieselbe CSP, und kein Anwendungs-DOM auf der
-Seite, mit dem das CSS der Mail kollidieren könnte. Externe Bilder blockiert sie nach derselben
+Sie erkauft dieselben zwei Eigenschaften anders: dieselbe CSP, deren einziges erlaubtes Skript die
+Zeile ist, die den Druckdialog öffnet, und kein Anwendungs-DOM auf der Seite, mit dem das CSS der Mail kollidieren könnte. Externe Bilder blockiert sie nach derselben
 Positivliste — Drucken ist Lesen.
 
 ### Die Phishing-Heuristik, und was sie genau auslöst
