@@ -28,6 +28,7 @@ enough.
 {% set number      = insight.payload.number|default(null) %}
 {% set action      = insight.payload.action|default(null) %}
 {% set url         = insight.payload.url|default(null) %}
+{% set code        = insight.payload.code|default(null) %}
 
 
 {# Only the vocabulary the catalogue knows. An extractor's stray status must
@@ -100,7 +101,7 @@ enough.
                 {% endif %}
             </p>
 
-            {% if trackingUrl is not empty or url is not empty or insight.thread is not null %}
+            {% if trackingUrl is not empty or url is not empty or code is not empty or insight.thread is not null %}
                 <div class="mt-2 flex flex-wrap items-center gap-1.5">
                     {% if trackingUrl is not empty %}
                         <a href="{{ trackingUrl }}"
@@ -116,6 +117,10 @@ enough.
                     {% if url is not empty %}
                         {% include 'insight/_external_link.html.twig'
                             with { url: url, kind: insight.kind } only %}
+                    {% endif %}
+
+                    {% if code is not empty %}
+                        {% include 'insight/_copy_code.html.twig' with { code: code } only %}
                     {% endif %}
 
                     {% if insight.thread is not null %}

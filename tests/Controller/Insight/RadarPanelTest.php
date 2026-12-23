@@ -354,6 +354,27 @@ final class RadarPanelTest extends WebTestCase
         self::assertSame('481920', $copy->filter('[data-ui--clipboard-target="source"]')->text());
     }
 
+    /** On the panel too, dated or not, beside the way to the mail it came from. */
+    public function testALoginCodeOnThePanelCanBeCopied(): void
+    {
+        $client = $this->signIn();
+
+        $undated = ['code' => '481920', 'issuer' => 'Example Shop', 'expiresInMinutes' => null];
+        $dated   = ['code' => 'AB12CD', 'issuer' => 'Example Bank', 'expiresInMinutes' => 30];
+        $this->insight($this->account, InsightKind::Otp, 'Example Shop · 481920', null, $undated, $this->thread('Your login code'));
+        $this->insight($this->account, InsightKind::Otp, 'Example Bank · AB12CD', new DateTimeImmutable('+30 minutes'), $dated, $this->thread('Your other code'));
+        $this->parcel($this->thread('Your parcel'));
+
+        $crawler = $client->request('GET', '/calendar/soon');
+
+        self::assertResponseIsSuccessful();
+
+        $sources = $crawler->filter('[data-insight-kind="otp"] button[data-insight-copy] [data-ui--clipboard-target="source"]');
+        self::assertEqualsCanonicalizing(['481920', 'AB12CD'], $sources->each(static fn ($source): string => $source->text()));
+        self::assertCount(2, $crawler->filter('[data-insight-kind="otp"] a[data-insight-open-mail]'));
+        self::assertCount(0, $crawler->filter('[data-insight-kind="parcel"] [data-insight-copy]'), 'a parcel has no code');
+    }
+
     /** And a thread nobody extracted anything from carries no strip at all. */
     public function testAThreadWithoutInsightsCarriesNoStrip(): void
     {
