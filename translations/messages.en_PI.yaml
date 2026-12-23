@@ -3899,6 +3899,11 @@ message:
         smime_unreadable: "This letter be S/MIME-sealed fer a certificate plMail don't hold. Bring it aboard in Settings → Encryption, or open th' letter in a mail program that holds it."
         smime_unsupported: "This letter be sealed with a cipher plMail can't open; only AES serves."
     dark_reading:
+        always: 'Always show %sender% as it were sent'
+        always_domain: 'Always show every hand at %domain% as it were sent'
+        forget: 'Stop showin'' it as sent'
+        forget_domain: 'Stop showin'' every hand at %domain% as it were sent'
+        more: 'More ways to show this letter'
         show_as_sent: 'Show it as it were sent'
         show_dark: 'Show it dark'
     filter_check:
@@ -3972,13 +3977,12 @@ message:
     images:
         always: 'Always show the pictures from %sender%'
         always_domain: 'Always show the pictures from the whole crew at %domain%'
+        block: 'Hold back the pictures'
         blocked: '{1}1 picture was held back so none may spy yer reading|]1,Inf[ %count% pictures were held back so none may spy yer reading'
         more: 'More ways to show the pictures'
         show_once: Show the pictures
-        stop_trusting: Hold them back again
-        trusted: 'Pictures from %sender% are always shown'
-        trusted_domain: 'Pictures from the whole crew at %domain% are always shown'
-        trusted_pattern: 'Pictures from senders matchin'' %pattern% are always shown'
+        stop_trusting: 'Stop always showin'' the pictures'
+        stop_trusting_domain: 'Stop always showin'' the pictures from the whole crew at %domain%'
     original:
         copied: Copied
         copy: Copy to the slate
@@ -4654,6 +4658,15 @@ settings:
         refresh: 'Fetch from the harbourmaster'
         subheading: 'Addresses this crew member sends and receives under.'
         system: 'ship''s own'
+    as_sent:
+        add_label: 'Add senders shown as sent'
+        clear: 'Toss ''em all'
+        clear_confirm: '{1}Let this sender''s letters go dark again?|]1,Inf[Let letters from all %count% senders go dark again?'
+        empty: 'Nobody yet. "Always show … as it were sent", in the menu beside "Show it as it were sent" above a letter on a dark pane, adds its sender here.'
+        heading: 'Shown as sent'
+        hint: 'Letters from these senders open as they were sent, on white, when the readin'' pane be dark. Addresses, patterns such as news+*@example.com, or a whole domain as *@example.com; several at once, split by commas or spaces.'
+        rejected: '{1}Not an address nor a domain, so not added: %entries%|]1,Inf[Not addresses nor domains, so not added: %entries%'
+        subheading: 'Senders whose letters stay as they were sent on a dark pane.'
     auto_advance:
         heading: 'Sail on'
         hint: 'After Archive, Delete, Move to, Snooze or Spam on an open parley. Next be the one below it in the list, Previous the one above. The list comes back when there be none.'
@@ -6042,6 +6055,7 @@ settings:
             ai: "ai artificial intelligence summary writing help model translation translate"
             aliases: "alias identity sender from address gmail gmailify haul twice merge"
             app_passwords: "imap smtp client thunderbird token api jmap"
+            as_sent: 'dark reading show as sent original light white newsletter senders domain'
             auto_advance: 'auto advance next previous archive delete after open'
             reactions: 'reactions emoji react like heart thumbs up gmail'
             calendars: "caldav ics subscribe feed comin soon shared chest"

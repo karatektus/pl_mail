@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:13d0ea611f93f8833b188499628d6b7dfcf0fb97 -->
+<!-- translated-from: features/appearance.md sha1:dd9a0130efad431dd411e09d23b590e0bb2c084b -->
 
 # Darstellung
 
@@ -25,9 +25,18 @@ kurz das falsche zeigt.
 auf dem du Mails liest. **Wie das Theme**, die Vorgabe, macht es ebenfalls dunkel: Eine Nachricht
 ohne eigene Farben bekommt die Schrift des Themes auf dessen Sheet, und bei einer gestalteten (etwa
 einem Newsletter) werden die Farben invertiert und die Bilder zurückgedreht. Ein Knopf über jeder
-angepassten Nachricht, **Wie gesendet anzeigen**, zeigt sie so, wie sie gesendet wurde, auf Weiß, bis du
-sie wieder öffnest. **Immer hell** behält das helle Sheet in jedem Theme. Ein helles Theme verändert
-keine Mail.
+angepassten Nachricht, **Wie gesendet anzeigen**, zeigt sie so, wie sie gesendet wurde, auf Weiß,
+und sie öffnet sich für dich weiter so, bis du bei ihr **Dunkel anzeigen** drückst. **Immer hell**
+behält das helle Sheet in jedem Theme. Ein helles Theme verändert keine Mail.
+
+Der Pfeil neben diesem Knopf öffnet ein Menü mit **… immer wie gesendet anzeigen** für den Absender
+und **Alle von … immer wie gesendet anzeigen** für seine Domain (nicht für gmail.com und Ähnliche,
+und nicht im Spam). Deren Mail öffnet sich dann gleich wie gesendet, und im selben Menü steht **Nicht
+mehr wie gesendet anzeigen**; **Dunkel anzeigen** macht eine einzelne Nachricht trotzdem dunkel, und
+sie bleibt es. Die Liste steht unter **Einstellungen → Lesen & Schreiben → Lesen → Wie gesendet**, wo
+sich Einträge auch eintippen lassen: Adressen, Muster wie `news+*@example.com` oder eine ganze Domain
+als `*@example.com`. All das gilt nur für dich: In einem geteilten Postfach ändert es für die anderen
+Mitglieder nichts.
 
 **Layout** ist **Flach** oder **Kacheln**. Flach setzt Kopf- und Seitenleiste direkt auf den
 Hintergrund und lässt nur den Hauptbereich als Karte stehen; Kacheln lässt jede Fläche als

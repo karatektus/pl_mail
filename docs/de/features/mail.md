@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:9b37476789554183a1724e1e61fd3bd3d684b647 -->
+<!-- translated-from: features/mail.md sha1:c3e3b290b1d90232a88f52840cc6c3179f73536f -->
 
 # Mail
 
@@ -1496,13 +1496,17 @@ Eine Einstellung gibt es nicht; das gilt für alle.
 
 Bilder, die eine Mail von den Servern des Absenders lädt, bleiben blockiert, bis du sie anforderst:
 Ein Bild, das beim Öffnen geladen wird, verrät dem Absender, dass und wann du seine Mail gelesen
-hast. Die Mail sagt, wie viele sie zurückgehalten hat, und bietet zwei Wege an — **Bilder anzeigen**
-nur für diese Mail und **Bilder von … immer anzeigen**, das sich den Absender für dein Konto merkt.
-Unter der Mail eines vertrauten Absenders steht das dann, mit **Nicht mehr anzeigen**, um es
-zurückzunehmen. Mail, die du selbst gesendet hast, zeigt ihre Bilder ohne Nachfrage.
+hast. Eine Zeile über der Mail bietet **Bilder anzeigen** an, nur für diese Mail; halte den Zeiger
+darüber, um zu sehen, wie viele zurückgehalten wurden. Der Pfeil daneben öffnet ein Menü mit **Bilder
+von … immer anzeigen**, das sich den Absender für dein Konto merkt. Eine Mail, deren Bilder du
+angezeigt hast, zeigt sie beim nächsten Öffnen wieder, und der Knopf heißt dann **Bilder blockieren**;
+auch das bleibt so, selbst bei einem Absender, den du immer anzeigst. Bei einem solchen Absender steht
+im Menü **Bilder nicht mehr immer anzeigen**. Scrollst du nach unten, rückt der Knopf neben das Datum
+der Mail. All das gilt nur für dich: In einem geteilten Postfach entscheiden die anderen Mitglieder
+selbst. Mail, die du selbst gesendet hast, zeigt ihre Bilder ohne Nachfrage.
 
 Manche Absender verwenden nie zweimal dieselbe Adresse: Stripes Belege kommen von
-`invoice+statements+acct_…@stripe.com`, jedes Mal einer anderen. Für solche bietet die Leiste auch
+`invoice+statements+acct_…@stripe.com`, jedes Mal einer anderen. Für solche bietet das Menü auch
 **Bilder von allen bei** der Domain des Absenders **immer anzeigen** an. Bei gmail.com, outlook.com
 und den anderen Anbietern, bei denen jeder eine Adresse haben kann, fehlt das Angebot, denn alle bei
 diesen Domains sind alle.
@@ -1519,8 +1523,8 @@ getrennt durch Kommas oder Leerzeichen. Ein Eintrag kann sein:
   vertraut Stripes Belegen, ohne allem anderen zu vertrauen, was Stripe schickt. Der Teil hinter
   dem `@` ist nie ein Muster.
 
-Vertrauen mehrere Einträge einem Absender, nennt die Zeile unter der Mail den engsten, und **Nicht
-mehr anzeigen** entfernt alle, damit die Bilder wirklich wegbleiben.
+Vertrauen mehrere Einträge einem Absender, entfernt **Bilder nicht mehr immer anzeigen** alle, damit
+die Bilder wirklich wegbleiben; ist die ganze Domain des Absenders darunter, steht das dabei.
 
 Angezeigte Bilder kommen immer über plMail, und nur über eine verschlüsselte Verbindung: Ein Bild,
 das die Mail mit `http://` verlinkt, wird mit `https://` geholt. Der seltene Server, der so nicht
@@ -1786,6 +1790,11 @@ Namen (`jo@jo.fr; Ann <ann@example.org>`, `jo@jo.fr jo2@jo.fr`). Ein Leerzeichen
 trennt ihn nicht. Eine Adresse, die schon im Feld steht, kommt nicht doppelt
 hinzu, und was keine Adresse ist, bleibt mit einem Hinweis im Feld stehen, damit du es korrigieren
 kannst.
+
+**Mail nur an Bcc** — An und Cc leer, alle in Bcc — geht mit `To: undisclosed-recipients:;` hinaus,
+so wie andere Mailprogramme sie senden: Die Empfänger sehen, dass die Liste verborgen ist, statt
+eines leeren An, und Spamfilter, die ein fehlendes To gegen eine Mail zählen, haben nichts zu
+zählen. Deine eigene Adresse musst du dafür nicht in An setzen.
 
 **Dateien anhängen** nimmt Dateien von deinem Rechner, bis zu **150 MB je Datei**; wie groß die
 ganze Nachricht sein darf, sagt das sendende Konto (siehe unten). **Aus
