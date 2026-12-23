@@ -6317,7 +6317,7 @@ settings:
             password: "kennwort anmeldung login"
             pinning: 'anheften angeheftet reißzwecke oben erinnerung pin'
             profile: "name avatar foto bild"
-            read_receipts: "mdn empfangsbestätigung bestätigung bcc kopie sicherung blindkopie"
+            read_receipts: "mdn empfangsbestätigung bestätigung bcc kopie sicherung blindkopie antwort an antwortadresse reply-to"
             search_meaning: "semantisch bedeutung ki suche ähnlich"
             search_scope: "suche bereich arbeitsbereich space filter"
             sender_pictures: 'avatar bild foto gravatar libravatar bimi logo symbol absender'

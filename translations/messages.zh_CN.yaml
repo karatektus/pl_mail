@@ -5611,7 +5611,7 @@ settings:
             password: "密码 登录"
             pinning: '置顶 固定 图钉 提醒 pin'
             profile: "姓名 头像 照片"
-            read_receipts: "mdn 已读回执 确认 密送 bcc 副本 备份"
+            read_receipts: "mdn 已读回执 确认 密送 bcc 副本 备份 回复至 回复地址 reply-to"
             search_meaning: "语义 含义 AI 搜索 相似"
             search_scope: "搜索 范围 工作区 space 筛选"
             sender_pictures: '头像 图片 照片 gravatar libravatar bimi 标志 图标 发件人'

@@ -157,6 +157,19 @@ test.describe("default Reply-To", () => {
             await expect.poll(() => replyToChips(page)).toContain(aliasReplyTo);
             expect(await replyToChips(page)).toContain(typed);
             expect(await replyToChips(page)).not.toContain(accountReplyTo);
+
+            // Emptied, the row says in grey where replies go: the From
+            // address, whichever is chosen. Not beside a chip.
+            await expect(input).toHaveAttribute("placeholder", "");
+            await page.locator(`${ROW} .item .remove`).first().click();
+            await page.locator(`${ROW} .item .remove`).first().click();
+            await expect(page.locator(`${ROW} .item`)).toHaveCount(0);
+            await expect(input).toHaveAttribute("placeholder", overriding);
+
+            await pickFrom(page, `${accountId}|${inheriting}`);
+            await expect(input).toHaveAttribute("placeholder", "");
+            await page.locator(`${ROW} .item .remove`).first().click();
+            await expect(input).toHaveAttribute("placeholder", inheriting);
         } finally {
             await clearChips(accountChips(await openAccount(page)));
             await removeAlias(page, inheriting);

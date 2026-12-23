@@ -388,6 +388,8 @@ export default class extends Controller {
             }
         }
 
+        this._hintReplyTo();
+
         this._markInvalid(this.hasErrorsTarget && false === this.errorsTarget.classList.contains('hidden'));
     }
 
@@ -2383,6 +2385,7 @@ export default class extends Controller {
         this._swapSignature(value);
         this._swapDefaultBcc(previous, value);
         this._swapDefaultReplyTo(previous, value);
+        this._hintReplyTo();
         this.syncSendSize();
 
         this._closeFromDropdown();
@@ -2615,6 +2618,32 @@ export default class extends Controller {
         if (added.length > 0) {
             this._setReplyToOpen(true);
         }
+    }
+
+    /**
+     * The From address, greyed, in a Reply-To row with nothing in it: that is
+     * where replies go then. Only a hint, never sent, and gone while there is
+     * an address, which is why the row's own changes come through here too.
+     */
+    _hintReplyTo() {
+        const select = this.hasReplyToFieldTarget
+            ? this._tomSelectFor(this.replyToFieldTarget.querySelector('.ts-wrapper'))
+            : null;
+
+        if (null === select) {
+            return;
+        }
+
+        if (true !== select.plmailHinted) {
+            select.plmailHinted = true;
+            select.on('item_add', () => this._hintReplyTo());
+            select.on('item_remove', () => this._hintReplyTo());
+        }
+
+        const from = this.hasAccountSelectTarget ? this.accountSelectTarget.value : '';
+
+        select.settings.placeholder = 0 === select.items.length ? (String(from).split('|')[1] ?? '') : '';
+        select.control_input.setAttribute('placeholder', select.settings.placeholder);
     }
 
     /** The Reply-To row shown and the word on the From line hidden, or back. */

@@ -1934,7 +1934,8 @@ The JMAP identities carry the same list as their `bcc`, so the apps can copy mai
 
 To have replies go somewhere other than the address you send from, click **Reply-To** at the end of
 the **From** line. A row opens under From where you add one or more addresses, the same way as in
-To. The mail goes out with them as its Reply-To. Nobody is sent anything through that row.
+To. The mail goes out with them as its Reply-To. Nobody is sent anything through that row. While it is
+empty it shows the From address in grey, which is where replies go then.
 
 For an address that should always do this, such as a shared address whose answers belong in your
 own mailbox, set **Reply-To** under **Settings → Reading & writing → Compose → Compose defaults**.

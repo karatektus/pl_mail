@@ -5560,7 +5560,7 @@ settings:
             password: '로그인 접속 비밀번호 비번'
             pinning: '고정 압정 상단 알림'
             profile: '이름 프로필 사진 이미지'
-            read_receipts: 'MDN 수신 확인 숨은참조 사본 백업 항상'
+            read_receipts: 'MDN 수신 확인 숨은참조 사본 백업 항상 회신 주소 reply-to'
             search_meaning: '의미 문맥 AI 검색 유사'
             search_scope: '검색 범위 작업 공간 필터'
             sender_pictures: '프로필 사진 아바타 Gravatar Libravatar BIMI 로고 아이콘 보낸 사람'

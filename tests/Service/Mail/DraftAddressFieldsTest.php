@@ -282,6 +282,24 @@ final class DraftAddressFieldsTest extends TestCase
         self::assertSame('{"desk@example.test":"Example Support"}', $this->applied[DraftAddressFields::NAMES_FIELD]);
     }
 
+    /**
+     * The default Reply-To (#1237) names nobody. One that is also the
+     * recipient must not take the name the header gave them.
+     */
+    public function testAReplyToWithoutANameLeavesTheRecipientsNameAlone(): void
+    {
+        $this->postedNames = '';
+        $this->known['desk@example.test'] = $this->contact('desk@example.test', 'Agent Smith (Example)');
+
+        $message                   = new Message();
+        $message->toAddresses      = [['name' => 'Example Support', 'address' => 'desk@example.test']];
+        $message->replyToAddresses = [['name' => null, 'address' => 'desk@example.test']];
+
+        $this->fields()->hydrate($this->form(), $message, $this->user);
+
+        self::assertSame('{"desk@example.test":"Example Support"}', $this->applied[DraftAddressFields::NAMES_FIELD]);
+    }
+
     // ── fixture ───────────────────────────────────────────────────────────
 
     private function fields(): DraftAddressFields

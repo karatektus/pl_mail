@@ -6354,7 +6354,7 @@ settings:
             password: "connexion identifiant"
             pinning: 'épingler épinglé punaise haut rappel pin'
             profile: "nom avatar photo image"
-            read_receipts: "mdn accusé réception confirmation cci bcc copie sauvegarde"
+            read_receipts: "mdn accusé réception confirmation cci bcc copie sauvegarde répondre à réponses reply-to"
             search_meaning: "sémantique sens ia recherche similaire"
             search_scope: "recherche portée espace space filtre"
             sender_pictures: 'avatar image photo gravatar libravatar bimi logo icône expéditeur'

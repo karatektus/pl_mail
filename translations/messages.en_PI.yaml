@@ -6101,7 +6101,7 @@ settings:
             password: "login sign-in"
             pinning: 'pin pinned nail mast top nag'
             profile: "name avatar photo picture"
-            read_receipts: "mdn receipt confirmation bcc copy backup always"
+            read_receipts: "mdn receipt confirmation bcc copy backup always reply-to replies"
             search_meaning: "semantic meaning ai search similar"
             search_scope: "search scope berth space filter"
             sender_pictures: 'avatar picture photo gravatar libravatar bimi logo icon sender likeness flag'

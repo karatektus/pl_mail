@@ -5639,7 +5639,7 @@ settings:
             password: 'パスワード ログイン login sign-in'
             pinning: 'ピン留め ピン 固定 先頭 リマインダー pin pinned thumbtack sticky top reminder'
             profile: 'プロフィール 名前 アバター 写真 画像 name avatar photo picture'
-            read_receipts: '開封確認 既読通知 mdn receipt confirmation bcc コピー バックアップ 常時 copy backup always'
+            read_receipts: '開封確認 既読通知 mdn receipt confirmation bcc コピー バックアップ 常時 copy backup always 返信先 reply-to'
             search_meaning: '意味 セマンティック 類似 意味で検索 semantic meaning ai search similar'
             search_scope: '検索 範囲 ワークスペース フィルター search scope workspace space filter'
             sender_pictures: '差出人 画像 写真 アバター gravatar libravatar bimi ロゴ アイコン avatar picture photo logo icon sender'

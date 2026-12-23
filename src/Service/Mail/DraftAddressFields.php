@@ -68,7 +68,11 @@ final readonly class DraftAddressFields
                     continue;
                 }
 
-                $pending[$email] = ['email' => $email, 'name' => $addr['name'] ?? null];
+                // An address can stand in two rows, and a default Reply-To
+                // has no name: it must not take the one To has for it.
+                $name = self::cleanName($addr['name'] ?? '');
+
+                $pending[$email] = ['email' => $email, 'name' => '' !== $name ? $name : ($pending[$email]['name'] ?? null)];
             }
         }
 
@@ -151,7 +155,7 @@ final readonly class DraftAddressFields
     {
         $names = [];
 
-        foreach ([$message->toAddresses, $message->ccAddresses, $message->bccAddresses] as $addresses) {
+        foreach ([$message->toAddresses, $message->ccAddresses, $message->bccAddresses, $message->replyToAddresses] as $addresses) {
             foreach ($addresses ?? [] as $addr) {
                 $email = mb_strtolower(trim((string) ($addr['address'] ?? '')));
                 $name  = self::cleanName($addr['name'] ?? '');

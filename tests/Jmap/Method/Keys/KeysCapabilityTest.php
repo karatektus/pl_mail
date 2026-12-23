@@ -349,6 +349,28 @@ final class KeysCapabilityTest extends JmapTestCase
         self::assertStringContainsString($body, $recorder->sent[0]->toString());
     }
 
+    /**
+     * plMail writes the outer headers of such a draft itself when it sends, so
+     * the Reply-To the app wrote has to be read off it with the recipients (#1237).
+     */
+    public function testAnImportedDraftGoesOutWithItsReplyTo(): void
+    {
+        $body   = "Content-Type: text/plain; charset=utf-8\r\n\r\nAnswer the team.\r\n";
+        $result = $this->import([
+            'blobId'     => $this->upload("From: {$this->account->email}\r\nTo: friend@example.test\r\nReply-To: Team <team@example.test>\r\nSubject: From the app\r\nMIME-Version: 1.0\r\n{$body}"),
+            'mailboxIds' => [$this->mailboxIdFor(LabelRole::Drafts) => true],
+            'keywords'   => ['$draft' => true],
+        ]);
+
+        $recorder = $this->recorder();
+        self::getContainer()->set(MailSenderRegistry::class, new MailSenderRegistry([$recorder]));
+
+        $message = $this->em->find(Message::class, (int) $result['created']['a']['id']);
+        self::assertTrue(self::getContainer()->get(MessageSendService::class)->send($message));
+
+        self::assertStringContainsString("\r\nReply-To: Team <team@example.test>\r\n", $recorder->sent[0]->toString());
+    }
+
     public function testAnEncryptedDraftMustNameTheRecipientsCurrentKeys(): void
     {
         $friend = new Gpg('friend@example.test');

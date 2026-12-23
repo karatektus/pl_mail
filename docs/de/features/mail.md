@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:04669646fac9c438af8a1475cc5c7615d160b1d9 -->
+<!-- translated-from: features/mail.md sha1:acfe4b676f9871571bd2b8431cdf975c4137636e -->
 
 # Mail
 
@@ -2120,7 +2120,8 @@ kopieren können.
 Sollen Antworten woanders ankommen als bei der Adresse, von der du sendest, klick auf **Antwort an**
 am Ende der **Von**-Zeile. Unter Von geht eine Zeile auf, in die du eine oder mehrere Adressen
 einträgst, genauso wie bei An. Die Mail geht mit ihnen als Reply-To raus. Über diese Zeile bekommt
-niemand etwas zugeschickt.
+niemand etwas zugeschickt. Solange sie leer ist, steht dort in Grau die Von-Adresse: Dorthin gehen
+Antworten dann.
 
 Für eine Adresse, die das immer tun soll, etwa eine gemeinsame Adresse, deren Antworten in dein
 eigenes Postfach gehören, stell **Antwort an** unter **Einstellungen → Lesen & Schreiben →
