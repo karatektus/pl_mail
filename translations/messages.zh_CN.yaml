@@ -571,12 +571,24 @@ admin:
 
                     只读取可能包含事件的邮件，且只回溯到所选时间范围。你编辑或删除过的事件保持不变。
                 summary: '重新读取已存储的邮件以查找日历事件'
+            gmail_charset:
+                explanation: >-
+                    Gmail 会把日文以及部分中文、韩文字符集的邮件转换好再提供，而这些邮件又被转换了一次，正文因此被存成问号和错误字符。
+
+                    此任务会重新获取使用这类字符集的 Gmail 邮件，并替换有差异的正文。相关 Gmail 帐户需要处于登录状态。
+                summary: '修复 Gmail 邮件中乱码的日文、中文和韩文正文'
             gmailify_placement:
                 explanation: >-
                     对于邮件同时被 Gmail 账户收取的 IMAP 账户，plMail 以前会把 Gmail 的归档位置复制到 IMAP 副本上：Gmail 已归档或删除的邮件在这里进入了归档或废纸篓，而 IMAP 服务器上它仍在收件箱中。
 
                     此任务把每封这样的邮件放回其 IMAP 文件夹所示的位置。请在没有人移动邮件时运行，否则尚未到达服务器的移动可能会短暂跳回。
                 summary: '将 Gmail 收取的 IMAP 邮件放回其文件夹'
+            graph_inline_images:
+                explanation: >-
+                    附件只有正文内图片的 Microsoft 365 邮件在保存时缺少这些图片，图片显示为空白矩形。
+
+                    此任务会向 Microsoft 请求这些邮件的附件，并重新清理其显示副本。相关 Microsoft 帐户需要处于登录状态。
+                summary: '获取 Microsoft 365 邮件正文中缺失的图片'
             headers:
                 explanation: >-
                     在邮件头名称统一之前存储的邮件，保留了各提供商的写法（"List-Id"、"list_id"），检查邮件头的过滤器无法匹配这些邮件。此任务把存储的邮件头名称改写为统一格式，值不会改变。

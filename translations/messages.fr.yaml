@@ -590,12 +590,24 @@ admin:
 
                     Seul le courrier susceptible de contenir un événement est lu, et seulement aussi loin que la période l’indique. Les événements que vous avez modifiés ou supprimés restent tels quels.
                 summary: 'Relire le courrier stocké pour les événements'
+            gmail_charset:
+                explanation: >-
+                    Gmail livre déjà convertis les e-mails écrits dans des jeux de caractères japonais et certains jeux chinois et coréens, et ils étaient convertis une seconde fois : le texte était enregistré sous forme de points d'interrogation et de caractères erronés.
+
+                    Cela récupère de nouveau les messages Gmail qui utilisent un tel jeu de caractères et remplace le texte là où il diffère. Les comptes Gmail doivent être connectés.
+                summary: 'Réparer le texte japonais, chinois et coréen illisible des e-mails Gmail'
             gmailify_placement:
                 explanation: >-
                     Pour un compte IMAP dont un compte Gmail relève aussi le courrier, plMail recopiait le classement de Gmail sur la copie IMAP : le courrier que Gmail avait archivé ou supprimé allait ici dans Archives ou Corbeille alors que le serveur IMAP l’avait encore dans la boîte de réception.
 
                     Ceci remet chaque message de ce type là où son dossier IMAP l’indique. Lancez-le quand personne ne déplace de courrier, sinon un déplacement pas encore arrivé au serveur peut revenir un instant.
                 summary: 'Remettre le courrier IMAP relevé par Gmail dans son dossier'
+            graph_inline_images:
+                explanation: >-
+                    Les e-mails Microsoft 365 dont les seules pièces jointes étaient des images dans le texte étaient enregistrés sans elles : les images apparaissaient comme des rectangles vides.
+
+                    Cela demande à Microsoft les pièces jointes de ces messages et nettoie de nouveau leur copie d'affichage. Les comptes Microsoft doivent être connectés.
+                summary: 'Récupérer les images manquantes dans le texte des e-mails Microsoft 365'
             headers:
                 explanation: >-
                     Le courrier stocké avant l’uniformisation des noms d’en-têtes les a gardés tels que chaque fournisseur les écrivait ("List-Id", "list_id"). Les filtres qui testent un en-tête ne trouvaient pas ces messages. Ceci réécrit les noms d’en-têtes stockés sous une seule forme ; les valeurs ne changent pas.

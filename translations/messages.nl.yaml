@@ -564,11 +564,23 @@ admin:
                     Leest opgeslagen mail opnieuw op boekingen en uitnodigingen — vluchten, hotels, tickets, agenda-uitnodigingen — en zet ze in de agenda. Gebruik het nadat een update heeft verbeterd hoe ze worden gelezen.
                     Alleen mail die een afspraak kan bevatten, wordt gelezen, en alleen zo ver terug als de periode aangeeft. Afspraken die je hebt bewerkt of verwijderd, blijven zoals je ze hebt achtergelaten.
                 summary: 'Opgeslagen mail opnieuw lezen op agenda-afspraken'
+            gmail_charset:
+                explanation: >-
+                    Gmail levert mail in Japanse en sommige Chinese en Koreaanse tekensets al omgezet aan, en die werd een tweede keer omgezet. De tekst werd daardoor opgeslagen als vraagtekens en verkeerde tekens.
+
+                    Dit haalt Gmail-berichten met zo'n tekenset opnieuw op en vervangt de tekst waar die afwijkt. De Gmail-accounts moeten daarvoor aangemeld zijn.
+                summary: 'Onleesbare Japanse, Chinese en Koreaanse tekst in Gmail-mail herstellen'
             gmailify_placement:
                 explanation: |-
                     Voor een IMAP-account waarvan een Gmail-account de mail ook ophaalt, kopieerde plMail vroeger de plaatsing van Gmail naar de IMAP-kopie: mail die Gmail had gearchiveerd of verwijderd, ging hier naar Archief of Prullenbak terwijl de IMAP-server hem nog in Postvak IN had.
                     Dit zet elk zo’n bericht terug waar zijn IMAP-map zegt dat het staat. Voer het uit terwijl niemand mail verplaatst, anders kan een verplaatsing die de server nog niet heeft bereikt even terugflitsen.
                 summary: 'IMAP-mail die Gmail ophaalt terugzetten in zijn eigen map'
+            graph_inline_images:
+                explanation: >-
+                    Microsoft 365-mail met alleen afbeeldingen in de tekst als bijlage werd zonder die afbeeldingen opgeslagen. Ze verschenen als lege rechthoeken.
+
+                    Dit vraagt Microsoft om de bijlagen van die berichten en schoont hun weergavekopie opnieuw op. De Microsoft-accounts moeten daarvoor aangemeld zijn.
+                summary: 'Ontbrekende afbeeldingen in de tekst van Microsoft 365-mail ophalen'
             headers:
                 explanation: 'Mail die was opgeslagen voordat headernamen uniform werden gemaakt, hield ze zoals elke provider ze spelde (“List-Id”, “list_id”). Filters die een header testen, kwamen niet overeen met die berichten. Dit herschrijft de opgeslagen headernamen in één vorm; waarden worden niet gewijzigd.'
                 summary: 'Opgeslagen headernamen uniform maken'

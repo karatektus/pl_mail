@@ -590,12 +590,24 @@ admin:
 
                     Only post that might carry an event be read, an’ only as far back as the window says. Events ye changed or threw overboard stay as ye left ’em.
                 summary: 'Read stored post again fer calendar events'
+            gmail_charset:
+                explanation: >-
+                    Gmail hands over post in Japanese an' some Chinese an' Korean letterin' already translated, an' it was translated twice, so the words were stowed as question marks an' flotsam.
+
+                    This hauls such Gmail messages aboard again an' swaps the words where they differ. The Gmail accounts must be signed in.
+                summary: 'Mend garbled Japanese, Chinese an'' Korean words in Gmail post'
             gmailify_placement:
                 explanation: >-
                     Fer an IMAP account whose post a Gmail account also hauls in, plMail used to copy Gmail’s stowin’ onto the IMAP copy: post Gmail had archived or binned went to Archive or Trash here while the IMAP server still had it in the Inbox.
 
                     This puts each such message back where its IMAP folder says. Sail it when nobody be movin’ post, or a move not yet at the server may flicker back fer a moment.
                 summary: 'Put Gmail-hauled IMAP post back in its own folder'
+            graph_inline_images:
+                explanation: >-
+                    Microsoft 365 post whose only cargo was pictures inside the words was stowed without 'em, so the pictures showed as blank rectangles.
+
+                    This asks Microsoft for them messages' cargo an' scrubs their display copy again. The Microsoft accounts must be signed in.
+                summary: 'Haul in pictures missin'' from the words o'' Microsoft 365 post'
             headers:
                 explanation: >-
                     Post stored afore header names were made uniform kept ’em as each provider spelled ’em ("List-Id", "list_id"). Filters that test a header missed those messages. This rewrites the stored header names into one shape; the values be left alone.

@@ -203,8 +203,9 @@ final readonly class SyncGraphMessageBatchHandler
     // ── Private ───────────────────────────────────────────────────────────────
 
     /**
-     * One extra $batch for the messages that actually have attachments —
-     * Graph does not inline attachment metadata on the message resource.
+     * One extra $batch for the messages that have attachments, or embed an
+     * image in their text — Graph does not inline attachment metadata on the
+     * message resource. GraphMessageBuilder::wantsAttachments() says which.
      *
      * @param list<array<string,mixed>> $payloads
      * @return array<string, list<array<string,mixed>>>
@@ -214,7 +215,7 @@ final readonly class SyncGraphMessageBatchHandler
         $withAttachments = [];
 
         foreach ($payloads as $payload) {
-            if (true !== ($payload['hasAttachments'] ?? false)) {
+            if (false === GraphMessageBuilder::wantsAttachments($payload)) {
                 continue;
             }
 
@@ -232,7 +233,7 @@ final readonly class SyncGraphMessageBatchHandler
         try {
             $listed = $this->apiClient->batchListAttachments($account, $withAttachments);
 
-            // Graph said these messages carry attachments and the listing has
+            // Graph or the body said these carry attachments and the listing has
             // nothing at all for them: a sub-request failed. Stored as it is
             // the message shows no attachment and nothing says why, which is
             // how a rejected $select went unseen across a whole mailbox.

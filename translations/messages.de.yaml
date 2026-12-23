@@ -593,12 +593,24 @@ admin:
 
                     Gelesen wird nur Mail, die einen Termin enthalten kann, und nur so weit zurück, wie der Zeitraum sagt. Termine, die du bearbeitet oder entfernt hast, bleiben, wie du sie gelassen hast.
                 summary: 'Gespeicherte Mail erneut nach Terminen lesen'
+            gmail_charset:
+                explanation: >-
+                    Gmail liefert Mail in japanischen und manchen chinesischen und koreanischen Zeichensätzen bereits umgewandelt, und sie wurde ein zweites Mal umgewandelt. Der Text wurde deshalb als Fragezeichen und falsche Zeichen gespeichert.
+
+                    Das holt Gmail-Nachrichten mit einem solchen Zeichensatz erneut ab und ersetzt den Text, wo er abweicht. Die Gmail-Konten müssen dafür angemeldet sein.
+                summary: 'Unlesbaren japanischen, chinesischen und koreanischen Text in Gmail-Mail reparieren'
             gmailify_placement:
                 explanation: >-
                     Bei einem IMAP-Konto, dessen Mail ein Gmail-Konto ebenfalls abholt, hat plMail früher Gmails Ablage auf die IMAP-Kopie übertragen: Mail, die Gmail archiviert oder gelöscht hatte, landete hier im Archiv oder Papierkorb, obwohl der IMAP-Server sie noch im Posteingang hatte.
 
                     Das legt jede solche Nachricht dorthin zurück, wo ihr IMAP-Ordner sagt. Starte es, wenn gerade niemand Mail verschiebt, sonst springt eine Verschiebung, die den Server noch nicht erreicht hat, kurz zurück.
                 summary: 'Von Gmail abgeholte IMAP-Mail zurück in ihren Ordner legen'
+            graph_inline_images:
+                explanation: >-
+                    Microsoft-365-Mail, deren einzige Anhänge Bilder im Text waren, wurde ohne sie gespeichert. Die Bilder erschienen als leere Rechtecke.
+
+                    Das fragt Microsoft nach den Anhängen dieser Nachrichten und bereinigt ihre Anzeigekopie erneut. Die Microsoft-Konten müssen dafür angemeldet sein.
+                summary: 'Fehlende Bilder im Text von Microsoft-365-Mail nachladen'
             headers:
                 explanation: >-
                     Mail, die gespeichert wurde, bevor Header-Namen vereinheitlicht wurden, behielt die Schreibweise des jeweiligen Anbieters ("List-Id", "list_id"). Filter, die einen Header prüfen, trafen diese Nachrichten nicht. Das schreibt die gespeicherten Header-Namen in eine Form um; Werte bleiben unverändert.

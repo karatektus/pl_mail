@@ -48,6 +48,9 @@ final class SyncGraphAttachmentListingTest extends KernelTestCase
     private Connection $connection;
     private Account $account;
 
+    /** How many messages the attachment listing was asked about. */
+    private int $listings = 0;
+
     /** @var list<array{level: string, message: string, context: array<string,mixed>}> */
     private array $logged = [];
 
@@ -106,20 +109,55 @@ final class SyncGraphAttachmentListingTest extends KernelTestCase
         self::assertSame('Fwd_ IONOS.zip', $message->messageParts->first()->filename);
     }
 
+    /**
+     * #1202: Graph says `hasAttachments: false` of a message whose only
+     * attachments are inline. The body says otherwise.
+     */
+    public function testAnImageInTheTextIsFetchedThoughGraphReportsNoAttachments(): void
+    {
+        $this->sync(listingStatus: 200, payload: [
+            'hasAttachments' => false,
+            'body'           => ['contentType' => 'html', 'content' => '<p>Hi <img src="cid:9FDD6538@EURP192.PROD.OUTLOOK.COM"></p>'],
+        ]);
+
+        $message = $this->stored();
+
+        self::assertNotNull($message);
+        self::assertCount(1, $message->messageParts);
+        self::assertTrue($message->messageParts->first()->isInline);
+        self::assertFalse($message->hasAttachments, 'an image in the text is not a file on the message');
+        self::assertStringContainsString('/attachment/', (string) $message->bodyHtmlSafe, 'the image has a source');
+    }
+
+    /** The other half: mail without either costs no request. */
+    public function testPlainMailIsNotAskedAbout(): void
+    {
+        $this->sync(listingStatus: 200, payload: ['hasAttachments' => false]);
+
+        self::assertSame(0, $this->listings);
+        self::assertCount(0, $this->stored()->messageParts);
+    }
+
     // ── fixture ───────────────────────────────────────────────────────────
 
-    private function sync(int $listingStatus): void
+    /** @param array<string,mixed> $payload what differs from payload() */
+    private function sync(int $listingStatus, array $payload = []): void
     {
         $container = self::getContainer();
 
-        $client = new MockHttpClient(function (string $method, string $url, array $options) use ($listingStatus): ResponseInterface {
+        $client = new MockHttpClient(function (string $method, string $url, array $options) use ($listingStatus, $payload): ResponseInterface {
             $body = json_decode((string) ($options['body'] ?? '{}'), true);
             $subs = [];
 
             foreach ($body['requests'] ?? [] as $request) {
-                $subs[] = str_contains((string) $request['url'], '/attachments')
-                    ? $this->attachmentListing((string) $request['id'], $listingStatus)
-                    : ['id' => (string) $request['id'], 'status' => 200, 'body' => $this->payload()];
+                if (true === str_contains((string) $request['url'], '/attachments')) {
+                    ++$this->listings;
+                    $subs[] = $this->attachmentListing((string) $request['id'], $listingStatus);
+
+                    continue;
+                }
+
+                $subs[] = ['id' => (string) $request['id'], 'status' => 200, 'body' => [...$this->payload(), ...$payload]];
             }
 
             return new MockResponse(
