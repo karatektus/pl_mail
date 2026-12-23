@@ -282,6 +282,7 @@ final readonly class EventClusterer
         $signature = $this->signatureOf($occurrence->event, $occurrence->startsAt, $occurrence->endsAt);
 
         $signature['calledOff'] = true === $signature['calledOff'] || true === $occurrence->cancelled;
+        $signature['title']     = (string) $occurrence->event?->titleAt($occurrence->recurrenceId);
 
         return $signature;
     }

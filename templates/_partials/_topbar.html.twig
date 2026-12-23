@@ -389,7 +389,7 @@
                        : 'justify-center w-9 max-sm:w-8' }}"
             aria-label="{{ 'calendar.soon.open'|trans }}"
             title="{{ soonest
-                ? soonest.event.title ~ ' · ' ~ soonest.startsAt|intl_date('EEEdMMM', soonest.event.isAllDay ? false : null)
+                ? soonest.title ~ ' · ' ~ soonest.startsAt|intl_date('EEEdMMM', soonest.event.isAllDay ? false : null)
                 : 'calendar.soon.title'|trans }}"
         >
             <i class="{{ soonest ? soonest.icon : 'fa-regular fa-clock' }} text-base" aria-hidden="true"></i>

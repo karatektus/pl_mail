@@ -132,6 +132,12 @@ final readonly class HappeningSoonRow
         return $cluster->extracted() ?? $cluster->primary;
     }
 
+    /** What this occurrence is called, which need not be the series' name (#1140). */
+    public function title(): string
+    {
+        return $this->event->titleAt($this->occurrence->recurrenceId);
+    }
+
     /**
      * The row's Font Awesome icon.
      *

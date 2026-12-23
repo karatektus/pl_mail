@@ -131,6 +131,22 @@ final class HappeningSoonPanelTest extends WebTestCase
         self::assertStringNotContainsString('fa-regular fa-clock', $html, 'the kindless copy does not get a line of its own');
     }
 
+    public function testARenamedOccurrenceIsListedByItsOwnName(): void
+    {
+        $client = $this->signIn();
+        $event  = $this->copy('Weekly sync', $this->accountCalendar, uniqid('renamed-', true) . '@plmail.test');
+
+        $event->jscalendar['recurrenceOverrides'] = [$event->jscalendar['start'] => ['title' => 'Retrospective']];
+        $this->em->flush();
+
+        $client->request('GET', '/calendar/soon');
+
+        $html = (string) $client->getResponse()->getContent();
+
+        self::assertStringContainsString('Retrospective', $html);
+        self::assertStringNotContainsString('Weekly sync', $html);
+    }
+
     /** A lone meeting is a cluster of one and must not grow a mark that means "merged". */
     public function testAMeetingThatArrivedOnceIsDrawnWithoutTheMergeMark(): void
     {

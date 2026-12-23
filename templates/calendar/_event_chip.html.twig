@@ -309,7 +309,9 @@ identity is threaded through a URL that would outlive the render that made it.
 {% set until = until|default(null) %}
 {% set longTime = longTime|default(false) %}
 
-{% set chip_title = event.title ~ (showTime
+{# This day's own name, when one occurrence of a series was renamed (#1140). #}
+{% set event_title = event.titleAt(occurrence.recurrenceId) %}
+{% set chip_title = event_title ~ (showTime
     ? ' · ' ~ occurrence.startsAt|date(clock.time, chip_zone)
         ~ (showRange ? '–' ~ occurrence.endsAt|date(clock.time, chip_zone) : '')
     : '') ~ (until is not null ? ' · ' ~ until : '') %}
@@ -519,7 +521,7 @@ identity is threaded through a URL that would outlive the render that made it.
                title="{{ event.source.badgeTransKey|trans }}"
                aria-label="{{ event.source.badgeTransKey|trans }}"></i>
         {%- endif -%}
-        {{ event.title }}
+        {{ event_title }}
     </span>
 
     {# After the title, which truncates first: the end is the part a bar
