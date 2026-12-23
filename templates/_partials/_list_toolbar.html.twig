@@ -326,6 +326,7 @@ closes the menu: ui--dropdown closes on a click OUTSIDE it, and a row is inside.
            always made for. #}
         {% include '_partials/_move_menu.html.twig' with {
             labels: move_labels(_pickerLabels, _pickerAccount),
+            hiding: accounts_hiding_labels(_pickerLabels, _pickerAccount),
         } only %}
 
         {# ── More ──────────────────────────────────────────────────────────

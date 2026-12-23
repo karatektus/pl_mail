@@ -9,14 +9,13 @@ use App\Domain\Enum\PushHealth;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Service\Graph\GraphSubscriptionManager;
+use App\Service\Calendar\Push\PushCallbackUrl;
 use App\Service\Mail\GraphApiClient;
-use App\Service\Setup\PublicUrlSetting;
 use App\Tests\Support\Log\RecordingLogger;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Whether an Outlook account is on push or quietly back on polling.
@@ -249,10 +248,9 @@ final class GraphSubscriptionManagerTest extends KernelTestCase
 
         return new GraphSubscriptionManager(
             $container->get(GraphApiClient::class),
-            $container->get(UrlGeneratorInterface::class),
             $this->em,
             $logger,
-            $container->get(PublicUrlSetting::class),
+            $container->get(PushCallbackUrl::class),
         );
     }
 

@@ -19,6 +19,7 @@ use App\Service\Ai\AiAssistant;
 use App\Service\Ai\AiPermissions;
 use App\Service\Ai\LiveMailPriority;
 use App\Service\Ai\OllamaClient;
+use App\Service\Mail\HeaderNormalizer;
 use App\Service\Mail\HeldMailReleaser;
 use App\Service\Mail\SyncNotifier;
 use App\Service\Mail\PostIngest\EnrichmentRouter;
@@ -550,7 +551,7 @@ final readonly class ClassifyMailHandler
         // machine-sent and not mass-sent.
         $present = array_values(array_filter(
             ['list-unsubscribe', 'list-id', 'precedence'],
-            static fn (string $name): bool => '' !== trim((string) ($headers[$name] ?? '')),
+            static fn (string $name): bool => '' !== HeaderNormalizer::joined($headers[$name] ?? null),
         ));
 
         return [] === $present ? '' : 'Bulk headers: ' . implode(', ', $present);

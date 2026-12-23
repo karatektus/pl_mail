@@ -2774,6 +2774,8 @@ compose:
         tomorrow_morning: Morgen früh
         when: '%date%, %time%'
     status:
+        deleted_elsewhere: "Dieser Entwurf wurde an anderer Stelle gelöscht."
+        deleted_elsewhere_kept: "Dieser Entwurf wurde an anderer Stelle gelöscht. Dein Text ist noch da und wird als neuer Entwurf gespeichert. Angehängte Dateien sind weg; füge sie bei Bedarf wieder hinzu."
         fetching: "Wird abgerufen…"
         pending_many: "noch %count% Zeichen bis zum Speichern"
         pending_one: noch ein Zeichen bis zum Speichern
@@ -7040,6 +7042,7 @@ toolbar:
         show_all: Alle anzeigen
         show_unread: 'Ungelesene zeigen'
         unread_only: Nur ungelesene
+    move_labels_hidden: "Die Labels von %account% stehen hier nicht. Schalte %switch% im Menü des Kontos unter Einstellungen → Konten ein."
     pagination:
         next: Älter
         of: von

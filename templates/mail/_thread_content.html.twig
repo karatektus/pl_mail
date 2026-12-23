@@ -210,6 +210,7 @@ self-contained: no {% extends %}, no block dependencies.
        from here. #}
     {% include '_partials/_move_menu.html.twig' with {
         labels:   move_labels(picker_labels(thread.account), thread.account),
+        hiding:   accounts_hiding_labels(picker_labels(thread.account), thread.account),
         targetId: subjectId,
         targetType: subjectType,
         carried:  threadOwnLabelIds,

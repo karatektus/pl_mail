@@ -86,6 +86,7 @@ Variables: sidebarCounts (the list's own, for the move menu's labels).
                         {% include '_partials/_move_menu.html.twig' with {
                             sidebarCounts: sidebarCounts,
                             labels: move_labels(_pickerLabels, _pickerAccount),
+                            hiding: accounts_hiding_labels(_pickerLabels, _pickerAccount),
                             targetId: 0,
                             carried: [],
                             placement: '',

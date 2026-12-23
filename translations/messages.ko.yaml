@@ -2465,6 +2465,8 @@ compose:
         tomorrow_morning: '내일 오전'
         when: '%date% %time%'
     status:
+        deleted_elsewhere: "이 임시 메일은 다른 곳에서 삭제되었습니다."
+        deleted_elsewhere_kept: "이 임시 메일은 다른 곳에서 삭제되었습니다. 작성한 내용은 그대로 있으며 새 임시 메일로 저장됩니다. 첨부파일은 사라졌으니 필요하면 다시 추가하세요."
         fetching: '가져오는 중…'
         pending_many: '저장할 글자가 %count%자 남았습니다.'
         pending_one: '저장할 글자가 1자 남았습니다.'
@@ -6222,6 +6224,7 @@ toolbar:
         show_all: '모두 표시'
         show_unread: '읽지 않은 메일 표시'
         unread_only: '읽지 않은 메일만'
+    move_labels_hidden: "%account%의 라벨은 여기에 표시되지 않습니다. 설정 → 계정의 계정 메뉴에서 ‘%switch%’를 켜세요."
     pagination:
         next: '이전 메일'
         of: /

@@ -116,6 +116,17 @@ final class HeaderNormalizer
     }
 
     /**
+     * A stored header value as one string, every occurrence joined.
+     *
+     * A header that repeats is stored as a list, and casting that with
+     * `(string)` gave "Array" and a warning in the log (#1263).
+     */
+    public static function joined(mixed $value): string
+    {
+        return trim(implode(' ', array_filter((array) $value, is_scalar(...))));
+    }
+
+    /**
      * First value of a header, or null. Header bags hold either a string or a
      * list of strings depending on whether the header repeated, so callers
      * should not have to care which.
