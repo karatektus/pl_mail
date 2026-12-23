@@ -28,7 +28,10 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * User::MARK_READ_MAX_SECONDS is held at that. Refusing would put a validation
  * error on a card that otherwise saves the moment it changes.
  *
- * mail/_thread_content.html.twig is what reads the setting, as the delay it
+ * The card's other choice is `archiveMarksRead`, whether archiving marks mail
+ * read as well (User::SETTING_ARCHIVE_MARKS_READ), in a form of its own.
+ *
+ * mail/_thread_content.html.twig is what reads the first, as the delay it
  * hands mail--thread-read; this controller only records it.
  */
 #[IsGranted('ROLE_USER')]
@@ -64,6 +67,10 @@ final class MarkReadSettingsController extends AbstractController
                 : (0 < (int) $user->markReadAfter ? $user->markReadAfter : self::DEFAULT_SECONDS),
             default => $user->markReadAfter,
         };
+
+        if (true === $form->has('archiveMarksRead')) {
+            $user->archiveMarksRead = '1' === $form->getString('archiveMarksRead');
+        }
 
         $em->flush();
 

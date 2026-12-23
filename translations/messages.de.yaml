@@ -6102,6 +6102,10 @@ settings:
             remove: '%entry% entfernen'
         subheading: Ob Bilder, die eine Mail von anderswo lädt, erst auf Nachfrage geladen werden.
     mark_read:
+        archive: 'Beim Archivieren'
+        archive_hint: '„Als gelesen markieren“ ist für Mail, die du ablegst, ohne sie zu öffnen. Es geht keine Lesebestätigung hinaus.'
+        archive_keep: 'So lassen'
+        archive_read: 'Als gelesen markieren'
         delay: 'Nach einigen Sekunden'
         heading: 'Als gelesen markieren'
         hint: 'Mit den Schaltflächen und Tastenkürzeln markierst du gelesen und ungelesen, egal was du hier wählst.'
@@ -6317,7 +6321,7 @@ settings:
             list_content: 'anhänge chips büroklammer dateien labels absender datum uhrzeit anzahl beantwortet'
             list_layout: 'zeilen einzeilig kompakt dicht vorschau gestapelt breite'
             list_markers: 'stern überfahren avatar kreis konto ecke ungelesen fett'
-            mark_read: 'gelesen ungelesen markieren geöffnet verzögerung automatisch'
+            mark_read: 'gelesen ungelesen markieren geöffnet verzögerung automatisch archivieren archiv'
             conversation_order: 'konversation reihenfolge neueste älteste zuerst oben unten umgekehrt'
             notification_rules: "benachrichtigen push absender betreff ungelesen tab label sperrbildschirm"
             notifications: "push browser handy ton hinweis gerät"

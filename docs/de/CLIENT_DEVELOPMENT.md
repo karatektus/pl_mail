@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:505c279c3e2f91b13bcb715fde16a43152b35a0a -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:f9f4887c65e0c8b2651b5a99e38c82712d2f6e13 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -592,7 +592,8 @@ ist derselbe Wert, den das Web liest; eine Änderung in deiner App erscheint im 
 - **`Preferences/get`** (ohne `accountId`; die Singleton-Id ist `"singleton"`) liefert jede
   Eigenschaft: `firstName`, `lastName`, `jobTitle`, `phone`, `timeZone` (IANA, `null` für die
   Vorgabe des Servers), `locale` (`null` für die Vorgabe des Servers), `markReadAfter` (Sekunden,
-  `0` sofort, `null` nie), `conversationView`, `newestFirst`, `swipeLeft`, `swipeRight`,
+  `0` sofort, `null` nie), `archiveMarksRead` (der Server markiert Mail beim Archivieren als
+  gelesen und wieder als ungelesen, wenn du sie zurücklegst; schicke bei beidem kein `$seen` mit), `conversationView`, `newestFirst`, `swipeLeft`, `swipeRight`,
   `deleteNowButtons`, `searchSort`, `accountInboxTabs`, `labelsByAccount`, `foldersInLabels`,
   `pinDurationDays` (`null` bis zum Lösen), `pinKeepOnMove`, `pinReminderAt`,
   `notificationContent`, `protectSubject`, `autocryptHeader`, `attachPublicKey`, `signPlainMail`,

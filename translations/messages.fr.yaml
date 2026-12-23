@@ -6140,6 +6140,10 @@ settings:
             remove: 'Retirer %entry%'
         subheading: Si les images qu’un message charge depuis ailleurs attendent qu’on les demande.
     mark_read:
+        archive: 'À l’archivage'
+        archive_hint: '« Marquer comme lu » sert aux messages que vous classez sans les ouvrir. Aucun accusé de lecture n’est envoyé.'
+        archive_keep: 'Laisser tel quel'
+        archive_read: 'Marquer comme lu'
         delay: 'Après quelques secondes'
         heading: 'Marquer comme lu'
         hint: 'Les boutons et les raccourcis marquent lu et non lu, quel que soit votre choix.'
@@ -6354,7 +6358,7 @@ settings:
             list_content: 'pièces jointes puces trombone fichiers libellés expéditeur date heure nombre répondu'
             list_layout: 'lignes une ligne compact dense aperçu empilé largeur'
             list_markers: 'étoile survol avatar pastille compte coin non lu gras'
-            mark_read: 'lu non lu marquer ouvert délai automatiquement'
+            mark_read: 'lu non lu marquer ouvert délai automatiquement archiver archive'
             conversation_order: 'conversation fil ordre récent ancien premier haut bas inverser'
             notification_rules: "notifier push expéditeur objet non lus onglet libellé écran verrouillé"
             notifications: "push navigateur téléphone son alerte appareil"

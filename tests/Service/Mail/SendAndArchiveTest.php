@@ -146,6 +146,24 @@ final class SendAndArchiveTest extends KernelTestCase
         self::assertSame(['inbox'], $this->roles($thread, 'late@example.test'), 'what came later is not');
     }
 
+    /** The setting is about archiving, so this way of archiving follows it (#1242). */
+    public function testItMarksReadForASenderWhoAskedArchivingTo(): void
+    {
+        [$thread, $draft] = $this->conversationWithReply($this->account);
+        [$left, $other]   = $this->conversationWithReply($this->em->find(Account::class, $this->account->id));
+
+        $this->handler(new ScriptedDeliverySender([null]))(new SendMessageMessage($other, null, $left));
+        self::assertSame(1, $this->unread($left), 'not asked for: left unread');
+
+        $this->em->find(User::class, $this->account->usr->id)->archiveMarksRead = true;
+        $this->em->flush();
+
+        $this->handler(new ScriptedDeliverySender([null]))(new SendMessageMessage($draft, null, $thread));
+
+        self::assertSame(['archive'], $this->roles($thread));
+        self::assertSame(0, $this->unread($thread));
+    }
+
     public function testAMemberWhoMayOrganizeASharedMailboxArchivesInIt(): void
     {
         [$thread, $draft] = $this->sharedConversation(MailRight::Organize);
@@ -275,6 +293,14 @@ final class SendAndArchiveTest extends KernelTestCase
         $this->em->clear();
 
         return $ids;
+    }
+
+    private function unread(int $threadId): int
+    {
+        return (int) $this->connection->fetchOne(
+            "SELECT COUNT(*) FROM message WHERE thread_id = :thread AND from_address = 'sender@example.test' AND seen_at IS NULL",
+            ['thread' => $threadId],
+        );
     }
 
     private function received(Account $account, string $from): Message

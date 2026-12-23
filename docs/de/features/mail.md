@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:aae92531f3a651ed950cce49efbaeec70fcfeb94 -->
+<!-- translated-from: features/mail.md sha1:a1ce66dad0da4665a301ad0126e529c81a865510 -->
 
 # Mail
 
@@ -1431,6 +1431,13 @@ Möglichkeiten, damit du ungelesene Mail durchgehen kannst, ohne über alles auf
 
 Schaltflächen und Tasten funktionieren gleich, egal was du wählst. Die Einstellung gilt für diese
 Seite; die Android- und die iOS-App entscheiden selbst.
+
+Archivieren lässt ungelesene Mail ungelesen; was du aus der Liste ablegst, ohne es zu öffnen, zählt
+also neben **Archiv** weiter mit. **Beim Archivieren → Als gelesen markieren** auf derselben Karte
+markiert sie dabei als gelesen: über die Schaltflächen, `e`, einen Wisch, das Ziehen auf Archiv,
+**Alle auswählen** und **Senden & archivieren**. **Rückgängig** macht sie wieder ungelesen. Das
+gilt auch für die Android- und die iOS-App. Filter, die archivieren, und Zurückstellen lassen sie, wie sie war, und es geht keine
+[Lesebestätigung](#lesebestätigungen) hinaus, denn geöffnet hast du die Nachricht nicht.
 
 ## Die Nachricht neben der Liste
 

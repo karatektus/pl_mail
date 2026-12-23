@@ -105,6 +105,8 @@ final readonly class SendAndArchive
             return;
         }
 
+        // Marked read first where the sender asked archiving to do that (#1242).
+        $this->status->readOnArchive($messages, $user);
         $this->status->archive($messages, $user);
     }
 

@@ -52,7 +52,7 @@ final class PreferencesMapper
 
     public const array PROPERTIES = [
         'firstName', 'lastName', 'jobTitle', 'phone', 'timeZone', 'locale',
-        'markReadAfter', 'conversationView', 'newestFirst',
+        'markReadAfter', 'archiveMarksRead', 'conversationView', 'newestFirst',
         'swipeLeft', 'swipeRight', 'deleteNowButtons', 'searchSort', 'accountInboxTabs',
         'labelsByAccount', 'foldersInLabels',
         'pinDurationDays', 'pinKeepOnMove', 'pinReminderAt',
@@ -88,6 +88,7 @@ final class PreferencesMapper
     private const array BOOLEANS = [
         'conversationView'       => 'conversationView',
         'newestFirst'            => 'conversationNewestFirst',
+        'archiveMarksRead'       => 'archiveMarksRead',
         'deleteNowButtons'       => 'deleteNowButtons',
         'accountInboxTabs'       => 'accountInboxTabs',
         'labelsByAccount'        => 'labelsByAccount',

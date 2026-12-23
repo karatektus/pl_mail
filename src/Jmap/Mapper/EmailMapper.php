@@ -200,7 +200,7 @@ final class EmailMapper
      *
      * @return array<string,bool>|\stdClass
      */
-    private function keywords(Message $message): array|\stdClass
+    public function keywords(Message $message): array|\stdClass
     {
         $keywords = [];
 

@@ -537,10 +537,12 @@ so a change in your app shows on the web and the other way round.
 - **`Preferences/get`** (no `accountId`; the singleton id is `"singleton"`) returns every property:
   `firstName`, `lastName`, `jobTitle`, `phone`, `timeZone` (IANA, `null` for the server's default),
   `locale` (`null` for the server's default), `markReadAfter` (seconds, `0` at once, `null` never),
-  `conversationView`, `newestFirst`, `swipeLeft`, `swipeRight`, `deleteNowButtons`, `searchSort`,
-  `accountInboxTabs`, `labelsByAccount`, `foldersInLabels`, `pinDurationDays` (`null` until
-  unpinned), `pinKeepOnMove`, `pinReminderAt`, `notificationContent`, `protectSubject`,
-  `autocryptHeader`, `attachPublicKey`, `signPlainMail`, `blockPartialEncryption`,
+  `archiveMarksRead` (the server marks mail read when you archive it and unread again when you put it
+  back; send no `$seen` with either), `conversationView`,
+  `newestFirst`, `swipeLeft`, `swipeRight`, `deleteNowButtons`, `searchSort`, `accountInboxTabs`,
+  `labelsByAccount`, `foldersInLabels`, `pinDurationDays` (`null` until unpinned), `pinKeepOnMove`,
+  `pinReminderAt`, `notificationContent`, `protectSubject`, `autocryptHeader`, `attachPublicKey`,
+  `signPlainMail`, `blockPartialEncryption`,
   `lookUpKeyServers`, `publishLibravatar`, and the sorting card: `inboxTabs` (draw tabs at all),
   `tabSorting` (`rules` or `assistant`: what files mail into the tabs) and
   `tabSortingOverridesProvider` (whether that outranks the mail provider's own answer). A change to

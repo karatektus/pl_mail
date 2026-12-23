@@ -238,6 +238,10 @@ final class SettingsDefinitions
                 min: 0, max: User::MARK_READ_MAX_SECONDS, step: 1, unitKey: 'settings.mark_read.seconds',
                 nullLabelKey: 'settings.mark_read.never',
             ),
+            self::choice('archiveMarksRead', 'card-mark-read', 'settings.mark_read.archive', 'pref:archiveMarksRead', [
+                new SettingOption(false, 'settings.mark_read.archive_keep'),
+                new SettingOption(true, 'settings.mark_read.archive_read'),
+            ], 'settings.mark_read.archive_hint'),
             self::choice('newestFirst', 'card-conversation-order', 'settings.conversation_order.label', 'pref:newestFirst', [
                 new SettingOption(false, 'settings.conversation_order.oldest'),
                 new SettingOption(true, 'settings.conversation_order.newest'),
