@@ -5533,7 +5533,7 @@ settings:
             integrations: 'Nextcloud Dropbox 드라이브 OneDrive Immich Paperless 클라우드 WebDAV'
             label_view: '계정별 그룹 통합 폴더 사이드바'
             labels: '폴더 태그 읽지 않음 전체 메일'
-            language: '언어 한국어 영어 독일어 프랑스어 중국어'
+            language: '언어 한국어 영어 독일어 프랑스어 중국어 일본어 네덜란드어'
             libravatar: 'Libravatar 아바타 사진 공유 공개 프로필'
             list_content: '첨부파일 버튼 클립 파일 라벨 보낸 사람 날짜 시간 개수 답장'
             list_layout: '행 한 줄 간격 좁게 미리보기 요약 여러 줄 너비'

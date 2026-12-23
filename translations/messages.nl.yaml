@@ -3676,6 +3676,11 @@ message:
         smime_unreadable: 'Dit bericht is met S/MIME versleuteld voor een certificaat dat plMail niet heeft. Importeer het in Instellingen → Versleuteling, of open het bericht in een mailprogramma dat het wel heeft.'
         smime_unsupported: 'Dit bericht is versleuteld met een cijfer dat plMail niet kan openen; alleen AES wordt ondersteund.'
     dark_reading:
+        always: 'Mail van %sender% altijd tonen zoals verzonden'
+        always_domain: 'Mail van iedereen bij %domain% altijd tonen zoals verzonden'
+        forget: 'Niet meer tonen zoals verzonden'
+        forget_domain: 'Mail van iedereen bij %domain% niet meer tonen zoals verzonden'
+        more: 'Meer manieren om dit bericht te tonen'
         show_as_sent: 'Tonen zoals verzonden'
         show_dark: 'Donker tonen'
     filter_check:
@@ -3746,13 +3751,12 @@ message:
     images:
         always: 'Altijd afbeeldingen van %sender% tonen'
         always_domain: 'Altijd afbeeldingen van iedereen bij %domain% tonen'
+        block: 'Afbeeldingen blokkeren'
         blocked: '{1}1 afbeelding is geblokkeerd om het lezen privé te houden|]1,Inf[ %count% afbeeldingen zijn geblokkeerd om het lezen privé te houden'
         more: 'Meer manieren om afbeeldingen te tonen'
         show_once: 'Afbeeldingen tonen'
-        stop_trusting: 'Niet meer tonen'
-        trusted: 'Afbeeldingen worden altijd getoond voor %sender%'
-        trusted_domain: 'Afbeeldingen worden altijd getoond voor iedereen bij %domain%'
-        trusted_pattern: 'Afbeeldingen worden altijd getoond voor afzenders die passen bij %pattern%'
+        stop_trusting: 'Afbeeldingen niet meer altijd tonen'
+        stop_trusting_domain: 'Afbeeldingen van iedereen bij %domain% niet meer altijd tonen'
     original:
         copied: Gekopieerd
         copy: 'Naar klembord kopiëren'
@@ -4365,6 +4369,15 @@ settings:
         refresh: 'Vernieuwen vanuit de provider'
         subheading: 'Adressen waaronder dit account verzendt en ontvangt.'
         system: systeem
+    as_sent:
+        add_label: 'Afzenders toevoegen van wie mail wordt getoond zoals verzonden'
+        clear: 'Alles verwijderen'
+        clear_confirm: '{1}Mail van deze afzender weer donker tonen?|]1,Inf[Mail van alle %count% afzenders weer donker tonen?'
+        empty: 'Nog niemand. “Mail van … altijd tonen zoals verzonden”, in het menu naast “Tonen zoals verzonden” boven een bericht in een donker leesvenster, voegt de afzender hier toe.'
+        heading: 'Getoond zoals verzonden'
+        hint: 'Mail van deze afzenders opent zoals die is verzonden, op wit, als het leesvenster donker is. Adressen, patronen zoals news+*@example.com, of een heel domein als *@example.com; meerdere tegelijk, gescheiden door komma’s of spaties.'
+        rejected: '{1}Geen adres of domein, dus niet toegevoegd: %entries%|]1,Inf[Geen adressen of domeinen, dus niet toegevoegd: %entries%'
+        subheading: 'Afzenders van wie de mail in een donker leesvenster blijft zoals verzonden.'
     auto_advance:
         heading: 'Automatisch doorgaan'
         hint: 'Na Archiveren, Verwijderen, Verplaatsen naar, Snoozen of Spam bij een geopend gesprek. Volgende is het gesprek eronder in de lijst, Vorige het gesprek erboven. De lijst komt terug als er geen is.'
@@ -5530,6 +5543,7 @@ settings:
             ai: 'ai ki kunstmatige intelligentie samenvatting schrijven hulp model vertaling vertalen'
             aliases: 'alias identiteit afzender van adres gmail gmailify verzamelen dubbel twee keer samenvoegen'
             app_passwords: 'imap smtp client thunderbird token api jmap'
+            as_sent: 'donker lezen tonen zoals verzonden origineel licht wit nieuwsbrief afzenders domein'
             auto_advance: 'automatisch doorgaan volgende vorige archiveren verwijderen na geopend gesprek'
             reactions: 'reacties emoji reageren like hartje duim omhoog gmail'
             calendars: 'caldav ics abonneren feed binnenkort gedeelde mailbox'
