@@ -10,6 +10,1045 @@ The published image tags: `latest` follows the most recent release below,
 `main` follows the tip of the default branch, `milestone-vX.Y.Z` the work collected for that
 release before it reaches `main`, and `sha-…` pins one commit.
 
+## v0.6.0 — 2026-12-24
+
+Several people can now share a mailbox: a team that answers support@ together, or you and your
+partner. Gmail reactions show under the message they belong to, a PDF is signed where you click,
+every keyboard shortcut can go on a key of your own, and the interface is available in Dutch. The
+Android app gains a home-screen widget, shared mailboxes and most of the web's settings. Undo send
+can last up to 30 seconds, a reply can be sent and archived in one go, and a long list of smaller
+problems is fixed.
+
+<!-- highlight screenshot=shared-mailboxes -->
+**Share a mailbox with other people.** A team can answer support@ together, and you can share your
+own mailbox with your partner. You choose for each person or group whether they may read or
+organize the mail and whether they may answer from the address. In a shared mailbox you see who is
+reading or replying right now, who answered, and whom a conversation is assigned to. Your own
+mailbox is shared under **Settings → Accounts → ⋯ → Share**; mailboxes for a team are set up by an
+administrator under **Admin → Team**, once team features are on. See
+[Shared mailboxes](docs/features/mail.md#shared-mailboxes). Part of
+[#594](https://github.com/karatektus/pl_mail/issues/594); the entries below have the details.
+
+<!-- highlight screenshot=gmail-reactions -->
+**Gmail reactions show on the message they react to, and you can send them.** A reaction from
+Gmail used to arrive as a mail of its own with a big emoji and an "attachment" chip. Now it is a
+small chip under the message it answers, with the names of the people who chose that emoji. To send
+reactions yourself, switch on **Settings → Reading & writing → Reading → Reactions**. It is off by
+default, and while it is off there is no button for it on the web or in the apps. A reaction is
+sent as a reply to everybody on the message, in the format Gmail reads; other mail programs show it
+as a short mail. Phone apps get it through `urn:plmail:params:jmap:reactions` (`Email/react`, and
+`reactions`/`canReact` on `Email/get`). Reactions that arrived before the update are recognised by
+an upgrade task, also available as `app:backfill reactions`. Outlook reactions are not read yet.
+
+**Migration:** adds the nullable column `message.reaction`.
+[#1151](https://github.com/karatektus/pl_mail/issues/1151).
+
+<!-- highlight screenshot=pdf-signing -->
+**Sign a PDF where you click, even one with a password.** Draw your signature or take the saved one,
+and click the line it belongs on. A typed text or today's date goes on the page the same way, and
+the signed copy goes out as your reply. A password-protected PDF can be signed too, and saved
+without its password. See the two entries on [#1195](https://github.com/karatektus/pl_mail/issues/1195)
+and [#1198](https://github.com/karatektus/pl_mail/issues/1198) below.
+
+<!-- highlight screenshot=keyboard-shortcuts -->
+**Every keyboard shortcut can now be put on a key of your choice.** Under **Settings → General →
+Layout & controls → Keyboard shortcuts**, **Choose the keys** lists every action with its key: click
+a field and press the key you want, or two keys in a row for a sequence like `g` then `i`. A key
+another action already has is refused with a sentence naming that action. **?** shows your own
+keys, they follow you to every browser, and a config backup carries them. Two new actions have no
+key until you give them one: **Archive and open the next one** and **Archive and open the previous
+one**. Give one of them `n` and `e` stays a plain archive beside it. No schema change.
+[#1146](https://github.com/karatektus/pl_mail/issues/1146), following
+[#856](https://github.com/karatektus/pl_mail/issues/856) by @robertobasile84.
+
+<!-- highlight screenshot=android-home-screen -->
+**plMail for Android has a home-screen widget, shared mailboxes and many more settings.** The widget
+shows the inbox or tab you pick. Shared mailboxes have a section of their own, Gmail reactions show
+and can be sent, and most of what you can set on the web can now be set in the app too. Search has
+filters and suggests as you type, drafts are marked in the list, and the app speaks Dutch and Korean.
+It is a paid app on
+[Google Play](https://play.google.com/store/apps/details?id=de.pluetzner.plmail) and free on
+[GitHub](https://github.com/karatektus/pl_mail_android/releases/latest).
+
+<!-- highlight screenshot=dutch -->
+**Use plMail in Dutch.** Choose Nederlands during setup or in Settings. The Dutch interface covers
+the whole app, the calendar, tasks and contacts included, and uses the same words as the Android
+and iOS apps. It writes times on a 24-hour clock by default, finds emoji by their Dutch names, and
+translates mail into Dutch unless you choose another language. Nobody's language changes unless
+they choose it. [#1238](https://github.com/karatektus/pl_mail/issues/1238).
+
+**A shared mailbox can be kept your own way, and put in your inbox.** Settings → Accounts → Shared
+with you lists every mailbox shared with you. Give one your own name and colour, move it up or down
+the Shared mailboxes section, hide it from your sidebar, inboxes and search, or have one of your
+unified inboxes list its mail beside your own accounts, counted in that inbox's badge and tabs. None
+of it changes the mailbox for its owner or the others it is shared with. A mailbox your
+administrator keeps visible shows a lock and cannot be hidden. See
+[Your own settings for a shared mailbox](docs/features/mail.md#your-own-settings-for-a-shared-mailbox).
+[#1000](https://github.com/karatektus/pl_mail/issues/1000), part of [#597](https://github.com/karatektus/pl_mail/issues/597).
+
+**You can send from a shared mailbox.** With a sending right, the mailbox is in the composer's From
+list under Shared mailboxes, marked "Sends as the mailbox" or "Sends on behalf of the mailbox"
+(then the mailbox is in From and you are in Sender). Only the addresses your access allows are
+listed. Settings → Accounts → Shared with you gives each mailbox your own sender name and
+signature. The right is checked again when the mail goes out: a send still in its undo window or
+scheduled for later is not sent if its writer has lost access in the meantime, and the draft stays
+in the mailbox saying why. Open tabs drop a mailbox as soon as your access to it is taken away. See
+[Sending from a shared mailbox](docs/features/mail.md#sending-from-a-shared-mailbox).
+[#1004](https://github.com/karatektus/pl_mail/issues/1004), part of [#597](https://github.com/karatektus/pl_mail/issues/597).
+
+**Shared mailboxes have a Draft only level.** An administrator can let someone write from a shared
+mailbox without sending: they reply to its mail and write new messages as drafts in the mailbox's
+Drafts, and somebody who may send from it sends them. Replying to a shared mailbox's mail now needs
+at least this level; with only reading, you can still forward its mail from your own address. See
+[Sending from a shared mailbox](docs/features/mail.md#sending-from-a-shared-mailbox).
+[#1008](https://github.com/karatektus/pl_mail/issues/1008), part of [#597](https://github.com/karatektus/pl_mail/issues/597).
+
+**Shared mailboxes keep an activity log.** A shared mailbox now records who did what in it:
+- sends, including the From address they went out under
+- sends refused because the person had lost the right
+- archiving and moving to the bin or a folder
+- deleting for good
+- labels
+- access an administrator gave, changed or took away
+
+Each entry names the person, apart from the From address. Administrators open it with **Activity**
+in Admin → Mailboxes; people who manage a mailbox find it in Settings → Accounts → Shared with you.
+Entries are kept for a year. See [Activity](docs/features/admin.md#activity).
+[#1010](https://github.com/karatektus/pl_mail/issues/1010), part of [#597](https://github.com/karatektus/pl_mail/issues/597).
+
+**Send & archive a reply.** When you answer a conversation, the chevron beside Send now offers
+**Send & archive**: the reply goes, and the conversation leaves the Inbox once the mail has actually
+gone, so Undo leaves it where it was. A forward opened from a conversation offers it too.
+Settings → Reading & writing → Compose → **Send button on replies** makes it the button itself, with
+plain Send in the menu instead. Ctrl+Enter (⌘+Enter) sends the way the button does, and
+Ctrl+Shift+Enter (⌘+Shift+Enter) the other way; both keys are printed on the buttons.
+[#1012](https://github.com/karatektus/pl_mail/issues/1012).
+
+**A shared mailbox's labels are its own.** Everybody it is shared with sees them under the mailbox,
+and they stay when somebody's access is taken away. Members who may organize it put them on its mail
+and take them off, use Move to, and make, rename, recolour or delete them; members who may only read
+see them and open their lists. When a mailbox is first shared, the labels its owner had on it become
+the mailbox's, and a label the owner also uses on other accounts is split so they keep theirs there.
+A person's own label no longer goes on a shared mailbox's mail, the owner's included. See
+[Labels in a shared mailbox](docs/features/mail.md#labels-in-a-shared-mailbox).
+[#1014](https://github.com/karatektus/pl_mail/issues/1014), part of [#597](https://github.com/karatektus/pl_mail/issues/597).
+
+**A shared mailbox's filters are its own.** They run on its mail for everybody, and nobody's
+personal filters do, its owner's included. When a mailbox is first shared, the owner's filters for
+it move over, and their filters for every account are copied onto it, pointed at its labels.
+Anybody who may manage the mailbox finds its filters under Settings → Filters, below their own,
+and edits, reorders, pauses, applies or deletes them there. A spam report's "always" filter on its
+mail is the mailbox's too, and the configuration backup carries a mailbox's filters with it.
+
+**A shared mailbox's calendars are shared with it.** Members see its events in every view, under
+their access to the mailbox: with **Read** they are locked, with **Organize** members add, edit,
+move and delete them, and what they write stays the mailbox's. **Settings → Calendars** lists them
+under **From shared mailboxes** with the mailbox's name, and each member shows or hides them for
+themselves. Phones see them over CalDAV in the member's own calendar home, read-only with **Read**.
+See [Calendars of shared mailboxes](docs/features/calendar.md#calendars-of-shared-mailboxes).
+[#1020](https://github.com/karatektus/pl_mail/issues/1020), part of
+[#982](https://github.com/karatektus/pl_mail/issues/982).
+
+**A shared mailbox's task lists are shared with it.** Its members find them in the tasks pane under
+**From shared mailboxes**, apart from their own lists and out of their My Day, with the mailbox's
+name on each. With **Read** a list opens locked; with **Organize** members add, edit, tick and
+delete its tasks, and what they add stays the mailbox's, syncing where the list syncs. See
+[Task lists of shared mailboxes](docs/features/tasks.md#task-lists-of-shared-mailboxes).
+[#1023](https://github.com/karatektus/pl_mail/issues/1023), part of
+[#982](https://github.com/karatektus/pl_mail/issues/982).
+
+**A shared mailbox's address books are shared with it.** Its members find them in the contacts list
+under **From shared mailboxes**, after their own books and out of their All books, with the
+mailbox's name on each. With **Read** a book opens locked; with **Organize** members add and edit
+its contacts, and what they add stays the mailbox's, syncing where the book syncs. See
+[Address books of shared mailboxes](docs/features/contacts.md#address-books-of-shared-mailboxes).
+[#1027](https://github.com/karatektus/pl_mail/issues/1027), part of
+[#982](https://github.com/karatektus/pl_mail/issues/982).
+
+**A shared mailbox's calendar can join Happening soon.** Each member chooses, per calendar, in
+**Settings → Calendars** under **From shared mailboxes**; none are in it until they do, so a busy
+team calendar does not bury their own appointments. Its entries carry the mailbox's name, and a
+lock where the member may only read. See
+[Calendars of shared mailboxes](docs/features/calendar.md#calendars-of-shared-mailboxes).
+[#1029](https://github.com/karatektus/pl_mail/issues/1029)
+
+**Apps build their settings from the server.** The phone apps can now show every setting of the
+web's settings, grouped as on the web and in your language, and change the simple ones in place.
+Settings that need their own screen open the app's editor or the page on the web. See
+[Settings for an app's settings screens](docs/CLIENT_DEVELOPMENT.md#settings-for-an-apps-settings-screens-urnietfparamsjmapusersettings).
+[#1030](https://github.com/karatektus/pl_mail/issues/1030).
+
+**Shared mailboxes have a key of their own.** Everybody who holds the mailbox — its owner, its
+members and every administrator — gets a copy, sealed in their own browser, so the server still
+reads nothing. An owner who already has a key for the address is asked to share it with the
+mailbox; otherwise an administrator makes one or brings one in on the mailbox's **Access** page,
+which lists who holds it. Giving access hands the key over in the same step, and taking access away
+takes it back. See [Shared mailboxes](docs/features/encryption.md#shared-mailboxes).
+[#1032](https://github.com/karatektus/pl_mail/issues/1032), part of
+[#983](https://github.com/karatektus/pl_mail/issues/983).
+
+**Encrypted mail in a shared mailbox opens for its members.** It opens with the mailbox's key, in
+each member's browser. Somebody still waiting for their copy is told so. Signatures are checked
+against the mailbox's sender keys, and keeping one from the banner needs the Organize right.
+Whoever manages the mailbox can keep its decrypted mail on the server, and any holder's browser
+then catches up on it. Drafts are sealed to the mailbox's key, so another holder can finish them.
+See [Shared mailboxes](docs/features/encryption.md#reading).
+[#1033](https://github.com/karatektus/pl_mail/issues/1033), part of
+[#983](https://github.com/karatektus/pl_mail/issues/983).
+
+**Shared mailboxes sign and encrypt with their own key.** Mail sent as a shared mailbox is signed
+with the mailbox's key and encrypted to it as well as to the recipients, so every holder can read
+the sent copy. Its Autocrypt header and attached key are the mailbox's too, and the recipients'
+keys are the ones the mailbox keeps. A member without a copy of the key is told so, and their own
+key is never used in its place. Somebody whose only mailboxes are shared with them can now open
+the composer at all. See [Sending](docs/features/encryption.md#sending).
+[#1034](https://github.com/karatektus/pl_mail/issues/1034), part of
+[#983](https://github.com/karatektus/pl_mail/issues/983).
+
+**A shared mailbox's key can be published.** On the mailbox's access page an administrator puts its
+public key in this installation's Web Key Directory, for the mailbox's addresses as they are then,
+and on keys.openpgp.org, whose confirmation links arrive in the shared mailbox for any member to
+open. A replaced key is published wherever the old one was, and the configuration backup keeps the
+directory addresses. See [Mailboxes](docs/features/admin.md#encryption-key).
+[#1035](https://github.com/karatektus/pl_mail/issues/1035), part of
+[#983](https://github.com/karatektus/pl_mail/issues/983).
+
+**The phone apps can show an event's online meeting the way the web does.** An event with a video
+call now carries the Online meeting card's data over JMAP (`plmail.org:onlineMeeting`): the join
+link, meeting ID and passcode, dial-in numbers, help links and the organiser's own text without the
+Teams, Meet or Zoom boilerplate, read by the same code as the web's card. No schema change.
+[#1038](https://github.com/karatektus/pl_mail/issues/1038).
+
+**Shared mailboxes show who answered.** The people a mailbox is shared with, and its owner, see
+which member sent its newest mail (**Answered by Chris** in the list), whether as the mailbox or on
+behalf of it under that mail, and who started and last edited a draft. None of it goes into the
+mail. See [Who is on it, and who answered](docs/features/mail.md#who-is-on-it-and-who-answered).
+[#1050](https://github.com/karatektus/pl_mail/issues/1050), part of
+[#980](https://github.com/karatektus/pl_mail/issues/980).
+
+**Conversations in a shared mailbox can be assigned.** **Assign** in the toolbar gives a
+conversation to the owner or a member who may send from the mailbox; the list shows whom, the
+mailbox's activity records it, and a conversation whose assignee has lost access says so, so it gets
+reassigned. See [Who is on it, and who answered](docs/features/mail.md#who-is-on-it-and-who-answered).
+[#1051](https://github.com/karatektus/pl_mail/issues/1051), part of
+[#980](https://github.com/karatektus/pl_mail/issues/980).
+
+**See who is reading or replying in a shared mailbox.** While a member has one of its conversations
+open, the others see **Alex is reading** on the row and in the conversation, and **Alex is
+replying** while they write an answer, live and without a reload. It goes when they leave. See
+[Who is on it, and who answered](docs/features/mail.md#who-is-on-it-and-who-answered).
+[#1052](https://github.com/karatektus/pl_mail/issues/1052), part of
+[#980](https://github.com/karatektus/pl_mail/issues/980).
+
+**Templates for a whole team.** On **Admin → Team → Templates & signatures**, administrators write
+templates for everyone or for one group. They show up in the template picker of everyone they are
+for, beside their own, and only administrators can change them. See
+[Templates](docs/features/templates.md#templates-from-your-organisation).
+[#1059](https://github.com/karatektus/pl_mail/issues/1059), part of
+[#981](https://github.com/karatektus/pl_mail/issues/981).
+
+**One signature for the whole team.** On **Admin → Team → Templates & signatures**, administrators
+set a signature for everyone or for a group, with `{name}`, `{email}`, `{title}` and `{phone}`
+filled in from each person's profile, which now has a job title and a phone number. People sign
+with it where they set no signature of their own. With the policy **Edit signature** off, it is
+fixed, and the compose window says so. See
+[Templates & signatures](docs/features/admin.md#templates--signatures).
+[#1060](https://github.com/karatektus/pl_mail/issues/1060), part of
+[#981](https://github.com/karatektus/pl_mail/issues/981).
+
+**Fixed:** a Microsoft account's "Send over Outlook SMTP" switch
+([#1067](https://github.com/karatektus/pl_mail/issues/1067)) is now carried by the config backup.
+Until now a restore set the account back to sending through Graph.
+
+**Shared mailboxes reach JMAP clients.** With team features on, each mailbox shared with someone is
+an account of its own in their JMAP session (`isPersonal: false`). The new
+`urn:plmail:params:jmap:shared-mailbox` capability lists their rights, the owner and the addresses
+they may write from. Every mail method checks the right it needs, as the web does. A share that is
+taken away answers `accountNotFound`. Sending records the member as the writer, so on-behalf mail
+carries them in `Sender:`. Push reaches every member who has not hidden the mailbox. No schema
+change. [#1068](https://github.com/karatektus/pl_mail/issues/1068), step 1 of
+[#598](https://github.com/karatektus/pl_mail/issues/598).
+
+**The JMAP session reports what an administrator allows.** The new `urn:plmail:params:jmap:policies`
+capability lists each feature switch and the rules for adding mailboxes, after the person's groups
+are added up. The apps can then hide what the server would refuse. No schema change.
+[#1069](https://github.com/karatektus/pl_mail/issues/1069), step 2 of
+[#598](https://github.com/karatektus/pl_mail/issues/598).
+
+**Assignment, presence and organisation templates over JMAP.** On a shared mailbox, the apps can
+give a conversation to someone (`Thread.assigneeId`) and report who has it open
+(`Thread/set presence`, `Thread.presence`). They can show who wrote a draft (`Email` `writers`), and
+the session lists the people on the mailbox. `Template/get` includes the organisation's templates,
+read-only, even when the person's own templates are switched off. No schema change.
+[#1070](https://github.com/karatektus/pl_mail/issues/1070), step 3 of
+[#598](https://github.com/karatektus/pl_mail/issues/598).
+
+**A shared mailbox's calendars, tasks and contacts reach the apps.** They sit under the shared
+mailbox's JMAP account. Every member reads them; members who may organize the mailbox add and change
+events, tasks and cards, which stay the owner's, as on the web. Push passes the owner's changes on
+to the members. No schema change. [#1073](https://github.com/karatektus/pl_mail/issues/1073), step 4
+of [#598](https://github.com/karatektus/pl_mail/issues/598).
+
+**Apps can read and write encrypted mail in a shared mailbox.** The shared account's keys
+capability says whether the mailbox has a key of its own and whether the member holds a copy. The
+session now also names the purpose for opening a receiving key, which was missing. The client guide
+describes how to open a mailbox key copy from `Keyring/get`. No schema change.
+[#1077](https://github.com/karatektus/pl_mail/issues/1077), part of
+[#598](https://github.com/karatektus/pl_mail/issues/598).
+
+**Members change their own settings for a shared mailbox from the apps.** The new
+`SharedMailbox/get` and `SharedMailbox/set` hold the nickname, the colour, hidden, the place in the
+list, the unified inbox, and the sender name and signature, under the same rules as Settings →
+Accounts → Shared with you. No schema change.
+[#1078](https://github.com/karatektus/pl_mail/issues/1078), part of
+[#598](https://github.com/karatektus/pl_mail/issues/598).
+
+**Shared contacts' photos reach the apps.** A member's app now loads the photo of a contact in a
+shared mailbox's address book; only members who may organize the mailbox upload one. Duplicates,
+merging and the mail about a contact stay with a person's own contacts, as on the web, and are
+refused on a shared account. No schema change.
+[#1079](https://github.com/karatektus/pl_mail/issues/1079), part of
+[#598](https://github.com/karatektus/pl_mail/issues/598).
+
+**Organisation sign-ins.** Under Admin → Team → Organisation sign-ins, an administrator stores a
+Microsoft 365 app registration or a Google Workspace service account once. plMail will reach that
+organisation's shared mailboxes with it, so the people who use them need no Microsoft or Google
+account. **Test** checks the credentials against a mailbox address. Secrets are stored encrypted,
+and the config backup carries them. The mailboxes themselves are added
+as described under [#1084](https://github.com/karatektus/pl_mail/issues/1084) and
+[#1085](https://github.com/karatektus/pl_mail/issues/1085).
+[#1083](https://github.com/karatektus/pl_mail/issues/1083), part of
+[#599](https://github.com/karatektus/pl_mail/issues/599).
+
+**Google Workspace mailboxes without a password.** On a person's page under Admin → Users, **From
+an organisation sign-in** adds a Workspace mailbox through a service account with domain-wide
+delegation. The person needs no Google account and never signs in to Google. A sign-in the provider
+refuses later gets its own health card, which sends the person to an administrator instead of
+asking them to reconnect. No schema change.
+[#1084](https://github.com/karatektus/pl_mail/issues/1084), part of
+[#599](https://github.com/karatektus/pl_mail/issues/599).
+
+**Microsoft 365 shared mailboxes without anybody's sign-in.** On a person's page under Admin →
+Users, **From an organisation sign-in** now also adds a Microsoft 365 mailbox through an app-only
+app registration. plMail reaches it under `/users/{address}` in Microsoft Graph instead of a
+person's `/me`, and reads its inbox before saving. Calendars and contacts follow the app's
+permissions. Microsoft To Do and Send over SMTP are not offered, since both belong to a person. No
+schema change.
+[#1085](https://github.com/karatektus/pl_mail/issues/1085), part of
+[#599](https://github.com/karatektus/pl_mail/issues/599).
+
+**Every route and JMAP method is now tested against access it shouldn't give.**
+`tests/Security/AccessSweep` calls each one as people with no right to a mailbox's things: a
+stranger, an administrator, and a member with Read only. They must be refused. Lists, searches,
+counts and exports must show the stranger and the administrator nothing of the mailbox. No mail was
+reachable by anyone it shouldn't be. Three answers came in the wrong order and are fixed: a thread
+summary and a message translation said "switched off" before checking whose the conversation was,
+and adding an address to a contact checked the address before whose contact it was.
+[#1091](https://github.com/karatektus/pl_mail/issues/1091).
+
+**Organisation mailboxes: mailboxes nobody owns.** Admin → Team → Mailboxes → New mailbox sets up a
+team inbox like support@ that belongs to nobody, with a password or through an organisation sign-in,
+and a mailbox you set up for a person can be made one: they keep it with every right. Everybody
+reaches it through its access list, and whoever has Manage on it edits that list too, from
+Settings → Accounts → Shared with you. Nobody can sign in as it, and the list says when its
+connection has a problem. See
+[Organisation mailboxes](docs/features/admin.md#organisation-mailboxes).
+[#1092](https://github.com/karatektus/pl_mail/issues/1092), part of [#594](https://github.com/karatektus/pl_mail/issues/594).
+
+**Organisation mailboxes from a Google or Microsoft address.** New mailbox under Admin → Team →
+Mailboxes offers Sign in with Google and Sign in with Microsoft: you sign in once, as the mailbox,
+and a gmail.com or outlook.com address becomes a team inbox that belongs to nobody. Nobody it is
+shared with signs in to Google or Microsoft. When the sign-in stops working, an administrator or
+whoever manages the mailbox signs it in again from its line. See
+[Organisation mailboxes](docs/features/admin.md#organisation-mailboxes).
+[#1093](https://github.com/karatektus/pl_mail/issues/1093), part of [#594](https://github.com/karatektus/pl_mail/issues/594).
+
+**Share your own mailbox.** Settings → Accounts → ⋯ → Share shares a mailbox you added yourself with
+somebody on this plMail, for example your partner, with the same rights an administrator gives:
+read or organize, drafts, sending on behalf or as, and Manage for its filters, labels and activity.
+Only you share it and nobody can pass it on. It works with team features off, administrators don't
+see these shares, and the new policy Share own mailboxes decides who may start one. See
+[Sharing your own mailbox](docs/features/accounts.md#sharing-your-own-mailbox).
+[#1094](https://github.com/karatektus/pl_mail/issues/1094), part of [#594](https://github.com/karatektus/pl_mail/issues/594).
+
+**Report spam and the health card in organisation mailboxes.** Everybody with Organize on an
+organisation mailbox can report a conversation as spam: it goes to the mailbox's Spam, which every
+member sees. The filter for the sender's next mail is offered with Manage and is the mailbox's own.
+Members with Manage also get the mailbox's broken sign-in or failing sync on their health page, with
+Sign in again. See [Shared mailboxes](docs/features/mail.md#shared-mailboxes).
+Part of [#1096](https://github.com/karatektus/pl_mail/issues/1096).
+
+**Inbox tabs for organisation mailboxes.** An organisation mailbox now has tabs of its own, and
+everybody who opens it sees the same ones. Members with Manage set them up from the new tabs button
+under Settings → Accounts → Shared with you: whether there are tabs, how mail is sorted, which
+built-in tabs are on, their order, and the mailbox's own tabs. Members with Organize can move its
+conversations between those tabs. See [Shared mailboxes](docs/features/mail.md#shared-mailboxes).
+Closes [#1096](https://github.com/karatektus/pl_mail/issues/1096).
+
+**A shared mailbox's tabs in your inbox.** Put a shared mailbox in one of your inboxes and its own
+tabs come along: its mail is in the tab its owner's filters filed it into, beside your own tabs, and
+one of yours by the same name is the same tab. **+** on such a tab adds it to your own tabs, so your
+filters can file into it too. Before this, a shared mailbox's mail in its owner's tab was in no tab
+of yours at all. See [Tabs of shared mailboxes](docs/features/mail.md#tabs-of-shared-mailboxes).
+Part of [#1096](https://github.com/karatektus/pl_mail/issues/1096).
+
+**A link opens the share editor of one of your mailboxes.** `/settings/accounts?share={id}` opens
+Settings → Accounts with that mailbox's Share dialog already open, and the dialog's own address,
+opened in a tab, now lands there too instead of on a bare fragment. The phone app links to it. The
+Session also tells apps whether each of your own mailboxes is shared, so they can still offer a way
+to end those shares while the policy Share own mailboxes is off. No schema change.
+[#1105](https://github.com/karatektus/pl_mail/issues/1105), part of [#594](https://github.com/karatektus/pl_mail/issues/594).
+
+**Apps can tell an administrator.** The JMAP session says with `isAdmin` whether you are an administrator
+of the server, so an app can send you to the page that fixes an organisation mailbox. No schema change.
+[#1106](https://github.com/karatektus/pl_mail/issues/1106).
+
+**Organisation mailbox filters file into its tabs.** A filter of an organisation mailbox can now
+use **File in category** with the mailbox's own tabs and its built-in ones, so the tabs its Manage
+members set up fill on their own. See [A shared mailbox's filters](docs/features/filters.md#a-shared-mailboxs-filters).
+Closes [#1112](https://github.com/karatektus/pl_mail/issues/1112).
+
+**A draft deleted in another browser or on your phone no longer stays open here.** The compose window
+kept showing it, and saving or deleting it answered "That isn't there any more." The window now
+closes with a note. Text it had not saved yet is kept and saved as a new draft. No schema change.
+([#1116](https://github.com/karatektus/pl_mail/issues/1116))
+
+**Apps can change the rest of your settings.** A new JMAP object, Preferences, carries your
+profile, reading, list, sidebar, pin, notification-content, encryption and Libravatar choices, so
+the phone apps can offer them in their own settings instead of sending you to the web. Changes show
+up on the web and in every app. See
+[Preferences](docs/CLIENT_DEVELOPMENT.md#preferences-urnplmailparamsjmappreferences).
+[#1119](https://github.com/karatektus/pl_mail/issues/1119).
+
+**Apps can manage your filters.** A new JMAP object, MailRule, lets the phone apps list, write,
+switch off, reorder and delete your filters and those of the shared mailboxes you manage, and apply
+one to the mail you already have. While you edit, the apps ask the server whether a filter is valid
+and how many messages it would catch, so they give the same answer the web does. See
+[Filters](docs/CLIENT_DEVELOPMENT.md#filters-urnplmailparamsjmaprules).
+[#1121](https://github.com/karatektus/pl_mail/issues/1121).
+
+**Apps can arrange your inboxes and tabs.** The phone apps can now make, rename, reorder and remove
+your unified inboxes and choose which accounts each one shows, make and remove tabs of your own,
+switch the built-in ones on and off and put them in order, and choose how mail is sorted into them.
+They use the same rules as Settings on the web, so a refusal reads the same in both. See
+[Inbox tabs](docs/CLIENT_DEVELOPMENT.md#inbox-tabs-urnplmailparamsjmapinboxtabs).
+[#1124](https://github.com/karatektus/pl_mail/issues/1124).
+
+**Apps can change your assistant settings.** The phone apps can now switch each assistant feature
+on or off for you, and change what you told the assistant about yourself, your own instructions, how
+much of a conversation drafting help reads and the language it translates into, with the same limits
+as Settings on the web. See [Preferences](docs/CLIENT_DEVELOPMENT.md#preferences-urnplmailparamsjmappreferences).
+[#1126](https://github.com/karatektus/pl_mail/issues/1126).
+
+**Apps follow how your message list looks.** The phone apps can now read and change the message
+list's look (preview lines, avatars, dates, counts on tabs and the rest), whether a forward opens
+with the original folded, and whether sending waits for the server, the same settings as Reading and
+writing on the web. See [Preferences](docs/CLIENT_DEVELOPMENT.md#preferences-urnplmailparamsjmappreferences).
+[#1128](https://github.com/karatektus/pl_mail/issues/1128).
+
+**More settings change in place in the apps.** Appearance (theme, dark reading, accent,
+background, glass, density, type and motion), the clock, the sidebar, "Always show images", the
+sender picture sources and "skip read" for notifications are now settings the phone apps change
+themselves, rather than pages they open on the web. The logo, the trusted senders and the
+notification scopes keep screens of their own.
+[#1132](https://github.com/karatektus/pl_mail/issues/1132).
+
+**An event with a time but no time zone is shown at that time.** A 09:00 appointment that an app, an
+`.ics` file or a CalDAV server gave no zone was read as UTC, so it stood at 10:00 or 11:00 in Berlin,
+rang then too, and went back to the server as a UTC time. It is 09:00 on your calendar's clock now,
+stays 09:00 through summer time and when you change your time zone, and is synced without a zone as
+it came. Events that name Outlook's own zones ("W. Europe Standard Time") show their zone. The
+update reads calendars with such events again in full, once.
+[#1133](https://github.com/karatektus/pl_mail/issues/1133).
+
+**Reply all shows who it copies in, and appears only where it reaches someone Reply does not.**
+Reply all at the foot of a conversation opened the same card as Reply, with the people it was
+copying in folded away behind the chevron, so it looked like a plain reply. That card now opens
+with its address fields unfolded whenever it has a Cc. The button also counted your own addresses:
+a mail sent to two of your aliases offered Reply all and then built a plain reply. It is now shown
+only when it would add someone. A new choice under Settings → Reading & writing → Compose → Default
+reply puts Reply all first, at the foot of the conversation and in a message's menu, for people who
+mostly answer everyone. [#1139](https://github.com/karatektus/pl_mail/issues/1139), reported by
+@llaumgui.
+
+**One renamed day of a repeating event goes by its own name everywhere.** The new name was only in
+the event's details; the calendar views, Happening soon, shared calendars and reminders went on using
+the name of the series. No schema change.
+[#1140](https://github.com/karatektus/pl_mail/issues/1140).
+
+**A conversation moves back down the list when its newest message is deleted.** It stayed where the
+deleted message had put it, above mail newer than anything still in it. It is now placed by the
+newest message left, and goes back when the deleted one is restored. The update puts existing
+conversations in place.
+[#1141](https://github.com/karatektus/pl_mail/issues/1141).
+
+**The Snoozed row appears in the sidebar as soon as you snooze something, without a reload.** The
+sidebar kept its numbers up to date, but which rows it has was decided only when the page loaded, so
+snoozing the first conversation left no way to reach it until you reloaded, and the row stayed
+after the last one woke. The same held for a label made on the phone or found by a sync, and for a
+mailbox shared with you. Every open tab now notices when a row comes or goes and redraws the
+sidebar. A tab that was in the background while mail changed brings its counts up to date when you
+come back to it, instead of waiting for the next change. Snoozing a single email from the email
+list now brings the Snoozed row too. No schema change.
+[#1142](https://github.com/karatektus/pl_mail/issues/1142).
+
+**An open snoozed conversation says when it comes back.** A line under the subject reads "Snoozed
+until" with the day and time, and offers **Change** and **Unsnooze**; the snooze button in the
+toolbar is shown pressed. [#1142](https://github.com/karatektus/pl_mail/issues/1142).
+
+**The keys held with Alt or ⌘ can be put on keys of your choice too.** The panes' and workspaces'
+keys, **⌘K** for the settings search and **⌘ Enter** to send are now on the list under **Keyboard
+shortcuts → Choose the keys**: hold the modifier and press the key in the field. The field and
+**?** show it with your keyboard's own symbols, ⌘ ⌥ ⇧ on a Mac and Ctrl, Alt, Shift elsewhere, and a
+key chosen with ⌘ works with Ctrl too, so one choice works on both. Keys your browser or system keeps for
+itself, such as ⌘W and Tab, are refused. **?** lists every workspace key on its own row. No schema
+change.
+[#1147](https://github.com/karatektus/pl_mail/issues/1147).
+
+**A reaction can be taken back for a few seconds, as in Gmail.** It is held for the same ten
+seconds as a written mail, and the toast after reacting has an Undo. An app takes it back with
+`Email/unreact`; `Email/react` now answers how long Undo may be offered (`undoWindow`). JMAP method
+errors now carry their `description`, so the apps can show why a reaction was refused.
+[#1155](https://github.com/karatektus/pl_mail/issues/1155).
+
+**Move to says when a Gmail account's labels are left out.** With **Move to offers labels** off, the
+picker listed the inbox, spam and trash and nothing explained where the labels were. It now ends with
+a line naming the account and the switch, and leads to Settings → Accounts. No schema change.
+([#1158](https://github.com/karatektus/pl_mail/issues/1158))
+
+**The blocked-images bar stays a line or two tall in a narrow reading pane.** Its sentence was
+squeezed to a word per line beside three long links, so the bar grew ten lines tall, worst in
+French. The sentence now keeps its width, and the two "Always show images from …" choices moved
+into a menu beside **Show images**. The read-receipt prompt had the same layout and keeps its
+sentence readable too. [#1168](https://github.com/karatektus/pl_mail/issues/1168), reported by
+@esenterre.
+
+**Arrivals-only push notifications now work for mail with folded or missing Received headers.**
+A message a provider delivered without a `Received:` header, or with its date folded across lines,
+had no arrival recorded, so a JMAP push subscription with `arrivalsOnly` stayed silent for it. A folded
+header is now unfolded before its date is read, and the arrival is recorded for any message a sync
+stores, whichever headers it carries. No schema change.
+[#1170](https://github.com/karatektus/pl_mail/issues/1170), by @montywei.
+
+**Happening soon is only as tall as what it holds, and has no header.** In a column of panes, the
+size it was given in the layout is now how tall it may get rather than how tall it is: two parcels
+take two rows, the panes beside it get the rest, and a longer list scrolls inside it. Its header row
+is gone too — the ✕ and the pane menu appear at its corner while the mouse is over it, or after a
+long press on a touch screen. Edit mode has a **No header** switch on its card, ticked by default,
+to have the header back. No schema change.
+[#1176](https://github.com/karatektus/pl_mail/issues/1176).
+
+**A sender's mail can stay as it was sent on a dark reading pane.** The arrow beside **Show as
+sent** opens a menu with **Always show** the sender, or everyone at its domain, **as sent**; their
+mail then opens on white from the start, and the same menu has **Stop showing as sent**. The list is
+under Settings → Reading & writing → Reading → **Shown as sent**, where addresses, patterns and
+domains can also be typed in. It is kept apart from the image allowlist: trusting a sender's images
+does not show it as sent, nor the other way round.
+
+**Migration:** the upgrade renames `trusted_image_sender` to `sender_exception` and gives every
+entry a purpose, `images` or `as_sent`; every existing entry becomes an `images` one, so nobody's
+allowlist changes. [#1181](https://github.com/karatektus/pl_mail/issues/1181)
+
+**"Select all" acts on everything in the list, however long it is.** Marking read, moving, deleting
+or labelling a whole list stopped after 10,000 conversations and still reported that it was done.
+It now works through all of them. No schema change.
+[#1184](https://github.com/karatektus/pl_mail/issues/1184).
+
+**A Gmail account keeps syncing after tens of thousands of messages are deleted or moved at once.**
+After a mass action in Gmail, such as a category trashed and Trash emptied, the next sync read the
+whole history of changes into memory before applying any of it. On a large mailbox it ran out of
+memory, was stopped, and started again from the same point at every sync, so the account received
+no new mail until it was removed and connected again. The history is now applied a page at a time,
+and each page is remembered once it is done, so a sync that is interrupted carries on where it
+stopped. Accounts stuck this way recover at their next sync. No schema change.
+[#1185](https://github.com/karatektus/pl_mail/issues/1185).
+
+**Mail sent from plMail is in the right place in the apps, and found by date.** It has no arrival
+date of its own, and the apps' lists sorted it last and left it out of any date range. The search
+operators `after:` and `before:` missed it on the web too. All of them now use the date the message
+is shown with. The update adds an index, which can take a moment on a large mailbox.
+[#1186](https://github.com/karatektus/pl_mail/issues/1186).
+
+**Show images is a small link above the message now, beside Show as sent, and works the same way.**
+The bar with the blocked pictures' count is gone, and so are the lines under the message. The arrow
+beside the link opens a menu with **Always show images from** the sender or its domain, or **Stop
+always showing images**. When you scroll down, both links move beside the message's date.
+
+**Both are kept for the message they were pressed on.** A message whose images you showed opens with
+them next time, until you press **Block images**; one you turned to **Show as sent** on a dark
+reading pane keeps opening on white until **Show dark**. **Block images** and **Show dark** are kept
+too, also for a sender you always show. Per message, not per sender: the **Always** choices are still
+how a sender is kept. Spam still never loads images on its own.
+
+**In a shared mailbox these choices are each member's own**, and members can use them: the
+**Always show images** buttons answered a member with an error before.
+
+**Migration:** the upgrade adds an empty table, `message_display_choice`.
+[#1188](https://github.com/karatektus/pl_mail/issues/1188)
+
+**HTML mail built for the phone first shows its desktop layout on a wide screen, and stays as it was on
+the phone.** Some newsletter templates lay out for the phone and switch their desktop layout on with
+a minimum-width screen rule (`@media screen and (min-width:640px)`). plMail left every such rule out,
+so the reading pane showed the phone layout on a desktop as well: side-by-side columns stacked and
+buttons were pushed to one side. Those rules are now kept on the elements they are for and applied
+by the browser where the reading pane is that wide, as in other web mail. The backfill task
+`safe-html-wide-screen-media` cleans the mail already received the same way. No schema change.
+[#1191](https://github.com/karatektus/pl_mail/issues/1191).
+
+**The "···" that shows quoted text is easy to find: on a line of its own, at the left, filled.**
+Under a forward or reply from Outlook, whose divider is a line 98% of the width, the pill was pushed
+into the last sliver of that line, at the far right of a wide reading pane, where it was easy to
+miss: the message looked as if the forwarded mail was missing. The pill is also filled now, like
+Gmail's, instead of a faint outline that all but disappeared on a dark reading pane. No schema
+change. [#1193](https://github.com/karatektus/pl_mail/issues/1193), by @robertobasile84.
+
+**A password-protected PDF can be signed, and downloaded unlocked.** Once the reader has opened a
+locked payslip or contract with its password, **Sign** works on it like on any other PDF. The signed
+copy you reply with opens with the same password, or as a plain PDF if you untick **Keep the
+password on the signed copy**. **Download unlocked**, the open padlock in the toolbar, saves any
+protected PDF without its protection. That includes one that only forbids printing or copying:
+plMail ignores those restrictions. The password still stays in your browser, and closing the reader
+forgets it. No schema change. [#1195](https://github.com/karatektus/pl_mail/issues/1195).
+
+**The PDF reader can fill the browser window.** **Fill window** in its toolbar makes the reader take
+up the whole window and folds the dialog's title row into the reader's own toolbar, so the pages get
+the height. The choice is remembered on each device. [#1195](https://github.com/karatektus/pl_mail/issues/1195).
+
+**A signature goes where you click, and the PDF reader can place typed text such as a date.** **Place
+on page** and **Use saved signature** no longer drop the signature in the middle of the page to be
+dragged down to the signature line: it follows the pointer over the pages, and a click puts it down
+there. Esc cancels. **Text** in the reader's toolbar places a line of typed text the same way, with
+**Today's date** to fill in the date in your language's format. Every placement adds to the page, so
+a signature and a date sit side by side, and each has a × to remove it.
+[#1198](https://github.com/karatektus/pl_mail/issues/1198).
+
+**Forward a message as an attachment.** A message's menu, and the list's **More** menu for the
+ticked rows, now offer **Forward as attachment**: a new message with the mail attached as an `.eml`
+file, exactly as it arrived, headers and all, for a support case or an abuse report that needs more
+than a quote. A conversation row attaches its newest message. If an original cannot be fetched from
+the provider, the window says which one instead of attaching a rebuilt copy. No schema change.
+[#1199](https://github.com/karatektus/pl_mail/issues/1199), asked for by @carponoid.
+
+**An account kept only for its calendar no longer holds back the upgrade past v0.5.0.** The upgrade
+waited for every copy in a synced folder to have its size, and counted the folders of accounts with
+Mail switched off too. Those are never synced, so it waited for good and refused to start. It now
+counts only accounts whose mail is on. No schema change.
+[#1200](https://github.com/karatektus/pl_mail/issues/1200).
+
+**The upgrade no longer waits for mail the server will not describe.** It stopped with "stored copies
+have no size" for as long as one such message was left, usually one deleted in another client but not
+yet removed by the server, and syncing again never helped. No schema change.
+[#1200](https://github.com/karatektus/pl_mail/issues/1200).
+
+**An image inside the text of a Microsoft 365 mail shows, also when it is the only attachment.**
+Microsoft reports such a mail as having no attachments, so plMail did not ask for any and the image
+stayed a blank rectangle. It now asks whenever the text embeds an image. Mail already received is
+repaired by the new task `graph-inline-images` under Admin → Backfills. No schema change.
+[#1202](https://github.com/karatektus/pl_mail/issues/1202).
+
+**How large a message can be is now the sending account's to say, and the window tells you before
+Send does.** plMail asks each account once a week, in the background, what it accepts: the `SIZE`
+its SMTP server announces, Gmail's and Outlook's own SMTP servers for those accounts, the upload
+limit of a JMAP server, and Microsoft's 4 MB for Outlook over Graph. Close to the limit, the compose
+window shows "About 30 of 35 MB"; over it, **Send** says by how much and, for Outlook over Graph,
+points at **Send over SMTP**. A mail server's own refusal for size now shows as **Not sent: too
+large for this account**. The fixed 25 MB per file is gone: a file can be up to 150 MB, and Gmail
+sends through its upload endpoint, a third smaller on the wire. No schema change.
+[#1205](https://github.com/karatektus/pl_mail/issues/1205).
+
+**Migration:** PHP in the image now takes uploads of up to `151M` (`post_max_size` `160M`). A
+reverse proxy in front of plMail has to let request bodies that large through; nginx's
+`client_max_body_size` defaults to `1m`, so set it to `160m` or more.
+
+**A forward or a reply keeps the images in the mail it quotes.** A screenshot, logo or other picture
+embedded in a mail's text disappeared from the quote when you forwarded or answered it: not shown
+in the compose window, not even as a broken image, and missing for the recipient. The pictures now
+come along as part of the quoted text, not as attachments, and a reply still carries none of the
+original's files. A forward or reply you close without doing anything in it leaves no draft behind,
+with pictures or files to carry or without. No schema change.
+[#1206](https://github.com/karatektus/pl_mail/issues/1206), by @jeroenkool74.
+
+**Send no longer says a reply "has no text" when the text is right there above the quote.** The
+folded quote under a reply was a box the cursor could get into, in front of its "show quoted text"
+button, most easily after deleting the quote or the empty line above it, and whatever was typed or
+pasted there went into the box. Send leaves the quote out when it checks for text, so it left those
+lines out too. The folded quote is now one block the cursor cannot enter, with a line above it to
+write in that stays however much is deleted. Backspace and Delete next to it no longer take it by
+accident. Its "show quoted text" chip now looks like the recipient chips, and to remove the quote on
+purpose, use the **×** in it (Ctrl+Z brings it back), or unfold it and delete what is in it. No
+schema change. [#1210](https://github.com/karatektus/pl_mail/issues/1210).
+
+**Undo in the composer takes back lists, fonts, sizes, colours and emoji.** The toolbar changed the
+text behind the browser's back, so Ctrl+Z afterwards did nothing or lost what was written. A list in
+a pasted message now takes only the lines you chose; the whole text became a single list item before.
+No schema change. [#1215](https://github.com/karatektus/pl_mail/issues/1215), by @robertobasile84.
+
+**Closing a reply or forward without writing anything no longer leaves a draft behind.** Reply,
+then the X, put an empty "Re: …" draft in Drafts. The compose window keeps no draft when nothing
+has been written, and since a subject typed on its own started to count as writing, the "Re: …" or
+"Fwd: …" a reply or forward opens with counted too. A subject counts now once it differs from the
+one the window opened with. No schema change.
+[#1216](https://github.com/karatektus/pl_mail/issues/1216).
+
+**"Show as sent" stays in reach while a mail scrolls.** On the dark reading pane the button left with
+the top of the mail. It now moves beside the date in the sender's header once you scroll, as an icon
+where the pane is narrow. No schema change.
+[#1219](https://github.com/karatektus/pl_mail/issues/1219), by @robertobasile84.
+
+**Closing the composer while it was saving no longer leaves the draft in Drafts twice.** A new
+draft learns its id from the answer to its first save. A save that started before that answer
+had been read, such as the one the close button makes, created a second draft with the same
+content. Saves now wait for the one before them. No schema change.
+[#1221](https://github.com/karatektus/pl_mail/issues/1221).
+
+**A conversation with a draft in it says so in the mail list.** Its preview is the newest message,
+your draft included, as in Gmail, but nothing on the row said that message had not been sent: an
+unsent reply read like one that had gone. The names now end in a red **Draft**, in every list but
+Drafts, where every row is one. Scheduled drafts keep their clock instead.
+[#1223](https://github.com/karatektus/pl_mail/issues/1223).
+
+**A reply no longer renames the conversation it answers.** The first save of a reply written in
+plMail gave its conversation the reply's subject, so the list showed "Re: …" instead of the
+subject the conversation started with. Conversations already renamed get their subject back when
+you update. This can't be undone, and it changes only a subject that is the first message's own
+with "Re:", "AW:", "Fwd:" or a similar prefix in front.
+[#1223](https://github.com/karatektus/pl_mail/issues/1223).
+
+**A conversation summary leaves your drafts out.** A reply you were still writing went to the
+assistant as one more message, so the summary reported it as said, and a mail with a draft
+answering it counted as a conversation of two. Drafts are no longer part of the summary or of the
+two messages it needs, and saving a draft again no longer makes a summary look out of date.
+[#1224](https://github.com/karatektus/pl_mail/issues/1224).
+
+**Choose how long a sent mail can be undone.** Settings → Reading & writing → Compose → Undo send
+offers Off, 5, 10, 20 or 30 seconds; ten stays the default, so nothing changes unless you pick
+another. Undo is offered for two seconds less than the hold, as before, and Off sends at once with
+no Undo. Reactions are held for the same time. The setting is in the settings search, travels in a
+configuration backup, and reaches the apps as `undoSendSeconds` in JMAP Preferences. No schema
+change. ([#1228](https://github.com/karatektus/pl_mail/issues/1228)).
+
+**A newsletter on the dark reading pane takes your theme's colours instead of being turned into a
+negative.** A designed message used to be inverted, which made its page the same near-black in every
+dark theme and left its pictures and buttons faded: a yellow button came out beige, an emoji dark.
+Now each colour is redrawn to fit the theme. The mail's page becomes the theme's own sheet, a
+white card on a grey page still stands off it as slightly as it was sent, a tinted box becomes a dark
+tint of the same colour, and text is lightened as far as reading needs, while pictures, emoji, brand
+buttons and parts that were dark already stay as they were sent. **Show as sent** still shows the
+message as it came.
+[#1232](https://github.com/karatektus/pl_mail/issues/1232).
+
+**Japanese mail from Gmail is readable again.** Gmail sends a mail written in ISO-2022-JP or
+Shift_JIS already converted, but still labelled with its old character set, and plMail converted it
+a second time: the text was stored as question marks and half-width katakana. Some Chinese and
+Korean mail was affected the same way. The text is now stored as Gmail sends it. Mail already
+received is repaired by the new task `gmail-charset` under Admin → Backfills, which fetches those
+messages from Gmail again. No schema change.
+[#1234](https://github.com/karatektus/pl_mail/issues/1234).
+
+**Mail sent to Bcc only gets a To line.** With To and Cc left empty and everybody in Bcc, the mail
+went out with no To header at all, which spam filters count against a mail. It now goes out with
+`To: undisclosed-recipients:;`, as other mail programs send it, over SMTP and the Google and
+Microsoft send APIs alike, and the copy in Sent shows the same. No schema change.
+[#1235](https://github.com/karatektus/pl_mail/issues/1235), by @jeroenkool74.
+
+**The apps can use the default Reply-To too.** JMAP identities carry it as `replyTo`, writable with
+`replyToInherited` the way `bcc` is, and a draft written in an app keeps its Reply-To. See
+[Building a client](docs/CLIENT_DEVELOPMENT.md#identities-reply-to).
+[#1237](https://github.com/karatektus/pl_mail/issues/1237).
+
+**An address can have a default Reply-To.** Set it under Settings → Reading & writing → Compose →
+Compose defaults, next to Always Bcc, per account and for the addresses that differ. The Reply-To
+row then opens already filled on a new message, a reply and a forward, and changing From swaps it.
+See [Reply-To](docs/features/mail.md#reply-to).
+[#1237](https://github.com/karatektus/pl_mail/issues/1237).
+
+**Mail can say where replies go.** Click Reply-To at the end of the From line in the compose window
+to add one or more addresses the mail goes out with as its Reply-To. A saved draft keeps them. See
+[Reply-To](docs/features/mail.md#reply-to).
+[#1237](https://github.com/karatektus/pl_mail/issues/1237).
+
+**The pad for signing a PDF can be dragged taller.** A grip on the pad's top edge makes the drawing
+area bigger, for a trackpad stroke that kept running off the edge; the arrow keys move it too, and
+what is already drawn stays. The size is not remembered.
+[#1239](https://github.com/karatektus/pl_mail/issues/1239).
+
+**Every dependency is up to date, and PHP carries the December 2026 security fixes.** The image now
+runs PHP 8.4.29, which closes the vulnerabilities PHP published on 17 December, and a build with an
+older PHP is refused. Symfony moves to 8.2, and the libraries behind encryption, S/MIME, PDF signing
+and the recipient field to their current versions. pgvector in the bundled Postgres image is 0.8.7.
+Two-factor sign-in takes the fixes of its library: the code now has to be entered within five
+minutes of the password, or the sign-in starts over. No schema change.
+[#1241](https://github.com/karatektus/pl_mail/issues/1241).
+
+**The log is no longer filled with deprecation notices.** Since the update to Twig 3.29 every page
+with a mail list wrote dozens of `User Deprecated` lines to the container's log, and Doctrine added
+its own, enough to bury a real error in a log collector that counts everything on stderr. The calls
+they were about are fixed, across templates, queries, mappings and configuration, so an update of
+Twig, Doctrine or Symfony does not break on them later. No schema change.
+[#1241](https://github.com/karatektus/pl_mail/issues/1241), reported by @worldofgeese.
+
+**Archiving can mark mail as read.** Mail archived from the list without being opened stayed unread,
+so the number beside Archive only ever grew. Settings → Reading & writing → Reading → Marking as read
+→ **When archiving** can now mark it read as it goes, whichever way you archive it, in the
+apps too, and Undo makes it unread again. It is off unless you turn it on, sends no read receipt, and leaves filters and snoozing
+alone. [#1242](https://github.com/karatektus/pl_mail/issues/1242).
+
+**A login code found in a mail is copied with one click.** The code's card has a **Copy** button above
+the mail, in **Happening soon** and in the pane beside the mail list. The code alone goes to the
+clipboard, and the button says so; above the mail, a click anywhere on the card does the same. Copy
+buttons no longer stay on "Copied" after a double-click. No schema change.
+[#1248](https://github.com/karatektus/pl_mail/issues/1248)
+
+**Apps can follow the web's Reply all, and offer a typed catch-all address.** Over JMAP, `Email/get`
+answers `replyAllCc`, the people a reply-all copies in, so an app shows Reply all exactly where the
+web does. The account's mail capability lists its `catchAllDomains`, so an app's From picker can
+let you type an address at one of them. No schema change.
+[#1251](https://github.com/karatektus/pl_mail/issues/1251),
+[#1173](https://github.com/karatektus/pl_mail/issues/1173).
+
+**The buttons on a list row are easier to see and no longer cut through the text.** Archive, Delete,
+Spam, Snooze, Mark as read, Pin and Star are now thin icons of one size, evenly spaced, and the one
+under the pointer is a solid tile in your accent colour. The text of the row ends before them
+instead of showing through behind them. [#1259](https://github.com/karatektus/pl_mail/issues/1259).
+
+**An install on a private address no longer asks Microsoft and Google for push every hour.** They can
+never call back an address like `https://mail.lan` or `https://10.0.0.5`, but plMail offered it for
+every calendar at each run and logged every refusal. Such an address now counts as not set up, and
+one Microsoft says it cannot resolve is left alone for a day. No schema change.
+([#1262](https://github.com/karatektus/pl_mail/issues/1262))
+
+**Mail with a list header twice no longer fills the log with errors.** Sorting such a mail into a
+category with AI, or reporting its category, logged "Array to string conversion", and a report could
+name the mailing list "Array". No schema change.
+([#1263](https://github.com/karatektus/pl_mail/issues/1263))
+
+**Move to has a filter box.** Type part of a folder's name above the list instead of scrolling for it,
+in the toolbar, in an open conversation and in the menu a long press opens on a phone. Capitals and
+accents make no difference, a parent folder's name brings the folders inside it along, and Enter moves
+to the first one left. No schema change. [#1272](https://github.com/karatektus/pl_mail/issues/1272).
+
+**A user no longer ends up with two default "Personal" calendars.** When two requests or commands
+set up a user's calendars at the same moment, each could create its own default calendar, and its
+own calendar for the same mail account. The second now waits and uses the first one's. Calendars
+that exist twice already are left as they are, because either may hold events. Opening tasks for the
+first time in two places at once no longer fails with an error either. No schema change.
+[#1273](https://github.com/karatektus/pl_mail/issues/1273).
+
+**Escape in a row's snooze menu brings you back to its button.** With the pointer away from the row, the
+menu closed and the keyboard focus was lost. The row's buttons now also stay visible while one of them
+has the keyboard focus. No schema change. [#1276](https://github.com/karatektus/pl_mail/issues/1276).
+
+**Administration is a tree of three groups, and the developer pages can be hidden.** **Admin** holds
+what an install is run by — users, address, integrations, sign-in, push, AI, sender pictures,
+backup, updates and system. **Developer tools** holds Performance, Database, Backfills, Logs,
+Reported mail and Reset behind a **Show developer tools** switch in its heading; hidden, each page
+still opens at its address. **Team** carries the **Team features** switch that groups, shared
+mailboxes and policies will sit behind; off, plMail stays single independent users. A filter above
+the tree finds pages by the words they are known by, and ⌘K finds them from anywhere. A new install
+starts with both switches off; an upgraded one keeps the developer tools listed. One new table.
+[#595](https://github.com/karatektus/pl_mail/issues/595).
+
+**Administrators can decide which features people may use.** With team features on, Admin → Team →
+Policies sets a value for everyone and lets a group or one person have their own: whether people may
+add their own mailboxes (yes, only at chosen domains, or no), whether through Google or Microsoft
+sign-in, how many, and switches for the AI assistant, rules, own templates, labels, encryption,
+integrations, calendar/contacts/tasks and editing the signature. Among several groups the most
+permissive value wins; a value for the person wins over their groups. "Explain for" and each
+person's edit form show what every policy comes to and where it comes from. A switched-off feature
+is refused by the server as well, on the web and over JMAP, and its settings pages and buttons are
+gone. While team features are off no policy applies. The config backup carries the policies. See
+[Policies](docs/features/admin.md#policies). [#596](https://github.com/karatektus/pl_mail/issues/596).
+
+**For app developers:** a method of a feature switched off for the signed-in person answers
+`forbidden`; `Mailbox/set` refuses creating, renaming and deleting labels per object while labels
+are off, and `Identity/set` refuses a signature while editing it is off.
+
+**Migration:** adds the empty table `policy_setting`.
+
+**A web address written out in a mail is a link.** Some senders put an address in a mail without
+making it a link, an unsubscribe address above all, and plain-text mail has no links at all: it had
+to be copied by hand. Anything starting with `https://`, `http://` or `www.` can now be clicked, in
+HTML and plain-text mail, and a bracket or full stop after it stays out. A name on its own, like
+`example.org`, stays text. Mail already received gets it too. No schema change.
+[#620](https://github.com/karatektus/pl_mail/issues/620), by @robertobasile84.
+
+**Replies can sign differently from new mail.** **Settings → Signatures → Signature for replies**
+gives an account's replies a signature of their own, a shorter one or none at all, while new mail
+keeps the full one. An address with a signature of its own keeps it for replies too. Apps see it as
+`replyHtmlSignature` on each identity. No schema change. See
+[Signature](docs/features/mail.md#signature).
+[#695](https://github.com/karatektus/pl_mail/issues/695).
+
+**Replies can open on the account's default address.** **Settings → Aliases → Reply from** offers
+**The default address** beside the address the mail was sent to, like Gmail's "Always reply from
+default address". It is for an address the provider still lists that you no longer send from, which
+otherwise had to be disabled to keep replies off it. No schema change. See
+[Sending aliases](docs/features/accounts.md#sending-aliases).
+[#700](https://github.com/karatektus/pl_mail/issues/700).
+
+**An account can have its own picture.** **Picture…** in an account's **⋯** menu sets the picture
+shown beside mail from its address and its aliases, in place of your profile picture, so a
+conversation that several of your accounts took part in shows which one wrote. The apps show it too.
+See [Picture](docs/features/accounts.md#picture).
+[#707](https://github.com/karatektus/pl_mail/issues/707).
+
+**Migration:** adds the column `account.picture`, empty for every existing account.
+
+**One address, several sender names.** Under each address in **Settings → Aliases**, **Add name**
+gives it another name to send under, and the From menu lists the address once per name: "A" one day
+and "Arnaud" the next, without renaming anything. A draft remembers the name it was written under,
+and apps see each name as an identity of their own. See
+[The name an address sends under](docs/features/accounts.md#the-name-an-address-sends-under).
+[#764](https://github.com/karatektus/pl_mail/issues/764).
+
+**Migration:** adds the column `email_alias.other_names`, empty for every existing address.
+
+**After archiving the conversation you are reading, plMail can open the next one instead of the
+list.** Archive, Delete, Move to, Snooze and Spam on an open conversation used to close it and show
+the list, so working through an inbox meant going back to the list for every mail. **Settings →
+Reading & writing → Reading → Auto-advance** now offers **Next**, the conversation below it in the
+list, and **Previous**, the one above, beside **The list**, which stays the default. When there is no
+conversation in that direction, the list comes back as before. Marking a conversation unread still
+goes back to the list. [#856](https://github.com/karatektus/pl_mail/issues/856), by @robertobasile84, part of [#709](https://github.com/karatektus/pl_mail/issues/709),
+asked for by @wbilger.
+
+No schema change.
+
+**Drop files on the compose window to attach them.** The window shows that it takes them while you drag,
+and they are attached as if you had picked them with the paperclip. A picture dropped on the text still
+goes into the text; dropped beside it, it is attached. No schema change.
+[#857](https://github.com/karatektus/pl_mail/issues/857).
+
+**The event editor no longer lists the calendars you have hidden.** Choosing where an event goes now
+starts with your visible calendars that accept changes. Tick **Show hidden calendars** below the
+list to see the rest for that event; nothing is made visible again by it. A calendar the event is
+already on is always listed. Of two calendars that mirror the same remote one, the visible one is
+now the one you can tick, even when the hidden one comes first. No schema change.
+[#911](https://github.com/karatektus/pl_mail/issues/911).
+
+**New events and new contacts can be kept out of plMail's own storage.** Settings → Calendars has
+**Only save to synced calendars**, and Settings → Contacts **Only save to synced address books**.
+Both are off unless you turn them on. While on, plMail's own calendars or address book are no longer
+offered, and nothing new is saved there: not from the editor, an import, an address in a mail,
+events found in mail, a booking page, the apps or a CalDAV client. If your default calendar does not
+sync, you choose which one replaces it. Without a synced place that accepts changes, plMail says
+what to connect instead of saving locally. What is already stored locally stays, and can still be
+edited and exported. No schema change. [#912](https://github.com/karatektus/pl_mail/issues/912).
+
+**An event dragged in the calendar beside your mail stays where you drop it.** It was moved, but the
+pane went on drawing it at the old time, the next drag started from there, and "That isn't there any
+more" could appear. The pane now redraws itself after the drop, and your mail stays open beside it.
+No schema change.
+[#913](https://github.com/karatektus/pl_mail/issues/913).
+
+**The list keeps refreshing after a bulk action you left mid-way.** Switching folder or page while
+a bulk action was still being answered could stop the mail list from updating, both from new mail
+and from your own changes, until the page was reloaded. No schema change.
+[#924](https://github.com/karatektus/pl_mail/issues/924).
+
+**Write a new message from any address at a catch-all domain.** At the foot of the compose window's
+From menu, **Another address for …** takes the part before the `@` for an account with catch-all
+domains, and the message goes out from that address, under the account's name and with its
+signature. Until now only a reply could. No schema change. See
+[Catch-all domains](docs/features/accounts.md#catch-all-domains).
+[#93](https://github.com/karatektus/pl_mail/issues/93).
+
+**Invitations and password resets, mailed from a mailbox you pick.** Under Admin → System mail you
+choose a mailbox already on the server and one of its addresses, an alias such as noreply@ for
+instance, and send yourself a test. Adding a user can then send an invitation instead of a
+password, and the sign-in page offers "Forgot password?": a one-time link to choose a new password,
+valid for seven days or one hour, in the person's language. On each person's page you can send them
+a link or copy one to pass on yourself, with or without system mail. No outgoing mail server needs
+setting up for this.
+
+**Administrators can put people in groups, by hand or from single sign-on.** With team features on,
+Admin → Team → Groups names groups and who is in them, picking members by searching for them, and
+each person's edit form under Users has the same field for their groups. A group can instead follow
+a group at the sign-in provider: Admin → SSO gets a **Groups claim** setting (or
+`OIDC_GROUPS_CLAIM`), and every sign-in through the provider adds or removes the person to match it.
+Groups are what shared mailboxes and policies will be given to later in v0.6.0; while team features
+are off they are kept and give nothing. The config backup carries the groups and the two switches in
+the Administration headings. See [Groups](docs/features/admin.md#groups).
+[#979](https://github.com/karatektus/pl_mail/issues/979).
+
+**Migration:** adds the empty tables `user_group` and `user_group_member` and the column
+`oidc_config.groups_claim`, and turns `instance_features.id` into an identity column like every
+other table's.
+
+**Administrators can set up mailboxes for people.** With team features on, each person's page in
+Admin → Users has a Mailboxes card: Add mailbox sets one up for them with the usual account form.
+It shows up for them without any setup, nobody sees its stored password, and they cannot remove it,
+only hide it; they keep its nickname, colour, sender name and signature. Its server settings are
+theirs to change only where the new policy "Change server settings of managed mailboxes" is on (off
+by default). A managed mailbox does not count against Maximum mailboxes and is not refused by Add own
+mailboxes. With team features off it is an ordinary mailbox. See
+[Mailboxes for a person](docs/features/admin.md#mailboxes-for-a-person).
+[#988](https://github.com/karatektus/pl_mail/issues/988).
+
+**A mailbox can be hidden.** The eye on a managed mailbox's row in Settings → Accounts puts it away:
+it keeps syncing, and leaves the sidebar, the lists and their counts, search, the senders in Compose
+and new-mail notifications. The same eye shows it again. The config backup carries both flags. See
+[Managed and hidden mailboxes](docs/features/accounts.md#managed-and-hidden-mailboxes).
+
+**An account's row in Settings → Accounts has room for its name again.** The row had grown a
+button per setting. It now shows the colour as the dot in front of the name (press it to change the
+colour), the badges in full, one line of detail, and three controls: the services switch, hide/show
+where it applies, and a ⋯ menu with the rest — make primary, nickname, sync interval, edit, folders,
+reconnect, the provider switches and remove. See
+[The account list](docs/features/accounts.md#the-account-list).
+
+**For app developers:** `urn:plmail:params:jmap:account` now also carries `managed` and `hidden`.
+An app offers no way to remove a managed account, and leaves a hidden one out of what it lists and
+notifies about.
+
+**Migration:** adds the columns `managed` and `hidden` to `account`, both false.
+
+**Mailboxes can be shared with people and groups.** With team features on, **Admin → Team → Mailboxes** lists
+every mailbox an administrator set up, and **Access** shares one with people or groups: Mail (Read or
+Organize), Sending (none, on behalf, send as), Manage and Always visible, adding up across a
+person's own row and their groups. A shared mailbox appears for its members under **Shared
+mailboxes** in the sidebar, as an inbox of its own with its folders, and stays out of their unified
+inbox unless they add it there. Members read its lists, folders, conversations, attachments and
+originals; what else they may do follows from their rights. Team features off pauses every share an
+administrator made. The config backup carries them. See
+[Mailboxes](docs/features/admin.md#mailboxes) and [Shared mailboxes](docs/features/mail.md#shared-mailboxes).
+[#991](https://github.com/karatektus/pl_mail/issues/991), part of [#597](https://github.com/karatektus/pl_mail/issues/597).
+
+**Migration:** adds the table `account_access`, empty.
+
+**Shared mailboxes follow their rights.** A member with **Organize** can archive, delete, restore,
+snooze, pin and star a shared mailbox's mail, mark it read or unread, and undo any of that; one who
+may send can mark it read or unread. A member who may only read changes nothing — opening a
+conversation no longer tries to mark it read — and the reading pane, the message menu and the list
+show only the actions each person may take, with a **Shared · read only** or **Shared** chip saying
+why. Shared mailboxes' rows in the sidebar now show their unread count, and search finds their mail.
+Labels, Move to, Report spam and replying stay with the owner for now. See
+[Shared mailboxes](docs/features/mail.md#shared-mailboxes).
+[#993](https://github.com/karatektus/pl_mail/issues/993), part of [#597](https://github.com/karatektus/pl_mail/issues/597).
+
+**Organisation sign-ins add organisation mailboxes only.** A mailbox through a Microsoft 365 or Google
+Workspace organisation sign-in is now set up under Admin → Team → Mailboxes, as a mailbox nobody owns,
+and no longer from a person's page under Admin → Users. One added for a person before stays theirs
+and can be made an organisation mailbox. Adding one under Team no longer fails with a server error.
+Part of [#594](https://github.com/karatektus/pl_mail/issues/594).
+
+**Print opens the print dialog again.** Since v0.1.16, Print in a message's menu opened the message
+in a new tab and then did nothing: the page's own security policy refused the script that opens the
+dialog. The policy now allows that one script, and still no other. No schema change.
+
+**A printed table keeps its words whole.** A narrow column on the print page could break in the
+middle of a word, so a heading read "Commi" over "t". A column is now at least as wide as its
+longest word, and a table too wide for the paper is scaled down to fit. No schema change.
+
+**Replying with a signed PDF works from the message list too.** Opened from an attachment chip on a
+list row, "Reply with signed copy" made the draft and then showed an error page (405), because the
+reply was sent to a conversation that was not on screen. The reply now opens in the compose window
+at the bottom of the screen in that case, and never under a different conversation that happens to
+be open. No schema change. By @karatektus.
+
+**Leaving an error page brings your theme back.** "Back to your mail" kept the error page's default
+colours until the page was reloaded. No schema change. By @karatektus.
+
 ## v0.5.1 — 2026-12-15
 
 A dark theme now reads mail on a dark sheet too, invitations to Teams, Meet or Zoom calls get a
@@ -2736,7 +3775,7 @@ change. [#280](https://github.com/karatektus/pl_mail/issues/280).
 
 ## v0.3.7 — 2026-10-20
 
-<!-- highlight screenshot=sso-only -->
+<!-- highlight -->
 **Single sign-on can be the only way in.** A new setting under Admin → SSO, **Single sign-on only**
 (or `OIDC_DISABLE_PASSWORD_LOGIN=true` in the environment), hides the password form and makes the
 server refuse a password sign-in, so everybody comes in through the provider. It is in force only
