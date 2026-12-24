@@ -122,6 +122,31 @@ test.describe("the rows' shared menus", () => {
         await expect(button).toBeFocused();
     });
 
+    test("Escape hands the focus back although the pointer has left the row", async ({ page }) => {
+        await page.goto("/mail/inbox");
+
+        const row    = mailRow(page, INBOX_SUBJECTS.read);
+        const button = row.locator('[aria-controls="row-snooze-menu"]');
+        const menu   = page.locator("#row-snooze-menu");
+
+        await row.hover();
+        await button.focus();
+        await page.keyboard.press("Enter");
+        await expect(menu).toBeVisible();
+
+        // Without the pointer, only the open menu keeps the row's buttons on
+        // show, and a hidden button cannot take the focus.
+        await page.mouse.move(2, 2);
+        await page.keyboard.press("Escape");
+        await expect(menu).toBeHidden();
+        await expect(button).toBeFocused();
+        await expect(button).toBeVisible();
+
+        // Shown for the focus alone: with it gone, the row is as it was.
+        await button.blur();
+        await expect(button).toBeHidden();
+    });
+
     test("spam opens for its row and closes on a click elsewhere", async ({ page }) => {
         await page.goto("/mail/inbox");
 

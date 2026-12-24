@@ -975,7 +975,7 @@ be a worse regression than the one this feature fixes.
                    the star. #}
                 <span class="absolute inset-0 flex items-center justify-end gap-1.5
                              text-xs text-ink-faint whitespace-nowrap
-                             group-hover:invisible group-has-[[aria-expanded=true]]:invisible">
+                             group-hover:invisible group-has-[[aria-expanded=true]]:invisible group-has-[.row-actions_:focus-visible]:invisible">
                     {# The visibility classes go on a wrapper, never on the <i>
                        itself: Font Awesome's own .fa-solid rule sets display,
                        and it lands after Tailwind's utilities, so `hidden` on
@@ -1040,7 +1040,7 @@ be a worse regression than the one this feature fixes.
                    strip instead of running on behind it. `row-actions`
                    (app.css) has both: how wide the strip is and which text
                    makes room. #}
-                <div class="row-actions hidden [@media(hover:hover)]:flex row-line:flex absolute inset-y-0 items-center justify-end invisible group-hover:visible has-[[aria-expanded=true]]:visible pointer-events-auto">
+                <div class="row-actions hidden [@media(hover:hover)]:flex row-line:flex absolute inset-y-0 items-center justify-end invisible group-hover:visible has-[[aria-expanded=true]]:visible has-[:focus-visible]:visible pointer-events-auto">
                 {% if false == draft and placement == 'normal' and mayOrganize %}
                     <button type="button" data-action="click->mail--message-row#archive"
                             data-mail--message-row-archive-url-param="{{ path('app_status_archive', {'type': type, 'id': rowId}) }}"

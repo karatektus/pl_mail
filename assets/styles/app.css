@@ -7289,7 +7289,7 @@ html[data-list-star="always"] [data-row-star] {
 }
 
 @media (hover: hover) {
-    .group:is(:hover, :has(.row-actions [aria-expanded="true"])) {
+    .group:is(:hover, :has(.row-actions :is([aria-expanded="true"], :focus-visible))) {
         [data-row-sender] {
             margin-right: max(0px, var(--row-actions-room));
 

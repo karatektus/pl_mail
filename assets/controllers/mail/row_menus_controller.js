@@ -161,16 +161,19 @@ export default class extends Controller {
             panel.style[property] = "";
         }
 
+        // Before the mark comes off: with the pointer elsewhere it is all that
+        // keeps the row's buttons visible, and a hidden button takes no focus.
+        // Focused, the button keeps them visible itself (_thread_row).
+        if (true === restoreFocus && true === anchor.isConnected) {
+            anchor.focus();
+        }
+
         anchor.setAttribute("aria-expanded", "false");
 
         document.removeEventListener("click", this._onOutside, { capture: true });
         document.removeEventListener("keydown", this._onKey);
         window.removeEventListener("scroll", this._onMove, { capture: true });
         window.removeEventListener("resize", this._onMove);
-
-        if (true === restoreFocus && true === anchor.isConnected) {
-            anchor.focus();
-        }
     }
 
     // ── Private ───────────────────────────────────────────────────────────
