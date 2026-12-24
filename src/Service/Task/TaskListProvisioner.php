@@ -8,7 +8,7 @@ use App\Entity\Calendar\Calendar;
 use App\Entity\Task\TaskList;
 use App\Entity\User\User;
 use App\Repository\Task\TaskListRepository;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\User\OncePerUser;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -18,14 +18,16 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * opens the pane needs a row, and "every user has one" kept true by a backfill
  * would have to be kept true again by every path that creates a user.
  *
- * Does not flush; it joins the caller's unit of work, as CalendarProvisioner does.
+ * Two requests can both be that first need. A unique index already refuses a
+ * second default, which was an error for whoever came second (#1273), so it is
+ * created through OncePerUser. Creating it flushes.
  */
 final readonly class TaskListProvisioner
 {
     public function __construct(
-        private TaskListRepository     $lists,
-        private EntityManagerInterface $em,
-        private TranslatorInterface    $translator,
+        private TaskListRepository  $lists,
+        private OncePerUser         $once,
+        private TranslatorInterface $translator,
     ) {}
 
     /**
@@ -47,19 +49,20 @@ final readonly class TaskListProvisioner
      */
     public function defaultFor(User $user): TaskList
     {
-        $existing = $this->lists->findDefaultForUser($user);
+        return $this->once->findOrCreate(
+            $user,
+            fn (): ?TaskList => $this->lists->findDefaultForUser($user),
+            fn (): TaskList => $this->newDefault($user),
+        )[0];
+    }
 
-        if (null !== $existing) {
-            return $existing;
-        }
-
+    private function newDefault(User $user): TaskList
+    {
         $list            = new TaskList();
         $list->usr       = $user;
         $list->name      = $this->translator->trans('tasks.default_list', [], null, $user->locale);
         $list->isDefault = true;
         $list->color     = Calendar::COLORS[0];
-
-        $this->em->persist($list);
 
         return $list;
     }

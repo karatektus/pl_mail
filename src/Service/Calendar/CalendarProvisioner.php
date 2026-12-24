@@ -9,7 +9,7 @@ use App\Entity\Calendar\Calendar;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Repository\Calendar\Calendar\CalendarRepository;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\User\OncePerUser;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -27,15 +27,19 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * happen twice: account creation, the backfill task, and any page that finds a
  * user has no default. Every method find-or-creates.
  *
- * Does not flush. It joins the caller's unit of work, so AccountCreator's
- * create-and-probe stays one transaction.
+ * And once only, because those places can also happen at the same moment: see
+ * OncePerUser, which is also why creating a calendar flushes.
+ *
+ * Its lock and not a unique index: moving the default from one calendar to
+ * another has two rows carrying the flag for the length of a flush, and an index
+ * would refuse to be created on an install that has a duplicate already.
  */
 final readonly class CalendarProvisioner
 {
     public function __construct(
-        private CalendarRepository     $calendars,
-        private EntityManagerInterface $em,
-        private TranslatorInterface    $translator,
+        private CalendarRepository  $calendars,
+        private OncePerUser         $once,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -51,12 +55,15 @@ final readonly class CalendarProvisioner
     /** @return array{Calendar, bool} the calendar, and whether it was created */
     private function ensureDefault(User $user): array
     {
-        $existing = $this->calendars->findDefaultForUser($user);
+        return $this->once->findOrCreate(
+            $user,
+            fn (): ?Calendar => $this->calendars->findDefaultForUser($user),
+            fn (): Calendar => $this->newDefault($user),
+        );
+    }
 
-        if (null !== $existing) {
-            return [$existing, false];
-        }
-
+    private function newDefault(User $user): Calendar
+    {
         $calendar             = new Calendar();
         $calendar->usr        = $user;
         // The name is seed data, not UI: it is written once, in the user's own
@@ -75,9 +82,7 @@ final readonly class CalendarProvisioner
         $calendar->timeZone   = null;
         $calendar->sortOrder  = 0;
 
-        $this->em->persist($calendar);
-
-        return [$calendar, true];
+        return $calendar;
     }
 
     /**
@@ -101,12 +106,15 @@ final readonly class CalendarProvisioner
             return [null, false];
         }
 
-        $existing = $this->calendars->findForAccount($account);
+        return $this->once->findOrCreate(
+            $user,
+            fn (): ?Calendar => $this->calendars->findForAccount($account),
+            fn (): Calendar => $this->newForAccount($user, $account),
+        );
+    }
 
-        if (null !== $existing) {
-            return [$existing, false];
-        }
-
+    private function newForAccount(User $user, Account $account): Calendar
+    {
         $siblings = $this->calendars->findForUser($user);
 
         $calendar            = new Calendar();
@@ -117,13 +125,11 @@ final readonly class CalendarProvisioner
         // Walks the palette so a second account is not the same blue as the
         // first — see Calendar::COLORS.
         $calendar->color     = Calendar::COLORS[count($siblings) % count(Calendar::COLORS)];
-        // See ensureDefault() — same reason.
+        // See newDefault() — same reason.
         $calendar->timeZone  = null;
         $calendar->sortOrder = count($siblings);
 
-        $this->em->persist($calendar);
-
-        return [$calendar, true];
+        return $calendar;
     }
 
     /**
