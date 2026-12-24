@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Jmap\Session;
 
 use App\Domain\Enum\Policy\PolicyKey;
+use App\Entity\User\User;
 use App\Jmap\Protocol\Capability;
 use App\Jmap\Session\SessionBuilder;
 use App\Service\Policy\PolicyEditor;
@@ -49,6 +50,15 @@ final class PoliciesCapabilityTest extends JmapTestCase
         self::assertTrue($policies['features']['rules']);
         self::assertSame(3, $policies['mailboxes']['max']);
         self::assertSame('no', $policies['mailboxes']['add']);
+    }
+
+    public function testAnAdministratorIsToldApart(): void
+    {
+        self::assertFalse($this->policies()['isAdmin']);
+
+        $this->user->roles = [User::ROLE_ADMIN];
+
+        self::assertTrue($this->policies()['isAdmin']);
     }
 
     /** @return array<string, mixed> */

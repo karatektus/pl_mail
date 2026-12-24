@@ -2534,6 +2534,7 @@ compose:
     attach_failed: '添付できませんでした'
     attach_remove_failed: '添付ファイルを削除できませんでした'
     attach_too_large: '%name%は上限の%limit% MBを超えています'
+    drop_to_attach: 'ファイルをドロップして添付'
     bcc: 'Bcc'
     bold: '太字'
     cc: 'Cc'
@@ -6342,6 +6343,9 @@ toolbar:
         show_unread: '未読を表示'
         unread_only: '未読のみ'
     move_labels_hidden: "%account%のラベルはここには表示されません。「設定」→「アカウント」にあるこのアカウントのメニューで、%switch%をオンにしてください。"
+    move_filter:
+        label: 'フォルダーを絞り込む'
+        empty: '一致するフォルダーはありません。'
     pagination:
         next: '古い'
         of: '/'

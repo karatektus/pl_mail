@@ -27,13 +27,17 @@ import { requestFailed } from "../../request_errors.js";
  *              takes that entry off too. Reading pane only; in the list the
  *              view being looked at says the same thing.
  *
+ * The filter (#1272) narrows the entries to those whose path holds every word
+ * typed. Enter takes the first one left, the arrows walk the list, and Escape
+ * closes the picker.
+ *
  * Routes used:
  *   POST /status/bulk/move-to — one route for one conversation or fifty. The
  *        body names the target and the list being looked at; the server works
  *        out which label comes off (App\Service\Mail\MoveToService).
  */
 export default class extends LabelMenuController {
-    static targets = ["panel"];
+    static targets = ["panel", "filter", "empty"];
 
     static values = {
         targetType: { type: String, default: "thread" },
@@ -97,7 +101,108 @@ export default class extends LabelMenuController {
         });
     }
 
+    /** Show the entries that hold every word typed. */
+    filter() {
+        const words     = this.hasFilterTarget ? this.#fold(this.filterTarget.value).split(/\s+/).filter(Boolean) : [];
+        const narrowing = words.length > 0;
+
+        for (const entry of this.#entries()) {
+            const text    = this.#fold(entry.dataset.filterText ?? entry.textContent);
+            const matches = words.every((word) => text.includes(word));
+
+            entry.hidden = "false" === entry.dataset.offered || false === matches;
+
+            // An indented child whose parent is filtered away says nothing
+            // about where it sits, so it names the parent instead.
+            const parent = entry.querySelector("[data-move-parent]");
+
+            if (null !== parent) {
+                parent.hidden = false === narrowing;
+            }
+        }
+
+        for (const group of this.panelTarget.querySelectorAll("[data-move-group]")) {
+            group.hidden = null === group.querySelector("[role='menuitem']:not([hidden])");
+        }
+
+        if (this.hasEmptyTarget) {
+            this.emptyTarget.hidden = false === narrowing || this.#shown().length > 0;
+        }
+    }
+
+    filterKey(event) {
+        // Enter that ends an input method's composition picks a word, not a folder.
+        if (event.isComposing) {
+            return;
+        }
+
+        if ("Escape" === event.key) {
+            event.preventDefault();
+            // The surface underneath (the action sheet, the open conversation) closes on Escape too.
+            event.stopPropagation();
+            this._close();
+            this.element.querySelector("[data-action~='click->mail--move-menu#toggle']")?.focus();
+
+            return;
+        }
+
+        if ("ArrowDown" === event.key) {
+            event.preventDefault();
+            event.stopPropagation();
+            this.#shown()[0]?.focus();
+
+            return;
+        }
+
+        if ("Enter" === event.key) {
+            event.preventDefault();
+
+            // Nothing typed is nothing chosen: Enter would move to whichever entry happens to be first.
+            if ("" !== this.filterTarget.value.trim()) {
+                this.#shown()[0]?.click();
+            }
+        }
+    }
+
+    /** Up and down through the entries on show, and from the first back up to the filter. */
+    walk(event) {
+        const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+
+        if (undefined === step) {
+            return;
+        }
+
+        event.preventDefault();
+        // The arrows walk the message list underneath as well.
+        event.stopPropagation();
+
+        const shown = this.#shown();
+        const next  = shown.indexOf(document.activeElement) + step;
+
+        if (next < 0 && this.hasFilterTarget) {
+            this.filterTarget.focus();
+
+            return;
+        }
+
+        shown[Math.max(0, Math.min(next, shown.length - 1))]?.focus();
+    }
+
     // ── Private ───────────────────────────────────────────────────────────
+
+    /** The destinations, without the note on accounts whose labels are not listed. */
+    #entries() {
+        return [...this.panelTarget.querySelectorAll("[role='menuitem']:not([data-move-labels-hidden])")];
+    }
+
+    #shown() {
+        return this.#entries().filter((entry) => false === entry.hidden);
+    }
+
+    /** Lower case and without accents, so "buro" finds "Büro". */
+    #fold(text) {
+        return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    }
 
     /**
      * Called by the inherited toggle() each time the panel opens. The label
@@ -116,7 +221,7 @@ export default class extends LabelMenuController {
         const view    = this.#view();
         const carried = this.#carried();
 
-        for (const entry of this.panelTarget.querySelectorAll("[role='menuitem']")) {
+        for (const entry of this.#entries()) {
             const id = entry.dataset.labelId ?? "";
 
             const role = entry.dataset.moveRole ?? "";
@@ -133,7 +238,20 @@ export default class extends LabelMenuController {
             // only ever `trash` or `spam` here.
             const there = "" !== role && role === this.placementValue;
 
-            entry.hidden = current || there || ("" !== id && carried.has(id));
+            entry.dataset.offered = String(!(current || there || ("" !== id && carried.has(id))));
+        }
+
+        // Every opening starts from the whole list.
+        if (this.hasFilterTarget) {
+            this.filterTarget.value = "";
+        }
+
+        this.filter();
+
+        // Not on a touch screen, where focus brings the keyboard up over the
+        // list. preventScroll, because a scroll outside the panel closes it.
+        if (this.hasFilterTarget && window.matchMedia("(pointer: fine)").matches) {
+            this.filterTarget.focus({ preventScroll: true });
         }
     }
 

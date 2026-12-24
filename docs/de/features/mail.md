@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:80becb19e370a0baf37e78c93004ab83a6d19b8f -->
+<!-- translated-from: features/mail.md sha1:aaace3dd212a7f75bfe654b4ed7fd56e0b4c898f -->
 
 # Mail
 
@@ -1075,6 +1075,11 @@ Welche Kopie verschoben wird, hängt davon ab, wo du bist:
 | **Papierkorb** oder **Spam** | Verschiebt die Konversation nach *Belege*, aus Papierkorb und Spam heraus, ohne sie zurück in den Posteingang zu legen |
 | Sonst überall — Suche, **Markiert** | Verschiebt die Kopie der Konversation im Posteingang, oder ihre Hauptkopie, nach *Belege* |
 
+Listet die Auswahl Ordner auf, steht darüber ein Filterfeld. Tippe einen Teil des Namens: Groß- und
+Kleinschreibung und Akzente spielen keine Rolle, und der Name eines Ordners bringt die Ordner darin
+mit. **Enter** verschiebt in den ersten, der übrig ist, der Pfeil nach unten geht in die Liste, und
+**Escape** schließt die Auswahl.
+
 Deine eigenen Antworten in **Gesendet** bleiben in Gesendet. Ein Klick wendet die Wahl sofort an; es
 gibt nichts zu bestätigen. **Posteingang** holt eine Konversation zurück; **Spam** und **Papierkorb**
 tun, was ihre eigenen Knöpfe tun. Die Liste, in der du schon bist, ein Ordner, in dem die
@@ -1814,6 +1819,9 @@ zählen. Deine eigene Adresse musst du dafür nicht in An setzen.
 ganze Nachricht sein darf, sagt das sendende Konto (siehe unten). **Aus
 einem Dienst anhängen** öffnet die Dateiauswahl für jeden verbundenen Dienst, aus dem plMail
 herunterladen kann.
+
+Dateien, die du von deinem Rechner auf das Schreibfenster ziehst, werden genauso angehängt. Ein Bild,
+das du auf dem Text ablegst, kommt in den Text; überall sonst im Fenster wird es angehängt.
 
 Entwürfe speichern sich zwei Sekunden nach dem letzten Tastendruck selbst, und ein Entwurf
 entsteht, sobald es mindestens fünf Zeichen Text **oder** einen Betreff gibt — ein allein

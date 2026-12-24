@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import type { Locator } from "@playwright/test";
 import { test, expect } from "./support/test";
 import { seed } from "./support/config";
 import { deleteDraft } from "./support/compose";
@@ -100,6 +101,67 @@ test("clicking a picture attached to a draft previews it instead of downloading"
 
     await page.keyboard.press("Escape");
     await expect(page.locator("#modal img")).toHaveCount(0);
+
+    await deleteDraft(dock);
+});
+
+/**
+ * Drags files over an element, or drops them on it. The events are made by hand, because Playwright
+ * cannot drag a file in from outside the browser; the DataTransfer is a real one.
+ */
+async function dragFiles(on: Locator, type: "dragover" | "drop", files: { name: string; type: string }[]): Promise<void> {
+    await on.evaluate((element, { type, files }) => {
+        const dataTransfer = new DataTransfer();
+
+        for (const file of files) {
+            // A picture that decodes, whatever it is called: the text shows it.
+            const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+            const body = file.type.startsWith("image/") ? Uint8Array.from(atob(png), (c) => c.charCodeAt(0)) : "dropped";
+
+            dataTransfer.items.add(new File([body], file.name, { type: file.type }));
+        }
+
+        element.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
+    }, { type, files });
+}
+
+test("files dropped on the compose window are attached, and a picture dropped on the text goes into it", async ({ page }) => {
+    await page.goto("/mail/inbox");
+    await page.getByRole("link", { name: "Compose" }).first().click();
+
+    const dock    = page.locator("#compose_dock");
+    const editor  = dock.locator('[data-compose--compose-toolbar-target="editor"]');
+    const subject = dock.locator('[data-compose--compose-target="subject"]');
+    const strip   = dock.locator('[data-compose--compose-target="attachments"]');
+    const hint    = dock.getByText("Drop files to attach");
+
+    await expect(editor).toBeVisible();
+    await editor.click();
+    await editor.fill("files, dropped");
+
+    // The window says it takes them, and stops once the pointer has gone.
+    await dragFiles(subject, "dragover", [{ name: "a.pdf", type: "application/pdf" }]);
+    await expect(hint).toBeVisible();
+    await dragFiles(page.locator("body"), "dragover", [{ name: "a.pdf", type: "application/pdf" }]);
+    await expect(hint).toBeHidden();
+
+    // A picture over the text is going into the text, so nothing promises an attachment.
+    await dragFiles(editor, "dragover", [{ name: "a.png", type: "image/png" }]);
+    await expect(hint).toBeHidden();
+
+    // On the text: the picture into it, the other file attached.
+    await dragFiles(editor, "drop", [
+        { name: "e2e-in-text.png", type: "image/png" },
+        { name: "e2e-dropped.pdf", type: "application/pdf" },
+    ]);
+    await expect(editor.locator("img[data-cid]")).toHaveCount(1);
+    await expect(strip).toContainText("e2e-dropped.pdf");
+    await expect(strip).not.toContainText("e2e-in-text.png");
+
+    // Beside the text: a picture is an attachment like any other.
+    await dragFiles(subject, "drop", [{ name: "e2e-beside.png", type: "image/png" }]);
+    await expect(strip).toContainText("e2e-beside.png");
+    await expect(editor.locator("img[data-cid]")).toHaveCount(1);
 
     await deleteDraft(dock);
 });

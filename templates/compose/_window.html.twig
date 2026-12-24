@@ -255,7 +255,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
          data-enter="fade"
          class="compose-window flex flex-col
        {% if inline %}
-       w-full rounded-pane border border-line bg-surface shadow-sm mt-3
+       relative w-full rounded-pane border border-line bg-surface shadow-sm mt-3
        {% else %}
        {# A fixed height, and that is the fix for "the recipient dropdown moves
           the dialog instead of overlaying it".
@@ -341,6 +341,16 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                 </svg>
             </button>
         {% endif %}
+        {# Shown while files are dragged over the window (#857). It takes no
+           pointer events, so what lies under it is still what is dropped on. #}
+        <div data-compose--compose-target="dropHint" hidden aria-hidden="true"
+             class="absolute inset-0 z-30 pointer-events-none flex items-center justify-center rounded-[inherit]
+                    border-2 border-dashed border-accent bg-surface/80">
+            <span class="flex items-center gap-2 text-sm font-medium text-ink">
+                <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
+                {{ 'compose.drop_to_attach'|trans }}
+            </span>
+        </div>
         {{ form_start(form, { attr: { novalidate: 'novalidate', class: 'flex flex-col flex-1 min-h-0' } }) }}
         {{ form_widget(form.recipientNames) }}
 

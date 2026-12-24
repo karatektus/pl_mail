@@ -2799,6 +2799,7 @@ compose:
     attach_failed: Anhängen fehlgeschlagen
     attach_remove_failed: Anhang konnte nicht entfernt werden
     attach_too_large: "%name% ist größer als %limit% MB"
+    drop_to_attach: 'Dateien zum Anhängen ablegen'
     bcc: Bcc
     bold: Fett
     cc: Cc
@@ -7070,6 +7071,9 @@ toolbar:
         show_unread: 'Ungelesene zeigen'
         unread_only: Nur ungelesene
     move_labels_hidden: "Die Labels von %account% stehen hier nicht. Schalte %switch% im Menü des Kontos unter Einstellungen → Konten ein."
+    move_filter:
+        label: 'Ordner filtern'
+        empty: 'Kein Ordner passt.'
     pagination:
         next: Älter
         of: von

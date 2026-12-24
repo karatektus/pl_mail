@@ -732,6 +732,9 @@ final class SessionBuilder
         }
 
         return [
+            // An app sends an administrator to Admin → Mailboxes for a broken
+            // organisation mailbox, and anybody else to its manager (#1106).
+            'isAdmin'   => in_array(User::ROLE_ADMIN, $user->getRoles(), true),
             'features'  => $features,
             'mailboxes' => [
                 // yes, domains (only those below) or no

@@ -34,7 +34,7 @@ import { ORIGINAL_CHOICE, editSignature, hasEdits, noEdits, readEdits, renderIma
  */
 
 export default class extends Controller {
-    static targets = ['toField', 'ccField', 'bccField', 'subject', 'body', 'saveStatus', 'toCollection', 'collapsible', 'minimizeIcon', 'expandIcon', 'ccBtn', 'bccBtn', 'replyToField', 'replyToBtn', 'title', 'accountSelect', 'fromBtn', 'fromLabel', 'fromChevron', 'fromDropdown', 'fromRow', 'fields', 'fieldsChevron', 'fileInput', 'imageInput', 'attachments', 'scroller', 'formatBar', 'formatToggle', 'sendBtn', 'sendLabel', 'sendKey', 'sendProgress', 'sendDots', 'sendCancelHint', 'errors', 'plainBody', 'plainToggle', 'plainCheck', 'plainWarning', 'plainWarningConfirm', 'sendWarning', 'sendWarningBody', 'sendWarningConfirm', 'richOnly', 'imageSize', 'sendSize'];
+    static targets = ['toField', 'ccField', 'bccField', 'subject', 'body', 'saveStatus', 'toCollection', 'collapsible', 'minimizeIcon', 'expandIcon', 'ccBtn', 'bccBtn', 'replyToField', 'replyToBtn', 'title', 'accountSelect', 'fromBtn', 'fromLabel', 'fromChevron', 'fromDropdown', 'fromRow', 'fields', 'fieldsChevron', 'fileInput', 'imageInput', 'attachments', 'scroller', 'formatBar', 'formatToggle', 'sendBtn', 'sendLabel', 'sendKey', 'sendProgress', 'sendDots', 'sendCancelHint', 'errors', 'plainBody', 'plainToggle', 'plainCheck', 'plainWarning', 'plainWarningConfirm', 'sendWarning', 'sendWarningBody', 'sendWarningConfirm', 'richOnly', 'imageSize', 'sendSize', 'dropHint'];
 
     /** Below this the dock window is the whole screen — matches Tailwind's md. */
     static MOBILE_QUERY = '(max-width: 767px)';
@@ -240,17 +240,12 @@ export default class extends Controller {
                 this._focusCursorAtTop();
             }
 
-            // Pasted and dropped images become real parts instead of data:
-            // URIs — see _handleBodyPaste(). Listeners rather than
-            // data-action because both have to be able to preventDefault
-            // before the browser inserts its own version.
-            this._boundBodyPaste    = this._handleBodyPaste.bind(this);
-            this._boundBodyDrop     = this._handleBodyDrop.bind(this);
-            this._boundBodyDragOver = this._allowBodyDrop.bind(this);
-
-            this.bodyTarget.addEventListener('paste',    this._boundBodyPaste);
-            this.bodyTarget.addEventListener('drop',     this._boundBodyDrop);
-            this.bodyTarget.addEventListener('dragover', this._boundBodyDragOver);
+            // Pasted images become real parts instead of data:
+            // URIs — see _handleBodyPaste(). A listener rather than
+            // data-action because it has to be able to preventDefault before
+            // the browser inserts its own version.
+            this._boundBodyPaste = this._handleBodyPaste.bind(this);
+            this.bodyTarget.addEventListener('paste', this._boundBodyPaste);
 
             // After every edit: an emptied quote goes, and a line stays above
             // the one that is left (#1210).
@@ -327,6 +322,8 @@ export default class extends Controller {
         };
 
         window.addEventListener('beforeunload', this._boundBeforeUnload);
+
+        this._listenForDrops();
 
         this._boundCheckDraft = this._checkDraftSoon.bind(this);
         document.addEventListener('core--mercure:mail-changed', this._boundCheckDraft);
@@ -1041,9 +1038,7 @@ export default class extends Controller {
         this.element.removeEventListener('autocomplete:pre-connect', this._boundRenderAddressFields);
 
         if (this.hasBodyTarget && undefined !== this._boundBodyPaste) {
-            this.bodyTarget.removeEventListener('paste',    this._boundBodyPaste);
-            this.bodyTarget.removeEventListener('drop',     this._boundBodyDrop);
-            this.bodyTarget.removeEventListener('dragover', this._boundBodyDragOver);
+            this.bodyTarget.removeEventListener('paste', this._boundBodyPaste);
             this.bodyTarget.removeEventListener('input', this._boundKeepLineAboveQuote);
             this.bodyTarget.removeEventListener('beforeinput', this._boundGuardQuoteDelete);
             this.bodyTarget.removeEventListener('input', this._boundBodyHistory);
@@ -1053,6 +1048,7 @@ export default class extends Controller {
         this._imageEditor = undefined;
 
         window.removeEventListener('beforeunload', this._boundBeforeUnload);
+        this._stopListeningForDrops();
         document.removeEventListener('core--mercure:mail-changed', this._boundCheckDraft);
         clearTimeout(this.#draftCheckTimer);
         window.removeEventListener('plmail:integration-attached', this._boundIntegrationAttached);
@@ -5312,14 +5308,19 @@ export default class extends Controller {
         const input = event.currentTarget;
         const files = Array.from(input.files ?? []);
 
-        if (0 === files.length) {
-            return;
-        }
-
         // Clearing it early keeps the picked files out of every later autosave
         // (the input sits inside the form) and lets the same file be picked
         // again after a removal.
         input.value = '';
+
+        await this._attachFiles(files);
+    }
+
+    /** Attach files, whether the paperclip picked them or they were dropped on the window. */
+    async _attachFiles(files) {
+        if (0 === files.length) {
+            return;
+        }
 
         const tooBig = files.find((file) => file.size > this.maxAttachmentBytesValue);
 
@@ -6616,29 +6617,137 @@ export default class extends Controller {
         document.execCommand('insertHTML', false, html);
     }
 
-    /** Same again for a file dragged onto the body. */
-    _handleBodyDrop(event) {
-        const files = Array.from(event.dataTransfer?.files ?? [])
-            .filter((file) => file.type.startsWith('image/'));
+    // ── Files dropped on the window (#857) ────────────────────────────
 
-        if (0 === files.length) {
+    _listenForDrops() {
+        this._boundDragStart    = () => { this._ownDrag = true; };
+        this._boundDragEnd      = () => { this._ownDrag = false; };
+        this._boundFileDragOver = this._handleFileDragOver.bind(this);
+        this._boundFileDrop     = this._handleFileDrop.bind(this);
+
+        document.addEventListener('dragstart', this._boundDragStart);
+        document.addEventListener('dragend',   this._boundDragEnd);
+        // On the document, so that a pointer that has moved off the window is
+        // noticed. dragleave is not used: it fires for every child crossed,
+        // often without saying where the pointer went (see mail--dnd).
+        document.addEventListener('dragover',  this._boundFileDragOver);
+        this.element.addEventListener('drop',  this._boundFileDrop);
+    }
+
+    _stopListeningForDrops() {
+        document.removeEventListener('dragstart', this._boundDragStart);
+        document.removeEventListener('dragend',   this._boundDragEnd);
+        document.removeEventListener('dragover',  this._boundFileDragOver);
+        this.element.removeEventListener('drop',  this._boundFileDrop);
+        clearTimeout(this._dropHintTimer);
+    }
+
+    _handleFileDragOver(event) {
+        if (false === this.element.contains(event.target) || false === this._takesDrop(event)) {
+            this._showDropHint(false);
+
+            return;
+        }
+
+        // Without this the browser refuses the drop, or opens the file in
+        // place of the page and the message being written with it.
+        event.preventDefault();
+
+        if (true === this._sending) {
+            event.dataTransfer.dropEffect = 'none';
+            this._showDropHint(false);
+
+            return;
+        }
+
+        event.dataTransfer.dropEffect = 'copy';
+
+        // Pictures over the text are about to go into the text, where the
+        // caret already shows the spot; the hint would promise an attachment.
+        const items = Array.from(event.dataTransfer.items ?? []).filter((item) => 'file' === item.kind);
+        const allPictures = 0 < items.length && items.every((item) => item.type.startsWith('image/'));
+
+        this._showDropHint(false === (allPictures && this._isOverText(event)));
+    }
+
+    /**
+     * Pictures dropped on the text go into the text; everything else is
+     * attached, pictures dropped beside the text included.
+     */
+    async _handleFileDrop(event) {
+        this._showDropHint(false);
+
+        if (false === this._takesDrop(event)) {
             return;
         }
 
         event.preventDefault();
 
-        // The caret follows the pointer on a drop, and the toolbar's saved
-        // range is what the insertion uses — so record where this landed
-        // before the upload's await gives focus away.
-        this._toolbar()?._saveRange();
+        if (true === this._sending) {
+            return;
+        }
 
-        this._placeImages(files);
+        const files    = this._droppedFiles(event.dataTransfer);
+        const isInText = (file) => file.type.startsWith('image/') && this._isOverText(event);
+        const pictures = files.filter(isInText);
+        const others   = files.filter((file) => false === pictures.includes(file));
+
+        if (0 === files.length) {
+            this._setStatus(this._t('attachFailed', 'Could not attach'), 'text-danger');
+
+            return;
+        }
+
+        if (0 < pictures.length) {
+            // The caret follows the pointer on a drop, and the toolbar's saved
+            // range is what the insertion uses — so record where this landed
+            // before the upload's await gives focus away.
+            this._toolbar()?._saveRange();
+
+            await this._placeImages(pictures);
+        }
+
+        await this._attachFiles(others);
     }
 
-    /** Dropping onto a contenteditable is refused unless dragover says yes. */
-    _allowBodyDrop(event) {
-        if (Array.from(event.dataTransfer?.items ?? []).some((item) => 'file' === item.kind)) {
-            event.preventDefault();
+    /**
+     * Whether a drag carries files for this window. A picture dragged from
+     * this page counts as a file to the browser too: over the text it is taken
+     * as before, and beside it moving one is not asking for an attachment.
+     */
+    _takesDrop(event) {
+        const carriesFiles = Array.from(event.dataTransfer?.types ?? []).includes('Files');
+
+        return carriesFiles && (true !== this._ownDrag || this._isOverText(event));
+    }
+
+    _isOverText(event) {
+        return this.hasBodyTarget && this.bodyTarget.contains(event.target);
+    }
+
+    /** The files of a drop, without folders: a browser lists those as files that cannot be read. */
+    _droppedFiles(dataTransfer) {
+        const folders = Array.from(dataTransfer.items ?? [])
+            .filter((item) => 'file' === item.kind && true === item.webkitGetAsEntry?.()?.isDirectory)
+            .map((item) => item.getAsFile()?.name);
+
+        return Array.from(dataTransfer.files).filter((file) => false === folders.includes(file.name));
+    }
+
+    _showDropHint(shown) {
+        clearTimeout(this._dropHintTimer);
+
+        if (false === this.hasDropHintTarget) {
+            return;
+        }
+
+        this.dropHintTarget.hidden = false === shown;
+
+        // dragover repeats while the pointer is over the page, even at rest,
+        // and simply stops when it leaves the browser. Firefox is the slowest
+        // at one every 350ms.
+        if (true === shown) {
+            this._dropHintTimer = setTimeout(() => this._showDropHint(false), 600);
         }
     }
 
