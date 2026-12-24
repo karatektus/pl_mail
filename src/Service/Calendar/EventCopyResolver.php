@@ -58,7 +58,8 @@ use App\Repository\Calendar\Calendar\CalendarRepository;
  * events with two provider ids and two iCalUIDs. Nothing here could ever merge
  * those again: they are separate objects to the provider, to every other client
  * reading it, and to EventClusterer. So the second is offered and refused, the
- * way a read-only calendar is.
+ * way a read-only calendar is. Which of the two is offered is destinations()'s
+ * answer.
  *
  * A calendar that already holds a row under this UID never gets a second one,
  * whatever the cluster thinks. A copy on a hidden calendar, or one that has
@@ -86,8 +87,9 @@ final readonly class EventCopyResolver
      * copy of, so nothing is on any calendar and the tick marks where a new
      * event would land instead.
      *
-     * Hidden calendars are listed. copiesOf() deliberately leaves a copy on one
-     * out of the cluster — it was never drawn, so writing it would be an edit to
+     * Hidden calendars are listed, and marked: the editor keeps them behind a
+     * checkbox (EventCopy::isListedAtFirst()). copiesOf() deliberately leaves a
+     * copy on one out of the cluster — it was never drawn, so writing it would be an edit to
      * something not on screen — and that rule is kept by leaving the box
      * unticked, not by leaving the calendar out. Leaving it out is what would
      * turn "put this on my archive calendar too" into an insert that violates
@@ -103,14 +105,33 @@ final readonly class EventCopyResolver
         // theirs and one of the owner's under one UID, which nothing after the
         // save could keep in step.
         if (null !== $event && $event->usr !== $user && null !== $event->calendar) {
-            return [new EventCopy($event->calendar, $event, false === $event->calendar->isReadOnly)];
+            return [new EventCopy(
+                $event->calendar,
+                $event,
+                false === $event->calendar->isReadOnly,
+                isHidden: false === $this->shared->find($user, (int) $event->calendar->id)?->visible,
+            )];
         }
 
-        $calendars = $this->calendars->findForUser($user);
-        $rows      = $this->rowsByCalendar($event, $user);
+        $rows = $this->rowsByCalendar($event, $user);
+
+        // A local calendar while local calendars are switched off (#912) is not
+        // a destination, so it is not in the list, which is also what makes a
+        // save naming it write nothing. One the meeting is on already stays.
+        $calendars = array_values(array_filter(
+            $this->calendars->findForUser($user),
+            static fn (Calendar $calendar): bool => false === $calendar->isClosedToNewEvents()
+                || true === isset($rows[(int) $calendar->id]),
+        ));
+
         $merged    = $this->mergedCalendarIds($event, $user);
-        $landing   = null === $event ? $this->landingCalendar($calendars) : null;
+        $landing   = null === $event ? $this->landingCalendar($calendars, $user) : null;
         $uid       = $this->uidFor($event);
+        $hidden    = [];
+
+        foreach ($calendars as $calendar) {
+            $hidden[(int) $calendar->id] = false === $calendar->isVisible;
+        }
 
         // A new event may go on a shared mailbox's calendar the reader may
         // change, offered after their own and never ticked by default.
@@ -118,11 +139,13 @@ final readonly class EventCopyResolver
         if (null === $event) {
             foreach ($this->shared->editable($user) as $shared) {
                 $calendars[] = $shared->calendar;
+
+                $hidden[(int) $shared->calendar->id] = false === $shared->visible;
             }
         }
 
-        $options = [];
-        $remotes = [];
+        $options      = [];
+        $destinations = $this->destinations($calendars, $rows, $hidden);
 
         foreach ($calendars as $calendar) {
             $isChosen = null === $event
@@ -130,11 +153,7 @@ final readonly class EventCopyResolver
                 : true === in_array((int) $calendar->id, $merged, true);
 
             $remote      = $this->remoteKeyOf($calendar);
-            $isDuplicate = null !== $remote && true === in_array($remote, $remotes, true);
-
-            if (null !== $remote) {
-                $remotes[] = $remote;
-            }
+            $isDuplicate = null !== $remote && $calendar !== $destinations[$remote];
 
             $options[] = new EventCopy(
                 $calendar,
@@ -145,6 +164,7 @@ final readonly class EventCopyResolver
                 // the same way and for the same kind of reason — see EventCopy.
                 false === $calendar->isReadOnly && false === $isDuplicate && true === $isChosen,
                 $isDuplicate,
+                $hidden[(int) $calendar->id],
             );
         }
 
@@ -238,6 +258,45 @@ final readonly class EventCopyResolver
     }
 
     // ── Private ───────────────────────────────────────────────────────────────
+
+    /**
+     * Which local calendar stands for each remote one, keyed by remote id.
+     *
+     * The one the meeting is already on, because writing its twin would put the
+     * meeting on that remote a second time. Otherwise a visible one before a
+     * hidden one: with the hidden twin first in the sidebar, the visible one
+     * would be refused as its duplicate and the editor would list neither.
+     * Otherwise the first.
+     *
+     * @param list<Calendar>            $calendars
+     * @param array<int, CalendarEvent> $rows   by calendar id
+     * @param array<int, bool>          $hidden by calendar id
+     *
+     * @return array<string, Calendar>
+     */
+    private function destinations(array $calendars, array $rows, array $hidden): array
+    {
+        $destinations = [];
+        $ranks        = [];
+
+        foreach ($calendars as $calendar) {
+            $remote = $this->remoteKeyOf($calendar);
+
+            if (null === $remote) {
+                continue;
+            }
+
+            $id   = (int) $calendar->id;
+            $rank = (true === isset($rows[$id]) ? 2 : 0) + (false === $hidden[$id] ? 1 : 0);
+
+            if (false === isset($ranks[$remote]) || $rank > $ranks[$remote]) {
+                $destinations[$remote] = $calendar;
+                $ranks[$remote]        = $rank;
+            }
+        }
+
+        return $destinations;
+    }
 
     /**
      * The remote calendar this local one denotes, or null when it denotes none.
@@ -359,10 +418,21 @@ final readonly class EventCopyResolver
      * chosen" on Save. The save says so out loud instead — see
      * CalendarController::eventSave().
      *
+     * **With local calendars switched off (#912) there is no fallback at all.**
+     * A default that stopped syncing must be replaced by the user's choice, not
+     * by whichever synced calendar happens to be first, so nothing is ticked.
+     *
      * @param list<Calendar> $calendars
      */
-    private function landingCalendar(array $calendars): ?Calendar
+    private function landingCalendar(array $calendars, User $user): ?Calendar
     {
+        if (
+            true === $user->syncedCalendarsOnly
+            && false === array_any($calendars, static fn (Calendar $calendar): bool => true === $calendar->isDefault)
+        ) {
+            return null;
+        }
+
         $visible = null;
         $hidden  = null;
 

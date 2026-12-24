@@ -20,6 +20,8 @@ Accepts everything _event_modal.html.twig documents, plus:
   color     the colour the failed save posted (#616), so the re-rendered
             picker shows the user's pick rather than the stored one. Absent
             on the way in.
+  showHidden  whether "Show hidden calendars" was ticked in the failed save.
+            Absent on the way in, where the box always starts empty.
 
 **Every value below is read from a variable rather than off `event`.** That is
 what makes the error re-render show what the user typed instead of what is
@@ -238,7 +240,7 @@ on an empty string, and clearing the location is a thing a user may mean.
         </label>
 
         <div class="grid grid-cols-2 gap-3">
-            <div>
+            <div class="group/picker">
                 {# The values are CALENDAR ids, and the field is `calendars[]`
                    where the old copy list posted event ids under `copies[]`.
                    Renamed rather than reused on purpose: an editor rendered
@@ -261,9 +263,15 @@ on an empty string, and clearing the location is a thing a user may mean.
                            is the same for both because the statement to the
                            user is: this box cannot be ticked. Which reason it
                            was is what the badge beside the name says. #}
-                        {% set copy_refused = copy.calendar.isReadOnly or copy.isRemoteDuplicate %}
+                        {% set copy_refused = copy.isRefused %}
 
-                        <label class="flex items-center gap-2 text-sm
+                        {# Left out until "Show hidden calendars" below is ticked
+                           (#911). In CSS alone, and `has-[:checked]` is why it
+                           is safe: a calendar ticked while the list was open
+                           stays in sight when it is closed again, because an
+                           unseen tick is still posted. #}
+                        <label class="items-center gap-2 text-sm
+                                      {{ copy.isListedAtFirst ? 'flex' : 'hidden has-[:checked]:flex group-has-[[name=showHiddenCalendars]:checked]/picker:flex' }}
                                       {{ copy_refused ? 'text-ink-faint' : 'text-ink' }}">
                             <input type="checkbox" name="calendars[]" value="{{ copy.calendar.id }}"
                                    data-color="{{ copy.calendar.color }}"
@@ -326,11 +334,11 @@ on an empty string, and clearing the location is a thing a user may mean.
                                    aria-label="{{ 'calendar.event.copies.read_only'|trans }}"></i>
                             {% endif %}
 
-                            {# A hidden calendar is offered — it is still a place
-                               this meeting can legitimately be — but it is
-                               marked, because nothing else on screen would say
-                               so. Ticking one writes an event that no view then
-                               draws: the grid, the month and the agenda all read
+                            {# A hidden calendar is offered, behind the checkbox
+                               below — it is still a place this meeting can
+                               legitimately be — but it is marked, because
+                               nothing else on screen would say so. Ticking one
+                               writes an event that no view then draws: the grid, the month and the agenda all read
                                findVisibleForUser(), so the save succeeds and the
                                event is nowhere. That silence is the defect this
                                badge and the save's own toast exist to end.
@@ -339,7 +347,7 @@ on an empty string, and clearing the location is a thing a user may mean.
                                different statement: read-only means the write
                                would be refused, hidden means it would be
                                accepted and unseen. #}
-                            {% if not copy.calendar.isVisible %}
+                            {% if copy.isHidden %}
                                 <i class="fa-solid fa-eye-slash text-[9px] shrink-0"
                                    title="{{ 'calendar.event.copies.hidden'|trans }}"
                                    aria-label="{{ 'calendar.event.copies.hidden'|trans }}"></i>
@@ -347,6 +355,24 @@ on an empty string, and clearing the location is a thing a user may mean.
                         </label>
                     {% endfor %}
                 </div>
+
+                {# Local calendars are off (#912) and nothing that syncs takes
+                   an event. Said here rather than only once Save is refused. #}
+                {% if app.user.syncedCalendarsOnly and copies|filter(c => not c.isRefused) is empty %}
+                    <p class="mt-1.5 text-xs text-warning" data-no-synced-calendar>{{ 'calendar.error.no_synced'|trans }}</p>
+                {% endif %}
+
+                {# Only where there is something to show. It changes this list
+                   and nothing else: whether a calendar is hidden is decided in
+                   the settings. #}
+                {% if copies|filter(c => not c.isListedAtFirst)|length > 0 %}
+                    <label class="mt-1.5 inline-flex items-center gap-2 text-xs text-ink-muted cursor-pointer">
+                        <input type="checkbox" name="showHiddenCalendars" value="1"
+                               {{ showHidden|default(false) ? 'checked' : '' }}
+                               class="rounded border-line accent-accent focus:ring-accent">
+                        {{ 'calendar.event.copies.show_hidden'|trans }}
+                    </label>
+                {% endif %}
             </div>
 
             <div>

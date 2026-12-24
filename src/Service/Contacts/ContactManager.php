@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Service\Contacts;
 
+use App\Domain\Exception\LocalContactsOffException;
 use App\Domain\Helper\AddressHelper;
+use App\Entity\AddressBook\AddressBook;
 use App\Entity\Contacts\Contact;
 use App\Entity\Contacts\ContactAddress;
 use App\Entity\Contacts\ContactEmail;
@@ -28,18 +30,27 @@ final class ContactManager
 
     /**
      * $data takes displayName, the keys of ContactFields::SCALARS, birthday,
-     * the lists of ContactFields::LISTS, tags and source.
+     * the lists of ContactFields::LISTS, tags and source. Without a book it is
+     * one of plMail's own.
      *
      * @param array<string, mixed> $data
+     *
+     * @throws LocalContactsOffException without a book, while the owner keeps
+     *                                   contacts in synced books only (#912)
      */
-    public function create(User $owner, array $data): Contact
+    public function create(User $owner, array $data, ?AddressBook $book = null): Contact
     {
+        if (null === $book && true === $owner->syncedContactsOnly) {
+            throw new LocalContactsOffException();
+        }
+
         $displayName = trim((string) ($data['displayName'] ?? ''));
         if ('' === $displayName) {
             throw new \InvalidArgumentException('displayName is required and cannot be empty');
         }
 
         $contact = Contact::create($owner, $displayName);
+        $contact->addressBook = $book;
         $contact->source = (string) ($data['source'] ?? 'manual');
         $this->applyScalars($contact, $data);
         if (array_key_exists('tags', $data)) {

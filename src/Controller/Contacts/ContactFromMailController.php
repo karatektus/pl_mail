@@ -10,6 +10,7 @@ use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Helper\AddressHelper;
 use App\Entity\Contacts\Contact;
 use App\Entity\User\User;
+use App\Repository\AddressBook\AddressBook\AddressBookRepository;
 use App\Repository\Contacts\Contact\ContactRepository;
 use App\Security\Policy\RequiresFeature;
 use App\Service\Contacts\ContactManager;
@@ -47,6 +48,7 @@ final class ContactFromMailController extends AbstractController
         private readonly ContactManager $manager,
         private readonly ContactRepository $contacts,
         private readonly AddressBookExtension $addressBook,
+        private readonly AddressBookRepository $books,
     ) {
     }
 
@@ -79,6 +81,9 @@ final class ContactFromMailController extends AbstractController
             'q'         => $q,
             'matches'   => '' === $q ? [] : $this->matches($user, $q),
             'contactId' => $this->addressBook->contactId($address),
+            // Asked only of somebody who keeps contacts in synced books alone
+            // (#912); for everyone else one press of Save stays enough.
+            'books'     => true === $user->syncedContactsOnly ? $this->books->findWritableForUser($user) : null,
         ]);
     }
 
@@ -105,11 +110,22 @@ final class ContactFromMailController extends AbstractController
         $contactId = $this->addressBook->contactId($address);
 
         if (null === $contactId) {
-            $name    = $this->name((string) $request->request->get('name'));
+            $name = $this->name((string) $request->request->get('name'));
+            $book = null;
+
+            if (true === $user->syncedContactsOnly) {
+                $book = $this->books->findOneWritableForUser($user, $request->request->getInt('addressBook'));
+
+                // The dialog offers no Save without a book to save to.
+                if (null === $book) {
+                    return new Response('', Response::HTTP_UNPROCESSABLE_ENTITY);
+                }
+            }
+
             $contact = $this->manager->create($user, [
                 'displayName' => '' !== $name ? $name : $address,
                 'source'      => 'mail',
-            ]);
+            ], $book);
             $this->manager->addEmail($contact, $address, 'other', true);
             $contactId = $contact->id;
         }

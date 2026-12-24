@@ -2024,6 +2024,7 @@ calendar:
         instance_create: '1回分だけを単独でカレンダーに追加することはできません。この予定を別のカレンダーに追加するには、「すべての予定」を選択してください。'
         invalid_times: '時間が正しくありません。終了は開始より後にする必要があります。'
         no_copies: '何も選択されていないため、何も変更されませんでした。少なくとも1つのカレンダーにチェックを入れてください。'
+        no_synced: "ローカルカレンダーはオフで、予定を追加できる同期カレンダーがありません。「設定」→「カレンダー」で接続してください。"
         read_only: 'この予定は、変更を受け付けないカレンダーにしかないため、そのままにしました。'
     event:
         alert:
@@ -2113,6 +2114,7 @@ calendar:
             mirrored: 'このカレンダーはプロバイダーと同期されるため、予定は他のデバイスにも届きます'
             read_only: 'このカレンダーは変更を受け付けません'
             same_remote: '追加済み: 上でチェックされているものと同じカレンダーをミラーリングしています'
+            show_hidden: '非表示のカレンダーを表示'
         delete: '削除'
         description: '説明'
         details_heading: '予定'
@@ -4156,6 +4158,31 @@ session:
         reload: 'このページを再読み込み'
 
 settings:
+    synced_only:
+        turn_on: "オンにする"
+        turn_off: "オフにする"
+        calendars:
+            booking: "次の予約ページはローカルカレンダーに予定を追加します: %pages%。先に共有の設定で同期カレンダーに変更してください。"
+            choose: "カレンダーを選択…"
+            default: "デフォルトのカレンダーは同期されません。新しい予定の保存先"
+            hint: "新しい予定は、プロバイダーと同期するカレンダーにのみ保存されます。plMail独自のカレンダーには新しい予定は追加されません。既存の予定は残り、引き続き編集やエクスポートができます。"
+            kept: "{1}ローカルカレンダーの予定1件はそのまま残ります。|]1,Inf[ローカルカレンダーの予定%count%件はそのまま残ります。"
+            label: "同期カレンダーにのみ保存"
+            no_default: "新しい予定の保存先がありません。上の一覧の星印で選択してください。それまで、メールで見つかった予定は追加されません。"
+            none: "先に、同期して変更を受け付けるカレンダー（CalDAVサーバー、Google、Microsoft）を接続してください。"
+            nowhere: "予定を追加できる同期カレンダーがなくなりました。上で接続してください。それまで新しい予定は保存できず、メールで見つかった予定も追加されません。"
+            toast_off: "ローカルカレンダーに再び予定を追加できます。"
+            toast_on: "新しい予定は同期カレンダーにのみ保存されます。"
+            toast_refused: "オンにできませんでした。新しい予定を保存する同期カレンダーを選択してください。"
+        contacts:
+            hint: "新しい連絡先は、サーバーと同期するアドレス帳にのみ保存されます。plMail独自のアドレス帳には新しい連絡先は追加されません。既存の連絡先は残り、引き続き編集やエクスポートができます。"
+            kept: "{1}plMailにのみある連絡先1件はそのまま残ります。|]1,Inf[plMailにのみある連絡先%count%件はそのまま残ります。"
+            label: "同期アドレス帳にのみ保存"
+            none: "先に、同期して変更を受け付けるアドレス帳（CardDAVサーバー、Google、Microsoft）を接続してください。"
+            nowhere: "連絡先を追加できる同期アドレス帳がなくなりました。上で接続してください。それまで新しい連絡先は保存できません。"
+            toast_off: "plMail独自のアドレス帳に再び連絡先を追加できます。"
+            toast_on: "新しい連絡先は同期アドレス帳にのみ保存されます。"
+            toast_refused: "オンにできませんでした。先に変更を受け付けるアドレス帳を接続してください。"
     ai:
         context:
             heading: 'アシスタントが読み取る範囲'
@@ -5637,10 +5664,10 @@ settings:
             as_sent: 'ダーク 閲覧 送信時のまま 元の表示 白 ニュースレター 差出人 ドメイン dark reading show as sent original'
             auto_advance: '自動 次 前 アーカイブ 削除 開いたスレッド'
             reactions: 'リアクション 絵文字 いいね ハート gmail'
-            calendars: 'カレンダー caldav ics 購読 フィード subscribe feed まもなく 共有メールボックス'
+            calendars: 'カレンダー caldav ics 購読 フィード subscribe feed まもなく 共有メールボックス 同期のみ ローカル'
             clock: '時計 時刻 12 24 時間 午前 午後 形式 hour am pm time format'
             compose_behaviour: '作成 mailto メールリンク デフォルト メールプログラム 転送 引用 送信 email links default forward quote send 全員に返信 既定の返信 reply all 送信取り消し 取り消し 遅延 undo アーカイブ archive'
-            contacts: '連絡先 アドレス帳 carddav address book'
+            contacts: '連絡先 アドレス帳 carddav address book 同期のみ ローカル'
             conversation_view: 'スレッド 会話 個別のメール グループ化 リスト threads threading conversations single emails grouping flat list'
             dark_reading: 'ダーク ダークモード 夜 メール 閲覧 反転 オリジナル 白'
             disposal: '削除 ゴミ箱 完全に削除 空にする delete trash bin forever empty'
@@ -6438,6 +6465,10 @@ whats_new:
     title: '新機能'
 
 contacts:
+    synced_only:
+        book_gone: "選択したアドレス帳は接続されていません。何もインポートされませんでした。"
+        choose: "アドレス帳を選択"
+        none: "plMailのみの連絡先はオフで、連絡先を追加できる同期アドレス帳がありません。「設定」→「連絡先」で接続してください。"
     add_address: '住所を追加'
     add_custom: 'フィールドを追加'
     add_date: '日付を追加'

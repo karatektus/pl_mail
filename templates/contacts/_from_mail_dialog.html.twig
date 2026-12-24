@@ -22,7 +22,10 @@ Variables:
   q          string          the search, the name to begin with
   matches    list<Contact>   contacts the address could join, editable only
   contactId  ?int            the contact already holding the address, if any
+  books      ?list<AddressBook>  the synced books to choose from while plMail's
+                             own is switched off (#912), null while it is not
 #}
+{% import '_partials/_select.html.twig' as select %}
 {% extends '_layout/app.html.twig' %}
 {% import 'contacts/_macros.html.twig' as cm %}
 
@@ -59,8 +62,11 @@ Variables:
             <section class="space-y-2.5" aria-labelledby="from-mail-new">
                 <h3 id="from-mail-new" class="{{ heading }}">{{ 'contacts.from_mail.new'|trans }}</h3>
 
+                {% if books is same as([]) %}
+                    {% include 'contacts/_save_to.html.twig' with { books: [], book: '', fieldCls: field } only %}
+                {% else %}
                 <form method="post" action="{{ path('app_contacts_from_mail') }}" data-turbo-stream
-                      class="flex items-center gap-2" data-from-mail-new>
+                      class="flex items-center gap-2 flex-wrap" data-from-mail-new>
                     <input type="hidden" name="_token" value="{{ csrf_token('contacts_from_mail') }}">
                     <input type="hidden" name="address" value="{{ address }}">
                     <label for="from-mail-name" class="sr-only">{{ 'contacts.from_mail.name'|trans }}</label>
@@ -70,6 +76,18 @@ Variables:
                     <button type="submit" class="{{ btnPrimary }}">
                         <i class="fa-solid fa-check text-xs" aria-hidden="true"></i>{{ 'contacts.from_mail.save'|trans }}
                     </button>
+                    {% if books is not null %}
+                        <div class="basis-full">
+                            <label for="from-mail-book" class="sr-only">{{ 'contacts.save_to'|trans }}</label>
+                            <select id="from-mail-book" name="addressBook" required {{ select.enhance() }}
+                                    class="select-field w-full h-9 text-sm">
+                                {% if books|length > 1 %}<option value="">{{ 'contacts.synced_only.choose'|trans }}</option>{% endif %}
+                                {% for book in books %}
+                                    <option value="{{ book.id }}">{{ book.name }} — {{ book.holderName }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    {% endif %}
                 </form>
 
                 {# In the contacts pane when there is one, opening it if it was
@@ -83,6 +101,7 @@ Variables:
                    class="inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline">
                     <i class="fa-solid fa-pen-to-square text-[10px]" aria-hidden="true"></i>{{ 'contacts.from_mail.more_details'|trans }}
                 </a>
+                {% endif %}
             </section>
 
             {# ── Existing contact ── #}

@@ -234,6 +234,13 @@ final class ContactController extends AbstractController
         // In a shared mailbox's book the contact is the book owner's like
         // every other one in it (#1027), so its sync keeps working.
         $book = $this->chosenBook((string) ($all['addressBook'] ?? ''));
+
+        if (null === $book && true === $user->syncedContactsOnly) {
+            $this->addFlash('error', $this->syncedOnlyRefusal());
+
+            return $this->newForm($this->draftContact($all), '', new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
+        }
+
         $contact = Contact::create($book->usr ?? $user, $displayName);
         $contact->addressBook = $book;
         $this->mapper->apply($this->parsedFromForm($all), $contact);
@@ -402,6 +409,7 @@ final class ContactController extends AbstractController
     public function import(): Response
     {
         return $this->render('contacts/import.html.twig', [
+            'books'    => $this->addressBooks->findWritableForUser($this->user()),
             'preview'  => null,
             'tokenId'  => 'contacts_import',
         ]);
@@ -437,6 +445,7 @@ final class ContactController extends AbstractController
         $dtos = $this->parseImportFile((string) $this->uploads->path((int) $user->id, $stored), $format);
 
         return $this->render('contacts/import.html.twig', [
+            'books'        => $this->addressBooks->findWritableForUser($user),
             'preview'      => \array_slice($dtos, 0, self::PREVIEW_ROWS),
             'previewTotal' => \count($dtos),
             'format'       => $format,
@@ -475,6 +484,17 @@ final class ContactController extends AbstractController
             return $this->redirectToRoute('app_contacts_import', [], Response::HTTP_SEE_OTHER);
         }
 
+        // The person's own books only: an import into a shared mailbox's would
+        // hand its owner a file of contacts at once.
+        $bookId = $request->request->getInt('addressBook');
+        $book   = 0 === $bookId ? null : ($this->addressBooks->findOneWritableForUser($user, $bookId) ?? throw $this->createAccessDeniedException());
+
+        if (null === $book && true === $user->syncedContactsOnly) {
+            $this->addFlash('error', $this->syncedOnlyRefusal());
+
+            return $this->redirectToRoute('app_contacts_import', [], Response::HTTP_SEE_OTHER);
+        }
+
         // Read once more for the count the message gives, which is cheap; the
         // import itself is a worker's (#672) — a thousand contacts took over
         // forty seconds here. The file stays where it is until the worker is
@@ -488,6 +508,7 @@ final class ContactController extends AbstractController
             'unreadOnly' => false,
             'file'       => (string) $staged['file'],
             'format'     => (string) $staged['format'],
+            'addressBookId' => $book?->id,
         ];
 
         $this->em->persist($job);
@@ -737,6 +758,12 @@ final class ContactController extends AbstractController
         $contact->displayName = trim((string) ($all['displayName'] ?? ''));
 
         return $contact;
+    }
+
+    /** Why a contact with no book was refused (#912): none chosen, or none to choose. */
+    private function syncedOnlyRefusal(): string
+    {
+        return $this->trans([] === $this->writableBooks() ? 'contacts.synced_only.none' : 'contacts.synced_only.choose');
     }
 
     private function trans(string $key, array $params = []): string

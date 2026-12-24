@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository\Calendar\CalendarEvent;
 
+use App\Domain\Enum\Calendar\CalendarRole;
 use App\Entity\User\User;
 use App\Repository\Calendar\CalendarEventOccurrence\CalendarEventOccurrenceRepository;
 
@@ -449,5 +450,23 @@ class CalendarEventRepository extends ServiceEntityRepository
         }
 
         return $owners;
+    }
+
+    /**
+     * How many events a user has on calendars that sync nowhere — the ones
+     * Calendar::isSynced() answers no for. The settings name the number when
+     * local calendars are switched off (#912).
+     */
+    public function countLocalForUser(User $user): int
+    {
+        return (int) $this->createQueryBuilder('event')
+            ->select('COUNT(event.id)')
+            ->join('event.calendar', 'calendar')
+            ->where('calendar.usr = :user')
+            ->andWhere('calendar.role != :remote OR calendar.remoteId IS NULL')
+            ->setParameter('user', $user)
+            ->setParameter('remote', CalendarRole::Remote)
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 }

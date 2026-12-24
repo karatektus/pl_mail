@@ -507,10 +507,11 @@ final class CalDavController extends AbstractController
             // is the mailbox owner's, whoever wrote it (#1020).
             $this->importer->import($calendar, $calendar->usr ?? $user, $request->getContent());
         } catch (CalendarSyncException $e) {
-            // A read-only mirror answers 403 — the client should stop offering
-            // edits — and an unreadable document 400, which is the client's bug
-            // rather than a permission problem.
-            $status = true === $calendar->isReadOnly
+            // A read-only mirror, or a local calendar that takes nothing new
+            // (#912), answers 403, so the client stops offering it. An unreadable
+            // document answers 400: that is the client's bug rather than a
+            // permission problem.
+            $status = true === $calendar->isReadOnly || (null === $existing && true === $calendar->isClosedToNewEvents())
                 ? Response::HTTP_FORBIDDEN
                 : Response::HTTP_BAD_REQUEST;
 

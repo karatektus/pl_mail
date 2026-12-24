@@ -105,7 +105,7 @@ final class JmapEventWriter
     {
         $this->assertVocabulary($create);
 
-        $calendar = $this->calendar($user, $create['calendarId'] ?? null, $owner);
+        $calendar = $this->assertOpen($this->calendar($user, $create['calendarId'] ?? null, $owner));
         $event = new CalendarEvent();
 
         $uid = $create['uid'] ?? null;
@@ -147,6 +147,10 @@ final class JmapEventWriter
         $calendar = true === array_key_exists('calendarId', $patch)
             ? $this->calendar($user, $patch['calendarId'], null)
             : $this->assertWritable($event->calendar);
+
+        if ($calendar !== $event->calendar) {
+            $this->assertOpen($calendar);
+        }
 
         $this->apply($event, $calendar, $user, $patch, $this->stored($event));
     }
@@ -338,6 +342,16 @@ final class JmapEventWriter
 
         if (true === $calendar->isReadOnly) {
             throw new MethodException('forbidden', sprintf('Calendar "%s" is read-only; it mirrors somewhere that does not accept writes.', (string) $calendar->id));
+        }
+
+        return $calendar;
+    }
+
+    /** Refuses a local calendar while local calendars are switched off (#912). */
+    private function assertOpen(Calendar $calendar): Calendar
+    {
+        if (true === $calendar->isClosedToNewEvents()) {
+            throw new MethodException('forbidden', sprintf('Calendar "%s" is local to plMail, and local calendars are switched off. Choose a synced calendar.', (string) $calendar->id));
         }
 
         return $calendar;

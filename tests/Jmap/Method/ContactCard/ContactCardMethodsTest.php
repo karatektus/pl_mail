@@ -355,6 +355,22 @@ final class ContactCardMethodsTest extends JmapTestCase
 
     // ── helpers ───────────────────────────────────────────────────────────
 
+    /** #912: with plMail's own book off, new cards need a synced one, and the old ones stay editable. */
+    public function testPlmailsOwnBookThatIsOffTakesNoNewCards(): void
+    {
+        $kept = $this->create();
+        $this->user->syncedContactsOnly = true;
+        $this->em->flush();
+
+        $result = $this->handle(ContactCardSetMethod::class, [
+            'create' => ['x' => ['@type' => 'Card', 'addressBookIds' => [ContactCards::LOCAL_BOOK => true], 'name' => ['full' => 'Nope']]],
+            'update' => [$kept => ['notes' => ['n' => ['note' => 'still mine']]]],
+        ]);
+
+        self::assertSame('forbidden', $result['notCreated']['x']['type']);
+        self::assertArrayHasKey($kept, $result['updated']);
+    }
+
     private function create(): string
     {
         $result = $this->handle(ContactCardSetMethod::class, ['create' => ['k' => [

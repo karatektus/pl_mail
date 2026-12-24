@@ -1,4 +1,4 @@
-<!-- translated-from: features/contacts.md sha1:48d919e90a4dcc6b5d409a51d6c48358069a7c68 -->
+<!-- translated-from: features/contacts.md sha1:28c1eba62b7a5bf01846afab9c512bce1678bc0d -->
 
 # Kontakte
 
@@ -143,10 +143,11 @@ schreibgeschützten Adressbuch lassen sich nicht zusammenführen.
 ## Import und Export
 
 **Import** nimmt eine `.vcf`-Datei (vCard, wie jedes Handy und jedes Adressbuch sie exportiert) oder
-eine `.csv`-Datei. Du siehst zuerst eine Vorschau. Importierte Kontakte liegen nur in plMail. Der
-Import selbst läuft nach dem Bestätigen im Hintergrund: **Hintergrundarbeit** in der oberen Leiste zählt
-die Kontakte mit, und eine Meldung sagt am Ende, wie viele angekommen sind. Öffne danach **Doppelte**, um
-zusammenzuführen, was du schon hattest.
+eine `.csv`-Datei. Du siehst zuerst eine Vorschau. Importierte Kontakte liegen nur in plMail, außer
+du speicherst [nur in synchronisierte Adressbücher](#nur-synchronisierte-adressbücher). Der Import
+selbst läuft nach dem Bestätigen im Hintergrund: **Hintergrundarbeit** in der oberen Leiste zählt
+die Kontakte mit, und eine Meldung sagt am Ende, wie viele angekommen sind. Öffne danach
+**Doppelte**, um zusammenzuführen, was du schon hattest.
 
 **Export** lädt alle Kontakte als eine `.vcf`-Datei herunter, mit Fotos. Ein synchronisierter
 Kontakt wird als Karte seines Servers exportiert, mit deinen Änderungen darin, sodass die Datei
@@ -175,6 +176,21 @@ dem Speichern wird der Knopf zu einem Link auf den Kontakt.
 Adressierst du eine Nachricht, werden dir deine Kontakte
 vorgeschlagen, zusammen mit den Adressen, die plMail aus deinen E-Mails kennt. Die Reihenfolge steht
 unter [Vorschläge beim Schreiben](../providers/carddav.md#vorschläge-beim-schreiben).
+
+## Nur synchronisierte Adressbücher
+
+Sollen alle Kontakte auf deinem Server oder bei deinem Anbieter liegen, schalte unten unter
+**Einstellungen → Kontakte** **Nur in synchronisierte Adressbücher speichern** ein. Ohne dein Zutun
+ist es aus, und es braucht zuerst ein verbundenes Adressbuch, das Änderungen annimmt.
+
+Neue Kontakte kommen dann nur in synchronisierte Bücher. **plMail** entfällt als Speicherort; ein
+Import und *Zu Kontakten hinzufügen* in einer E-Mail fragen, welches Buch es sein soll, und bei nur
+einem ist es schon gewählt. Ohne ein Buch, das Kontakte annimmt, sagen sie, was du verbinden kannst,
+und speichern nichts.
+
+Kontakte, die es nur in plMail gibt, bleiben. Du kannst sie weiter öffnen, ändern und exportieren,
+und der Abschnitt sagt, wie viele es sind. Ein synchronisierter Kontakt, den du löschst, liegt
+weiterhin im Papierkorb, und stellst du ihn wieder her, liegt er danach nur in plMail.
 
 ## Adressbücher geteilter Postfächer
 

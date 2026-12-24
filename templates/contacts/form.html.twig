@@ -246,8 +246,8 @@ rather than as a dozen data attributes.
                 </div>
             </div>
 
-            {% if isNew and books|default([]) is not empty %}
-                {% include 'contacts/_save_to.html.twig' with { books: books, book: book|default(''), fieldCls: fieldCls } only %}
+            {% if isNew and (books|default([]) is not empty or app.user.syncedContactsOnly) %}
+                {% include 'contacts/_save_to.html.twig' with { books: books|default([]), book: book|default(''), fieldCls: fieldCls } only %}
             {% elseif c.addressBook %}
                 <p class="text-xs text-ink-muted flex items-center gap-1.5">
                     <i class="fa-solid fa-cloud text-ink-faint" aria-hidden="true"></i>

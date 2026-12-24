@@ -45,6 +45,16 @@ final readonly class AdvisoryLockRepository
         $this->connection->executeQuery('SELECT pg_advisory_lock(?, ?)', [$namespace, $key]);
     }
 
+    /**
+     * Wait for a two-part lock that the running transaction gives back when it
+     * ends. For work that is only visible to others once it is committed: a
+     * lock released before that lets the next caller in too early.
+     */
+    public function lockInTransaction(int $namespace, int $key): void
+    {
+        $this->connection->executeQuery('SELECT pg_advisory_xact_lock(?, ?)', [$namespace, $key]);
+    }
+
     public function unlockIn(int $namespace, int $key): void
     {
         $this->connection->executeQuery('SELECT pg_advisory_unlock(?, ?)', [$namespace, $key]);

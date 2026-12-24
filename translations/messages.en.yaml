@@ -2189,6 +2189,7 @@ calendar:
             events" to put this meeting on another calendar.
         invalid_times: 'Those times do not work — the end has to come after the start.'
         no_copies: 'Nothing was chosen, so nothing was changed. Tick at least one calendar.'
+        no_synced: "Local calendars are switched off and no synced calendar accepts events. Connect one under Settings → Calendars."
         read_only: 'This event is only on calendars that do not accept changes, so it was left where it was.'
     event:
         alert:
@@ -2284,6 +2285,7 @@ calendar:
             mirrored: 'This calendar syncs with its provider, so the event reaches your other devices'
             read_only: This calendar does not accept changes
             same_remote: 'Already covered: this mirrors the same calendar as one ticked above'
+            show_hidden: Show hidden calendars
         delete: Delete
         description: Description
         details_heading: 'Event'
@@ -4522,6 +4524,31 @@ session:
         sign_in_new_tab: Sign in in a new tab
         reload: Reload this page
 settings:
+    synced_only:
+        turn_on: "Turn on"
+        turn_off: "Turn off"
+        calendars:
+            booking: "These booking pages put appointments on a local calendar: %pages%. Move them to a synced calendar first, under Settings → Sharing."
+            choose: "Choose a calendar…"
+            default: "Your default calendar does not sync. New events go to"
+            hint: "New events go only to calendars that sync with a provider. plMail’s own calendars take nothing new; the events on them stay, and can still be edited and exported."
+            kept: "{1} 1 event on your local calendars stays where it is.|]1,Inf[ %count% events on your local calendars stay where they are."
+            label: "Only save to synced calendars"
+            no_default: "New events have no calendar to go to. Choose one with the star in the list above. Until then, events found in mail are not added."
+            none: "Connect a calendar that syncs and accepts changes first: a CalDAV server, Google or Microsoft, under Subscribe above."
+            nowhere: "No synced calendar accepts events any more. Connect one above. Until then no new events can be saved, and events found in mail are not added."
+            toast_off: "Local calendars take new events again."
+            toast_on: "New events now go only to synced calendars."
+            toast_refused: "Not turned on. Choose a synced calendar for new events."
+        contacts:
+            hint: "New contacts go only to address books that sync with a server. plMail’s own address book takes nothing new; the contacts in it stay, and can still be edited and exported."
+            kept: "{1} 1 contact kept only in plMail stays where it is.|]1,Inf[ %count% contacts kept only in plMail stay where they are."
+            label: "Only save to synced address books"
+            none: "Connect an address book that syncs and accepts changes first: a CardDAV server, Google or Microsoft."
+            nowhere: "No synced address book accepts contacts any more. Connect one above; until then no new contacts can be saved."
+            toast_off: "plMail’s own address book takes new contacts again."
+            toast_on: "New contacts now go only to synced address books."
+            toast_refused: "Not turned on. Connect an address book that accepts changes first."
     ai:
         context:
             heading: 'How much the assistant reads'
@@ -6289,10 +6316,10 @@ settings:
             as_sent: 'dark reading show as sent original light white newsletter senders domain'
             auto_advance: 'auto advance next previous archive delete after open conversation'
             reactions: 'reactions emoji react like heart thumbs up gmail'
-            calendars: "caldav ics subscribe feed happening soon shared mailbox"
+            calendars: "caldav ics subscribe feed happening soon shared mailbox only synced local"
             clock: "12 24 hour am pm time format"
             compose_behaviour: "mailto email links default mail program forward quote send reply all default answer undo send delay cancel recall archive"
-            contacts: "carddav address book"
+            contacts: "carddav address book only synced local"
             conversation_view: 'threads threading conversations single emails grouping flat list'
             dark_reading: 'dark mode night mail message reading pane invert original white'
             disposal: "delete trash bin forever empty"
@@ -7165,6 +7192,10 @@ whats_new:
     screenshot_open: 'Open the screenshot full size'
     title: 'What''s new'
 contacts:
+    synced_only:
+        book_gone: "The chosen address book is no longer connected. Nothing was imported."
+        choose: "Choose an address book"
+        none: "Contacts kept only in plMail are switched off and no synced address book accepts contacts. Connect one under Settings → Contacts."
     add_address: 'Add address'
     add_custom: 'Add field'
     add_date: 'Add date'

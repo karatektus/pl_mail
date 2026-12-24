@@ -17,6 +17,8 @@ Variables:
   contactAccounts         Account[]                     Google and Microsoft mail accounts
   accountBooks            array<int, AddressBook[]>     keyed by account id
   contactAccountsGranted  array<int, bool|null>         whether each account's grant reaches contacts
+
+Below the sources, whether plMail's own address book takes new contacts (#912).
 #}
 <div class="px-4 py-3 border-b border-line bg-sunken flex items-center justify-between gap-3 flex-wrap">
     <p class="text-xs text-ink-muted leading-relaxed max-w-prose">{{ 'settings.contacts.intro'|trans }}</p>
@@ -151,3 +153,7 @@ Variables:
         {% endfor %}
     </ul>
 {% endif %}
+
+{% include 'settings/_synced_only.html.twig' with {
+    kind: 'contacts', state: synced_only_contacts(), route: 'app_settings_contacts_synced_only',
+} only %}

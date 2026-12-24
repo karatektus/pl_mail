@@ -154,6 +154,29 @@ final class CalDavWriteTest extends WebTestCase
         self::assertSame(403, $client->getResponse()->getStatusCode());
     }
 
+    /** #912: with local calendars off, nothing new goes on one, and what is there can still be changed. */
+    public function testALocalCalendarThatIsOffRefusesNewEventsOnly(): void
+    {
+        $client = $this->boot();
+        $kept   = 'put-' . uniqid('', true) . '@plmail.test';
+        $new    = 'put-' . uniqid('', true) . '@plmail.test';
+
+        $this->put($client, $kept, $this->ics($kept, 'Kickoff'));
+        self::assertSame(201, $client->getResponse()->getStatusCode());
+
+        $owner = $this->em->find(User::class, $this->calendar->usr?->id);
+        self::assertInstanceOf(User::class, $owner);
+        $owner->syncedCalendarsOnly = true;
+        $this->em->flush();
+
+        $this->put($client, $new, $this->ics($new, 'Nope'));
+        self::assertSame(403, $client->getResponse()->getStatusCode());
+
+        $this->put($client, $kept, $this->ics($kept, 'Renamed'));
+        self::assertSame(204, $client->getResponse()->getStatusCode());
+        self::assertSame('Renamed', $this->stored($kept)->title);
+    }
+
     public function testAReadOnlyCalendarRefusesADelete(): void
     {
         $client = $this->boot();

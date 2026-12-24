@@ -1982,6 +1982,7 @@ calendar:
         instance_create: '반복 일정 중 한 번만 따로 추가할 수 없습니다. 다른 캘린더에 이 회의를 등록하려면 ‘모든 일정’을 선택하세요.'
         invalid_times: '종료 시각은 시작 시각보다 늦어야 합니다.'
         no_copies: '선택한 캘린더가 없어 변경하지 않았습니다. 하나 이상 선택하세요.'
+        no_synced: "로컬 캘린더가 꺼져 있고 일정을 추가할 수 있는 동기화 캘린더가 없습니다. 설정 → 캘린더에서 연결하세요."
         read_only: '읽기 전용 캘린더에만 등록된 일정이라 기존 위치에 그대로 두었습니다.'
     event:
         alert:
@@ -2071,6 +2072,7 @@ calendar:
             mirrored: '제공 서비스와 동기화되는 캘린더로, 다른 기기에서도 일정을 볼 수 있습니다.'
             read_only: '읽기 전용 캘린더입니다.'
             same_remote: '위에서 선택한 캘린더와 원본이 같아 이미 반영됩니다.'
+            show_hidden: '숨긴 캘린더 표시'
         delete: 삭제
         description: 설명
         details_heading: 일정
@@ -4075,6 +4077,31 @@ session:
         sign_in_new_tab: '새 탭에서 로그인'
         reload: '이 페이지 새로고침'
 settings:
+    synced_only:
+        turn_on: "켜기"
+        turn_off: "끄기"
+        calendars:
+            booking: "다음 예약 페이지가 로컬 캘린더에 일정을 추가합니다: %pages%. 먼저 공유 설정에서 동기화 캘린더로 바꾸세요."
+            choose: "캘린더 선택…"
+            default: "기본 캘린더가 동기화되지 않습니다. 새 일정을 저장할 캘린더"
+            hint: "새 일정은 제공 서비스와 동기화되는 캘린더에만 저장됩니다. plMail 자체 캘린더에는 새 일정을 추가하지 않습니다. 기존 일정은 그대로 남으며 계속 편집하고 내보낼 수 있습니다."
+            kept: "{1}로컬 캘린더의 일정 1개는 그대로 남습니다.|]1,Inf[로컬 캘린더의 일정 %count%개는 그대로 남습니다."
+            label: "동기화 캘린더에만 저장"
+            no_default: "새 일정을 저장할 캘린더가 없습니다. 위 목록에서 별표로 선택하세요. 그때까지 메일에서 찾은 일정은 추가되지 않습니다."
+            none: "먼저 동기화되고 변경할 수 있는 캘린더(CalDAV 서버, Google, Microsoft)를 연결하세요."
+            nowhere: "일정을 추가할 수 있는 동기화 캘린더가 더 이상 없습니다. 위에서 연결하세요. 그때까지 새 일정을 저장할 수 없고 메일에서 찾은 일정도 추가되지 않습니다."
+            toast_off: "로컬 캘린더에 다시 새 일정을 추가할 수 있습니다."
+            toast_on: "이제 새 일정을 동기화 캘린더에만 저장합니다."
+            toast_refused: "켜지 못했습니다. 새 일정을 저장할 동기화 캘린더를 선택하세요."
+        contacts:
+            hint: "새 연락처는 서버와 동기화되는 주소록에만 저장됩니다. plMail 자체 주소록에는 새 연락처를 추가하지 않습니다. 기존 연락처는 그대로 남으며 계속 편집하고 내보낼 수 있습니다."
+            kept: "{1}plMail에만 있는 연락처 1개는 그대로 남습니다.|]1,Inf[plMail에만 있는 연락처 %count%개는 그대로 남습니다."
+            label: "동기화 주소록에만 저장"
+            none: "먼저 동기화되고 변경할 수 있는 주소록(CardDAV 서버, Google, Microsoft)을 연결하세요."
+            nowhere: "연락처를 추가할 수 있는 동기화 주소록이 더 이상 없습니다. 위에서 연결하세요. 그때까지 새 연락처를 저장할 수 없습니다."
+            toast_off: "plMail 자체 주소록에 다시 새 연락처를 추가할 수 있습니다."
+            toast_on: "이제 새 연락처를 동기화 주소록에만 저장합니다."
+            toast_refused: "켜지 못했습니다. 먼저 변경할 수 있는 주소록을 연결하세요."
     ai:
         context:
             heading: '도우미가 읽을 범위'
@@ -5557,10 +5584,10 @@ settings:
             as_sent: '어두운 읽기 보낸 그대로 원본 밝은 흰색 뉴스레터 발신자 도메인'
             auto_advance: '자동 이동 다음 이전 보관 삭제 후 열린 대화 auto advance'
             reactions: '리액션 이모지 반응 좋아요 하트 엄지 gmail reactions'
-            calendars: 'CalDAV ICS 구독 피드'
+            calendars: 'CalDAV ICS 구독 피드 동기화만 로컬'
             clock: '12시간제 24시간제 오전 오후 시간 형식'
             compose_behaviour: 'mailto 이메일 링크 기본 메일 프로그램 전달 인용 발송 보내기 취소 발송취소 1분 지연 실행 취소 보관'
-            contacts: 'CardDAV 주소록'
+            contacts: 'CardDAV 주소록 동기화만 로컬'
             conversation_view: '대화 스레드 묶기 개별 메일 목록 묶음 해제'
             dark_reading: '다크 모드 야간 메일 메시지 읽기 창 색상 반전 원본 흰색 어둡게'
             disposal: '삭제 휴지통 영구 비우기'
@@ -6340,6 +6367,10 @@ whats_new:
     screenshot_open: '화면 캡처 원본 크기로 보기'
     title: '새로운 기능'
 contacts:
+    synced_only:
+        book_gone: "선택한 주소록의 연결이 끊겼습니다. 가져온 연락처가 없습니다."
+        choose: "주소록 선택"
+        none: "plMail에만 저장하는 연락처가 꺼져 있고 연락처를 추가할 수 있는 동기화 주소록이 없습니다. 설정 → 연락처에서 연결하세요."
     add_address: '주소 추가'
     add_custom: '항목 추가'
     add_date: '날짜 추가'

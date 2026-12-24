@@ -12,7 +12,7 @@ Variables:
                       see AddressBookLister::sectionFor()
   toastMessage        translation key
 #}
-{% include '_partials/_toast.stream.html.twig' with { message: toastMessage|trans, type: 'success' } only %}
+{% include '_partials/_toast.stream.html.twig' with { message: toastMessage|trans, type: toastType|default('success') } only %}
 
 <turbo-stream action="replace" target="settings-contacts-list">
     <template>

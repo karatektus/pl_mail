@@ -121,6 +121,33 @@ final class CalendarEventSetMethodTest extends CalendarMethodTestCase
         self::assertSame([], $this->events->findByUidForUser($this->user, 'not-mine-to-write'), 'nothing may be written');
     }
 
+    /** #912: with local calendars off, one takes no new event and none moved onto it. */
+    public function testALocalCalendarThatIsOffTakesNoNewEvent(): void
+    {
+        $synced           = $this->seedCalendar('Synced');
+        $synced->role     = CalendarRole::Remote;
+        $synced->remoteId = 'https://dav.example.test/cal/';
+        $here             = $this->seedEvent($synced, 'Synced meeting', $this->day->setTime(9, 0));
+        $kept             = $this->seedEvent($this->calendar, 'Local meeting', $this->day->setTime(11, 0));
+
+        $this->user->syncedCalendarsOnly = true;
+        $this->em->flush();
+
+        $result = $this->method->handle([
+            'accountId' => $this->accountId(),
+            'create'    => ['new' => ['calendarId' => (string) $this->calendar->id, 'title' => 'Nope', 'start' => $this->local(9)]],
+            'update'    => [
+                (string) $here->id => ['calendarId' => (string) $this->calendar->id],
+                (string) $kept->id => ['title' => 'Renamed'],
+            ],
+        ], $this->context());
+
+        self::assertSame('forbidden', $result['notCreated']['new']['type']);
+        self::assertArrayHasKey((string) $here->id, $result['notUpdated']);
+        self::assertSame($synced, $here->calendar);
+        self::assertSame('Renamed', $kept->title);
+    }
+
     public function testAReadOnlyCalendarRefusesAnUpdate(): void
     {
         $mirror = $this->seedCalendar('Mirror', true);

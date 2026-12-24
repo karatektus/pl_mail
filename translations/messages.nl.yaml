@@ -2006,6 +2006,7 @@ calendar:
         instance_create: 'Eén herhaling kan niet los aan een agenda worden toegevoegd. Kies “Alle afspraken” om deze vergadering in een andere agenda te zetten.'
         invalid_times: 'Deze tijden kloppen niet — het einde moet na het begin liggen.'
         no_copies: 'Er is niets gekozen, dus er is niets gewijzigd. Vink minstens één agenda aan.'
+        no_synced: "Lokale agenda’s zijn uitgeschakeld en geen gesynchroniseerde agenda accepteert afspraken. Verbind er een onder Instellingen → Agenda’s."
         read_only: 'Deze afspraak staat alleen in agenda’s die geen wijzigingen accepteren, dus hij is gelaten waar hij was.'
     event:
         alert:
@@ -2095,6 +2096,7 @@ calendar:
             mirrored: 'Deze agenda synchroniseert met zijn provider, dus de afspraak bereikt je andere apparaten'
             read_only: 'Deze agenda accepteert geen wijzigingen'
             same_remote: 'Al gedekt: dit spiegelt dezelfde agenda als een die hierboven is aangevinkt'
+            show_hidden: Verborgen agenda’s tonen
         delete: Verwijderen
         description: Beschrijving
         details_heading: Afspraak
@@ -4099,6 +4101,31 @@ session:
         sign_in_new_tab: 'Inloggen in een nieuw tabblad'
         reload: 'Deze pagina opnieuw laden'
 settings:
+    synced_only:
+        turn_on: "Inschakelen"
+        turn_off: "Uitschakelen"
+        calendars:
+            booking: "Deze boekingspagina’s zetten afspraken in een lokale agenda: %pages%. Zet ze eerst in de deelinstellingen over naar een gesynchroniseerde agenda."
+            choose: "Kies een agenda…"
+            default: "Je standaardagenda synchroniseert niet. Nieuwe afspraken gaan naar"
+            hint: "Nieuwe afspraken gaan alleen naar agenda’s die met een provider synchroniseren. De eigen agenda’s van plMail krijgen niets nieuws; de afspraken erin blijven en kun je nog bewerken en exporteren."
+            kept: "{1} 1 afspraak in je lokale agenda’s blijft waar hij is.|]1,Inf[ %count% afspraken in je lokale agenda’s blijven waar ze zijn."
+            label: "Alleen opslaan in gesynchroniseerde agenda’s"
+            no_default: "Nieuwe afspraken hebben geen agenda. Kies er een met de ster in de lijst hierboven. Tot dan worden afspraken uit e-mail niet toegevoegd."
+            none: "Verbind eerst een agenda die synchroniseert en wijzigingen accepteert: een CalDAV-server, Google of Microsoft."
+            nowhere: "Geen gesynchroniseerde agenda accepteert nog afspraken. Verbind er hierboven een. Tot dan kun je geen nieuwe afspraken opslaan en worden afspraken uit e-mail niet toegevoegd."
+            toast_off: "Lokale agenda’s accepteren weer nieuwe afspraken."
+            toast_on: "Nieuwe afspraken gaan nu alleen naar gesynchroniseerde agenda’s."
+            toast_refused: "Niet ingeschakeld. Kies een gesynchroniseerde agenda voor nieuwe afspraken."
+        contacts:
+            hint: "Nieuwe contacten gaan alleen naar adresboeken die met een server synchroniseren. Het eigen adresboek van plMail krijgt niets nieuws; de contacten erin blijven en kun je nog bewerken en exporteren."
+            kept: "{1} 1 contact dat alleen in plMail staat, blijft waar het is.|]1,Inf[ %count% contacten die alleen in plMail staan, blijven waar ze zijn."
+            label: "Alleen opslaan in gesynchroniseerde adresboeken"
+            none: "Verbind eerst een adresboek dat synchroniseert en wijzigingen accepteert: een CardDAV-server, Google of Microsoft."
+            nowhere: "Geen gesynchroniseerd adresboek accepteert nog contacten. Verbind er hierboven een; tot dan kun je geen nieuwe contacten opslaan."
+            toast_off: "Het eigen adresboek van plMail accepteert weer nieuwe contacten."
+            toast_on: "Nieuwe contacten gaan nu alleen naar gesynchroniseerde adresboeken."
+            toast_refused: "Niet ingeschakeld. Verbind eerst een adresboek dat wijzigingen accepteert."
     ai:
         context:
             heading: 'Hoeveel de assistent leest'
@@ -5586,10 +5613,10 @@ settings:
             as_sent: 'donker lezen tonen zoals verzonden origineel licht wit nieuwsbrief afzenders domein'
             auto_advance: 'automatisch doorgaan volgende vorige archiveren verwijderen na geopend gesprek'
             reactions: 'reacties emoji reageren like hartje duim omhoog gmail'
-            calendars: 'caldav ics abonneren feed binnenkort gedeelde mailbox'
+            calendars: 'caldav ics abonneren feed binnenkort gedeelde mailbox alleen gesynchroniseerd lokaal'
             clock: '12 24 uur am pm tijd notatie'
             compose_behaviour: 'mailto e-maillinks standaard mailprogramma doorsturen citaat verzenden allen beantwoorden standaardantwoord verzenden ongedaan maken vertraging annuleren terughalen archiveren'
-            contacts: 'carddav adresboek'
+            contacts: 'carddav adresboek alleen gesynchroniseerd lokaal'
             conversation_view: 'gesprekken threads groeperen losse e-mails platte lijst'
             dark_reading: 'donkere modus nacht mail bericht leesvenster omkeren origineel wit'
             disposal: 'verwijderen prullenbak definitief legen'
@@ -6369,6 +6396,10 @@ whats_new:
     screenshot_open: 'De schermafbeelding op volle grootte openen'
     title: 'Wat is er nieuw'
 contacts:
+    synced_only:
+        book_gone: "Het gekozen adresboek is niet meer verbonden. Er is niets geïmporteerd."
+        choose: "Kies een adresboek"
+        none: "Contacten alleen in plMail zijn uitgeschakeld en geen gesynchroniseerd adresboek accepteert contacten. Verbind er een onder Instellingen → Contacten."
     add_address: 'Adres toevoegen'
     add_custom: 'Veld toevoegen'
     add_date: 'Datum toevoegen'

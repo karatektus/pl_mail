@@ -71,12 +71,12 @@ destination and Save, then re-open, tick only the old calendar and press Delete.
 Each half is something the list already means, which is exactly the argument the
 dropdown's replacement rested on when it applied to merged chips alone.
 
-Every calendar is listed, including the ones a copy cannot be written to. A
-read-only calendar is shown, disabled and unticked, with the lock badge the
-calendar settings list already uses — shown rather than hidden so the list stays
-a true statement of where the meeting can be, and refused again server-side
-because a disabled checkbox is a statement to a browser, not a guarantee to a
-server.
+Every calendar is in the list, but the ones the user has hidden and the ones no
+event can go to stay out of sight until "Show hidden calendars" is ticked (#911),
+unless the meeting is on them already — see EventCopy::isListedAtFirst(). A
+read-only calendar is disabled and unticked, with the lock badge the calendar
+settings list already uses, and refused again server-side because a disabled
+checkbox is a statement to a browser, not a guarantee to a server.
 
 **The reminder checkboxes post keys, not offsets.** Each value is the key the
 alert lives under in `jscalendar.alerts`, resolved on save against the same list

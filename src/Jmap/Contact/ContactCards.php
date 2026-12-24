@@ -73,15 +73,21 @@ final readonly class ContactCards
         // Named with the address, as Stalwart names its books: another plMail
         // syncing this one lists it beside its own book, which is also plMail's.
         if (null === $owner || true === $owner->isLocal()) {
-            $list[] = $this->book(self::LOCAL_BOOK, sprintf('plMail (%s)', $user->email), 0, true, true);
+            $list[] = $this->book(self::LOCAL_BOOK, sprintf('plMail (%s)', $user->email), 0, false === $user->syncedContactsOnly, true);
         }
+
+        // Where a new card goes: plMail's own book, or with that switched off
+        // (#912) the first synced one that takes writes. The switched-off book
+        // keeps mayWrite, since its cards can still be changed; create() is
+        // what refuses a new one.
+        $default = true === $user->syncedContactsOnly ? ($this->books->findWritableForUser($user)[0] ?? null) : null;
 
         foreach ($this->books->findForUser($user) as $index => $book) {
             if (null !== $owner && false === $owner->owns($book)) {
                 continue;
             }
 
-            $list[] = $this->book((string) $book->id, $book->name, $index + 1, false, false === $book->isReadOnly);
+            $list[] = $this->book((string) $book->id, $book->name, $index + 1, $book === $default, false === $book->isReadOnly);
         }
 
         return $list;
@@ -207,6 +213,10 @@ final readonly class ContactCards
         // the account of its book.
         if (null !== $owner && false === $owner->owns($book)) {
             throw new MethodException('invalidProperties', 'That address book is in another account.', ['properties' => ['addressBookIds']]);
+        }
+
+        if (null === $book && true === $user->syncedContactsOnly) {
+            throw new MethodException('forbidden', 'Contacts kept only in plMail are switched off. Choose a synced address book.');
         }
 
         $parsed = $this->mapper->toParsed($card);

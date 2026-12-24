@@ -2205,6 +2205,7 @@ calendar:
             Kalender zu legen.
         invalid_times: 'Diese Zeiten gehen nicht — das Ende muss nach dem Beginn liegen.'
         no_copies: 'Nichts ausgewählt, also nichts geändert. Wähle mindestens einen Kalender.'
+        no_synced: "Lokale Kalender sind ausgeschaltet, und kein synchronisierter Kalender nimmt Termine an. Verbinde einen unter Einstellungen → Kalender."
         read_only: >-
             Dieser Termin steht nur in Kalendern, die keine Änderungen annehmen —
             er bleibt, wo er war.
@@ -2303,6 +2304,7 @@ calendar:
             mirrored: 'Dieser Kalender wird mit seinem Anbieter synchronisiert — der Termin landet auch auf deinen anderen Geräten'
             read_only: Dieser Kalender nimmt keine Änderungen an
             same_remote: 'Schon abgedeckt: Dieser Kalender spiegelt denselben wie einer weiter oben'
+            show_hidden: Ausgeblendete Kalender anzeigen
         delete: Löschen
         description: Beschreibung
         details_heading: 'Termin'
@@ -4507,6 +4509,31 @@ session:
         sign_in_new_tab: In neuem Tab anmelden
         reload: Seite neu laden
 settings:
+    synced_only:
+        turn_on: "Einschalten"
+        turn_off: "Ausschalten"
+        calendars:
+            booking: "Diese Buchungsseiten legen Termine in einen lokalen Kalender: %pages%. Stell sie zuerst unter Einstellungen → Freigaben auf einen synchronisierten Kalender um."
+            choose: "Kalender wählen…"
+            default: "Dein Standardkalender wird nicht synchronisiert. Neue Termine kommen in"
+            hint: "Neue Termine kommen nur in Kalender, die mit einem Anbieter synchronisiert werden. plMails eigene Kalender nehmen nichts Neues auf; ihre Termine bleiben und lassen sich weiter bearbeiten und exportieren."
+            kept: "{1} 1 Termin in deinen lokalen Kalendern bleibt, wo er ist.|]1,Inf[ %count% Termine in deinen lokalen Kalendern bleiben, wo sie sind."
+            label: "Nur in synchronisierte Kalender speichern"
+            no_default: "Neue Termine haben keinen Kalender. Wähle einen mit dem Stern in der Liste oben. Bis dahin werden in E-Mails gefundene Termine nicht eingetragen."
+            none: "Verbinde zuerst einen Kalender, der synchronisiert wird und Änderungen annimmt: einen CalDAV-Server, Google oder Microsoft."
+            nowhere: "Kein synchronisierter Kalender nimmt mehr Termine an. Verbinde oben einen. Bis dahin lassen sich keine neuen Termine speichern, und in E-Mails gefundene werden nicht eingetragen."
+            toast_off: "Lokale Kalender nehmen wieder neue Termine auf."
+            toast_on: "Neue Termine kommen jetzt nur noch in synchronisierte Kalender."
+            toast_refused: "Nicht eingeschaltet. Wähle einen synchronisierten Kalender für neue Termine."
+        contacts:
+            hint: "Neue Kontakte kommen nur in Adressbücher, die mit einem Server synchronisiert werden. plMails eigenes Adressbuch nimmt nichts Neues auf; seine Kontakte bleiben und lassen sich weiter bearbeiten und exportieren."
+            kept: "{1} 1 Kontakt, den es nur in plMail gibt, bleibt, wo er ist.|]1,Inf[ %count% Kontakte, die es nur in plMail gibt, bleiben, wo sie sind."
+            label: "Nur in synchronisierte Adressbücher speichern"
+            none: "Verbinde zuerst ein Adressbuch, das synchronisiert wird und Änderungen annimmt: einen CardDAV-Server, Google oder Microsoft."
+            nowhere: "Kein synchronisiertes Adressbuch nimmt mehr Kontakte an. Verbinde oben eines; bis dahin lassen sich keine neuen Kontakte speichern."
+            toast_off: "plMails eigenes Adressbuch nimmt wieder neue Kontakte auf."
+            toast_on: "Neue Kontakte kommen jetzt nur noch in synchronisierte Adressbücher."
+            toast_refused: "Nicht eingeschaltet. Verbinde zuerst ein Adressbuch, das Änderungen annimmt."
     ai:
         context:
             heading: 'Wie viel der Assistent liest'
@@ -6315,10 +6342,10 @@ settings:
             as_sent: 'dunkel lesen wie gesendet original hell weiß newsletter absender domain'
             auto_advance: 'automatisch weiter nächste vorherige archivieren löschen danach'
             reactions: 'reaktionen emoji reagieren gefällt herz daumen gmail'
-            calendars: "caldav ics abonnieren feed demnächst geteiltes postfach"
+            calendars: "caldav ics abonnieren feed demnächst geteiltes postfach nur synchronisiert lokal"
             clock: "12 24 stunden uhrzeit format am pm"
             compose_behaviour: "mailto e-mail-links standard-mailprogramm weiterleiten zitat senden allen antworten standardantwort rückgängig widerrufen verzögerung abbrechen archivieren"
-            contacts: "carddav adressbuch"
+            contacts: "carddav adressbuch nur synchronisiert lokal"
             conversation_view: 'Threads Konversationen einzelne E-Mails gruppieren flache Liste'
             dark_reading: 'dunkel nachtmodus dark mode mail nachricht lesebereich invertieren original weiß'
             disposal: "löschen papierkorb endgültig leeren"
@@ -7172,6 +7199,10 @@ whats_new:
     screenshot_open: 'Screenshot in voller Größe öffnen'
     title: 'Was ist neu'
 contacts:
+    synced_only:
+        book_gone: "Das gewählte Adressbuch ist nicht mehr verbunden. Es wurde nichts importiert."
+        choose: "Adressbuch wählen"
+        none: "Kontakte nur in plMail sind ausgeschaltet, und kein synchronisiertes Adressbuch nimmt Kontakte an. Verbinde eines unter Einstellungen → Kontakte."
     add_address: 'Adresse hinzufügen'
     add_custom: 'Feld hinzufügen'
     add_date: 'Datum hinzufügen'

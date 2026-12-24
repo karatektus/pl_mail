@@ -2105,6 +2105,7 @@ calendar:
             "Every reckonin'" to lay this meetin' in another almanac.
         invalid_times: 'Them bells be wrong — the end must come after the start.'
         no_copies: 'Naught was picked, so naught was changed. Mark at least one almanac.'
+        no_synced: "Local almanacs be struck an’ no synced almanac takes reckonin’s. Moor one under Settings → Calendars."
         read_only: >-
             This reckonin' sits only in almanacs that take no changes, so it be
             left where it lay.
@@ -2202,6 +2203,7 @@ calendar:
             mirrored: "This almanac sails with its harbour, so the reckonin' reaches yer other spyglasses"
             read_only: This almanac takes no changes
             same_remote: 'Already accounted for: this mirrors the same almanac as one marked above'
+            show_hidden: Show th' stowed almanacs
         delete: Scuttle it
         description: The tale of it
         details_heading: "The reckonin'"
@@ -4371,6 +4373,31 @@ session:
         reload: "Reload this page"
 
 settings:
+    synced_only:
+        turn_on: "Hoist it"
+        turn_off: "Strike it"
+        calendars:
+            booking: "These bookin’ pages stow in a local almanac: %pages%. Move ’em to a synced one first, under Settings → Sharing."
+            choose: "Pick an almanac…"
+            default: "Yer default almanac don’t sync. New reckonin’s go to"
+            hint: "New reckonin’s go only to almanacs that sail with a harbour. plMail’s own take naught new; what they hold stays, an’ ye can still mend it an’ carry it off."
+            kept: "{1} 1 reckonin’ in yer local almanacs stays where she lies.|]1,Inf[ %count% reckonin’s in yer local almanacs stay where they lie."
+            label: "Only stow in synced almanacs"
+            no_default: "New reckonin’s have no almanac to go to. Pick one with the star in the list above. Till then, those found in letters be not logged."
+            none: "Moor an almanac that syncs an’ takes changes first: a CalDAV server, Google or Microsoft."
+            nowhere: "No synced almanac takes reckonin’s any more. Moor one above. Till then naught new can be logged, nor what be found in letters."
+            toast_off: "Local almanacs take new reckonin’s again."
+            toast_on: "New reckonin’s now go only to synced almanacs."
+            toast_refused: "Not hoisted. Pick a synced almanac for new reckonin’s."
+        contacts:
+            hint: "New hands go only to rosters that sail with a server. plMail’s own roster takes naught new; the hands in it stay, an’ ye can still mend ’em an’ carry ’em off."
+            kept: "{1} 1 hand kept only in plMail stays where they be.|]1,Inf[ %count% hands kept only in plMail stay where they be."
+            label: "Only stow in synced crew rosters"
+            none: "Moor a roster that syncs an’ takes changes first: a CardDAV server, Google or Microsoft."
+            nowhere: "No synced roster takes hands any more. Moor one above; till then no new hands can sign on."
+            toast_off: "plMail’s own roster takes new hands again."
+            toast_on: "New hands now go only to synced rosters."
+            toast_refused: "Not hoisted. Moor a roster that takes changes first."
     ai:
         context:
             heading: 'How Deep the Oracle Reads'
@@ -6099,10 +6126,10 @@ settings:
             as_sent: 'dark reading show as sent original light white newsletter senders domain'
             auto_advance: 'auto advance next previous archive delete after open'
             reactions: 'reactions emoji react like heart thumbs up gmail'
-            calendars: "caldav ics subscribe feed comin soon shared chest"
+            calendars: "caldav ics subscribe feed comin soon shared chest only synced local"
             clock: "12 24 hour am pm time format"
             compose_behaviour: "mailto email links default mail program forward quote send reply all default answer crew undo send delay cancel recall archive stow"
-            contacts: "carddav address book"
+            contacts: "carddav address book only synced local"
             conversation_view: 'threads yarns conversations single letters groupin'' flat list'
             dark_reading: 'dark night mode bottle letter readin'' invert original white'
             disposal: "delete trash bin forever empty"
@@ -6936,6 +6963,10 @@ whats_new:
     screenshot_open: 'Open the likeness full size'
     title: 'What''s new aboard'
 contacts:
+    synced_only:
+        book_gone: "The chosen roster be moored no more. Naught was brought aboard."
+        choose: "Pick a roster"
+        none: "Hands kept only in plMail be struck an’ no synced roster takes hands. Moor one under Settings → Contacts."
     add_address: 'Add port'
     add_custom: 'Add a field, matey'
     add_date: 'Add a date'

@@ -354,7 +354,8 @@ final class IcsController extends AbstractController
     {
         return array_values(array_filter(
             $this->calendars->findForUser($user),
-            static fn (Calendar $calendar): bool => false === $calendar->isReadOnly,
+            static fn (Calendar $calendar): bool => false === $calendar->isReadOnly
+                && false === $calendar->isClosedToNewEvents(),
         ));
     }
 
