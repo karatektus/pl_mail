@@ -29,6 +29,7 @@ use App\Service\Calendar\Subscription\CalendarSourceLister;
 use App\Service\Calendar\Subscription\CalendarSubscriber;
 use App\Service\Layout\WorkspaceScope;
 use App\Service\Push\PushTeardown;
+use App\Service\Settings\SyncedOnly;
 use App\Service\User\UserTimezoneResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -101,13 +102,20 @@ final class CalendarSettingsController extends AbstractController
         private readonly PushTeardown           $pushTeardown,
         private readonly WorkspaceScope         $workspaceScope,
         private readonly SharedCalendars        $shared,
+        private readonly SyncedOnly             $syncedOnly,
     ) {
     }
 
     #[Route('/new', name: 'new', methods: ['GET', 'POST'])]
     public function new(Request $request): Response
     {
-        $user     = $this->currentUser();
+        $user = $this->currentUser();
+
+        // The list has no button for it while local calendars are off (#912).
+        if (true === $user->syncedCalendarsOnly) {
+            throw $this->createAccessDeniedException();
+        }
+
         $calendar = $this->blank($user);
 
         $form = $this->createForm(CalendarType::class, $calendar, [
@@ -275,6 +283,10 @@ final class CalendarSettingsController extends AbstractController
         $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $calendar);
         $this->assertCsrf($request, 'calendar-default' . $calendar->id);
 
+        if (true === $calendar->isClosedToNewEvents()) {
+            throw $this->createAccessDeniedException();
+        }
+
         foreach ($this->calendars->findForUser($this->currentUser()) as $sibling) {
             $sibling->isDefault = $sibling === $calendar;
         }
@@ -285,6 +297,33 @@ final class CalendarSettingsController extends AbstractController
         $this->em->flush();
 
         return $this->calendarListStream('calendar.toast.default_set');
+    }
+
+    /**
+     * Local calendars off or on as a place for new events (#912). What they
+     * hold is not touched either way.
+     */
+    #[Route('/synced-only', name: 'synced_only', methods: ['POST'])]
+    public function syncedOnly(Request $request): Response
+    {
+        $user = $this->currentUser();
+        $this->assertCsrf($request, 'settings-synced-only');
+
+        if (false === $request->request->getBoolean('on')) {
+            $user->syncedCalendarsOnly = false;
+            $this->em->flush();
+
+            return $this->calendarListStream('settings.synced_only.calendars.toast_off');
+        }
+
+        $turnedOn = $this->syncedOnly->turnOnForCalendars($user, (int) $request->request->getString('calendarId'));
+        $this->em->flush();
+
+        // Refused only when something changed since the page was drawn, or no
+        // calendar was chosen; the section that comes back says what is missing.
+        return true === $turnedOn
+            ? $this->calendarListStream('settings.synced_only.calendars.toast_on')
+            : $this->calendarListStream('settings.synced_only.calendars.toast_refused', toastType: 'error');
     }
 
     // ── Subscribing ───────────────────────────────────────────────────────────
@@ -578,13 +617,14 @@ final class CalendarSettingsController extends AbstractController
      *
      * @param array<string,int|string> $toastParameters
      */
-    private function calendarListStream(string $toastMessage, array $toastParameters = []): Response
+    private function calendarListStream(string $toastMessage, array $toastParameters = [], string $toastType = 'success'): Response
     {
         $user = $this->currentUser();
 
         return $this->render('calendar/_lists.stream.html.twig', [
             'toastMessage'    => $toastMessage,
             'toastParameters' => $toastParameters,
+            'toastType'       => $toastType,
             'calendars'       => $this->calendars->findForUser($user),
             ...$this->sourceData($user),
         ], new Response(headers: ['Content-Type' => 'text/vnd.turbo-stream.html']));

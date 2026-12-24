@@ -214,6 +214,25 @@ final class IcsExtractionTest extends KernelTestCase
         self::assertCount(1, $this->eventsWithUid('once@example.test'));
     }
 
+    /**
+     * #912: with local calendars off and the default a local one, a new
+     * invitation is filed nowhere, and an update still reaches the event that
+     * is on a local calendar already.
+     */
+    public function testWithLocalCalendarsOffOnlyAnEventAlreadyThereIsWritten(): void
+    {
+        $this->ingest($this->ics('kept-1', 'Kickoff', '20260804T090000Z', '20260804T093000Z'));
+
+        $this->user->syncedCalendarsOnly = true;
+        $this->em->flush();
+
+        $this->ingest($this->ics('new-1', 'Nowhere', '20260804T090000Z', '20260804T093000Z'));
+        $this->ingest($this->ics('kept-1', 'Kickoff moved', '20260804T100000Z', '20260804T103000Z', sequence: 1));
+
+        self::assertSame([], $this->em->getRepository(CalendarEvent::class)->findBy(['uid' => 'new-1']));
+        self::assertSame('Kickoff moved', $this->eventsWithUid('kept-1')[0]->title);
+    }
+
     public function testAHigherSequenceUpdatesTheEvent(): void
     {
         $this->ingest($this->ics('moved@example.test', 'Review', '20260803T090000Z', '20260803T100000Z'));

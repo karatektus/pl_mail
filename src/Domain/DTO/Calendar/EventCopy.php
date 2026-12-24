@@ -35,6 +35,10 @@ use App\Entity\Calendar\CalendarEvent;
  * as two events with two provider ids and two iCalUIDs — a duplicate at the
  * provider that no later edit here can merge, because the two are separate
  * objects to everything that reads them.
+ *
+ * $isHidden is whether the person editing has hidden this calendar, which is not
+ * always Calendar::$isVisible: that column is the owner's, and a shared
+ * mailbox's calendar is hidden by each member for themselves (#1020).
  */
 final readonly class EventCopy
 {
@@ -43,7 +47,37 @@ final readonly class EventCopy
         public CalendarEvent $event,
         public bool          $isChosen,
         public bool          $isRemoteDuplicate = false,
+        public bool          $isHidden = false,
     ) {
+    }
+
+    /** The same row with its box ticked or not, for an editor that comes back after a refusal. */
+    public function withChosen(bool $isChosen): self
+    {
+        return new self($this->calendar, $this->event, $isChosen, $this->isRemoteDuplicate, $this->isHidden);
+    }
+
+    /** Whether nothing may be written here, so the box cannot be ticked. */
+    public function isRefused(): bool
+    {
+        return true === $this->calendar->isReadOnly || true === $this->isRemoteDuplicate;
+    }
+
+    /**
+     * Whether the editor lists this calendar before "Show hidden calendars" is
+     * ticked (#911): the visible ones an event can go to.
+     *
+     * A calendar the meeting is already on is listed whatever else is true of
+     * it, and so is a ticked one. A row left out of sight there would make the
+     * editor misstate where the meeting is, or save it somewhere unannounced.
+     */
+    public function isListedAtFirst(): bool
+    {
+        if (true === $this->isChosen || false === $this->isNew()) {
+            return true;
+        }
+
+        return false === $this->isHidden && false === $this->isRefused();
     }
 
     /**

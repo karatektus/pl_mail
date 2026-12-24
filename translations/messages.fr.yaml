@@ -2198,6 +2198,7 @@ calendar:
             « Tous les événements » pour placer cette réunion dans un autre agenda.
         invalid_times: 'Ces horaires ne conviennent pas — la fin doit venir après le début.'
         no_copies: 'Rien n’a été choisi, rien n’a donc été modifié. Cochez au moins un agenda.'
+        no_synced: "Les agendas locaux sont désactivés et aucun agenda synchronisé n’accepte d’événements. Connectez-en un sous Paramètres → Agendas."
         read_only: 'Cet événement n’est que dans des agendas qui n’acceptent pas de modifications, il est donc resté où il était.'
     event:
         alert:
@@ -2293,6 +2294,7 @@ calendar:
             mirrored: 'Cet agenda est synchronisé avec son fournisseur : l’événement atteint donc vos autres appareils'
             read_only: Cet agenda n’accepte pas de modifications
             same_remote: 'Déjà couvert : cet agenda reflète le même agenda qu’un autre coché ci-dessus'
+            show_hidden: Afficher les agendas masqués
         delete: Supprimer
         description: Description
         details_heading: 'Événement'
@@ -4543,6 +4545,31 @@ session:
         reload: Recharger cette page
 
 settings:
+    synced_only:
+        turn_on: "Activer"
+        turn_off: "Désactiver"
+        calendars:
+            booking: "Ces pages de réservation placent les rendez-vous dans un agenda local : %pages%. Passez-les d’abord à un agenda synchronisé, dans les paramètres de partage."
+            choose: "Choisir un agenda…"
+            default: "Votre agenda par défaut n’est pas synchronisé. Les nouveaux événements iront dans"
+            hint: "Les nouveaux événements vont uniquement dans des agendas synchronisés avec un fournisseur. Les agendas propres à plMail ne reçoivent plus rien ; leurs événements restent et peuvent toujours être modifiés et exportés."
+            kept: "{1} 1 événement de vos agendas locaux reste où il est.|]1,Inf[ %count% événements de vos agendas locaux restent où ils sont."
+            label: "Enregistrer uniquement dans des agendas synchronisés"
+            no_default: "Les nouveaux événements n’ont aucun agenda où aller. Choisissez-en un avec l’étoile dans la liste ci-dessus. D’ici là, les événements trouvés dans les mails ne sont pas ajoutés."
+            none: "Connectez d’abord un agenda synchronisé qui accepte les modifications : un serveur CalDAV, Google ou Microsoft."
+            nowhere: "Plus aucun agenda synchronisé n’accepte d’événements. Connectez-en un ci-dessus. D’ici là, aucun nouvel événement ne peut être enregistré et ceux trouvés dans les mails ne sont pas ajoutés."
+            toast_off: "Les agendas locaux acceptent de nouveau des événements."
+            toast_on: "Les nouveaux événements vont désormais uniquement dans des agendas synchronisés."
+            toast_refused: "Non activé. Choisissez un agenda synchronisé pour les nouveaux événements."
+        contacts:
+            hint: "Les nouveaux contacts vont uniquement dans des carnets synchronisés avec un serveur. Le carnet propre à plMail ne reçoit plus rien ; ses contacts restent et peuvent toujours être modifiés et exportés."
+            kept: "{1} 1 contact présent uniquement dans plMail reste où il est.|]1,Inf[ %count% contacts présents uniquement dans plMail restent où ils sont."
+            label: "Enregistrer uniquement dans des carnets d’adresses synchronisés"
+            none: "Connectez d’abord un carnet synchronisé qui accepte les modifications : un serveur CardDAV, Google ou Microsoft."
+            nowhere: "Plus aucun carnet synchronisé n’accepte de contacts. Connectez-en un ci-dessus ; d’ici là, aucun nouveau contact ne peut être enregistré."
+            toast_off: "Le carnet propre à plMail accepte de nouveau des contacts."
+            toast_on: "Les nouveaux contacts vont désormais uniquement dans des carnets synchronisés."
+            toast_refused: "Non activé. Connectez d’abord un carnet qui accepte les modifications."
     ai:
         context:
             heading: 'Ce que l’assistant lit'
@@ -6352,10 +6379,10 @@ settings:
             as_sent: 'lecture sombre tel qu’envoyé original clair blanc newsletter expéditeurs domaine'
             auto_advance: 'avance automatique suivante précédente archiver supprimer après'
             reactions: 'réactions emoji réagir aimer cœur pouce gmail'
-            calendars: "caldav ics abonner flux bientôt boîte partagée"
+            calendars: "caldav ics abonner flux bientôt boîte partagée uniquement synchronisés local"
             clock: "12 24 heures format am pm"
             compose_behaviour: "mailto liens e-mail messagerie par défaut transférer citation envoyer répondre à tous réponse par défaut annuler envoi délai rappeler archiver"
-            contacts: "carddav carnet adresses"
+            contacts: "carddav carnet adresses uniquement synchronisés local"
             conversation_view: 'fils conversations e-mails individuels regroupement liste simple'
             dark_reading: 'sombre mode nuit lecture message courriel inverser original blanc'
             disposal: "supprimer corbeille définitivement vider"
@@ -7202,6 +7229,10 @@ whats_new:
     screenshot_open: 'Ouvrir la capture en taille réelle'
     title: 'Nouveautés'
 contacts:
+    synced_only:
+        book_gone: "Le carnet d’adresses choisi n’est plus connecté. Rien n’a été importé."
+        choose: "Choisissez un carnet d’adresses"
+        none: "Les contacts conservés uniquement dans plMail sont désactivés et aucun carnet synchronisé n’accepte de contacts. Connectez-en un sous Paramètres → Contacts."
     add_address: 'Ajouter une adresse'
     add_custom: 'Ajouter un champ'
     add_date: 'Ajouter une date'

@@ -42,6 +42,12 @@ class AddressBookRepository extends ServiceEntityRepository
         return $this->findBy(['usr' => $user, 'isReadOnly' => false], ['name' => 'ASC', 'id' => 'ASC']);
     }
 
+    /** One of the books findWritableForUser() lists, by id. */
+    public function findOneWritableForUser(UserInterface $user, int $id): ?AddressBook
+    {
+        return $this->findOneBy(['id' => $id, 'usr' => $user, 'isReadOnly' => false]);
+    }
+
     /**
      * The address books of shared mailboxes (#1027): those whose account is
      * one of these and which belong to that account's owner. Mailbox by

@@ -369,6 +369,20 @@ class Calendar
         return CalendarRole::Remote === $this->role && null !== $this->remoteId;
     }
 
+    /**
+     * Whether its owner has switched local calendars off (#912) and this is
+     * one, so no new event may be put on it. The ones already there can still
+     * be changed, deleted and exported.
+     *
+     * The owner's choice, whoever is writing: a shared mailbox's calendar
+     * follows the mailbox, not each member's own setting. Apart from
+     * $isReadOnly, which refuses changes to existing events as well.
+     */
+    public function isClosedToNewEvents(): bool
+    {
+        return false === $this->isSynced() && true === $this->usr?->syncedCalendarsOnly;
+    }
+
     /** One key out of the settings bag, or the caller's default. */
     public function getSetting(string $key, mixed $default = null): mixed
     {

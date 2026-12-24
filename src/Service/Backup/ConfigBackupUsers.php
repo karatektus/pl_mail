@@ -240,6 +240,10 @@ final readonly class ConfigBackupUsers
         User::SETTING_AUTO_ADVANCE,
         // Whether reactions are sent (#1151): a choice, off by default.
         User::SETTING_SEND_REACTIONS,
+        // Whether new events and contacts may only go somewhere that syncs
+        // (#912). Left out, a restore would quietly start saving locally again.
+        User::SETTING_SYNCED_CALENDARS_ONLY,
+        User::SETTING_SYNCED_CONTACTS_ONLY,
         // What a dragged row does, one key per direction. In the backup for the
         // reason the workspaces are: a choice about one's own screen,
         // a short string with no id, and the same meaning on any install. A

@@ -62,7 +62,11 @@ final class ProposalController extends AbstractController
         // pressed Add and got nothing would have no idea why.
         return $this->answered(
             $message,
-            null !== $event ? 'calendar.proposal.toast.added' : 'calendar.proposal.toast.no_calendar',
+            match (true) {
+                null !== $event                              => 'calendar.proposal.toast.added',
+                true === $proposal->usr->syncedCalendarsOnly => 'calendar.error.no_synced',
+                default                                      => 'calendar.proposal.toast.no_calendar',
+            },
             null !== $event ? 'success' : 'error',
         );
     }

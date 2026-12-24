@@ -1,4 +1,4 @@
-<!-- translated-from: features/calendar.md sha1:ab65c192025cd18d7927f298c3fe1ff06195e6d7 -->
+<!-- translated-from: features/calendar.md sha1:009c997d8c5fbf2b97a7cace8f4b167bb2f8461e -->
 
 # Kalender
 
@@ -307,9 +307,9 @@ keine Änderungen annimmt, lässt sich gar nicht erst ziehen und sagt das auch.
 
 ## Ein Termin in mehreren Kalendern
 
-Der Bereich **Kalender** im Editor ist ein Ankreuzfeld je Kalender, der dir gehört, angehakt überall
-dort, wo diese Besprechung schon steht. Die Liste führt jeden Kalender auf und nicht nur die, in
-denen die Besprechung steht, sagt also zweierlei auf einmal:
+Der Bereich **Kalender** im Editor ist ein Ankreuzfeld je Kalender, in den ein Termin kommen kann,
+angehakt überall dort, wo diese Besprechung schon steht. Die Liste führt nicht nur die auf, in denen
+die Besprechung steht, sagt also zweierlei auf einmal:
 
 - **Hak einen Kalender an, in dem er nicht steht**, und beim Speichern wird dort eine Kopie
   angelegt.
@@ -332,8 +332,9 @@ Privat* in seiner Kurzinfo. Ein Klick darauf öffnet einen Editor, in dem diese 
 angehakt sind.
 
 Ein Kalender, der keine Änderungen annimmt — die Spiegelung eines veröffentlichten Feeds oder ein
-geteilter Kalender, den du nur lesen darfst — erscheint in der Liste, gekennzeichnet mit *Dieser
-Kalender nimmt keine Änderungen an*, und lässt sich nicht anhaken. Alle Haken wegzunehmen, wird
+geteilter Kalender, den du nur lesen darfst — steht in der Liste, wenn die Besprechung darin ist,
+und sonst, sobald **Ausgeblendete Kalender anzeigen** angehakt ist. Er ist mit *Dieser Kalender
+nimmt keine Änderungen an* gekennzeichnet und lässt sich nicht anhaken. Alle Haken wegzunehmen, wird
 abgelehnt: *Nichts ausgewählt, also nichts geändert. Wähle mindestens einen Kalender.*
 
 **Löschen liest dieselben Haken.** Die Kopien in angehakten Kalendern gehen, und der Rest bleibt
@@ -361,13 +362,36 @@ Keiner von beiden lässt sich löschen — ein Löschen hieße nur, dass er wied
 Termine wären inzwischen weg. Kalender, die du selbst angelegt hast, und Spiegelungen entfernter
 Kalender lassen sich löschen; das Löschen nimmt jeden Termin darin mit.
 
-Einen Kalender auszublenden, blendet ihn überall aus, und zwar einheitlich: die Ansichten und
-die Liste *Demnächst* lesen ausschließlich sichtbare Kalender. Die Ausnahme ist der **Editor**, und zwar mit Absicht: Er listet jeden Kalender auf, der
-dir gehört, ausgeblendete mit einem durchgestrichenen Auge neben dem Schloss für Nur-Lesen — denn
-eine Kopie einer Besprechung auf einem ausgeblendeten Kalender ist immer noch eine Tatsache über
-diese Besprechung. Auf einen solchen zu speichern ist damit eine informierte Wahl und keine Falle
-— und ein Speichern, das irgendwo landet, wo du es nicht sehen kannst, sagt das und nennt den
-Kalender.
+Einen Kalender auszublenden, blendet ihn überall aus: Die Ansichten und die Liste *Demnächst* lesen
+nur sichtbare Kalender, und auch der **Editor** lässt ihn aus seiner Liste weg. **Ausgeblendete
+Kalender anzeigen** unter dieser Liste holt die ausgeblendeten dazu, mit einem durchgestrichenen
+Auge, zusammen mit den schreibgeschützten, die sich nicht ankreuzen lassen. Das ändert nur die Liste,
+die du gerade siehst: Der Kalender bleibt ausgeblendet, und der nächste Termin öffnet sich wieder mit
+der kurzen Liste. Ein Kalender, in dem die Besprechung schon steht, wird immer aufgeführt, ob
+ausgeblendet oder nicht; der Editor verschweigt also nie, wo sie steht. Ein Speichern, das irgendwo
+landet, wo du es nicht sehen kannst, sagt das und nennt den Kalender.
+
+### Nur synchronisierte Kalender
+
+Sollen alle Termine auf deinem Server oder bei deinem Anbieter liegen, schalte unten unter
+**Einstellungen → Kalender** **Nur in synchronisierte Kalender speichern** ein. Neue Termine kommen
+dann nur in Kalender, die synchronisiert werden: plMails eigene Kalender fehlen im Editor und in der
+Kalenderauswahl für Importe und Buchungsseiten, und auch was von anderswo kommt (in E-Mails gefundene
+Termine, die Apps, ein CalDAV-Client), wird dort abgelehnt. Ohne dein Zutun ist es aus.
+
+- Du brauchst zuerst einen synchronisierten Kalender, der Änderungen annimmt. Gibt es keinen, sagt
+  der Abschnitt, was du verbinden kannst.
+- Wird dein Standardkalender nicht synchronisiert, wirst du gefragt, welcher synchronisierte an seine
+  Stelle tritt. plMail sucht keinen für dich aus.
+- Eine Buchungsseite, die Termine in einen lokalen Kalender legt, muss zuerst auf einen
+  synchronisierten umgestellt werden.
+- Termine in lokalen Kalendern bleiben dort. Du kannst sie weiter öffnen, ändern, löschen und
+  exportieren, und der Abschnitt sagt, wie viele es sind.
+
+Wird der synchronisierte Standardkalender später getrennt, springt kein lokaler ein. Der Abschnitt
+und der Editor bitten dich, einen anderen zu wählen oder zu verbinden; bis dahin werden in E-Mails
+gefundene Termine nicht eingetragen. Der Kalender eines geteilten Postfachs folgt der Einstellung
+seines Eigentümers.
 
 ## Kalender geteilter Postfächer
 
@@ -413,11 +437,12 @@ erscheint von da an als eigener Eintrag. Um eine Besprechung aus einem Kalender 
 Kalender an und drück **Löschen** — das Löschen wirkt auf genau die angehakten.
 
 **Ein Termin, der auf einem ausgeblendeten Kalender gespeichert wird, taucht in keiner Ansicht
-auf.** Der Editor listet ausgeblendete Kalender; die Tages-, Wochen-, Monats- und Agendaansicht tun
-es nicht. Das Speichern gelingt also, der Eintrag existiert, und die Besprechung ist nirgends zu
-finden, bis der Kalender unter **Einstellungen → Kalender** wieder sichtbar gemacht wird. plMail
-bestätigt inzwischen jedes Speichern und nennt den Kalender, wenn es einer ist, den du nicht sehen
-kannst — aber diese Bestätigung ist das Einzige, was es dir sagen wird.
+auf.** Der Editor bietet ausgeblendete Kalender an, sobald **Ausgeblendete Kalender anzeigen**
+angehakt ist; die Tages-, Wochen-, Monats- und Agendaansicht tun es nie. Das Speichern gelingt also,
+der Eintrag existiert, und die Besprechung ist nirgends zu finden, bis der Kalender unter
+**Einstellungen → Kalender** wieder sichtbar gemacht wird. plMail bestätigt jedes Speichern und nennt
+den Kalender, wenn es einer ist, den du nicht sehen kannst, aber diese Bestätigung ist das Einzige,
+was es dir sagen wird.
 
 **Eine Kopie eines Termins aus der Mail ist immer noch ein Termin aus der Mail.** Eine Besprechung
 auf einen zweiten Kalender zu legen, schneidet keine der beiden Kopien von der Buchung ab, aus der

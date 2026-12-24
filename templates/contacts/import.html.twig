@@ -6,7 +6,10 @@ POST /contacts/import/confirm persists. The staged file lives under
 var/contacts/_staging/<userId>/ between the steps and is re-parsed on
 confirm, so nothing large ever sits in the session.
 
-Variables: preview (ParsedContact[]|null), previewTotal, format, tokenId.
+With plMail's own address book switched off (#912) the second step asks which
+synced one the contacts go in, and without any the first says what to connect.
+
+Variables: books (the writable synced address books), preview (ParsedContact[]|null), previewTotal, format, tokenId.
 #}
 {% extends 'contacts/_layout.html.twig' %}
 
@@ -27,6 +30,9 @@ Variables: preview (ParsedContact[]|null), previewTotal, format, tokenId.
             <section class="{{ cardCls }}">
                 <h2 class="text-sm font-semibold text-ink mb-1">{{ 'contacts.import_step1'|trans }}</h2>
                 <p class="text-xs text-ink-faint mb-3">{{ 'contacts.import_hint'|trans }}</p>
+                {% if app.user.syncedContactsOnly and books is empty %}
+                    {% include 'contacts/_save_to.html.twig' with { books: [], book: '', fieldCls: fieldCls } only %}
+                {% else %}
                 <form method="post" action="{{ path('app_contacts_import_upload') }}" enctype="multipart/form-data"
                       class="flex items-center gap-2 flex-wrap"
                       data-turbo="false"
@@ -45,6 +51,7 @@ Variables: preview (ParsedContact[]|null), previewTotal, format, tokenId.
                     <span class="text-xs text-ink-faint" data-contacts--form-target="status"
                           data-uploading="{{ 'contacts.import_uploading'|trans }}">{{ 'contacts.import_formats'|trans }}</span>
                 </form>
+                {% endif %}
             </section>
 
             {% if preview is not null %}
@@ -81,8 +88,13 @@ Variables: preview (ParsedContact[]|null), previewTotal, format, tokenId.
                         </table>
                     </div>
 
-                    <form method="post" action="{{ path('app_contacts_import_confirm') }}" class="flex items-center gap-2">
+                    <form method="post" action="{{ path('app_contacts_import_confirm') }}" class="flex items-center gap-2 flex-wrap">
                         <input type="hidden" name="_token" value="{{ csrf_token(tokenId) }}">
+                        {% if app.user.syncedContactsOnly %}
+                            <div class="basis-full mb-2">
+                                {% include 'contacts/_save_to.html.twig' with { books: books, book: '', fieldCls: fieldCls } only %}
+                            </div>
+                        {% endif %}
                         <button type="submit" class="{{ btnPrimary }}">
                             <i class="fa-solid fa-check text-xs" aria-hidden="true"></i>
                             {{ 'contacts.import_confirm'|trans({'%count%': previewTotal}) }}

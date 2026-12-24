@@ -494,16 +494,20 @@ final class CalendarController extends AbstractController
 
         $this->ensureCalendars($user);
 
-        $targets = $this->copies->chosen(
-            $this->copies->optionsFor($event, $user),
-            $request->request->all('calendars'),
-        );
+        $options = $this->copies->optionsFor($event, $user);
+        $targets = $this->copies->chosen($options, $request->request->all('calendars'));
 
         // Every calendar unticked is an edit with nowhere to go. Refused rather
         // than performed silently, because a save that redraws the calendar
-        // unchanged reads as a save that did not work.
+        // unchanged reads as a save that did not work. With local calendars off
+        // (#912) there may be nothing to tick, and then it says what to connect.
         if ([] === $targets) {
-            return $this->refused($request, $event, $user, ['_' => 'calendar.error.no_copies']);
+            $nowhere = true === $user->syncedCalendarsOnly
+                && false === array_any($options, static fn (EventCopy $copy): bool => false === $copy->isRefused());
+
+            return $this->refused($request, $event, $user, [
+                '_' => true === $nowhere ? 'calendar.error.no_synced' : 'calendar.error.no_copies',
+            ]);
         }
 
         // A shared mailbox's calendar (#1020) takes an event alone: its row is
@@ -772,7 +776,7 @@ final class CalendarController extends AbstractController
         $hidden = [];
 
         foreach ($targets as $target) {
-            if (false === $target->calendar->isVisible) {
+            if (true === $target->isHidden) {
                 $hidden[] = (string) $target->calendar->name;
             }
         }
@@ -1313,13 +1317,11 @@ final class CalendarController extends AbstractController
 
         // Rebuilt rather than taken from optionsFor(), whose $isChosen is what
         // the editor OPENS as — the stored state — and not what this user just
-        // ticked. Read-only calendars stay unticked by the same rule the
-        // resolver applies, since a refusal is no reason to start offering one.
+        // ticked. Calendars nothing may write stay unticked by the same rule
+        // the resolver applies, since a refusal is no reason to start offering one.
         $copies = array_map(
-            static fn (EventCopy $copy): EventCopy => new EventCopy(
-                $copy->calendar,
-                $copy->event,
-                false === $copy->calendar->isReadOnly
+            static fn (EventCopy $copy): EventCopy => $copy->withChosen(
+                false === $copy->isRefused()
                     && true === in_array((int) $copy->calendar->id, $posted, true),
             ),
             $this->copies->optionsFor($event, $user),
@@ -1328,6 +1330,8 @@ final class CalendarController extends AbstractController
         return $this->render('calendar/_event_modal.stream.html.twig', [
             'event'        => $event,
             'copies'       => $copies,
+            // As the user left it, so the list does not fold up under them.
+            'showHidden'   => $request->request->getBoolean('showHiddenCalendars'),
             'title'        => $request->request->getString('title'),
             'startsAt'     => $startsAt,
             'endsAt'       => $endsAt,

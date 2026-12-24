@@ -113,7 +113,7 @@ class BackgroundJob
      * describes. See App\Service\Mail\ListViewResolver for why a view is a
      * named scope rather than the URL somebody was looking at.
      *
-     * @var array{scope: string, value: string, unreadOnly: bool, until?: string|null}
+     * @var array{scope: string, value: string, unreadOnly: bool, until?: string|null, addressBookId?: int|null}
      */
     #[ORM\Column(type: 'json')]
     public array $view = ['scope' => '', 'value' => '', 'unreadOnly' => false];

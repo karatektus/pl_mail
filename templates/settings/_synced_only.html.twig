@@ -1,0 +1,70 @@
+{#
+settings/_synced_only.html.twig
+─────────────────────────────────────────────────────────────────────────────
+"Only save to synced calendars" and the same for contacts (#912), at the foot
+of Settings → Calendars and Settings → Contacts.
+
+A button rather than a switch, because turning it on can need an answer first:
+with a default calendar that does not sync, the form asks which synced one takes
+its place, and nothing is preselected. What stands in the way is said in place
+of the button.
+
+Variables:
+  kind   'calendars' | 'contacts'   whose switch, and the translation block
+  state  SyncedOnlyState
+  route  string                     where the form posts
+#}
+{% import '_partials/_select.html.twig' as select %}
+{% set t = 'settings.synced_only.' ~ kind ~ '.' %}
+{% set blocked = not state.on and not state.canTurnOn %}
+
+<section class="border-t border-line px-4 py-3" data-synced-only="{{ state.on ? 'on' : 'off' }}">
+    <form method="post" action="{{ path(route) }}" class="space-y-2.5">
+        <input type="hidden" name="_token" value="{{ csrf_token('settings-synced-only') }}">
+        <input type="hidden" name="on" value="{{ state.on ? '0' : '1' }}">
+
+        <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+                <h3 class="text-xs font-medium text-ink-muted">{{ (t ~ 'label')|trans }}</h3>
+                <p class="text-[11px] text-ink-faint mt-0.5 leading-relaxed">{{ (t ~ 'hint')|trans }}</p>
+            </div>
+
+            {% if not blocked %}
+                <button type="submit"
+                        class="shrink-0 inline-flex items-center px-2.5 h-8 rounded-lg text-xs font-medium
+                               text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors cursor-pointer">
+                    {{ (state.on ? 'settings.synced_only.turn_off' : 'settings.synced_only.turn_on')|trans }}
+                </button>
+            {% endif %}
+        </div>
+
+        {% if blocked %}
+            <p class="text-xs text-ink-muted" data-synced-only-blocked>
+                <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+                {{- state.destinations is empty
+                    ? (t ~ 'none')|trans
+                    : 'settings.synced_only.calendars.booking'|trans({ '%pages%': state.bookingPages|map(p => p.name)|join(', ') }) }}
+            </p>
+        {% elseif state.on and (state.needsDefault or state.destinations is empty) %}
+            <p class="text-xs text-warning flex items-start gap-1.5" role="note" data-synced-only-nowhere>
+                <i class="fa-solid fa-triangle-exclamation mt-0.5" aria-hidden="true"></i>
+                <span>{{ (t ~ (state.destinations is empty ? 'nowhere' : 'no_default'))|trans }}</span>
+            </p>
+        {% elseif not state.on and state.needsDefault %}
+            <div class="space-y-1.5">
+                <label for="synced-only-default" class="block text-xs font-medium text-ink-soft">{{ 'settings.synced_only.calendars.default'|trans }}</label>
+                <select id="synced-only-default" name="calendarId" required {{ select.enhance() }}
+                        class="select-field w-full max-w-sm h-9 text-sm">
+                    <option value="">{{ 'settings.synced_only.calendars.choose'|trans }}</option>
+                    {% for calendar in state.destinations %}
+                        <option value="{{ calendar.id }}">{{ calendar.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        {% endif %}
+
+        {% if state.kept > 0 and not blocked %}
+            <p class="text-[11px] text-ink-faint" data-synced-only-kept>{{ (t ~ 'kept')|trans({ '%count%': state.kept }) }}</p>
+        {% endif %}
+    </form>
+</section>

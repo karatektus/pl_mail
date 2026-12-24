@@ -34,6 +34,11 @@ use App\Repository\Calendar\Calendar\CalendarRepository;
  * The override is validated against the user rather than trusted: a setting is
  * a string in a jsonb bag, and a calendar id that has since been deleted, or
  * that belongs to somebody else, must fall back rather than throw or leak.
+ *
+ * **Null while local calendars are switched off (#912) and the default is one**:
+ * the synced default was disconnected and no other chosen since. Nothing new is
+ * filed then, rather than filed where the user said nothing should go or on a
+ * calendar they did not pick.
  */
 final readonly class ExtractedEventCalendarResolver
 {
@@ -56,7 +61,7 @@ final readonly class ExtractedEventCalendarResolver
         if (true === is_int($configured) || (is_string($configured) && '' !== $configured)) {
             $calendar = $this->calendars->findOneForUser($user, (int) $configured);
 
-            if (null !== $calendar) {
+            if (null !== $calendar && false === $calendar->isClosedToNewEvents()) {
                 return $calendar;
             }
         }
@@ -65,7 +70,9 @@ final readonly class ExtractedEventCalendarResolver
         // the repository: a user created before calendars existed has not been
         // backfilled until someone runs the task, and an event arriving first
         // should still land somewhere. defaultFor() find-or-creates, so this
-        // never answers null for a real user.
-        return $this->provisioner->defaultFor($user);
+        // never finds nothing for a real user.
+        $default = $this->provisioner->defaultFor($user);
+
+        return true === $default->isClosedToNewEvents() ? null : $default;
     }
 }

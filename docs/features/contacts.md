@@ -124,9 +124,10 @@ from a read-only address book cannot be merged.
 ## Import and export
 
 **Import** takes a `.vcf` (vCard, as every phone and address book exports) or a `.csv` file. You see
-a preview first. Imported contacts are plMail's own. The import itself runs in the background once you
-confirm: **Background work** in the top bar counts the contacts in, and a message says how many arrived
-when it is done. Open **Duplicates** afterwards to merge anything you already had.
+a preview first. Imported contacts are plMail's own, unless you [save only to synced address
+books](#only-synced-address-books). The import itself runs in the background once you confirm:
+**Background work** in the top bar counts the contacts in, and a message says how many arrived when
+it is done. Open **Duplicates** afterwards to merge anything you already had.
 
 **Export** downloads every contact as one `.vcf` file, photos included. A synced contact is exported
 as its server's card with your edits in it, so the file keeps what plMail has no field for. The CSV
@@ -152,6 +153,20 @@ a link to the contact.
 When you address a message, your contacts are suggested along with the addresses plMail has
 learned from your mail. The order is explained under
 [suggestions while writing](../providers/carddav.md#suggestions-while-writing).
+
+## Only synced address books
+
+If every contact should be on your server or with your provider, turn on **Only save to synced
+address books** at the foot of **Settings → Contacts**. It is off unless you turn it on, and needs a
+connected address book that accepts changes first.
+
+New contacts then go only to synced books. **plMail** is gone as a place to save a contact; an import
+and *Add to contacts* in a mail ask which book to use, with the only one already chosen if there is
+just one. Without a book that accepts contacts, they say what to connect and save nothing.
+
+Contacts kept only in plMail stay. You can still open, change and export them, and the section says
+how many there are. A synced contact you delete is still kept in the bin, and restoring it brings it
+back as one of plMail's own.
 
 ## Address books of shared mailboxes
 

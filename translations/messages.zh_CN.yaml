@@ -2031,6 +2031,7 @@ calendar:
         instance_create: 无法单独将一次重复日程添加到其他日历。请选择“所有日程”，将整个会议系列加入其他日历。
         invalid_times: 时间无效：结束时间必须晚于开始时间。
         no_copies: 未选择任何日历，因此未作更改。请至少勾选一个日历。
+        no_synced: "本地日历已关闭，且没有可添加日程的同步日历。请在“设置 → 日历”中连接一个。"
         read_only: 此日程仅在只读日历中，因此保持原样。
     event:
         alert:
@@ -2120,6 +2121,7 @@ calendar:
             mirrored: 此日历会与服务商同步，因此日程也会同步到你的其他设备
             read_only: 此日历为只读
             same_remote: 已包含：此日历与上方已勾选的日历镜像同一个远程日历
+            show_hidden: 显示已隐藏的日历
         delete: 删除
         description: 描述
         details_heading: 日程
@@ -4128,6 +4130,31 @@ session:
         sign_in_new_tab: '在新标签页中登录'
         reload: '刷新此页面'
 settings:
+    synced_only:
+        turn_on: "开启"
+        turn_off: "关闭"
+        calendars:
+            booking: "以下预约页面会把预约保存到本地日历：%pages%。请先在共享设置中将其改为同步日历。"
+            choose: "选择日历…"
+            default: "你的默认日历不会同步。新日程保存到"
+            hint: "新日程只会保存到与服务商同步的日历。plMail 自己的日历不再接收新日程；其中已有的日程会保留，仍可编辑和导出。"
+            kept: "{1}本地日历中的 1 个日程会保留在原处。|]1,Inf[本地日历中的 %count% 个日程会保留在原处。"
+            label: "仅保存到同步日历"
+            no_default: "新日程没有可保存的日历。请在上方列表中用星标选择一个。在此之前，不会添加邮件中发现的日程。"
+            none: "请先连接一个可同步且可修改的日历：CalDAV 服务器、Google 或 Microsoft。"
+            nowhere: "已没有可添加日程的同步日历。请在上方连接一个。在此之前，无法保存新日程，也不会添加邮件中发现的日程。"
+            toast_off: "本地日历可以重新接收新日程。"
+            toast_on: "新日程现在只会保存到同步日历。"
+            toast_refused: "未开启。请为新日程选择一个同步日历。"
+        contacts:
+            hint: "新联系人只会保存到与服务器同步的通讯录。plMail 自己的通讯录不再接收新联系人；其中已有的联系人会保留，仍可编辑和导出。"
+            kept: "{1}仅存于 plMail 的 1 位联系人会保留在原处。|]1,Inf[仅存于 plMail 的 %count% 位联系人会保留在原处。"
+            label: "仅保存到同步通讯录"
+            none: "请先连接一个可同步且可修改的通讯录：CardDAV 服务器、Google 或 Microsoft。"
+            nowhere: "已没有可添加联系人的同步通讯录。请在上方连接一个；在此之前无法保存新联系人。"
+            toast_off: "plMail 自己的通讯录可以重新接收新联系人。"
+            toast_on: "新联系人现在只会保存到同步通讯录。"
+            toast_refused: "未开启。请先连接一个可修改的通讯录。"
     ai:
         context:
             heading: '助手读取的内容范围'
@@ -5609,10 +5636,10 @@ settings:
             as_sent: '深色 阅读 按原样 原始 浅色 白色 新闻邮件 发件人 域名'
             auto_advance: '自动 前进 下一封 上一封 归档 删除'
             reactions: '回应 表情 反应 点赞 爱心 gmail'
-            calendars: "caldav ics 订阅 近期安排 共享邮箱"
+            calendars: "caldav ics 订阅 近期安排 共享邮箱 仅 同步 本地"
             clock: "12 24 小时 时间 格式"
             compose_behaviour: "mailto 邮件链接 默认邮件程序 转发 引用 发送 全部回复 默认回复 撤销发送 撤回 延迟 归档"
-            contacts: "carddav 通讯录"
+            contacts: "carddav 通讯录 仅 同步 本地"
             conversation_view: '会话 线程 单封邮件 分组 平铺列表'
             dark_reading: '深色 暗色 夜间 模式 邮件 阅读 反转 原始 白色'
             disposal: "删除 回收站 彻底 清空"
@@ -6392,6 +6419,10 @@ whats_new:
     screenshot_open: '查看完整尺寸的截图'
     title: '更新内容'
 contacts:
+    synced_only:
+        book_gone: "所选通讯录已断开连接，未导入任何联系人。"
+        choose: "选择通讯录"
+        none: "仅存于 plMail 的联系人已关闭，且没有可添加联系人的同步通讯录。请在“设置 → 联系人”中连接一个。"
     add_address: "添加地址"
     add_custom: "添加字段"
     add_date: "添加日期"

@@ -258,6 +258,74 @@ final class EventCopyResolverTest extends KernelTestCase
         );
     }
 
+    /** #911: a hidden calendar waits behind the checkbox, unless the meeting is on it. */
+    public function testAHiddenCalendarIsListedAtFirstOnlyWhereTheMeetingIsOnIt(): void
+    {
+        $this->mirror->isVisible = false;
+        $this->em->flush();
+
+        self::assertSame([true, false], $this->listedAtFirst($this->resolver->optionsFor(null, $this->user)));
+
+        $event = $this->copy($this->mirror);
+
+        self::assertSame([true, true], $this->listedAtFirst($this->resolver->optionsFor($event, $this->user)));
+    }
+
+    /** #911: it cannot be ticked, so it is no destination to list. */
+    public function testAReadOnlyCalendarIsNotListedAtFirst(): void
+    {
+        $this->mirror->isReadOnly = true;
+        $this->em->flush();
+
+        self::assertSame([true, false], $this->listedAtFirst($this->resolver->optionsFor(null, $this->user)));
+    }
+
+    /** Two mirrors of one remote calendar: the hidden one must not shut the visible one out. */
+    public function testTheVisibleOneOfTwoMirrorsStandsForTheRemoteCalendar(): void
+    {
+        foreach ([$this->account, $this->mirror] as $calendar) {
+            $calendar->role     = CalendarRole::Remote;
+            $calendar->remoteId = 'https://dav.example.test/cal/';
+        }
+
+        $this->account->isVisible = false;
+        $this->em->flush();
+
+        $options = $this->resolver->optionsFor(null, $this->user);
+
+        self::assertSame([true, false], array_map(static fn (EventCopy $copy): bool => $copy->isRemoteDuplicate, $options));
+        self::assertSame([false, true], $this->listedAtFirst($options));
+    }
+
+    /** #912: a local calendar is no choice for something new, and no other one is ticked instead. */
+    public function testWithLocalCalendarsOffOnlySyncedOnesAreOfferedAndNoneIsPicked(): void
+    {
+        $this->mirror->role     = CalendarRole::Remote;
+        $this->mirror->remoteId = 'https://dav.example.test/cal/';
+        $this->user->syncedCalendarsOnly = true;
+        $this->em->flush();
+
+        $options = $this->resolver->optionsFor(null, $this->user);
+
+        self::assertCount(1, $options);
+        self::assertSame($this->mirror, $options[0]->calendar);
+        self::assertFalse($options[0]->isChosen, 'the default is local, and its replacement is not picked for the user');
+
+        $event = $this->copy($this->account);
+
+        self::assertCount(2, $this->resolver->optionsFor($event, $this->user), 'an event already on a local calendar stays on it');
+    }
+
+    /**
+     * @param list<EventCopy> $options
+     *
+     * @return list<bool>
+     */
+    private function listedAtFirst(array $options): array
+    {
+        return array_map(static fn (EventCopy $copy): bool => $copy->isListedAtFirst(), $options);
+    }
+
     // ── Fixtures ──────────────────────────────────────────────────────────
 
     private function copy(Calendar $calendar): CalendarEvent

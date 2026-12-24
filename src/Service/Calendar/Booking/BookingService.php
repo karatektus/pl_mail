@@ -119,7 +119,7 @@ final readonly class BookingService
         // what a person meets, the second is what a crafted request meets — and
         // a booking written onto a mirror that accepts no writes back is a
         // meeting the owner's real calendar never hears about.
-        if (true === $calendar->isReadOnly || false === $page->isEnabled) {
+        if (true === $calendar->isReadOnly || true === $calendar->isClosedToNewEvents() || false === $page->isEnabled) {
             throw new BookingRefusedException('This booking page is not available.');
         }
 

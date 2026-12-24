@@ -21,6 +21,7 @@ use App\Security\Policy\RequiresFeature;
 use App\Service\AddressBook\AddressBookLister;
 use App\Service\AddressBook\AddressBookSubscriber;
 use App\Service\Calendar\Subscription\CalDavConnector;
+use App\Service\Settings\SyncedOnly;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
@@ -59,7 +60,33 @@ final class ContactSettingsController extends AbstractController
         private readonly CalDavConnector        $connector,
         private readonly MessageBusInterface    $bus,
         private readonly EntityManagerInterface $em,
+        private readonly SyncedOnly             $syncedOnly,
     ) {
+    }
+
+    /**
+     * plMail's own address book off or on as a place for new contacts (#912).
+     * What it holds is not touched either way.
+     */
+    #[Route('/synced-only', name: 'synced_only', methods: ['POST'])]
+    public function syncedOnly(Request $request): Response
+    {
+        $user = $this->currentUser();
+        $this->assertCsrf($request, 'settings-synced-only');
+
+        if (false === $request->request->getBoolean('on')) {
+            $user->syncedContactsOnly = false;
+            $this->em->flush();
+
+            return $this->listStream('settings.synced_only.contacts.toast_off');
+        }
+
+        $turnedOn = $this->syncedOnly->turnOnForContacts($user);
+        $this->em->flush();
+
+        return true === $turnedOn
+            ? $this->listStream('settings.synced_only.contacts.toast_on')
+            : $this->listStream('settings.synced_only.contacts.toast_refused', 'error');
     }
 
     /**
@@ -273,10 +300,11 @@ final class ContactSettingsController extends AbstractController
         ], new Response(status: $status));
     }
 
-    private function listStream(string $toastMessage): Response
+    private function listStream(string $toastMessage, string $toastType = 'success'): Response
     {
         return $this->render('settings/contacts/_list.stream.html.twig', [
             'toastMessage' => $toastMessage,
+            'toastType'    => $toastType,
             ...$this->lister->sectionFor($this->currentUser()),
         ], new Response(headers: ['Content-Type' => 'text/vnd.turbo-stream.html']));
     }

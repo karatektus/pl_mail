@@ -161,7 +161,7 @@ Variables: books (the writable synced address books).
                 <div class="rounded-lg bg-warning/10 px-3 py-2 text-sm text-ink flex items-center gap-2 flex-wrap" data-contacts--quick-add-target="existing" hidden></div>
             </div>
 
-            {% if books is not empty %}
+            {% if books is not empty or app.user.syncedContactsOnly %}
                 {% include 'contacts/_save_to.html.twig' with { books: books, book: '', fieldCls: fieldCls } only %}
             {% endif %}
 

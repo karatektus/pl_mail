@@ -1024,6 +1024,18 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     public const string SETTING_SEND_REACTIONS = 'reading.send_reactions';
 
     /**
+     * Whether new events, and new contacts, may only go somewhere that syncs
+     * (#912). OFF unless switched on. On, plMail's own calendars and its own
+     * address book take nothing new; what they hold stays readable, editable
+     * and exportable. Two switches, because somebody may sync one and not the
+     * other. Stored only when on, like SETTING_SEND_REACTIONS.
+     *
+     * Read through Calendar::isClosedToNewEvents() for a calendar.
+     */
+    public const string SETTING_SYNCED_CALENDARS_ONLY = 'calendar.synced_only';
+    public const string SETTING_SYNCED_CONTACTS_ONLY  = 'contacts.synced_only';
+
+    /**
      * What a dragged row does, one key per direction — see SwipeAction and
      * SwipeDirection. The bag, for a choice about THIS screen that needs no column and no migration. Each
      * stores one SwipeAction value; anything else stored reads as the
@@ -1270,6 +1282,22 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
         get => true === $this->getSetting(self::SETTING_SEND_REACTIONS, false);
         set (bool $on) {
             $this->setSetting(self::SETTING_SEND_REACTIONS, $on ? true : null);
+        }
+    }
+
+    /** Virtual, out of the settings bag — see SETTING_SYNCED_CALENDARS_ONLY. */
+    public bool $syncedCalendarsOnly {
+        get => true === $this->getSetting(self::SETTING_SYNCED_CALENDARS_ONLY, false);
+        set (bool $on) {
+            $this->setSetting(self::SETTING_SYNCED_CALENDARS_ONLY, $on ? true : null);
+        }
+    }
+
+    /** Virtual, out of the settings bag — see SETTING_SYNCED_CONTACTS_ONLY. */
+    public bool $syncedContactsOnly {
+        get => true === $this->getSetting(self::SETTING_SYNCED_CONTACTS_ONLY, false);
+        set (bool $on) {
+            $this->setSetting(self::SETTING_SYNCED_CONTACTS_ONLY, $on ? true : null);
         }
     }
 
