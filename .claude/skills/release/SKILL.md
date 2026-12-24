@@ -11,7 +11,7 @@ the required checks of the `Release vX.Y.Z` PR into `main`.** Everything before 
 waiting for CI; nothing after it re-runs the suites.
 
 Once the user has said to go ahead with the release, do every step below without asking again,
-except the two marked **ask**.
+except those marked **ask**.
 
 ## 0. Set up
 
@@ -164,6 +164,23 @@ git tag -a $V <main-commit> -m "$V" && git push origin $V
   `run_in_background`), not in the foreground, and check the Releases page shows the section.
   If the `release` job fails on the heading, fix it on `main` and run the
   `bin/release-notes.sh … | gh release create` line from CONTRIBUTING.md.
+- **Merge the release into every later milestone branch that already exists**, also when that branch
+  has had this one merged into it before: the changelog PR of step 4 comes after those merges, and
+  without it the next release announces every entry again (v0.5.1 into v0.6.0, #1165). Merge the
+  released milestone branch, not `main`: `main` is one squashed commit and conflicts with all of
+  it. Then record `main`, whose tree must be the same. Its branch is deleted after the merge, so
+  take the head of the release PR:
+
+  ```bash
+  git fetch origin "refs/pull/<release PR>/head" && H=$(git rev-parse FETCH_HEAD)
+  git switch -c "merge-$V-release" --no-track origin/milestone/<later>
+  git diff --quiet "$H" origin/main && git merge --no-ff "$H" && git merge -s ours origin/main
+  ```
+
+  Check that the fragments left in `changelog.d/` are the later milestone's own and that
+  `## $V` is in `CHANGELOG.md`. Open a PR (`chore`) for it, but do not press merge: the repository
+  only squashes, and a squash loses the very ancestry this is for. Once the user agrees (**ask**),
+  `git push origin HEAD:milestone/<later>` fast-forwards the branch, and GitHub marks the PR merged.
 - Create the next milestone branch from `main` only when the user asks: it publishes an image tag
   of its own.
 
