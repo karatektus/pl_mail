@@ -1695,6 +1695,7 @@ It sits at the top level of the session, because it is per person:
 
 ```json
 "urn:plmail:params:jmap:policies": {
+  "isAdmin": false,
   "features": {"ai": true, "rules": true, "templates": false, "labels": true,
                "encryption": true, "integrations": true, "groupware": true, "signature": true},
   "mailboxes": {"add": "domains", "domains": ["example.com"], "max": 3,
@@ -1705,6 +1706,10 @@ It sits at the top level of the session, because it is per person:
 - Hide what is off. The server refuses the methods of a feature that is off with `forbidden`
   either way. For example, `Template/*` is refused with `templates` off, and creating a label is
   refused with `labels` off.
+- `isAdmin` says whether the user is an administrator of this server, so an app can send them to
+  `/admin?section=mailboxes` to fix an organisation mailbox. It is about the person, not a policy,
+  and it is the same with team features off. A server that does not send it is older than v0.6.0:
+  treat the user as not an administrator.
 - `signature: false` means the user's signature comes from the organisation. `Identity/get` already
   returns that signature.
 - `mailboxes.add` is `yes`, `domains` (only addresses at `domains`) or `no`. `max` is the most

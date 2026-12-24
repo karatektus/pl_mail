@@ -985,6 +985,10 @@ Which copy moves depends on where you are:
 | **Trash** or **Spam** | Moves the conversation into *Receipts*, out of the bin and out of spam, without putting it back in the inbox |
 | Anywhere else — search, **Starred** | Moves the conversation's copy in the inbox, or its main copy, into *Receipts* |
 
+When the picker lists folders, a filter box stands above them. Type part of a name: capitals and
+accents make no difference, and a parent folder's name brings the folders inside it along. **Enter**
+moves to the first one left, the down arrow goes into the list, and **Escape** closes the picker.
+
 Your own replies in **Sent** stay in Sent. Picking an entry applies it at once; there is nothing to
 confirm. **Inbox** brings a conversation back; **Spam** and **Trash** do what their own buttons do.
 The list you are already in, a folder the conversation is already in, and **Trash** or **Spam** for
@@ -1650,6 +1654,9 @@ have nothing to count. There is no need to put your own address in To for that.
 **Attach files** takes files from your machine, up to **150 MB per file**; how large the whole
 message may be is the sending account's to say (see below). **Attach from a
 service** opens the file picker for any connected service plMail can download from.
+
+Files dragged from your computer onto the compose window are attached the same way. A picture
+dropped on the text goes into the text; dropped anywhere else on the window, it is attached.
 
 Drafts save themselves two seconds after you stop typing, and a draft is created once there are at
 least five characters of body **or** a subject — a subject typed on its own is worth keeping.

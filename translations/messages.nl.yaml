@@ -2514,6 +2514,7 @@ compose:
     attach_failed: 'Kon niet worden bijgevoegd'
     attach_remove_failed: 'Bijlage kon niet worden verwijderd'
     attach_too_large: '%name% is groter dan %limit% MB'
+    drop_to_attach: 'Zet bestanden hier neer om ze bij te voegen'
     bcc: Bcc
     bold: Vet
     cc: Cc
@@ -6281,6 +6282,9 @@ toolbar:
         show_unread: 'Ongelezen tonen'
         unread_only: 'Alleen ongelezen'
     move_labels_hidden: "De labels van %account% staan hier niet. Zet ‘%switch%’ aan in het menu van het account onder Instellingen → Accounts."
+    move_filter:
+        label: 'Mappen filteren'
+        empty: 'Geen map gevonden.'
     pagination:
         next: Ouder
         of: van

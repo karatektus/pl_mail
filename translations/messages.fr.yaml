@@ -2798,6 +2798,7 @@ compose:
     attach_failed: Impossible de joindre
     attach_remove_failed: Impossible de retirer la pièce jointe
     attach_too_large: "%name% dépasse %limit% Mo"
+    drop_to_attach: 'Déposez des fichiers pour les joindre'
     bcc: Cci
     bold: Gras
     cc: Cc
@@ -7100,6 +7101,9 @@ toolbar:
         show_unread: 'Afficher les non lus'
         unread_only: Non lus uniquement
     move_labels_hidden: "Les libellés de %account% ne figurent pas ici. Activez « %switch% » dans le menu du compte, sous Paramètres → Comptes."
+    move_filter:
+        label: 'Filtrer les dossiers'
+        empty: 'Aucun dossier ne correspond.'
     pagination:
         next: Plus anciens
         of: sur

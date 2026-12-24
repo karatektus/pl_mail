@@ -2684,6 +2684,7 @@ compose:
     attach_failed: Could not lash it on
     attach_remove_failed: Could not heave the cargo overboard
     attach_too_large: "%name% be heavier than %limit% MB"
+    drop_to_attach: 'Drop yer cargo here to lash it on'
     bcc: Bcc
     bold: Stout
     cc: Cc
@@ -6835,6 +6836,9 @@ toolbar:
         show_unread: 'Show unread'
         unread_only: Unread only
     move_labels_hidden: "The flags o’ %account% be not listed here. Turn on “%switch%” in the account’s menu under Settings → Accounts."
+    move_filter:
+        label: 'Sift the holds'
+        empty: 'No hold by that name.'
     pagination:
         next: Saltier
         of: of

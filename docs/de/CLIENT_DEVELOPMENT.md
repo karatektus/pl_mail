@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:f9f4887c65e0c8b2651b5a99e38c82712d2f6e13 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:69548a034d705c66c94c264529abb8607966db95 -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -1853,6 +1853,7 @@ zusammengerechnet sind. Es steht oben in der Session, weil es pro Person gilt:
 
 ```json
 "urn:plmail:params:jmap:policies": {
+  "isAdmin": false,
   "features": {"ai": true, "rules": true, "templates": false, "labels": true,
                "encryption": true, "integrations": true, "groupware": true, "signature": true},
   "mailboxes": {"add": "domains", "domains": ["example.com"], "max": 3,
@@ -1863,6 +1864,11 @@ zusammengerechnet sind. Es steht oben in der Session, weil es pro Person gilt:
 - Blende aus, was aus ist. Der Server lehnt die Methoden einer ausgeschalteten Funktion ohnehin mit
   `forbidden` ab. Zum Beispiel wird `Template/*` bei ausgeschaltetem `templates` abgelehnt, und das
   Anlegen eines Labels bei ausgeschaltetem `labels`.
+- `isAdmin` sagt, ob die Person diesen Server verwaltet, damit eine App sie auf
+  `/admin?section=mailboxes` schicken kann, um ein Postfach der Organisation zu reparieren. Es
+  beschreibt die Person, keine Richtlinie, und gilt auch bei ausgeschalteten Team-Funktionen. Ein
+  Server, der es nicht sendet, ist älter als v0.6.0: Behandle die Person dann wie jemanden ohne
+  Verwaltungsrechte.
 - `signature: false` heißt, die Signatur der Person kommt von der Organisation. `Identity/get`
   liefert diese Signatur bereits.
 - `mailboxes.add` ist `yes`, `domains` (nur Adressen unter `domains`) oder `no`. `max` ist die

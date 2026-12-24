@@ -2788,6 +2788,7 @@ compose:
     attach_failed: Could not attach
     attach_remove_failed: Could not remove attachment
     attach_too_large: "%name% is over %limit% MB"
+    drop_to_attach: 'Drop files to attach'
     bcc: Bcc
     bold: Bold
     cc: Cc
@@ -7063,6 +7064,9 @@ toolbar:
         show_unread: 'Show unread'
         unread_only: Unread only
     move_labels_hidden: "The labels of %account% are not listed here. Turn on “%switch%” in the account's menu under Settings → Accounts."
+    move_filter:
+        label: 'Filter folders'
+        empty: 'No folder matches.'
     pagination:
         next: Older
         of: of

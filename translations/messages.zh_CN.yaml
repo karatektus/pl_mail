@@ -2539,6 +2539,7 @@ compose:
     attach_failed: 无法添加附件
     attach_remove_failed: 无法移除附件
     attach_too_large: '%name% 超过 %limit% MB'
+    drop_to_attach: '拖放文件即可添加附件'
     bcc: 密送
     bold: 粗体
     cc: 抄送
@@ -6304,6 +6305,9 @@ toolbar:
         show_unread: '只看未读'
         unread_only: '仅显示未读'
     move_labels_hidden: "此处未列出 %account% 的标签。请在“设置 → 账户”中该账户的菜单里开启%switch%。"
+    move_filter:
+        label: '筛选文件夹'
+        empty: '没有匹配的文件夹。'
     pagination:
         next: '更早'
         of: '共'
