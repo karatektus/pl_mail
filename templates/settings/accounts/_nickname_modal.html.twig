@@ -1,0 +1,46 @@
+{#
+The nickname of one account (#673), in a modal the row's ⋯ menu opens (#988).
+
+A field and a Save button made the menu a form; here it is the dialog every
+other edit is. Blank clears the nickname, so the account shows its address
+again. The answer is the account list's stream, which closes the modal.
+
+Accepts:
+  account   Account   the account to name
+#}
+{% extends '_layout/app.html.twig' %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        <template data-ui--modal-frame-title>{{ 'settings.accounts.nickname.change'|trans({ '%account%': account.displayAddress }) }}</template>
+
+        <form method="post" action="{{ path('app_account_nickname', { id: account.id }) }}"
+              class="flex-1 min-h-0 flex flex-col" data-account-nickname-form>
+            <input type="hidden" name="_token" value="{{ csrf_token('account-nickname' ~ account.id) }}">
+
+            <div class="px-5 py-4 space-y-2">
+                <label for="account-nickname-{{ account.id }}" class="block text-sm font-medium text-ink">
+                    {{ 'settings.accounts.nickname.heading'|trans }}
+                </label>
+                <input type="text" id="account-nickname-{{ account.id }}" name="nickname"
+                       value="{{ account.nickname }}"
+                       maxlength="{{ constant('App\\Entity\\Mail\\Account::NICKNAME_MAX_LENGTH') }}"
+                       placeholder="{{ account.displayAddress }}"
+                       autocomplete="off" autofocus
+                       class="w-full h-9 px-3 rounded-lg text-sm bg-field border border-field-border text-ink">
+                <p class="text-xs text-ink-faint">{{ 'settings.accounts.nickname.help'|trans }}</p>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 px-5 py-3.5">
+                <button type="button" data-action="click->ui--modal#close"
+                        class="px-3 h-9 rounded-lg text-sm font-medium text-ink-soft hover:bg-hover transition-colors cursor-pointer">
+                    {{ 'form.cancel'|trans }}
+                </button>
+                <button type="submit"
+                        class="px-3.5 h-9 rounded-lg text-sm font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer">
+                    {{ 'form.submit'|trans }}
+                </button>
+            </div>
+        </form>
+    </turbo-frame>
+{% endblock %}

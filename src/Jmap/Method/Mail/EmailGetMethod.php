@@ -6,8 +6,10 @@ namespace App\Jmap\Method\Mail;
 
 use App\Entity\Mail\Account;
 use App\Entity\Mail\Message;
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Mail\IdentityResolver;
+use App\Jmap\Mail\ReactionProperties;
 use App\Jmap\Mapper\EmailMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
@@ -16,6 +18,7 @@ use App\Jmap\State\JmapObjectType;
 use App\Jmap\State\StateManager;
 use App\Repository\Label\LabelBinding\LabelBindingRepository;
 use App\Repository\Mail\Message\MessageJmapRepository;
+use App\Service\Mail\ReplyDraftBuilder;
 use App\Service\Mail\ReplyFromResolver;
 use App\Service\Mail\SenderPicture\SenderPictures;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -54,6 +57,13 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * name, as it ignores any it does not know, so a client asks unconditionally
  * and treats absent as null.
  *
+ * WHOM REPLY ALL COPIES IN: `replyAllCc` (#1251)
+ *
+ * The Cc a reply-all to this Email starts with, as EmailAddress objects, from
+ * the ReplyDraftBuilder the web composer uses. Empty when Reply all would
+ * reach nobody Reply does not, which is when the web does not offer it. By
+ * name, like `replyFrom`; absent from an older server.
+ *
  * A SECOND ONE: `senderPicture` (#639)
  *
  * The picture the web shows beside this Email's sender, as a path on this
@@ -66,6 +76,10 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  *
  * Only when asked for by name, like `replyFrom`: it costs a query per source
  * per call, and a client that does not draw it should not pay for it.
+ *
+ * AND FOUR FOR REACTIONS (#1151): `reaction`, `reactionTo`, `reactions` and
+ * `canReact`, under `urn:plmail:params:jmap:reactions` — see
+ * ReactionProperties. By name too: they read each Email's conversation.
  */
 final class EmailGetMethod implements JmapMethod
 {
@@ -78,7 +92,18 @@ final class EmailGetMethod implements JmapMethod
     private const string REPLY_FROM = 'replyFrom';
 
     /** The property name; see the class docblock. */
+    private const string REPLY_ALL_CC = 'replyAllCc';
+
+    /** The property name; see the class docblock. */
     private const string SENDER_PICTURE = 'senderPicture';
+
+    /**
+     * Who wrote a shared mailbox's mail from plMail (#1050, #1070): who
+     * started the draft, who saved or sent it last, and whether that went out
+     * on behalf (them in `Sender:`). User ids as the session's shared-mailbox
+     * `people` lists them; null for mail that came in. Asked for by name.
+     */
+    private const string WRITERS = 'writers';
 
     public function __construct(
         private readonly AccountResolver $accountResolver,
@@ -89,6 +114,8 @@ final class EmailGetMethod implements JmapMethod
         private readonly IdentityResolver $identityResolver,
         private readonly SenderPictures $senderPictures,
         private readonly UrlGeneratorInterface $urls,
+        private readonly ReactionProperties $reactions,
+        private readonly ReplyDraftBuilder $replyDrafts,
         private readonly ReplyFromResolver $replyFrom = new ReplyFromResolver(),
     ) {
     }
@@ -100,7 +127,7 @@ final class EmailGetMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null, AccountNeed::Read);
         $accountId = $account->id;
 
         $requestedIds = $arguments['ids'] ?? null;
@@ -147,7 +174,13 @@ final class EmailGetMethod implements JmapMethod
         $bindingIdByLabelId = $this->bindingRepository->bindingIdsByLabelId($accountId);
 
         $withReplyFrom = null !== $properties && true === in_array(self::REPLY_FROM, $properties, true);
+        $withReplyAll  = null !== $properties && true === in_array(self::REPLY_ALL_CC, $properties, true);
         $withPicture   = null !== $properties && true === in_array(self::SENDER_PICTURE, $properties, true);
+        $withWriters   = null !== $properties && true === in_array(self::WRITERS, $properties, true);
+
+        $reactions = true === ReactionProperties::asked($properties)
+            ? $this->reactions->of($context->user, $account, $messages, (array) $properties)
+            : [];
 
         if (true === $withPicture) {
             $this->senderPictures->preload(array_map(static fn (Message $message): ?string => $message->fromAddress, $messages));
@@ -171,12 +204,34 @@ final class EmailGetMethod implements JmapMethod
                 $email[self::REPLY_FROM] = $this->replyFromFor($message, $account);
             }
 
+            if (true === $withReplyAll) {
+                $email[self::REPLY_ALL_CC] = array_map(
+                    static fn (array $address): array => [
+                        'name'  => '' === ($address['name'] ?? '') ? null : $address['name'],
+                        'email' => $address['address'] ?? '',
+                    ],
+                    $this->replyDrafts->replyAllCc($message),
+                );
+            }
+
             if (true === $withPicture) {
                 $picture = $this->senderPictures->for($message->fromAddress, true === $message->senderVerified);
 
                 $email[self::SENDER_PICTURE] = null === $picture
                     ? null
                     : $this->urls->generate('app_jmap_sender_picture', ['reference' => $picture->reference]);
+            }
+
+            if (true === $withWriters) {
+                $email[self::WRITERS] = null === $message->startedBy && null === $message->sentBy ? null : [
+                    'startedBy' => null === $message->startedBy ? null : (string) $message->startedBy->id,
+                    'sentBy'    => null === $message->sentBy ? null : (string) $message->sentBy->id,
+                    'onBehalf'  => $message->sentOnBehalf,
+                ];
+            }
+
+            foreach ($reactions[(int) $message->id] ?? [] as $name => $value) {
+                $email[$name] = $value;
             }
 
             $list[] = $email;

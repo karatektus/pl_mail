@@ -110,9 +110,89 @@ final class ReplyDraftBuilderTest extends TestCase
         self::assertNotContains('me@example.test', $addresses, 'the sender was copied on their own reply');
     }
 
+    // ── whether Reply all is offered (#1139) ─────────────────────────────────
+
+    public function testReplyAllIsOfferedWhenItCopiesSomeoneIn(): void
+    {
+        self::assertTrue($this->builder->replyAllAdds($this->original()));
+    }
+
+    /**
+     * The report: a mail to two of the reader's own addresses counted as two
+     * recipients, showed Reply all, and built a plain reply — both addresses
+     * are the reader's and leave the Cc. Neither alias is the account's main
+     * address, so this fails if only that one is recognised.
+     */
+    public function testReplyAllIsNotOfferedForAMailThatOnlyReachedTheReaderTwice(): void
+    {
+        $account = $this->account();
+        $account->addAlias(new EmailAlias($account, 'me@example.test', EmailAliasSource::Manual, EmailAliasStatus::Primary));
+        $account->addAlias(new EmailAlias($account, 'sales@example.test', EmailAliasSource::Manual, EmailAliasStatus::Active));
+
+        $original              = $this->original();
+        $original->account     = $account;
+        $original->toAddresses = [
+            ['name' => '', 'address' => 'me@example.test'],
+            ['name' => '', 'address' => 'Sales@Example.test'],
+        ];
+        $original->ccAddresses = [];
+
+        self::assertFalse($this->builder->replyAllAdds($original));
+        self::assertSame([], $this->builder->reply($original, $account, replyAll: true)->ccAddresses, 'the draft agrees');
+    }
+
+    /** A sender who copied themselves in is already who Reply answers. */
+    public function testReplyAllIsNotOfferedWhenTheOnlyOtherRecipientIsTheSender(): void
+    {
+        $original              = $this->original();
+        $original->toAddresses = [['name' => 'Me', 'address' => 'me@example.test']];
+        $original->ccAddresses = [['name' => 'Katharina', 'address' => 'k@example.test']];
+
+        self::assertFalse($this->builder->replyAllAdds($original));
+    }
+
+    public function testReplyAllIsOfferedOnYourOwnSentMailWithACc(): void
+    {
+        $original              = $this->original();
+        $original->fromAddress = 'me@example.test';
+
+        self::assertTrue($this->builder->replyAllAdds($original));
+
+        $original->ccAddresses = [];
+
+        self::assertFalse($this->builder->replyAllAdds($original), 'Reply already answers everyone in To');
+    }
+
     public function testAForwardIsAddressedToNobody(): void
     {
         self::assertSame([], $this->builder->forward($this->original())->toAddresses);
+    }
+
+    /**
+     * #1237. A reply says where answers to it go by the From address's own
+     * default — never by the original's Reply-To, which was the other
+     * sender's and is where this reply is sent.
+     */
+    public function testAReplyTakesItsOwnDefaultReplyToAndNotTheOriginals(): void
+    {
+        $account = $this->account();
+        $account->setSetting(Account::SETTING_DEFAULT_REPLY_TO, ['team@example.test']);
+
+        $original          = $this->original();
+        $original->headers = ['Reply-To' => 'help@example.test'];
+
+        $team = [['name' => null, 'address' => 'team@example.test']];
+
+        self::assertSame($team, $this->builder->reply($original, $account)->replyToAddresses);
+        self::assertNull($this->builder->reply($original, $this->account())->replyToAddresses);
+    }
+
+    public function testAForwardTakesTheDefaultReplyToToo(): void
+    {
+        $original = $this->original();
+        $original->account->setSetting(Account::SETTING_DEFAULT_REPLY_TO, ['team@example.test']);
+
+        self::assertSame([['name' => null, 'address' => 'team@example.test']], $this->builder->forward($original)->replyToAddresses);
     }
 
     // ── subject ──────────────────────────────────────────────────────────────
@@ -397,6 +477,18 @@ final class ReplyDraftBuilderTest extends TestCase
         self::assertStringNotContainsString('data-pl-signature', $html);
         self::assertStringContainsString('data-quoted', $html);
         self::assertStringStartsWith('<div><br></div>', trim($html), 'the writing space must lead the body');
+    }
+
+    /** #695: a reply opens with the account's reply signature, not its new-mail one. */
+    public function testAReplyIsSignedWithTheReplySignatureWhereTheAccountHasOne(): void
+    {
+        $account = $this->signedAccount('<p>Paul Smith, Acme Ltd, +1 555</p>');
+        $account->setSetting(Account::SETTING_REPLY_SIGNATURE, '<p>— P.</p>');
+
+        $html = (string) $this->builder->reply($this->original(), $account)->bodyHtml;
+
+        self::assertStringContainsString('— P.', $html);
+        self::assertStringNotContainsString('Acme Ltd', $html);
     }
 
     public function testAnUnsignedAccountAddsNoSignatureBlockAtAll(): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository\Calendar\CalendarEvent;
 
+use App\Domain\Enum\Calendar\CalendarRole;
 use App\Entity\User\User;
 use App\Repository\Calendar\CalendarEventOccurrence\CalendarEventOccurrenceRepository;
 
@@ -14,6 +15,7 @@ use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 use App\Jmap\Account\Owner;
 
@@ -64,8 +66,8 @@ class CalendarEventRepository extends ServiceEntityRepository
             ->andWhere('event.uid = :uid')
             ->setParameter('usr', $user)
             ->setParameter('uid', $uid)
-            ->orderBy('calendar.sortOrder', 'ASC')
-            ->addOrderBy('event.id', 'ASC')
+            ->orderBy('calendar.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('event.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -186,8 +188,8 @@ class CalendarEventRepository extends ServiceEntityRepository
             ->setParameter('user', $user)
             ->setParameter('calendarIds', $calendarIds)
             ->setParameter('deleted', SyncState::PendingDelete)
-            ->orderBy('event.startsAt', 'ASC')
-            ->addOrderBy('event.id', 'ASC')
+            ->orderBy('event.startsAt', SortDirection::Ascending)
+            ->addOrderBy('event.id', SortDirection::Ascending)
             ->getQuery()
             ->getSingleColumnResult();
 
@@ -246,7 +248,7 @@ class CalendarEventRepository extends ServiceEntityRepository
             ->where('event.calendar = :calendar')
             ->andWhere('event.remoteId IS NULL')
             ->setParameter('calendar', $calendar)
-            ->orderBy('event.id', 'ASC')
+            ->orderBy('event.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -279,10 +281,20 @@ class CalendarEventRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('event')
             ->where('event.calendar = :calendar')
             ->setParameter('calendar', $calendar)
-            ->orderBy('event.startsAt', 'ASC')
-            ->addOrderBy('event.id', 'ASC')
+            ->orderBy('event.startsAt', SortDirection::Ascending)
+            ->addOrderBy('event.id', SortDirection::Ascending)
             ->getQuery()
             ->toIterable();
+    }
+
+    /**
+     * The user's events that have a time and no zone (#1133).
+     *
+     * @return list<CalendarEvent>
+     */
+    public function findFloatingForUser(UserInterface $user): array
+    {
+        return $this->findBy(['usr' => $user, 'timeZone' => null, 'isAllDay' => false], ['id' => 'ASC']);
     }
 
     /**
@@ -301,7 +313,7 @@ class CalendarEventRepository extends ServiceEntityRepository
             ->where('event.isRecurring = true')
             ->andWhere('event.recurrenceUntil IS NULL OR event.recurrenceUntil > :horizonEnd')
             ->setParameter('horizonEnd', $horizonEnd)
-            ->orderBy('event.id', 'ASC')
+            ->orderBy('event.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -438,5 +450,23 @@ class CalendarEventRepository extends ServiceEntityRepository
         }
 
         return $owners;
+    }
+
+    /**
+     * How many events a user has on calendars that sync nowhere — the ones
+     * Calendar::isSynced() answers no for. The settings name the number when
+     * local calendars are switched off (#912).
+     */
+    public function countLocalForUser(User $user): int
+    {
+        return (int) $this->createQueryBuilder('event')
+            ->select('COUNT(event.id)')
+            ->join('event.calendar', 'calendar')
+            ->where('calendar.usr = :user')
+            ->andWhere('calendar.role != :remote OR calendar.remoteId IS NULL')
+            ->setParameter('user', $user)
+            ->setParameter('remote', CalendarRole::Remote)
+            ->getQuery()
+            ->getSingleScalarResult();
     }
 }

@@ -23,7 +23,7 @@ anchored `left-0` because the pill is the first thing in the bar and a
 right-anchored menu hung 150px off the window's left edge. The header pill is
 the mirror image: it opens DOWNWARD (`top-full`, or the menu clears the top of
 the phone) and anchors `right-0`, because in the header the pill is the LAST
-thing on the row and a left-anchored `w-64` runs off the right of a 320px
+thing on the row and a left-anchored `w-72` runs off the right of a 320px
 screen. `max-w` keeps the narrow end honest either way.
 
 The positioning box is OUTSIDE the pill because the pill is `overflow-hidden`
@@ -40,10 +40,32 @@ Every item is a real submit button pointed at the schedule route with
 the same guards in compose--compose#_handleSubmit, the same CSRF token, the
 same form body. See compose--schedule.
 
-Variables: message, params (from the including context); placement.
+**Send & archive** (SendAndArchive) is the pill's other half when the window
+answers a conversation. Whichever of Send and Send & archive the person chose
+in Settings → Compose is the pill; the other is the first entry behind the
+chevron, so both are always one press away, and Ctrl/⌘+Shift+Enter presses
+that other one (`data-compose-send-other`). Each is a plain submit button
+carrying `archive_after_send` as its name and value, which the browser posts
+for the button pressed and for no other — and with no `formaction`, so
+compose--compose treats it as the send it is, Undo and all. A window that
+answers nothing gets neither the field nor the entry.
+
+Variables: message, params, ctx (from the including context); placement.
 #}
+{# The key that presses this button, printed on it. Empty here: which key it is
+   and how the reader's keyboard names it is compose--compose's to fill in, from
+   the same keymap it listens with. Not where there is no keyboard to press it on
+   (a touch screen), nor below md, where the pill has no room for it. #}
+{% macro key(action, classes) %}
+    {#- -#}
+    <kbd data-compose--compose-target="sendKey" data-shortcut="{{ action }}" aria-hidden="true"
+         class="inline-block max-md:hidden pointer-coarse:hidden empty:hidden font-sans text-[11px] font-normal leading-4 whitespace-nowrap {{ classes }}"></kbd>
+    {#- -#}
+{% endmacro %}
 {% set placement = placement|default('bar') %}
 {% set header    = 'header' == placement %}
+{# null: nothing to archive; true/false: what the pill itself does. #}
+{% set archiveDefault = send_and_archive_default(message, ctx) %}
 
 {% set scheduleUrl = null == message.id
     ? path('app_compose_mail_schedule', params)
@@ -104,6 +126,10 @@ Variables: message, params (from the including context); placement.
        anyway — `min-h-11` was already taller than both. #}
     <div class="flex items-center rounded-full overflow-hidden bg-accent">
         <button type="submit"
+                {% if archiveDefault is not null %}
+                    name="{{ constant('App\\Controller\\Mail\\ComposeController::ARCHIVE_AFTER_SEND') }}"
+                    value="{{ archiveDefault ? '1' : '0' }}"
+                {% endif %}
                 data-compose--compose-target="sendBtn"
                 data-action="click->compose--compose#sendOrCancel"
                 {# Inset, and white rather than accent: the two halves of this
@@ -121,8 +147,9 @@ Variables: message, params (from the including context); placement.
                        px-4 py-1.5 max-md:min-h-11 hover:bg-white/10 transition-colors
                        focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white">
             <span data-compose--compose-target="sendLabel"
-                  class="col-start-1 row-start-1 leading-5 whitespace-nowrap">
-                {{- 'compose.send'|trans -}}
+                  class="col-start-1 row-start-1 flex items-center leading-5 whitespace-nowrap">
+                {{- (archiveDefault ? 'compose.send_and_archive' : 'compose.send')|trans -}}
+                {{- _self.key('send', 'ml-2 text-white/60') -}}
             </span>
 
             {# `invisible`, not `hidden` — see above. Kept out of the
@@ -176,7 +203,7 @@ Variables: message, params (from the including context); placement.
        Six pixels at Full and none at all at Minimal. #}
     <div data-ui--dropdown-target="menu" hidden
          data-enter="{{ header ? 'slide-down' : 'rise' }}"
-         class="absolute z-20 w-64 has-[[data-compose--schedule-target=custom]:not([hidden])]:w-80
+         class="absolute z-20 w-72 has-[[data-compose--schedule-target=custom]:not([hidden])]:w-80
                 max-w-[calc(100vw-2rem)] popover py-1
                 {{ header ? 'top-full mt-1 right-0 left-auto' : 'bottom-full mb-1 left-0 right-auto' }}">
 
@@ -201,6 +228,22 @@ Variables: message, params (from the including context); placement.
                     {{ 'compose.schedule.cancel'|trans }}
                 </button>
             </div>
+        {% endif %}
+
+        {% if archiveDefault is not null %}
+            <button type="submit"
+                    name="{{ constant('App\\Controller\\Mail\\ComposeController::ARCHIVE_AFTER_SEND') }}"
+                    value="{{ archiveDefault ? '0' : '1' }}"
+                    data-compose-send-other
+                    data-action="click->ui--dropdown#close"
+                    class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-ink-muted
+                           hover:bg-hover hover:text-ink transition-colors text-left">
+                <i class="fa-solid {{ archiveDefault ? 'fa-paper-plane' : 'fa-box-archive' }} w-4 text-center" aria-hidden="true"></i>
+                <span>{{ (archiveDefault ? 'compose.send' : 'compose.send_and_archive')|trans }}</span>
+                {{ _self.key('send_other', 'ml-auto text-ink-faint') }}
+            </button>
+
+            <div class="my-1 border-t border-line"></div>
         {% endif %}
 
         <p class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-ink-faint">

@@ -10,6 +10,7 @@ use App\Entity\Crypto\UserKeyCopy;
 use App\Entity\User\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<UserKeyCopy>
@@ -36,7 +37,7 @@ class UserKeyCopyRepository extends ServiceEntityRepository
             ->join('copy.userKey', 'userKey')
             ->where('userKey.usr = :usr')
             ->setParameter('usr', $user)
-            ->orderBy('copy.id', 'ASC')
+            ->orderBy('copy.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

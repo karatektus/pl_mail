@@ -153,7 +153,7 @@ use — and from then on it changes only when you change it. Reordering the list
 and it is **not** a status light. Whether an account is actually working is answered on
 [Account health](health.md), which is the one place that claims to answer it.
 
-You change it with the coloured swatch on the account's row, which opens the palette of eight.
+You change it with the coloured dot in front of the account's name, which opens the palette of eight.
 That control is on **every** account, Gmail and Outlook ones included, which is why it is not a
 field in **Edit account**: that form is closed to them. Picking a colour previews it on the button
 and the sidebar dot; **Save** keeps it, and **Cancel**, Escape or a click elsewhere puts the old
@@ -173,19 +173,29 @@ controls → Sidebar takes the dots out of the sidebar, and **Account corner** u
 the triangle off message rows; the two are separate switches. The swatches here stay, since they are
 how a colour is chosen.
 
-Each row offers:
+Each row shows the account's colour, its name with its badges (**Primary**, **Managed**,
+**Hidden**), and one line saying how its mail is read and where. Three controls sit on the row:
 
 | Control | Effect |
 |---|---|
-| **Rename** (signature icon) | Gives the account a nickname, shown instead of its address; empty shows the address again — on any account; see [Nickname](#nickname) |
-| **Colour swatch** | Opens the palette and a custom colour; the colour you save is the account's from then on — on any account |
-| **Make primary** | Sends new messages from this account by default — on any row but the primary's |
-| **Mail, calendar and contacts** (switch icon) | Switches receiving, sending, calendar and contacts on or off for this account, and removes synced mail while receiving is off; see [Mail, calendar and contacts](#mail-calendar-and-contacts) |
-| **Edit account** | Server settings and password — password accounts only. The address is shown but can't be changed |
+| **Colour dot**, in front of the name | Opens the palette and a custom colour; the colour you save is the account's from then on — on any account |
+| **Mail, calendar and contacts** (switch icon) | Switches receiving, sending, calendar and contacts on or off for this account, and removes synced mail while receiving is off; green while any of them is on; see [Mail, calendar and contacts](#mail-calendar-and-contacts) |
+| **Hide** / **Show** (eye icon) | Puts a mailbox away without removing it — on managed mailboxes, and on any hidden one; see [Managed and hidden mailboxes](#managed-and-hidden-mailboxes) |
+
+Everything else is in the **⋯** menu at the end of the row, as far as it applies to the account:
+
+| Entry | Effect |
+|---|---|
+| **Make primary** | Sends new messages from this account by default — on any account but the primary, if it sends |
+| **Nickname…** | Opens a dialog for a name shown instead of the address; empty shows the address again; see [Nickname](#nickname) |
+| **Check for new mail…** | Shows the current interval; opens a dialog to choose every 1, 5, 15, 30 or 60 minutes — how often the scheduled sync looks |
+| **Edit account** | Server settings and password — password accounts only, and on a managed mailbox only where your administrator allows it. The address is shown but can't be changed |
 | **Folders** | The account's IMAP folders: switch each on or off, and make, rename or delete your own — IMAP accounts only; see [Folders](#folders) |
-| **Follow Outlook categories** (tags icon) | Off by default; on, a category put on or taken off in Outlook puts the label on or takes it off here — Microsoft accounts only; see [Labels as Outlook categories](#labels-as-outlook-categories) |
-| **Move to offers labels** (open folder icon) | Off by default; on, **Move to** lists this account's labels as well as the inbox, spam and trash, and moving there puts the label on and takes the mail out of the inbox, as Gmail does — Gmail accounts only; see [Move to](mail.md#move-to) |
-| **Remove account** | Deletes the account and every message synced from it |
+| **Reconnect** | Signs in at Google or Microsoft again, to grant a permission you declined — connected accounts only |
+| **Instant delivery** | Push on or off, ticked while on — Gmail and Microsoft accounts; see [Instant delivery](#instant-delivery) |
+| **Follow Outlook categories** | Off by default; on, a category put on or taken off in Outlook puts the label on or takes it off here — Microsoft accounts only; see [Labels as Outlook categories](#labels-as-outlook-categories) |
+| **Move to offers labels** | Off by default; on, **Move to** lists this account's labels as well as the inbox, spam and trash, and moving there puts the label on and takes the mail out of the inbox, as Gmail does — Gmail accounts only; see [Move to](mail.md#move-to) |
+| **Remove account** | Deletes the account and every message synced from it — not on managed mailboxes |
 
 The primary flag is never lost. Removing the account that held it hands it to another, and the very
 first account you add is primary because there is nothing for it to inherit from.
@@ -212,6 +222,51 @@ week.
 
 On the edit form, leaving the password field blank keeps the stored one.
 
+### Managed and hidden mailboxes
+
+A mailbox your administrator set up for you is marked **Managed** on its row. It was there without
+any setup on your side, and it stays: there is no **Remove account** on it, and its server settings
+are your administrator's unless they have allowed you to change them, in which case **Edit account**
+is there as usual. Nobody sees its stored password. Its nickname, colour, sender name, signature and
+services are yours as on any mailbox, and it does not count against how many mailboxes you may add
+yourself. See [Mailboxes for a person](admin.md#mailboxes-for-a-person).
+
+What you can do instead of removing it is **hide** it with the eye icon. A hidden mailbox keeps
+syncing, but leaves everything you read: the sidebar, the message lists and their counts, search,
+the senders offered in Compose, and new-mail notifications, on the web and in the apps. It stays
+here, marked **Hidden**, and the same icon shows it again.
+
+The eye is also on any mailbox that is hidden, so one that was hidden while it was managed can
+always come back. When your administrator has team features off, a managed mailbox is an ordinary
+one and can be edited and removed.
+
+### Sharing your own mailbox
+
+**⋯ → Share** on a mailbox you added yourself shares it with somebody on this plMail, for example
+your partner. Pick the person and what they may do, with the same rights an administrator gives:
+
+| Setting | Values |
+|---|---|
+| **Mail** | **Read** · **Organize** (also flag, move, archive, delete and label) |
+| **Sending** | **No sending** · **Draft only** · **On behalf** · **Send as** |
+| **Manage** | its filters, labels and activity log; never who it is shared with |
+
+Only you share it, and only with people, not groups. Everybody you share it with gets it under
+**Shared mailboxes**, with their own name, colour and inbox for it (see
+[Shared mailboxes](mail.md#shared-mailboxes)), and nobody can share it on: **Manage** doesn't open
+this list. You change or take away any of them in the same dialog, whenever you like. Removing the
+mailbox, or your account, ends every share.
+
+The first share makes the mailbox's labels and filters its own, as for any shared mailbox (see
+[Labels in a shared mailbox](mail.md#labels-in-a-shared-mailbox)). If the mailbox has an encryption
+key, you hand it to the people you share it with yourself, as you are asked to; your administrator
+holds no copy.
+
+This works whether or not your administrator has team features on, and your administrator doesn't
+see your shares. They can switch **Share own mailboxes** off for you: then **Share** is gone for
+mailboxes you haven't shared yet, and on the ones you have, it still lets you change and remove
+the shares that are there. A managed mailbox is shared by your administrator, not from here.
+
 ### Nickname
 
 An account can have a **nickname**, such as "Alerts", "Non-profit" or "Personal", which plMail shows
@@ -226,6 +281,16 @@ can't be changed once the account exists.** It used to be editable in **Edit acc
 account went on being shown, and sending, as the address it was added with, so changing it renamed
 nothing. To call an account something else, give it a nickname; to use a different address, add it as
 another account or as an [alias](#sending-aliases).
+
+### Picture
+
+An account can have a **picture** of its own, shown in the circle beside every message from its
+address and from its aliases, instead of your profile picture. With several accounts, it is how you
+tell at a glance which one wrote or received a mail in a conversation more than one of them took part
+in. Choose **Picture…** in the account's **⋯** menu and pick a PNG, JPEG, GIF or WebP file of up to
+4 MB; it is scaled down and stripped of what the camera wrote into it, such as where a photo was
+taken. **Remove picture** goes back to your profile picture. Everybody on this server who gets mail
+from the account sees it, as they see your profile picture, and the apps show it too.
 
 ### Mail, calendar and contacts
 
@@ -507,12 +572,26 @@ from that alias, without you picking it; mail that names none of the account's a
 Bcc the server left no trace of — is answered from the primary one. Answering mail you sent yourself
 keeps the address you sent it from. The selector is still there to change it.
 
+**Reply from** under each account changes that: **The default address** opens every reply on the
+account's primary address, as Gmail's "Always reply from default address" does. It is for an address
+your provider still lists but you no longer send from — a forwarding-only address, say — which you
+want kept in the From selector for the odd mail you do send from it on purpose. Answering mail you
+sent yourself still keeps the address you sent it from, since you picked that one.
+
 ### The name an address sends under
 
 Under each address is a field for the **sender name**: what the recipient sees beside the address.
 Left empty, the address sends under the account's name, which is what the field shows greyed out. A
 family address on a personal account can be "Mr and Mrs Smith" while the account stays "John
 Smith". The From selector shows the same name the mail goes out with.
+
+One address can send under **several names**. Type another one into **Another name…** below the
+sender name and press **Add name**: the From selector then lists the address once per name, and the
+mail goes out under the one you picked — "A" one day and "Arnaud" the next, without renaming
+anything. A draft remembers the name it was written under. The names share the address's signature,
+default Bcc and read-receipt setting, because those belong to the address. Change a name in its
+field and save it, or take it off with the cross; up to ten per address. Apps see each name as an
+identity of its own, so their From picker lists them too.
 
 ### Catch-all domains
 
@@ -531,9 +610,13 @@ addresses at that domain in To and Cc. Anna stays in your reply-all, her mail is
 rather than as her, and an invitation naming her is not offered to you. Where a mail names both of
 you and carries no delivery record, plMail cannot tell which was yours and treats both as you.
 
-Three things it does not do. It is one domain exactly — `example.com` does not cover
-`mail.example.com`. It applies to replies and forwards; a new message is still sent from an address
-on the list above. And it is not offered for Gmail or Outlook accounts, which send only as addresses
+A **new message** can go out from such an address too: at the foot of the From selector, **Another
+address for …** takes the part before the `@`, with the domain beside it (a list when the account
+has several), and **Use** makes it the sender. It signs with the account's signature and sends under
+the account's name, like a reply from such an address, and a draft keeps it when it is opened again.
+
+Two things it does not do. It is one domain exactly — `example.com` does not cover
+`mail.example.com`. And it is not offered for Gmail or Outlook accounts, which send only as addresses
 the provider itself knows about and rewrite or refuse any other. plMail does not check that the
 domain really is a catch-all, or that your provider lets you send from it: that is between you and
 the provider, and a wrong entry shows up as a refused or rewritten sender on the first reply.
@@ -618,11 +701,12 @@ back by this. The IMAP sync only fetches mail newer than what it already has.
 Two settings hang off the alias list rather than off the account, because they are properties of the
 address people see rather than of the mailbox it lives in.
 
-**Compose defaults**, under **Settings → Reading & writing → Compose**, holds two settings per
+**Compose defaults**, under **Settings → Reading & writing → Compose**, holds three settings per
 account, and lists the addresses that set them differently under **Addresses that differ**. The first is what that address does when a sender asks to be told their mail was read. The
 default is **Never send**, and it is worth understanding before changing it — see
 [Read receipts](mail.md#read-receipts). The second is **Always Bcc**, the addresses every mail from
-that account is copied to — see [Always Bcc](mail.md#always-bcc).
+that account is copied to — see [Always Bcc](mail.md#always-bcc). The third is **Reply-To**, where
+replies to that account's mail go — see [Reply-To](mail.md#reply-to).
 
 **Settings → Signatures** is its own section. The account has a signature, and any of its addresses
 can either inherit it, replace it, or deliberately sign with nothing. The three states and what the

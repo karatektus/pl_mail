@@ -4,106 +4,85 @@ shortcuts/help.html.twig — the list of keyboard shortcuts, for the shared dial
 Opened by `?` and from Settings → General → Layout & controls. A fragment for the modal frame and
 nothing else: see _partials/_modal.html.twig.
 
-ONE LIST, AND IT IS THE DOCUMENTATION. The keys are spelt here and matched in
-assets/controllers/ui/shortcuts_controller.js; a key added to one and not the
-other is a key that is either undiscoverable or a lie. Kept in the order the
-controller's own switch is in, so the two can be read side by side.
+DRAWN FROM THE KEYMAP (#1146). The actions and their headings are
+App\Domain\Enum\User\ShortcutAction's, the keys the reader's own
+(User::$keymap), so a key somebody chose is the key listed, and an action they
+left without one says so. Only what cannot be chosen is spelt here: ↓ and ↑
+beside `j` and `k`, and Enter beside `o`. The keys held with Alt or ⌘/Ctrl are
+on the keymap too (#1147); `Mod` in one is drawn as "⌘/Ctrl", since the page
+is drawn before anybody knows which keyboard reads it, and ui--key-labels then
+puts the reader's own over every modifier: ⌘ ⌥ ⇧ on a Mac, Ctrl Alt Shift
+elsewhere.
 
 `kbd` because that is what these are. "then" is a word and not an arrow: `g`
 followed by `i` is two presses, and a "+" would say they are held together.
 
 ↓ and ↑ stand beside `j` and `k` in the list group and not in the
 conversation one: in an open conversation they scroll it (#469). They are
-handled before the controller's switch rather than in it — see #arrow() there.
+handled before the controller's dispatch rather than in it — see #arrow() there.
 #}
 {% set then = 'shortcuts.then'|trans %}
 {% set or = 'shortcuts.or'|trans %}
+{% set keymap = app.user.keymap %}
 
-{% set groups = [
-    { title: 'shortcuts.groups.anywhere', rows: [
-        [['c'], 'shortcuts.keys.compose'],
-        [['/'], 'shortcuts.keys.search'],
-        [['g', then, 'i'], 'shortcuts.keys.go_inbox'],
-        [['g', then, 's'], 'shortcuts.keys.go_starred'],
-        [['g', then, 't'], 'shortcuts.keys.go_sent'],
-        [['g', then, 'd'], 'shortcuts.keys.go_drafts'],
-        [['g', then, 'a'], 'shortcuts.keys.go_archive'],
-        [['z'], 'shortcuts.keys.undo'],
-        [['?'], 'shortcuts.keys.help'],
-    ] },
-    { title: 'shortcuts.groups.list', rows: [
-        [['j', or, '↓'], 'shortcuts.keys.next'],
-        [['k', or, '↑'], 'shortcuts.keys.previous'],
-        [['o', or, 'Enter'], 'shortcuts.keys.open'],
-        [['x'], 'shortcuts.keys.select'],
-        [['*', then, 'a'], 'shortcuts.keys.select_all'],
-        [['*', then, 'n'], 'shortcuts.keys.select_none'],
-        [['*', then, 'r'], 'shortcuts.keys.select_read'],
-        [['*', then, 'u'], 'shortcuts.keys.select_unread'],
-        [['*', then, 's'], 'shortcuts.keys.select_starred'],
-        [['t'], 'shortcuts.keys.conversation_view'],
-    ] },
-    { title: 'shortcuts.groups.actions', hint: 'shortcuts.groups.actions_hint', rows: [
-        [['e'], 'shortcuts.keys.archive'],
-        [['#'], 'shortcuts.keys.delete'],
-        [['!'], 'shortcuts.keys.spam'],
-        [['s'], 'shortcuts.keys.star'],
-        [['p'], 'shortcuts.keys.pin'],
-        [['Shift', 'i'], 'shortcuts.keys.mark_read'],
-        [['Shift', 'u'], 'shortcuts.keys.mark_unread'],
-        [['l'], 'shortcuts.keys.label'],
-        [['v'], 'shortcuts.keys.move'],
-        [['b'], 'shortcuts.keys.snooze'],
-    ] },
-    { title: 'shortcuts.groups.panes', hint: 'shortcuts.groups.panes_hint', rows: [
-        [['Alt', '←↑→↓'], 'shortcuts.keys.pane_focus'],
-        [['Alt', 'Shift', '←↑→↓'], 'shortcuts.keys.pane_move'],
-        [['Alt', '\\'], 'shortcuts.keys.pane_split_right'],
-        [['Alt', '-'], 'shortcuts.keys.pane_split_below'],
-        [['Alt', 'Enter'], 'shortcuts.keys.pane_full_width'],
-        [['Alt', 'w'], 'shortcuts.keys.pane_close'],
-        [['Alt', '1–9'], 'shortcuts.keys.workspace_switch'],
-        [['Alt', 'e'], 'shortcuts.keys.workspace_edit'],
-        [['Alt', 'l'], 'shortcuts.keys.layout_menu'],
-    ] },
-    { title: 'shortcuts.groups.conversation', rows: [
-        [['u'], 'shortcuts.keys.back'],
-        [['j'], 'shortcuts.keys.next_conversation'],
-        [['k'], 'shortcuts.keys.previous_conversation'],
-        [['r'], 'shortcuts.keys.reply'],
-        [['a'], 'shortcuts.keys.reply_all'],
-        [['f'], 'shortcuts.keys.forward'],
-    ] },
+{# Keys that stand beside an action's own and cannot be changed. #}
+{% set fixed = { next: '↓', previous: '↑', open: 'Enter' } %}
+
+{% macro keys(presses, then) %}
+    {%- for press in presses -%}
+        {%- if not loop.first -%}<span class="mx-1">{{ then }}</span>{%- endif -%}
+        {%- for key in press -%}
+            <kbd {% if key in ['Mod', 'Alt', 'Shift'] %}data-key="{{ key }}" {% endif %}class="inline-block min-w-5 rounded border border-line bg-raised px-1.5 py-0.5 text-center font-mono text-[11px] text-ink">{{ key == 'Mod' ? 'shortcuts.mod'|trans : key }}</kbd>{{ loop.last ? '' : ' ' }}
+        {%- endfor -%}
+    {%- endfor -%}
+{% endmacro %}
+
+{# In a conversation `j` and `k` open the next one: the same actions as the
+   list's, listed again under what they do there. #}
+{% set in_conversation = [
+    ['back', null],
+    ['next', 'shortcuts.keys.next_conversation'],
+    ['previous', 'shortcuts.keys.previous_conversation'],
+    ['reply', null],
+    ['reply_all', null],
+    ['forward', null],
 ] %}
 
 <turbo-frame id="modal">
     <template data-ui--modal-frame-title>{{ 'shortcuts.title'|trans }}</template>
 
-    <div class="overflow-y-auto px-5 py-4" data-shortcuts-help>
+    <div class="overflow-y-auto px-5 py-4" data-shortcuts-help data-controller="ui--key-labels">
         {% if not app.user.keyboardShortcuts %}
             <p class="mb-4 text-xs text-ink-muted">{{ 'shortcuts.switched_off'|trans }}</p>
         {% endif %}
 
         <div class="grid gap-x-8 gap-y-5 sm:grid-cols-2">
-            {% for group in groups %}
+            {% for group, actions in enum('App\\Domain\\Enum\\User\\ShortcutAction').grouped() %}
                 <section>
-                    <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-faint">{{ group.title|trans }}</h3>
-                    {% if group.hint is defined %}
-                        <p class="mt-1 text-[11px] text-ink-faint">{{ group.hint|trans }}</p>
+                    <h3 class="text-xs font-semibold uppercase tracking-wide text-ink-faint">{{ ('shortcuts.groups.' ~ group)|trans }}</h3>
+                    {% if group in ['actions', 'panes'] %}
+                        <p class="mt-1 text-[11px] text-ink-faint">{{ ('shortcuts.groups.' ~ group ~ '_hint')|trans }}</p>
                     {% endif %}
 
                     <dl class="mt-2 space-y-1.5">
-                        {% for row in group.rows %}
-                            <div class="flex items-baseline justify-between gap-3 text-sm">
-                                <dt class="text-ink-soft">{{ row[1]|trans }}</dt>
+                        {% set rows = group == 'conversation'
+                            ? in_conversation|map(row => [enum('App\\Domain\\Enum\\User\\ShortcutAction').from(row[0]), row[1]])
+                            : actions|map(action => [action, null]) %}
+                        {% for row in rows %}
+                            {% set action = row[0] %}
+                            {% set presses = keymap.presses(action) %}
+                            <div class="flex items-baseline justify-between gap-3 text-sm" data-shortcut-row="{{ action.value }}">
+                                <dt class="text-ink-soft">{{ row[1] ? row[1]|trans : action.labelKey|trans(action.labelParameters) }}</dt>
                                 <dd class="shrink-0 whitespace-nowrap text-xs text-ink-faint">
-                                    {%- for part in row[0] -%}
-                                        {%- if part == then or part == or -%}
-                                            <span class="mx-1">{{ part }}</span>
-                                        {%- else -%}
-                                            <kbd class="inline-block min-w-5 rounded border border-line bg-raised px-1.5 py-0.5 text-center font-mono text-[11px] text-ink">{{ part }}</kbd>{{ loop.last ? '' : ' ' }}
+                                    {%- if presses is empty and fixed[action.value] is not defined -%}
+                                        <span>{{ 'shortcuts.no_key'|trans }}</span>
+                                    {%- else -%}
+                                        {{- _self.keys(presses, then) -}}
+                                        {%- if group == 'list' and fixed[action.value] is defined -%}
+                                            {%- if presses is not empty -%}<span class="mx-1">{{ or }}</span>{%- endif -%}
+                                            {{- _self.keys([[fixed[action.value]]], then) -}}
                                         {%- endif -%}
-                                    {%- endfor -%}
+                                    {%- endif -%}
                                 </dd>
                             </div>
                         {% endfor %}

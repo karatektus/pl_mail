@@ -7,6 +7,7 @@ namespace App\Tests\Command;
 use App\Command\Setup\MigrateCommand;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
@@ -32,7 +33,13 @@ use Symfony\Component\Console\Tester\CommandTester;
  *
  * Also the cache table the migrations leave out, which the command creates
  * after them; see DatabaseCacheTables.
+ *
+ * The ignored deprecations are doctrine/migrations' own, from describing
+ * its version table the old way (TableMetadataStorage). Nothing here can avoid
+ * them; delete the attributes once an update of that package has.
  */
+#[IgnoreDeprecations('Schema\\\\Table::add\\w+ is deprecated')]
+#[IgnoreDeprecations('Types\\\\DateTimeType" type is deprecated')]
 final class MigrateCommandTest extends KernelTestCase
 {
     private Connection $connection;

@@ -114,14 +114,18 @@ sign-in; the first thing that needs the keys asks for your password once — or,
 signs in only through single sign-on, for your encryption passphrase. See
 [Encryption](encryption.md#you-unlock-once).
 
-**There is no password reset flow.** The login form says so rather than offering a link that goes
-nowhere: recovery runs from the server console, and an administrator can set a new password there.
-That is the path for somebody who *cannot get in*. Somebody who can is covered by the next section.
+**Forgot password?** is on the sign-in form when the administrator has set up system mail. Enter
+your address and, if it has an account, a link to choose a new password arrives from the install's
+own sender. The page answers the same whatever you type, so it cannot be used to find out who has
+an account here, and it sends at most three links an hour to one address. A link works once, for an
+hour. Choosing a password through it signs you out of every device that kept you signed in; your
+second factor is still asked for at the next sign-in. Without system mail there is no link on the
+form: ask your administrator, who can send you one or copy one for you.
 
 ### A password somebody else chose
 
-When an administrator creates your account, or sets a password for you with `app:user:password`,
-they know it. So it works once: straight after signing in you are asked to choose your own, and
+When an administrator creates your account with a password, or sets one for you with
+`app:user:password`, they know it. So it works once: straight after signing in you are asked to choose your own, and
 plMail shows nothing else until you have. Your mail clients and the phone app keep syncing in the
 meantime — app passwords are separate credentials.
 
@@ -142,10 +146,10 @@ each one is bound to the password it was issued under. The browser you are sitti
 session. That makes a password change the closest thing plMail has to "sign out everywhere", and it
 is the right move when a device goes missing.
 
-**Nobody else can do this for you.** An administrator's user form has no password field for an
+**Nobody else can choose it for you.** An administrator's user form has no password field for an
 existing account, on purpose — see [Administration](admin.md#users). If you have forgotten the
-password and cannot sign in at all, an operator with a shell on the host runs `app:user:password`;
-that is a deliberately higher bar than a browser session.
+password, use **Forgot password?** or ask the administrator for a reset link, and choose the new one
+yourself. Without either, an operator with a shell on the host runs `app:user:password`.
 
 ## App passwords
 

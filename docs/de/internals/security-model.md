@@ -1,4 +1,4 @@
-<!-- translated-from: internals/security-model.md sha1:298e53eac4f7c166b68211773d5e15cb20b322ab -->
+<!-- translated-from: internals/security-model.md sha1:5d5cbc2080ca4c06cad66c612cfa1389ee89f2c3 -->
 # Sicherheitsmodell
 
 Verschlüsselung ruhender Daten und die Prüfung, die den Start ohne brauchbaren Schlüssel
@@ -815,6 +815,36 @@ die gesamte Sicherheitsgeschichte von `/install`. Er wirft eine `NotFoundHttpExc
 auf die Anmeldeseite umzuleiten, denn **eine Umleitung bestätigt, dass der Endpunkt existiert und
 lediglich geschlossen ist**.
 
+### Jeder Weg hinein wird abgesucht
+
+`tests/Security/AccessSweep` fragt jede Route und jede JMAP-Methode nach den Dingen von jemand
+anderem. Alice besitzt von allem eines, was eine Person besitzen kann: ein geteiltes Postfach mit
+Mail, einem Ordner, Labels und einem Anhang, eine Alias-Adresse, einen Kalender, Aufgaben, Vorlagen,
+Regeln, Kontakte, Schlüssel, Geräte und Links. Drei Personen fragen dann nach jedem per ID: eine
+Fremde, ein Administrator und ein Mitglied mit nur Lesen.
+
+- **`RouteAccessSweepTest`** liest die Routen aus dem Router, also ist eine neue Route abgedeckt
+  oder lässt den Test scheitern, bis gesagt ist, was ihre Parameter benennen. Die Fremde und der
+  Administrator müssen außerhalb der Admin-Seiten überall 403 oder 404 bekommen. Das Mitglied muss
+  von jeder Route abgewiesen werden, die etwas ändert. Der Test öffnet außerdem jede Seite, die
+  listet, sucht, zählt, Seitenleisten, Exporte oder Vorschläge liefert, als Fremde und als
+  Administrator, und keine darf Alices Mail zeigen.
+- **`JmapAccessSweepTest`** nennt in jeder Methode Alices Konto, als alle drei Personen. Danach
+  fragt die Fremde unter ihrem eigenen Konto nach Alices eigenen IDs, mit `/get` und `/set`
+  destroy. Danach versucht das Mitglied, ihre Dinge in ihrem Konto zu löschen und zu markieren.
+
+Jeder Test scheitert, bis eine Ausnahme aufgeschrieben ist, und jede Ausnahme ist ein Listeneintrag,
+der sagt, warum. Beispiele: Eine Token-Route erreicht, wer das Token hat; ein Mitglied darf ein
+geteiltes Postfach für sich umbenennen; eine Schlüsselbund-Suche ist auf die Fragende beschränkt.
+Drei Prüfungen sorgen dafür, dass ein Bestehen etwas bedeutet:
+
+- **CSRF:** Jedes Token wird angenommen, in einem Container, der nur für die Suche gebaut wird
+  (`SweepKernel`). Sonst würde ein fehlendes Token jeden POST abweisen und verbergen, was seine
+  Prüfung tut.
+- **Alice selbst:** Wo die Fremde ein 404 bekam, muss Alice das Ding erreichen. Sonst kann das 404
+  aus dem Testaufbau stammen und nicht aus der Zugriffsprüfung.
+- **Nichts geändert:** Alices Zeilen werden vor und nach der Suche vollständig verglichen.
+
 ## Zwei-Faktor-Authentifizierung
 
 TOTP über `scheb/2fa`, nur auf der `main`-Firewall. `/jmap` ist bewusst nicht abgedeckt:
@@ -1184,18 +1214,24 @@ unangetastet, ebenso `data:`-URIs, die keine Anfrage stellen.
 zu werden: Jede bereits gespeicherte Nachricht wurde sanitisiert, bevor es dies gab — eine
 Blockade beim Ingest schützte also nur künftige Post; und die Antwort hängt davon ab, *wer
 fragt*, denn „Bilder dieser Absenderin immer anzeigen“ gilt pro Benutzerin
-(`trusted_image_sender`). Eine gespeicherte Form kann keine Antwort tragen, die je nach
+(`sender_exception`, Zweck `images`). Eine gespeicherte Form kann keine Antwort tragen, die je nach
 Lesender anders ausfällt.
 
 **Ein Eintrag ist eine Adresse, ein Muster oder eine Domain** (#807), alle in derselben Spalte
 `address`: `news@example.com`, `invoice+*@stripe.com` (ein `*` vor dem `@` passt auf beliebige
 Zeichen) oder `*@example.com`. Der Domain-Teil ist immer exakt. Er ist der Teil, den eine
 Absenderin nicht frei wählen kann, deshalb wird ein Platzhalter dort (`*.example.com`) abgelehnt,
-statt als „alle Subdomains“ gelesen zu werden. Die Bilderleiste bietet die Domain-Form nur außerhalb
-von `PersonalMailDomains` an, denn allen bei gmail.com mit einem Klick zu vertrauen, höbe die
-Blockade auf. Ein Muster wird als die Adresse geprüft, die es mit ausgefüllten Sternen wäre, und
-der engste passende Eintrag ist der, den die Nachricht nennt; „Nicht mehr anzeigen“ entfernt jeden
-passenden Eintrag, sonst würden die Bilder weiter laden.
+statt als „alle Subdomains“ gelesen zu werden. Das Menü neben „Bilder anzeigen“ bietet die Domain-Form
+nur außerhalb von `PersonalMailDomains` an, denn allen bei gmail.com mit einem Klick zu vertrauen, höbe die
+Blockade auf. Ein Muster wird als die Adresse geprüft, die es mit ausgefüllten Sternen wäre.
+„Bilder nicht mehr immer anzeigen“ entfernt jeden passenden Eintrag, sonst würden die Bilder weiter
+laden, und nennt die Domain, wenn sie darunter ist.
+
+**Eine einzelne Nachricht lässt sich für sich beantworten** (#1188): „Bilder anzeigen“ und „Bilder
+blockieren“ werden pro Person und Nachricht behalten (`message_display_choice`) und gehen der
+Positivliste und der Einstellung weiter unten vor. Pro Person, weil in einem geteilten Postfach die
+Bilder eines Mitglieds dem Absender für alle verrieten, dass die Mail gelesen wurde. Spam gewinnt
+weiterhin.
 
 **Post, die die Lesende selbst gesendet hat, wird nicht blockiert.** Die Blockade verhindert,
 dass eine Fremde erfährt, dass ihre Nachricht geöffnet wurde — bei der eigenen Post hieße das zu
@@ -1263,8 +1299,8 @@ Storage, kein Zugriff auf das Elterndokument), kein `allow-forms`, kein `allow-t
 kein `allow-modals`, kein `allow-downloads`. `allow-scripts` ist da, weil die Höhe eine Tatsache
 ist, die nur das eingebettete Dokument messen kann, und ein Frame ohne `allow-same-origin` von
 außen nicht messbar ist; bezahlt wird das durch die eigene `<meta>`-CSP des Frames, die
-`script-src` auf eine **Nonce pro Render** beschränkt, die unsere ~30 Zeilen Höhen- und
-Hover-Meldung tragen und Markup aus einer E-Mail unmöglich tragen kann.
+`script-src` auf den **Hash** unseres eigenen Höhen- und Hover-Skripts beschränkt, den Markup aus
+einer E-Mail unmöglich treffen kann.
 
 `img-src` der CSP benennt unsere eigene Origin und `data:` ausdrücklich — nicht `'self'`, was in
 einer opaken Origin auf nichts passt. Ein externes Bild, das der Blocker übersehen hätte, wird
@@ -1278,8 +1314,8 @@ keine Nachricht eine Statusleiste malen kann, die ein anderes Ziel behauptet.
 
 Die Druckansicht (`templates/mail/print.html.twig`) ist **nicht** eingerahmt, weil ein
 Druckdialog auf einer Seite, deren Inhalt in einem Frame steckt, dessen Scrollbox paginiert.
-Sie erkauft dieselben zwei Eigenschaften anders: dieselbe CSP, und kein Anwendungs-DOM auf der
-Seite, mit dem das CSS der Mail kollidieren könnte. Externe Bilder blockiert sie nach derselben
+Sie erkauft dieselben zwei Eigenschaften anders: dieselbe CSP, deren einziges erlaubtes Skript die
+Zeile ist, die den Druckdialog öffnet, und kein Anwendungs-DOM auf der Seite, mit dem das CSS der Mail kollidieren könnte. Externe Bilder blockiert sie nach derselben
 Positivliste — Drucken ist Lesen.
 
 ### Die Phishing-Heuristik, und was sie genau auslöst
@@ -1317,7 +1353,7 @@ Widerspruch der Anbieterin dagegen, dass dies wirklich jene Absenderin ist.
 wird in `MessageRenderer` neben der Positivliste gelesen und endet, wo sie endet: Spam gewinnt
 weiterhin, und Bilder laufen weiterhin über den Proxy, sodass eine Absenderin erfährt, dass eine
 Nachricht geöffnet wurde, aber nicht die Adresse der Leserin. Es ist absichtlich von der
-Positivliste getrennt, damit keine „Nicht mehr anzeigen“-Zeile für eine Absenderin erscheint, der
+Positivliste getrennt, damit kein „nicht mehr immer anzeigen“ für eine Absenderin angeboten wird, der
 niemand vertraut hat, und damit Ausschalten die Einträge pro Absender so lässt, wie sie waren.
 
 ## Fallstricke

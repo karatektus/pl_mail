@@ -52,6 +52,15 @@ final readonly class ArrivalStamper
      * Record when the provider accepted the message and where it was filed,
      * if the message can say. Does nothing to one that already has.
      *
+     * The two are not the same question. Where a synced message was filed is
+     * a fact about the sync itself, known by the time the row is written,
+     * whatever its headers say; the accept time is telemetry read out of them
+     * and may be missing — a provider that hands over no `Received:`, a hop
+     * we cannot parse. A missing time must not erase the arrival: the same
+     * column decides whether an `arrivals_only` subscription is told the mail
+     * came in. Only mail the backfill stamps, which was stored outside any
+     * sync, falls back on the accept time to say it arrived at all.
+     *
      * Public for MessageArrivalBackfillTask, which asks the same of mail that
      * was stored before this listener existed.
      *
@@ -72,6 +81,10 @@ final readonly class ArrivalStamper
         }
 
         if (null === $acceptedAt) {
+            if (null !== $message->arrivedBy && null === $message->arrivedIn) {
+                $message->arrivedIn = self::placeOf($message);
+            }
+
             return false;
         }
 

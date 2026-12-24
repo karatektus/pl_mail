@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus";
 import * as Turbo from "@hotwired/turbo";
+import { chordAction } from "../../chords.js";
 import { flashCard, matchingKeyword, normalise } from "../../settings_search.js";
 
 /**
@@ -71,7 +72,8 @@ export default class extends Controller {
     #selected = 0;
 
     shortcut(event) {
-        if (false === (event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || "k" !== event.key.toLowerCase()) {
+        // ⌘K / Ctrl+K unless the reader chose another (#1147): assets/chords.js.
+        if ("settings_palette" !== chordAction(event)) {
             return;
         }
 

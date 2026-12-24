@@ -157,6 +157,26 @@ Both run against `compose.test.yaml` — a separate compose project with its own
 touch the dev stack or the database holding your mail. Playwright runs on the host; the repo
 ships an `.nvmrc` and CI reads it, so that file is the one place the version is set.
 
+A new route that takes an id, or a new JMAP method, can make `tests/Security/AccessSweep` fail.
+It then says the route's parameters are unclassified, or that somebody without access got an
+answer. Say what each parameter names, or add the route to the list it belongs on with why. The
+lists and the reasons for them are in
+[Every way in is swept](docs/internals/security-model.md#every-way-in-is-swept).
+
+Every user a test or dev stack seeds signs in with its own address as password: `e2e@plmail.test`
+with `e2e@plmail.test`, the administrator `e2e-admin@plmail.test` with `e2e-admin@plmail.test`.
+`app:test:seed-user` falls back to the address when no `--password` is given; keep new fixture users
+to the same rule.
+
+To look at a shared mailbox, seed one rather than sharing somebody's "E2E Mailbox": every seeded
+user's mailbox carries that name, so a member would see it twice in the sidebar. This gives
+`e2e@plmail.test` a team mailbox "Support" (support@plmail.test) with five conversations, shares it
+read-only with one user and with Organize and Send as with another, and turns team features on:
+
+```bash
+php bin/console app:test:seed-shared-mailbox --email=e2e@plmail.test --member=e2e-w3@plmail.test:read --member=e2e-w2@plmail.test:organize+as
+```
+
 ```bash
 npm ci
 ```
@@ -206,9 +226,24 @@ E2E_BASE_URL=http://127.0.0.1:8006 \
 `mercure.spec.ts` stops the hub container to prove the stream recovers. Without it those commands
 address the default project, and `stop` against a project that does not exist reports success.
 
+The stack runs with the sign-in limits off (`TEST_SIGN_IN_LIMITS_OFF` in `compose.test.yaml`):
+every spec signs in from one address, so with the limits on a busy shard is refused, and one real
+failure turns into a lockout for every spec after it. PHPUnit forces them back on
+(`phpunit.dist.xml`), and the limits are tested there, not in the browser suite. A spec about a
+sign-in limit would need the stack started with the variable at 0.
+
 `bin/agent-test [path ...]` does the PHPUnit and PHPStan half of that for the checkout it is run
-from: a stack named after the directory, a free port from 8100, then both tools on the paths given
-(the whole suite and project without any). `bin/agent-test --down` removes that stack again.
+from, then runs both tools on the paths given (the whole suite and project without any). Its stack
+is named after the base branch, not the directory — `plmail_milestone-v0_6_0`, from the
+`origin/milestone/*` or `origin/main` nearest the checkout's merge-base, or `--base=BRANCH` /
+`AGENT_TEST_BASE` — so every worktree on one milestone shares one stack, its image, its database
+and its port. One stack per worktree used to pile up by the hundred, because nothing removed them.
+Run from another worktree, the stack's source mount is moved there and only the containers that
+carry it are recreated. A run holds a lock on its stack, and a second run at the same time takes
+slot `-2`, `-3`, … with its own stack and port instead of sharing a database with a running suite.
+`bin/agent-test --reset` drops the stack's database volume, `--down` removes the stack, and
+`--prune` removes stacks whose base branch is gone from origin, idle extra slots, and the
+per-directory stacks of the old naming. None of them touches a stack a run holds.
 
 The test app is served at `http://127.0.0.1:8001` (override with `TEST_HTTP_PORT`). Individual specs
 reseed their own fixtures, so tests are independent and re-runnable.
@@ -1011,7 +1046,7 @@ php bin/mirror-wiki.php --check
 | `app:search:index-pending [--seconds=N]` | Index the messages still waiting for search, newest first, for at most N seconds (20 by default). Runs every minute; after an update that rebuilds the index it works through the backlog, and otherwise finds nothing waiting. `app:backfill html-body-text` does the whole backlog at once |
 | `app:mail:release-held` | Show mail that has been held for the assistant longer than **Wait at most** allows. Runs every minute and finds nothing on an ordinary day — the live worker releases held mail itself. It is the backstop for that worker being down, and it warns when it has to act |
 | `app:calendar:materialise [--dry-run]` | Redraw the occurrences of recurring events whose horizon no longer reaches far enough. Runs nightly; without it a long-untouched series eventually runs out of dates |
-| `app:backfill [task]` | Run a one-off backfill over stored data; with no argument it lists the tasks, newest first, and asks. Admin → Backfills runs the same tasks on the maintenance worker. The tasks that re-read mail (`events`, `insights`) cover the last 24 hours unless `--since` says otherwise (`7d`, `2026-09-01`, `all`). `events` re-runs calendar extraction, `proposals` re-reads mail for dates written in prose, `safe-html-table-links` restores links that were wrapped around a table and came out empty, `safe-html-conditional-comments` removes Outlook's `<![endif]-->` from messages that show it as text, `safe-html-absolute-position` takes `position: absolute` out of messages stored before plMail dropped it, so a banner no longer covers the text below it, `safe-html-unknown-elements` gives back the content of messages whose letter sat inside an element the allow-list does not name, such as a `<message>` wrapper, and which were stored blank or with text missing, `safe-html-media-query` takes a mail's narrow-screen rules off its desktop layout where its stylesheet wrote `@media(` without a space, `repeated-headers` takes out the header block some IMAP servers repeated at the top of a message body, `gmailify-placement` puts IMAP mail a Gmail account also collects back where its IMAP folder has it, `spam-in-archive` moves mail a "Mark as spam" filter archived on the server into Spam and Junk |
+| `app:backfill [task]` | Run a one-off backfill over stored data; with no argument it lists the tasks, newest first, and asks. Admin → Backfills runs the same tasks on the maintenance worker. The tasks that re-read mail (`events`, `insights`) cover the last 24 hours unless `--since` says otherwise (`7d`, `2026-09-01`, `all`). `events` re-runs calendar extraction, `proposals` re-reads mail for dates written in prose, `safe-html-table-links` restores links that were wrapped around a table and came out empty, `safe-html-conditional-comments` removes Outlook's `<![endif]-->` from messages that show it as text, `safe-html-absolute-position` takes `position: absolute` out of messages stored before plMail dropped it, so a banner no longer covers the text below it, `safe-html-unknown-elements` gives back the content of messages whose letter sat inside an element the allow-list does not name, such as a `<message>` wrapper, and which were stored blank or with text missing, `safe-html-media-query` takes a mail's narrow-screen rules off its desktop layout where its stylesheet wrote `@media(` without a space, `safe-html-wide-screen-media` gives a mail built for the phone first the desktop layout its `min-width` media query switches on, `repeated-headers` takes out the header block some IMAP servers repeated at the top of a message body, `gmailify-placement` puts IMAP mail a Gmail account also collects back where its IMAP folder has it, `gmail-charset` fetches Gmail mail in Japanese, Chinese and Korean charsets again and replaces text that was stored garbled, `graph-inline-images` fetches the embedded images Microsoft 365 mail was stored without, `spam-in-archive` moves mail a "Mark as spam" filter archived on the server into Spam and Junk |
 | `app:imap:listen` | Hold IMAP IDLE on every IDLE-enabled folder, in one process, and queue the syncs each change asks for. Started and restarted by `app:work` as `imap-listener` |
 | `app:imap:test [--account=ID] [--append]` | Test an IMAP connection and folder listing; `--append` also puts a test message in the Sent folder |
 | `app:jmap:listen` | Hold a JMAP push stream open for every JMAP account and queue the syncs each change asks for. Started and restarted by `app:work` as `jmap-listener` |
@@ -1030,6 +1065,7 @@ php bin/mirror-wiki.php --check
 | `app:user:oidc-unlink <email>` | Forget the single sign-on identity an account is linked to, so its next sign-in through the provider links it again by address. For somebody deleted and re-added at the provider, who comes back with a new subject and is refused as a second person claiming the account. Console-only like the two above: an unlinked account is one the next identity with its address can claim |
 | `app:monitoring:prune [--days=N] [--push-days=N]` | Prune old log entries, push deliveries and dead process heartbeats |
 | `app:jmap:prune-changes [--days=N]` | Prune JMAP change-log rows older than the retention window (60 days by default), keeping the newest row per account and object type so no state token goes backwards. Runs nightly at 05:20. A client away longer than the window gets `cannotCalculateChanges` and resyncs |
+| `app:mailbox:prune-activity [--days=N]` | Remove shared mailboxes' activity log lines older than the retention period (365 days by default, #1010). Runs nightly at 05:30 |
 | `app:jobs:reap [--stale-seconds=N] [--dry-run]` | Fail background jobs that have stopped reporting progress, so the topbar indicator stops showing work whose worker died. Runs every 5 minutes; a job counts as abandoned after 15 minutes without a chunk |
 | `app:backup [dir] [--skip-secrets] [--skip-storage]` | Write a restorable snapshot: `pg_dump`, the stored files, and the generated secrets. Says explicitly when `APP_ENCRYPTION_KEY` is *not* in it |
 | `app:reset` | Truncate synced data — useful during development |

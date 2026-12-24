@@ -10,6 +10,7 @@ use App\Service\Crypto\Keyring;
 use App\Security\Crypto\SessionUnlock;
 use App\Security\PasswordKdfUpgrader;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -49,6 +50,7 @@ final class UnlockController extends AbstractController
         private readonly SessionUnlock               $sessionUnlock,
         private readonly UserPasswordHasherInterface $hasher,
         private readonly PasswordKdfUpgrader         $upgrader,
+        #[Target('keyring_unlock')]
         private readonly RateLimiterFactoryInterface $keyringUnlockLimiter,
         private readonly Keyring                     $keyring,
     ) {

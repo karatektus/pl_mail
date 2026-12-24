@@ -132,6 +132,11 @@ export default class extends Controller {
     _flash(copied = true) {
         clearTimeout(this._timer);
 
+        // A second press before the first has gone back: put it back now, or
+        // "Copied" would be read below as the button's own words and stay.
+        this._undo?.();
+        this._undo = null;
+
         const restore = [];
 
         if (true === this.hasLabelTarget) {
@@ -162,10 +167,15 @@ export default class extends Controller {
             return;
         }
 
-        this._timer = setTimeout(() => {
+        this._undo = () => {
             for (const undo of restore) {
                 undo();
             }
+        };
+
+        this._timer = setTimeout(() => {
+            this._undo();
+            this._undo = null;
         }, this.resetAfterValue);
     }
 

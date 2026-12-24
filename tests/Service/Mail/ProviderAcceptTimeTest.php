@@ -49,6 +49,26 @@ final class ProviderAcceptTimeTest extends TestCase
             'from a.example.test (a.example.test; helo=a) by mx.example.test with ESMTPS; Tue, 06 Oct 2026 19:53:02 -0700 (PDT)',
             '2026-10-07 02:53:02',
         ];
+
+        // RFC 5322 §2.2.3: the CRLF of a fold is not part of the value. A
+        // server that folded inside the date made the header unreadable.
+        yield 'a date folded across lines after the semicolon' => [
+            "from a.example.test ([192.0.2.10])\r\n by smtp.provider.example with ESMTPS id 1a2b3c\r\n for <list@example.test>; Mon, 14 Dec 2026\r\n 14:58:35 +0000",
+            '2026-12-14 14:58:35',
+        ];
+
+        yield 'a fold before the semicolon and one after it' => [
+            "from a.example.test (a.example.test)\r\n by mx.example.test with ESMTPS;\r\n\tMon, 14 Dec 2026 14:58:35 +0000",
+            '2026-12-14 14:58:35',
+        ];
+
+        yield 'the newest hop is folded and readable, so it beats the older one' => [
+            [
+                "from a.example.test by smtp.provider.example with ESMTPS;\r\n\tMon, 14 Dec 2026\r\n 14:58:35 +0000",
+                'from prev.example.test by smtp.provider.example with esmtps; Mon, 14 Dec 2026 14:57:00 +0000',
+            ],
+            '2026-12-14 14:58:35',
+        ];
     }
 
     public function testTheTimeIsInThisProcessesZoneLikeEveryOtherDateOnTheRow(): void
@@ -78,5 +98,15 @@ final class ProviderAcceptTimeTest extends TestCase
         yield 'no date part'           => [['received' => 'by mx.example.test with SMTP']];
         yield 'a date that is not one' => [['received' => 'by mx.example.test; some time last week, probably']];
         yield 'an empty list'          => [['received' => []]];
+        // The hop below was written by the server that handed the mail
+        // over: its clock would count that server's wait as plMail's.
+        yield 'the newest hop names no date, an older one does' => [['received' => [
+            'from a.example.test by mx.example.test with ESMTPS id 1a2b3c',
+            'from prev.example.test ([192.0.2.11]) by mx.example.test with esmtps; Mon, 14 Dec 2026 14:55:01 +0000',
+        ]]];
+        yield 'the newest hop has an unreadable date, an older one does not' => [['received' => [
+            'from a.example.test by mx.example.test with ESMTPS; some time last week, probably',
+            'from prev.example.test ([192.0.2.11]) by mx.example.test with esmtps; Mon, 14 Dec 2026 14:55:01 +0000',
+        ]]];
     }
 }

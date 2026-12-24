@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Template;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Template\TemplateFolder;
 use App\Jmap\Mapper\TemplateMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Template\TemplateFolder\TemplateFolderRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Template\TemplateLibrary;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -33,6 +35,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * their `folderId` change on its next Template/get, which the moved
  * Template state token tells it to make.
  */
+#[RequiresFeature(PolicyKey::Templates)]
 final class TemplateFolderSetMethod implements JmapMethod
 {
     use TemplateMethodSupport;

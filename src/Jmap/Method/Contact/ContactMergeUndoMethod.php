@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Contact;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Contacts\ContactMergeRecord\ContactMergeRecordRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Contacts\ContactMerger;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -22,6 +24,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * with the reason spelled out, because "no such merge" and "too late to
  * undo it" are different facts and a client can act on only one of them.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final class ContactMergeUndoMethod implements JmapMethod
 {
     /**
@@ -48,6 +51,13 @@ final class ContactMergeUndoMethod implements JmapMethod
         // with a contact span every address book the user has, and since #923
         // a client finds its cards under `local` or a connection's account.
         $owner = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
+
+        // Duplicates, merges and the mail about a contact are for a person's
+        // own contacts, as on the web: a shared mailbox's book is its owner's
+        // to tidy (#1079).
+        if (true === $owner->isShared()) {
+            throw new MethodException('forbidden', 'This works on your own contacts; use one of your own accounts.');
+        }
 
         $this->rejectUnknownArguments($arguments);
 

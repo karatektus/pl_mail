@@ -7,6 +7,7 @@ namespace App\Tests\Service\Ai;
 use App\Domain\Enum\Mail\ThreadingMethod;
 use App\Entity\Ai\AiSettings;
 use App\Entity\Mail\Account;
+use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
 use App\Repository\Ai\AiCallMetric\AiCallMetricRepository;
@@ -18,6 +19,7 @@ use App\Service\Ai\OllamaClient;
 use App\Service\Ai\OpenAiClient;
 use App\Service\Ai\PromptLibrary;
 use App\Service\Ai\ThreadSummariser;
+use App\Service\Policy\PolicyResolver;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -471,7 +473,7 @@ final class ThreadSummaryStreamTest extends KernelTestCase
             new NullLogger(),
         );
 
-        return new ThreadSummariser($ai, new AiPermissions($ai), new PromptLibrary($this->settings));
+        return new ThreadSummariser($ai, new AiPermissions($ai, static::getContainer()->get(PolicyResolver::class)), new PromptLibrary($this->settings));
     }
 
     /**
@@ -507,7 +509,12 @@ final class ThreadSummaryStreamTest extends KernelTestCase
         return new AiCallRecorder(new AiCallMetricRepository($connection), new NullLogger());
     }
 
-    /** One thread carrying $messageCount, which is all the refusal reads. */
+    /**
+     * One thread of $messageCount sent mails. Real messages rather than the
+     * counter alone: the refusal counts the thread's messages that are not
+     * drafts (#1224), so a thread whose counter said three and held none was
+     * too short to summarise.
+     */
     private function seedThread(int $messageCount): MessageThread
     {
         $user = new User();
@@ -541,6 +548,22 @@ final class ThreadSummaryStreamTest extends KernelTestCase
         $thread->lastMessageAt     = new DateTimeImmutable();
         $thread->messageCount      = $messageCount;
         $this->em->persist($thread);
+
+        for ($index = 0; $index < $messageCount; $index++) {
+            $message                 = new Message();
+            $message->account        = $account;
+            $message->thread         = $thread;
+            $message->subject        = $thread->subject;
+            $message->fromAddress    = sprintf('sender%d@example.test', $index);
+            $message->bodyText       = sprintf('turn %d', $index);
+            $message->receivedAt     = new DateTimeImmutable();
+            $message->sentAt         = $message->receivedAt;
+            $message->flags          = [];
+            $message->hasAttachments = false;
+
+            $thread->addMessage($message);
+            $this->em->persist($message);
+        }
 
         $this->em->flush();
 

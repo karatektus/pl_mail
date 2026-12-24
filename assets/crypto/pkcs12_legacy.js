@@ -15,7 +15,7 @@
  * is the person's own file password, on their own machine.
  */
 
-import { sha1 } from "@noble/hashes/sha1";
+import { sha1 } from "@noble/hashes/legacy.js";
 
 /** pkcs-12PbeIds: the cipher, its key length in bytes, RC2's effective key bits. */
 const SCHEMES = Object.freeze({

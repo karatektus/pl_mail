@@ -142,7 +142,7 @@ final readonly class BookingPageWriter
         // covering no calendars. A link that shows nothing is visibly useless;
         // a booking page with nowhere to write accepts appointments and drops
         // them, and the person who finds out is the booker.
-        if (null === $calendar || true === $calendar->isReadOnly) {
+        if (null === $calendar || true === $calendar->isReadOnly || true === $calendar->isClosedToNewEvents()) {
             throw new \InvalidArgumentException('A booking page needs a calendar that accepts writes.');
         }
 

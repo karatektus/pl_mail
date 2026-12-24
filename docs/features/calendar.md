@@ -276,9 +276,9 @@ dragged at all, and says so.
 
 ## One event on several calendars
 
-The **Calendars** control in the editor is a checkbox per calendar you own, ticked wherever this
-meeting already is. The list is every calendar, not only the ones the meeting is on, so it says two
-different things at once:
+The **Calendars** control in the editor is a checkbox per calendar an event can go to, ticked wherever
+this meeting already is. The list is not only the ones the meeting is on, so it says two different
+things at once:
 
 - **Tick a calendar it is not on**, and a copy is written there when you save.
 - **Untick one it is on**, and that copy is left alone — not deleted. The editor spells this out:
@@ -298,9 +298,9 @@ A merged entry shows the colours of every calendar it covers and says *On Work, 
 tooltip. Clicking it opens one editor, with those calendars already ticked.
 
 A calendar that does not accept changes — a mirror of a published feed, or a shared calendar you can
-only read — appears in the list, marked *This calendar does not accept changes*, and cannot be
-ticked. Unticking everything is refused: *Nothing was chosen, so nothing was changed. Tick at least
-one calendar.*
+only read — is listed when the meeting is on it, and otherwise after ticking **Show hidden
+calendars**. It is marked *This calendar does not accept changes* and cannot be ticked. Unticking
+everything is refused: *Nothing was chosen, so nothing was changed. Tick at least one calendar.*
 
 **Delete reads the same ticks.** The copies on ticked calendars go and the rest stay exactly where
 they are, read-only ones included. A ticked calendar the meeting was never on has nothing to delete
@@ -326,11 +326,64 @@ deleting one only means it is created again, and the events would go in the mean
 made yourself, and mirrors of remote ones, can be deleted; deleting takes every event on the
 calendar with it.
 
-Hiding a calendar hides it everywhere, consistently: the views and the *Happening soon* list all read visible calendars only. The **editor** is the exception, and
-deliberately: it lists every calendar you own, hidden ones marked with a struck-through eye beside
-the read-only lock, because a copy of a meeting on a hidden calendar is still a fact about the
-meeting. Saving onto one is then an informed choice rather than a trap — and a save that lands
-somewhere you cannot see says so and names the calendar.
+Hiding a calendar hides it everywhere: the views and the *Happening soon* list read visible calendars
+only, and the **editor** leaves it out of its list too. **Show hidden calendars** below that list
+brings the hidden ones in, marked with a struck-through eye, together with the read-only ones, which
+cannot be ticked. It only changes the list you are looking at: the calendar stays hidden, and the
+next event you open starts with the short list again. A calendar the meeting is already on is always
+listed, hidden or not, so the editor never leaves out where a meeting is. A save that lands somewhere
+you cannot see says so and names the calendar.
+
+### Only synced calendars
+
+If every event should be on your server or with your provider, turn on **Only save to synced
+calendars** at the foot of **Settings → Calendars**. New events then go only to calendars that sync:
+plMail's own calendars are gone from the editor and from the calendar choices for imports and booking
+pages, and saves from elsewhere (events found in mail, the apps, a CalDAV client) are refused there
+too. It is off unless you turn it on.
+
+- You need a synced calendar that accepts changes first. Without one, the section says what to connect.
+- If your default calendar does not sync, you are asked which synced one takes its place. plMail does
+  not pick one for you.
+- A booking page that puts appointments on a local calendar has to be moved to a synced one first.
+- Events already on local calendars stay there. You can still open, change, delete and export them,
+  and the section says how many there are.
+
+If the synced default is disconnected later, nothing falls back to a local calendar. The section and
+the editor ask you to choose or connect another, and until then events found in mail are not added.
+A calendar of a shared mailbox follows the setting of the mailbox's owner.
+
+## Calendars of shared mailboxes
+
+A shared mailbox's calendars are shared with it: the calendar plMail made for the mailbox, and any
+other calendar its owner keeps on that account. They follow your access to the mailbox (see
+[Shared mailboxes](mail.md#shared-mailboxes)):
+
+| Access | What you can do |
+|---|---|
+| Mail: **Read** | See its events in every view, read-only: a lock on each, no dragging, no **Edit**. |
+| Mail: **Organize** | Also add events to it, edit, move and delete them. |
+
+They are listed apart from your own, under **From shared mailboxes** in **Settings → Calendars**,
+each with the mailbox's name and a lock where you may only look. Showing or hiding one there is
+yours alone: it changes nothing for the owner or anyone else. Renaming, recolouring and deleting
+them, share links and booking pages stay with the owner.
+
+**Happening soon** leaves them out until you choose otherwise, so a busy team calendar does not
+bury your own appointments. To let one in, press the calendar-check button beside it in
+**Settings → Calendars**; press it again to take it out. Like showing and hiding, that is your
+choice alone, and a hidden calendar stays out of Happening soon either way. Its entries there carry
+the mailbox's name, and a lock where you may only look.
+
+An event you put on a shared mailbox's calendar belongs to the mailbox like every other event on it,
+so it syncs where the mailbox syncs and stays when your access ends. It goes on that calendar alone:
+the editor refuses to put it on one of your own calendars as well, because the two copies could not
+be kept in step. A meeting that is on both the mailbox's calendar and your own shows as two entries.
+
+Over CalDAV your phone sees them too, in your own calendar home beside your calendars. With
+**Read** they are read-only there, and a change from the phone is refused.
+
+Turning team features off takes them away with the mailbox. Their events are untouched.
 
 ## Things that bite
 
@@ -339,11 +392,11 @@ alone". The copy stays where it is, stops agreeing with the ones you did change,
 separate entry from then on. To take a meeting off a calendar, tick that calendar and press
 **Delete** — the delete acts on exactly the ticked ones.
 
-**An event saved to a hidden calendar appears in no view at all.** The editor lists hidden
-calendars; the day, week, month and agenda views do not. So the save succeeds, the row exists, and
-the meeting is nowhere to be found until the calendar is made visible again in
-**Settings → Calendars**. plMail now confirms every save and names the calendar when it is one you
-cannot see, but the confirmation is the only thing that will tell you.
+**An event saved to a hidden calendar appears in no view at all.** The editor offers hidden calendars
+once **Show hidden calendars** is ticked; the day, week, month and agenda views never do. So the save
+succeeds, the row exists, and the meeting is nowhere to be found until the calendar is made visible
+again in **Settings → Calendars**. plMail confirms every save and names the calendar when it is one
+you cannot see, but that confirmation is the only thing that will tell you.
 
 **A copy of an event that came from mail is still an event from mail.** Putting a meeting on a
 second calendar does not cut either copy off from the booking it was read out of: a later message

@@ -31,6 +31,14 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final class JmapDraftWriter
 {
+    /** The JMAP address properties a draft patch may set, and where each is kept. */
+    private const array ADDRESS_PROPERTIES = [
+        'to'      => 'toAddresses',
+        'cc'      => 'ccAddresses',
+        'bcc'     => 'bccAddresses',
+        'replyTo' => 'replyToAddresses',
+    ];
+
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly MailBodySanitizer $bodySanitizer,
@@ -53,6 +61,9 @@ final class JmapDraftWriter
         $message->toAddresses = $this->addresses($create['to'] ?? null, 'to');
         $message->ccAddresses = $this->addresses($create['cc'] ?? null, 'cc');
         $message->bccAddresses = $this->addresses($create['bcc'] ?? null, 'bcc');
+        // Where replies go (#1237). A client puts its identity's replyTo
+        // here itself (RFC 8621 §6), so no default is added on the server.
+        $message->replyToAddresses = $this->addresses($create['replyTo'] ?? null, 'replyTo');
         $message->bodyHtml = $this->body($create);
 
         $this->applyReplyContext($message, $create);
@@ -66,7 +77,12 @@ final class JmapDraftWriter
             : null;
 
         $this->drafts->fileUnderAccount($message, $account);
-        $this->persistDraft($message, $account, $this->senderFor($account, $create));
+        $this->persistDraft(
+            $message,
+            $account,
+            $this->senderFor($account, $create),
+            $this->identities->nameFor($account, $create['identityId'] ?? null),
+        );
 
         // Written after the flush, not before: the storage path is bucketed by
         // message id, and a draft has none until it is persisted. This mirrors
@@ -113,7 +129,7 @@ final class JmapDraftWriter
             $message->subject = $this->stringOrNull($patch['subject'], 'subject');
         }
 
-        foreach (['to' => 'toAddresses', 'cc' => 'ccAddresses', 'bcc' => 'bccAddresses'] as $key => $property) {
+        foreach (self::ADDRESS_PROPERTIES as $key => $property) {
             if (true === array_key_exists($key, $patch)) {
                 $message->{$property} = $this->addresses($patch[$key], $key);
             }
@@ -126,7 +142,9 @@ final class JmapDraftWriter
 
         if (null !== $sender) {
             $message->fromAddress = $sender;
-            $message->fromName    = $account->senderNameFor($sender);
+            // The identity's own name, for one of an address's other names
+            // (#764); the address's name otherwise.
+            $message->fromName    = $account->senderNameFor($sender, $this->identities->nameFor($account, $patch['identityId'] ?? null));
         }
 
         $this->applyReplyContext($message, $patch);
@@ -165,9 +183,9 @@ final class JmapDraftWriter
      * resolving that changes what goes out in the text/plain part of mail sent
      * from an app, which is not a refactoring.
      */
-    private function persistDraft(Message $message, Account $account, ?string $sender = null): void
+    private function persistDraft(Message $message, Account $account, ?string $sender = null, ?string $senderName = null): void
     {
-        $this->drafts->markAsDraft($message, $account, $sender);
+        $this->drafts->markAsDraft($message, $account, $sender, $senderName);
 
         $message->bodyText = $this->plainText($message->bodyHtml);
 

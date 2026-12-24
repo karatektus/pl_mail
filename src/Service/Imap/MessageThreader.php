@@ -455,6 +455,13 @@ final class MessageThreader
      * Keep a single-message draft thread's subject in step with the draft.
      * No-op once the thread holds anything else — a reply draft must never
      * rename the conversation it hangs off.
+     *
+     * The thread's messages, not `messageCount` (#1223). A reply draft arrives
+     * with its thread already set, and DraftPersister recounts only after this
+     * has run, so on the draft's first save the counter still said one — the
+     * message being answered — and every reply written here renamed its
+     * conversation to "Re: …" in the list. Asking the association is one
+     * query on a save, and it cannot be out of step.
      */
     public function resyncDraftThreadSubject(Message $message): void
     {
@@ -464,8 +471,10 @@ final class MessageThreader
             return;
         }
 
-        if ($thread->messageCount > 1) {
-            return;
+        foreach ($thread->messages as $other) {
+            if ($other !== $message) {
+                return;
+            }
         }
 
         $thread->subject = $message->subject;
@@ -659,7 +668,7 @@ final class MessageThreader
      */
     public function recordActivity(Message $message, MessageThread $thread): void
     {
-        $occurredAt           = $this->occurredAt($message);
+        $occurredAt           = $message->occurredAt();
         $currentLastMessageAt = $thread->lastMessageAt;
 
         if (null === $currentLastMessageAt) {
@@ -669,7 +678,7 @@ final class MessageThreader
             return;
         }
 
-        if (true === $this->isUnsentDraft($message)) {
+        if (true === $message->isUnsentDraft()) {
             return;
         }
 
@@ -701,35 +710,6 @@ final class MessageThreader
     public function refreshCategory(Message $message, MessageThread $thread): void
     {
         $this->adoptCategory($message, $thread);
-    }
-
-    /**
-     * The instant a message counts as having happened, for ordering purposes.
-     *
-     * createdAt closes the chain: every Message sets it in its constructor and
-     * the column is NOT NULL, so there is always an instant to order by even
-     * for a draft that has neither been received nor sent.
-     */
-    private function occurredAt(Message $message): \DateTimeImmutable
-    {
-        return $message->receivedAt
-            ?? $message->sentAt
-            ?? $message->createdAt;
-    }
-
-    /**
-     * sentAt as well as the keyword: MessageSendService clears $draft and sets
-     * sentAt in the same breath, but a caller holding a stale entity — or a row
-     * that lost the keyword some other way — must still not count as a draft
-     * while it has never been sent.
-     */
-    private function isUnsentDraft(Message $message): bool
-    {
-        if (null !== $message->sentAt) {
-            return false;
-        }
-
-        return $message->hasFlag(MessageFlag::DRAFT);
     }
 
     /**
@@ -774,7 +754,7 @@ final class MessageThreader
                 return;
             }
         } else {
-            $occurredAt = $this->occurredAt($message);
+            $occurredAt = $message->occurredAt();
 
             // Older than what placed it: a late copy, a backfilled folder.
             if (null !== $thread->categoryDecidedAt && $occurredAt < $thread->categoryDecidedAt) {

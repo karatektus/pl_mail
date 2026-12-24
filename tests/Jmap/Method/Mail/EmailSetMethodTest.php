@@ -7,10 +7,12 @@ namespace App\Tests\Jmap\Method\Mail;
 use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\MessageFlag;
 use App\Entity\Mail\Message;
+use App\Jmap\Mapper\EmailMapper;
 use App\Jmap\Method\Mail\EmailSetMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Tests\Jmap\JmapTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * "Email/set" — how every JMAP client creates, updates and destroys mail.
@@ -192,6 +194,30 @@ final class EmailSetMethodTest extends JmapTestCase
     }
 
     /**
+     * #1237. A draft's replyTo is kept, on create and on update, and comes
+     * back from Email/get, so a phone composer reopening the draft finds it.
+     */
+    public function testADraftsReplyToIsKeptAndCanBeChangedOrCleared(): void
+    {
+        $result  = $this->handle([
+            'create' => ['c1' => ['replyTo' => [['name' => 'Team', 'email' => 'team@example.test']]]],
+        ]);
+        $message = $this->messageFrom($result, 'c1');
+
+        self::assertSame([['name' => 'Team', 'address' => 'team@example.test']], $message->replyToAddresses);
+        self::assertSame(
+            [['name' => 'Team', 'email' => 'team@example.test']],
+            self::getContainer()->get(EmailMapper::class)->toJmap($message, ['replyTo'])['replyTo'] ?? 'missing',
+        );
+
+        $this->handle(['update' => [(string) $message->id => ['replyTo' => [['email' => 'ann@example.test']]]]]);
+        self::assertSame([['name' => null, 'address' => 'ann@example.test']], $message->replyToAddresses);
+
+        $this->handle(['update' => [(string) $message->id => ['replyTo' => null]]]);
+        self::assertNull($message->replyToAddresses);
+    }
+
+    /**
      * One bad create must not take the others down with it — the per-id maps
      * exist precisely so a batch reports partial success.
      */
@@ -265,6 +291,95 @@ final class EmailSetMethodTest extends JmapTestCase
      * reachable from no list, which is a delete by another name and this
      * method has no delete.
      */
+    // ── archiving marks read, for somebody who asked for that (#1242) ─────
+
+    /**
+     * The two shapes the apps send: iOS always names Archive, Android only
+     * where the mail would otherwise be in no mailbox.
+     *
+     * @return iterable<string, array{bool}>
+     */
+    public static function waysAppsArchive(): iterable
+    {
+        yield 'into Archive'          => [true];
+        yield 'out of the Inbox only' => [false];
+    }
+
+    #[DataProvider('waysAppsArchive')]
+    public function testArchivingFromAnAppMarksReadAndPuttingItBackUndoesThat(bool $namesArchive): void
+    {
+        $this->user->archiveMarksRead = true;
+        $message = $this->receivedMessage();
+        $message->addLabel($this->customLabel('Work'));
+        $this->em->flush();
+        $inbox   = $this->mailboxIdFor(LabelRole::Inbox);
+        $archive = $this->mailboxIdFor(LabelRole::Archive);
+
+        $result = $this->patch($message, ['mailboxIds/'.$inbox => null] + ($namesArchive ? ['mailboxIds/'.$archive => true] : []));
+
+        self::assertNotNull($message->seenAt);
+        self::assertSame(['keywords' => ['$seen' => true]], $result, 'the client did not ask for it, so it is told');
+
+        $result = $this->patch($message, ['mailboxIds/'.$inbox => true, 'mailboxIds/'.$archive => null]);
+
+        self::assertNull($message->seenAt);
+        self::assertEquals(['keywords' => new \stdClass()], $result);
+        self::assertContains('inbox', $this->rolesOn($message));
+    }
+
+    public function testArchivingFromAnAppLeavesItUnreadForSomebodyWhoNeverAsked(): void
+    {
+        $message = $this->receivedMessage();
+
+        self::assertNull($this->patch($message, $this->archivePatch()));
+        self::assertNull($message->seenAt);
+        self::assertSame(['archive'], $this->rolesOn($message), 'presence companion: it was archived');
+    }
+
+    /** Filed under a label or thrown away is not archived, on the web either. */
+    public function testLeavingTheInboxForAnythingButArchiveMarksNothing(): void
+    {
+        $this->user->archiveMarksRead = true;
+        $inbox = $this->mailboxIdFor(LabelRole::Inbox);
+        $work  = (string) $this->customLabel('Work')->bindingFor($this->account)?->id;
+
+        foreach ([$work, $this->mailboxIdFor(LabelRole::Trash), $this->mailboxIdFor(LabelRole::Spam)] as $target) {
+            $message = $this->receivedMessage();
+
+            self::assertNull($this->patch($message, ['mailboxIds/'.$inbox => null, 'mailboxIds/'.$target => true]));
+            self::assertNull($message->seenAt);
+        }
+    }
+
+    /** What the client says about reading wins, and is not taken back later. */
+    public function testAnExplicitReadStateWins(): void
+    {
+        $this->user->archiveMarksRead = true;
+        $back = ['mailboxIds/'.$this->mailboxIdFor(LabelRole::Inbox) => true, 'mailboxIds/'.$this->mailboxIdFor(LabelRole::Archive) => null];
+
+        $kept = $this->receivedMessage();
+        self::assertNull($this->patch($kept, $this->archivePatch() + ['keywords/$seen' => null]));
+        self::assertNull($kept->seenAt);
+
+        $read = $this->receivedMessage();
+        $this->patch($read, $this->archivePatch());
+        $this->patch($read, ['keywords/$seen' => true]);
+        self::assertNull($this->patch($read, $back));
+        self::assertNotNull($read->seenAt, 'the person read it in between');
+    }
+
+    /** Mail that was read before stays read when it comes back. */
+    public function testPuttingBackMailThatWasReadBeforeLeavesItRead(): void
+    {
+        $this->user->archiveMarksRead = true;
+        $message = $this->receivedMessage();
+        $this->patch($message, ['keywords/$seen' => true]);
+
+        self::assertNull($this->patch($message, $this->archivePatch()));
+        self::assertNull($this->patch($message, ['mailboxIds/'.$this->mailboxIdFor(LabelRole::Inbox) => true]));
+        self::assertNotNull($message->seenAt);
+    }
+
     public function testRemovingTheLastMailboxIsRefused(): void
     {
         $message = $this->receivedMessage();
@@ -491,6 +606,29 @@ final class EmailSetMethodTest extends JmapTestCase
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────
+
+    /** @return array<string, bool|null> */
+    private function archivePatch(): array
+    {
+        return [
+            'mailboxIds/'.$this->mailboxIdFor(LabelRole::Inbox)   => null,
+            'mailboxIds/'.$this->mailboxIdFor(LabelRole::Archive) => true,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $patch
+     *
+     * @return array<string, mixed>|null what the answer says beside the patch
+     */
+    private function patch(Message $message, array $patch): ?array
+    {
+        $result = $this->handle(['update' => [(string) $message->id => $patch]]);
+
+        self::assertEquals(new \stdClass(), $result['notUpdated']);
+
+        return ((array) $result['updated'])[(string) $message->id];
+    }
 
     /**
      * @param array<string,mixed> $arguments

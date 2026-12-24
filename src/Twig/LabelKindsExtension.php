@@ -7,6 +7,7 @@ namespace App\Twig;
 use App\Entity\Label\Label;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
+use App\Repository\Label\Label\LabelRepository;
 use App\Service\Label\AccountFolderTree;
 use App\Service\Label\LabelKinds;
 use App\Service\Mail\SidebarCounts;
@@ -24,6 +25,13 @@ use Twig\TwigFunction;
  *
  * `account_folder_tree(account, labels)` for the folder rows under an account,
  * nested the way the server nests them (AccountFolderTree).
+ *
+ * `accounts_hiding_labels(labels, account?)`: the Gmail accounts whose labels
+ * "Move to" leaves out, for the line that says so (#1158).
+ *
+ * `picker_labels(account)`: the labels the two pickers start from for mail of
+ * that account — the reader's own, or a shared mailbox's own once it owns its
+ * labels (#1014), whoever is reading.
  */
 final class LabelKindsExtension extends AbstractExtension
 {
@@ -32,19 +40,38 @@ final class LabelKindsExtension extends AbstractExtension
         private readonly Security          $security,
         private readonly AccountFolderTree $folderTree,
         private readonly SidebarCounts     $sidebar,
+        private readonly LabelRepository   $labels,
     ) {
     }
+
+    /** @var array<int, list<Label>> mailbox labels by account id, for one render */
+    private array $mailboxLabels = [];
 
     public function getFunctions(): array
     {
         return [
             new TwigFunction('move_labels', $this->places(...)),
+            new TwigFunction('accounts_hiding_labels', $this->accountsHidingLabels(...)),
             new TwigFunction('tag_labels', $this->tags(...)),
             new TwigFunction('is_place', $this->kinds->isPlaceOn(...)),
             new TwigFunction('in_labels', $this->inLabels(...)),
             new TwigFunction('label_tree_unread', $this->treeUnread(...)),
             new TwigFunction('account_folder_tree', $this->folderTree->of(...)),
+            new TwigFunction('picker_labels', $this->pickerLabels(...)),
         ];
+    }
+
+    /** @return list<Label> */
+    public function pickerLabels(Account $account): array
+    {
+        if (false === $account->ownsLabels) {
+            return array_values($this->sidebar->flattenedUserLabels());
+        }
+
+        return $this->mailboxLabels[(int) $account->id] ??= array_values(array_filter(
+            $this->labels->findForAccountTreeOrdered($account),
+            static fn (Label $label): bool => true === $label->isVisible,
+        ));
     }
 
     /**
@@ -69,6 +96,18 @@ final class LabelKindsExtension extends AbstractExtension
         $user = $this->security->getUser();
 
         return $user instanceof User ? $this->kinds->tags($labels, $user, $account) : [];
+    }
+
+    /**
+     * @param Label[] $labels
+     *
+     * @return list<Account>
+     */
+    public function accountsHidingLabels(array $labels, ?Account $account = null): array
+    {
+        $user = $this->security->getUser();
+
+        return $user instanceof User ? $this->kinds->accountsHidingLabels($labels, $user, $account) : [];
     }
 
     /** A collapsed parent label's number (#807); see SidebarCounts::forLabelTree(). */

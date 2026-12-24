@@ -7,9 +7,11 @@ namespace App\Jmap\Method\Mail;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\Message;
 use App\Infrastructure\Messaging\Message\SendMessageMessage;
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Mail\EmailPatchApplier;
 use App\Jmap\Mail\IdentityResolver;
+use App\Service\Mail\SendPermission;
 use App\Jmap\Mail\QueuedSubmission;
 use App\Jmap\Mail\SubmissionEnvelope;
 use App\Jmap\Method\JmapMethod;
@@ -46,8 +48,10 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
  *
  * undoStatus is reported as "pending": the send is queued on the messenger bus
  * and has genuinely not happened yet when this returns. Note the web
- * composer's fixed ten-second undo window is deliberately NOT applied — a JMAP
- * client asked to send now, and a client that wants a delay says so.
+ * composer's undo window is deliberately NOT applied — a JMAP client asked to
+ * send now, and a client that wants a delay says so. The person's chosen
+ * window is Preferences' `undoSendSeconds` (#1228), which an app reads and
+ * hands back here as HOLDFOR, so the hold is still the server's number.
  *
  * Three things the client decides, and where each is read:
  *
@@ -77,7 +81,8 @@ final class EmailSubmissionSetMethod implements JmapMethod
         private readonly EmailPatchApplier $patchApplier,
         private readonly StateManager $stateManager,
         private readonly EntityManagerInterface $entityManager,
-        private readonly MessageBusInterface $bus
+        private readonly MessageBusInterface $bus,
+        private readonly ?SendPermission $permission = null,
     ) {
     }
 
@@ -88,7 +93,7 @@ final class EmailSubmissionSetMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null, AccountNeed::Send);
         $accountId = $account->id;
 
         $oldState = $this->stateManager->stateFor($accountId, JmapObjectType::EmailSubmission);
@@ -231,6 +236,19 @@ final class EmailSubmissionSetMethod implements JmapMethod
 
         $mailFrom = $this->applyIdentity($account, $message, $properties['identityId'] ?? null);
 
+        // A shared mailbox (#1068): the member is held to the addresses their
+        // access allows, as in the web's From picker, and recorded as the
+        // writer — which is what MessageSendService reads to put them in
+        // `Sender:` on behalf, to read their right again when a held or
+        // scheduled send comes due, and to log the send.
+        if ($account->usr !== $context->user) {
+            if (null !== $this->permission && false === $this->permission->mayUse($context->user, $account, $mailFrom)) {
+                throw new MethodException('forbiddenFrom', sprintf('You may not send from "%s" in this shared mailbox.', $mailFrom));
+            }
+
+            $message->sentBy = $context->user;
+        }
+
         $envelope = SubmissionEnvelope::parse($properties['envelope'] ?? null, $mailFrom, $recipients, $now);
 
         // Clears a cancel that was never spent. `cancelled` is consumed by the
@@ -268,9 +286,10 @@ final class EmailSubmissionSetMethod implements JmapMethod
      * composer, which already resolved an alias of its own — exactly as it
      * was.
      *
-     * fromName follows the address: MessageSendService builds the From display
+     * fromName follows the identity: MessageSendService builds the From display
      * name with Account::senderNameFor(), and the local copy carries the same
-     * one, so an alias with a name of its own shows it here and on the wire.
+     * one, so an alias with a name of its own shows it here and on the wire,
+     * and an identity for one of its other names (#764) sends under that.
      */
     private function applyIdentity(Account $account, Message $message, mixed $identityId): string
     {
@@ -296,7 +315,9 @@ final class EmailSubmissionSetMethod implements JmapMethod
         }
 
         $message->fromAddress = $address;
-        $message->fromName    = $account->senderNameFor($address);
+        // The identity's name: an address with other names (#764) has one
+        // identity per name, and the one the client picked is the one sent.
+        $message->fromName    = $account->senderNameFor($address, $this->identityResolver->nameFor($account, $identityId));
 
         return $address;
     }

@@ -50,7 +50,7 @@ test.describe("image proxy · renders inside the opaque frame", () => {
         expect(sandbox).not.toContain("allow-same-origin");
 
         // Blocked by default: opt in.
-        await expect(body.getByTestId("images-bar")).toBeVisible();
+        await expect(body.getByTestId("show-images")).toHaveText("Show images");
         await body.getByTestId("show-images").click();
 
         // The proxy was asked, over our own origin, with the minted signature.
@@ -63,8 +63,9 @@ test.describe("image proxy · renders inside the opaque frame", () => {
         // the sandbox — a broken image (login HTML, or the placeholder) decodes
         // to naturalWidth 0; the real 550×368 JPEG does not.
         const probe = page
-            .frameLocator(".mail-message-body iframe")
+            .locator(".mail-message-body iframe")
             .first()
+            .contentFrame()
             .locator(`img[alt="${PROBE_ALT}"]`);
 
         await expect
@@ -74,6 +75,31 @@ test.describe("image proxy · renders inside the opaque frame", () => {
             })
             .toBeGreaterThan(0);
     });
+
+    /**
+     * #1168: a bar with a sentence and three long links wrapped into a block
+     * in a narrow pane. It is one row of short links now, with the standing
+     * choices in a menu that stays on the screen.
+     */
+    for (const width of [1280, 390]) {
+        test(`the images link and its menu fit, ${width}px wide`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 800 });
+            await page.goto("/mail/inbox");
+            await mailRow(page, SUBJECT).click();
+
+            const row = page.locator(".mail-message-body").first().getByTestId("view-choices");
+            await expect(row).toBeVisible();
+            expect((await row.boundingBox())!.height).toBeLessThanOrEqual(30);
+
+            await expect(row.getByTestId("always-show-images")).toBeHidden();
+            await row.getByTestId("images-more").click();
+            await expect(row.getByTestId("always-show-images-domain")).toBeVisible();
+
+            const item = (await row.getByTestId("always-show-images-domain").boundingBox())!;
+            expect(item.x).toBeGreaterThanOrEqual(0);
+            expect(item.x + item.width).toBeLessThanOrEqual(width);
+        });
+    }
 
     /**
      * Regression guard: a `<picture>` source went to the frame with the
@@ -93,8 +119,9 @@ test.describe("image proxy · renders inside the opaque frame", () => {
         await body.getByTestId("show-images").click();
 
         const probe = page
-            .frameLocator(".mail-message-body iframe")
+            .locator(".mail-message-body iframe")
             .first()
+            .contentFrame()
             .locator(`img[alt="${PICTURE_ALT}"]`);
 
         await expect
@@ -120,7 +147,7 @@ test.describe("image proxy · renders inside the opaque frame", () => {
         await expect(body).toBeVisible();
         await body.getByTestId("show-images").click();
 
-        const frame = page.frameLocator(".mail-message-body iframe").first();
+        const frame = page.locator(".mail-message-body iframe").first().contentFrame();
 
         for (const alt of FAILED_ALTS) {
             const banner = frame.locator(`img[alt="${alt}"]`);
@@ -152,7 +179,7 @@ test.describe("image proxy · renders inside the opaque frame", () => {
         await expect(body).toBeVisible();
 
         const iframe = body.locator("iframe");
-        const frame = page.frameLocator(".mail-message-body iframe").first();
+        const frame = page.locator(".mail-message-body iframe").first().contentFrame();
         const contentHeight = () => frame.locator("html").evaluate((html) => html.getBoundingClientRect().height);
         const frameHeight = async () => (await iframe.boundingBox())?.height ?? 0;
 

@@ -1,6 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./support/test";
 import { acceptConfirm } from "./support/confirm";
+import { accountMenuItem } from "./support/account-menu";
 
 /**
  * Changing the colour an account wears, in a real browser.
@@ -63,7 +64,7 @@ async function removeAccount(page: Page, label: string): Promise<void> {
         .filter({ hasText: new RegExp(label, "i") });
 
     for (let remaining = await row.count(); remaining > 0; remaining -= 1) {
-        await row.getByRole("button", { name: "Remove account" }).first().click();
+        await (await accountMenuItem(row, "Remove account")).click();
         await acceptConfirm(page);
         // Removing runs on the bulk worker now (#672): the row greys out at once
         // and goes when the job is done, which is a worker round-trip away.

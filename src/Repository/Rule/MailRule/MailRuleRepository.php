@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Repository\Rule\MailRule;
 
+use App\Entity\Mail\Account;
 use App\Entity\Rule\MailRule;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -28,6 +30,56 @@ class MailRuleRepository extends ServiceEntityRepository
     }
 
     /**
+     * The enabled rules that run on one account's mail, in execution order:
+     * a shared mailbox's own once it owns its labels (#1016), where neither
+     * its owner's personal rules nor any member's apply; otherwise its
+     * owner's. Rules still check appliesTo() for the account they are
+     * limited to.
+     *
+     * @return list<MailRule>
+     */
+    public function findEnabledRunningOn(Account $account): array
+    {
+        if (true === $account->ownsLabels) {
+            return $this->findEnabledForMailboxOrdered($account);
+        }
+
+        return null === $account->usr ? [] : $this->findEnabledForUserOrdered($account->usr);
+    }
+
+    /**
+     * A shared mailbox's own rules (#1016), in execution order.
+     *
+     * @return list<MailRule>
+     */
+    public function findForMailboxOrdered(Account $account): array
+    {
+        return $this->findBy(['account' => $account, 'usr' => null], ['sortOrder' => 'ASC', 'id' => 'ASC']);
+    }
+
+    /**
+     * A shared mailbox's enabled rules, in execution order; the engine's read
+     * for a mailbox that owns its labels.
+     *
+     * @return list<MailRule>
+     */
+    public function findEnabledForMailboxOrdered(Account $account): array
+    {
+        return $this->createQueryBuilder('rule')
+            ->addSelect('account')
+            ->join('rule.account', 'account')
+            ->where('rule.account = :account')
+            ->andWhere('rule.usr IS NULL')
+            ->andWhere('rule.isEnabled = :enabled')
+            ->setParameter('account', $account)
+            ->setParameter('enabled', true)
+            ->orderBy('rule.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('rule.id', SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Enabled rules for a user, in execution order.
      *
      * QueryBuilder for the fetch-join alone: findBy() honours the mapped fetch
@@ -45,8 +97,8 @@ class MailRuleRepository extends ServiceEntityRepository
             ->andWhere('rule.isEnabled = :enabled')
             ->setParameter('usr', $user)
             ->setParameter('enabled', true)
-            ->orderBy('rule.sortOrder', 'ASC')
-            ->addOrderBy('rule.id', 'ASC')
+            ->orderBy('rule.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('rule.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -65,9 +117,9 @@ class MailRuleRepository extends ServiceEntityRepository
      *
      * @param list<int> $orderedIds
      */
-    public function applyOrder(UserInterface $user, array $orderedIds): void
+    public function applyOrder(UserInterface|Account $owner, array $orderedIds): void
     {
-        $rules = $this->findForUserOrdered($user);
+        $rules = $owner instanceof Account ? $this->findForMailboxOrdered($owner) : $this->findForUserOrdered($owner);
 
         /** @var array<int, MailRule> $byId */
         $byId = [];
@@ -102,12 +154,12 @@ class MailRuleRepository extends ServiceEntityRepository
      * alternative is loading every rule the user has to read the largest of one
      * integer field.
      */
-    public function nextSortOrder(UserInterface $user): int
+    public function nextSortOrder(UserInterface|Account $owner): int
     {
         $max = $this->createQueryBuilder('rule')
             ->select('MAX(rule.sortOrder)')
-            ->where('rule.usr = :usr')
-            ->setParameter('usr', $user)
+            ->where($owner instanceof Account ? 'rule.account = :owner AND rule.usr IS NULL' : 'rule.usr = :owner')
+            ->setParameter('owner', $owner)
             ->getQuery()
             ->getSingleScalarResult();
 

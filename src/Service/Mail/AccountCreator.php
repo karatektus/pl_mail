@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Service\Mail;
 
+use App\Domain\Exception\MailboxRefused;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Service\Calendar\CalendarProvisioner;
+use App\Service\Policy\MailboxCreationGuard;
 use App\Twig\SenderAvatarExtension;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -38,6 +40,7 @@ final readonly class AccountCreator
         private AliasSeeder $aliasSeeder,
         private ConnectionTester $connectionTester,
         private CalendarProvisioner $calendarProvisioner,
+        private MailboxCreationGuard $guard,
     ) {
     }
 
@@ -56,7 +59,29 @@ final readonly class AccountCreator
         return $account;
     }
 
+    /**
+     * @throws MailboxRefused when the person's policy does not allow this mailbox (#596)
+     */
     public function create(Account $account, User $user): void
+    {
+        $this->guard->assertMayAdd($user, (string) $account->email, false);
+
+        $this->store($account, $user);
+    }
+
+    /**
+     * A mailbox an administrator sets up for somebody (#988): marked managed,
+     * and past the guard, because the policies limit what a person adds
+     * themselves, not what is given to them.
+     */
+    public function createManaged(Account $account, User $user): void
+    {
+        $account->managed = true;
+
+        $this->store($account, $user);
+    }
+
+    private function store(Account $account, User $user): void
     {
         $account->authType = 'password';
         $account->usr      = $user;

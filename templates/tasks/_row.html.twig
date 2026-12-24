@@ -18,7 +18,8 @@ Accepts: task Task · pane TaskPane · params array, the pane's current address
 #}
 {% set open = task.status.isOpen %}
 {% set overdue = task.isOverdue(pane.now, pane.zone) %}
-{% set readOnly = task.taskList.isReadOnly %}
+{# A read-only mirror, or a shared mailbox's list the reader may only read (#1023). #}
+{% set readOnly = task_list_locked(task.taskList) %}
 {% set steps = task.liveSteps %}
 {# An entry keeps the rule to put back if unticked; it does not repeat itself. #}
 {% set repeats = task.recurrenceRule and not task.isOccurrence %}

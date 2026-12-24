@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Service\Label;
 
 use App\Domain\Helper\ThrowableSeverity;
+use App\Entity\Mail\Account;
 use App\Entity\User\User;
+use App\Repository\Mail\AccountAccess\AccountAccessRepository;
 use App\Infrastructure\Mercure\UserUpdate;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
@@ -70,9 +72,33 @@ use Symfony\Component\Mercure\HubInterface;
 final readonly class LabelNotifier
 {
     public function __construct(
-        private HubInterface    $hub,
-        private LoggerInterface $logger,
+        private HubInterface            $hub,
+        private LoggerInterface         $logger,
+        private AccountAccessRepository $access,
     ) {
+    }
+
+    /**
+     * A shared mailbox's label changed (#1014): everybody it reaches, owner
+     * included, is told their lists are out of date — except the person who
+     * changed it, whose own tabs publishLabelsChanged() reached already.
+     *
+     * A nudge rather than the markup: each of them sees the sidebar their own
+     * labels and mailboxes make, which only their own request can render.
+     */
+    public function publishMailboxLabelsStale(Account $account, ?User $except, string $url): void
+    {
+        $users = $this->access->findMemberIds([(int) $account->id])[(int) $account->id] ?? [];
+
+        if (null !== $account->usr?->id) {
+            $users[] = (int) $account->usr->id;
+        }
+
+        foreach (array_unique($users) as $userId) {
+            if ($userId !== $except?->id) {
+                $this->nudge($userId, $url);
+            }
+        }
     }
 
     /**
@@ -138,9 +164,14 @@ final readonly class LabelNotifier
             return;
         }
 
+        $this->nudge($user->id, $url);
+    }
+
+    private function nudge(int $userId, string $url): void
+    {
         try {
             $this->hub->publish(UserUpdate::create(
-                topics: [sprintf('mail/user/%d', $user->id)],
+                topics: [sprintf('mail/user/%d', $userId)],
                 data: json_encode([
                     'type'    => 'labels.changed',
                     'refetch' => $url,

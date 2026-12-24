@@ -7,6 +7,7 @@ namespace App\Repository\Monitoring\CategoryReport;
 use App\Entity\Monitoring\CategoryReport;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<CategoryReport>
@@ -33,8 +34,8 @@ final class CategoryReportRepository extends ServiceEntityRepository
     public function latest(int $limit = 100, bool $pendingOnly = false): array
     {
         $qb = $this->createQueryBuilder('r')
-            ->orderBy('r.createdAt', 'DESC')
-            ->addOrderBy('r.id', 'DESC')
+            ->orderBy('r.createdAt', SortDirection::Descending)
+            ->addOrderBy('r.id', SortDirection::Descending)
             ->setMaxResults($limit);
 
         if (true === $pendingOnly) {
@@ -56,8 +57,8 @@ final class CategoryReportRepository extends ServiceEntityRepository
     public function forExport(bool $pendingOnly = false): array
     {
         $qb = $this->createQueryBuilder('r')
-            ->orderBy('r.createdAt', 'ASC')
-            ->addOrderBy('r.id', 'ASC');
+            ->orderBy('r.createdAt', SortDirection::Ascending)
+            ->addOrderBy('r.id', SortDirection::Ascending);
 
         if (true === $pendingOnly) {
             $qb->andWhere('r.handledAt IS NULL');

@@ -50,7 +50,7 @@ class GraphApiSender implements MailDeliveryInterface, SentCopyLookupInterface
      * createDraft + an upload session per attachment + send, which is not yet
      * implemented — sending fails cleanly rather than silently truncating.
      */
-    private const int MAX_MIME_BYTES = 4 * 1024 * 1024;
+    public const int MAX_MIME_BYTES = 4 * 1024 * 1024;
 
     public function __construct(
         private readonly GraphApiClient      $apiClient,
@@ -117,7 +117,7 @@ class GraphApiSender implements MailDeliveryInterface, SentCopyLookupInterface
                 'bytes'   => strlen($mime),
             ]);
 
-            throw new SendRefusedException('The message is larger than the 4 MB Outlook accepts.', SendFailure::Refused);
+            throw new SendRefusedException('The message is larger than the 4 MB Outlook accepts.', SendFailure::TooLarge);
         }
 
         try {

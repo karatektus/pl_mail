@@ -30,7 +30,7 @@ use Symfony\Component\Yaml\Yaml;
 final class SheetEntryTest extends KernelTestCase
 {
     /** The locales the shipped catalogue carries; a key missing from one is a gap a user would see. */
-    private const array LOCALES = ['de', 'en', 'en_PI', 'fr', 'ja', 'ko', 'zh_CN'];
+    private const array LOCALES = ['de', 'en', 'en_PI', 'fr', 'ja', 'ko', 'nl', 'zh_CN'];
 
     public function testTheCaseSetIsExactlyTheEightEntriesOutsideTheSwipeSet(): void
     {
@@ -76,7 +76,7 @@ final class SheetEntryTest extends KernelTestCase
             self::assertNull($entry->route(), $entry->value . ' has no route');
 
             $this->expectException(LogicException::class);
-            $this->expectExceptionMessage('"' . $entry->value . '"');
+            $this->expectExceptionMessageIsOrContains('"' . $entry->value . '"');
 
             $entry->requireRoute();
         }

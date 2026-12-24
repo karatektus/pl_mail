@@ -145,10 +145,7 @@ final readonly class EventInstanceEditor
      */
     public function titleOf(CalendarEvent $event, CalendarEventOccurrence $instance): string
     {
-        $patch = $this->patchFor($event, $instance);
-        $title = $patch['title'] ?? null;
-
-        return true === is_string($title) && '' !== $title ? $title : (string) $event->title;
+        return $event->titleAt($this->originalStartOf($event, $instance));
     }
 
     /**
@@ -247,24 +244,6 @@ final readonly class EventInstanceEditor
     }
 
     // ── Private ───────────────────────────────────────────────────────────────
-
-    /**
-     * The patch already filed against one instance, if there is one.
-     *
-     * @return array<string,mixed>
-     */
-    private function patchFor(CalendarEvent $event, CalendarEventOccurrence $instance): array
-    {
-        $overrides = $event->jscalendar['recurrenceOverrides'] ?? null;
-
-        if (false === is_array($overrides)) {
-            return [];
-        }
-
-        $patch = $overrides[$this->keyOf($event, $instance, $this->materialiser->zoneOf($event))] ?? null;
-
-        return is_array($patch) ? $patch : [];
-    }
 
     private function keyOf(CalendarEvent $event, CalendarEventOccurrence $instance, DateTimeZone $zone): string
     {

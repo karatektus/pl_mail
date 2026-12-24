@@ -28,6 +28,7 @@ use App\Entity\Crypto\AddressKey;
 use App\Entity\Crypto\ContactCertificate;
 use App\Entity\Crypto\ContactKey;
 use App\Entity\Crypto\KeyPublication;
+use App\Entity\Crypto\ReceivingKey;
 use App\Entity\Crypto\SmimeCertificate;
 use App\Entity\Crypto\UserKey;
 use App\Entity\Crypto\UserKeyCopy;
@@ -44,6 +45,7 @@ use App\Domain\Enum\Mail\UnifiedInboxIcon;
 use App\Entity\Rule\MailRule;
 use App\Entity\User\ApiToken;
 use App\Entity\User\User;
+use App\Repository\Mail\OrganisationSignIn\OrganisationSignInRepository;
 use App\Repository\User\User\UserRepository;
 use App\Service\Mail\AccountCreator;
 use App\Service\Mail\DefaultBccProvider;
@@ -123,6 +125,7 @@ final readonly class ConfigBackupUserRestorer
         private UserRepository         $users,
         private EntityManagerInterface $entityManager,
         private AccountCreator         $accountCreator,
+        private OrganisationSignInRepository $signIns,
     ) {
     }
 
@@ -189,7 +192,7 @@ final readonly class ConfigBackupUserRestorer
 
         $accounts     = $this->createAccounts($user, $this->rows($document, 'accounts'));
         $integrations = $this->createIntegrations($user, $this->rows($document, 'integrations'));
-        $labels       = $this->createLabels($user, $this->rows($document, 'labels'));
+        $labels       = $this->createLabels($user, $this->rows($document, 'labels'), $accounts);
         $categories   = $this->createInboxCategories($user, $this->rows($document, 'inboxCategories'));
 
         $groups       = $this->createUnifiedInboxes($user, $this->rows($document, 'unifiedInboxes'), $accounts);
@@ -373,6 +376,8 @@ final readonly class ConfigBackupUserRestorer
         $user->email     = $email;
         $user->nameFirst = $this->text($document, 'nameFirst');
         $user->nameLast  = $this->text($document, 'nameLast');
+        $user->jobTitle  = $this->text($document, 'jobTitle');
+        $user->phone     = $this->text($document, 'phone');
         // The hash exactly as it was stored. Portable by construction — it
         // names its own algorithm and cost — and the only thing that lets a
         // restored user sign in with the password they already know. The
@@ -454,6 +459,10 @@ final readonly class ConfigBackupUserRestorer
         // carries, so the two cases need no telling apart.
         $user->deactivatedAt = $this->moment($document, 'deactivatedAt');
 
+        // A holder of an organisation mailbox (#1092) stays one; absent from
+        // older documents, which held none.
+        $user->mailboxHolder = true === ($document['mailboxHolder'] ?? false);
+
         return $user;
     }
 
@@ -530,6 +539,10 @@ final readonly class ConfigBackupUserRestorer
             $account->oauthAccessToken  = $this->text($row, 'oauthAccessToken');
             $account->oauthRefreshToken = $this->text($row, 'oauthRefreshToken');
             $account->oauthTokenExpiry  = $this->moment($row, 'oauthTokenExpiry');
+            // The organisation sign-in its tokens come from (#1083), restored
+            // with the database section before the users.
+            $signInName                  = $this->text($row, 'organisationSignIn');
+            $account->organisationSignIn = null === $signInName ? null : $this->signIns->findOneByName($signInName);
             $account->oauthGrantedScopes = $this->text($row, 'oauthGrantedScopes');
             // A file made before #575 has only `isActive`, which paused mail
             // and contacts together and never touched the calendars — read as
@@ -546,6 +559,14 @@ final readonly class ConfigBackupUserRestorer
             $account->sendEnabled       = true === ($row['sendEnabled']
                 ?? (true === $account->mailEnabled && false === $account->lacksServerFor(AccountService::Send)));
             $account->pushEnabled       = true === ($row['pushEnabled'] ?? false);
+            // Neither before #988.
+            $account->managed           = true === ($row['managed'] ?? false);
+            $account->hidden            = true === ($row['hidden'] ?? false);
+            // Nothing before #1035.
+            $account->wkdPublished      = array_values(array_filter(
+                is_array($row['wkdPublished'] ?? null) ? $row['wkdPublished'] : [],
+                static fn (mixed $email): bool => is_string($email) && false !== filter_var($email, FILTER_VALIDATE_EMAIL),
+            ));
 
             foreach ($this->map($row, 'settings') as $key => $value) {
                 // calendar.target_id is a calendar id from the other database
@@ -607,6 +628,17 @@ final readonly class ConfigBackupUserRestorer
                 $this->text($row, 'displayName'),
             );
 
+            // The address's other names (#764), through the same method the
+            // settings page adds them with, so a file is held to the same
+            // rules — trimmed, no duplicates, no more than the limit.
+            $otherNames = $row['otherNames'] ?? [];
+
+            foreach (true === is_array($otherNames) ? $otherNames : [] as $name) {
+                if (true === is_string($name)) {
+                    $alias->addOtherName($name);
+                }
+            }
+
             $account->aliases->add($alias);
 
             $this->entityManager->persist($alias);
@@ -663,18 +695,36 @@ final readonly class ConfigBackupUserRestorer
      * the order irrelevant, which is cheaper than sorting a tree that might
      * contain a cycle a corrupt file invented.
      *
+     * A row with an accountId is a shared mailbox's own label (#1014) and goes
+     * back to that mailbox, which owns its labels again; one whose mailbox did
+     * not come back is left out, as it would be nobody's.
+     *
      * @param list<array<string, mixed>> $rows
+     * @param array<int, Account>        $accounts restored accounts by their id in the document
      *
      * @return array<int, Label>
      */
-    private function createLabels(User $user, array $rows): array
+    private function createLabels(User $user, array $rows, array $accounts): array
     {
         $created = [];
 
         foreach ($rows as $row) {
+            $accountId = $this->number($row, 'accountId');
+            $mailbox   = null === $accountId ? null : ($accounts[$accountId] ?? null);
+
+            if (null !== $accountId && null === $mailbox) {
+                continue;
+            }
+
             $label = new Label();
 
-            $label->usr       = $user;
+            if (null !== $mailbox) {
+                $label->owner        = $mailbox;
+                $mailbox->ownsLabels = true;
+            } else {
+                $label->usr = $user;
+            }
+
             $label->name      = $this->text($row, 'name');
             $label->role      = LabelRole::tryFrom((string) $this->text($row, 'role'));
             $label->color     = $this->text($row, 'color');
@@ -887,6 +937,28 @@ final readonly class ConfigBackupUserRestorer
             }
 
             $this->entityManager->persist($certificate);
+        }
+
+        // Receiving keys (#1032), locked under the user keys above. Absent
+        // from documents written before them.
+        foreach ($this->rows($keyring, 'receivingKeys') as $row) {
+            $userKey     = $userKeys[$this->number($row, 'userKeyId') ?? 0] ?? null;
+            $fingerprint = $this->text($row, 'fingerprint');
+            $publicKey   = $this->text($row, 'publicKey');
+            $privateKey  = $this->text($row, 'privateKey');
+            $token       = $this->text($row, 'token');
+
+            if (null === $userKey || null === $fingerprint || null === $publicKey || null === $privateKey || null === $token) {
+                continue;
+            }
+
+            $receiving = new ReceivingKey($userKey, $fingerprint, $publicKey, $privateKey, $token);
+
+            if (null !== $createdAt = $this->moment($row, 'createdAt')) {
+                $receiving->restoreCreatedAt($createdAt);
+            }
+
+            $this->entityManager->persist($receiving);
         }
     }
 
@@ -1161,11 +1233,22 @@ final readonly class ConfigBackupUserRestorer
     private function createRules(User $user, array $rows, array $accounts, array $labels, array $integrations, array $categories): void
     {
         foreach ($rows as $row) {
-            $rule = new MailRule();
+            $rule    = new MailRule();
+            $account = $accounts[$this->number($row, 'accountId') ?? 0] ?? null;
 
-            $rule->usr            = $user;
+            // A shared mailbox's own rule (#1016) comes back as the mailbox's,
+            // or not at all: without it, it would turn into one for every account.
+            if (true === ($row['mailbox'] ?? false)) {
+                if (null === $account) {
+                    continue;
+                }
+
+                $account->ownsLabels = true;
+            }
+
+            $rule->usr            = true === ($row['mailbox'] ?? false) ? null : $user;
             $rule->name           = $this->text($row, 'name');
-            $rule->account        = $accounts[$this->number($row, 'accountId') ?? 0] ?? null;
+            $rule->account        = $account;
             $rule->conditions     = $this->remapConditions($this->map($row, 'conditions'), $labels);
             $rule->actions        = $this->remapActions($this->rows($row, 'actions'), $labels, $integrations, $categories);
             $rule->isEnabled      = true === ($row['isEnabled'] ?? true);
@@ -1320,8 +1403,8 @@ final readonly class ConfigBackupUserRestorer
     }
 
     /**
-     * Put the per-alias signature, read-receipt and Bcc overrides back, under the
-     * ids the aliases have on THIS install.
+     * Put the per-alias signature, read-receipt, Bcc and Reply-To overrides back,
+     * under the ids the aliases have on THIS install.
      *
      * The account settings bag keys them by alias row id, so they cannot be
      * copied across verbatim — `compose.signature.alias.41` on the source names
@@ -1386,6 +1469,11 @@ final readonly class ConfigBackupUserRestorer
                 // addresses.
                 if (array_key_exists('defaultBcc', $aliasRow) && null !== $aliasRow['defaultBcc']) {
                     $account->setSetting(Account::defaultBccAliasSetting($id), DefaultBccProvider::normalize($aliasRow['defaultBcc']));
+                }
+
+                // The Reply-To override (#1237), by the same rules.
+                if (array_key_exists('defaultReplyTo', $aliasRow) && null !== $aliasRow['defaultReplyTo']) {
+                    $account->setSetting(Account::defaultReplyToAliasSetting($id), DefaultBccProvider::normalize($aliasRow['defaultReplyTo']));
                 }
             }
         }

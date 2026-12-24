@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace App\Jmap\Controller;
 
 use App\Domain\Enum\Integration\Capability;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Helper\InlineDisposition;
 use App\Entity\User\User;
 use App\Repository\Integration\Integration\IntegrationRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Integration\IntegrationFilePicker;
 use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
@@ -35,6 +37,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
  *   someone dropped in a shared folder chooses it.
  */
 #[AsController]
+#[RequiresFeature(PolicyKey::Integrations)]
 final class JmapIntegrationThumbnailController
 {
     public function __construct(

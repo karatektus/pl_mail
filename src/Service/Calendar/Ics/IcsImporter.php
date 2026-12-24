@@ -102,6 +102,7 @@ final readonly class IcsImporter
     public function check(Calendar $calendar, string $ics): void
     {
         $this->assertWritable($calendar);
+        $this->assertOpen($calendar);
         $this->reader->read($ics);
     }
 
@@ -169,6 +170,12 @@ final readonly class IcsImporter
                 continue;
             }
 
+            // Asked per meeting and not once above: a CalDAV client changing an
+            // event that is on the calendar already comes through here too.
+            if (null === $existing) {
+                $this->assertOpen($calendar);
+            }
+
             if (false === $this->write($calendar, $user, $existing, $remote)) {
                 ++$skipped;
 
@@ -192,6 +199,16 @@ final readonly class IcsImporter
         if (true === $calendar->isReadOnly) {
             throw new CalendarSyncPermanentException(
                 'This calendar is a read-only mirror, so nothing can be added to it. Choose another calendar.',
+            );
+        }
+    }
+
+    /** Refuses a local calendar while local calendars are switched off (#912). */
+    private function assertOpen(Calendar $calendar): void
+    {
+        if (true === $calendar->isClosedToNewEvents()) {
+            throw new CalendarSyncPermanentException(
+                'Local calendars are switched off, so nothing new can be added to this one. Choose a synced calendar.',
             );
         }
     }

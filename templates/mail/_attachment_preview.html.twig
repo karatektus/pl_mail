@@ -17,6 +17,13 @@ The download link stays. Reading in place is the point of this screen, but a
 document you are asked to sign is one you may well want a copy of, and removing
 the only way to get one would be a loss dressed as a feature.
 
+FILLING THE WINDOW
+──────────────────
+ui--modal-fill rides here as well and puts `data-filled` on the dialog panel,
+which hides the dialog's own title row (_partials/_modal.html.twig). This
+toolbar is then the only header, so it gets the close button and tightens its
+padding through `group-data-[filled]/modal:` — the panel's group name.
+
 TWO CONTROLLERS, ONE ELEMENT
 ────────────────────────────
 mail--pdf-viewer reads; mail--pdf-sign writes on it. They ride the same element
@@ -36,6 +43,14 @@ the submit: inside the modal frame Turbo would otherwise send it and replace
 the reader. The password field has no name on purpose, so that even a submit
 that got through would carry nothing — the password goes to pdf.js and
 nowhere else.
+
+The password is kept while the reader is open, so the document can be signed
+or saved unlocked without typing it again (#1195). Both happen in the browser.
+
+**Download unlocked** is shown for any encrypted document — one that needed a
+password, and one that only forbids printing or copying, whose restrictions
+plMail ignores. **Keep the password on the signed copy** is shown only when a
+password opened it.
 #}
 {% import '_partials/_field_classes.html.twig' as fields %}
 {% set assets  = pdfjs_assets() %}
@@ -43,17 +58,22 @@ nowhere else.
 
 {# A reply opens inline at the foot of the conversation, and falls back to the
    dock for a message that somehow is not threaded — the same choice
-   _message_actions makes, and made the same way so the two cannot drift. #}
+   _message_actions makes. Only the starting point: the reader also opens from
+   a list row, with the conversation not on screen, so mail--pdf-sign settles
+   the frame when the reply is sent (its #composeFrame). #}
 {% set composeFrame = message.thread is not null ? 'compose_inline' : 'compose_dock' %}
-{% set signedName   = (part.filename ?: 'document.pdf')|replace({'.pdf': '', '.PDF': ''}) ~ '-signed.pdf' %}
+{% set baseName     = (part.filename ?: 'document.pdf')|replace({'.pdf': '', '.PDF': ''}) %}
+{% set signedName   = baseName ~ '-signed.pdf' %}
+{% set unlockedName = baseName ~ '-unlocked.pdf' %}
 
 <turbo-frame id="modal" class="flex-1 min-h-0 flex flex-col">
     <div class="flex-1 min-h-0 flex flex-col"
-         data-controller="mail--pdf-viewer mail--pdf-sign"
+         data-controller="mail--pdf-viewer mail--pdf-sign ui--modal-fill"
+         data-action="mail--pdf-viewer:opened->mail--pdf-sign#opened"
          data-mail--pdf-sign-action-value="{{ path('app_compose_reply_signed', { id: part.id, frame: composeFrame, thread: message.thread ? message.thread.id : null }) }}"
          data-mail--pdf-sign-token-value="{{ csrf_token('reply_signed' ~ part.id) }}"
-         data-mail--pdf-sign-frame-value="{{ composeFrame }}"
          data-mail--pdf-sign-filename-value="{{ signedName }}"
+         data-mail--pdf-sign-unlocked-filename-value="{{ unlockedName }}"
          data-mail--pdf-sign-encrypted-text-value="{{ 'attachment.sign.protected'|trans }}"
          data-mail--pdf-sign-unreadable-text-value="{{ 'attachment.sign.unreadable'|trans }}"
          data-mail--pdf-sign-saved-url-value="{{ app.user.signature ? path('app_settings_profile_signature', { filename: app.user.signature }) : '' }}"
@@ -63,7 +83,8 @@ nowhere else.
          data-mail--pdf-viewer-locked-text-value="{{ 'attachment.preview.password.declined'|trans }}">
 
         {# ── Toolbar ─────────────────────────────────────────────────────── #}
-        <div class="shrink-0 flex items-center gap-3 border-b border-line px-4 py-2">
+        <div class="shrink-0 flex items-center gap-3 border-b border-line px-4 py-2
+                    group-data-[filled]/modal:py-1">
             <i class="fa-solid fa-file-pdf text-danger shrink-0" aria-hidden="true"></i>
 
             <span class="truncate text-sm font-medium text-ink" title="{{ part.filename }}">
@@ -85,6 +106,16 @@ nowhere else.
                         {{ 'attachment.sign.use_saved'|trans }}
                     </button>
                 {% endif %}
+
+                {# Typed text — a date, a place, a name in capitals (#1198). Placed
+                   exactly like a signature: it is drawn into an image first. #}
+                <button type="button"
+                        data-action="mail--pdf-sign#openText"
+                        class="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium
+                               text-ink-soft hover:bg-hover hover:text-ink transition-colors cursor-pointer">
+                    <i class="fa-solid fa-font text-[11px]" aria-hidden="true"></i>
+                    {{ 'attachment.sign.text'|trans }}
+                </button>
 
                 <button type="button"
                         data-action="mail--pdf-sign#open"
@@ -122,36 +153,101 @@ nowhere else.
                           hover:bg-hover hover:text-ink transition-colors">
                     <i class="fa-solid fa-download text-xs" aria-hidden="true"></i>
                 </a>
+
+                {# The same file with its encryption taken off, saved in the
+                   browser. Hidden until the reader reports the document is
+                   encrypted; mail--pdf-sign shows it. #}
+                <button type="button"
+                        data-mail--pdf-sign-target="unlocked"
+                        data-action="mail--pdf-sign#downloadUnlocked"
+                        hidden
+                        aria-label="{{ 'attachment.preview.download_unlocked'|trans }}"
+                        title="{{ 'attachment.preview.download_unlocked'|trans }}"
+                        class="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted
+                               hover:bg-hover hover:text-ink transition-colors cursor-pointer">
+                    <i class="fa-solid fa-lock-open text-xs" aria-hidden="true"></i>
+                </button>
+
+                {# Not below md, where every dialog is the whole screen. #}
+                <button type="button"
+                        data-ui--modal-fill-target="toggle"
+                        data-action="ui--modal-fill#toggle"
+                        aria-pressed="false"
+                        aria-label="{{ 'attachment.preview.fill_window'|trans }}"
+                        title="{{ 'attachment.preview.fill_window'|trans }}"
+                        class="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted
+                               hover:bg-hover hover:text-ink transition-colors cursor-pointer max-md:hidden">
+                    {# The swap is on the spans, not the icons: Font Awesome's own
+                       `display` on .fa-solid is unlayered and beats Tailwind's
+                       `hidden`, so on the <i> both glyphs showed at once. #}
+                    <span class="group-data-[filled]/modal:hidden"><i class="fa-solid fa-expand text-xs" aria-hidden="true"></i></span>
+                    <span class="hidden group-data-[filled]/modal:inline"><i class="fa-solid fa-compress text-xs" aria-hidden="true"></i></span>
+                </button>
+
+                {# The dialog's own close button is in the title row, which is
+                   hidden while the reader fills the window. ui--modal is on
+                   the backdrop, an ancestor, so the action reaches it. #}
+                <button type="button"
+                        data-action="ui--modal#close"
+                        aria-label="{{ 'modal.close'|trans }}"
+                        class="hidden h-8 w-8 items-center justify-center rounded-lg text-ink-muted
+                               hover:bg-hover hover:text-ink transition-colors cursor-pointer
+                               group-data-[filled]/modal:flex">
+                    <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+                </button>
             </div>
         </div>
 
         {# ── Pages ───────────────────────────────────────────────────────── #}
+        {# Also the signing layer's surface: while a stamp is armed its ghost
+           follows the pointer here, and the click puts it down (#1198). #}
         <div data-mail--pdf-viewer-target="scroller"
+             data-mail--pdf-sign-target="surface"
+             data-action="pointermove->mail--pdf-sign#hover
+                          pointerleave->mail--pdf-sign#leave
+                          click->mail--pdf-sign#placeAt"
              class="relative flex-1 min-h-0 overflow-auto bg-sunken/40 px-4 py-4">
 
             <div data-mail--pdf-viewer-target="stack" class="mx-auto flex flex-col items-center gap-4"></div>
 
-            {# The placed signature. A SIBLING of the page stack, not a child of
-               it: the reader empties that stack and rebuilds it on every zoom,
-               which took the stamp with it. Positioned against the scroller,
-               which is why the scroller is `relative` — an absolutely
+            {# The placed stamps, and the ghost of the one being placed. A
+               SIBLING of the page stack, not a child of it: the reader empties
+               that stack and rebuilds it on every zoom, which took the stamps
+               with it. `contents`, so each stamp is positioned against the
+               scroller, which is why the scroller is `relative` — an absolutely
                positioned child of a scrolling box scrolls with its content, and
-               the stamp belongs to the page rather than to the window.
+               a stamp belongs to its page rather than to the window. #}
+            <div data-mail--pdf-sign-target="stamps" class="contents"></div>
 
-               Dragged by its body, resized by the corner. #}
-            <div data-mail--pdf-sign-target="stamp"
-                 data-action="pointerdown->mail--pdf-sign#grab
-                              pointermove->mail--pdf-sign#drag
-                              pointerup->mail--pdf-sign#drop
-                              pointercancel->mail--pdf-sign#drop"
-                 hidden
-                 class="absolute z-20 cursor-move touch-none select-none
-                        bg-contain bg-no-repeat bg-center
-                        outline outline-2 outline-offset-2 outline-accent/70">
-                <span data-resize
-                      class="absolute -right-1.5 -bottom-1.5 h-3 w-3 cursor-nwse-resize
-                             rounded-full bg-accent"></span>
-            </div>
+            {# One stamp: dragged by its body, resized by the corner, removed by
+               the ×. Cloned by the controller for every placement. The × sits
+               ABOVE the box rather than on its corner: a date is only a few
+               pixels tall, and on the corner it covered the last digit and the
+               resize handle both. #}
+            <template data-mail--pdf-sign-target="stampTemplate">
+                <div data-stamp
+                     data-action="pointerdown->mail--pdf-sign#grab
+                                  pointermove->mail--pdf-sign#drag
+                                  pointerup->mail--pdf-sign#drop
+                                  pointercancel->mail--pdf-sign#drop"
+                     hidden
+                     class="group/stamp absolute z-20 cursor-move touch-none select-none
+                            bg-contain bg-no-repeat bg-center
+                            outline outline-2 outline-offset-2 outline-accent/70">
+                    <button type="button" data-remove
+                            data-action="mail--pdf-sign#remove"
+                            aria-label="{{ 'attachment.sign.remove'|trans }}"
+                            title="{{ 'attachment.sign.remove'|trans }}"
+                            class="absolute bottom-full -right-2 mb-1.5 flex h-5 w-5 items-center justify-center
+                                   rounded-full bg-accent text-on-accent text-[10px] cursor-pointer
+                                   hover:bg-accent-strong">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </button>
+                    <span data-resize
+                          class="absolute -right-2.5 -bottom-2.5 h-3 w-3 cursor-nwse-resize
+                                 rounded-full bg-accent"></span>
+                </div>
+            </template>
 
             <div data-mail--pdf-viewer-target="status"
                  class="flex flex-col items-center justify-center gap-2 py-12 text-ink-faint"
@@ -208,12 +304,76 @@ nowhere else.
            class="shrink-0 border-t border-line bg-warning/10 px-4 py-2 text-xs text-ink-soft"
            aria-live="polite"></p>
 
+        {# ── Placing ─────────────────────────────────────────────────────── #}
+        <p data-mail--pdf-sign-target="placing" hidden
+           class="shrink-0 border-t border-line bg-accent/10 px-4 py-2 text-xs text-ink-soft"
+           aria-live="polite">
+            <i class="fa-solid fa-arrow-pointer mr-1.5" aria-hidden="true"></i>
+            {{ 'attachment.sign.placing'|trans }}
+        </p>
+
+        {# ── The text pad ────────────────────────────────────────────────── #}
+        {# A form so Enter places the text; one line, because a stamp is one
+           line on a form. #}
+        <form data-mail--pdf-sign-target="textPad" hidden
+              data-action="submit->mail--pdf-sign#applyText"
+              class="shrink-0 flex flex-wrap items-center gap-2 border-t border-line bg-surface px-4 py-3">
+            <label for="pdf-sign-text" class="sr-only">{{ 'attachment.sign.text_label'|trans }}</label>
+            <input type="text" id="pdf-sign-text" autocomplete="off" maxlength="200"
+                   placeholder="{{ 'attachment.sign.text_label'|trans }}"
+                   data-mail--pdf-sign-target="text"
+                   data-action="input->mail--pdf-sign#textChanged"
+                   class="{{ fields.input() }} min-w-48 flex-1">
+
+            <button type="button"
+                    data-action="mail--pdf-sign#insertDate"
+                    class="inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs text-ink-muted
+                           hover:bg-hover hover:text-ink transition-colors cursor-pointer">
+                <i class="fa-regular fa-calendar text-[11px]" aria-hidden="true"></i>
+                {{ 'attachment.sign.today'|trans }}
+            </button>
+
+            <button type="button"
+                    data-action="mail--pdf-sign#closeText"
+                    class="rounded-lg px-3 py-1.5 text-xs text-ink-muted hover:bg-hover
+                           hover:text-ink transition-colors cursor-pointer">
+                {{ 'attachment.sign.cancel'|trans }}
+            </button>
+
+            <button type="submit"
+                    data-mail--pdf-sign-target="textApply"
+                    disabled
+                    class="rounded-lg bg-accent px-3 py-1.5 text-xs font-medium text-on-accent
+                           disabled:opacity-40 disabled:cursor-not-allowed
+                           hover:bg-accent-strong transition-colors cursor-pointer">
+                {{ 'attachment.sign.place'|trans }}
+            </button>
+        </form>
+
         {# ── The pad ─────────────────────────────────────────────────────── #}
         {# Backed at four times the size it is shown at — see the controller.
            touch-none is what stops a finger stroke scrolling the reader
            instead of drawing on it. #}
         <div data-mail--pdf-sign-target="pad" hidden
-             class="shrink-0 border-t border-line bg-surface px-4 py-3">
+             class="shrink-0 border-t border-line bg-surface px-4 pb-3">
+
+            {# The grip: the pad sits at the bottom of the reader, so it grows
+               upwards. A trackpad stroke wanders, and a bigger pad is what
+               keeps it on the canvas. The size is not remembered. #}
+            <div role="separator" tabindex="0"
+                 aria-orientation="horizontal"
+                 aria-label="{{ 'attachment.sign.resize'|trans }}"
+                 title="{{ 'attachment.sign.resize'|trans }}"
+                 data-action="pointerdown->mail--pdf-sign#startResize
+                              pointermove->mail--pdf-sign#resize
+                              pointerup->mail--pdf-sign#endResize
+                              pointercancel->mail--pdf-sign#endResize
+                              keydown->mail--pdf-sign#resizeKey"
+                 class="group -mx-4 flex h-3 touch-none cursor-row-resize items-center justify-center
+                        focus-visible:outline-none">
+                <span class="h-1 w-10 rounded-full bg-line transition-colors
+                             group-hover:bg-ink-muted group-focus-visible:bg-accent"></span>
+            </div>
 
             <div class="flex items-center justify-between gap-3 pb-2">
                 <p class="text-xs text-ink-muted">{{ 'attachment.sign.draw'|trans }}</p>
@@ -263,6 +423,16 @@ nowhere else.
              class="shrink-0 flex flex-wrap items-center gap-3 border-t border-line px-4 py-3">
 
             <p class="mr-auto text-xs text-ink-muted">{{ 'attachment.sign.hint'|trans }}</p>
+
+            {# Shown only when a password opened the document. Unticked, the
+               signed copy is a plain PDF; ticked, it opens with the same
+               password and nothing inside is restricted. #}
+            <label data-mail--pdf-sign-target="keepField" hidden
+                   class="inline-flex items-center gap-2 text-xs text-ink-soft cursor-pointer">
+                <input type="checkbox" checked data-mail--pdf-sign-target="keep"
+                       class="{{ fields.checkbox() }}">
+                {{ 'attachment.sign.keep_password'|trans }}
+            </label>
 
             <button type="button"
                     data-action="mail--pdf-sign#download"

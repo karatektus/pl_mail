@@ -104,6 +104,22 @@ final class InsightPaneRenderTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-insight-pane-dismiss]'));
     }
 
+    /** A login code has no page to open: its one button copies it. */
+    public function testALoginCodesRowOffersTheCodeToCopy(): void
+    {
+        $client = $this->signIn();
+
+        $this->insight($this->account, InsightKind::Otp, 'Example Shop · 481920', $this->now->modify('+20 minutes'), ['code' => '481920']);
+        $this->parcel();
+
+        $crawler = $client->request('GET', '/insights/pane');
+
+        $copy = $crawler->filter('button[data-insight-copy]');
+        self::assertCount(1, $copy, 'only the login code has something to copy');
+        self::assertSame('otp', $copy->closest('[data-insight-card]')?->attr('data-insight-kind'));
+        self::assertSame('481920', $copy->filter('[data-ui--clipboard-target="source"]')->text());
+    }
+
     /**
      * Nothing to say: no rows, nothing to wave away, and a count of nought,
      * which is what insight--pane folds the pane on. The header and the quiet

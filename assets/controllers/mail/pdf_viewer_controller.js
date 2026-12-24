@@ -20,6 +20,10 @@ import { Controller } from "@hotwired/stimulus";
  * | password       | its field                                             |
  * | wrong          | the line that says the last password did not open it  |
  *
+ * | Events                  |                                                |
+ * |-------------------------|------------------------------------------------|
+ * | mail--pdf-viewer:opened | the pages are drawn; detail.locked: a password opened them, detail.encrypted: the file is encrypted at all |
+ *
  * WHY THE LIBRARY IS IMPORTED FROM A VARIABLE
  *
  * `import(this.assetsValue.lib)` rather than a literal path, for two reasons.
@@ -55,14 +59,17 @@ import { Controller } from "@hotwired/stimulus";
  * to show as "could not be opened" — true, and no help to somebody holding the
  * password their bank sent them in the same mail.
  *
- * The password goes to pdf.js and nowhere else. It is not posted, not stored,
- * and the field is emptied as soon as it has been handed over: the decrypting
- * is done in the worker, on bytes that are already in this page.
+ * The password never leaves this page. It is not posted and not stored, and
+ * the field is emptied as soon as it has been handed over: the decrypting is
+ * done in the worker, on bytes that are already here.
  *
- * Signing a protected document stays refused. The bytes mail--pdf-sign is
- * given are the encrypted original, pdf-lib refuses those, and that controller
- * already says why. Writing on one would mean decrypting and re-saving, which
- * strips the protection the sender put on it.
+ * It is KEPT, in this controller, for as long as the reader is open (#1195),
+ * and handed to mail--pdf-sign through documentPassword(). pdf-lib cannot read
+ * the document without it, and signing a protected document or saving it
+ * without the password both have to open it a second time. The two other
+ * places it could have come from are both worse: asking again in the signing
+ * layer means typing it twice, and pdf.js gives no way back to a password it
+ * accepted. disconnect() drops it, so closing the reader forgets it.
  */
 export default class extends Controller {
     static targets = ["stack", "pages", "scroller", "status", "unlock", "password", "wrong"];
@@ -78,6 +85,7 @@ export default class extends Controller {
         this._task = null;
         this._answer = null;
         this._declined = false;
+        this._password = null;
 
         try {
             await this.#load();
@@ -114,6 +122,7 @@ export default class extends Controller {
         this._task = null;
         this._doc = null;
         this._pages = [];
+        this._password = null;
 
         // And then the port is terminated regardless. destroy() asks the worker
         // to stand down over the message channel and waits for the reply; that
@@ -141,7 +150,11 @@ export default class extends Controller {
         const answer = this._answer;
         const password = this.passwordTarget.value;
 
+        // Remembered before pdf.js has said whether it is right. A wrong one
+        // brings the form back and the next answer replaces it, so once the
+        // document opens this is the password that opened it.
         this._answer = null;
+        this._password = password;
         this.passwordTarget.value = "";
         this.unlockTarget.hidden = true;
         this.statusTarget.hidden = false;
@@ -193,6 +206,22 @@ export default class extends Controller {
      */
     documentBytes() {
         return this._original;
+    }
+
+    /**
+     * The password that opened the document, or null when none was asked for.
+     *
+     * Null only once the document is open. Before that, or after the reader
+     * declined, a protected document has no usable password and this says so
+     * with null too — mail--pdf-sign tells those apart through isOpen().
+     */
+    documentPassword() {
+        return null === this._doc ? null : this._password;
+    }
+
+    /** Whether the pages are on screen, which is what writing on them needs. */
+    isOpen() {
+        return null !== this._doc;
     }
 
     /** The page the reader is looking at, or null before anything is drawn. */
@@ -262,6 +291,27 @@ export default class extends Controller {
         this.pagesTarget.classList.remove("hidden");
 
         await this.#buildPages();
+
+        // An event rather than mail--pdf-sign asking: that controller offers
+        // "Download unlocked" for an encrypted document and the keep-password
+        // choice for one a password opened, and nothing else tells it when
+        // the answer is known. pdf.js's own metadata says whether the file is
+        // encrypted, which keeps pdf-lib from loading just to find out: a
+        // document that only restricts printing opens without a password and
+        // is encrypted all the same.
+        const { info } = await this._doc.getMetadata();
+
+        this.dispatch("opened", {
+            detail: {
+                locked: null !== this._password,
+                encrypted: null !== (info?.EncryptFilterName ?? null),
+            },
+        });
+
+        // Also a state on the element, for the browser specs: an absence
+        // ("no unlocked download for this one") can only be asserted once
+        // the event that would have shown it has been and gone.
+        this.element.toggleAttribute("data-pdf-opened", true);
     }
 
     /**

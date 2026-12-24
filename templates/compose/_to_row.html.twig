@@ -32,7 +32,9 @@ Variables: form, compact (default false)
 #}
 {% set compact = compact|default(false) %}
 
-<div class="{{ compact ? 'min-w-0 flex-1' : 'shrink-0' }}">
+{# In the dock the row is a subgrid of the address block's (see
+   compose/_window.html.twig): its label shares the column of the others. #}
+<div class="{{ compact ? 'min-w-0 flex-1' : 'col-span-full grid grid-cols-subgrid' }}">
     <div data-compose--compose-target="toField"
          {# The suggestion panel OVERLAYS from here rather than pushing the
             window about. In the dock the panel is given real room — it hangs
@@ -48,12 +50,12 @@ Variables: form, compact (default false)
             window chrome cannot be dragged into a text selection, and it is
             inherited — which in a header that now contains a typing surface
             would fight the caret. #}
-         class="flex items-center gap-3 min-h-[36px] select-text
-                {{ compact ? '' : 'px-4 py-1.5' }}">
+         class="items-center min-h-[36px] select-text
+                {{ compact ? 'flex gap-3' : 'col-span-full grid grid-cols-subgrid py-1.5' }}">
         <label for="{{ form.toAddresses.vars.id }}"
                id="{{ form.toAddresses.vars.id }}_label"
                class="text-xs font-medium text-ink-faint shrink-0
-                      {{ compact ? '' : 'w-10 text-right' }}">{{ 'compose.to'|trans }}</label>
+                      {{ compact ? '' : 'min-w-10 text-right' }}">{{ 'compose.to'|trans }}</label>
         <div class="flex-1 min-w-0">
             {{ form_widget(form.toAddresses) }}
         </div>
@@ -95,7 +97,7 @@ Variables: form, compact (default false)
        so there is no edge for the refusal to have come from. #}
     <div data-compose--compose-target="errors"
          data-enter="fade"
-         class="{{ compact ? '' : 'px-4' }} {{ form.toAddresses.vars.errors|length > 0 ? 'py-1' : 'hidden' }}"
+         class="{{ compact ? '' : 'col-span-full' }} {{ form.toAddresses.vars.errors|length > 0 ? 'py-1' : 'hidden' }}"
          role="alert" aria-live="polite">
         <p class="text-xs text-danger">
             {%- for error in form.toAddresses.vars.errors %}{{ error.message }}{% endfor -%}

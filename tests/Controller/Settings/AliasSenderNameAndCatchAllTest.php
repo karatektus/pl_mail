@@ -17,7 +17,8 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * Settings → Aliases: the name an address sends under, and catch-all domains.
+ * Settings → Aliases: the name an address sends under, its other names
+ * (#764), which address a reply opens on (#700), and catch-all domains.
  *
  * Both are driven through the page's own forms — the token is read off the
  * rendered row — so a field that stops being drawn fails here as well as one
@@ -222,7 +223,116 @@ final class AliasSenderNameAndCatchAllTest extends WebTestCase
         self::assertSame([], $this->reload($gmail)->catchAllDomains);
     }
 
+    // ── other names (#764) ──────────────────────────────────────────────────
+
+    public function testAnAddressCanBeGivenOtherNamesRenamedAndRid(): void
+    {
+        $client  = static::createClient();
+        $user    = $this->boot($client);
+        $account = $this->account($user, 'me@joder.dev');
+        $alias   = $this->alias($account, 'a@joder.dev', 'A');
+
+        $url = sprintf('/account/%d/alias/%d/other-name', $account->id, $alias->id);
+
+        $client->request('POST', $url, ['_token' => $this->token($client, $url), 'name' => " Arnaud\n"]);
+        $client->request('POST', $url, ['_token' => $this->token($client, $url), 'name' => 'Arnie']);
+
+        self::assertSame(['Arnaud', 'Arnie'], $this->aliasIn($this->reload($account), 'a@joder.dev')->otherNames);
+
+        // A rename keeps the name's place in the From menu.
+        $client->request('POST', $url, ['_token' => $this->token($client, $url), 'existing' => 'Arnaud', 'name' => 'Arnaud B.']);
+
+        self::assertSame(['Arnaud B.', 'Arnie'], $this->aliasIn($this->reload($account), 'a@joder.dev')->otherNames);
+
+        $client->request('POST', $url, ['_token' => $this->token($client, $url), 'existing' => 'Arnie', 'name' => '']);
+
+        self::assertSame(['Arnaud B.'], $this->aliasIn($this->reload($account), 'a@joder.dev')->otherNames);
+    }
+
+    /** Two lines in the From menu saying the same thing are refused. */
+    public function testTheAddressesOwnNameOrOneItHasIsNotAddedAgain(): void
+    {
+        $client  = static::createClient();
+        $user    = $this->boot($client);
+        $account = $this->account($user, 'me@joder.dev');
+        $alias   = $this->alias($account, 'a@joder.dev', 'A');
+
+        $url = sprintf('/account/%d/alias/%d/other-name', $account->id, $alias->id);
+
+        $client->request('POST', $url, ['_token' => $this->token($client, $url), 'name' => 'A']);
+        $client->request('POST', $url, ['_token' => $this->token($client, $url), 'name' => 'Arnaud']);
+        $client->request('POST', $url, ['_token' => $this->token($client, $url), 'name' => 'Arnaud']);
+
+        self::assertSame(['Arnaud'], $this->aliasIn($this->reload($account), 'a@joder.dev')->otherNames);
+    }
+
+    /** A name promoted to the main one leaves the list it came from. */
+    public function testMakingAnOtherNameTheMainOneTakesItOffTheList(): void
+    {
+        $client  = static::createClient();
+        $user    = $this->boot($client);
+        $account = $this->account($user, 'me@joder.dev');
+        $alias   = $this->alias($account, 'a@joder.dev', 'A');
+
+        $alias->addOtherName('Arnaud');
+        $this->em->flush();
+
+        $url = sprintf('/account/%d/alias/%d/name', $account->id, $alias->id);
+
+        $client->request('POST', $url, ['_token' => $this->token($client, $url), 'name' => 'Arnaud']);
+
+        $reloaded = $this->aliasIn($this->reload($account), 'a@joder.dev');
+
+        self::assertSame('Arnaud', $reloaded->displayName);
+        self::assertSame([], $reloaded->otherNames);
+    }
+
+    /** Only a name the address has is used; anything else falls back to its own. */
+    public function testTheSenderNameFollowsAPickedNameOnlyWhileTheAddressHasIt(): void
+    {
+        $client  = static::createClient();
+        $user    = $this->boot($client);
+        $account = $this->account($user, 'me@joder.dev');
+        $alias   = $this->alias($account, 'a@joder.dev', 'A');
+
+        $alias->addOtherName('Arnaud');
+
+        self::assertSame('Arnaud', $account->senderNameFor('a@joder.dev', 'Arnaud'));
+        self::assertSame('A', $account->senderNameFor('a@joder.dev', 'Somebody Else'));
+        self::assertSame('John Smith', $account->senderNameFor('me@joder.dev', 'Arnaud'), 'another address does not borrow it');
+    }
+
+    // ── reply from (#700) ───────────────────────────────────────────────────
+
+    public function testRepliesCanBeSetToOpenOnTheDefaultAddressAndBack(): void
+    {
+        $client  = static::createClient();
+        $user    = $this->boot($client);
+        $account = $this->account($user, 'me@joder.dev');
+
+        $url = sprintf('/account/%d/alias/reply-from-default', $account->id);
+
+        $client->request('POST', $url, ['_token' => $this->token($client, $url), 'replyFromDefault' => '1']);
+
+        self::assertTrue($this->reload($account)->repliesFromDefault);
+
+        $client->request('POST', $url, ['_token' => $this->token($client, $url), 'replyFromDefault' => '0']);
+
+        self::assertFalse($this->reload($account)->repliesFromDefault);
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
+
+    private function aliasIn(Account $account, string $address): EmailAlias
+    {
+        foreach ($account->aliases as $alias) {
+            if ($alias->address === $address) {
+                return $alias;
+            }
+        }
+
+        self::fail(sprintf('no alias %s', $address));
+    }
 
     private function token(KernelBrowser $client, string $formAction): string
     {

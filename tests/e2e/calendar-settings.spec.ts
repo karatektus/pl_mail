@@ -77,7 +77,7 @@ test.describe("calendar settings", () => {
     });
 
     test("lists the calendars the user already has", async ({ page }) => {
-        await expect(page.getByRole("heading", { name: "Calendars" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Calendars", exact: true })).toBeVisible();
 
         // Provisioned with the user, so it is there before this spec does
         // anything — and it is the default, which is what the badge says.

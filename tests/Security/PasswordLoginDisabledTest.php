@@ -28,7 +28,7 @@ final class PasswordLoginDisabledTest extends WebTestCase
 {
     private const string ADMIN_EMAIL = 'e2e-admin@plmail.test';
     // As bin/test-unit.sh seeds it.
-    private const string ADMIN_PASSWORD = 'e2e-admin-password';
+    private const string ADMIN_PASSWORD = 'e2e-admin@plmail.test';
 
     private KernelBrowser $client;
     private Connection $connection;

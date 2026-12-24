@@ -53,17 +53,17 @@ test.afterAll(() => {
 });
 
 function toInput(page: Page) {
-    return page.locator(`${DOCK} .ts-control input`).first();
+    return page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control input`).first();
 }
 
 function chips(page: Page) {
-    return page.locator(`${DOCK} .ts-control`).first().locator(".item");
+    return page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control`).first().locator(".item");
 }
 
 async function openCompose(page: Page): Promise<void> {
     await page.goto("/mail/inbox");
     await page.getByRole("link", { name: "Compose" }).first().click();
-    await expect(page.locator(`${DOCK} .ts-control`).first()).toBeVisible();
+    await expect(page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control`).first()).toBeVisible();
 }
 
 /**

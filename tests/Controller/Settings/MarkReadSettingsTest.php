@@ -142,6 +142,29 @@ final class MarkReadSettingsTest extends WebTestCase
         self::assertSame(0, $this->reread()->markReadAfter);
     }
 
+    /** Two forms on one card: saving either leaves the other's choice alone. */
+    public function testArchivingLeavesMailUnreadUntilAskedOtherwise(): void
+    {
+        $page = $this->client->request('GET', '/settings/reading');
+
+        self::assertFalse($this->reread()->archiveMarksRead);
+        self::assertSame('0', $page->filter('input[name="archiveMarksRead"]:checked')->attr('value'));
+
+        $this->post(['markRead' => 'never']);
+        $this->post(['archiveMarksRead' => '1']);
+
+        self::assertTrue($this->reread()->archiveMarksRead);
+        self::assertNull($this->reread()->markReadAfter, 'the other form was not posted');
+
+        $this->post(['markRead' => 'open']);
+
+        self::assertTrue($this->reread()->archiveMarksRead);
+
+        $this->post(['archiveMarksRead' => '0']);
+
+        self::assertNull($this->reread()->getSetting(User::SETTING_ARCHIVE_MARKS_READ), 'the default is the absent key');
+    }
+
     /** @param array<string, string> $fields */
     private function post(array $fields): void
     {

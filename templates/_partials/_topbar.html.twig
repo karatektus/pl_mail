@@ -5,7 +5,7 @@
    the 36px buttons become 32px, and Sync now and the help menu move into the
    user menu, where they are entries rather than icons. That is 408px of bar
    brought under 320. #}
-<header class="shell-topbar flex items-center gap-2 px-4 h-14 flex-shrink-0 pane shell-chrome relative z-20 max-sm:gap-1 max-sm:px-2"
+<header class="shell-topbar flex items-center gap-2 px-4 h-14 shrink-0 pane shell-chrome relative z-20 max-sm:gap-1 max-sm:px-2"
         data-controller="ui--titlebar">
 
     {# Burger — opens the drawer on mobile, collapses to the icon rail on md+.
@@ -24,7 +24,7 @@
         class="{{ _noSidebar ? 'invisible ' : '' }}flex items-center justify-center w-9 h-9 max-sm:w-8 max-sm:h-8 rounded-lg
                text-ink-muted
                hover:bg-hover
-               transition-colors flex-shrink-0"
+               transition-colors shrink-0"
         aria-label="{{ 'sidebar.toggle'|trans }}"
         title="{{ 'sidebar.toggle'|trans }}"
         data-action="click->ui--sidebar-drawer#toggle"
@@ -35,7 +35,7 @@
     {# Logo #}
     <a
         href="{{ path('app_mail_inbox') }}"
-        class="shell-logo flex items-center gap-2 flex-shrink-0 md:w-52 no-underline"
+        class="shell-logo flex items-center gap-2 shrink-0 md:w-52 no-underline"
         aria-label="{{ 'app.name'|trans }}"
     >
         {# The user's logo (Settings → Appearance → Logo). The pl mark is
@@ -73,12 +73,12 @@
         {% import '_partials/_logo_mark.html.twig' as logo %}
         {% set _logoCurrent = logo_current() %}
         {% set _logoClassic = _logoCurrent.custom is null and appearance().effectiveLogoMotif.value == 'pl' %}
-        <span class="flex flex-shrink-0" data-logo-live-mark {{ _logoClassic ? '' : 'hidden' }}>
+        <span class="flex shrink-0" data-logo-live-mark {{ _logoClassic ? '' : 'hidden' }}>
             {{- logo.mark(appearance().effectiveLogoStyle, 36, appearance().theme.isDark, true) -}}
         </span>
         {% for _chrome in ['light', 'dark'] %}
             <img data-logo-live-icon="{{ _chrome }}" alt="" width="36" height="36" decoding="async"
-                 class="size-9 flex-shrink-0 {{ _chrome == 'dark' ? 'hidden dark:block' : 'dark:hidden' }}"
+                 class="size-9 shrink-0 {{ _chrome == 'dark' ? 'hidden dark:block' : 'dark:hidden' }}"
                  {% if _logoClassic %}hidden{% else %}src="{{ _chrome == 'dark' ? _logoCurrent.barDark : _logoCurrent.bar }}"{% endif %}>
         {% endfor %}
         {# ClockPlacement::Brand: a second line under the wordmark, in width
@@ -137,7 +137,7 @@
         <button
             type="button"
             class="md:hidden flex items-center justify-center w-9 h-9 max-sm:w-8 max-sm:h-8 rounded-lg
-                   text-ink-muted hover:bg-hover transition-colors flex-shrink-0"
+                   text-ink-muted hover:bg-hover transition-colors shrink-0"
             aria-expanded="false"
             aria-controls="search-shell"
             aria-label="{{ 'header.search.open'|trans }}"
@@ -382,14 +382,14 @@
             data-ui--modal-title-value="{{ 'calendar.soon.title'|trans }}"
             data-ui--modal-size-value="wide"
             class="relative flex cursor-pointer items-center h-9 max-sm:h-8 rounded-lg
-                   transition-colors flex-shrink-0
+                   transition-colors shrink-0
                    text-ink-muted hover:bg-hover
                    {{ clockOnSoon
                        ? 'gap-1.5 justify-center min-w-9 max-sm:min-w-8 sm:px-2.5 sm:bg-sunken sm:border sm:border-field-border' ~ (soonest ? '' : ' max-sm:hidden')
                        : 'justify-center w-9 max-sm:w-8' }}"
             aria-label="{{ 'calendar.soon.open'|trans }}"
             title="{{ soonest
-                ? soonest.event.title ~ ' · ' ~ soonest.startsAt|intl_date('EEEdMMM', soonest.event.isAllDay ? false : null)
+                ? soonest.title ~ ' · ' ~ soonest.startsAt|intl_date('EEEdMMM', soonest.event.isAllDay ? false : null)
                 : 'calendar.soon.title'|trans }}"
         >
             <i class="{{ soonest ? soonest.icon : 'fa-regular fa-clock' }} text-base" aria-hidden="true"></i>
@@ -499,7 +499,7 @@
     </div>
 
     {# Right actions #}
-    <div class="flex items-center gap-1 flex-shrink-0">
+    <div class="flex items-center gap-1 shrink-0">
         {# Help and feedback: What's new and Send feedback (#165). The dot is
            releases this person has not been shown, and it is off for somebody
            who asked for quiet — the same answer that keeps the dialog from
@@ -515,7 +515,7 @@
                     aria-label="{{ 'whats_new.menu.label'|trans }}"
                     title="{{ 'whats_new.menu.label'|trans }}"
                     class="relative flex cursor-pointer items-center justify-center w-9 h-9 max-sm:w-8 max-sm:h-8 rounded-lg
-                           text-ink-muted hover:bg-hover transition-colors flex-shrink-0">
+                           text-ink-muted hover:bg-hover transition-colors shrink-0">
                 <i class="fa-regular fa-circle-question text-base" aria-hidden="true"></i>
                 {% if whatsNewDot %}
                     <span class="absolute top-1.5 right-1.5 size-2 rounded-full bg-accent"
@@ -590,7 +590,7 @@
             }|json_encode }}"
             data-action="click->mail--sync-now#run"
             class="flex cursor-pointer items-center justify-center w-9 h-9 max-sm:w-8 max-sm:h-8 rounded-lg
-                   text-ink-muted hover:bg-hover transition-colors flex-shrink-0
+                   text-ink-muted hover:bg-hover transition-colors shrink-0
                    disabled:cursor-default disabled:opacity-60 max-sm:hidden"
             aria-label="{{ 'sync_now.label'|trans }}"
             title="{{ 'sync_now.label'|trans }}"

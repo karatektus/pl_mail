@@ -3,9 +3,9 @@ mail/_insight_strip.html.twig
 ─────────────────────────────────────────────────────────────────────────────
 The insights a conversation carries, as a compact strip above the message
 body: icon tile, title, when, and the one action worth a button — tracking the
-parcel, opening the thing on GitHub. The mail below states these facts in
-prose; the strip states them in a glance, which is the whole trade of an
-insight (see MailInsight).
+parcel, opening the thing on GitHub, copying the login code. The mail below
+states these facts in prose; the strip states them in a glance, which is the
+whole trade of an insight (see MailInsight).
 
 Included from both reading panes — _message_content and _thread_content — with
 `only`, so it names its whole contract:
@@ -39,6 +39,7 @@ the Happening Soon rows give for their provenance link.
             {% for insight in insights %}
                 {% set trackingUrl = insight.payload.trackingUrl|default(null) %}
                 {% set externalUrl = insight.payload.url|default(null) %}
+                {% set code = insight.payload.code|default(null) %}
                 {% set status = insight.payload.status|default(null) %}
                 {% set statusTone = {
                     'announced':        'border-ink-faint/40 text-ink-muted',
@@ -52,7 +53,8 @@ the Happening Soon rows give for their provenance link.
                 <div data-insight-card
                      data-insight-kind="{{ insight.kind.value }}"
                      class="flex min-w-0 max-w-full items-center gap-2.5 rounded-pane border border-line
-                            bg-surface py-2 pl-2 pr-3 shadow-sm">
+                            bg-surface py-2 pl-2 pr-3 shadow-sm
+                            {{ code is not empty ? 'relative hover:bg-hover transition-colors' }}">
 
                     {% include 'insight/_kind_chip.html.twig' with { kind: insight.kind, size: 'h-8 w-8' } only %}
 
@@ -82,8 +84,9 @@ the Happening Soon rows give for their provenance link.
                     </div>
 
                     {# One primary action per card: the tracking page where there
-                       is one, else the thing on GitHub. Never both — a compact
-                       card with two buttons is a wide card with none pressed. #}
+                       is one, else the thing on GitHub, else the code to copy.
+                       Never two — a compact card with two buttons is a wide
+                       card with none pressed. #}
                     {% if trackingUrl is not empty %}
                         <a href="{{ trackingUrl }}"
                            target="_blank" rel="noopener noreferrer"
@@ -96,6 +99,14 @@ the Happening Soon rows give for their provenance link.
                     {% elseif externalUrl is not empty %}
                         {% include 'insight/_external_link.html.twig'
                             with { url: externalUrl, kind: insight.kind, class: 'ml-1' } only %}
+                    {% elseif code is not empty %}
+                        {# The ::after covers the card, so a press anywhere on it
+                           copies. The card itself is not the button: a button
+                           may not hold the paragraphs above. #}
+                        {% include 'insight/_copy_code.html.twig' with {
+                            code: code,
+                            class: 'ml-1 after:absolute after:inset-0 after:rounded-pane',
+                        } only %}
                     {% endif %}
                 </div>
             {% endfor %}

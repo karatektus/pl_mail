@@ -53,6 +53,9 @@ final class PerformancePanelTest extends WebTestCase
         $this->client->loginUser($admin);
 
         $this->connection->beginTransaction();
+        // The tree as a new install has it: with team features on, Team's
+        // pages sit between System and the developer tools.
+        $this->connection->executeStatement('DELETE FROM instance_features');
         // Other tests' held mail would be in the table too; this one wants to
         // count its own.
         $this->connection->executeStatement('UPDATE message SET category_held_at = NULL, category_released_at = NULL');

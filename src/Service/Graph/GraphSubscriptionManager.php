@@ -8,12 +8,11 @@ use App\Domain\Enum\PushHealth;
 use App\Domain\Exception\GraphApiException;
 use App\Domain\Interface\PushSubscriptionManagerInterface;
 use App\Entity\Mail\Account;
+use App\Service\Calendar\Push\PushCallbackUrl;
 use App\Service\Mail\GraphApiClient;
-use App\Service\Setup\PublicUrlSetting;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * Owns the lifecycle of Graph change subscriptions (push).
@@ -43,13 +42,12 @@ final readonly class GraphSubscriptionManager implements PushSubscriptionManager
 
     public function __construct(
         private GraphApiClient         $apiClient,
-        private UrlGeneratorInterface  $urlGenerator,
         private EntityManagerInterface $em,
         private LoggerInterface        $logger,
         // Resolved per call, not injected as a string: the workers that build
         // subscriptions are long-running, and the URL is typically saved from
         // the setup screen after they have booted.
-        private PublicUrlSetting       $publicUrl,
+        private PushCallbackUrl        $callback,
     ) {}
 
     /**
@@ -65,7 +63,7 @@ final readonly class GraphSubscriptionManager implements PushSubscriptionManager
 
     public function isConfigured(): bool
     {
-        return $this->isPubliclyRoutable();
+        return $this->callback->isPubliclyRoutable();
     }
 
     public function messageKey(): string
@@ -122,10 +120,10 @@ final readonly class GraphSubscriptionManager implements PushSubscriptionManager
             return false;
         }
 
-        if (false === $this->isPubliclyRoutable()) {
+        if (false === $this->callback->isPubliclyRoutable()) {
             $this->logger->warning('GraphSubscriptionManager: no usable public base URL, staying on polling', [
                 'accountId'     => $account->id,
-                'publicBaseUrl' => $this->publicUrl->current() ?? '',
+                'publicBaseUrl' => $this->callback->base(),
             ]);
 
             return false;
@@ -147,6 +145,8 @@ final readonly class GraphSubscriptionManager implements PushSubscriptionManager
                 $expiresAt,
             );
         } catch (\Throwable $e) {
+            $this->callback->noteRefusal($e->getMessage());
+
             $this->logger->error('GraphSubscriptionManager: subscription failed, falling back to polling', [
                 'accountId' => $account->id,
                 'error'     => $e->getMessage(),
@@ -307,49 +307,12 @@ final readonly class GraphSubscriptionManager implements PushSubscriptionManager
 
     private function notificationUrl(): string
     {
-        return $this->absolute('app_graph_notification');
+        return $this->callback->of('app_graph_notification');
     }
 
     private function lifecycleUrl(): string
     {
-        return $this->absolute('app_graph_lifecycle');
-    }
-
-    /**
-     * Build against the configured public base URL, not the request context —
-     * see the class docblock on reverse proxies.
-     */
-    private function absolute(string $route): string
-    {
-        $path = $this->urlGenerator->generate($route);
-
-        return rtrim((string) $this->publicUrl->current(), '/') . $path;
-    }
-
-    /**
-     * Graph refuses any notification URL that is not HTTPS, and will never
-     * reach localhost. Catching that here turns a confusing remote validation
-     * error into a clear local log line.
-     */
-    private function isPubliclyRoutable(): bool
-    {
-        $base = trim((string) $this->publicUrl->current());
-
-        if ('' === $base) {
-            return false;
-        }
-
-        if (false === str_starts_with($base, 'https://')) {
-            return false;
-        }
-
-        $host = parse_url($base, PHP_URL_HOST);
-
-        if (false === is_string($host)) {
-            return false;
-        }
-
-        return false === in_array($host, ['localhost', '127.0.0.1', '::1'], true);
+        return $this->callback->of('app_graph_lifecycle');
     }
 
     /**

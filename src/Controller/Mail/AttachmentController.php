@@ -8,7 +8,7 @@ use App\Domain\Helper\InlineDisposition;
 use App\Domain\Helper\MediaAttachment;
 use App\Domain\Helper\PdfAttachment;
 use App\Entity\Mail\MessagePart;
-use App\Security\Voter\OwnershipVoter;
+use App\Security\Voter\MailboxVoter;
 use App\Service\Mail\AttachmentResolver;
 use App\Service\Mail\AttachmentThumbnailer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -54,7 +54,7 @@ final class AttachmentController extends AbstractController
     #[Route('/mail/attachment/{id}/preview', name: 'app_mail_attachment_preview', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function preview(MessagePart $part): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $part);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $part);
 
         // Ciphertext: there is nothing in it a viewer could show. See MessagePart::$sealed.
         if (true === $part->sealed) {
@@ -91,7 +91,7 @@ final class AttachmentController extends AbstractController
     #[Route('/mail/attachment/{id}/video', name: 'app_mail_attachment_video', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function video(MessagePart $part): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $part);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $part);
 
         $type = true === $part->sealed ? null : MediaAttachment::videoType($part->contentType, $part->filename);
 
@@ -122,7 +122,7 @@ final class AttachmentController extends AbstractController
     #[Route('/mail/attachment/{id}/thumbnail', name: 'app_mail_attachment_thumbnail', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function thumbnail(MessagePart $part): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $part);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $part);
 
         $path = $this->thumbnailer->thumbnailPath($part);
 
@@ -145,7 +145,7 @@ final class AttachmentController extends AbstractController
     #[Route('/mail/attachment/{id}', name: 'app_mail_attachment', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function serve(MessagePart $part, Request $request): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $part);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $part);
 
         $absolutePath = $this->attachmentResolver->absolutePathFor($part);
         // A sealed part is an OpenPGP message, whatever the browser said the

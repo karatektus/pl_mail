@@ -1,4 +1,8 @@
 account:
+    picture_removed: 'Image supprimée. Le compte affiche de nouveau votre photo de profil.'
+    picture_set: 'Image enregistrée.'
+    hidden_off: 'De nouveau affichée.'
+    hidden_on: 'Masquée. Elle continue de se synchroniser et revient avec le même bouton.'
     add_title: Ajouter un compte
     added: Compte ajouté
     colour_set: Couleur du compte modifiée
@@ -76,6 +80,11 @@ account:
             legend: 'Utiliser ce compte pour'
             tasks_microsoft: '(Microsoft To Do)'
     primary_set: Compte principal modifié
+    refused:
+        domain: 'Vous ne pouvez ajouter que des boîtes mail en %domains%.'
+        limit: 'Vous avez atteint la limite de %count% boîte mail pour votre compte.|Vous avez atteint la limite de %count% boîtes mail pour votre compte.'
+        oauth_off: 'L’ajout de boîtes mail via Google ou Microsoft est désactivé pour votre compte.'
+        own_off: 'L’ajout de vos propres boîtes mail est désactivé pour votre compte.'
     removal_started: 'Suppression du compte. Son courrier est supprimé en arrière-plan ; le serveur garde sa copie.'
     removed: Compte supprimé
     service:
@@ -129,6 +138,104 @@ account:
     updated: Compte mis à jour
 
 admin:
+    mailboxes:
+        key:
+            heading: 'Clé de chiffrement'
+            waiting_owner: '%owner% a déjà une clé pour cette adresse et a été invité à la partager avec la boîte. D''ici là, les membres ne peuvent pas lire les messages chiffrés qui y arrivent.'
+            none: 'Cette boîte n''a pas encore de clé, donc personne ne peut lire les messages chiffrés qui lui sont envoyés. Créez-en une ou importez une clé existante.'
+            make: 'Créer une clé'
+            import: 'Importer une clé existante'
+            import_key: 'Clé privée (armored)'
+            import_passphrase: 'Sa phrase secrète'
+            import_submit: 'Importer'
+            origin:
+                adopted: 'Partagée par le propriétaire'
+                generated: 'Créée ici'
+                imported: 'Importée'
+            expires: 'expire le %date%'
+            export: 'Clé publique'
+            holders: 'Qui détient la clé'
+            receiving_fingerprint: 'Empreinte de la clé avec laquelle cette personne la reçoit'
+            state:
+                holds: 'La détient'
+                waiting: 'En attente'
+                no_key: 'N''a pas encore déverrouillé le chiffrement'
+            not_held: 'Vous ne détenez pas cette clé vous-même et ne pouvez donc pas la transmettre. Le propriétaire ou un administrateur qui la détient peut le faire.'
+            hand_over: 'Remettre la clé à %count% personne|Remettre la clé à %count% personnes'
+            replace: 'Remplacer la clé'
+            replace_help: 'Une nouvelle clé pour les nouveaux messages. L''ancienne reste, pour que les anciens messages s''ouvrent encore. Tous ceux qui détiennent la clé reçoivent la nouvelle.'
+            replace_submit: 'Créer une nouvelle clé'
+            publish:
+                heading: "Publication"
+                intro: "Pour que d’autres trouvent la clé de la boîte par son adresse. Seule sa clé publique sort."
+                wkd: "Web Key Directory de cette installation"
+                wkd_new: "pas encore publiée"
+                wkd_start: "Publier"
+                wkd_stop: "Ne plus publier"
+                wkd_include: "Publier aussi les nouvelles adresses"
+                wkd_confirm: "Publier la clé de la boîte dans le Web Key Directory de cette installation pour %addresses% ? Tout le monde pourra alors la trouver par ces adresses. Les adresses ajoutées plus tard ne sont publiées que si vous publiez à nouveau."
+                wkd_on: "La clé de la boîte est maintenant dans le Web Key Directory."
+                wkd_off: "La clé de la boîte n’est plus dans le Web Key Directory."
+                button: "Publier sur %host%"
+                again: "Renvoyer les liens de confirmation"
+                refresh: "Vérifier à nouveau"
+                confirm: "Publier la clé de la boîte sur %host% ? Tout le monde la trouvera alors par les adresses de la boîte, et un serveur de clés n’oublie guère. %host% envoie un lien à chaque adresse ; il arrive dans la boîte partagée, et tout membre peut l’ouvrir."
+                sent: "Le serveur de clés a répondu et a envoyé ses liens de confirmation à la boîte."
+                refreshed: "Le serveur de clés a répondu ; l’état ci-dessous est ce qu’il a dit."
+                unavailable: "Cette installation ne publie pas sur ce serveur de clés."
+                state:
+                    none: "Non publiée sur %host%"
+                    unpublished: "%email% — sur %host%, mais introuvable par cette adresse pour l’instant"
+                    pending: "%email% — en attente : %host% a envoyé un lien à cette adresse, dans la boîte partagée"
+                    published: "%email% — publiée : tout le monde la trouve sur %host%"
+                    revoked: "%email% — révoquée sur %host%"
+            locked: 'Votre trousseau doit être déverrouillé pour cela.'
+            failed: 'La clé n''a pas pu être remise. Réessayez.'
+            wrong_passphrase: 'Cette phrase secrète n''ouvre pas la clé.'
+            hardware_key: 'Cette clé se trouve sur une carte à puce et ne peut pas être utilisée ici.'
+        access:
+            add: 'Ajouter'
+            groups: 'Groupes'
+            people: 'Personnes'
+            add_label: 'Donner accès à'
+            none: 'Personne d''autre que le propriétaire n''y a encore accès.'
+            always_visible: 'Toujours visible — ne peut pas être masquée'
+            manage_help: 'Paramètres, adresses et accès des autres. Inclut tout.'
+            manage: 'Gérer'
+            send: 'Envoi'
+            mail: 'Courrier'
+            remove: 'Retirer l''accès de %name%'
+            owner_already: 'Le propriétaire a déjà tous les droits.'
+            intro: '%owner% possède cette boîte et peut tout faire. Donnez ici accès à d''autres personnes ou groupes ; les droits d''une personne s''additionnent entre sa propre ligne et celles de ses groupes.'
+            intro_organisation: 'Cette boîte d''organisation n''appartient à personne : chacun y accède par une ligne ici. Quiconque a Gérer peut modifier cette liste, comme un administrateur.'
+            open: 'Accès'
+            title: 'Accès à %mailbox%'
+        note: 'Seules les boîtes configurées par un administrateur peuvent être partagées. Chacune apparaît chez ses membres sous Boîtes partagées, comme une boîte de réception à part.'
+        none: 'Aucune boîte n''a encore été configurée par un administrateur. Ajoutez-en une avec Nouvelle boîte, ou sur la page d''une personne dans Utilisateurs.'
+        not_shared: 'non partagée'
+        shared_with: 'partagée avec %count% personne ou groupe|partagée avec %count% personnes ou groupes'
+        owner: 'Appartient à %name%'
+        organisation:
+            add: 'Nouvelle boîte'
+            add_title: 'Nouvelle boîte d''organisation'
+            edit_title: 'Modifier la boîte d''organisation'
+            note: 'Cette boîte n''appartient à personne. Après l''enregistrement, donnez-y accès à des personnes ou des groupes ; ceux qui ont Gérer pourront ensuite le faire eux-mêmes.'
+            through_sign_in: 'Plutôt par une connexion d''organisation'
+            sign_in_title: 'Nouvelle boîte d''organisation par une connexion d''organisation'
+            sign_in_note: 'Le fournisseur est interrogé sur la boîte avant tout enregistrement. Elle n''appartient à personne ; donnez ensuite accès aux personnes.'
+            owner: 'Boîte d''organisation : n''appartient à personne'
+            edit: 'Modifier %mailbox%'
+            remove: 'Supprimer %mailbox%'
+            remove_confirm: 'Supprimer %mailbox% pour tous ceux qui y ont accès ? Ses messages sont supprimés ici, pas sur le serveur.'
+            convert: 'Faire de %mailbox% une boîte d''organisation'
+            convert_confirm: 'Faire de %mailbox% une boîte d''organisation ? %name% n''en est plus propriétaire et la garde avec tous les droits, Gérer compris. Ses agendas, listes de tâches et carnets d''adresses la suivent. Impossible d''annuler ici.'
+            oauth_google: 'Se connecter avec Google en tant que la boîte'
+            oauth_microsoft: 'Se connecter avec Microsoft en tant que la boîte'
+            oauth_help: 'Pour une adresse gmail.com, outlook.com ou une autre adresse Google ou Microsoft : vous vous connectez une fois, en tant que la boîte, sur la page de Google ou de Microsoft. Si son mot de passe y change ou si l''accès est révoqué, la synchronisation s''arrête jusqu''à ce qu''un administrateur ou une personne qui la gère se reconnecte.'
+            reconnect: 'Se reconnecter'
+            signed_in: '%mailbox% est configurée comme boîte d''organisation. Donnez-y maintenant accès à des personnes.'
+            already: '%mailbox% est déjà une boîte d''organisation. Reconnectez-la plutôt depuis sa ligne.'
+        heading: 'Boîtes configurées par un administrateur'
     accounts:
         account: 'Compte'
         heading: 'Comptes'
@@ -483,12 +590,24 @@ admin:
 
                     Seul le courrier susceptible de contenir un événement est lu, et seulement aussi loin que la période l’indique. Les événements que vous avez modifiés ou supprimés restent tels quels.
                 summary: 'Relire le courrier stocké pour les événements'
+            gmail_charset:
+                explanation: >-
+                    Gmail livre déjà convertis les e-mails écrits dans des jeux de caractères japonais et certains jeux chinois et coréens, et ils étaient convertis une seconde fois : le texte était enregistré sous forme de points d'interrogation et de caractères erronés.
+
+                    Cela récupère de nouveau les messages Gmail qui utilisent un tel jeu de caractères et remplace le texte là où il diffère. Les comptes Gmail doivent être connectés.
+                summary: 'Réparer le texte japonais, chinois et coréen illisible des e-mails Gmail'
             gmailify_placement:
                 explanation: >-
                     Pour un compte IMAP dont un compte Gmail relève aussi le courrier, plMail recopiait le classement de Gmail sur la copie IMAP : le courrier que Gmail avait archivé ou supprimé allait ici dans Archives ou Corbeille alors que le serveur IMAP l’avait encore dans la boîte de réception.
 
                     Ceci remet chaque message de ce type là où son dossier IMAP l’indique. Lancez-le quand personne ne déplace de courrier, sinon un déplacement pas encore arrivé au serveur peut revenir un instant.
                 summary: 'Remettre le courrier IMAP relevé par Gmail dans son dossier'
+            graph_inline_images:
+                explanation: >-
+                    Les e-mails Microsoft 365 dont les seules pièces jointes étaient des images dans le texte étaient enregistrés sans elles : les images apparaissaient comme des rectangles vides.
+
+                    Cela demande à Microsoft les pièces jointes de ces messages et nettoie de nouveau leur copie d'affichage. Les comptes Microsoft doivent être connectés.
+                summary: 'Récupérer les images manquantes dans le texte des e-mails Microsoft 365'
             headers:
                 explanation: >-
                     Le courrier stocké avant l’uniformisation des noms d’en-têtes les a gardés tels que chaque fournisseur les écrivait ("List-Id", "list_id"). Les filtres qui testent un en-tête ne trouvaient pas ces messages. Ceci réécrit les noms d’en-têtes stockés sous une seule forme ; les valeurs ne changent pas.
@@ -519,6 +638,12 @@ admin:
                 explanation: >-
                     Relit le courrier stocké dans Principal à la recherche de dates écrites en phrases — « voyons-nous jeudi à 15 h » — et les propose pour l’agenda. Un message qui a déjà une proposition, ou dont vous avez rejeté la proposition, n’est pas touché.
                 summary: 'Relire le courrier stocké pour proposer des dates'
+            reactions:
+                explanation: >-
+                    Les réactions Gmail arrivées avant que plMail ne les connaisse étaient affichées comme un message avec une pièce jointe nommée "attachment".
+
+                    Ceci les marque comme réactions, pour qu’elles s’affichent sur le message auquel elles répondent, et retire la pièce jointe. Les réactions récupérées par l’API Gmail n’ont jamais gardé cette partie et restent telles quelles.
+                summary: 'Afficher sur leur message les réactions Gmail reçues avant cette mise à jour'
             recipients:
                 explanation: >-
                     Le courrier synchronisé en IMAP avant une correction n’a stocké aucune liste À et Cc, bien que les en-têtes aient été conservés. Ceci remplit les listes vides à partir de ces en-têtes. Les destinataires déjà présents restent tels quels.
@@ -568,6 +693,10 @@ admin:
                 explanation: >-
                     Le courrier HTML utilisant des éléments que le nettoyage ne connaissait pas — certaines confirmations de réservation, par exemple — pouvait s’afficher avec un corps vide. Ceci lit chaque message HTML et nettoie à nouveau la copie d’affichage de ceux qui contiennent un tel élément.
                 summary: 'Restaurer le courrier HTML affiché vide à cause d’éléments inconnus'
+            safe_html_wide_screen_media:
+                explanation: >-
+                    Un e-mail HTML conçu d'abord pour le téléphone, qui active sa mise en page bureau par une règle d'écran de largeur minimale, s'affichait en mise en page mobile dans le volet de lecture d'un ordinateur : les colonnes côte à côte s'empilaient et des boutons étaient repoussés sur un côté. Cela nettoie de nouveau la copie d'affichage de ces messages avec les règles corrigées.
+                summary: 'Rétablir la mise en page bureau des e-mails HTML conçus d''abord pour le téléphone'
             safe_html_xhtml_namespace:
                 explanation: >-
                     Le courrier HTML qui déclare l’espace de noms XHTML, comme beaucoup de modèles de lettres d’information, était enregistré sans sa feuille de style : espacements, styles des liens et mise en page des images étaient perdus. Ceci nettoie à nouveau la copie d’affichage de ces messages avec les règles corrigées.
@@ -781,6 +910,77 @@ admin:
         retry: 'Relancer'
         retry_all: 'Tout relancer'
         retry_all_confirm: 'Relancer tous les messages en échec ?'
+    sign_ins:
+        heading: 'Connexions d’organisation'
+        add_microsoft: 'Ajouter Microsoft 365'
+        add_google: 'Ajouter Google Workspace'
+        kind_microsoft: 'Application Microsoft 365'
+        kind_google: 'Compte de service Google Workspace'
+        mailbox_count: '%count% boîte|%count% boîtes'
+        with_collections: 'agendas et contacts'
+        edit: 'Modifier la connexion'
+        delete: 'Supprimer la connexion'
+        delete_confirm: 'Supprimer la connexion « %name% » ?'
+        in_use: '« %name% » est utilisée par %count% boîte. Retirez d’abord la boîte.|« %name% » est utilisée par %count% boîtes. Retirez-les d’abord.'
+        none: 'Aucune connexion d’organisation pour l’instant. Elle permet à plMail d’atteindre des boîtes Microsoft 365 ou Google Workspace, sans que leurs utilisateurs aient besoin d’un compte là-bas.'
+        note: 'Les identifiants atteignent chaque boîte que l’organisation autorise. Seuls les administrateurs voient cette page ; les secrets sont chiffrés et jamais réaffichés.'
+        field:
+            name: 'Nom'
+            name_help: 'Ainsi l’affichent cette page et le formulaire des boîtes.'
+            name_placeholder: 'Contoso Microsoft 365'
+            tenant: 'Locataire'
+            tenant_help: 'L’ID d’annuaire (locataire), ou un domaine vérifié par le locataire.'
+            client_id: 'ID d’application (client)'
+            secret: 'Secret client'
+            key: 'Clé du compte de service (JSON)'
+            key_help: 'Le fichier de clé JSON que Google Cloud vous a donné pour le compte de service, collé en entier.'
+            keep_help: 'Laisser vide pour garder celui enregistré.'
+            collections: 'Aussi les agendas et contacts'
+            collections_help_google: 'Cochez seulement si la délégation au niveau du domaine accorde aussi les scopes agenda et contacts : Google refuse un jeton qui demande plus que ce qui a été accordé.'
+        error:
+            name_taken: 'Une connexion porte déjà ce nom.'
+            key: 'Ce n’est pas une clé JSON de compte de service.'
+            tenant: 'Saisissez l’ID du locataire ou un domaine comme contoso.onmicrosoft.com.'
+        test:
+            button: 'Tester'
+            title: 'Tester « %name% »'
+            address: 'Adresse de la boîte'
+            address_help: 'Une boîte que la connexion doit atteindre. Google vérifie la délégation pour cette adresse.'
+            ok: 'Le fournisseur a délivré un jeton : la connexion fonctionne.'
+            refused: 'Le fournisseur a refusé : %error% — %message%'
+            unreachable: 'Le fournisseur est injoignable : %message%'
+        setup:
+            microsoft_title: 'Configurer Microsoft 365'
+            microsoft_1: 'Dans le centre d’administration Entra, inscrivez une application (locataire unique) et ajoutez un secret client.'
+            microsoft_2: 'Sous Autorisations d’API, ajoutez les autorisations d’application Microsoft Graph Mail.ReadWrite et Mail.Send, et Calendars.ReadWrite et Contacts.ReadWrite pour les agendas et contacts. Accordez ensuite le consentement administrateur.'
+            microsoft_3: 'Limitez l’application aux boîtes partagées avec une stratégie d’accès aux applications ou le RBAC pour les applications dans Exchange Online ; sinon elle atteint toutes les boîtes.'
+            microsoft_4: 'Saisissez ici l’ID du locataire, l’ID d’application et le secret.'
+            google_title: 'Configurer Google Workspace'
+            google_1: 'Dans Google Cloud, créez un compte de service et une clé JSON pour lui.'
+            google_2: 'Dans la console d’administration Workspace, sous Sécurité → Commandes des API → Délégation au niveau du domaine, ajoutez l’ID client du compte de service.'
+            google_3: 'Accordez-lui %scopes%, et les scopes agenda et contacts si vous les voulez. La boîte doit être un utilisateur Workspace (avec licence ou utilisateur de boîte partagée).'
+    groups:
+        add: 'Ajouter un groupe'
+        delete: 'Supprimer le groupe'
+        delete_confirm: "Supprimer le groupe « %name% » ?\nSes membres gardent leur compte. Seul ce qui a été donné au groupe lui-même disparaît."
+        edit: 'Modifier le groupe'
+        error:
+            name_taken: 'Un groupe porte déjà ce nom.'
+        field:
+            members: 'Membres'
+            members_placeholder: 'Rechercher des personnes à ajouter…'
+            members_sso_help: 'L’authentification unique décide qui fait partie de ce groupe : toutes les personnes dont la claim de groupes le nomme, mis à jour à chaque connexion.'
+            name: 'Nom'
+            name_placeholder: 'Support'
+            sso_value: 'Suivre un groupe de l’authentification unique'
+            sso_value_help: 'Un groupe tel que votre fournisseur le nomme dans la claim « %claim% ». Les membres viennent alors du fournisseur à chaque connexion. Laissez vide pour les choisir vous-même.'
+            sso_value_help_no_claim: 'Pour reprendre les membres de votre fournisseur de connexion, indiquez d’abord dans Administration → SSO quelle claim liste les groupes d’une personne. Laissez vide pour les choisir vous-même.'
+        follows_sso_title: 'Suit « %value% » de l’authentification unique'
+        heading: 'Groupes'
+        member_count: '%count% membre|%count% membres'
+        no_members: 'Pas encore de membres'
+        none: 'Pas encore de groupes. Un groupe donne des boîtes partagées et des règles à plusieurs personnes à la fois.'
+        note: 'Les membres reçoivent tout ce qui est donné à leur groupe. Les réglages faits pour une personne l’emportent sur ceux de ses groupes.'
     insight_reports:
         clear_handled:
             button: 'Supprimer les signalements traités'
@@ -1088,16 +1288,25 @@ admin:
         page: 'Page'
         refresh: 'Actualiser'
     nav:
+        mailboxes: 'Boîtes aux lettres'
+        group:
+            admin: 'Administration'
+            developer: 'Outils de développement'
+            team: 'Équipe'
         address: Adresse
         ai: IA
         backfills: 'Rattrapages'
         backup: Sauvegarde
         database: Base de données
         demo_stats: 'Visiteurs de la démo'
+        groups: 'Groupes'
         insight_reports: Courrier signalé
         integrations: Intégrations
         logs: Journaux
         performance: Performances
+        policies: 'Règles d’usage'
+        sign_ins: 'Connexions d’organisation'
+        templates: 'Modèles et signatures'
         push: Push
         reset: Réinitialisation
         sender_pictures: 'Images des expéditeurs'
@@ -1105,6 +1314,7 @@ admin:
         system: Système
         updates: Mises à jour
         users: Utilisateurs
+        system_mail: "Courriel système"
     performance:
         hold:
             col:
@@ -1202,6 +1412,71 @@ admin:
             heading: 'Ce que chaque worker a en attente'
             lead: 'Quel processus est en retard, et de combien. worker-ingest traite plusieurs tâches de messagerie à la fois, une par compte ; chaque autre worker traite une tâche à la fois.'
             refresh: 'Actualiser'
+    policies:
+        clear: 'Retirer la valeur de %name%'
+        col:
+            for: 'Pour %name%'
+        domains_help: 'Avec « Seulement ces domaines », on ne peut ajouter que des boîtes mail de ces domaines.'
+        domains_label: 'Domaines autorisés'
+        domains_placeholder: 'example.com, example.org'
+        domains_save: 'Enregistrer les domaines'
+        everyone_label: '%policy% pour tout le monde'
+        explain_for: 'Expliquer pour'
+        heading: 'Règles d’usage'
+        hint:
+            managed_server_settings: 'Si les personnes peuvent modifier le serveur, l’identifiant et le mot de passe d’une boîte qu’un administrateur a configurée pour elles.'
+            share_own_mailboxes: 'Si les personnes peuvent partager une boîte qu''elles ont ajoutée elles-mêmes avec quelqu''un sur ce plMail. Désactivé, cela empêche les nouveaux partages ; les partages existants restent jusqu''à ce que la propriétaire les retire.'
+            ai: 'Résumés, aide à la rédaction et recherche par le sens.'
+            encryption: 'Créer et publier des clés et envoyer chiffré. Le courrier chiffré s’ouvre toujours.'
+            groupware: 'L’agenda, les contacts et les tâches, sur le web, via JMAP et via DAV.'
+            integrations: 'Les connexions à des stockages comme Nextcloud ou Google Drive.'
+            labels: 'Créer, renommer et supprimer des libellés. Appliquer ceux qui existent reste possible.'
+            max_mailboxes: 'Combien de boîtes mail une personne peut avoir. Celles qu’elle a déjà restent.'
+            oauth: 'Connecter une boîte Google ou Microsoft en s’y identifiant.'
+            own_mailboxes: 'Si chacun peut connecter ses propres boîtes mail.'
+            rules: 'Les règles qui classent, libellent et transfèrent le courrier. Désactivées, elles sont en pause.'
+            signature: 'Modifier la signature de chaque boîte mail.'
+            templates: 'Les modèles qu’une personne écrit pour elle-même.'
+        key:
+            managed_server_settings: 'Modifier les paramètres serveur des boîtes gérées'
+            share_own_mailboxes: 'Partager ses propres boîtes'
+            ai: 'Assistant IA'
+            encryption: 'Chiffrement (PGP)'
+            groupware: 'Agenda, contacts et tâches'
+            integrations: 'Intégrations'
+            labels: 'Créer et modifier des libellés'
+            mailbox_domains: 'Domaines autorisés'
+            max_mailboxes: 'Nombre maximal de boîtes mail'
+            oauth: 'Ajouter des boîtes mail via Google ou Microsoft'
+            own_mailboxes: 'Ajouter ses propres boîtes mail'
+            rules: 'Règles et filtres'
+            signature: 'Modifier la signature'
+            templates: 'Modèles personnels'
+        lead: 'Décidez quelles fonctions chacun peut utiliser. Définissez une valeur pour tout le monde, puis donnez à un groupe ou à une personne sa propre valeur.'
+        note: 'Une fonction désactivée est aussi refusée par le serveur : dans l’application web, via JMAP et dans les applis. Désactiver les fonctions d’équipe met toutes les règles en pause sans les supprimer.'
+        order: 'Tout le monde → groupes (le plus permissif l’emporte) → la personne'
+        override:
+            add: 'Ajouter une valeur propre pour %policy%'
+            groups: 'Groupes'
+            people: 'Personnes'
+            title: '%policy% pour un groupe ou une personne'
+            who: 'Pour'
+        section:
+            features: 'Fonctions'
+            mailboxes: 'Boîtes mail'
+        source:
+            default: 'par défaut'
+            everyone: 'pour tout le monde'
+            group: 'du groupe %names%|des groupes %names%'
+            user: 'défini pour cette personne'
+        value:
+            count: '%count% boîte mail|%count% boîtes mail'
+            domains: 'Seulement ces domaines'
+            'no': 'Non'
+            no_limit: 'Sans limite'
+            'off': 'Désactivé'
+            'on': 'Activé'
+            'yes': 'Oui'
     processes:
         empty: 'Aucun signal de vie pour l’instant — les processus apparaissent ici après leur premier signal.'
         heading: 'Processus'
@@ -1292,6 +1567,32 @@ admin:
         running_for: 'depuis %duration%'
         waiting_since: 'En attente depuis'
     refresh_hint: 'Les panneaux en direct s’actualisent toutes les 10 s'
+    search:
+        label: 'Rechercher dans l’administration'
+        placeholder: 'Trouver une page…'
+        keywords:
+            mailboxes: 'boîtes partagées équipe info support accès membres droits lire organiser envoyer en tant que de la part de gérer'
+            groups: 'équipes services membres personnes sso claim'
+            policies: 'règles politiques verrouiller restreindre fonctions droits autoriser interdire oauth boîtes limite policies'
+            sign_ins: 'microsoft 365 google workspace entra inscription d’application compte de service délégation boîte partagée locataire oauth'
+            templates: 'modèles signatures préréglages organisation entreprise groupe tout le monde réponses templates'
+            users: 'personnes comptes connexion administrateur inviter désactiver'
+            address: 'domaine url nom d’hôte redirection publique base'
+            integrations: 'oauth google microsoft fournisseur identifiant client secret'
+            sso: 'authentification unique oidc openid connexion fournisseur d’identité'
+            push: 'notifications firebase fcm téléphone application'
+            ai: 'assistant modèle ollama llm résumé traduction'
+            sender_pictures: 'avatars gravatar libravatar photos logos'
+            backup: 'export restauration configuration sauvegarde'
+            updates: 'version publication mise à jour'
+            system: 'processus files workers redémarrage santé maintenance'
+            performance: 'délai latence temps lent'
+            database: 'postgres requêtes index instructions'
+            backfills: 'réparation données stockées'
+            logs: 'erreurs avertissements niveau de journal erreurs du navigateur'
+            insight_reports: 'mails signalés catégorisation retour'
+            reset: 'supprimer effacer réinitialiser recommencer'
+            system_mail: "courriel expéditeur noreply invitation inviter mot de passe réinitialiser oublié test sortant"
     sender_pictures:
         always_local: 'Les photos des contacts des utilisateurs et leurs propres photos de profil sont affichées dans tous les cas : elles sont déjà sur ce serveur.'
         heading: 'Images des expéditeurs'
@@ -1315,6 +1616,8 @@ admin:
             button_label_help: 'Le bouton de connexion affiche « Se connecter avec … » suivi de ce nom. Vide, il affiche « authentification unique ».'
             client_id: 'ID client'
             client_secret: 'Secret client'
+            groups_claim: 'Claim des groupes'
+            groups_claim_help: 'La claim dans laquelle votre fournisseur liste les groupes d’une personne, en général « groups ». Un chemin à points comme « realm_access.roles » atteint une claim imbriquée. Les groupes sous Équipe → Groupes qui suivent l’authentification unique sont mis à jour à partir d’elle à chaque connexion. Vide : aucun groupe n’est lu.'
             issuer: 'Émetteur'
             issuer_help: 'L’URL de l’émetteur du fournisseur, exactement comme l’indique son document de découverte. Dans Authentik, c’est « OpenID Configuration Issuer » sur la page du fournisseur.'
             password_login_disabled: 'Authentification unique uniquement'
@@ -1418,8 +1721,43 @@ admin:
         page_title: 'Redémarrage'
         unavailable_heading: 'Rien n’a été redémarré'
         unavailable_lead: 'Ce processus n’est pas le processus principal du conteneur, il ne peut donc pas l’arrêter. Lancez plutôt ceci :'
+    switch:
+        developer_tools:
+            keywords: 'performance base de données journaux backfills débogage développeur'
+            label: 'Afficher les outils de développement'
+            off_hint: 'Masqués. Performance, Base de données, Journaux et les autres restent accessibles par leur adresse.'
+        team_features:
+            confirm_off: "Désactiver les fonctions d’équipe ?\nLes boîtes partagées, les groupes et les règles sont mis en pause, pas supprimés. Personne ne peut accéder à une boîte qui n’est pas la sienne avant que vous les réactiviez."
+            keywords: 'groupes boîtes partagées règles équipe organisation entreprise'
+            label: 'Fonctions d’équipe'
+            off_hint: 'Désactivées : chacun travaille sur son propre courrier. Activées, elles ajoutent groupes, boîtes partagées et règles.'
     tables:
         heading: 'Taille des tables'
+    templates:
+        add: 'Nouveau modèle'
+        everyone: 'Tout le monde'
+        presets:
+            applies: '%name% signe avec celle de %audience% là où aucune signature n’est définie.'
+            applies_fixed: '%name% signe toujours avec celle de %audience% : Modifier la signature est désactivé pour cette personne.'
+            applies_none: 'Aucune signature prédéfinie ne s’applique à %name%.'
+            edit: 'Modifier'
+            editor_heading: 'Signature pour %audience%'
+            heading: 'Signatures prédéfinies'
+            hint: 'Une signature pour tout un groupe, ou pour tout le monde, remplie à partir du profil de chaque personne : %placeholders%. Les personnes sans signature à elles signent avec ; là où la règle Modifier la signature est désactivée, personne ne peut la changer.'
+            none: 'Aucune signature prédéfinie.'
+            preview_for: 'Aperçu pour'
+            remove: 'Supprimer'
+            remove_confirm: 'Supprimer la signature pour %audience% ?'
+            removed: 'Signature prédéfinie supprimée.'
+            saved: 'Signature prédéfinie enregistrée.'
+            set: 'Définir la signature'
+        for: 'Pour'
+        heading: 'Modèles et signatures'
+        lead: 'Donnez aux équipes les mêmes réponses aux questions courantes. Les modèles écrits ici apparaissent dans le sélecteur de modèles de chaque personne concernée, à côté des siens, et seule l’administration peut les modifier.'
+        none: 'Aucun modèle pour l’instant.'
+        organisation:
+            heading: 'Modèles de l’organisation'
+            hint: 'Pour tout le monde, ou pour les membres d’un groupe.'
     title: 'Administration'
     tokens:
         empty: 'Aucun renouvellement de jeton enregistré pour l’instant.'
@@ -1512,8 +1850,34 @@ admin:
             title: 'plMail %version% est disponible'
             body: 'Vous utilisez %running%. Ouvrez Administration → Mises à jour pour voir ce qui a changé.'
     users:
+        mailboxes:
+            organisation:
+                sign_in: 'Connexion d’organisation'
+                address: 'Adresse de la boîte'
+                address_help: 'L’utilisateur Workspace dont c’est le courrier. Google est sollicité pour un jeton au nom de cette adresse avant tout enregistrement.'
+                submit: 'Ajouter la boîte'
+                refused: 'Le fournisseur a refusé cette adresse : %error% — %message%'
+                unreachable: 'Le fournisseur est injoignable : %message%'
+                via: 'via %name%'
+            back: 'Retour'
+            form_note: 'Configurée pour %user%. Elle apparaît sans configuration, ne peut pas être supprimée par la personne, et personne ne voit le mot de passe enregistré.'
+            hidden_by_user: 'masquée par la personne'
+            own: '{0}Elle n’en a ajouté aucune elle-même.|{1}Elle en a ajouté 1 elle-même.|]1,Inf[Elle en a ajouté %count% elle-même.'
+            help: 'La personne peut les masquer, mais pas les supprimer.'
+            none: 'Aucune boîte configurée par un administrateur pour l’instant.'
+            remove_confirm: 'Supprimer %mailbox% ? Ses messages sont retirés de plMail ; le serveur garde sa copie.'
+            remove: 'Supprimer %mailbox%'
+            edit: 'Modifier %mailbox%'
+            edit_title: 'Boîte de %user%'
+            add_title: 'Nouvelle boîte pour %user%'
+            add: 'Ajouter une boîte'
+            title: 'Boîtes aux lettres'
+        policies: 'Règles d’usage'
+        sso_groups: 'Par l’authentification unique : %groups%'
+        team_offer: 'Vous travaillez ensemble ? Les fonctions d’équipe ajoutent groupes, boîtes partagées et règles.'
+        team_offer_button: 'Activer les fonctions d’équipe'
         add: Ajouter un utilisateur
-        console_note: 'Les mots de passe et la récupération de l’authentification à deux facteurs se gèrent depuis la console du serveur, pas ici — `app:user:password` et `app:user:2fa-disable`. Un administrateur capable de modifier l’un ou l’autre depuis un navigateur serait une seconde porte vers chaque boîte de cette installation.'
+        console_note: "Le mot de passe d'une personne existante ne se définit jamais ici : envoyez ou copiez un lien à usage unique depuis sa page, et elle en choisit un nouveau elle-même. Retirer un second facteur reste une commande de la console du serveur, `app:user:2fa-disable`."
         deactivate: Désactiver
         deactivate_confirm: 'Désactiver %name% ? Cette personne ne pourra plus se connecter, et tout client mail déjà connecté s’arrête aussi. Rien ne lui est supprimé, et vous pouvez la réactiver ici.'
         deactivated: 'Désactivé'
@@ -1523,12 +1887,18 @@ admin:
         edit: Modifier l’utilisateur
         field:
             email: Adresse e-mail
+            groups: 'Groupes'
+            groups_placeholder: 'Rechercher des groupes à ajouter…'
             is_admin: Administrateur
             is_admin_help: 'Peut accéder à ce panneau, gérer les utilisateurs et configurer les fournisseurs. Ne peut pas lire le courrier des autres.'
             name_first: Prénom
             name_last: Nom
+            job_title: 'Fonction'
+            phone: 'Téléphone'
             password: Mot de passe initial
-            password_help: 'Défini une seule fois, à la création du compte. Il n’est plus possible de le changer d’ici ensuite : un mot de passe oublié se réinitialise depuis la console du serveur avec `app:user:password`.'
+            invite: "Inviter au lieu de définir un mot de passe"
+            invite_help: "La personne reçoit un lien pour choisir son mot de passe, valable 7 jours : par courriel si le courriel système est configuré, sinon copié depuis sa page."
+            password_help: "Un mot de passe à usage unique : la personne choisit le sien à la première connexion. Laissez vide pour inviter."
         flash:
             deactivated: 'Désactivé. Cette personne ne peut plus se connecter tant que vous ne la réactivez pas.'
             demote_last_refused: 'C’est le dernier administrateur, la case est donc restée telle quelle — nommez d’abord quelqu’un d’autre.'
@@ -1537,7 +1907,6 @@ admin:
         heading: Utilisateurs
         last_login: 'Vu %when%'
         never_signed_in: Jamais connecté
-        no_password_edit: 'Les mots de passe ne peuvent pas être changés d’ici. Définir le mot de passe de quelqu’un d’autre ferait d’une session d’administration une porte vers sa boîte — la même raison qui fait de la suppression d’un second facteur une commande de console.'
         none: Aucun utilisateur pour l’instant.
         reactivate: Réactiver
         role:
@@ -1545,15 +1914,62 @@ admin:
         search: Rechercher des utilisateurs…
         two_factor_on: L’authentification à deux facteurs est activée
         two_factor_short: 2FA
+        no_password_edit: "Votre propre mot de passe se change sous Paramètres → Sécurité."
+        invite:
+            sent: "Invitation envoyée."
+            copy_from_page: "Ajouté. Ouvrez la personne pour copier son lien d'invitation."
+            failed: "Ajouté, mais l'invitation n'a pas pu être envoyée. Ouvrez la personne pour réessayer ou copier le lien."
+        sign_in_link:
+            invitation:
+                title: "Invitation"
+                send: "Envoyer l'invitation"
+                resend: "Renvoyer l'invitation"
+                live: "L'invitation actuelle est valable jusqu'au %expires%."
+            reset:
+                title: "Réinitialisation du mot de passe"
+                send: "Envoyer un lien de réinitialisation"
+                resend: "Envoyer un nouveau lien de réinitialisation"
+                live: "Un lien de réinitialisation est valable jusqu'au %expires%."
+            get_link: "Obtenir le lien"
+            copy: "Copier"
+            copied: "Copié"
+            copy_failed: "Échec de la copie"
+            copy_help: "Valable une fois, jusqu'au %expires%. Transmettez-le vous-même : quiconque l'a peut choisir le mot de passe de cette personne."
+            sent: "Envoyé à %address%."
+            send_failed: "Envoi impossible ; les journaux disent pourquoi. Vous pouvez copier le lien à la place."
+            help: "La personne choisit son mot de passe ; vous ne le voyez jamais. Un nouveau lien remplace le précédent."
+            help_no_sender: "Sans courriel système, copiez le lien et transmettez-le vous-même. Un nouveau lien remplace le précédent."
+            replace_confirm: "Un nouveau lien rend le lien actuel inutilisable. Continuer ?"
     version:
         hint: La version que cette installation exécute — la publication, et le commit à partir duquel elle a été construite.
         copy: Copier la version %version%
+    system_mail:
+        heading: "Courriel système"
+        intro: "Les invitations et les liens de réinitialisation du mot de passe partent d'une boîte de ce serveur, par son propre serveur sortant, avec une copie dans ses Envoyés. Aucun serveur de messagerie à part à configurer."
+        field:
+            sender: "Envoyer depuis"
+            sender_help: "Les boîtes créées par un administrateur, et les vôtres. Un alias comme noreply@ tient les réponses hors de la boîte de réception d'une personne."
+        none: "Aucun expéditeur : les liens sont seulement copiés"
+        save: "Enregistrer"
+        saved: "Enregistré."
+        test: "M'envoyer un test"
+        test_sent: "Un test est parti vers %address%."
+        test_failed: "Le test n'a pas pu être envoyé. Le serveur sortant de la boîte l'a refusé ou était injoignable ; les journaux en disent plus."
+        not_set: "Aucun expéditeur défini. « Mot de passe oublié ? » n'apparaît pas sur la page de connexion, et les liens d'invitation et de réinitialisation se copient depuis la page de la personne."
+        no_candidates: "Aucune boîte pour envoyer pour l'instant. Ajoutez-en une à vous sous Paramètres → Comptes, ou créez-en une pour quelqu'un sous Utilisateurs."
+        follow_up: "Copier un lien depuis la page d'une personne fonctionne avec ou sans expéditeur."
 # The All Mail lists — every conversation outside Spam and the bin
 # (LabelRole::AllMail). Their heading is sidebar.nav.all_mail.
 all_mail:
     empty: "Aucun message hors du spam et de la corbeille."
 
 alias:
+    other_name_added: 'Nom ajouté. Il a sa propre ligne dans le menu De.'
+    other_name_refused: 'Ce nom est vide, déjà utilisé pour cette adresse, ou de trop.'
+    other_name_removed: 'Nom supprimé.'
+    other_name_saved: 'Nom enregistré.'
+    reply_from_default_off: 'Enregistré. Les réponses partent de l''adresse à laquelle le message a été envoyé.'
+    reply_from_default_on: 'Enregistré. Les réponses de ce compte partent de son adresse par défaut.'
     added: 'Adresse ajoutée.'
     catch_all_added: 'Domaine fourre-tout ajouté.'
     catch_all_duplicate: 'Ce domaine est déjà un fourre-tout sur ce compte.'
@@ -1588,19 +2004,28 @@ attachment:
         # is no certificate, and saying otherwise would be a lie about what the
         # software does.
         action: Signer
-        draw: Dessinez votre signature, puis placez-la sur la page.
+        draw: 'Dessinez votre signature, puis cliquez à l''endroit de la page où elle doit aller.'
         clear: Recommencer
+        resize: 'Faire glisser pour agrandir la zone de dessin'
         cancel: Annuler
         place: Placer sur la page
-        hint: Faites-la glisser à sa place, puis joignez-la à une réponse.
+        hint: 'Faites glisser un tampon pour l''ajuster, puis joignez la copie à une réponse.'
+        keep_password: 'Garder le mot de passe sur la copie signée'
         download: Télécharger la copie signée
         reply: Répondre avec la copie signée
-        protected: Ce PDF est protégé, il ne peut donc pas être signé ici. Sa lecture fonctionne toujours.
+        protected: 'Ouvrez ce PDF avec son mot de passe pour le signer.'
         unreadable: Ce PDF ne peut pas être modifié ici. Sa lecture fonctionne toujours.
         use_saved: Utiliser la signature enregistrée
+        placing: 'Cliquez à l''endroit de la page où il doit aller. Échap pour annuler.'
+        remove: 'Retirer'
+        text: 'Texte'
+        text_label: 'Texte à placer, par exemple une date'
+        today: 'Date du jour'
     preview:
         download: Télécharger
+        download_unlocked: 'Télécharger déverrouillé'
         failed: Ce PDF n’a pas pu être ouvert. Vous pouvez toujours le télécharger.
+        fill_window: 'Remplir la fenêtre'
         loading: Ouverture…
         media_failed: Ce fichier ne peut pas être affiché ici. Vous pouvez toujours le télécharger.
         password:
@@ -1614,6 +2039,10 @@ attachment:
         zoom_in: Zoom avant
         zoom_out: Zoom arrière
 calendar:
+    shared:
+        section: 'Des boîtes partagées'
+        from_mailbox: 'De la boîte partagée %mailbox%'
+        read_only: 'Vous pouvez voir cet agenda partagé, mais pas le modifier.'
     # plMail's date-and-time picker; see calendar--when.
     pane:
         scope_all: "Tous"
@@ -1763,11 +2192,13 @@ calendar:
         until: jusqu’au %date%
         your_answer: Votre réponse
     error:
+        shared_alone: 'L’agenda d’une boîte partagée ne reçoit un événement que seul. Décochez les autres agendas.'
         instance_create: >-
             Une occurrence seule ne peut pas être ajoutée à un agenda. Choisissez
             « Tous les événements » pour placer cette réunion dans un autre agenda.
         invalid_times: 'Ces horaires ne conviennent pas — la fin doit venir après le début.'
         no_copies: 'Rien n’a été choisi, rien n’a donc été modifié. Cochez au moins un agenda.'
+        no_synced: "Les agendas locaux sont désactivés et aucun agenda synchronisé n’accepte d’événements. Connectez-en un sous Paramètres → Agendas."
         read_only: 'Cet événement n’est que dans des agendas qui n’acceptent pas de modifications, il est donc resté où il était.'
     event:
         alert:
@@ -1863,6 +2294,7 @@ calendar:
             mirrored: 'Cet agenda est synchronisé avec son fournisseur : l’événement atteint donc vos autres appareils'
             read_only: Cet agenda n’accepte pas de modifications
             same_remote: 'Déjà couvert : cet agenda reflète le même agenda qu’un autre coché ci-dessus'
+            show_hidden: Afficher les agendas masqués
         delete: Supprimer
         description: Description
         details_heading: 'Événement'
@@ -2152,6 +2584,8 @@ calendar:
             Événement enregistré dans %calendars%, qui est masqué — affichez cet agenda
             pour le voir.
         shown: Agenda affiché
+        soon_off: 'Retiré de « Bientôt »'
+        soon_on: 'Affiché dans « Bientôt »'
         subscriptions_saved: Abonnements enregistrés
         subscriptions_saved_kept: >-
             Abonnements enregistrés — %count% événement(s) venus du courrier plutôt que
@@ -2311,7 +2745,9 @@ compose:
         normal: Normale
     quote:
         hide: masquer le texte cité
+        remove: supprimer le texte cité
         show: afficher le texte cité
+    reply_to: 'Répondre à'
     resize:
         hint: Faites glisser pour redimensionner. Double-cliquez pour la taille standard.
         label: Redimensionner la fenêtre
@@ -2337,6 +2773,8 @@ compose:
         tomorrow_morning: Demain matin
         when: '%date%, %time%'
     status:
+        deleted_elsewhere: "Ce brouillon a été supprimé ailleurs."
+        deleted_elsewhere_kept: "Ce brouillon a été supprimé ailleurs. Votre texte est toujours là et sera enregistré comme nouveau brouillon. Les fichiers joints ont disparu ; ajoutez-les à nouveau si besoin."
         fetching: "Récupération…"
         pending_many: "%count% caractères de plus à enregistrer"
         pending_one: un caractère de plus à enregistrer
@@ -2355,10 +2793,12 @@ compose:
         too_large: Fichier trop volumineux
     add_bcc: Ajouter des destinataires en Cci
     add_cc: Ajouter des destinataires en Cc
+    add_reply_to: 'Choisir où vont les réponses'
     attach: Joindre des fichiers
     attach_failed: Impossible de joindre
     attach_remove_failed: Impossible de retirer la pièce jointe
     attach_too_large: "%name% dépasse %limit% Mo"
+    drop_to_attach: 'Déposez des fichiers pour les joindre'
     bcc: Cci
     bold: Gras
     cc: Cc
@@ -2386,6 +2826,7 @@ compose:
         settings: "Ouvrir les paramètres de chiffrement"
         failed_draft: Ce brouillon chiffré n’a pas pu être ouvert.
         no_own_key: 'Vous n’avez pas de clé pour cette adresse d’expédition : rien ne peut être signé ni chiffré depuis elle.'
+        no_mailbox_key: "Personne ne vous a encore remis la clé de cette boîte partagée : rien ne peut être signé ni chiffré depuis elle. Un administrateur ou le propriétaire de la boîte peut le faire, sur sa page Accès."
         no_own_certificate: 'Vous n’avez pas de certificat S/MIME pour cette adresse d’expédition : ce message ne peut pas être signé ni chiffré avec S/MIME.'
         failed: Le message n’a pas pu être chiffré. Rien n’a été envoyé.
         sealed_attachment: 'Chiffré : jusqu’à l’envoi du message, vous seul pouvez l’ouvrir.'
@@ -2408,8 +2849,25 @@ compose:
     expand: Agrandir
     formatting: Options de mise en forme
     forward: Transférer
+    forward_attached:
+        label: 'Transférer en pièce jointe'
+        missing: '« %subject% » n’a pas été joint : l’original n’a pas pu être récupéré auprès du fournisseur de messagerie. Réessayez plus tard.'
+    size:
+        meter: 'Environ %size% Mo sur %limit% Mo'
+        too_large: 'Ce message fait environ %size% Mo, et %account% accepte au plus %limit% Mo. Retirez une pièce jointe ou réduisez-en une.'
+        too_large_graph: 'Ce message fait environ %size% Mo, et Outlook accepte au plus %limit% Mo par Microsoft Graph. Retirez une pièce jointe ou activez Envoyer via SMTP pour %account% dans Réglages → Comptes.'
     from: De
+    draft_only_refused: 'Vous ne pouvez que rédiger des brouillons depuis %mailbox%. Votre brouillon est enregistré dans ses Brouillons, pour que quelqu''un qui peut envoyer depuis la boîte l''envoie.'
+    from_mode:
+        as: 'Envoie en tant que la boîte'
+        draft: 'Brouillons seulement : quelqu''un qui peut envoyer depuis la boîte les envoie'
+        on_behalf: 'Envoie au nom de la boîte : les destinataires voient aussi votre nom'
     from_pick: Choisissez une adresse d’expédition
+    from_typed: 'Autre adresse pour %account%'
+    from_typed_domain: 'Domaine'
+    from_typed_placeholder: 'nom'
+    from_typed_use: 'Utiliser'
+    from_shared: 'Boîtes partagées'
     from_via: '%label% · via %account%'
     image: Insérer une image
     image_edit:
@@ -2509,8 +2967,10 @@ compose:
     save_and_close: Enregistrer le brouillon et fermer
     send: Envoyer
     send_options: Options d’envoi
+    send_and_archive: "Envoyer et archiver"
     sending: "Envoi…"
     signature: Insérer la signature
+    signature_fixed: 'Signature définie par l’administration'
     signature_none: Aucune signature définie pour cette adresse
     subject_label: Objet
     subject_placeholder: Objet
@@ -2524,6 +2984,8 @@ compose:
     # are written in Settings → Templates (settings.templates).
     template:
         all_accounts: 'Tous les comptes'
+        for_everyone: 'Pour tout le monde'
+        for_group: 'Pour %group%'
         empty: 'Aucun modèle pour l’instant. Rédigez-en un dans les Réglages, ou enregistrez ce message comme modèle.'
         failed: 'Ce modèle n’a pas pu être chargé.'
         insert: 'Insérer un modèle'
@@ -2740,6 +3202,14 @@ drafts:
     heading: Brouillons
 
 encryption:
+    mailbox_key_request:
+        title: 'Votre clé est demandée'
+        body: '%mailboxes% est maintenant partagée avec d''autres. Partagez votre clé avec la boîte pour qu''ils puissent aussi lire les messages chiffrés qui lui sont envoyés.|%mailboxes% sont maintenant partagées avec d''autres. Partagez vos clés avec les boîtes pour qu''ils puissent aussi lire les messages chiffrés qui leur sont envoyés.'
+        hand_over: 'Partager la clé'
+        later: 'Plus tard'
+        locked: 'Votre trousseau doit être déverrouillé pour cela.'
+        failed: 'La clé n''a pas pu être partagée. Réessayez.'
+        done: 'Clé partagée. Les membres peuvent maintenant lire les messages chiffrés envoyés à la boîte.'
     decrypted:
         heading: Courrier déchiffré sur ce serveur
         subheading: Désactivé sauf si vous le choisissez, compte par compte. Dans tous les cas, votre fournisseur de messagerie ne peut toujours pas lire votre courrier chiffré.
@@ -3037,6 +3507,7 @@ inbox:
 
 insights:
     card:
+        copy: Copier
         heading: Trouvé dans cette conversation
     kind:
         flight: Vol
@@ -3287,6 +3758,8 @@ layout:
         message_bar_help: "Désactivé : la conversation occupe tout le panneau, et sa flèche de retour le fait revenir"
         message_in_help: "Les conversations s’ouvrent sur ce panneau au lieu de la liste, et il revient quand elles sont fermées"
         name: "Nom de l'espace de travail"
+        no_header: "Sans en-tête"
+        no_header_help: "Le ✕ et le menu du panneau apparaissent dans son coin au survol du pointeur"
         on_demand_help: "Masqué jusqu’à ce que son bouton dans la barre du haut l’affiche"
         percent_high: "%n% % de haut"
         percent_wide: "%n% % de large"
@@ -3441,7 +3914,6 @@ login:
     form:
         email: Adresse e-mail
         forgot_password: Mot de passe oublié ?
-        forgot_password_hint: 'La récupération du mot de passe se fait depuis la console du serveur : bin/console app:user:2fa-disable et un nouveau mot de passe défini par un administrateur.'
         needs_script: 'La connexion nécessite JavaScript : votre mot de passe est protégé dans le navigateur avant tout envoi.'
         password: Mot de passe
         prelogin_failed: Impossible de joindre le serveur pour vous connecter. Vérifiez votre connexion et réessayez.
@@ -3460,6 +3932,62 @@ login:
         prompt: Pas encore de compte ?
     tagline: Connectez-vous à votre compte
 
+shared_team:
+    you: 'vous'
+    draft_chip: 'Brouillon · %name%'
+    draft_started_by: 'Commencé par %name%'
+    draft_edited_by: 'modifié en dernier par %name%'
+    answered_chip: 'Répondu par %name%'
+    answered_as: 'Répondu par %name%, au nom de la boîte elle-même'
+    answered_on_behalf: 'Répondu par %name%, au nom de la boîte (Sender : %email%)'
+    members_only: 'visible des seuls membres'
+    assign:
+        button: 'Attribuer'
+        title: 'Attribuer cette conversation'
+        nobody: 'Personne'
+        read_only: 'Seuls les membres qui peuvent envoyer peuvent modifier ceci'
+        no_access: 'sans accès'
+        chip_title: 'Attribuée à %name%'
+        lost_short: 'Attribuée à %name%, qui n''a plus accès'
+        lost: 'Attribuée à %name%, qui n''a plus accès à %mailbox%. Attribuez-la à quelqu''un d''autre pour qu''elle ne se perde pas.'
+    presence:
+        reading_chip: '%name% lit'
+        replying_chip: '%name% répond'
+        reading_bar: '%name% lit cette conversation.'
+        replying_bar: '%name% est en train de répondre. Vérifiez avant de répondre aussi.'
+mailbox_activity:
+    action:
+        sent: 'a envoyé %what% en tant que %from%'
+        send_refused: 'n''a pas pu envoyer %what% : n''a plus le droit d''envoyer depuis %from%'
+        archived: 'a archivé %what%'
+        trashed: 'a mis %what% à la corbeille'
+        restored: 'a remis %what% dans la boîte de réception'
+        moved: 'a déplacé %what% vers %detail%'
+        deleted: 'a supprimé %what% définitivement'
+        labelled: 'a ajouté le libellé %detail% à %what%'
+        unlabelled: 'a retiré le libellé %detail% de %what%'
+        access_given: 'a donné accès à %who% : %rights%'
+        access_changed: 'a modifié l''accès de %who% : %rights%'
+        access_removed: 'a retiré l''accès de %who%'
+        assigned: 'a attribué %what% à %detail%'
+        unassigned: 'a retiré %what% à %detail%'
+    title: 'Activité dans %mailbox%'
+    open: 'Activité'
+    intro: 'Qui a fait quoi dans cette boîte. Les règles de messagerie et les changements faits sur le serveur ne sont pas listés.'
+    none: 'Rien n''a encore été enregistré.'
+    older: 'Plus anciens'
+    retention: 'Les entrées sont conservées %days% jours.'
+    messages: '%count% message|%count% messages'
+mailbox:
+    right:
+        send:
+            as: 'Envoyer en tant que'
+            draft: 'Brouillons seulement'
+            on_behalf: 'De la part de'
+            none: 'Pas d''envoi'
+        mail:
+            organize: 'Organiser'
+            read: 'Lire'
 message:
     actions:
         archive: Archiver
@@ -3517,6 +4045,7 @@ message:
             valid: Signé à l’intérieur du chiffrement, avec votre propre clé ou une clé que vous avez vérifiée
         locked: Vos clés sont verrouillées dans ce navigateur.
         no_key: Ce message a été chiffré pour une clé que vous n’avez pas ici.
+        waiting_for_key: 'Personne ne vous a encore remis la clé de cette boîte partagée. Un administrateur ou le propriétaire de la boîte peut le faire depuis sa page Accès.'
         no_source: 'L’original de ce message n’est pas disponible : il ne peut donc pas être déchiffré.'
         open_settings: Les déverrouiller
         signed:
@@ -3530,6 +4059,11 @@ message:
         smime_unreadable: Ce message est chiffré avec S/MIME pour un certificat que plMail n’a pas. Importez-le dans Paramètres → Chiffrement, ou ouvrez le message dans un logiciel de messagerie qui le possède.
         smime_unsupported: Ce message est chiffré avec un algorithme que plMail ne sait pas ouvrir ; seul AES est pris en charge.
     dark_reading:
+        always: 'Toujours afficher %sender% tel qu’envoyé'
+        always_domain: 'Toujours afficher tout %domain% tel qu’envoyé'
+        forget: 'Ne plus afficher tel qu’envoyé'
+        forget_domain: 'Ne plus afficher tout %domain% tel qu’envoyé'
+        more: 'Autres façons d’afficher ce message'
         show_as_sent: 'Afficher tel qu''envoyé'
         show_dark: 'Afficher en sombre'
     filter_check:
@@ -3621,12 +4155,12 @@ message:
     images:
         always: 'Toujours afficher les images de %sender%'
         always_domain: 'Toujours afficher les images de tout %domain%'
+        block: 'Bloquer les images'
         blocked: '{1}1 image a été bloquée pour que cette lecture reste privée|]1,Inf[ %count% images ont été bloquées pour que cette lecture reste privée'
+        more: "Autres façons d'afficher les images"
         show_once: Afficher les images
-        stop_trusting: Ne plus afficher
-        trusted: 'Les images sont toujours affichées pour %sender%'
-        trusted_domain: 'Les images sont toujours affichées pour tout %domain%'
-        trusted_pattern: 'Les images sont toujours affichées pour les expéditeurs correspondant à %pattern%'
+        stop_trusting: 'Ne plus toujours afficher les images'
+        stop_trusting_domain: 'Ne plus toujours afficher les images de tout %domain%'
     original:
         copied: Copié
         copy: Copier dans le presse-papiers
@@ -3665,6 +4199,11 @@ message:
         spam:
             body: "Ce message a été classé comme spam. Ses liens et images sont risqués — traitez tout ce qu’il vous demande comme la requête d’un inconnu."
             title: Ce message est dans Spam
+    shared:
+        organize: 'Partagée'
+        organize_hint: 'Vous pouvez lire et organiser %mailbox%. Y répondre n''est pas encore possible.'
+        read: 'Partagée · lecture seule'
+        read_hint: 'Vous pouvez lire %mailbox%. Son propriétaire ou un administrateur peut vous accorder davantage.'
     translation:
         again: 'Traduire à nouveau'
         already_in: 'Ce message est déjà dans la langue cible (%language%). Il n’y a rien à traduire.'
@@ -3864,6 +4403,8 @@ profile:
         avatar_remove: Supprimer l’image actuelle
         name_first: Prénom
         name_last: Nom
+        job_title: 'Fonction'
+        phone: 'Téléphone'
 
 # The reading pane beside the message list (Settings → Reading & writing → Reading turns it on).
 # `handle` is what a screen reader calls the divider between the two; the
@@ -4005,6 +4546,31 @@ session:
         reload: Recharger cette page
 
 settings:
+    synced_only:
+        turn_on: "Activer"
+        turn_off: "Désactiver"
+        calendars:
+            booking: "Ces pages de réservation placent les rendez-vous dans un agenda local : %pages%. Passez-les d’abord à un agenda synchronisé, dans les paramètres de partage."
+            choose: "Choisir un agenda…"
+            default: "Votre agenda par défaut n’est pas synchronisé. Les nouveaux événements iront dans"
+            hint: "Les nouveaux événements vont uniquement dans des agendas synchronisés avec un fournisseur. Les agendas propres à plMail ne reçoivent plus rien ; leurs événements restent et peuvent toujours être modifiés et exportés."
+            kept: "{1} 1 événement de vos agendas locaux reste où il est.|]1,Inf[ %count% événements de vos agendas locaux restent où ils sont."
+            label: "Enregistrer uniquement dans des agendas synchronisés"
+            no_default: "Les nouveaux événements n’ont aucun agenda où aller. Choisissez-en un avec l’étoile dans la liste ci-dessus. D’ici là, les événements trouvés dans les mails ne sont pas ajoutés."
+            none: "Connectez d’abord un agenda synchronisé qui accepte les modifications : un serveur CalDAV, Google ou Microsoft."
+            nowhere: "Plus aucun agenda synchronisé n’accepte d’événements. Connectez-en un ci-dessus. D’ici là, aucun nouvel événement ne peut être enregistré et ceux trouvés dans les mails ne sont pas ajoutés."
+            toast_off: "Les agendas locaux acceptent de nouveau des événements."
+            toast_on: "Les nouveaux événements vont désormais uniquement dans des agendas synchronisés."
+            toast_refused: "Non activé. Choisissez un agenda synchronisé pour les nouveaux événements."
+        contacts:
+            hint: "Les nouveaux contacts vont uniquement dans des carnets synchronisés avec un serveur. Le carnet propre à plMail ne reçoit plus rien ; ses contacts restent et peuvent toujours être modifiés et exportés."
+            kept: "{1} 1 contact présent uniquement dans plMail reste où il est.|]1,Inf[ %count% contacts présents uniquement dans plMail restent où ils sont."
+            label: "Enregistrer uniquement dans des carnets d’adresses synchronisés"
+            none: "Connectez d’abord un carnet synchronisé qui accepte les modifications : un serveur CardDAV, Google ou Microsoft."
+            nowhere: "Plus aucun carnet synchronisé n’accepte de contacts. Connectez-en un ci-dessus ; d’ici là, aucun nouveau contact ne peut être enregistré."
+            toast_off: "Le carnet propre à plMail accepte de nouveau des contacts."
+            toast_on: "Les nouveaux contacts vont désormais uniquement dans des carnets synchronisés."
+            toast_refused: "Non activé. Connectez d’abord un carnet qui accepte les modifications."
     ai:
         context:
             heading: 'Ce que l’assistant lit'
@@ -4058,6 +4624,27 @@ settings:
             follow_language: 'La langue de plMail (%language%)'
             label: 'Traduire en'
     accounts:
+        picture:
+            change: 'Image pour %account%'
+            current: 'Affichée pour l''adresse de ce compte et ses alias.'
+            heading: 'Image'
+            help: 'PNG, JPEG, GIF ou WebP, jusqu''à 4 Mo.'
+            none: 'Aucune pour l''instant : votre photo de profil est affichée.'
+            remove: 'Supprimer l''image'
+            upload: 'Choisir une image'
+        share:
+            open: 'Partager'
+            title: 'Partager %account%'
+            intro: 'Vous seul partagez cette boîte, et seulement avec des personnes sur ce plMail. Vous pouvez modifier ou retirer chacun de ces partages à tout moment ; personne avec qui vous la partagez ne peut la repartager.'
+            manage_help: 'Ses filtres, libellés et activité, mais jamais avec qui elle est partagée.'
+            not_allowed: 'Votre administrateur ne vous permet pas de partager vos boîtes. Vous pouvez toujours modifier ou retirer les partages ci-dessous.'
+        more: 'Plus pour %account%'
+        show: 'Afficher de nouveau %account%'
+        hide: 'Masquer %account%'
+        hidden_explained: 'Absente de la barre latérale, des listes, de la recherche, de la rédaction et des notifications. Elle continue de se synchroniser.'
+        hidden: 'Masquée'
+        managed_explained: 'Configurée par votre administrateur. Vous pouvez la masquer, mais pas la supprimer.'
+        managed: 'Gérée'
         categories:
             off_hint: 'Désactivé : une catégorie posée ou retirée dans Outlook ne change pas les libellés ici. L’activer relit une fois chaque dossier de ce compte.'
             on_hint: 'Activé : une catégorie posée ou retirée dans Outlook pose ou retire le libellé ici.'
@@ -4250,10 +4837,21 @@ settings:
         sync_interval:
             change: 'Relevé toutes les %minutes% min — changer la fréquence pour %account%'
             every: 'Toutes les %minutes% min'
-            heading: 'Relever le courrier toutes les … min'
+            heading: 'Relever le courrier'
+            intro: 'À quelle fréquence plMail interroge le serveur de %account% pour du nouveau courrier. Les comptes avec la distribution instantanée reçoivent le courrier aussitôt de toute façon.'
         type:
             oauth: '%provider% (OAuth)'
     aliases:
+        other_name_add: 'Ajouter le nom'
+        other_name_add_for: 'Autre nom d''expéditeur pour %alias%'
+        other_name_for: 'Autre nom d''expéditeur pour %alias%'
+        other_name_placeholder: 'Un autre nom…'
+        other_name_remove: 'Supprimer le nom %name%'
+        reply_from_default:
+            default: 'L''adresse par défaut'
+            hint: 'L''adresse depuis laquelle une réponse s''ouvre. L''adresse par défaut est %address%. Une autre peut toujours être choisie dans De.'
+            label: 'Répondre depuis'
+            received: 'L''adresse de réception'
         add: 'Ajouter'
         add_placeholder: 'Ajouter une autre adresse…'
         catch_all:
@@ -4284,6 +4882,23 @@ settings:
         refresh: 'Actualiser depuis le fournisseur'
         subheading: 'Les adresses sous lesquelles ce compte envoie et reçoit.'
         system: 'système'
+    as_sent:
+        add_label: 'Ajouter des expéditeurs affichés tels qu’envoyés'
+        clear: 'Tout retirer'
+        clear_confirm: '{1}Afficher de nouveau en sombre le courrier de cet expéditeur ?|]1,Inf[Afficher de nouveau en sombre le courrier des %count% expéditeurs ?'
+        empty: 'Personne pour l’instant. « Toujours afficher … tel qu’envoyé », dans le menu à côté de « Afficher tel qu’envoyé » au-dessus d’un message sur un volet de lecture sombre, ajoute son expéditeur ici.'
+        heading: 'Tel qu’envoyé'
+        hint: 'Le courrier de ces expéditeurs s’ouvre tel qu’il a été envoyé, sur fond blanc, quand le volet de lecture est sombre. Adresses, motifs comme news+*@example.com ou un domaine entier sous la forme *@example.com ; plusieurs à la fois, séparés par des virgules ou des espaces.'
+        rejected: '{1}Ni une adresse ni un domaine, donc non ajouté : %entries%|]1,Inf[Ni des adresses ni des domaines, donc non ajoutés : %entries%'
+        subheading: 'Les expéditeurs dont le courrier reste tel qu’envoyé sur un volet de lecture sombre.'
+    auto_advance:
+        heading: 'Avance automatique'
+        hint: 'Après Archiver, Supprimer, Déplacer, Mettre en attente ou Spam sur une conversation ouverte. Suivante est celle en dessous dans la liste, Précédente celle au-dessus. La liste revient quand il n’y en a pas.'
+        label: 'Ensuite, afficher'
+        list: 'La liste'
+        next: 'Suivante'
+        previous: 'Précédente'
+        subheading: 'Ce que le volet de lecture affiche une fois que la conversation lue a quitté la liste.'
     categories:
         add: "Ajouter"
         built_in: "Intégré"
@@ -4479,6 +5094,7 @@ settings:
             heading: Couleur d’accent
         background:
             heading: Arrière-plan
+            preset: 'Image'
             solid: Couleur unie
             theme: Défaut du thème
             upload: Envoyer une image
@@ -4629,6 +5245,17 @@ settings:
             scale: Taille du texte
             scaleHint: S’applique à toute l’interface. La fenêtre de rédaction garde sa propre police et sa propre taille — celles-ci partent avec le message.
             subheading: La police et la taille dans lesquelles l’interface est dessinée.
+    catalogue:
+        server_default: 'Par défaut du serveur'
+        refused:
+            color: 'Choisis une couleur au format #rrggbb.'
+            boolean: 'Choisissez activé ou désactivé.'
+            choice: 'Choisissez l’une des options.'
+            decimal: 'Saisis un nombre de %min% à %max%.'
+            number: 'Saisissez un nombre entier de %min% à %max%.'
+            too_long: '%max% caractères au maximum.'
+            value: 'Cette valeur n’est pas acceptée.'
+            link: 'Cela se modifie sur un écran à part.'
     compose_defaults:
         bcc:
             chips:
@@ -4664,6 +5291,17 @@ settings:
                 always: 'Toujours envoyer'
                 ask: 'Demander à chaque fois'
                 never: 'Ne jamais envoyer'
+        reply_to:
+            for_alias: 'Répondre à pour %alias%'
+            hint: 'Les réponses vont à ces adresses au lieu de l’expéditeur. Rempli quand vous commencez à écrire, modifiable pour un seul message.'
+            label: 'Répondre à'
+            per_address:
+                account_list: 'Comme le compte : %addresses%'
+                account_none: 'Comme le compte : réponses à l’expéditeur'
+                inherit: 'Comme le compte'
+                nobody: 'Aucune, les réponses vont à cette adresse'
+                override: 'Sa propre liste'
+            placeholder: 'Ajouter une adresse…'
         saved: 'Enregistré.'
         subheading: 'Ce que fait chaque compte par défaut quand il envoie et reçoit, et les adresses qui diffèrent.'
         summary:
@@ -4672,6 +5310,8 @@ settings:
             exceptions: 'Exceptions : %number%'
             no_bcc: 'Pas de Cci'
             receipts: 'Accusés : %mode%'
+            reply_to: 'Réponses à %addresses%'
+            reply_to_sender: 'Réponses à l’expéditeur'
             same_as_account: 'Comme le compte'
     filters:
         account: Compte
@@ -4766,6 +5406,8 @@ settings:
         new_title: Nouveau filtre
         no: Non
         no_actions: Aucune action pour l’instant
+        mailbox_heading: 'Filtres de %mailbox%'
+        mailbox_hint: '{0}Ils s’appliquent pour tous dans cette boîte partagée. Aucun pour l’instant.|{1}1 filtre. Il s’applique pour tous dans cette boîte partagée, à la place des leurs.|]1,Inf[ %count% filtres. Ils s’appliquent pour tous dans cette boîte partagée, à la place des leurs.'
         no_categories: "Aucune catégorie pour l’instant — créez-en une d’abord."
         no_integrations: 'Aucun service connecté — configurez-en un d’abord dans Intégrations.'
         of_the_following: des conditions suivantes
@@ -4874,6 +5516,9 @@ settings:
                 revient dans la liste des réglages et cette page en donne la raison.
             title: 'Tout fonctionne'
         issue:
+            account_organisation_sign_in_refused:
+                body: 'Plus aucun nouveau message n’arrive pour cette boîte. plMail l’atteint avec la connexion d’organisation « %signIn% », et le fournisseur l’a refusée : un secret client a peut-être expiré, ou le consentement ou la délégation a été retiré. Les messages déjà téléchargés sont en sécurité. Un administrateur corrige cela sous Admin → Équipe → Connexions d’organisation ; vous n’avez à vous connecter nulle part.'
+                title: '%account% est injoignable par sa connexion d’organisation'
             account_reconnect:
                 body: >-
                     Le nouveau courrier n’arrive plus pour ce compte, pas plus que
@@ -5149,6 +5794,16 @@ settings:
         send_feedback_hint: 'Fermer la fenêtre tout de suite et décompter l’annulation dans une notification, ou garder la fenêtre ouverte et faire de son propre bouton Envoyer le bouton d’annulation.'
         send_optimistic: La fermer
         send_hold: La garder ouverte
+        undo_send: Annuler l’envoi
+        undo_send_hint: 'Combien de temps un message envoyé est retenu avant de partir, pour que vous puissiez encore l’annuler. Désactivé l’envoie tout de suite, sans Annuler.'
+        undo_send_off: Désactivé
+        undo_send_seconds: '%seconds% s'
+        default_reply: 'Réponse par défaut'
+        default_reply_hint: 'La réponse proposée en premier sur un message envoyé à plusieurs personnes. L’autre reste à côté.'
+        reply: 'Répondre'
+        reply_all: 'Répondre à tous'
+        send_and_archive: "Bouton Envoyer des réponses"
+        send_and_archive_hint: "Ce que fait Envoyer sur une réponse, ou sur un transfert ouvert depuis une conversation. L’autre choix reste toujours dans le menu à côté. La conversation est archivée une fois le message parti : Annuler la laisse dans la boîte de réception."
         heading: 'Rédaction'
         mailto: 'Liens e-mail'
         mailto_app_linux: 'plMail fonctionne comme application installée. Les liens des autres programmes arrivent ici une fois qu''il est la messagerie par défaut de votre bureau : choisissez plMail sous Applications par défaut dans les réglages de votre bureau, ou lancez xdg-settings set default-url-scheme-handler mailto avec le fichier .desktop de plMail dans ~/.local/share/applications.'
@@ -5390,6 +6045,8 @@ settings:
         from: Depuis %name%
         heading: Agendas
         hide: Masquer l’agenda
+        soon_add: 'Afficher dans « Bientôt »'
+        soon_remove: 'Retirer de « Bientôt »'
         last_synced: 'Dernière synchronisation %when%'
         make_default: Faire de « %name% » l’agenda où arrivent les nouveaux événements
         make_default_title: Définir par défaut
@@ -5526,6 +6183,10 @@ settings:
             remove: 'Retirer %entry%'
         subheading: Si les images qu’un message charge depuis ailleurs attendent qu’on les demande.
     mark_read:
+        archive: 'À l’archivage'
+        archive_hint: '« Marquer comme lu » sert aux messages que vous classez sans les ouvrir. Aucun accusé de lecture n’est envoyé.'
+        archive_keep: 'Laisser tel quel'
+        archive_read: 'Marquer comme lu'
         delay: 'Après quelques secondes'
         heading: 'Marquer comme lu'
         hint: 'Les boutons et les raccourcis marquent lu et non lu, quel que soit votre choix.'
@@ -5542,6 +6203,13 @@ settings:
         newest: 'Plus récent d’abord'
         oldest: 'Plus ancien d’abord'
         subheading: 'Quel message d’une conversation ouverte vient en premier.'
+    reactions:
+        heading: 'Réactions'
+        hint: 'Affiche sous chaque message un bouton pour y répondre par un emoji. Une réaction part en courriel à tous les destinataires du message ; les logiciels qui ne connaissent pas les réactions l''affichent comme un court message.'
+        label: 'Envoyer des réactions'
+        'off': 'Désactivé'
+        'on': 'Activé'
+        subheading: 'Réponses par emoji à un seul message, telles que Gmail les envoie. Les réactions reçues s''affichent toujours sur le message auquel elles répondent.'
     search_meaning:
         heading: "Recherche par le sens"
         subheading: "En plus des mots tapés, trouve aussi les messages sur ce que vous vouliez dire. Votre administrateur décide si c’est disponible."
@@ -5563,6 +6231,40 @@ settings:
         subheading: 'Quelles images à côté d''un expéditeur peuvent être recherchées sur Internet.'
         website: 'Icônes de site web'
         website_hint: 'L''icône que le site web d''un expéditeur déclare. Jamais pour les adresses chez des fournisseurs comme Gmail, dont l''icône ne dirait rien de la personne.'
+    shared_mailboxes:
+        reconnect_by_manager: 'Un administrateur ou une personne qui la gère doit la reconnecter.'
+        organisation: 'Boîte d''organisation'
+        access: 'Qui a accès à %account%'
+        always_visible: 'Un administrateur garde cette boîte dans votre barre latérale'
+        colour: 'Couleur'
+        colour_custom_help: 'Une couleur à vous'
+        colour_owner: 'La couleur du propriétaire'
+        edit: 'Vos réglages pour %account%'
+        heading: 'Partagées avec vous'
+        hidden_off: 'Boîte de nouveau affichée'
+        hidden_on: 'Boîte masquée'
+        hint: 'Nom, couleur, ordre et boîte de réception sont à vous seul : le propriétaire et les autres membres gardent les leurs.'
+        inbox_in: 'Aussi dans %inbox%'
+        inbox_label: 'Boîte de réception pour %account%'
+        inbox_none: 'Seulement sous Boîtes partagées'
+        inbox_off: 'Ses messages n''apparaissent plus dans votre boîte de réception'
+        inbox_on: 'Ses messages apparaissent maintenant dans votre boîte de réception'
+        moved: 'Ordre enregistré'
+        nickname: 'Votre nom pour elle'
+        nickname_help: 'Vide reprend le nom du propriétaire. Vous seul le voyez.'
+        owner: 'Propriétaire : %owner%'
+        saved: 'Enregistré'
+        sender_name: 'Votre nom d''expéditeur'
+        sender_name_help:
+            as: 'Les destinataires voient ce nom sur ce que vous envoyez depuis la boîte. Vide utilise le nom de la boîte.'
+            on_behalf: 'Affiché comme « %name% au nom de la boîte ». Vide utilise votre propre nom.'
+        signature: 'Votre signature'
+        signature_help: 'Utilisée quand vous écrivez depuis cette boîte. Vide utilise la signature de la boîte.'
+        signature_placeholder: 'La signature de la boîte'
+        subheading: 'Les boîtes que d''autres partagent avec vous. Vos choix ici ne valent que pour vous.'
+        tabs:
+            intro: 'Toute personne qui ouvre cette boîte voit les onglets réglés ici. Ses conversations y sont classées par le tri et les filtres propres à la boîte.'
+            title: 'Onglets de la boîte de réception de %mailbox%'
     swipe_actions:
         heading: Balayage des lignes
         hint: >-
@@ -5675,10 +6377,13 @@ settings:
             ai: "ia intelligence artificielle résumé aide rédaction modèle ai traduction traduire translation"
             aliases: "alias identité expéditeur adresse gmail gmailify relever double fusionner"
             app_passwords: "imap smtp client thunderbird jeton api jmap"
-            calendars: "caldav ics abonner flux"
+            as_sent: 'lecture sombre tel qu’envoyé original clair blanc newsletter expéditeurs domaine'
+            auto_advance: 'avance automatique suivante précédente archiver supprimer après'
+            reactions: 'réactions emoji réagir aimer cœur pouce gmail'
+            calendars: "caldav ics abonner flux bientôt boîte partagée uniquement synchronisés local"
             clock: "12 24 heures format am pm"
-            compose_behaviour: "mailto liens e-mail messagerie par défaut transférer citation envoyer"
-            contacts: "carddav carnet adresses"
+            compose_behaviour: "mailto liens e-mail messagerie par défaut transférer citation envoyer répondre à tous réponse par défaut annuler envoi délai rappeler archiver"
+            contacts: "carddav carnet adresses uniquement synchronisés local"
             conversation_view: 'fils conversations e-mails individuels regroupement liste simple'
             dark_reading: 'sombre mode nuit lecture message courriel inverser original blanc'
             disposal: "supprimer corbeille définitivement vider"
@@ -5691,22 +6396,23 @@ settings:
             integrations: "nextcloud dropbox drive onedrive immich paperless cloud webdav"
             label_view: "par compte groupés commune dossiers barre latérale"
             labels: "dossiers étiquettes non lus tous"
-            language: "langue anglais allemand français chinois"
+            language: "langue anglais allemand français chinois japonais coréen néerlandais"
             libravatar: 'libravatar avatar image photo partager public profil'
             list_content: 'pièces jointes puces trombone fichiers libellés expéditeur date heure nombre répondu'
             list_layout: 'lignes une ligne compact dense aperçu empilé largeur'
             list_markers: 'étoile survol avatar pastille compte coin non lu gras'
-            mark_read: 'lu non lu marquer ouvert délai automatiquement'
+            mark_read: 'lu non lu marquer ouvert délai automatiquement archiver archive'
             conversation_order: 'conversation fil ordre récent ancien premier haut bas inverser'
             notification_rules: "notifier push expéditeur objet non lus onglet libellé écran verrouillé"
             notifications: "push navigateur téléphone son alerte appareil"
             password: "connexion identifiant"
             pinning: 'épingler épinglé punaise haut rappel pin'
             profile: "nom avatar photo image"
-            read_receipts: "mdn accusé réception confirmation cci bcc copie sauvegarde"
+            read_receipts: "mdn accusé réception confirmation cci bcc copie sauvegarde répondre à réponses reply-to"
             search_meaning: "sémantique sens ia recherche similaire"
             search_scope: "recherche portée espace space filtre"
             sender_pictures: 'avatar image photo gravatar libravatar bimi logo icône expéditeur'
+            shared_mailboxes: 'boîte partagée équipe réception surnom couleur masquer ordre nom d''expéditeur signature envoyer en tant que au nom de'
             sharing: "lien public réservation"
             shortcuts: "clavier touches raccourcis"
             sidebar: 'largeur large étroit redimensionner glisser noms longs coupés survol plus dossiers compte pastilles couleurs'
@@ -5892,6 +6598,19 @@ settings:
     shortcuts:
         heading: "Raccourcis clavier"
         hint: "c pour rédiger, e pour archiver, j et k pour parcourir une liste. Ils n’agissent que lorsque vous n’êtes pas en train de taper quelque part, et le courrier classé ainsi peut être annulé comme n’importe quel autre."
+        keys:
+            default: "Par défaut"
+            field: "Touche pour %action%"
+            hint: "Cliquez dans un champ et appuyez sur la touche, ou sur deux touches l’une après l’autre pour une suite comme g puis i. Retour arrière laisse une action sans touche, Échap garde celle qu’elle avait. Maintenez Alt ou ⌘/Ctrl avec une touche pour les volets et le reste ; Mod désigne ⌘ sur un Mac et Ctrl ailleurs."
+            none: "—"
+            refused:
+                invalid: "Ce ne peut pas être une touche pour %action% : un caractère, deux séparés par une espace, ou une touche maintenue avec Alt ou ⌘/Ctrl."
+                prefix: "Cette touche gênerait %other% : une touche seule ne peut pas aussi commencer une suite."
+                reserved: "Votre navigateur ou votre système garde cette touche pour lui : elle ne peut pas servir pour %action%."
+                taken: "%other% a déjà cette touche. Donnez-lui-en d’abord une autre."
+            reset: "Rétablir"
+            reset_all: "Toutes les touches par défaut"
+            summary: "Choisir les touches"
         label: "Raccourcis"
         'off': "Désactivés"
         'on': "Activés"
@@ -5915,6 +6634,15 @@ settings:
         pinned: La boîte de réception reste toujours à sa place.
         subheading: 'L''affichage des noms longs, la pastille de couleur des comptes et les dossiers qui attendent derrière « Plus ».'
     signature:
+        replies:
+            hint: 'Les réponses de ce compte signent avec celle-ci. Les adresses ayant leur propre signature la gardent.'
+            inherits: 'Les réponses signent comme les nouveaux messages.'
+            label: 'Signature des réponses'
+            override: 'En utiliser une autre'
+            overriding: 'Les réponses ont désormais leur propre signature — modifiez-la ci-dessous.'
+            revert: 'Signer comme les nouveaux messages'
+            reverted: 'Les réponses signent de nouveau comme les nouveaux messages.'
+            signs_with_nothing: 'Vide : les réponses ne sont pas signées.'
         for_alias: 'Signature pour %alias%'
         heading: Signatures
         hint: 'Ajoutée en bas de chaque nouveau message, au-dessus de la réponse citée.'
@@ -6069,10 +6797,13 @@ shortcuts:
         anywhere: "Partout"
         conversation: "Dans une conversation"
         list: "Dans une liste"
+        compose: "Rédaction"
         panes: "Volets et espaces de travail"
         panes_hint: "Alt est ⌥ sur un Mac. Ils fonctionnent aussi avec les raccourcis à une touche désactivés."
     keys:
         archive: "Archiver"
+        archive_next: "Archiver et ouvrir la suivante"
+        archive_previous: "Archiver et ouvrir la précédente"
         back: "Revenir à la liste"
         compose: "Écrire un nouveau message"
         conversation_view: 'Basculer entre conversations et e-mails individuels'
@@ -6093,9 +6824,17 @@ shortcuts:
         next_conversation: "Ouvrir la conversation suivante"
         open: "Ouvrir la conversation en surbrillance"
         pane_close: "Fermer le volet"
-        pane_focus: "Activer le volet suivant dans ce sens"
+        pane_focus_down: "Activer le volet du dessous"
+        pane_focus_left: "Activer le volet de gauche"
+        pane_focus_right: "Activer le volet de droite"
+        pane_focus_up: "Activer le volet du dessus"
         pane_full_width: "Pleine largeur, et retour"
-        pane_move: "Déplacer le volet dans ce sens"
+        pane_hide: "Masquer le volet"
+        pane_minimise: "Réduire le volet, et revenir"
+        pane_move_down: "Déplacer le volet vers le bas"
+        pane_move_left: "Déplacer le volet à gauche"
+        pane_move_right: "Déplacer le volet à droite"
+        pane_move_up: "Déplacer le volet vers le haut"
         pane_split_below: "Scinder le volet en dessous"
         pane_split_right: "Scinder le volet à droite"
         pin: 'Épingler ou désépingler'
@@ -6110,18 +6849,25 @@ shortcuts:
         select_read: "Sélectionner les lus"
         select_starred: "Sélectionner les suivis"
         select_unread: "Sélectionner les non lus"
+        send: "Envoyer le message"
+        send_other: "Envoyer de l’autre façon : en archivant aussi la conversation, ou non"
+        settings_palette: "Rechercher dans les réglages"
         snooze: "Mettre en attente"
         spam: "Marquer comme spam"
         star: "Suivre ou ne plus suivre"
         undo: "Annuler la dernière action"
         workspace_edit: "Modifier l'espace de travail"
-        workspace_switch: "Changer d'espace de travail"
+        workspace_switch_to: "Passer à l’espace de travail %number%"
+    mod: "⌘/Ctrl"
+    no_key: "aucune touche"
     or: "ou"
     switched_off: "Les raccourcis sont désactivés pour vous. Activez-les dans Réglages → Général → Disposition et commandes."
     then: "puis"
     title: "Raccourcis clavier"
 
 sidebar:
+    shared:
+        heading: 'Boîtes partagées'
     accounts:
         add: Ajouter un compte
         collapse_all: 'Replier tous les comptes'
@@ -6179,7 +6925,9 @@ snooze:
     until: En attente jusqu’au
 
 snoozed:
+    change: 'Modifier'
     empty: Rien n’est en attente.
+    note: 'En attente jusqu’au %when%'
 
 starred:
     empty: Aucun message suivi.
@@ -6190,6 +6938,9 @@ tabs:
     new_count: '%count% nouveaux'
     primary: Principal
     promotions: Promotions
+    shared:
+        adopt: 'Ajouter « %name% » à mes onglets, pour que mes propres filtres puissent y classer du courrier'
+        hint: 'D''une boîte partagée'
     social: Réseaux sociaux
     updates: Notifications
 
@@ -6254,8 +7005,10 @@ thread_row:
         failed: Non envoyé
         mail_off: 'Non envoyé : l’envoi est désactivé pour ce compte'
         may_have_sent: 'Peut-être envoyé : vérifiez Envoyés avant de le renvoyer'
+        no_access: 'Non envoyé : vous ne pouvez plus envoyer depuis cette boîte'
         rate_limited: 'Non envoyé : votre fournisseur limitait les envois'
         refused: 'Non envoyé : le serveur de messagerie l’a refusé'
+        too_large: 'Non envoyé : trop volumineux pour ce compte'
         unavailable: 'Non envoyé : votre fournisseur était injoignable'
     remove_label: 'Retirer %label%'
     scheduled: 'Programmé %when%'
@@ -6264,6 +7017,7 @@ thread_row:
         label: Actions pour cette conversation
         select: Sélectionner
     star: Suivre ce message
+    starred: 'Suivi'
     to: 'À : %recipients%'
     unpin: 'Désépingler'
     unread: Non lu
@@ -6296,8 +7050,10 @@ toast:
     send_failed: 'Ce message n’a pas pu être envoyé : %subject%'
     send_failed_mail_off: 'Ce message n’a pas pu être envoyé : %subject%. L’envoi est désactivé pour son compte.'
     send_failed_may_have_sent: '%subject% a peut-être été envoyé, mais la réponse s’est perdue. Vérifiez Envoyés avant de le renvoyer.'
+    send_failed_no_access: 'Ce message n''a pas pu être envoyé : %subject%. Vous ne pouvez plus envoyer depuis cette boîte.'
     send_failed_rate_limited: 'Ce message n’a pas pu être envoyé : %subject%. Votre fournisseur limite les envois en ce moment ; réessayez dans quelques minutes.'
     send_failed_refused: 'Ce message n’a pas pu être envoyé : %subject%. Le serveur de messagerie l’a refusé.'
+    send_failed_too_large: 'Ce message n’a pas pu être envoyé : %subject%. Il est trop volumineux pour son compte.'
     send_failed_unavailable: 'Ce message n’a pas pu être envoyé : %subject%. Votre fournisseur était injoignable.'
     sent: Message envoyé.
     spam_filtered: 'Déplacé vers Spam. Le courrier futur de %sender% y ira aussi.'
@@ -6322,6 +7078,7 @@ toolbar:
     actions:
         archive: Archiver
         delete: Supprimer
+        forward_attached: 'Transférer en pièce jointe'
         label: Appliquer le libellé
         mark_read: Marquer comme lu
         mark_unread: Marquer comme non lu
@@ -6343,6 +7100,10 @@ toolbar:
         show_all: Tout afficher
         show_unread: 'Afficher les non lus'
         unread_only: Non lus uniquement
+    move_labels_hidden: "Les libellés de %account% ne figurent pas ici. Activez « %switch% » dans le menu du compte, sous Paramètres → Comptes."
+    move_filter:
+        label: 'Filtrer les dossiers'
+        empty: 'Aucun dossier ne correspond.'
     pagination:
         next: Plus anciens
         of: sur
@@ -6472,6 +7233,10 @@ whats_new:
     screenshot_open: 'Ouvrir la capture en taille réelle'
     title: 'Nouveautés'
 contacts:
+    synced_only:
+        book_gone: "Le carnet d’adresses choisi n’est plus connecté. Rien n’a été importé."
+        choose: "Choisissez un carnet d’adresses"
+        none: "Les contacts conservés uniquement dans plMail sont désactivés et aucun carnet synchronisé n’accepte de contacts. Connectez-en un sous Paramètres → Contacts."
     add_address: 'Ajouter une adresse'
     add_custom: 'Ajouter un champ'
     add_date: 'Ajouter une date'
@@ -6484,6 +7249,11 @@ contacts:
     back: Retour
     book_all: 'Tous les carnets'
     book_local: 'Non synchronisés'
+    shared:
+        section: 'Des boîtes partagées'
+        from_mailbox: 'De la boîte partagée %mailbox%'
+        read_only: 'Vous pouvez voir ce carnet d''adresses partagé, mais pas le modifier.'
+        read_only_from: 'De la boîte partagée %mailbox%, en lecture seule'
     cancel: Annuler
     check_carefully: 'Vérifier attentivement'
     city: Ville
@@ -6770,6 +7540,10 @@ contacts:
         use_as: 'Utiliser comme…'
         you_placed: 'Placée par vous'
 tasks:
+    shared:
+        section: 'Des boîtes partagées'
+        from_mailbox: 'De la boîte partagée %mailbox%'
+        read_only: 'Vous pouvez voir cette liste partagée, mais pas la modifier.'
     pane:
         scope_label: "Quelles listes"
         scope_workspace_hint: "Seulement les listes de cet espace de travail"
@@ -6905,3 +7679,48 @@ tasks:
         delete: 'Supprimer « %name% »'
         limit: 'Jusqu’à 25 Mo. Sur une liste synchronisée, les autres applications reçoivent un lien qui demande une connexion à plMail.'
         too_large: 'Ce fichier n’a pas pu être pris en charge. Les fichiers peuvent faire jusqu’à 25 Mo.'
+
+password_reset:
+    back_to_login: "Retour à la connexion"
+    forgot:
+        page_title: "Mot de passe oublié"
+        tagline: "Choisissez un nouveau mot de passe"
+        explanation: "Saisissez l'adresse avec laquelle vous vous connectez. Si elle a un compte ici, elle reçoit un lien pour choisir un nouveau mot de passe."
+        email: "Adresse e-mail"
+        submit: "Envoyer un lien de réinitialisation"
+        sent: "Si %email% a un compte ici, un lien pour choisir un nouveau mot de passe est en route. Il est valable une fois, pendant une heure."
+    invalid:
+        page_title: "Ce lien ne fonctionne plus"
+        ask_again: "Il a déjà servi ou il a expiré. Demandez-en un nouveau."
+        ask_admin: "Il a déjà servi ou il a expiré. Demandez-en un nouveau à votre administrateur."
+    set:
+        invitation:
+            page_title: "Bienvenue"
+            tagline: "Configurez votre connexion"
+            explanation: "Choisissez un mot de passe pour %email%. Vous vous connectez avec cette adresse et le mot de passe choisi maintenant."
+        reset:
+            page_title: "Nouveau mot de passe"
+            tagline: "Choisissez un nouveau mot de passe"
+            explanation: "Choisissez un nouveau mot de passe pour %email%. Si vous utilisez le chiffrement, vos clés sont ensuite verrouillées et se déverrouillent sous Paramètres → Chiffrement."
+        submit: "Enregistrer le mot de passe"
+        done: "Votre mot de passe est défini. Connectez-vous avec."
+system_mail:
+    test:
+        subject: "Message de test plMail"
+        body: "Bonjour %name%,\n\nceci est un test de plMail sur %instance%. Le courriel système fonctionne : les invitations et les liens de réinitialisation partent de cette adresse."
+    invitation:
+        subject: "Votre compte plMail sur %instance%"
+        body: "Bonjour %name%,\n\n%inviter% vous a créé un compte plMail sur %instance%. Choisissez votre mot de passe ici :\n\n%link%\n\nLe lien est valable une fois, jusqu'au %expires%. Vous vous connectez avec %email%."
+    reset:
+        subject: "Réinitialiser votre mot de passe plMail"
+        body: "Bonjour %name%,\n\nquelqu'un a demandé à réinitialiser le mot de passe de %email% sur %instance%. Si c'était vous, choisissez-en un nouveau ici :\n\n%link%\n\nLe lien est valable une fois, jusqu'au %expires%. Si ce n'était pas vous, ignorez ce courriel : votre mot de passe reste inchangé."
+reactions:
+    add: 'Ajouter une réaction'
+    chip_label: '%emoji% de %people%'
+    fallback: '%name% a réagi avec %emoji%'
+    more: 'Plus d''emoji'
+    react_with: 'Réagir avec %emoji%'
+    sent: 'Réaction envoyée'
+    too_late: 'Trop tard : la réaction est déjà partie.'
+    undone: 'Réaction annulée'
+    you: 'Vous'

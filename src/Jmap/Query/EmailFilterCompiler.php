@@ -8,6 +8,7 @@ use App\Domain\Enum\Mail\MessageCategory;
 use App\Domain\Enum\Mail\MessageFlag;
 use App\Domain\Filter\FilterVocabulary;
 use App\Jmap\Protocol\Exception\MethodException;
+use App\Repository\Mail\Message\MessageJmapRepository;
 use App\Repository\Mail\MessageThread\MessageThreadPinRepository;
 use App\Service\Mail\HeaderNormalizer;
 
@@ -489,7 +490,7 @@ final class EmailFilterCompiler
 
         $name = $this->bind($date->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'), $parameters);
 
-        return sprintf('m.received_at %s :%s', $comparison, $name);
+        return sprintf('%s %s :%s', MessageJmapRepository::DATED_AT, $comparison, $name);
     }
 
     /**

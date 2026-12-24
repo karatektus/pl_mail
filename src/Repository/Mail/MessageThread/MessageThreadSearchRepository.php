@@ -11,6 +11,7 @@ use App\Domain\Enum\Ai\SemanticSkipReason;
 use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\SearchSortOrder;
 use App\Entity\Mail\MessageThread;
+use App\Repository\Mail\AccountAccess\AccountAccessRepository;
 use App\Service\Search\FreeTextCompiler;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
@@ -136,6 +137,13 @@ class MessageThreadSearchRepository extends ServiceEntityRepository
      * differ.
      */
     private const int SEARCH_SEMANTIC_TIMEOUT_MS = 5000;
+
+    /**
+     * What `after:` and `before:` compare with: Message::occurredAt() in SQL.
+     * Mail sent from here has no received_at, and on the bare column it was in
+     * no date range at all (#1186).
+     */
+    private const string OCCURRED_AT = 'COALESCE(m.received_at, m.sent_at, m.created_at)';
 
     public function __construct(
         ManagerRegistry $registry,
@@ -711,8 +719,9 @@ class MessageThreadSearchRepository extends ServiceEntityRepository
     {
         /** @var list<int> $ids */
         $ids = $this->getEntityManager()->getConnection()->fetchFirstColumn(
-            'SELECT id FROM account WHERE usr_id = ? AND mail_enabled = true',
-            [$userId],
+            'SELECT id FROM account WHERE mail_enabled = true'
+            . ' AND ((usr_id = :userId AND hidden = false) OR id IN (' . AccountAccessRepository::SHARED_ACCOUNT_IDS_SQL . '))',
+            ['userId' => $userId],
         );
 
         return array_map(intval(...), $ids);
@@ -739,7 +748,12 @@ class MessageThreadSearchRepository extends ServiceEntityRepository
     ): array {
         $params = [];
         $types  = [];
-        $where  = ['a.usr_id = :userId', 'a.mail_enabled = true'];
+        // Theirs, and the mailboxes shared with them (#597), whose owner's
+        // `hidden` is not theirs to go by.
+        $where  = [
+            '((a.usr_id = :userId AND a.hidden = false) OR a.id IN (' . AccountAccessRepository::SHARED_ACCOUNT_IDS_SQL . '))',
+            'a.mail_enabled = true',
+        ];
 
         $params['userId'] = $user->id;
         $types['userId']  = ParameterType::INTEGER;
@@ -1198,12 +1212,12 @@ class MessageThreadSearchRepository extends ServiceEntityRepository
         }
 
         if (null !== $query->after) {
-            $where[]          = 'm.received_at >= :after';
+            $where[]          = self::OCCURRED_AT . ' >= :after';
             $params['after']  = $query->after->format('Y-m-d H:i:s');
         }
 
         if (null !== $query->before) {
-            $where[]           = 'm.received_at < :before';
+            $where[]           = self::OCCURRED_AT . ' < :before';
             $params['before']  = $query->before->format('Y-m-d H:i:s');
         }
 

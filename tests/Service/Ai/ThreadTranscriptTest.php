@@ -392,6 +392,79 @@ final class ThreadTranscriptTest extends KernelTestCase
         );
     }
 
+    // ── Drafts (#1224) ────────────────────────────────────────────────────
+
+    /**
+     * A draft is not part of what the conversation said. As a turn of the
+     * transcript, the model reported the reader's unsent answer as sent.
+     */
+    public function testADraftIsLeftOutOfTheTranscriptRatherThanReadAsSent(): void
+    {
+        $this->seedThread(['what time do you open', 'nine, most days']);
+        $this->appendDraft('my unsent answer');
+
+        $text = $this->transcript->forThread($this->thread);
+
+        self::assertStringNotContainsString('my unsent answer', $text, 'the draft went to the model as a sent turn');
+        self::assertSame(2, substr_count($text, 'From: '));
+    }
+
+    /** The pane's hydrated list carries the draft too, and gets the same text. */
+    public function testTheHydratedListLeavesTheDraftOutToo(): void
+    {
+        $this->seedThread(['one', 'two']);
+        $this->appendDraft('still writing');
+
+        self::assertSame(
+            $this->transcript->forThread($this->thread),
+            $this->transcript->forMessages($this->messages->forThreadInConversationOrder($this->thread)),
+        );
+    }
+
+    /**
+     * Saving the draft again leaves the key alone: it is not in the text, so a
+     * summary of the conversation stays current while the reader writes.
+     */
+    public function testRewritingADraftLeavesTheKeyAlone(): void
+    {
+        $this->seedThread(['one', 'two']);
+        $draft = $this->appendDraft('first words');
+
+        $before = ThreadTranscript::hash($this->transcript->forThread($this->thread));
+
+        $draft->bodyText = 'first words, and more';
+        $this->em->flush();
+        $this->em->clear();
+
+        self::assertSame($before, ThreadTranscript::hash($this->transcript->forThread($this->reloadThread())));
+    }
+
+    /**
+     * One mail and a draft answering it is one message said, which is not a
+     * conversation to summarise. messageCount says two.
+     */
+    public function testAMailAndADraftAreNotEnoughToSummarise(): void
+    {
+        $this->seedThread(['what time do you open']);
+        $this->appendDraft('nine, I think');
+        $this->em->clear();
+
+        $thread = $this->reloadThread();
+
+        self::assertSame(2, $thread->messageCount);
+        self::assertFalse(ThreadSummariser::hasEnoughToSummarise($thread), 'a draft counted as a turn of the conversation');
+    }
+
+    /** And two mails are, with or without a draft beside them. */
+    public function testTwoMailsAreEnoughWhateverDraftIsBesideThem(): void
+    {
+        $this->seedThread(['what time do you open', 'nine, most days']);
+        $this->appendDraft('thanks');
+        $this->em->clear();
+
+        self::assertTrue(ThreadSummariser::hasEnoughToSummarise($this->reloadThread()));
+    }
+
     // ── The staleness key ─────────────────────────────────────────────────
 
     /**
@@ -539,6 +612,25 @@ final class ThreadTranscriptTest extends KernelTestCase
 
         $this->turns[] = $this->message($account, $this->thread, $body, count($this->turns));
         $this->em->flush();
+    }
+
+    /** An unsent reply, the newest message of the thread, as one written here is stored. */
+    private function appendDraft(string $body): Message
+    {
+        $account = $this->thread->account;
+
+        self::assertInstanceOf(Account::class, $account);
+
+        $draft = $this->message($account, $this->thread, $body, count($this->turns));
+        $draft->flags      = ['\\Draft'];
+        $draft->receivedAt = null;
+        $draft->sentAt     = null;
+
+        $this->thread->messageCount = (int) $this->thread->messageCount + 1;
+        $this->turns[]              = $draft;
+        $this->em->flush();
+
+        return $draft;
     }
 
     private function message(Account $account, MessageThread $thread, ?string $body, int $index): Message

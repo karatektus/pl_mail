@@ -109,7 +109,7 @@ final readonly class EventReconciler
         $user     = $account->usr;
         $calendar = $this->calendarResolver->resolve($account);
 
-        if (false === $user instanceof User || null === $calendar) {
+        if (false === $user instanceof User) {
             return [];
         }
 
@@ -154,6 +154,17 @@ final readonly class EventReconciler
             $existing = $this->copiesOf($user, $calendar, $claim->uid);
 
             if ([] === $existing) {
+                // Nowhere to file a new event (#912). A change to one that is
+                // on a calendar already still goes through, below.
+                if (null === $calendar) {
+                    $this->logger->info('EventReconciler: no synced calendar to file a new event on', [
+                        'messageId' => $message->id,
+                        'uid'       => $claim->uid,
+                    ]);
+
+                    continue;
+                }
+
                 $touched[] = $this->create($claim, $calendar, $user, $message, $confirmed);
 
                 continue;
@@ -190,11 +201,11 @@ final readonly class EventReconciler
      *
      * @return list<CalendarEvent>
      */
-    private function copiesOf(User $user, object $calendar, string $uid): array
+    private function copiesOf(User $user, ?object $calendar, string $uid): array
     {
         $copies = $this->events->findByUidForUser($user, $uid);
 
-        $pending = $this->pendingByUid($calendar, $uid);
+        $pending = null === $calendar ? null : $this->pendingByUid($calendar, $uid);
 
         if (null !== $pending && false === in_array($pending, $copies, true)) {
             $copies[] = $pending;
@@ -309,7 +320,11 @@ final readonly class EventReconciler
             return null;
         }
 
-        $zone = $this->materialiser->zoneOf($event);
+        // An instance of a series with no zone comes without one too: its
+        // times are the digits that were written, and so are the keys.
+        $zone = true === $event->hasFloatingTime() && null === $claim->timeZone
+            ? new \DateTimeZone('UTC')
+            : $this->materialiser->zoneOf($event);
         $key  = $this->recurrence->overrideKey($recurrenceId, $zone);
 
         if (EventStatus::Cancelled === $claim->status) {

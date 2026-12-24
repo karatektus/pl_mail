@@ -133,7 +133,10 @@ final readonly class MailBodySanitizer
         // sanitizeComposedBody().
         $sanitizer = true === $message->hasFlag(MessageFlag::DRAFT)
             ? $this->buildComposeSanitizer()
-            : $this->buildSanitizer();
+            // A rule for wide screens, kept for the browser to apply where the
+            // frame is wide enough: see WideScreenRules and WideScreenLayout.
+            // Only on the copy that is shown, not in a quote that is sent on.
+            : new HtmlSanitizer($this->allowList()->allowAttribute(WideScreenRules::ATTRIBUTE, '*'));
 
         $html = $sanitizer->sanitize(self::withoutStyleSheets($html));
 
@@ -167,6 +170,37 @@ final readonly class MailBodySanitizer
         }
 
         return trim($this->buildSanitizer()->sanitize(self::withoutStyleSheets(CharsetHelper::retagHtmlAsUtf8($html))));
+    }
+
+    /**
+     * A received mail's body, on its way into the quote under a reply or a
+     * forward.
+     *
+     * sanitizeFragment() with one difference: `cid:` images keep their src.
+     * The quote used to go through sanitizeFragment() itself, whose allow-list
+     * has no `cid:` scheme, so every embedded image arrived in the draft as an
+     * `<img>` with no src at all — not even a broken icon, just nothing where
+     * the screenshot was, in the window and for the recipient (#1206). Kept, the
+     * reference is what ForwardedAttachments::embed() pairs with the copy of
+     * the part it names; a `cid:` it could not copy shows as a broken image,
+     * which at least says something was there.
+     *
+     * Still the mail allow-list and not the compose one: the compose markers
+     * (`data-quoted`, `data-pl-signature`, …) are the composer's own, and a
+     * stranger's mail must not arrive carrying them. The `cid:` references are
+     * restored as sanitizeComposedBody() restores them, for the same reason.
+     */
+    public function sanitizeQuotedBody(?string $html): string
+    {
+        if (null === $html || '' === trim($html)) {
+            return '';
+        }
+
+        $sanitizer = new HtmlSanitizer($this->allowList()->allowMediaSchemes(['https', 'http', 'data', 'cid']));
+
+        return trim($this->restoreCidReferences(
+            $sanitizer->sanitize(self::withoutStyleSheets(CharsetHelper::retagHtmlAsUtf8($html))),
+        ));
     }
 
     /**
@@ -253,7 +287,9 @@ final readonly class MailBodySanitizer
             return $html;
         }
 
-        foreach ($body->querySelectorAll('[data-quote-toggle]') as $toggle) {
+        // The chip holding it and the remove button beside it (#1210) are the
+        // same editor state.
+        foreach ($body->querySelectorAll('[data-quote-chip], [data-quote-toggle], [data-quote-remove]') as $toggle) {
             $toggle->remove();
         }
 

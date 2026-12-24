@@ -1,4 +1,8 @@
 account:
+    picture_removed: '已删除图片。该账户重新显示你的个人头像。'
+    picture_set: '已保存图片。'
+    hidden_off: '已重新显示。'
+    hidden_on: '已隐藏。它会继续同步，用同一个开关即可恢复。'
     add_title: 添加账户
     added: 账户添加成功
     colour_set: 账户颜色已更改
@@ -76,6 +80,11 @@ account:
             legend: '此账户用于'
             tasks_microsoft: '（Microsoft To Do）'
     primary_set: 主账户已更改
+    refused:
+        domain: '你只能添加 %domains% 的邮箱。'
+        limit: '你的账户已达到 %count% 个邮箱的上限。|你的账户已达到 %count% 个邮箱的上限。'
+        oauth_off: '你的账户已关闭通过 Google 或 Microsoft 添加邮箱。'
+        own_off: '你的账户已关闭添加自己的邮箱。'
     removal_started: '正在移除此账户。其邮件将在后台删除，服务器上的副本会保留。'
     removed: 账户已移除
     service:
@@ -128,6 +137,104 @@ account:
         smtp: SMTP
     updated: 账户已更新
 admin:
+    mailboxes:
+        key:
+            heading: '加密密钥'
+            waiting_owner: '%owner% 已有此地址的密钥，并已被请求将其共享给该邮箱。在此之前，成员无法阅读发送到这里的加密邮件。'
+            none: '此邮箱还没有密钥，因此没有人能阅读发送给它的加密邮件。请创建一个，或导入现有密钥。'
+            make: '创建密钥'
+            import: '导入现有密钥'
+            import_key: '私钥（ASCII 格式）'
+            import_passphrase: '其密码短语'
+            import_submit: '导入'
+            origin:
+                adopted: '由所有者共享'
+                generated: '在此创建'
+                imported: '已导入'
+            expires: '%date% 到期'
+            export: '公钥'
+            holders: '谁持有密钥'
+            receiving_fingerprint: '此人接收密钥所用密钥的指纹'
+            state:
+                holds: '已持有'
+                waiting: '等待中'
+                no_key: '尚未解锁加密'
+            not_held: '你本人不持有此密钥，因此无法转交。所有者或持有它的管理员可以转交。'
+            hand_over: '将密钥交给 %count% 人|将密钥交给 %count% 人'
+            replace: '更换密钥'
+            replace_help: '用于新邮件的新密钥。旧密钥保留，旧邮件仍可打开。所有持有密钥的人都会获得新密钥。'
+            replace_submit: '创建新密钥'
+            publish:
+                heading: "发布"
+                intro: "让外部的人通过地址找到邮箱的密钥。只有公钥会发出去。"
+                wkd: "本实例的 Web Key Directory"
+                wkd_new: "尚未发布"
+                wkd_start: "发布"
+                wkd_stop: "停止发布"
+                wkd_include: "同时发布新地址"
+                wkd_confirm: "要在本实例的 Web Key Directory 中为 %addresses% 发布邮箱的密钥吗？之后任何人都能通过这些地址找到它。之后添加的地址只有在你再次发布时才会发布。"
+                wkd_on: "邮箱的密钥现在已在 Web Key Directory 中。"
+                wkd_off: "邮箱的密钥已不在 Web Key Directory 中。"
+                button: "发布到 %host%"
+                again: "重新发送确认链接"
+                refresh: "再次检查"
+                confirm: "要把邮箱的密钥发布到 %host% 吗？之后任何人都能通过邮箱的地址找到它，而密钥服务器几乎不会忘记。%host% 会给每个地址发送链接；链接会到达共享邮箱，任何成员都可以打开。"
+                sent: "密钥服务器已回复，并已向邮箱发送确认链接。"
+                refreshed: "密钥服务器已回复；下方状态即其回复。"
+                unavailable: "本实例不向该密钥服务器发布。"
+                state:
+                    none: "未在 %host% 上发布"
+                    unpublished: "%email% — 在 %host% 上，但暂时无法通过此地址找到"
+                    pending: "%email% — 等待中：%host% 已向此地址发送链接，在共享邮箱中"
+                    published: "%email% — 已发布：任何人都能在 %host% 上找到"
+                    revoked: "%email% — 已在 %host% 上吊销"
+            locked: '此操作需要先解锁你的密钥环。'
+            failed: '无法转交密钥，请重试。'
+            wrong_passphrase: '此密码短语无法打开该密钥。'
+            hardware_key: '此密钥存放在智能卡上，无法在此使用。'
+        access:
+            add: '添加'
+            groups: '群组'
+            people: '用户'
+            add_label: '授予访问权限给'
+            none: '目前只有所有者可以访问。'
+            always_visible: '始终显示 — 无法隐藏'
+            manage_help: '设置、地址及他人的访问权限。包含全部权限。'
+            manage: '管理'
+            send: '发送'
+            mail: '邮件'
+            remove: '移除 %name% 的访问权限'
+            owner_already: '所有者已拥有全部权限。'
+            intro: '%owner% 拥有此邮箱，可以执行所有操作。在此为其他用户或群组授予访问权限；一个人的权限是其本人行与所属群组行的总和。'
+            intro_organisation: '此组织邮箱不属于任何人：每个人都通过这里的一行访问它。拥有“管理”权限的人可以像管理员一样修改此列表。'
+            open: '访问权限'
+            title: '%mailbox% 的访问权限'
+        note: '只有管理员设置的邮箱才能共享。每个邮箱会作为独立的收件箱显示在其成员的“共享邮箱”下。'
+        none: '管理员尚未设置任何邮箱。请通过“新建邮箱”添加，或在“用户”中某人的页面上添加。'
+        not_shared: '未共享'
+        shared_with: '已与 %count% 个用户或群组共享|已与 %count% 个用户或群组共享'
+        owner: '属于 %name%'
+        organisation:
+            add: '新建邮箱'
+            add_title: '新建组织邮箱'
+            edit_title: '修改组织邮箱'
+            note: '此邮箱不属于任何人。保存后，请为用户或群组授予访问权限；拥有“管理”权限的人之后可以自行授予。'
+            through_sign_in: '改为通过组织登录添加'
+            sign_in_title: '通过组织登录新建组织邮箱'
+            sign_in_note: '保存前会先向提供商确认该邮箱。它不属于任何人；之后请为用户授予访问权限。'
+            owner: '组织邮箱：不属于任何人'
+            edit: '修改 %mailbox%'
+            remove: '移除 %mailbox%'
+            remove_confirm: '为所有能访问的人移除 %mailbox%？其邮件会在此处删除，服务器上的不受影响。'
+            convert: '将 %mailbox% 设为组织邮箱'
+            convert_confirm: '将 %mailbox% 设为组织邮箱？%name% 将不再是所有者，但保留包括“管理”在内的全部权限。其日历、任务列表和通讯录会一并转移。此操作无法在此撤销。'
+            oauth_google: '以该邮箱身份使用 Google 登录'
+            oauth_microsoft: '以该邮箱身份使用 Microsoft 登录'
+            oauth_help: '适用于 gmail.com、outlook.com 或其他 Google、Microsoft 地址：在 Google 或 Microsoft 的页面上以该邮箱身份登录一次。如果那里的密码更改或访问被撤销，同步会停止，直到管理员或管理它的人重新登录。'
+            reconnect: '重新登录'
+            signed_in: '%mailbox% 已设为组织邮箱。接下来请为用户授予访问权限。'
+            already: '%mailbox% 已经是组织邮箱。请改为在它那一行重新登录。'
+        heading: '由管理员设置的邮箱'
     accounts:
         account: 账户
         heading: 账户
@@ -464,12 +571,24 @@ admin:
 
                     只读取可能包含事件的邮件，且只回溯到所选时间范围。你编辑或删除过的事件保持不变。
                 summary: '重新读取已存储的邮件以查找日历事件'
+            gmail_charset:
+                explanation: >-
+                    Gmail 会把日文以及部分中文、韩文字符集的邮件转换好再提供，而这些邮件又被转换了一次，正文因此被存成问号和错误字符。
+
+                    此任务会重新获取使用这类字符集的 Gmail 邮件，并替换有差异的正文。相关 Gmail 帐户需要处于登录状态。
+                summary: '修复 Gmail 邮件中乱码的日文、中文和韩文正文'
             gmailify_placement:
                 explanation: >-
                     对于邮件同时被 Gmail 账户收取的 IMAP 账户，plMail 以前会把 Gmail 的归档位置复制到 IMAP 副本上：Gmail 已归档或删除的邮件在这里进入了归档或废纸篓，而 IMAP 服务器上它仍在收件箱中。
 
                     此任务把每封这样的邮件放回其 IMAP 文件夹所示的位置。请在没有人移动邮件时运行，否则尚未到达服务器的移动可能会短暂跳回。
                 summary: '将 Gmail 收取的 IMAP 邮件放回其文件夹'
+            graph_inline_images:
+                explanation: >-
+                    附件只有正文内图片的 Microsoft 365 邮件在保存时缺少这些图片，图片显示为空白矩形。
+
+                    此任务会向 Microsoft 请求这些邮件的附件，并重新清理其显示副本。相关 Microsoft 帐户需要处于登录状态。
+                summary: '获取 Microsoft 365 邮件正文中缺失的图片'
             headers:
                 explanation: >-
                     在邮件头名称统一之前存储的邮件，保留了各提供商的写法（"List-Id"、"list_id"），检查邮件头的过滤器无法匹配这些邮件。此任务把存储的邮件头名称改写为统一格式，值不会改变。
@@ -500,6 +619,12 @@ admin:
                 explanation: >-
                     重新读取“主要”中已存储的邮件，查找用句子写出的日期（例如“周四下午三点见”），并将其作为日历建议提出。已有建议或你已拒绝建议的邮件不会被改动。
                 summary: '重新读取已存储的邮件以提出日期建议'
+            reactions:
+                explanation: >-
+                    在 plMail 支持表情回应之前收到的 Gmail 回应，会显示为一封带有名为 "attachment" 的附件的邮件。
+
+                    此任务将它们标记为表情回应，使其显示在所回复的邮件上，并删除该附件。通过 Gmail API 获取的回应从未保存该部分，保持不变。
+                summary: '将本次更新前收到的 Gmail 表情回应显示在其对应的邮件上'
             recipients:
                 explanation: >-
                     在一次修复之前通过 IMAP 同步的邮件没有存储收件人和抄送列表，但邮件头被保留了下来。此任务根据这些邮件头填充空列表，已有的收件人保持不变。
@@ -549,6 +674,10 @@ admin:
                 explanation: >-
                     使用了清理程序不认识的元素的 HTML 邮件（例如某些预订确认）可能显示为空白正文。此任务读取每封 HTML 邮件，并为包含此类元素的邮件重新清理显示副本。
                 summary: '恢复因未知元素而显示为空白的 HTML 邮件'
+            safe_html_wide_screen_media:
+                explanation: >-
+                    以手机为先设计、通过最小宽度的屏幕规则开启桌面布局的 HTML 邮件，在桌面阅读窗格中仍以手机布局显示：本应并排的列被堆叠，按钮被挤到一侧。此任务会用修正后的规则重新清理这些邮件的显示副本。
+                summary: '恢复以手机为先设计的 HTML 邮件的桌面布局'
             safe_html_xhtml_namespace:
                 explanation: >-
                     声明了 XHTML 命名空间的 HTML 邮件（许多新闻简报模板都是如此）在保存时丢失了样式表：间距、链接样式和图片布局都没有了。此任务用修正后的规则重新清理这些邮件的显示副本。
@@ -701,6 +830,77 @@ admin:
         retry: 重试
         retry_all: 全部重试
         retry_all_confirm: 重新分发所有失败消息？
+    sign_ins:
+        heading: '组织登录'
+        add_microsoft: '添加 Microsoft 365'
+        add_google: '添加 Google Workspace'
+        kind_microsoft: 'Microsoft 365 应用'
+        kind_google: 'Google Workspace 服务账号'
+        mailbox_count: '%count% 个邮箱|%count% 个邮箱'
+        with_collections: '日历和联系人'
+        edit: '编辑登录'
+        delete: '删除登录'
+        delete_confirm: '删除登录“%name%”？'
+        in_use: '“%name%”正被 %count% 个邮箱使用。请先移除该邮箱。|“%name%”正被 %count% 个邮箱使用。请先移除它们。'
+        none: '还没有组织登录。有了它，plMail 就能访问 Microsoft 365 或 Google Workspace 中的邮箱，使用者无需在那里拥有账号。'
+        note: '这些凭据可访问组织允许的每个邮箱。只有管理员能看到此页面；密钥加密保存，且不会再次显示。'
+        field:
+            name: '名称'
+            name_help: '此页面和邮箱表单中显示的名称。'
+            name_placeholder: 'Contoso Microsoft 365'
+            tenant: '租户'
+            tenant_help: '目录（租户）ID，或租户已验证的域名。'
+            client_id: '应用程序（客户端）ID'
+            secret: '客户端密码'
+            key: '服务账号密钥（JSON）'
+            key_help: 'Google Cloud 为该服务账号提供的 JSON 密钥文件，完整粘贴。'
+            keep_help: '留空则保留已保存的。'
+            collections: '也包括日历和联系人'
+            collections_help_google: '仅当全网域委派也授予了日历和联系人范围时才勾选：请求超出授权范围的令牌会被 Google 拒绝。'
+        error:
+            name_taken: '已有同名的登录。'
+            key: '这不是服务账号的 JSON 密钥。'
+            tenant: '请输入租户 ID 或类似 contoso.onmicrosoft.com 的域名。'
+        test:
+            button: '测试'
+            title: '测试“%name%”'
+            address: '邮箱地址'
+            address_help: '此登录应能访问的邮箱。Google 会针对此地址检查委派。'
+            ok: '提供商已发放令牌：登录可用。'
+            refused: '提供商拒绝：%error% — %message%'
+            unreachable: '无法连接提供商：%message%'
+        setup:
+            microsoft_title: '设置 Microsoft 365'
+            microsoft_1: '在 Entra 管理中心注册一个应用（单租户）并添加客户端密码。'
+            microsoft_2: '在“API 权限”下添加 Microsoft Graph 应用程序权限 Mail.ReadWrite 和 Mail.Send，如需日历和联系人再加 Calendars.ReadWrite 和 Contacts.ReadWrite，然后授予管理员同意。'
+            microsoft_3: '用 Exchange Online 的应用程序访问策略或应用程序 RBAC 将应用限制在共享邮箱上；否则它能访问所有邮箱。'
+            microsoft_4: '在此输入租户 ID、应用程序 ID 和密码。'
+            google_title: '设置 Google Workspace'
+            google_1: '在 Google Cloud 中创建服务账号及其 JSON 密钥。'
+            google_2: '在 Workspace 管理控制台的“安全性 → API 控制 → 全网域委派”中添加服务账号的客户端 ID。'
+            google_3: '授予它 %scopes%，如需要再加日历和联系人范围。邮箱必须是 Workspace 用户（有许可证或为共享邮箱用户）。'
+    groups:
+        add: '添加群组'
+        delete: '删除群组'
+        delete_confirm: "删除群组“%name%”？\n其成员会保留自己的账户。只有授予该群组本身的内容会被移除。"
+        edit: '编辑群组'
+        error:
+            name_taken: '已有同名群组。'
+        field:
+            members: '成员'
+            members_placeholder: '搜索要添加的人员…'
+            members_sso_help: '此群组的成员由单点登录决定：群组声明中包含它的所有人，每次登录时更新。'
+            name: '名称'
+            name_placeholder: '客服'
+            sso_value: '跟随单点登录中的群组'
+            sso_value_help: '你的提供商在“%claim%”声明中使用的群组名。成员将在每次登录时从提供商获取。留空则手动选择成员。'
+            sso_value_help_no_claim: '要从登录提供商获取成员，请先在 管理 → SSO 中指定列出用户群组的声明。留空则手动选择成员。'
+        follows_sso_title: '跟随单点登录中的“%value%”'
+        heading: '群组'
+        member_count: '%count% 名成员|%count% 名成员'
+        no_members: '暂无成员'
+        none: '暂无群组。群组可以一次性为多人提供共享邮箱和策略。'
+        note: '成员会获得授予其群组的一切。为个人所做的设置优先于其群组的设置。'
     insight_reports:
         clear_handled:
             button: 删除已处理的报告
@@ -979,16 +1179,25 @@ admin:
         page: 页码
         refresh: 刷新
     nav:
+        mailboxes: '邮箱'
+        group:
+            admin: '管理'
+            developer: '开发者工具'
+            team: '团队'
         address: 地址
         ai: AI
         backfills: '回填'
         backup: 备份
         database: 数据库
         demo_stats: 演示访客
+        groups: '群组'
         insight_reports: 已反馈的邮件
         integrations: 集成
         logs: 日志
         performance: 性能
+        policies: '策略'
+        sign_ins: '组织登录'
+        templates: '模板和签名'
         push: 推送
         reset: 重置
         sender_pictures: '发件人图片'
@@ -996,6 +1205,7 @@ admin:
         system: 系统
         updates: 更新
         users: 用户
+        system_mail: "系统邮件"
     performance:
         hold:
             col:
@@ -1093,6 +1303,71 @@ admin:
             heading: 各后台工作进程的待处理任务
             lead: 查看哪些进程存在积压以及积压程度。worker-ingest 可同时运行多个邮件任务（每个账户一个）；其他后台工作进程一次处理一个任务。
             refresh: 刷新
+    policies:
+        clear: '移除 %name% 的值'
+        col:
+            for: '%name% 的结果'
+        domains_help: '选择“仅限这些域名”时,只能添加这些域名下的邮箱。'
+        domains_label: '允许的域名'
+        domains_placeholder: 'example.com, example.org'
+        domains_save: '保存域名'
+        everyone_label: '所有人的 %policy%'
+        explain_for: '说明对象'
+        heading: '策略'
+        hint:
+            managed_server_settings: '用户是否可以更改管理员为其设置的邮箱的服务器、用户名和密码。'
+            share_own_mailboxes: '用户是否可以将自己添加的邮箱共享给此 plMail 上的其他人。关闭后无法新建共享；已有共享会保留，直到所有者将其移除。'
+            ai: '摘要、写作帮助和按含义搜索。'
+            encryption: '创建和发布密钥以及加密发送。加密邮件仍可打开。'
+            groupware: '日历、联系人和任务(网页、JMAP 和 DAV)。'
+            integrations: '与 Nextcloud 或 Google Drive 等文件存储的连接。'
+            labels: '创建、重命名和删除标签。仍可使用已有标签。'
+            max_mailboxes: '每人最多可拥有的邮箱数量。已有的邮箱保留。'
+            oauth: '通过登录 Google 或 Microsoft 连接邮箱。'
+            own_mailboxes: '是否可以连接自己的邮箱。'
+            rules: '归档、加标签和转发新邮件的规则。关闭后暂停。'
+            signature: '修改每个邮箱的签名。'
+            templates: '个人为自己编写的模板。'
+        key:
+            managed_server_settings: '更改受管理邮箱的服务器设置'
+            share_own_mailboxes: '共享自己的邮箱'
+            ai: 'AI 助手'
+            encryption: '加密(PGP)'
+            groupware: '日历、联系人和任务'
+            integrations: '集成'
+            labels: '创建和编辑标签'
+            mailbox_domains: '允许的域名'
+            max_mailboxes: '邮箱数量上限'
+            oauth: '通过 Google 或 Microsoft 添加邮箱'
+            own_mailboxes: '添加自己的邮箱'
+            rules: '规则和过滤器'
+            signature: '编辑签名'
+            templates: '自己的模板'
+        lead: '决定大家可以使用哪些功能。先为所有人设置一个值,再为某个群组或某个人单独设置。'
+        note: '关闭的功能也会被服务器拒绝:网页版、JMAP 和应用中均如此。关闭团队功能会暂停所有策略,但不会删除。'
+        order: '所有人 → 群组(最宽松的生效)→ 个人'
+        override:
+            add: '为 %policy% 添加单独的值'
+            groups: '群组'
+            people: '用户'
+            title: '群组或个人的 %policy%'
+            who: '对象'
+        section:
+            features: '功能'
+            mailboxes: '邮箱'
+        source:
+            default: '默认'
+            everyone: '适用于所有人'
+            group: '来自群组 %names%|来自群组 %names%'
+            user: '为此人设置'
+        value:
+            count: '%count% 个邮箱|%count% 个邮箱'
+            domains: '仅限这些域名'
+            'no': '否'
+            no_limit: '无上限'
+            'off': '关闭'
+            'on': '开启'
+            'yes': '是'
     processes:
         empty: 暂无心跳，进程首次报告心跳后会显示在此处。
         heading: 进程
@@ -1172,6 +1447,32 @@ admin:
         running_for: '已运行 %duration%'
         waiting_since: 开始等待时间
     refresh_hint: '实时面板每 10 秒刷新'
+    search:
+        label: '搜索管理'
+        placeholder: '查找页面…'
+        keywords:
+            mailboxes: '共享邮箱 团队 访问 成员 权限 阅读 整理 发送 代表 管理'
+            groups: '团队 部门 成员 人员 SSO 声明'
+            policies: '策略 限制 锁定 功能 权限 允许 禁止 oauth 邮箱 上限 policies'
+            sign_ins: 'microsoft 365 google workspace entra 应用注册 服务账号 委派 共享邮箱 租户 oauth'
+            templates: '模板 签名 预设 组织 公司 群组 所有人 回复 templates'
+            users: '用户 账户 登录 管理员 邀请 停用'
+            address: '域名 URL 主机名 重定向 公开 地址'
+            integrations: 'OAuth Google Microsoft 提供商 客户端ID 密钥'
+            sso: '单点登录 OIDC OpenID 登录 身份提供商'
+            push: '通知 Firebase FCM 手机 应用'
+            ai: '助手 模型 Ollama LLM 摘要 翻译'
+            sender_pictures: '头像 Gravatar Libravatar 照片 徽标'
+            backup: '导出 恢复 配置 备份'
+            updates: '版本 发布 升级'
+            system: '进程 队列 工作进程 重启 健康 维护'
+            performance: '延迟 耗时 慢'
+            database: 'Postgres 查询 索引 语句'
+            backfills: '修复 存储数据'
+            logs: '错误 警告 日志级别 浏览器错误'
+            insight_reports: '已报告邮件 分类 反馈'
+            reset: '删除 清除 重置 重新开始'
+            system_mail: "邮件 发件人 noreply 邀请 密码 重置 忘记 测试 发送"
     sender_pictures:
         always_local: '用户联系人的照片和用户自己的头像无论如何都会显示：它们已在此服务器上。'
         heading: '发件人图片'
@@ -1193,6 +1494,8 @@ admin:
             button_label_help: 登录按钮会显示“使用…登录”及此名称。留空则显示“单点登录”。
             client_id: '客户端 ID'
             client_secret: 客户端密钥
+            groups_claim: '群组声明'
+            groups_claim_help: '提供商列出用户群组的声明，通常为“groups”。像“realm_access.roles”这样带点的路径可以指向嵌套声明。团队 → 群组中跟随单点登录的群组会在每次登录时据此更新。留空则不读取群组。'
             issuer: 签发方
             issuer_help: '服务商的签发方 URL，须与其发现文档中完全一致。在 Authentik 中，即服务商页面上的“OpenID Configuration Issuer”。'
             password_login_disabled: 仅允许单点登录
@@ -1283,8 +1586,43 @@ admin:
         page_title: 重启中
         unavailable_heading: 未重启任何内容
         unavailable_lead: 当前进程不是容器主进程，因此无法结束容器。请改为运行：
+    switch:
+        developer_tools:
+            keywords: '性能 数据库 日志 回填 调试 开发者'
+            label: '显示开发者工具'
+            off_hint: '已隐藏。性能、数据库、日志等页面仍可通过地址访问。'
+        team_features:
+            confirm_off: "关闭团队功能？\n共享邮箱、群组和策略会被暂停，而不是删除。在你重新开启之前，任何人都无法访问不属于自己的邮箱。"
+            keywords: '群组 共享邮箱 策略 团队 组织 企业'
+            label: '团队功能'
+            off_hint: '关闭：每个人只处理自己的邮件。开启后可使用群组、共享邮箱和策略。'
     tables:
         heading: 表大小
+    templates:
+        add: '新建模板'
+        everyone: '所有人'
+        presets:
+            applies: '%name% 在没有自己的签名时使用 %audience% 的签名。'
+            applies_fixed: '%name% 始终使用 %audience% 的签名：其“编辑签名”已关闭。'
+            applies_none: '没有适用于 %name% 的签名预设。'
+            edit: '编辑'
+            editor_heading: '%audience% 的签名'
+            heading: '签名预设'
+            hint: '整个群组或所有人共用的签名，根据每个人的资料填写：%placeholders%。没有设置自己签名的人会使用它；在“编辑签名”策略关闭的地方，任何人都无法更改。'
+            none: '没有预设。'
+            preview_for: '预览对象'
+            remove: '删除'
+            remove_confirm: '删除 %audience% 的签名？'
+            removed: '签名预设已删除。'
+            saved: '签名预设已保存。'
+            set: '设置签名'
+        for: '适用于'
+        heading: '模板和签名'
+        lead: '让团队用同样的回复回答常见问题。在这里写的模板会出现在适用人员的模板选择器中，与他们自己的模板并列，只有管理员可以修改。'
+        none: '还没有模板。'
+        organisation:
+            heading: '组织模板'
+            hint: '适用于所有人，或某个群组的成员。'
     title: 管理
     tokens:
         empty: 尚无令牌刷新记录。
@@ -1368,8 +1706,34 @@ admin:
             title: 'plMail %version% 已可用'
             body: '当前运行版本为 %running%。打开“管理 → 更新”查看更改内容。'
     users:
+        mailboxes:
+            organisation:
+                sign_in: '组织登录'
+                address: '邮箱地址'
+                address_help: '此邮件所属的 Workspace 用户。保存之前会以此地址向 Google 请求令牌。'
+                submit: '添加邮箱'
+                refused: '提供商拒绝了此地址：%error% — %message%'
+                unreachable: '无法连接提供商：%message%'
+                via: '通过 %name%'
+            back: '返回'
+            form_note: '为 %user% 设置。无需设置即会显示，用户不能删除，任何人都看不到保存的密码。'
+            hidden_by_user: '已被用户隐藏'
+            own: '{0}用户没有自己添加邮箱。|{1}用户自己添加的邮箱：1 个|]1,Inf[用户自己添加的邮箱：%count% 个'
+            help: '用户可以隐藏这些邮箱，但不能删除。'
+            none: '尚无管理员设置的邮箱。'
+            remove_confirm: '删除 %mailbox%？邮件将从 plMail 中删除；服务器保留其副本。'
+            remove: '删除 %mailbox%'
+            edit: '更改 %mailbox%'
+            edit_title: '%user% 的邮箱'
+            add_title: '为 %user% 新建邮箱'
+            add: '添加邮箱'
+            title: '邮箱'
+        policies: '策略'
+        sso_groups: '通过单点登录：%groups%'
+        team_offer: '需要协作？团队功能可提供群组、共享邮箱和策略。'
+        team_offer_button: '开启团队功能'
         add: 添加用户
-        console_note: '密码和双重验证恢复需从服务器控制台处理，而非此处：使用 `app:user:password` 和 `app:user:2fa-disable`。若管理员可从浏览器更改其中任何一项，就能通过管理会话进入此部署中的每个邮箱。'
+        console_note: "这里从不设置现有用户的密码：在其页面发送或复制一次性链接，由对方自己设置新密码。移除第二验证因素仍需在服务器控制台使用 `app:user:2fa-disable`。"
         deactivate: 停用
         deactivate_confirm: '停用 %name%？该用户将无法登录，已连接的邮件客户端也会停止访问。不会删除该用户的任何内容，之后可在此重新启用。'
         deactivated: 已停用
@@ -1379,12 +1743,18 @@ admin:
         edit: 编辑用户
         field:
             email: 电子邮件地址
+            groups: '群组'
+            groups_placeholder: '搜索要添加的群组…'
             is_admin: 管理员
             is_admin_help: 可以访问此面板、管理用户及配置服务商，但不能读取其他人的邮件。
             name_first: 名
             name_last: 姓
+            job_title: '职位'
+            phone: '电话'
             password: 初始密码
-            password_help: "一次性密码：用户首次登录时会选择自己的密码。忘记密码后，可在服务器控制台使用 `app:user:password` 重置。"
+            invite: "邀请，而不是设置密码"
+            invite_help: "对方会收到一个自行设置密码的链接，7 天内有效：已设置系统邮件时通过邮件发送，否则在其页面中复制。"
+            password_help: "一次性密码：对方首次登录时设置自己的密码。邀请时请留空。"
         flash:
             deactivated: 已停用。重新启用前，该用户无法登录。
             demote_last_refused: 这是最后一位管理员，因此复选框保持原样；请先将其他用户设为管理员。
@@ -1393,7 +1763,6 @@ admin:
         heading: 用户
         last_login: 最近访问：%when%
         never_signed_in: 从未登录
-        no_password_edit: 无法在此更改密码。设置他人的密码会让管理会话成为访问其邮箱的途径；这也是移除第二重验证必须通过控制台命令的原因。
         none: 尚无用户。
         reactivate: 重新启用
         role:
@@ -1401,12 +1770,59 @@ admin:
         search: 搜索用户…
         two_factor_on: 双重验证已开启
         two_factor_short: 2FA
+        no_password_edit: "你自己的密码在 设置 → 安全 中修改。"
+        invite:
+            sent: "邀请已发送。"
+            copy_from_page: "已添加。打开该用户以复制邀请链接。"
+            failed: "已添加，但邀请未能发送。打开该用户重试或复制链接。"
+        sign_in_link:
+            invitation:
+                title: "邀请"
+                send: "发送邀请"
+                resend: "重新发送邀请"
+                live: "当前邀请有效期至 %expires%。"
+            reset:
+                title: "重置密码"
+                send: "发送重置链接"
+                resend: "发送新的重置链接"
+                live: "重置链接有效期至 %expires%。"
+            get_link: "获取链接"
+            copy: "复制"
+            copied: "已复制"
+            copy_failed: "复制失败"
+            copy_help: "仅可使用一次，有效期至 %expires%。请自行转交：持有此链接的任何人都能设置此用户的密码。"
+            sent: "已发送至 %address%。"
+            send_failed: "未能发送；原因见日志。你可以改为复制链接。"
+            help: "对方自行设置密码，你永远看不到。新链接会取代之前的链接。"
+            help_no_sender: "没有系统邮件时，请复制链接并自行转交。新链接会取代之前的链接。"
+            replace_confirm: "新链接会使当前链接失效。继续吗？"
     version:
         hint: 此部署当前运行的构建，包括发布版本及其来源提交。
         copy: "复制构建版本 %version%"
+    system_mail:
+        heading: "系统邮件"
+        intro: "邀请和密码重置链接从本服务器上的一个邮箱发出，经由它自己的发件服务器，并在其“已发送”中保留副本。无需另外设置邮件服务器。"
+        field:
+            sender: "发件邮箱"
+            sender_help: "管理员设置的邮箱，以及你自己的邮箱。使用 noreply@ 这样的别名，可让回复不进入某个人的收件箱。"
+        none: "无发件人：链接只能复制"
+        save: "保存"
+        saved: "已保存。"
+        test: "给我发一封测试邮件"
+        test_sent: "测试邮件已发往 %address%。"
+        test_failed: "测试邮件未能发送。该邮箱的发件服务器拒绝了它或无法连接；详情见日志。"
+        not_set: "尚未设置发件人。登录页不会显示“忘记密码？”，邀请和重置链接需在用户页面中复制。"
+        no_candidates: "还没有可用于发送的邮箱。可在 设置 → 账户 中添加你自己的邮箱，或在 用户 中为某人设置一个。"
+        follow_up: "无论是否设置发件人，都可以在用户页面复制链接。"
 all_mail:
     empty: 除垃圾邮件和废纸篓外，没有邮件。
 alias:
+    other_name_added: '已添加名称。它在发件人菜单中单独占一行。'
+    other_name_refused: '该名称为空、已用于此地址，或超出数量上限。'
+    other_name_removed: '已删除名称。'
+    other_name_saved: '已保存名称。'
+    reply_from_default_off: '已保存。回复将使用邮件收件的地址。'
+    reply_from_default_on: '已保存。此账户的回复将使用其默认地址。'
     added: 地址已添加。
     catch_all_added: 全收域名已添加。
     catch_all_duplicate: 此域名已是该账户的全收域名。
@@ -1435,19 +1851,28 @@ attachment:
     download_named: "下载 %name%"
     sign:
         action: 签名
-        draw: 请手写签名，然后将其放到页面上。
+        draw: '画出你的签名，然后点击页面上要放置的位置。'
         clear: 重新开始
+        resize: '拖动以放大绘制区域'
         cancel: 取消
         place: 放到页面上
-        hint: 将签名拖到合适位置，然后把文件作为附件回复。
+        hint: '拖动印章进行调整，然后将副本附加到回复中。'
+        keep_password: '签名副本保留密码'
         download: 下载签名副本
         reply: 回复并附上签名副本
-        protected: '此 PDF 受保护，无法在此添加签名，但仍可阅读。'
+        protected: '请先用密码打开此 PDF，再添加签名。'
         unreadable: '此 PDF 无法在此编辑，但仍可阅读。'
         use_saved: 使用已保存的签名
+        placing: '点击页面上要放置的位置。按 Esc 取消。'
+        remove: '移除'
+        text: '文本'
+        text_label: '要放置的文本，例如日期'
+        today: '今天的日期'
     preview:
         download: 下载
+        download_unlocked: '下载解锁版本'
         failed: '无法打开此 PDF。你仍可下载它。'
+        fill_window: '填满窗口'
         loading: 正在打开…
         media_failed: "无法在此显示该文件。你仍可下载它。"
         password:
@@ -1461,6 +1886,10 @@ attachment:
         zoom_in: 放大
         zoom_out: 缩小
 calendar:
+    shared:
+        section: '来自共享邮箱'
+        from_mailbox: '来自共享邮箱 %mailbox%'
+        read_only: '你可以查看此共享日历，但不能修改。'
     pane:
         scope_all: "全部"
         scope_all_hint: "所有日历同等显示"
@@ -1598,9 +2027,11 @@ calendar:
         until: '截至 %date%'
         your_answer: 你的答复
     error:
+        shared_alone: '共享邮箱的日历只能单独添加日程。请取消勾选其他日历。'
         instance_create: 无法单独将一次重复日程添加到其他日历。请选择“所有日程”，将整个会议系列加入其他日历。
         invalid_times: 时间无效：结束时间必须晚于开始时间。
         no_copies: 未选择任何日历，因此未作更改。请至少勾选一个日历。
+        no_synced: "本地日历已关闭，且没有可添加日程的同步日历。请在“设置 → 日历”中连接一个。"
         read_only: 此日程仅在只读日历中，因此保持原样。
     event:
         alert:
@@ -1690,6 +2121,7 @@ calendar:
             mirrored: 此日历会与服务商同步，因此日程也会同步到你的其他设备
             read_only: 此日历为只读
             same_remote: 已包含：此日历与上方已勾选的日历镜像同一个远程日历
+            show_hidden: 显示已隐藏的日历
         delete: 删除
         description: 描述
         details_heading: 日程
@@ -1917,6 +2349,8 @@ calendar:
         hidden: 日历已隐藏
         saved_on_hidden: '日程已保存到 %calendars%，但该日历已隐藏，请显示日历以查看日程。'
         shown: 日历已显示
+        soon_off: '已从“近期安排”中移除'
+        soon_on: '已在“近期安排”中显示'
         subscriptions_saved: 订阅已保存
         subscriptions_saved_kept: '订阅已保存，%count% 个来自邮件而非该日历的日程已移至你的默认日历。'
         subscriptions_unchanged: 未作更改
@@ -2057,7 +2491,9 @@ compose:
         normal: 普通
     quote:
         hide: 隐藏引用文字
+        remove: 删除引用文字
         show: 显示引用文字
+    reply_to: '回复至'
     resize:
         hint: 拖动以调整大小。双击恢复默认大小。
         label: 调整写信窗口大小
@@ -2080,6 +2516,8 @@ compose:
         tomorrow_morning: 明天上午
         when: '%date%，%time%'
     status:
+        deleted_elsewhere: "此草稿已在别处删除。"
+        deleted_elsewhere_kept: "此草稿已在别处删除。您输入的内容仍在，并会保存为新草稿。附件已丢失，如有需要请重新添加。"
         fetching: 正在获取…
         pending_many: '再输入 %count% 个字符即可保存'
         pending_one: 再输入一个字符即可保存
@@ -2096,10 +2534,12 @@ compose:
         too_large: 文件过大
     add_bcc: 添加密送收件人
     add_cc: 添加抄送收件人
+    add_reply_to: '设置回复地址'
     attach: 添加附件
     attach_failed: 无法添加附件
     attach_remove_failed: 无法移除附件
     attach_too_large: '%name% 超过 %limit% MB'
+    drop_to_attach: '拖放文件即可添加附件'
     bcc: 密送
     bold: 粗体
     cc: 抄送
@@ -2127,6 +2567,7 @@ compose:
         settings: "打开加密设置"
         failed_draft: "无法打开此加密草稿。"
         no_own_key: "你没有此发件地址的密钥，无法从该地址发送签名或加密邮件。"
+        no_mailbox_key: "还没有人把这个共享邮箱的密钥交给你，因此无法从它发送签名或加密邮件。管理员或邮箱所有者可以在其访问页面中交给你。"
         no_own_certificate: "你没有此发件地址的 S/MIME 证书，因此无法使用 S/MIME 对此邮件签名或加密。"
         failed: "无法加密此邮件。未发送任何内容。"
         sealed_attachment: "已加密：邮件发送前，只有你能够打开。"
@@ -2146,8 +2587,25 @@ compose:
     expand: 展开
     formatting: 格式选项
     forward: 转发
+    forward_attached:
+        label: '作为附件转发'
+        missing: '未能附加“%subject%”：无法从邮件服务商获取原始邮件。请稍后重试。'
+    size:
+        meter: '约 %size% / %limit% MB'
+        too_large: '此邮件约 %size% MB，而 %account% 最多接受 %limit% MB。请移除一个附件或将其缩小。'
+        too_large_graph: '此邮件约 %size% MB，而 Outlook 通过 Microsoft Graph 最多接受 %limit% MB。请移除一个附件，或在 设置 → 账户 中为 %account% 开启“通过 SMTP 发送”。'
     from: 发件人
+    draft_only_refused: '你在 %mailbox% 只能写草稿。你的草稿已保存在它的草稿箱中，由可以从该邮箱发送的人发送。'
+    from_mode:
+        as: '以该邮箱身份发送'
+        draft: '仅草稿：由可以从该邮箱发送的人发送'
+        on_behalf: '代表该邮箱发送：收件人也会看到你的名字'
     from_pick: 请选择发件地址
+    from_typed: '%account% 的其他地址'
+    from_typed_domain: '域名'
+    from_typed_placeholder: 'name'
+    from_typed_use: '使用'
+    from_shared: '共享邮箱'
     from_via: '%label% · 经由 %account%'
     image: 插入图片
     image_edit:
@@ -2242,8 +2700,10 @@ compose:
     save_and_close: 保存草稿并关闭
     send: 发送
     send_options: 发送选项
+    send_and_archive: "发送并归档"
     sending: 正在发送…
     signature: 插入签名
+    signature_fixed: '签名由管理员设置'
     signature_none: 尚未为此地址设置签名
     subject_label: 主题
     subject_placeholder: 主题
@@ -2255,6 +2715,8 @@ compose:
     attachment_remove: 移除附件
     template:
         all_accounts: 所有账户
+        for_everyone: '适用于所有人'
+        for_group: '适用于 %group%'
         empty: 暂无模板。可在设置中编写，或将此邮件保存为模板。
         failed: 无法加载此模板。
         insert: 插入模板
@@ -2420,6 +2882,14 @@ drafts:
     empty: 没有草稿。
     heading: 草稿
 encryption:
+    mailbox_key_request:
+        title: '有人请求你的密钥'
+        body: '%mailboxes% 现已与他人共享。请将你的密钥共享给邮箱，让成员也能阅读发送到这里的加密邮件。|%mailboxes% 现已与他人共享。请将你的密钥共享给邮箱，让成员也能阅读发送到这里的加密邮件。'
+        hand_over: '共享密钥'
+        later: '稍后'
+        locked: '此操作需要先解锁你的密钥环。'
+        failed: '无法共享密钥，请重试。'
+        done: '密钥已共享。成员现在可以阅读发送到邮箱的加密邮件。'
     decrypted:
         heading: "此服务器上的解密邮件"
         subheading: "默认关闭，可按账户选择开启。无论是否开启，邮件服务商仍无法读取你的加密邮件。"
@@ -2710,6 +3180,7 @@ inbox:
     empty_account: 此账户尚未收到邮件。
 insights:
     card:
+        copy: '复制'
         heading: 从此会话中发现
     kind:
         flight: 航班
@@ -2955,6 +3426,8 @@ layout:
         message_bar_help: "关闭：会话占据整个窗格，点返回箭头即可回到该窗格"
         message_in_help: "会话在此窗格上打开，而不是覆盖列表；关闭会话后窗格恢复"
         name: "工作区名称"
+        no_header: "无标题栏"
+        no_header_help: "指针悬停时，窗格的 ✕ 和菜单显示在其角落"
         on_demand_help: "隐藏，直到顶栏中的按钮将其显示"
         percent_high: "高 %n%%"
         percent_wide: "宽 %n%%"
@@ -3108,7 +3581,6 @@ login:
     form:
         email: '电子邮件地址'
         forgot_password: '忘记密码？'
-        forgot_password_hint: '密码恢复需在服务器控制台操作：运行 bin/console app:user:2fa-disable，并由管理员设置新密码。'
         needs_script: "登录需要 JavaScript：发送任何内容前，浏览器会先保护你的密码。"
         password: '密码'
         prelogin_failed: "无法连接服务器以完成登录。请检查网络连接后重试。"
@@ -3126,6 +3598,62 @@ login:
         link: '创建账户'
         prompt: '还没有账户？'
     tagline: '登录你的账户'
+shared_team:
+    you: '你'
+    draft_chip: '草稿 · %name%'
+    draft_started_by: '由 %name% 创建'
+    draft_edited_by: '最后由 %name% 编辑'
+    answered_chip: '%name% 已回复'
+    answered_as: '%name% 以该邮箱的身份回复'
+    answered_on_behalf: '%name% 代表该邮箱回复（Sender：%email%）'
+    members_only: '仅成员可见'
+    assign:
+        button: '分配'
+        title: '分配此会话'
+        nobody: '无人'
+        read_only: '只有可以发送的成员才能更改'
+        no_access: '无权限'
+        chip_title: '已分配给 %name%'
+        lost_short: '已分配给 %name%，但其已无权限'
+        lost: '已分配给 %name%，但其已无法访问 %mailbox%。请改派给其他人，以免无人处理。'
+    presence:
+        reading_chip: '%name% 正在阅读'
+        replying_chip: '%name% 正在回复'
+        reading_bar: '%name% 正在阅读此会话。'
+        replying_bar: '%name% 正在写回复。你回复之前请先确认。'
+mailbox_activity:
+    action:
+        sent: '以 %from% 身份发送了 %what%'
+        send_refused: '无法发送 %what%：已不再允许从 %from% 发送'
+        archived: '归档了 %what%'
+        trashed: '将 %what% 移到了回收站'
+        restored: '将 %what% 移回了收件箱'
+        moved: '将 %what% 移到了 %detail%'
+        deleted: '永久删除了 %what%'
+        labelled: '给 %what% 加上了标签 %detail%'
+        unlabelled: '从 %what% 移除了标签 %detail%'
+        access_given: '授予 %who% 访问权限：%rights%'
+        access_changed: '更改了 %who% 的访问权限：%rights%'
+        access_removed: '撤销了 %who% 的访问权限'
+        assigned: '将 %what% 分配给 %detail%'
+        unassigned: '取消了 %detail% 的 %what% 分配'
+    title: '%mailbox% 的活动'
+    open: '活动'
+    intro: '谁在这个邮箱中做了什么。邮件规则和服务器上的更改不会列出。'
+    none: '尚无记录。'
+    older: '更早'
+    retention: '记录保留 %days% 天。'
+    messages: '%count% 封邮件|%count% 封邮件'
+mailbox:
+    right:
+        send:
+            as: '以其身份发送'
+            draft: '仅草稿'
+            on_behalf: '代表发送'
+            none: '不可发送'
+        mail:
+            organize: '整理'
+            read: '阅读'
 message:
     actions:
         archive: '归档'
@@ -3183,6 +3711,7 @@ message:
             valid: "加密内容内部使用你自己的密钥或你已验证的密钥签名"
         locked: "你的密钥在此浏览器中已锁定。"
         no_key: "此邮件使用了你在此处没有的密钥进行加密。"
+        waiting_for_key: '还没有人把这个共享邮箱的密钥交给你。管理员或邮箱所有者可以在其“访问”页面转交。'
         no_source: "此邮件的原始内容不可用，因此无法解密。"
         open_settings: "解锁密钥"
         signed:
@@ -3196,6 +3725,11 @@ message:
         smime_unreadable: "此邮件使用 S/MIME 加密，但 plMail 没有对应证书。请在“设置 → 加密”中导入证书，或使用持有该证书的邮件客户端打开。"
         smime_unsupported: "此邮件使用了 plMail 无法解密的算法，目前仅支持 AES。"
     dark_reading:
+        always: '始终按原样显示 %sender% 的邮件'
+        always_domain: '始终按原样显示 %domain% 的所有邮件'
+        forget: '不再按原样显示'
+        forget_domain: '不再按原样显示 %domain% 的所有邮件'
+        more: '更多显示方式'
         show_as_sent: '按发送样式显示'
         show_dark: '以深色显示'
     filter_check:
@@ -3269,12 +3803,12 @@ message:
     images:
         always: '始终显示来自 %sender% 的图片'
         always_domain: '始终显示来自 %domain% 所有人的图片'
+        block: '屏蔽图片'
         blocked: '{1}为保护阅读隐私，已屏蔽 1 张图片|]1,Inf[ 为保护阅读隐私，已屏蔽 %count% 张图片'
+        more: '更多显示图片的方式'
         show_once: '显示图片'
-        stop_trusting: '停止自动显示'
-        trusted: '始终显示来自 %sender% 的图片'
-        trusted_domain: '始终显示来自 %domain% 所有人的图片'
-        trusted_pattern: '始终显示匹配 %pattern% 的发件人的图片'
+        stop_trusting: '不再始终显示图片'
+        stop_trusting_domain: '不再始终显示来自 %domain% 所有人的图片'
     original:
         copied: '已复制'
         copy: '复制到剪贴板'
@@ -3313,6 +3847,11 @@ message:
         spam:
             body: '此邮件已被归为垃圾邮件。其中的链接和图片存在风险，请像对待陌生人的请求一样谨慎对待其中的要求。'
             title: '此邮件位于垃圾邮件中'
+    shared:
+        organize: '共享'
+        organize_hint: '你可以阅读和整理 %mailbox%。暂时还不能从这里回复。'
+        read: '共享 · 只读'
+        read_hint: '你可以阅读 %mailbox%。其所有者或管理员可以授予你更多权限。'
     translation:
         again: '重新翻译'
         already_in: '这封邮件已经是%language%，无需翻译。'
@@ -3479,6 +4018,8 @@ profile:
         avatar_remove: '移除当前头像'
         name_first: '名'
         name_last: '姓'
+        job_title: '职位'
+        phone: '电话'
 reading_pane:
     placeholder: '选择会话，在此阅读'
 request_error:
@@ -3590,6 +4131,31 @@ session:
         sign_in_new_tab: '在新标签页中登录'
         reload: '刷新此页面'
 settings:
+    synced_only:
+        turn_on: "开启"
+        turn_off: "关闭"
+        calendars:
+            booking: "以下预约页面会把预约保存到本地日历：%pages%。请先在共享设置中将其改为同步日历。"
+            choose: "选择日历…"
+            default: "你的默认日历不会同步。新日程保存到"
+            hint: "新日程只会保存到与服务商同步的日历。plMail 自己的日历不再接收新日程；其中已有的日程会保留，仍可编辑和导出。"
+            kept: "{1}本地日历中的 1 个日程会保留在原处。|]1,Inf[本地日历中的 %count% 个日程会保留在原处。"
+            label: "仅保存到同步日历"
+            no_default: "新日程没有可保存的日历。请在上方列表中用星标选择一个。在此之前，不会添加邮件中发现的日程。"
+            none: "请先连接一个可同步且可修改的日历：CalDAV 服务器、Google 或 Microsoft。"
+            nowhere: "已没有可添加日程的同步日历。请在上方连接一个。在此之前，无法保存新日程，也不会添加邮件中发现的日程。"
+            toast_off: "本地日历可以重新接收新日程。"
+            toast_on: "新日程现在只会保存到同步日历。"
+            toast_refused: "未开启。请为新日程选择一个同步日历。"
+        contacts:
+            hint: "新联系人只会保存到与服务器同步的通讯录。plMail 自己的通讯录不再接收新联系人；其中已有的联系人会保留，仍可编辑和导出。"
+            kept: "{1}仅存于 plMail 的 1 位联系人会保留在原处。|]1,Inf[仅存于 plMail 的 %count% 位联系人会保留在原处。"
+            label: "仅保存到同步通讯录"
+            none: "请先连接一个可同步且可修改的通讯录：CardDAV 服务器、Google 或 Microsoft。"
+            nowhere: "已没有可添加联系人的同步通讯录。请在上方连接一个；在此之前无法保存新联系人。"
+            toast_off: "plMail 自己的通讯录可以重新接收新联系人。"
+            toast_on: "新联系人现在只会保存到同步通讯录。"
+            toast_refused: "未开启。请先连接一个可修改的通讯录。"
     ai:
         context:
             heading: '助手读取的内容范围'
@@ -3643,6 +4209,27 @@ settings:
             follow_language: 'plMail 的界面语言（%language%）'
             label: '翻译为'
     accounts:
+        picture:
+            change: '%account% 的图片'
+            current: '用于此账户的地址及其别名。'
+            heading: '图片'
+            help: 'PNG、JPEG、GIF 或 WebP，最大 4 MB。'
+            none: '暂无：显示你的个人头像。'
+            remove: '删除图片'
+            upload: '选择图片'
+        share:
+            open: '共享'
+            title: '共享 %account%'
+            intro: '只有你可以共享此邮箱，且只能共享给此 plMail 上的用户。你可以随时更改或移除这些共享；被共享的人无法再转共享。'
+            manage_help: '它的过滤器、标签和活动，但不包括与谁共享。'
+            not_allowed: '管理员不允许你共享邮箱。你仍可以更改或移除下面的共享。'
+        more: '%account% 的更多操作'
+        show: '重新显示 %account%'
+        hide: '隐藏 %account%'
+        hidden_explained: '不在侧边栏、列表、搜索、撰写和通知中显示。它会继续同步。'
+        hidden: '已隐藏'
+        managed_explained: '由管理员设置。你可以隐藏它，但不能删除。'
+        managed: '受管理'
         categories:
             off_hint: '关闭：在 Outlook 中添加或移除的类别不会更改这里的标签。开启时会重新列出此账户的每个文件夹一次。'
             on_hint: '开启：在 Outlook 中添加或移除类别，会在这里添加或移除对应标签。'
@@ -3806,10 +4393,21 @@ settings:
         sync_interval:
             change: '每 %minutes% 分钟检查一次新邮件 — 更改 %account% 的检查频率'
             every: '每 %minutes% 分钟'
-            heading: '每隔 … 分钟检查新邮件'
+            heading: '检查新邮件'
+            intro: 'plMail 多久向 %account% 的服务器查询一次新邮件。启用即时投递的账户无论如何都会立即收到新邮件。'
         type:
             oauth: '%provider% (OAuth)'
     aliases:
+        other_name_add: '添加名称'
+        other_name_add_for: '%alias% 的另一个发件人名称'
+        other_name_for: '%alias% 的其他发件人名称'
+        other_name_placeholder: '另一个名称…'
+        other_name_remove: '删除名称 %name%'
+        reply_from_default:
+            default: '默认地址'
+            hint: '回复使用哪个地址。默认地址是 %address%。仍可在发件人中选择其他地址。'
+            label: '回复地址'
+            received: '收件的地址'
         add: '添加'
         add_placeholder: '添加其他地址…'
         catch_all:
@@ -3840,6 +4438,23 @@ settings:
         refresh: '从服务商刷新'
         subheading: '此账户用于收发邮件的地址。'
         system: '系统'
+    as_sent:
+        add_label: '添加按原样显示的发件人'
+        clear: '全部移除'
+        clear_confirm: '{1}让此发件人的邮件重新以深色显示？|]1,Inf[让全部 %count% 个发件人的邮件重新以深色显示？'
+        empty: '暂无。在深色阅读窗格中，点击邮件上方“按发送样式显示”旁菜单里的“始终按原样显示 … 的邮件”，即可将发件人添加到这里。'
+        heading: '按原样显示'
+        hint: '阅读窗格为深色时，这些发件人的邮件会按发送时的原样以白色背景打开。可填写地址、news+*@example.com 这样的模式，或以 *@example.com 表示整个域名；可用逗号或空格分隔一次添加多个。'
+        rejected: '{1}不是地址或域名，因此未添加：%entries%|]1,Inf[不是地址或域名，因此未添加：%entries%'
+        subheading: '在深色阅读窗格中仍按原样显示其邮件的发件人。'
+    auto_advance:
+        heading: '自动前进'
+        hint: '对已打开的会话执行归档、删除、移动、稍后提醒或标记为垃圾邮件之后。“下一封”是列表中位于其下方的会话，“上一封”是其上方的会话；若没有，则返回列表。'
+        label: '随后显示'
+        list: '列表'
+        next: '下一封'
+        previous: '上一封'
+        subheading: '正在阅读的会话离开列表后，阅读面板显示的内容。'
     clock:
         heading: '时钟'
         subheading: '选择使用十二小时制或二十四小时制，以及当前时间的显示位置。存储方式不变，只改变显示的数字。'
@@ -3999,6 +4614,7 @@ settings:
             heading: '强调色'
         background:
             heading: '背景'
+            preset: '图片'
             solid: '纯色'
             theme: '主题默认'
             upload: '上传图片'
@@ -4149,6 +4765,17 @@ settings:
             scale: '文字大小'
             scaleHint: '应用于整个界面。撰写窗口使用独立的字体和字号，它们会随邮件一起发送。'
             subheading: '界面使用的字体和字号。'
+    catalogue:
+        server_default: '服务器默认'
+        refused:
+            color: '请以 #rrggbb 格式选择颜色。'
+            boolean: '请选择开或关。'
+            choice: '请选择其中一个选项。'
+            decimal: '请输入 %min% 到 %max% 之间的数字。'
+            number: '请输入 %min% 到 %max% 之间的整数。'
+            too_long: '最多 %max% 个字符。'
+            value: '不接受此值。'
+            link: '请在其专用页面中更改。'
     compose_defaults:
         bcc:
             chips:
@@ -4184,6 +4811,17 @@ settings:
                 always: '始终发送'
                 ask: '每次询问'
                 never: '从不发送'
+        reply_to:
+            for_alias: '%alias% 的回复地址'
+            hint: '回复将发送到这些地址，而不是发件人。开始写邮件时自动填入，每封邮件都可以更改。'
+            label: '回复至'
+            per_address:
+                account_list: '与账户相同：%addresses%'
+                account_none: '与账户相同：回复发件人'
+                inherit: '与账户相同'
+                nobody: '无，回复发送到此地址'
+                override: '单独列表'
+            placeholder: '添加地址…'
         saved: '已保存。'
         subheading: '各账户在收发邮件时的默认行为，以及与之不同的地址。'
         summary:
@@ -4192,6 +4830,8 @@ settings:
             exceptions: '例外：%number%'
             no_bcc: '不密送'
             receipts: '回执：%mode%'
+            reply_to: '回复至 %addresses%'
+            reply_to_sender: '回复发件人'
             same_as_account: '与账户相同'
     filters:
         account: '账户'
@@ -4279,6 +4919,8 @@ settings:
         new_title: '新建过滤器'
         no: '否'
         no_actions: '尚无操作'
+        mailbox_heading: '%mailbox% 的过滤器'
+        mailbox_hint: '{0}对此共享邮箱的所有人生效。尚无过滤器。|{1}1 个过滤器。对此共享邮箱的所有人生效，代替各自的过滤器。|]1,Inf[ %count% 个过滤器。对此共享邮箱的所有人生效，代替各自的过滤器。'
         no_categories: '尚无分类，请先创建。'
         no_integrations: '尚未连接服务，请先在“集成”中设置。'
         of_the_following: '以下条件'
@@ -4366,6 +5008,9 @@ settings:
             body: '你的账户均已登录，日历正在同步，没有需要你处理的问题。如果邮件停止到达，“账户健康状况”会重新出现在设置列表中，此页面会说明原因。'
             title: '一切正常'
         issue:
+            account_organisation_sign_in_refused:
+                body: '此邮箱不再收到新邮件。plMail 通过组织登录“%signIn%”访问它，但提供商拒绝了：可能是客户端密码已过期，或同意、委派已被撤销。已下载的邮件是安全的。管理员可在“管理 → 团队 → 组织登录”中修复；你无需登录任何地方。'
+                title: '无法通过组织登录访问 %account%'
             account_reconnect:
                 body: '此账户已停止接收新邮件，依赖它的功能也已停止，包括日历同步、收信时运行的过滤器，以及从此地址发送邮件。已下载的邮件安全保留在此处。修改密码、启用双重验证，或在服务商的安全页面撤销登录后，可能出现这种情况。'
                 title: '%account% 需要重新登录'
@@ -4482,6 +5127,16 @@ settings:
         send_feedback_hint: '立即关闭窗口，在提示条中倒计时以便撤销；或保持窗口打开，将发送按钮用作取消按钮。'
         send_optimistic: '关闭窗口'
         send_hold: '保持打开'
+        undo_send: '撤销发送等待时间'
+        undo_send_hint: '发送的邮件在真正发出前保留多久，期间你仍可撤销。关闭则立即发送，不提供撤销。'
+        undo_send_off: '关闭'
+        undo_send_seconds: '%seconds% 秒'
+        default_reply: '默认回复'
+        default_reply_hint: '发给多人的邮件上先显示哪种回复。另一种仍在旁边。'
+        reply: '回复'
+        reply_all: '全部回复'
+        send_and_archive: "回复的发送按钮"
+        send_and_archive_hint: "回复或从会话中打开的转发时，发送按钮的作用。另一个选项始终在旁边的菜单中。邮件发出后才会归档会话，因此撤销后会话仍留在收件箱。"
         heading: '撰写'
         mailto: '邮件链接'
         mailto_app_linux: 'plMail 正以已安装应用的形式运行。将它设为桌面的默认邮件程序后，其他程序中的链接才会来到这里：在桌面设置的“默认应用程序”中选择 plMail，或使用 ~/.local/share/applications 中 plMail 的 .desktop 文件运行 xdg-settings set default-url-scheme-handler mailto。'
@@ -4678,6 +5333,8 @@ settings:
         from: '来自 %name%'
         heading: '日历'
         hide: '隐藏日历'
+        soon_add: '在“近期安排”中显示'
+        soon_remove: '从“近期安排”中移除'
         last_synced: '上次同步：%when%'
         make_default: '将“%name%”设为新日程的存放日历'
         make_default_title: '设为默认'
@@ -4787,6 +5444,10 @@ settings:
             remove: '移除 %entry%'
         subheading: '是否需要手动允许邮件加载远程图片。'
     mark_read:
+        archive: '归档时'
+        archive_hint: '“标记为已读”适用于未打开就归档的邮件。不会发送已读回执。'
+        archive_keep: '保持不变'
+        archive_read: '标记为已读'
         delay: '几秒后'
         heading: '标记为已读'
         hint: '无论选择哪一项，按钮和快捷键都可以标记已读或未读。'
@@ -4803,6 +5464,13 @@ settings:
         newest: '最新在前'
         oldest: '最早在前'
         subheading: '打开的会话中哪封邮件排在最前。'
+    reactions:
+        heading: '表情回应'
+        hint: '在每封邮件下方显示一个用表情回复的按钮。回应会作为邮件发送给该邮件的所有人；不支持回应的软件会将其显示为一封简短的邮件。'
+        label: '发送表情回应'
+        'off': '关'
+        'on': '开'
+        subheading: '用一个表情回复单封邮件，格式与 Gmail 发送的相同。收到的回应始终显示在它所回复的邮件上。'
     search_meaning:
         heading: "按含义搜索"
         subheading: "除了输入的词语，还会找到与你的意思相关的邮件。是否可用由管理员决定。"
@@ -4824,6 +5492,40 @@ settings:
         subheading: '哪些发件人旁的图片可以在互联网上查找。'
         website: '网站图标'
         website_hint: '发件人网站为自己声明的图标。不会用于 Gmail 等邮件服务商的地址，因为它们的图标与个人无关。'
+    shared_mailboxes:
+        reconnect_by_manager: '需要管理员或管理它的人重新登录。'
+        organisation: '组织邮箱'
+        access: '谁可以访问 %account%'
+        always_visible: '管理员让此邮箱始终显示在你的侧边栏中'
+        colour: '颜色'
+        colour_custom_help: '自选颜色'
+        colour_owner: '所有者的颜色'
+        edit: '你对 %account% 的设置'
+        heading: '与你共享'
+        hidden_off: '邮箱已重新显示'
+        hidden_on: '邮箱已隐藏'
+        hint: '名称、颜色、顺序和收件箱只属于你：所有者和其他成员保留各自的设置。'
+        inbox_in: '也在 %inbox% 中'
+        inbox_label: '%account% 的收件箱'
+        inbox_none: '只在共享邮箱下'
+        inbox_off: '它的邮件不再出现在你的收件箱中'
+        inbox_on: '它的邮件现在会出现在你的收件箱中'
+        moved: '顺序已保存'
+        nickname: '你给它起的名字'
+        nickname_help: '留空则使用所有者起的名字。只有你能看到。'
+        owner: '所有者：%owner%'
+        saved: '已保存'
+        sender_name: '你的发件人名称'
+        sender_name_help:
+            as: '收件人会在你从此邮箱发出的邮件上看到这个名称。留空则使用邮箱的名称。'
+            on_behalf: '显示为“%name% 代表该邮箱”。留空则使用你自己的名字。'
+        signature: '你的签名'
+        signature_help: '从此邮箱写信时使用。留空则使用邮箱的签名。'
+        signature_placeholder: '邮箱的签名'
+        subheading: '其他人与你共享的邮箱。这里的设置只对你生效。'
+        tabs:
+            intro: '打开此邮箱的每个人都会看到这里设置的标签页。其会话按邮箱自己的分类和过滤器归入这些标签页。'
+            title: '%mailbox% 的收件箱标签页'
     swipe_actions:
         heading: "滑动操作"
         hint: "拖动足够远或快速轻扫时触发操作。再次滑动可撤销已读状态和星标操作，归档和删除后也可选择撤销。删除会将会话移至废纸篓，不会永久删除。"
@@ -4932,10 +5634,13 @@ settings:
             ai: "ai 人工智能 摘要 写作 帮助 模型 翻译 translation"
             aliases: "别名 身份 发件人 地址 gmail gmailify 收取 重复 合并"
             app_passwords: "imap smtp 客户端 thunderbird 令牌 api jmap"
-            calendars: "caldav ics 订阅"
+            as_sent: '深色 阅读 按原样 原始 浅色 白色 新闻邮件 发件人 域名'
+            auto_advance: '自动 前进 下一封 上一封 归档 删除'
+            reactions: '回应 表情 反应 点赞 爱心 gmail'
+            calendars: "caldav ics 订阅 近期安排 共享邮箱 仅 同步 本地"
             clock: "12 24 小时 时间 格式"
-            compose_behaviour: "mailto 邮件链接 默认邮件程序 转发 引用 发送"
-            contacts: "carddav 通讯录"
+            compose_behaviour: "mailto 邮件链接 默认邮件程序 转发 引用 发送 全部回复 默认回复 撤销发送 撤回 延迟 归档"
+            contacts: "carddav 通讯录 仅 同步 本地"
             conversation_view: '会话 线程 单封邮件 分组 平铺列表'
             dark_reading: '深色 暗色 夜间 模式 邮件 阅读 反转 原始 白色'
             disposal: "删除 回收站 彻底 清空"
@@ -4948,22 +5653,23 @@ settings:
             integrations: "nextcloud dropbox drive onedrive immich paperless 云 webdav"
             label_view: "按账户 分组 合并 文件夹 侧边栏"
             labels: "文件夹 标签 未读 所有邮件"
-            language: "语言 中文 英语 德语 法语"
+            language: "语言 中文 英语 德语 法语 日语 韩语 荷兰语"
             libravatar: 'libravatar 头像 图片 照片 分享 公开 个人资料'
             list_content: '附件 文件标签 回形针 文件 标签 发件人 日期 时间 数量 已回复'
             list_layout: '行 单行 紧凑 预览 摘要 分行 宽度'
             list_markers: '星标 悬停 头像 圆圈 账户 角标 未读 粗体'
-            mark_read: '已读 未读 标记 打开 延迟 自动 read unread'
+            mark_read: '已读 未读 标记 打开 延迟 自动 read unread 归档 archive'
             conversation_order: '会话 顺序 最新 最早 在前 上 下 conversation order newest oldest'
             notification_rules: "通知 推送 发件人 主题 未读 标签页 标签 锁屏"
             notifications: "推送 浏览器 手机 声音 提醒 设备"
             password: "密码 登录"
             pinning: '置顶 固定 图钉 提醒 pin'
             profile: "姓名 头像 照片"
-            read_receipts: "mdn 已读回执 确认 密送 bcc 副本 备份"
+            read_receipts: "mdn 已读回执 确认 密送 bcc 副本 备份 回复至 回复地址 reply-to"
             search_meaning: "语义 含义 AI 搜索 相似"
             search_scope: "搜索 范围 工作区 space 筛选"
             sender_pictures: '头像 图片 照片 gravatar libravatar bimi 标志 图标 发件人'
+            shared_mailboxes: '共享 邮箱 团队 收件箱 昵称 颜色 隐藏 顺序 发件人名称 签名 以身份发送 代表'
             sharing: "链接 公开 预约"
             shortcuts: "键盘 按键 快捷键"
             sidebar: '宽度 宽 窄 调整 拖动 长名称 截断 悬停 更多 文件夹 账户 圆点 颜色'
@@ -5106,6 +5812,19 @@ settings:
     shortcuts:
         heading: '键盘快捷键'
         hint: '按 c 撰写，e 归档，j 和 k 浏览列表。仅在未输入文字时生效，用快捷键整理邮件同样可以撤销。'
+        keys:
+            default: "默认"
+            field: "%action% 的按键"
+            hint: "点击输入框后按下按键；连续按两个键可设置组合，例如先 g 再 i。退格键清除按键，Esc 保留原按键。窗格等的快捷键需按住 Alt 或 ⌘/Ctrl 再按一个键；Mod 在 Mac 上是 ⌘，其他系统上是 Ctrl。"
+            none: "—"
+            refused:
+                invalid: "这不能作为%action%的按键：一个字符、用空格隔开的两个字符，或按住 Alt 或 ⌘/Ctrl 的一个键。"
+                prefix: "此按键会与 %other% 冲突：单个按键不能同时作为组合键的开头。"
+                reserved: "浏览器或系统保留了这个键，不能用于%action%。"
+                taken: "%other% 已使用此按键，请先为它换一个。"
+            reset: "恢复默认"
+            reset_all: "全部恢复默认按键"
+            summary: "选择按键"
         label: '快捷键'
         'off': '关闭'
         'on': '开启'
@@ -5129,6 +5848,15 @@ settings:
         pinned: 收件箱始终保持在原位。
         subheading: '长名称如何显示、账户是否显示颜色圆点，以及哪些文件夹收在“更多”后面。'
     signature:
+        replies:
+            hint: '此账户的回复使用此签名。有自己签名的地址仍使用其自己的签名。'
+            inherits: '回复与新邮件使用相同签名。'
+            label: '回复签名'
+            override: '使用其他签名'
+            overriding: '回复现在有自己的签名——请在下方编辑。'
+            revert: '与新邮件相同'
+            reverted: '回复再次与新邮件使用相同签名。'
+            signs_with_nothing: '为空，因此回复不带签名。'
         for_alias: '%alias% 的签名'
         heading: '签名'
         hint: '添加到每封新邮件的底部、引用回复的上方。'
@@ -5307,10 +6035,13 @@ shortcuts:
         anywhere: '任何位置'
         conversation: '会话中'
         list: '列表中'
+        compose: "撰写"
         panes: "窗格和工作区"
         panes_hint: "在 Mac 上 Alt 即 ⌥。关闭单键快捷键时这些仍然有效。"
     keys:
         archive: '归档'
+        archive_next: "归档并打开下一封"
+        archive_previous: "归档并打开上一封"
         back: '返回列表'
         compose: '撰写新邮件'
         conversation_view: '在会话和单封邮件之间切换'
@@ -5331,9 +6062,17 @@ shortcuts:
         next_conversation: '打开下一个会话'
         open: '打开高亮的会话'
         pane_close: "关闭窗格"
-        pane_focus: "聚焦该方向的下一个窗格"
+        pane_focus_down: "聚焦下方窗格"
+        pane_focus_left: "聚焦左侧窗格"
+        pane_focus_right: "聚焦右侧窗格"
+        pane_focus_up: "聚焦上方窗格"
         pane_full_width: "全宽，再切回"
-        pane_move: "向该方向移动窗格"
+        pane_hide: "隐藏窗格"
+        pane_minimise: "最小化窗格，或还原"
+        pane_move_down: "向下移动窗格"
+        pane_move_left: "向左移动窗格"
+        pane_move_right: "向右移动窗格"
+        pane_move_up: "向上移动窗格"
         pane_split_below: "向下拆分窗格"
         pane_split_right: "向右拆分窗格"
         pin: '置顶或取消置顶'
@@ -5348,17 +6087,24 @@ shortcuts:
         select_read: '选择已读'
         select_starred: '选择星标邮件'
         select_unread: '选择未读'
+        send: "发送邮件"
+        send_other: "以另一种方式发送：同时归档会话，或不归档"
+        settings_palette: "搜索设置"
         snooze: '稍后提醒'
         spam: '标为垃圾邮件'
         star: '添加或移除星标'
         undo: '撤销上一步操作'
         workspace_edit: "编辑工作区"
-        workspace_switch: "切换工作区"
+        workspace_switch_to: "切换到工作区 %number%"
+    mod: "⌘/Ctrl"
+    no_key: "无按键"
     or: '或'
     switched_off: "你已关闭快捷键。可在设置 → 常规 → 布局与操作中开启。"
     then: '然后'
     title: '键盘快捷键'
 sidebar:
+    shared:
+        heading: '共享邮箱'
     accounts:
         add: '添加账户'
         collapse_all: '收起所有账户'
@@ -5414,7 +6160,9 @@ snooze:
     unsnooze: '取消稍后提醒'
     until: '提醒时间'
 snoozed:
+    change: '更改'
     empty: '没有设置稍后提醒的邮件。'
+    note: '稍后提醒：%when%'
 starred:
     empty: '没有星标邮件。'
     heading: '星标邮件'
@@ -5423,6 +6171,9 @@ tabs:
     new_count: '%count% 封新邮件'
     primary: '主要'
     promotions: '推广'
+    shared:
+        adopt: '将“%name%”添加到我的标签页，以便我自己的过滤器可以将邮件归入其中'
+        hint: '来自共享邮箱'
     social: '社交'
     updates: '动态'
 thread:
@@ -5483,8 +6234,10 @@ thread_row:
         failed: '未发送'
         mail_off: '未发送：此账户已关闭发送'
         may_have_sent: '可能已发送：再次发送前请检查已发送文件夹'
+        no_access: '未发送：你已不能再从此邮箱发送'
         rate_limited: '未发送：邮件服务商限制了发送频率'
         refused: '未发送：邮件服务器拒绝接收'
+        too_large: '未发送：对此账户来说太大'
         unavailable: '未发送：无法连接邮件服务商'
     remove_label: '移除 %label%'
     scheduled: '定于 %when% 发送'
@@ -5493,6 +6246,7 @@ thread_row:
         label: "此会话的操作"
         select: "选择"
     star: '为此邮件加星标'
+    starred: '已加星标'
     to: '收件人：%recipients%'
     unpin: '取消置顶'
     unread: '未读'
@@ -5508,8 +6262,10 @@ toast:
     send_failed: '此邮件未能发送：%subject%'
     send_failed_mail_off: '无法发送该邮件：%subject%。其账户已关闭发送。'
     send_failed_may_have_sent: '%subject% 可能已经发送，但响应丢失。再次发送前请检查已发送文件夹。'
+    send_failed_no_access: '邮件未能发送：%subject%。你已不能再从此邮箱发送。'
     send_failed_rate_limited: '此邮件未能发送：%subject%。邮件服务商目前限制了发送频率，请几分钟后重试。'
     send_failed_refused: '此邮件未能发送：%subject%。邮件服务器拒绝接收。'
+    send_failed_too_large: '该邮件无法发送：%subject%。它对其账户来说太大。'
     send_failed_unavailable: '此邮件未能发送：%subject%。无法连接邮件服务商。'
     sent: '邮件已发送。'
     spam_filtered: '已移至垃圾邮件。以后来自 %sender% 的邮件也会移至此处。'
@@ -5528,6 +6284,7 @@ toolbar:
     actions:
         archive: '归档'
         delete: '删除'
+        forward_attached: '作为附件转发'
         label: '添加标签'
         mark_read: '标为已读'
         mark_unread: '标为未读'
@@ -5547,6 +6304,10 @@ toolbar:
         show_all: '显示全部'
         show_unread: '只看未读'
         unread_only: '仅显示未读'
+    move_labels_hidden: "此处未列出 %account% 的标签。请在“设置 → 账户”中该账户的菜单里开启%switch%。"
+    move_filter:
+        label: '筛选文件夹'
+        empty: '没有匹配的文件夹。'
     pagination:
         next: '更早'
         of: '共'
@@ -5662,6 +6423,10 @@ whats_new:
     screenshot_open: '查看完整尺寸的截图'
     title: '更新内容'
 contacts:
+    synced_only:
+        book_gone: "所选通讯录已断开连接，未导入任何联系人。"
+        choose: "选择通讯录"
+        none: "仅存于 plMail 的联系人已关闭，且没有可添加联系人的同步通讯录。请在“设置 → 联系人”中连接一个。"
     add_address: "添加地址"
     add_custom: "添加字段"
     add_date: "添加日期"
@@ -5674,6 +6439,11 @@ contacts:
     back: "返回"
     book_all: "所有通讯录"
     book_local: "未同步"
+    shared:
+        section: '来自共享邮箱'
+        from_mailbox: '来自共享邮箱 %mailbox%'
+        read_only: '你可以查看此共享通讯录，但不能修改。'
+        read_only_from: '来自共享邮箱 %mailbox%（只读）'
     cancel: "取消"
     check_carefully: "请仔细核对"
     city: "城市"
@@ -5960,6 +6730,10 @@ contacts:
         use_as: "用作…"
         you_placed: "此行由你归类"
 tasks:
+    shared:
+        section: '来自共享邮箱'
+        from_mailbox: '来自共享邮箱 %mailbox%'
+        read_only: '你可以查看此共享列表，但不能修改。'
     pane:
         scope_label: "哪些列表"
         scope_workspace_hint: "仅此工作区的任务列表"
@@ -6095,3 +6869,48 @@ tasks:
         delete: '删除“%name%”'
         limit: '最大 25 MB。在同步列表中,其他应用会收到一个需要登录 plMail 的链接。'
         too_large: '无法接收此文件。文件最大 25 MB。'
+
+password_reset:
+    back_to_login: "返回登录"
+    forgot:
+        page_title: "忘记密码"
+        tagline: "设置新密码"
+        explanation: "输入你用于登录的地址。如果它在这里有账户，就会收到一个设置新密码的链接。"
+        email: "电子邮件地址"
+        submit: "发送重置链接"
+        sent: "如果 %email% 在这里有账户，设置新密码的链接已在路上。仅可使用一次，有效期一小时。"
+    invalid:
+        page_title: "此链接已失效"
+        ask_again: "它已被使用或已过期。请重新申请。"
+        ask_admin: "它已被使用或已过期。请向管理员索取新链接。"
+    set:
+        invitation:
+            page_title: "欢迎"
+            tagline: "设置你的登录"
+            explanation: "为 %email% 设置密码。你将使用此地址和现在设置的密码登录。"
+        reset:
+            page_title: "新密码"
+            tagline: "设置新密码"
+            explanation: "为 %email% 设置新密码。如果你使用加密，之后你的密钥会被锁定，可在 设置 → 加密 中重新解锁。"
+        submit: "保存密码"
+        done: "密码已设置。请用它登录。"
+system_mail:
+    test:
+        subject: "plMail 测试邮件"
+        body: "%name%，你好：\n\n这是来自 %instance% 上 plMail 的测试邮件。系统邮件工作正常：邀请和密码重置链接将从此地址发出。"
+    invitation:
+        subject: "你在 %instance% 上的 plMail 账户"
+        body: "%name%，你好：\n\n%inviter% 为你在 %instance% 上创建了 plMail 账户。请在此设置密码：\n\n%link%\n\n此链接仅可使用一次，有效期至 %expires%。你将使用 %email% 登录。"
+    reset:
+        subject: "重置你的 plMail 密码"
+        body: "%name%，你好：\n\n有人申请重置 %instance% 上 %email% 的密码。如果是你本人，请在此设置新密码：\n\n%link%\n\n此链接仅可使用一次，有效期至 %expires%。如果不是你，请忽略此邮件：你的密码不会改变。"
+reactions:
+    add: '添加回应'
+    chip_label: '%people%：%emoji%'
+    fallback: '%name% 用 %emoji% 回应了'
+    more: '更多表情'
+    react_with: '用 %emoji% 回应'
+    sent: '回应已发送'
+    too_late: '太晚了：回应已发送。'
+    undone: '回应已撤回'
+    you: '你'

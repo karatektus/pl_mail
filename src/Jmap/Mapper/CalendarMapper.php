@@ -108,7 +108,8 @@ final class CalendarMapper
             // Every write goes through the same gate: a mirror of somewhere
             // that does not accept writes back refuses all three, so a client
             // can grey the button out rather than discover it by SetError.
-            'mayAddItems' => $writable,
+            // Also false on a local calendar while those are switched off (#912).
+            'mayAddItems' => $writable && false === $calendar->isClosedToNewEvents(),
             'mayUpdateAll' => $writable,
             'mayRemoveItems' => $writable,
             // The calendar itself, not its events. The two provisioned roles

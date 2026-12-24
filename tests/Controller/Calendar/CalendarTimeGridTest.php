@@ -12,6 +12,7 @@ use App\Entity\Calendar\CalendarEventOccurrence;
 use App\Entity\User\User;
 use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
 use App\Service\Calendar\CalendarEventWriter;
+use App\Service\Calendar\EventInstanceEditor;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
@@ -228,6 +229,56 @@ final class CalendarTimeGridTest extends WebTestCase
             'true',
             $crawler->filter(sprintf('[data-event-id="%d"]', $event->id))->attr('data-read-only'),
         );
+    }
+
+    /**
+     * A renamed occurrence goes by its own name in every view, and only that
+     * one does (#1140).
+     */
+    public function testARenamedOccurrenceIsDrawnUnderItsOwnName(): void
+    {
+        $client = $this->signIn();
+        $event  = $this->weeklySeries();
+        $second = $this->instanceAt($event, 1);
+
+        self::getContainer()->get(EventInstanceEditor::class)
+            ->edit($event, $second, 'Retrospective', $second->startsAt, $second->endsAt);
+        $this->em->flush();
+
+        foreach (['day', 'week', 'month', 'agenda'] as $view) {
+            $renamed = $client->request('GET', sprintf('/calendar/%s/%s', $view, $second->startsAt->format('Y-m-d')));
+
+            self::assertStringContainsString('Retrospective', $renamed->filter('body')->text(), $view);
+        }
+
+        $other = $client->request('GET', '/calendar/day/' . $this->start()->format('Y-m-d'))->filter('[data-calendar--time-grid-target="block"]')->text();
+
+        self::assertStringContainsString('Standup', $other);
+        self::assertStringNotContainsString('Retrospective', $other);
+    }
+
+    /** A drop in a pane comes back to that pane, not to the window (#913). */
+    public function testADropInAPaneIsAnsweredInThatPane(): void
+    {
+        $client = $this->signIn();
+        $day    = $this->start()->format('Y-m-d');
+
+        foreach (['1' => 'calendar-pane-frame', 'abc123' => 'calendar-pane-frame-abc123'] as $pane => $frame) {
+            $form = $client->request('GET', sprintf('/calendar/day/%s?pane=%s', $day, $pane))
+                ->filter('form[action$="/calendar/event/move"]');
+
+            self::assertSame($frame, $form->attr('data-turbo-frame'));
+            self::assertCount(1, $client->getCrawler()->filter('turbo-frame#' . $frame));
+            self::assertSame(
+                sprintf('/calendar/day/%s?pane=%s', $day, $pane),
+                $form->filter('input[name="returnTo"]')->attr('value'),
+            );
+        }
+
+        $page = $client->request('GET', '/calendar/day/' . $day)->filter('form[action$="/calendar/event/move"]');
+
+        self::assertSame('_top', $page->attr('data-turbo-frame'));
+        self::assertSame('/calendar/day/' . $day, $page->filter('input[name="returnTo"]')->attr('value'));
     }
 
     // ── The move ──────────────────────────────────────────────────────────

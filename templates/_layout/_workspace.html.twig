@@ -91,10 +91,12 @@ the PaneKind case; `key` names the pane for the controller and the stylesheet
 (LayoutPane::key(): the kind's value, or `calendar~<id>` for a further
 calendar) and `data-pane-kind` says what it shows; the two minimums are what a divider
 stops at and what a split must leave room for (PaneKind::minWidth(),
-minHeight()). The section and its content are the caller's.
+minHeight()). `data-pane-bare` on a pane drawn without its header row
+(LayoutPane::showsHeader(), #1176; "A pane without its header" in app.css).
+The section and its content are the caller's.
 #}
 {% macro attrs(kind, key = null) -%}
-    data-layout-pane="{{ key ?? kind.value }}" data-pane-kind="{{ kind.value }}" data-min-w="{{ kind.minWidth }}" data-min-h="{{ kind.minHeight }}" aria-label="{{ kind.transKey|trans }}" data-pane-state="{{ app.user ? layout.paneState(key ?? kind.value) : 'open' }}"
+    data-layout-pane="{{ key ?? kind.value }}" data-pane-kind="{{ kind.value }}" data-min-w="{{ kind.minWidth }}" data-min-h="{{ kind.minHeight }}" aria-label="{{ kind.transKey|trans }}" data-pane-state="{{ app.user ? layout.paneState(key ?? kind.value) : 'open' }}" {{- (app.user and not layout.showsHeader(key ?? kind.value)) ? ' data-pane-bare' }}
 {%- endmacro %}
 
 {#

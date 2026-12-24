@@ -454,14 +454,37 @@ final class CalDavEventConverterTest extends TestCase
 
     public function testAZoneNobodyRecognisesLeavesTheEventFloatingRatherThanWrong(): void
     {
-        // Exchange-flavoured names arrive here. Null means floating, which is
-        // honest; guessing a zone moves the meeting.
-        $ics = $this->calendar('', 'DTSTART;TZID=W. Europe Standard Time:20260804T100000');
+        $ics = $this->calendar('', 'DTSTART;TZID=Our Office:20260804T100000');
 
         $event = $this->converter()->toRemoteEvent($ics, '/c/1.ics', null);
 
         self::assertNotNull($event);
         self::assertArrayNotHasKey('timeZone', $event->jscalendar ?? []);
+        self::assertSame('2026-08-04T10:00:00', $event->jscalendar['start'] ?? null);
+    }
+
+    /** Exchange's own names. The parser resolves them, so the instant has moved already. */
+    public function testAWindowsZoneNameIsTheZoneItStandsFor(): void
+    {
+        $ics = $this->calendar('', 'DTSTART;TZID=W. Europe Standard Time:20260804T100000');
+
+        $event = $this->converter()->toRemoteEvent($ics, '/c/1.ics', null);
+
+        self::assertNotNull($event);
+        self::assertSame('Europe/Berlin', $event->jscalendar['timeZone'] ?? null);
+        self::assertSame('2026-08-04T10:00:00', $event->jscalendar['start'] ?? null);
+        self::assertSame('2026-08-04 08:00', $event->startsAt?->format('Y-m-d H:i'));
+    }
+
+    /** The two that looked alike once stored (#1133). */
+    public function testAnInstantIsInUtcAndATimeWithNoZoneIsNot(): void
+    {
+        $instant  = $this->converter()->toRemoteEvent($this->calendar('', 'DTSTART:20260804T100000Z'), '/c/1.ics', null);
+        $floating = $this->converter()->toRemoteEvent($this->calendar('', 'DTSTART:20260804T100000'), '/c/1.ics', null);
+
+        self::assertSame('UTC', $instant?->jscalendar['timeZone'] ?? null);
+        self::assertNotNull($floating);
+        self::assertArrayNotHasKey('timeZone', $floating->jscalendar ?? []);
     }
 
     public function testACollectionTimeZoneIsReadOutOfItsVtimezone(): void

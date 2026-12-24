@@ -6,6 +6,8 @@ namespace App\Tests\Controller\Settings;
 
 use App\Domain\Enum\Account\AuthType;
 use App\Domain\Enum\Account\MailProvider;
+use App\Entity\Label\Label;
+use App\Entity\Label\LabelBinding;
 use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Repository\User\User\UserRepository;
@@ -80,6 +82,39 @@ final class AccountGmailMoveTest extends WebTestCase
         $this->client->request('POST', '/settings/accounts/' . $account->id . '/gmail-move', ['_token' => $token]);
 
         self::assertFalse($this->em->find(Account::class, $account->id)?->gmailMoveOffersLabels);
+    }
+
+    /** #1158: with the switch off, nothing said where the labels were. */
+    public function testMoveToNamesTheAccountWhoseLabelsItLeavesOut(): void
+    {
+        $account = $this->gmailAccount();
+
+        $label       = new Label();
+        $label->usr  = $this->user;
+        $label->name = 'Receipts ' . uniqid();
+
+        $binding               = new LabelBinding();
+        $binding->label        = $label;
+        $binding->account      = $account;
+        $binding->gmailLabelId = 'Label_' . uniqid();
+
+        $this->em->persist($label);
+        $this->em->persist($binding);
+        $this->em->flush();
+
+        $line = $this->client->request('GET', '/mail/inbox')->filter('[data-move-labels-hidden]');
+
+        self::assertGreaterThan(0, $line->count());
+        self::assertStringContainsString($account->email, $line->first()->text());
+        self::assertSame('/settings/accounts', $line->first()->attr('href'));
+
+        $account->gmailMoveOffersLabels = true;
+        $this->em->flush();
+
+        self::assertStringNotContainsString(
+            $account->email,
+            $this->client->request('GET', '/mail/inbox')->filter('[data-move-labels-hidden]')->text(''),
+        );
     }
 
     public function testAnImapAccountHasNoSuchSwitch(): void

@@ -13,6 +13,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use SortDirection;
 
 // One thread per provider conversation per account: Gmail's threadId and Graph's
 // conversationId already express the grouping those backends show their own users,
@@ -33,6 +34,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Index(name: 'idx_message_thread_snoozed_until', columns: ['snoozed_until'], options: ['where' => "(snoozed_until IS NOT NULL)"])]
 // Descending in the migration; the comparator doesn't see column order direction.
 #[ORM\Index(name: 'idx_message_thread_account_last_message', columns: ['account_id', 'last_message_at', 'id'])]
+#[ORM\Index(name: 'idx_message_thread_assignee', columns: ['assignee_id'], options: ['where' => '(assignee_id IS NOT NULL)'])]
 #[ORM\Entity(repositoryClass: MessageThreadRepository::class)]
 class MessageThread
 {
@@ -120,6 +122,16 @@ class MessageThread
     public ?\DateTimeImmutable $categoryPinnedAt = null;
 
     /**
+     * Who is on this conversation in a shared mailbox (#1051): one member who
+     * may send from it, chosen by anybody who may. Kept when that person
+     * loses access, so the conversation can say it needs somebody else;
+     * cleared when they are deleted.
+     */
+    #[ORM\ManyToOne(targetEntity: \App\Entity\User\User::class)]
+    #[ORM\JoinColumn(name: 'assignee_id', nullable: true, onDelete: 'SET NULL')]
+    public ?\App\Entity\User\User $assignee = null;
+
+    /**
      * When the received message that placed this conversation in its tab
      * happened — the message $category and $userCategory were taken from.
      *
@@ -151,7 +163,7 @@ class MessageThread
      * @var Collection<int, Message>
      */
     #[ORM\OneToMany(targetEntity: Message::class, mappedBy: 'thread')]
-    #[ORM\OrderBy(['receivedAt' => 'ASC', 'id' => 'ASC'])]
+    #[ORM\OrderBy(['receivedAt' => SortDirection::Ascending, 'id' => SortDirection::Ascending])]
     public private(set) Collection $messages;
 
     /**
@@ -477,5 +489,38 @@ class MessageThread
         }
 
         return true === $outside ? $unread : $unreadAside;
+    }
+
+    /**
+     * The value of $lastMessageAt for a conversation of these messages: when
+     * the newest one happened, or null when there is none.
+     *
+     * MessageThreader::recordActivity() only ever moves the sort key forward,
+     * which is right for mail that arrives and wrong once mail leaves. Delete
+     * the newest reply and the conversation stayed where that reply had put it,
+     * above mail newer than anything left in it (#1141).
+     *
+     * The same two rules, asked of the whole conversation. Mail in Spam or the
+     * bin does not count while there is mail outside them, as in unreadAmong().
+     * An unsent draft does not count while there is anything else, so writing
+     * one moves nothing.
+     *
+     * @param iterable<Message> $messages
+     */
+    public static function lastActivityAmong(iterable $messages): ?\DateTimeImmutable
+    {
+        // Per kind, best first: kept mail, kept drafts, then what is set aside.
+        $latest = [null, null, null, null];
+
+        foreach ($messages as $message) {
+            $rank = (true === $message->isSetAside() ? 2 : 0) + (true === $message->isUnsentDraft() ? 1 : 0);
+            $at   = $message->occurredAt();
+
+            if (null === $latest[$rank] || $at > $latest[$rank]) {
+                $latest[$rank] = $at;
+            }
+        }
+
+        return $latest[0] ?? $latest[1] ?? $latest[2] ?? $latest[3];
     }
 }

@@ -194,8 +194,8 @@ docker compose exec php php bin/console app:calendar:push
 ## Sending over SMTP instead of Graph
 
 plMail sends Microsoft mail through Graph's `sendMail` by default. Each Microsoft account can switch
-to Outlook's SMTP server instead: the **Send over SMTP** switch on the account's row under
-**Settings → Accounts** (the server icon). It exists because Graph has not been reliable for every
+to Outlook's SMTP server instead: **Send over SMTP** in the account's ⋯ menu under
+**Settings → Accounts**. It exists because Graph has not been reliable for every
 mailbox. Since late 2026, Microsoft accepts every Graph send from a personal outlook.com account,
 files it in Sent Items and never delivers it, with no bounce, while webmail and SMTP still deliver
 ([#1045](https://github.com/karatektus/pl_mail/issues/1045)). If mail from an Outlook account shows

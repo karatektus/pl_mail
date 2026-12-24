@@ -286,6 +286,7 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                                 {% block body %}
                                                     {% include 'settings/_shortcuts.html.twig' with {
                                                         enabled: app.user.keyboardShortcuts,
+                                                        keymap:  app.user.keymap,
                                                     } only %}
                                                 {% endblock %}
                                             {% endembed %}
@@ -296,6 +297,30 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                            opens is the workspace's now (#755). #}
                                         <div class="space-y-4">
                                             {% embed 'settings/_card.html.twig' with {
+                                                id:         'card-auto-advance',
+                                                heading:    'settings.auto_advance.heading'|trans,
+                                                subheading: 'settings.auto_advance.subheading'|trans,
+                                            } %}
+                                                {% block body %}
+                                                    {% include 'settings/_auto_advance.html.twig' with {
+                                                        choice: app.user.autoAdvance,
+                                                    } only %}
+                                                {% endblock %}
+                                            {% endembed %}
+
+                                            {% embed 'settings/_card.html.twig' with {
+                                                id:         'card-reactions',
+                                                heading:    'settings.reactions.heading'|trans,
+                                                subheading: 'settings.reactions.subheading'|trans,
+                                            } %}
+                                                {% block body %}
+                                                    {% include 'settings/_reactions.html.twig' with {
+                                                        on: app.user.sendReactions,
+                                                    } only %}
+                                                {% endblock %}
+                                            {% endembed %}
+
+                                            {% embed 'settings/_card.html.twig' with {
                                                 id:         'card-images',
                                                 heading:    'settings.images.heading'|trans,
                                                 subheading: 'settings.images.subheading'|trans,
@@ -303,7 +328,22 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                                 {% block body %}
                                                     {% include 'settings/_images.html.twig' with {
                                                         alwaysShow: app.user.alwaysShowImages,
-                                                        senders:    trusted_image_senders(),
+                                                        senders:    sender_exceptions('images'),
+                                                    } only %}
+                                                {% endblock %}
+                                            {% endembed %}
+
+                                            {# How a sender's mail looks on a dark reading
+                                               pane, remembered per sender like the images
+                                               allowlist above it, in the same table. #}
+                                            {% embed 'settings/_card.html.twig' with {
+                                                id:         'card-as-sent',
+                                                heading:    'settings.as_sent.heading'|trans,
+                                                subheading: 'settings.as_sent.subheading'|trans,
+                                            } %}
+                                                {% block body %}
+                                                    {% include 'settings/_as_sent.html.twig' with {
+                                                        entries: sender_exceptions('as_sent'),
                                                     } only %}
                                                 {% endblock %}
                                             {% endembed %}
@@ -335,7 +375,8 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                             } %}
                                                 {% block body %}
                                                     {% include 'settings/_mark_read.html.twig' with {
-                                                        after: app.user.markReadAfter,
+                                                        after:     app.user.markReadAfter,
+                                                        onArchive: app.user.archiveMarksRead,
                                                     } only %}
                                                 {% endblock %}
                                             {% endembed %}
@@ -540,7 +581,7 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                                              src="{{ path('app_settings_filters_list') }}"
                                                              class="block">
                                                     <div id="settings-filter-list">
-                                                        {% include 'settings/_filters.html.twig' with { rules: rules, labels: labels } %}
+                                                        {% include 'settings/filters/_all.html.twig' %}
                                                     </div>
                                                 </turbo-frame>
                                             {% endblock %}
@@ -805,6 +846,7 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                             {% block actions %}
                                                 <div class="shrink-0 flex items-center gap-3">
                                                     {% include 'settings/labels/_count.html.twig' with { labels: labels } %}
+                                                    {% if feature_allowed('labels') %}
                                                     <button
                                                         type="button"
                                                         data-controller="ui--modal"
@@ -817,6 +859,7 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                                         <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
                                                         {{ 'sidebar.labels.add'|trans }}
                                                     </button>
+                                                    {% endif %}
                                                 </div>
                                             {% endblock %}
 
@@ -905,6 +948,7 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                             subheading: 'settings.accounts.subheading'|trans,
                                         } %}
                                             {% block actions %}
+                                                {% if mailbox_adding_allowed() %}
                                                 <button
                                                     type="button"
                                                     data-controller="ui--modal"
@@ -917,14 +961,46 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                                     <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
                                                     {{ 'sidebar.accounts.add'|trans }}
                                                 </button>
+                                                {% endif %}
                                             {% endblock %}
 
                                             {% block body %}
                                                 <div id="settings-account-list">
                                                     {% include 'settings/_accounts.html.twig' with { manageableAccounts: manageableAccounts } %}
                                                 </div>
+                                                {# A link straight to one mailbox's share editor (#1105),
+                                                   from an app or from the editor's URL opened as a page:
+                                                   the modal opens on it by itself. Only where the row's
+                                                   menu would offer Share (_row_menu.html.twig), so any
+                                                   other id opens nothing. #}
+                                                {% if shareAccount is defined and shareAccount
+                                                      and not shareAccount.managed
+                                                      and (may_share_own_mailbox(shareAccount) or mailbox_shared(shareAccount)) %}
+                                                    <span hidden
+                                                          data-controller="ui--modal"
+                                                          data-ui--modal-auto-open-value="true"
+                                                          data-ui--modal-auto-open-param-value="share"
+                                                          data-ui--modal-title-value="{{ 'settings.accounts.share.title'|trans({ '%account%': shareAccount.displayAddress }) }}"
+                                                          data-ui--modal-src-value="{{ path('app_account_share_access', { id: shareAccount.id }) }}"
+                                                          data-account-share-opener></span>
+                                                {% endif %}
                                             {% endblock %}
                                         {% endembed %}
+
+                                        {# Mailboxes other people share with the reader (#1000),
+                                           with the reader's own name, colour, order and inbox
+                                           for each. Only there while something is shared. #}
+                                        {% if shared_mailbox_entries() is not empty %}
+                                            {% embed 'settings/_card.html.twig' with {
+                                                id:         'card-shared-mailboxes',
+                                                heading:    'settings.shared_mailboxes.heading'|trans,
+                                                subheading: 'settings.shared_mailboxes.subheading'|trans,
+                                            } %}
+                                                {% block body %}
+                                                    {% include 'settings/accounts/_shared.html.twig' %}
+                                                {% endblock %}
+                                            {% endembed %}
+                                        {% endif %}
 
                                     {% endif %}
                                 </div>

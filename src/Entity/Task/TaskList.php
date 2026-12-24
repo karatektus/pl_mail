@@ -40,8 +40,8 @@ use Doctrine\ORM\Mapping as ORM;
 // row over 2704 bytes; NULLs are distinct, which leaves local lists unconstrained.
 #[ORM\UniqueConstraint(name: 'uniq_task_list_account_remote', columns: ['account_id', 'remote_id_hash'])]
 #[ORM\UniqueConstraint(name: 'uniq_task_list_integration_remote', columns: ['integration_id', 'remote_id_hash'])]
-// One default per user, and the guard for two first requests racing to provision
-// it — TaskListProvisioner's check before inserting is a read on stale data.
+// One default per user. Two first requests at once are OncePerUser's to sort out;
+// this is what makes a second default impossible by any other way in.
 // Partial, so it says nothing about the other lists.
 #[ORM\UniqueConstraint(name: 'uniq_task_list_default_usr', columns: ['usr_id'], options: ['where' => '(is_default = true)'])]
 class TaskList

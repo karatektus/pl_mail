@@ -100,6 +100,7 @@ final class CalendarChangeLogListener
         'remoteId',
         'remoteEtag',
         'remoteInstances',
+        'floatingZone',
         'syncState',
         'syncedAt',
     ];

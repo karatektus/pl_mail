@@ -6,6 +6,7 @@ namespace App\Infrastructure\Messaging\Handler;
 
 use App\Domain\Enum\Job\JobState;
 use App\Infrastructure\Messaging\Message\ImportContactsMessage;
+use App\Repository\AddressBook\AddressBook\AddressBookRepository;
 use App\Service\Contacts\CsvImporter;
 use App\Service\Contacts\ImportRunner;
 use App\Service\Contacts\VCardImporter;
@@ -39,6 +40,7 @@ final readonly class ImportContactsHandler
         private VCardImporter       $vcards,
         private CsvImporter         $csv,
         private ImportRunner        $runner,
+        private AddressBookRepository $books,
         private JobNotifier         $notifier,
         private TranslatorInterface $translator,
         private LoggerInterface     $logger,
@@ -70,6 +72,17 @@ final readonly class ImportContactsHandler
             $content = (string) file_get_contents($path);
             $dtos    = 'vcf' === $format ? $this->vcards->import($content) : $this->csv->import($content);
 
+            // The book chosen with the file, checked again: it may have been
+            // disconnected while the job waited.
+            $bookId = (int) ($job->view['addressBookId'] ?? 0);
+            $book   = 0 === $bookId ? null : $this->books->findOneWritableForUser($user, $bookId);
+
+            if (0 !== $bookId && null === $book) {
+                $this->progress->finish($message->jobId, JobState::Failed, $this->translator->trans('contacts.synced_only.book_gone', [], null, $user->locale));
+
+                return;
+            }
+
             $this->progress->begin($message->jobId, count($dtos));
 
             $result = $this->runner->run(
@@ -77,6 +90,7 @@ final readonly class ImportContactsHandler
                 $dtos,
                 'import:' . $format,
                 fn (int $done) => $this->progress->advance($message->jobId, $done),
+                $book,
             );
 
             $this->progress->finish($message->jobId, JobState::Done);

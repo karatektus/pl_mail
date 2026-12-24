@@ -1,4 +1,4 @@
-<!-- translated-from: internals/jmap.md sha1:5eeae45ea78ef58d3b17741af0b87b5b66d11e49 -->
+<!-- translated-from: internals/jmap.md sha1:0306376ddc36b86efdf1d9b3fc038b9f35176d68 -->
 # JMAP
 
 Was implementiert ist, was bewusst nicht, die ID-Räume und warum jeder von ihnen so aussieht,
@@ -244,7 +244,7 @@ Ein Instanzobjekt ist die Serie mit ihrem gespeicherten Override, dazu:
 | `id` | die synthetische Instanz-ID |
 | `seriesId` | die schlichte ID der Serie — eine plMail-Erweiterung |
 | `recurrenceId` | der ursprüngliche Beginn der Instanz als LocalDateTime |
-| `recurrenceIdTimeZone` | die Zone, in der dieses LocalDateTime steht — UTC bei einer freien Serie |
+| `recurrenceIdTimeZone` | die Zone, in der dieses LocalDateTime steht — bei einer freien Serie die Uhr ihres Kalenders |
 | `start`, `duration` | wo die Instanz tatsächlich liegt, aus der Instanzzeile |
 | `recurrenceRules`, `recurrenceOverrides` | `null` — der Entwurf sagt MUSS |
 

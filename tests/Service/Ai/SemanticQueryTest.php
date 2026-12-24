@@ -15,6 +15,7 @@ use App\Service\Ai\AiPermissions;
 use App\Service\Ai\OllamaClient;
 use App\Service\Ai\OpenAiClient;
 use App\Service\Ai\SemanticQuery;
+use App\Service\Policy\PolicyResolver;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\NullLogger;
@@ -279,7 +280,7 @@ final class SemanticQueryTest extends KernelTestCase
             new NullLogger(),
         );
 
-        return new SemanticQuery($ai, new AiPermissions($ai), new NullLogger());
+        return new SemanticQuery($ai, new AiPermissions($ai, static::getContainer()->get(PolicyResolver::class)), new NullLogger());
     }
 
     /**

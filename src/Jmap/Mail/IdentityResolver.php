@@ -10,6 +10,7 @@ use App\Domain\Helper\AddressHelper;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\EmailAlias;
 use App\Service\Mail\DefaultBccProvider;
+use App\Service\Mail\DefaultReplyToProvider;
 use App\Service\Mail\SignatureProvider;
 
 /**
@@ -48,6 +49,17 @@ use App\Service\Mail\SignatureProvider;
  * exactly as an unknown number does, and one minted yesterday stops resolving
  * the moment the domain is taken off the account.
  *
+ * ONE ADDRESS, SEVERAL NAMES (#764)
+ *
+ * An alias with other names publishes one identity per name: its own, with
+ * the alias id as ever, and one per other name, whose id is the alias id, a
+ * dash, `n` and the name in base64url (NAME_ID_MARKER). The id is derived from
+ * the name rather than from its place in the list, so removing one name does
+ * not quietly repoint another name's id, and renaming one makes its old id
+ * stop resolving — which is the honest answer for a client still holding it.
+ * They share the address, so they share its signature and Bcc: those belong
+ * to the address, and the settings page has one of each per address.
+ *
  * The roads not taken, since each looks simpler:
  *
  *  - An identity `*@example.com` in Identity/get is what RFC 8621 §6 offers
@@ -71,9 +83,18 @@ final class IdentityResolver
     /** RFC 8620 §1.2: an Id is at most 255 octets. */
     private const int MAX_ID_LENGTH = 255;
 
+    /**
+     * What separates an alias id from the encoded name in a name identity's
+     * id: "41-n" then base64url of the name. A dash cannot appear in an alias
+     * id, and an address identity starts with a letter, so the three id
+     * spaces stay apart.
+     */
+    private const string NAME_ID_MARKER = '-n';
+
     public function __construct(
         private readonly SignatureProvider $signatures,
         private readonly DefaultBccProvider $defaultBcc = new DefaultBccProvider(),
+        private readonly DefaultReplyToProvider $defaultReplyTo = new DefaultReplyToProvider(),
     ) {
     }
 
@@ -95,9 +116,66 @@ final class IdentityResolver
 
         foreach ($aliases as $alias) {
             $identities[] = $this->fromAlias($account, $alias);
+
+            foreach ($alias->otherNames as $name) {
+                $named = $this->namedIdentity($account, $alias, $name);
+
+                if (null !== $named) {
+                    $identities[] = $named;
+                }
+            }
         }
 
         return $identities;
+    }
+
+    /**
+     * The name an identityId sends under, or null when the id names no
+     * identity of this account — the address's own name then applies. Fed to
+     * Account::senderNameFor() as the name picked, which checks it again.
+     */
+    public function nameFor(Account $account, mixed $identityId): ?string
+    {
+        if (false === is_string($identityId)) {
+            return null;
+        }
+
+        foreach ($this->identities($account) as $identity) {
+            if ($identity['id'] === $identityId) {
+                return '' === $identity['name'] ? null : (string) $identity['name'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The alias and the name a name identity's id spells, or null when the id
+     * is not one. Says nothing about whether the alias still has that name;
+     * Identity/set asks that before it changes anything.
+     *
+     * @return array{0: string, 1: string}|null alias id, name
+     */
+    public static function nameIdentityParts(string $identityId): ?array
+    {
+        $at = strpos($identityId, self::NAME_ID_MARKER);
+
+        if (false === $at || false === ctype_digit(substr($identityId, 0, $at))) {
+            return null;
+        }
+
+        $decoded = base64_decode(strtr(substr($identityId, $at + strlen(self::NAME_ID_MARKER)), '-_', '+/'), true);
+
+        if (false === $decoded || '' === $decoded) {
+            return null;
+        }
+
+        return [substr($identityId, 0, $at), $decoded];
+    }
+
+    public static function nameIdentityId(EmailAlias $alias, string $name): string
+    {
+        return (string) $alias->id . self::NAME_ID_MARKER . rtrim(strtr(base64_encode($name), '+/', '-_'), '=');
     }
 
     /**
@@ -179,12 +257,14 @@ final class IdentityResolver
             'id' => $id,
             'name' => $account->senderNameFor($address) ?? '',
             'email' => $address,
-            'replyTo' => null,
+            'replyTo' => $this->replyTo($account, $address),
             'bcc' => $this->bcc($account, $address),
             // A catch-all address has no setting of its own: the account's applies.
             'bccInherited' => true,
+            'replyToInherited' => true,
             'textSignature' => $this->signatures->toText($signature),
             'htmlSignature' => $signature ?? '',
+            ...$this->replySignature($account, $address),
             'mayDelete' => false,
         ];
     }
@@ -201,10 +281,19 @@ final class IdentityResolver
      * the id the client submitted it with; reporting the primary there would
      * tell a client its From had been swapped when it had not.
      */
-    public function identityIdFor(Account $account, ?string $address): string
+    public function identityIdFor(Account $account, ?string $address, ?string $name = null): string
     {
         $identities = $this->identities($account);
         $wanted = AddressHelper::email($address);
+
+        // The identity of the name it went out under first (#764), then any
+        // of the address's: mail sent under a name since removed still names
+        // the address's own identity rather than the primary's.
+        foreach ($identities as $identity) {
+            if (null !== $name && AddressHelper::email((string) $identity['email']) === $wanted && $identity['name'] === $name) {
+                return (string) $identity['id'];
+            }
+        }
 
         foreach ($identities as $identity) {
             if (AddressHelper::email((string) $identity['email']) === $wanted) {
@@ -258,7 +347,9 @@ final class IdentityResolver
             'id' => (string) $alias->id,
             'name' => $alias->displayName ?? $account->name ?? '',
             'email' => $alias->address,
-            'replyTo' => null,
+            // RFC 8621 §6: where replies to mail sent as this identity go. The
+            // composer's default Reply-To (#1237), from the same lookup.
+            'replyTo' => $this->replyTo($account, $alias->address),
             // RFC 8621 §6: the Bcc a client adds to mail sent as this
             // identity. The composer's own default Bcc (#692), from the same
             // lookup, so a phone and the browser copy a mail to the same
@@ -268,14 +359,40 @@ final class IdentityResolver
             // own (none included), which `bcc` alone cannot say. Identity/set
             // takes it back.
             'bccInherited' => null === $account->getSetting(Account::defaultBccAliasSetting((int) $alias->id)),
+            'replyToInherited' => null === $account->getSetting(Account::defaultReplyToAliasSetting((int) $alias->id)),
             'textSignature' => $this->signatures->toText($signature),
             'htmlSignature' => $signature ?? '',
+            ...$this->replySignature($account, $alias->address),
             // Only aliases the user added by hand are theirs to remove. Ones
             // discovered from the provider come back on the next sync, and the
             // primary address is what the account sends as.
             'mayDelete' => EmailAliasSource::Manual === $alias->source
                 && EmailAliasStatus::Primary !== $alias->status,
         ];
+    }
+
+    /**
+     * The identity of one of an alias's other names: its own, as far as the
+     * name goes, and the address's for everything else. Null when the id
+     * would be longer than an Id may be — a name past 180 characters or so —
+     * which leaves that name to the web composer.
+     *
+     * @return array<string,mixed>|null
+     */
+    private function namedIdentity(Account $account, EmailAlias $alias, string $name): ?array
+    {
+        $id = self::nameIdentityId($alias, $name);
+
+        if (strlen($id) > self::MAX_ID_LENGTH) {
+            return null;
+        }
+
+        $identity = $this->fromAlias($account, $alias);
+
+        $identity['id']   = $id;
+        $identity['name'] = $name;
+
+        return $identity;
     }
 
     /**
@@ -289,12 +406,14 @@ final class IdentityResolver
             'id' => (string) $account->id,
             'name' => $account->name ?? '',
             'email' => (string) $account->email,
-            'replyTo' => null,
+            'replyTo' => $this->replyTo($account, $account->email),
             'bcc' => $this->bcc($account, $account->email),
             // The account's own list, which has nothing above it.
             'bccInherited' => false,
+            'replyToInherited' => false,
             'textSignature' => $this->signatures->toText($signature),
             'htmlSignature' => $signature ?? '',
+            ...$this->replySignature($account, $account->email),
             'mayDelete' => false,
         ];
     }
@@ -307,12 +426,49 @@ final class IdentityResolver
      */
     private function bcc(Account $account, ?string $address): ?array
     {
-        $addresses = $this->defaultBcc->addressesFor($account, $address);
+        return self::emailAddresses($this->defaultBcc->addressesFor($account, $address));
+    }
 
+    /**
+     * An identity's `replyTo` (#1237), in the same shape as `bcc`: null means
+     * replies go to the identity's own address.
+     *
+     * @return list<array{name: null, email: string}>|null
+     */
+    private function replyTo(Account $account, ?string $address): ?array
+    {
+        return self::emailAddresses($this->defaultReplyTo->addressesFor($account, $address));
+    }
+
+    /**
+     * @param list<string> $addresses
+     *
+     * @return list<array{name: null, email: string}>|null
+     */
+    private static function emailAddresses(array $addresses): ?array
+    {
         if ([] === $addresses) {
             return null;
         }
 
         return array_map(static fn (string $email): array => ['name' => null, 'email' => $email], $addresses);
+    }
+
+    /**
+     * plMail's `replyHtmlSignature` and `replyTextSignature` (#695): what a
+     * reply from this address signs with, which differs from the signature
+     * above when the account has one for replies. Read-only; it is set in
+     * Settings → Signatures.
+     *
+     * @return array{replyTextSignature: string, replyHtmlSignature: string}
+     */
+    private function replySignature(Account $account, ?string $address): array
+    {
+        $html = $this->signatures->htmlFor($account, $address, reply: true);
+
+        return [
+            'replyTextSignature' => $this->signatures->toText($html),
+            'replyHtmlSignature' => $html ?? '',
+        ];
     }
 }

@@ -117,7 +117,9 @@ final class EmailMapper
             'to' => $this->addressList($message->toAddresses),
             'cc' => $this->addressList($message->ccAddresses),
             'bcc' => $this->addressList($message->bccAddresses),
-            'replyTo' => null,
+            // A draft's own Reply-To (#1237). Mail that came in keeps its
+            // Reply-To in the raw headers only, so it is published as null.
+            'replyTo' => $this->addressList($message->replyToAddresses),
             'hasAttachment' => true === $message->hasAttachments,
             // plMail extension: the raw classification of *this message*, which
             // is the signal Thread.category is resolved from and not the value a
@@ -198,7 +200,7 @@ final class EmailMapper
      *
      * @return array<string,bool>|\stdClass
      */
-    private function keywords(Message $message): array|\stdClass
+    public function keywords(Message $message): array|\stdClass
     {
         $keywords = [];
 

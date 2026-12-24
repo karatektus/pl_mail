@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Controller\Contacts;
 
 use App\Controller\ChecksCsrf;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Contacts\Contact;
 use App\Entity\User\User;
 use App\Repository\Contacts\Contact\ContactRepository;
+use App\Security\Policy\RequiresFeature;
+use App\Security\Voter\ContactVoter;
 use App\Service\Ai\ContactAssistant;
 use App\Service\Contacts\ContactTextParser;
 use App\Service\Contacts\SignatureFinder;
@@ -34,6 +37,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  */
 #[Route('/contacts', name: 'app_contacts_')]
 #[IsGranted('ROLE_USER')]
+#[RequiresFeature(PolicyKey::Groupware)]
 final class ContactAssistController extends AbstractController
 {
     use ChecksCsrf;
@@ -99,13 +103,14 @@ final class ContactAssistController extends AbstractController
         $this->assertCsrf($request, 'contacts_ai');
 
         $user    = $this->user();
-        $contact = $this->contacts->findOneBy(['id' => $id, 'usr' => $user, 'trashedAt' => null]);
+        $contact = $this->contacts->findOneBy(['id' => $id, 'trashedAt' => null]);
 
-        if (false === $contact instanceof Contact) {
+        // A shared mailbox's contact too, for a member who may change it (#1027).
+        if (false === $contact instanceof Contact || false === $this->isGranted(ContactVoter::READ, $contact)) {
             throw $this->createNotFoundException();
         }
 
-        if (false === $contact->isEditable()) {
+        if (false === $this->isGranted(ContactVoter::EDIT, $contact)) {
             throw $this->createAccessDeniedException();
         }
 
@@ -190,6 +195,7 @@ final class ContactAssistController extends AbstractController
             'zh'    => 'CN',
             'ja'    => 'JP',
             'ko'    => 'KR',
+            'nl'    => 'NL',
             default => null,
         };
     }

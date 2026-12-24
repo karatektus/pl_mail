@@ -11,6 +11,7 @@ use App\Entity\User\User;
 use App\Service\Gmail\GmailMessageBuilder;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
@@ -102,6 +103,46 @@ final class GmailMessageBuilderCharsetTest extends KernelTestCase
 
         self::assertSame('Grüße 🎉', $message->bodyText);
         self::assertSame('<p>Grüße 🎉</p>', $message->bodyHtml);
+    }
+
+    /**
+     * #1234: Gmail converts these bodies to UTF-8 itself and leaves the label.
+     * Converted once more, the text was question marks and half-width katakana.
+     */
+    #[DataProvider('multiByteLabels')]
+    public function testABodyGmailAlreadyConvertedIsNotConvertedAgain(string $charset): void
+    {
+        $message = $this->build($this->payload(
+            charset: $charset,
+            text: 'ソニー銀行からのお知らせ',
+            html: '<p>ソニー銀行からのお知らせ</p>',
+        ));
+
+        self::assertSame('ソニー銀行からのお知らせ', $message->bodyText);
+        self::assertSame('<p>ソニー銀行からのお知らせ</p>', $message->bodyHtml);
+    }
+
+    /** And bytes that really are in the declared charset still are converted. */
+    #[DataProvider('multiByteLabels')]
+    public function testABodyStillInItsDeclaredCharsetIsConverted(string $charset): void
+    {
+        $encode  = static fn (string $text): string => (string) mb_convert_encoding($text, $charset, 'UTF-8');
+        $message = $this->build($this->payload(
+            charset: $charset,
+            text: $encode('お知らせ'),
+            html: $encode('<p>お知らせ</p>'),
+        ));
+
+        self::assertSame('お知らせ', $message->bodyText);
+        self::assertSame('<p>お知らせ</p>', $message->bodyHtml);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function multiByteLabels(): iterable
+    {
+        yield 'ISO-2022-JP' => ['ISO-2022-JP'];
+        yield 'Shift_JIS' => ['Shift_JIS'];
+        yield 'EUC-JP' => ['EUC-JP'];
     }
 
     /**

@@ -1,0 +1,20 @@
+{#
+A shared mailbox's conversation row: whom it is given to (#1051), a warning
+when that person no longer reaches the mailbox. Always drawn, for the stream
+that redraws it after somebody assigns.
+
+Needs: thread.
+#}
+<span data-row-assignee-slot="{{ thread.id }}" class="contents">
+    {% set assignee = thread.assignee %}
+    {% if assignee %}
+        {% set lost = not assignee_has_access(thread) %}
+        {% set who = assignee is same as(app.user) ? 'shared_team.you'|trans : (assignee.nameFirst ?: assignee.name) %}
+        <span data-row-assignee="{{ assignee.id }}"{% if lost %} data-row-assignee-lost{% endif %}
+              class="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap {{ lost ? 'bg-warning/10 text-warning' : 'bg-sunken text-ink-soft' }}"
+              title="{{ lost ? 'shared_team.assign.lost_short'|trans({ '%name%': assignee.name }) : 'shared_team.assign.chip_title'|trans({ '%name%': assignee.name }) }}">
+            <i class="fa-solid {{ lost ? 'fa-triangle-exclamation' : 'fa-user-check' }}" aria-hidden="true"></i>
+            {{ who }}{% if lost %} · {{ 'shared_team.assign.no_access'|trans }}{% endif %}
+        </span>
+    {% endif %}
+</span>

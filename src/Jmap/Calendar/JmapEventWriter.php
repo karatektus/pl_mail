@@ -105,7 +105,7 @@ final class JmapEventWriter
     {
         $this->assertVocabulary($create);
 
-        $calendar = $this->calendar($user, $create['calendarId'] ?? null, $owner);
+        $calendar = $this->assertOpen($this->calendar($user, $create['calendarId'] ?? null, $owner));
         $event = new CalendarEvent();
 
         $uid = $create['uid'] ?? null;
@@ -147,6 +147,10 @@ final class JmapEventWriter
         $calendar = true === array_key_exists('calendarId', $patch)
             ? $this->calendar($user, $patch['calendarId'], null)
             : $this->assertWritable($event->calendar);
+
+        if ($calendar !== $event->calendar) {
+            $this->assertOpen($calendar);
+        }
 
         $this->apply($event, $calendar, $user, $patch, $this->stored($event));
     }
@@ -206,10 +210,13 @@ final class JmapEventWriter
 
         $isAllDay = $this->bool($values['showWithoutTime'] ?? false, 'showWithoutTime');
         $zoneName = $this->zoneName($values, $calendar);
-        // A floating event has no zone to be local to, so its start is read as
-        // UTC — which is what the entity means by "local midnight with a null
-        // timeZone" and what the writer stores for an all-day event.
-        $zone = $this->zone($zoneName ?? 'UTC');
+        // An all-day event is local midnight stored as UTC. A timed one with no
+        // zone is on its calendar's clock (CalendarEvent::$floatingZone).
+        $zone = match (true) {
+            $isAllDay         => $this->zone($zoneName ?? 'UTC'),
+            null === $zoneName => $this->time->calendarZone($calendar),
+            default           => $this->zone($zoneName),
+        };
 
         $startsAt = $this->start($values['start'] ?? null, $zone);
         $endsAt = $startsAt->add($this->duration(
@@ -261,7 +268,7 @@ final class JmapEventWriter
             throw new MethodException('serverFail', 'This event has no start; it cannot be patched.');
         }
 
-        $local = $startsAt->setTimezone($this->zone($zoneName ?? 'UTC'));
+        $local = $startsAt->setTimezone($event->localZone());
 
         return [
             'title' => (string) $event->title,
@@ -335,6 +342,16 @@ final class JmapEventWriter
 
         if (true === $calendar->isReadOnly) {
             throw new MethodException('forbidden', sprintf('Calendar "%s" is read-only; it mirrors somewhere that does not accept writes.', (string) $calendar->id));
+        }
+
+        return $calendar;
+    }
+
+    /** Refuses a local calendar while local calendars are switched off (#912). */
+    private function assertOpen(Calendar $calendar): Calendar
+    {
+        if (true === $calendar->isClosedToNewEvents()) {
+            throw new MethodException('forbidden', sprintf('Calendar "%s" is local to plMail, and local calendars are switched off. Choose a synced calendar.', (string) $calendar->id));
         }
 
         return $calendar;

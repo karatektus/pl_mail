@@ -742,6 +742,33 @@ asserts that shape, so an addition that leaks something fails the suite.
 whole security story of `/install`. It throws `NotFoundHttpException` rather than redirecting
 to the login page, because **a redirect confirms the endpoint exists and is merely closed**.
 
+### Every way in is swept
+
+`tests/Security/AccessSweep` asks every route and every JMAP method for somebody else's things.
+Alice owns one of everything a person can own: a shared mailbox with mail, a folder, labels and an
+attachment, an alias, a calendar, tasks, templates, rules, contacts, keys, devices and links. Three
+people then ask for each by id: a stranger, an administrator, and a member with Read only.
+
+- **`RouteAccessSweepTest`** reads the routes from the router, so a new route is covered or fails
+  the test until its parameters are said to name something. The stranger and the administrator must
+  get 403 or 404 everywhere outside the admin pages. The member must be refused by every route that
+  changes something. The test also opens every list, search, count, sidebar, export and suggestion
+  page as the stranger and the administrator, and none may show Alice's mail.
+- **`JmapAccessSweepTest`** names Alice's account in every method, as all three people. Then the
+  stranger asks for Alice's own ids under their own account, with `/get` and `/set` destroy. Then
+  the member tries to destroy and flag her things in her account.
+
+Each test fails until an exception is written down, and each exception is a list entry that says
+why. Examples: a token route is reached by whoever holds the token; a member may rename a shared
+mailbox for themselves; a keyring lookup is scoped to the caller. Three checks make a pass mean
+something:
+
+- **CSRF:** every token is accepted, in a container compiled for the sweep alone (`SweepKernel`).
+  Otherwise a missing token would refuse each POST and hide whatever its guard does.
+- **Alice herself:** where the stranger got a 404, Alice must reach the thing. Otherwise the 404
+  may come from the fixture, not the access check.
+- **Nothing changed:** Alice's rows are compared whole before and after the sweep.
+
 ## Two-factor authentication
 
 TOTP through `scheb/2fa`, on the `main` firewall only. `/jmap` is deliberately not covered:
@@ -1078,17 +1105,22 @@ request.
 **It runs at render time, not at ingest**, for two reasons that are worth keeping: every
 message already in the database was sanitized before this existed, so an ingest-time block
 would protect only future mail; and the answer depends on *who is asking*, because
-"always show images from this sender" is per user (`trusted_image_sender`). A stored form
+"always show images from this sender" is per user (`sender_exception`, purpose `images`). A stored form
 cannot carry an answer that varies by reader.
 
 **An entry is an address, a pattern or a domain** (#807), all in the one `address` column:
 `news@example.com`, `invoice+*@stripe.com` (a `*` before the `@` matches any run of characters),
 or `*@example.com`. The domain part is always exact. It is the part a sender cannot choose freely,
-so a wildcard there (`*.example.com`) is refused rather than read as "every subdomain". The images
-bar offers the domain form only outside `PersonalMailDomains`, since trusting everyone at
+so a wildcard there (`*.example.com`) is refused rather than read as "every subdomain". The menu
+beside "Show images" offers the domain form only outside `PersonalMailDomains`, since trusting everyone at
 gmail.com in one click would undo the block. A pattern is checked as the address it would be
-with its stars filled in, and the narrowest matching entry is the one the message names;
-"Stop showing" removes every entry that matches, or the images would keep loading.
+with its stars filled in. "Stop always showing images" removes every entry that matches, or the
+images would keep loading, and names the domain when that is one of them.
+
+**One message can be answered on its own** (#1188): "Show images" and "Block images" are kept per
+person and message (`message_display_choice`), and go before the allowlist and the setting below.
+Per person, because in a shared mailbox one member's images would tell the sender that the mail was
+read, for all of them. Spam still wins.
 
 **Mail the reader sent is not blocked.** The block keeps a stranger from learning that their
 message was opened, and asking it of your own mail is asking whether you trust yourself. "Your
@@ -1146,8 +1178,8 @@ what is **absent**: no `allow-same-origin` (an opaque origin — no session cook
 no reach into the parent), no `allow-forms`, no `allow-top-navigation`, no `allow-modals`, no
 `allow-downloads`. `allow-scripts` is present because height is a fact only the framed document
 can measure and a frame without `allow-same-origin` cannot be measured from outside; it is paid
-for by the frame's own `<meta>` CSP, which restricts `script-src` to a **per-render nonce** that
-our ~30 lines of height-and-hover reporting carry and no markup arriving in an email can.
+for by the frame's own `<meta>` CSP, which restricts `script-src` to the **hash** of our own
+height-and-hover script, which no markup arriving in an email can match.
 
 The CSP's `img-src` names our own origin and `data:` explicitly — not `'self'`, which in an
 opaque origin matches nothing. So a remote image the blocker somehow missed is refused by the
@@ -1161,8 +1193,8 @@ destination.
 
 The print view (`templates/mail/print.html.twig`) is **not** framed, because a print dialog
 aimed at a page whose content is in a frame paginates the frame's scrollbox. It buys the same
-two properties differently: the same CSP, and no application DOM on the page for mail CSS to
-collide with. It blocks remote images on the same allowlist — printing is a read.
+two properties differently: the same CSP, whose one allowed script is the line that opens the
+print dialog, and no application DOM on the page for mail CSS to collide with. It blocks remote images on the same allowlist — printing is a read.
 
 ### The phishing heuristic, and exactly what sets it off
 
@@ -1195,7 +1227,7 @@ really that sender.
 user's settings, off unless switched on, #124). It is read in `MessageRenderer` beside the
 allowlist and stops where the allowlist stops: Spam still wins, and images still go through the
 proxy, so a sender learns that a message was opened but not the reader's address. It is kept
-apart from the allowlist on purpose, so no "Stop showing" line is drawn for a sender nobody
+apart from the allowlist on purpose, so no "Stop always showing" is offered for a sender nobody
 trusted, and switching it off leaves the per-sender entries as they were.
 
 ## Things that bite

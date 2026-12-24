@@ -8,6 +8,7 @@ use App\Domain\Enum\Job\JobKind;
 use App\Domain\Enum\Job\JobState;
 use App\Domain\Enum\Mail\ListLevel;
 use App\Entity\Job\BackgroundJob;
+use App\Entity\Label\Label;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
 use App\Infrastructure\Messaging\Message\RunBulkStatusMessage;
@@ -15,6 +16,7 @@ use App\Repository\Job\BackgroundJob\BackgroundJobRepository;
 use App\Repository\Label\Label\LabelRepository;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
+use App\Service\Label\LabelFit;
 use App\Service\Job\JobNotifier;
 use App\Service\Mail\DiscardedView;
 use App\Service\Mail\DraftsView;
@@ -70,6 +72,9 @@ final readonly class RunBulkStatusHandler
      * with a batch rather than a single row.
      */
     private const int CHUNK = 100;
+
+    /** How many rows of a view are read between two signs of life. */
+    private const int RESOLVE_STAMP = 5_000;
 
     /**
      * How many times a chunk is re-applied after a lock collision.
@@ -223,20 +228,61 @@ final readonly class RunBulkStatusHandler
             throw new \LogicException('Deleting for good was switched off before this job ran.');
         }
 
+        // From an empty EntityManager, so that the rows read below are the only
+        // ones in it: letting go of a conversation while a message of it is
+        // still held would make the next flush take it for a new one.
+        $jobId = (int) $job->id;
+        $this->em->clear();
+        $job = $this->jobs->find($jobId);
+
+        if (null === $job) {
+            return;
+        }
+
         // The list's rows: its emails in the email list (#615), else its
         // conversations. A job started before the level was recorded is a
         // conversation job, which is what every job was.
-        $emails  = ListLevel::Email->value === ($job->view['level'] ?? null);
-        $threads = true === $emails
+        $emails = ListLevel::Email->value === ($job->view['level'] ?? null);
+        $rows   = true === $emails
             ? $this->views->emailsIn($job->usr, (string) $job->view['scope'], (string) $job->view['value'], true === $job->view['unreadOnly'])
             : $this->views->threadsIn($job->usr, (string) $job->view['scope'], (string) $job->view['value'], true === $job->view['unreadOnly']);
 
-        // begin() stamps lastProgressAt along with the total, and that stamp is
-        // the point: resolving a whole view into threads is itself minutes of
-        // work on a large mailbox, so without it a job would arrive here
-        // already looking older than the staleness window and app:jobs:reap
-        // would fail it for the time it spent working out what it was.
-        $job->begin(count($threads));
+        // IDS, NOT ENTITIES, and this is the whole correctness argument for the
+        // chunk loop below. Every chunk ends in an EntityManager clear, which
+        // detaches every object — so from the second chunk onward the old code
+        // was handing ThreadStatusUpdater detached threads, and flushing one
+        // makes Doctrine read its MessageThread as a brand new entity nobody
+        // persisted:
+        //
+        //     Multiple non-persisted new entities were found through the given
+        //     association graph … App\Entity\Mail\Message#thread
+        //
+        // A bulk action over one chunk therefore worked and the same action over
+        // two did not, which is the shape that survives a hurried test.
+        // Scalars survive a clear; managed objects do not.
+        //
+        // Each row is let go of as soon as its id is read, so the memory this
+        // takes is one page of rows however large the view is (#1184). Keyed by
+        // id because mail arriving meanwhile pushes a row onto the next page,
+        // where it would be read a second time.
+        $ids = [];
+
+        foreach ($rows as $row) {
+            $ids[(int) $row->id] = true;
+            $this->em->detach($row);
+
+            // Resolving a whole view is itself minutes of work on a large
+            // mailbox. Without a sign of life app:jobs:reap would fail the job
+            // for the time it spent working out what it was.
+            if (0 === count($ids) % self::RESOLVE_STAMP) {
+                $job->advance(0);
+                $this->em->flush();
+            }
+        }
+
+        $ids = array_keys($ids);
+
+        $job->begin(count($ids));
         $this->em->flush();
         $this->notifier->changed($job);
 
@@ -246,9 +292,8 @@ final readonly class RunBulkStatusHandler
         // BulkStatusController::startJob().
         $until  = isset($job->view['until']) ? new DateTimeImmutable((string) $job->view['until']) : null;
         $userId = (int) $job->usr->id;
-        $jobId  = (int) $job->id;
 
-        // Scalars, for the reason the thread ids below are: the chunk loop
+        // Scalars, for the reason the ids above are: the chunk loop
         // clears the EntityManager, so the job this is read from does not
         // survive its first pass. Only a move-to or label job carries a label.
         $view = [
@@ -258,23 +303,6 @@ final readonly class RunBulkStatusHandler
             'emails'  => $emails,
             'attach'  => $job->kind->attachFlag(),
         ];
-
-        // IDS, NOT ENTITIES, and this is the whole correctness argument for the
-        // loop below. Every chunk ends in an EntityManager clear, which
-        // detaches every object this list is holding — so from the second chunk
-        // onward the old code was handing ThreadStatusUpdater detached threads,
-        // and flushing one makes Doctrine read its MessageThread as a brand new
-        // entity nobody persisted:
-        //
-        //     Multiple non-persisted new entities were found through the given
-        //     association graph … App\Entity\Mail\Message#thread
-        //
-        // A bulk action over one chunk therefore worked and the same action over
-        // two did not, which is the shape that survives a hurried test.
-        // Scalars survive a clear; managed objects do not.
-        $ids = array_map(static fn (MessageThread|Message $row): int => (int) $row->id, $threads);
-
-        unset($threads);
 
         $processed = 0;
 
@@ -456,9 +484,15 @@ final readonly class RunBulkStatusHandler
         if ('move-to' === $action) {
             $target = $this->labels->find($view['labelId']);
 
-            if (null === $target || (int) $target->usr?->id !== $userId || false === $this->moveTo->accepts($target)) {
+            if (null === $target || false === self::usableBy($target, $userId) || false === $this->moveTo->accepts($target)) {
                 throw new \LogicException('The label this move was started for is no longer one mail can be moved to.');
             }
+
+            // A custom label only where it fits the mailbox (#1014).
+            $owned = null !== $target->role ? $owned : array_values(array_filter(
+                $owned,
+                static fn (MessageThread $thread): bool => null !== $thread->account && LabelFit::fits($target, $thread->account),
+            ));
 
             if ([] !== $owned) {
                 $this->moveTo->move(
@@ -507,6 +541,10 @@ final readonly class RunBulkStatusHandler
         }
 
         foreach ($byAccount as $messages) {
+            if ('archive' === $action) {
+                $this->status->readOnArchive($messages, $messages[0]->account->usr);
+            }
+
             match ($action) {
                 'archive' => $this->status->archive($messages),
                 'trash'   => $this->status->trash($messages),
@@ -560,11 +598,15 @@ final readonly class RunBulkStatusHandler
         if ('move-to' === $action) {
             $target = $this->labels->find($view['labelId']);
 
-            if (null === $target || (int) $target->usr?->id !== $userId || false === $this->moveTo->accepts($target)) {
+            if (null === $target || false === self::usableBy($target, $userId) || false === $this->moveTo->accepts($target)) {
                 throw new \LogicException('The label this move was started for is no longer one mail can be moved to.');
             }
 
             foreach ($byAccount as $emails) {
+                if (null === $target->role && false === LabelFit::fits($target, $emails[0]->account)) {
+                    continue;
+                }
+
                 $this->moveTo->moveEmails(
                     $emails,
                     $this->moveTo->plan($emails[0]->account->usr, $target, $view['scope'], $view['value']),
@@ -583,6 +625,10 @@ final readonly class RunBulkStatusHandler
         }
 
         foreach ($byAccount as $emails) {
+            if ('archive' === $action) {
+                $this->status->readOnArchive($emails, $emails[0]->account->usr);
+            }
+
             match ($action) {
                 'snooze'  => null === $until ? $this->snooze->wakeEmails($emails) : $this->snooze->snoozeEmails($emails, $until),
                 'purge'   => $this->purger->purge($emails),
@@ -613,14 +659,30 @@ final readonly class RunBulkStatusHandler
     {
         $label = $this->labels->find($view['labelId']);
 
-        if (null === $label || (int) $label->usr?->id !== $userId || true === $label->isSystem) {
+        if (null === $label || false === self::usableBy($label, $userId) || true === $label->isSystem) {
             throw new \LogicException('The label this job was started for is no longer one mail can be labelled with.');
         }
 
         foreach ($byAccount as $messages) {
+            if (false === LabelFit::fits($label, $messages[0]->account)) {
+                continue;
+            }
+
             $this->status->applyLabel($messages, $label, $view['attach'], asCopy: true);
         }
 
         $this->em->clear();
+    }
+
+    /**
+     * Whether the person whose job this is may file under the label: their
+     * own, or one of a mailbox of theirs that owns its labels (#1014). A
+     * whole-view job only ever touches the person's own mailboxes.
+     */
+    private static function usableBy(Label $label, int $userId): bool
+    {
+        $owner = null !== $label->account ? $label->account->usr : $label->usr;
+
+        return (int) $owner?->id === $userId;
     }
 }

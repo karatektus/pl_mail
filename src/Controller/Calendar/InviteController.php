@@ -7,8 +7,10 @@ namespace App\Controller\Calendar;
 use App\Controller\ChecksCsrf;
 use App\Domain\DTO\Calendar\MessageInvite;
 use App\Domain\Enum\Calendar\ParticipationStatus;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Mail\Message;
 use App\Entity\User\User;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Calendar\CalendarNotifier;
 use App\Service\Calendar\EventReconciler;
 use App\Service\Calendar\Extraction\EventExtractionRunner;
@@ -37,6 +39,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  */
 #[Route('/calendar/invite', name: 'app_calendar_invite_')]
 #[IsGranted('IS_AUTHENTICATED')]
+#[RequiresFeature(PolicyKey::Groupware)]
 final class InviteController extends AbstractController
 {
     use ChecksCsrf;

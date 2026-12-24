@@ -209,9 +209,9 @@ async function importP12(page: Page, p12: Buffer = material.p12): Promise<void> 
 async function compose(page: Page, recipients: string[], subject: string, body: string): Promise<void> {
     await page.goto("/mail/inbox");
     await page.getByRole("link", { name: "Compose" }).first().click();
-    await expect(page.locator(`${DOCK} .ts-control`).first()).toBeVisible();
+    await expect(page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control`).first()).toBeVisible();
 
-    const to = page.locator(`${DOCK} .ts-control input`).first();
+    const to = page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control input`).first();
 
     for (const recipient of recipients) {
         await to.fill(recipient);

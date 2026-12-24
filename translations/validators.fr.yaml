@@ -15,6 +15,7 @@ admin.sso.error.issuer_not_https: 'L’émetteur doit commencer par https://. pl
 admin.sso.error.password_login_needs_own_sso: 'Connectez-vous vous-même au moins une fois via le fournisseur avant d’en faire la seule voie d’accès, sinon vous vous enfermeriez dehors.'
 admin.sso.error.password_login_needs_provider: 'Enregistrez d’abord un fournisseur complet (émetteur, ID client et secret) avant de faire de l’authentification unique la seule voie d’accès.'
 admin.sso.error.secret_missing: 'Un secret client est nécessaire avec l’émetteur et l’ID client. Les trois, ou aucun.'
+admin.users.password_required: "Saisissez un mot de passe, ou invitez la personne à la place."
 admin.users.password_too_short: Utilisez au moins {{ limit }} caractères — ce mot de passe est choisi pour quelqu’un d’autre.
 alias.invalid: Saisissez une adresse e-mail valide.
 app_password.name_required: Donnez un nom au mot de passe d’application pour le reconnaître plus tard.

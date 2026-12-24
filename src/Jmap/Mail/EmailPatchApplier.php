@@ -9,11 +9,13 @@ use App\Domain\Enum\Mail\MessageFlag;
 use App\Entity\Label\Label;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\Message;
+use App\Entity\User\User;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Repository\Label\LabelBinding\LabelBindingRepository;
 use App\Repository\Label\Label\LabelRepository;
 use App\Service\Label\LabelChangePropagator;
 use App\Service\Label\ThreadLabelSynchronizer;
+use App\Service\Mail\ArchivedAsRead;
 use App\Service\Mail\ThreadPinService;
 use App\Service\Mail\ThreadStatusUpdater;
 
@@ -44,6 +46,7 @@ final class EmailPatchApplier
         private readonly JmapDraftWriter $draftWriter,
         private readonly ThreadStatusUpdater $status,
         private readonly ThreadPinService $pins,
+        private readonly ArchivedAsRead $archivedAsRead,
     ) {
     }
 
@@ -55,7 +58,7 @@ final class EmailPatchApplier
      * draft that could rewrite them could forge one.
      */
     private const array DRAFT_PROPERTIES = [
-        'subject', 'to', 'cc', 'bcc', 'textBody', 'htmlBody', 'bodyValues',
+        'subject', 'to', 'cc', 'bcc', 'replyTo', 'textBody', 'htmlBody', 'bodyValues',
         'inReplyTo', 'references', 'attachments',
         // plMail's own: the identity the draft is written from. See
         // JmapDraftWriter::senderFor().
@@ -67,13 +70,19 @@ final class EmailPatchApplier
      * form ("keywords": {...}), which RFC 8620 §5.3 allows interchangeably.
      *
      * @param array<string,mixed> $patch
+     * @param User|null           $by who is filing the mail, whose choice about
+     *                                archiving counts; null where nobody is
+     *
+     * @return bool whether the read state changed without the patch asking for
+     *              it (User::$archiveMarksRead), which the answer has to say
      */
-    public function apply(Account $account, Message $message, array $patch): void
+    public function apply(Account $account, Message $message, array $patch, ?User $by = null): bool
     {
         $keywords = $this->currentKeywords($message);
         $mailboxIds = $this->currentMailboxIds($account, $message);
         $touchesKeywords = false;
         $touchesMailboxes = false;
+        $namesSeen = false;
         $content = [];
 
         foreach ($patch as $path => $value) {
@@ -82,6 +91,7 @@ final class EmailPatchApplier
             if ('keywords' === $path) {
                 $keywords = $this->requireMap($value, 'keywords');
                 $touchesKeywords = true;
+                $namesSeen = true;
                 continue;
             }
 
@@ -94,6 +104,7 @@ final class EmailPatchApplier
             if (1 === preg_match('#^keywords/(.+)$#', $path, $matches)) {
                 $keywords = $this->patchMap($keywords, $matches[1], $value);
                 $touchesKeywords = true;
+                $namesSeen = $namesSeen || '$seen' === $matches[1];
                 continue;
             }
 
@@ -138,9 +149,71 @@ final class EmailPatchApplier
             $this->applyKeywords($message, $keywords);
         }
 
+        // Read or unread as the client says, where it says so; what an
+        // archive did about it before no longer matters.
+        if (true === $namesSeen && null !== $by) {
+            $this->archivedAsRead->take($by, $message);
+        }
+
+        $readChanged = false;
+
         if (null !== $wantedMailboxes) {
+            // Before the move: on plain IMAP the flag is set by folder and
+            // UID, and the move takes that address away.
+            if (null !== $by && false === $namesSeen) {
+                $readChanged = $this->followArchiving($message, $wantedMailboxes, $by);
+            }
+
             $this->applyMailboxes($message, $wantedMailboxes);
         }
+
+        return $readChanged;
+    }
+
+    /**
+     * Archiving marks mail read for somebody who asked for that (#1242), from
+     * an app as on the web, and putting it back takes that back.
+     *
+     * Decided here so that every client does the same without knowing the
+     * setting. Archiving is leaving the Inbox for nowhere but Archive: mail
+     * that goes under a label, to Spam or to the bin is being filed or thrown
+     * away, and the web leaves its read state alone as well.
+     *
+     * @param array<int,Label> $wanted from resolveMailboxes()
+     */
+    private function followArchiving(Message $message, array $wanted, User $by): bool
+    {
+        $isInbox  = static fn (Label $label): bool => LabelRole::Inbox === $label->role;
+        $wasIn    = $message->labels->exists(static fn (int $key, Label $label): bool => $isInbox($label));
+        $willBeIn = array_any($wanted, $isInbox);
+
+        if (false === $wasIn && true === $willBeIn) {
+            if (false === $this->archivedAsRead->take($by, $message) || null === $message->seenAt) {
+                return false;
+            }
+
+            $this->status->markRead([$message], false);
+
+            return true;
+        }
+
+        if (false === $wasIn || true === $willBeIn) {
+            return false;
+        }
+
+        foreach ($wanted as $label) {
+            if (LabelRole::Archive !== $label->role && false === $message->labels->contains($label)) {
+                return false;
+            }
+        }
+
+        if ([] === $this->status->readOnArchive([$message], $by)) {
+            return false;
+        }
+
+        $this->archivedAsRead->remember($by, $message);
+
+        return true;
     }
 
     /**

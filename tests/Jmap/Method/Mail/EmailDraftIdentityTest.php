@@ -153,6 +153,17 @@ final class EmailDraftIdentityTest extends JmapTestCase
         self::assertStringContainsString('"draftIdentity":true', $session);
     }
 
+    /** For a From picker that lets an address be typed (#1173). */
+    public function testTheSessionNamesTheAccountsCatchAllDomains(): void
+    {
+        $this->account->catchAllDomains = ['shop.test'];
+        $this->em->flush();
+
+        $session = json_encode(self::getContainer()->get(SessionBuilder::class)->build($this->user), JSON_THROW_ON_ERROR);
+
+        self::assertStringContainsString('"catchAllDomains":["shop.test"]', $session);
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
 
     /**

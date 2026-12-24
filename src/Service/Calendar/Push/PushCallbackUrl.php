@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Service\Calendar\Push;
 
+use App\Infrastructure\Http\PublicHostName;
 use App\Service\Setup\PublicUrlSetting;
+use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -23,36 +25,33 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * booted; a value snapshotted at container build would leave push permanently
  * unconfigured on the very install that just fixed it.
  *
- * This restates GraphSubscriptionManager's routability rule rather than calling
- * into it, and that is a deliberate duplication of about eight lines. That check
- * is private to a class keyed on Account, the two are free to diverge — Graph
- * mail could one day accept something calendar push cannot — and the honest
- * alternative, a shared class both reach for, would mean editing the mail push
- * manager to take it. What must not diverge is the *answer*, so the rule is
- * written here in the same terms: HTTPS, and not a loopback name.
+ * One rule for everything Google and Microsoft call back to: calendar push asks
+ * it here, and so does GraphSubscriptionManager for mail. JMAP push keeps its
+ * own, because the server calling back there is the user's own and may well sit
+ * on the same private network as plMail.
  */
 final readonly class PushCallbackUrl
 {
     /**
-     * Hosts that resolve to the machine plMail runs on, and therefore to
-     * nothing at all as far as Google or Microsoft is concerned.
-     *
-     * @var list<string>
+     * How long an address a provider could not resolve is left alone. A day,
+     * so that fixing the DNS record is enough; changing the setting is noticed
+     * at once, because the memory is keyed by the address.
      */
-    private const array LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '::1'];
+    private const int UNRESOLVABLE_SECONDS = 86400;
 
     public function __construct(
-        private UrlGeneratorInterface $urlGenerator,
-        private PublicUrlSetting      $publicUrl,
+        private UrlGeneratorInterface  $urlGenerator,
+        private PublicUrlSetting       $publicUrl,
+        private CacheItemPoolInterface $noticeCache,
     ) {}
 
     /**
      * Whether a callback could arrive here at all.
      *
      * Both providers refuse a notification URL that is not HTTPS and neither
-     * will ever reach a loopback address, so answering this locally turns a
-     * confusing remote rejection — repeated once per calendar — into one log
-     * line that names the missing setting.
+     * will ever reach an address on a private network, so answering this
+     * locally turns a confusing remote rejection — repeated once per calendar,
+     * every hour (#1262) — into one log line that names the setting.
      */
     public function isPubliclyRoutable(): bool
     {
@@ -72,7 +71,33 @@ final readonly class PushCallbackUrl
             return false;
         }
 
-        return false === in_array($host, self::LOOPBACK_HOSTS, true);
+        if (false === PublicHostName::isPossible($host)) {
+            return false;
+        }
+
+        return false === $this->noticeCache->getItem($this->unresolvableKey())->isHit();
+    }
+
+    /**
+     * Take a provider's refusal of the address, and remember it when it says
+     * the name does not resolve.
+     *
+     * For the names whose spelling does not give them away: a Tailscale name
+     * without Funnel, a domain that only exists on the company's own DNS.
+     * Without this every hourly run asked again, for every calendar.
+     */
+    public function noteRefusal(string $answer): void
+    {
+        if (false === stripos($answer, 'Failed to resolve domain')) {
+            return;
+        }
+
+        $item = $this->noticeCache->getItem($this->unresolvableKey());
+
+        $item->set(true);
+        $item->expiresAfter(self::UNRESOLVABLE_SECONDS);
+
+        $this->noticeCache->save($item);
     }
 
     /** The absolute URL of one webhook route, against the configured base. */
@@ -85,5 +110,11 @@ final readonly class PushCallbackUrl
     public function base(): string
     {
         return (string) $this->publicUrl->current();
+    }
+
+    /** Hashed, because a URL holds characters a cache key may not. */
+    private function unresolvableKey(): string
+    {
+        return 'push_callback_unresolvable_' . hash('sha256', trim($this->base()));
     }
 }

@@ -151,6 +151,39 @@ final readonly class LabelKinds
     }
 
     /**
+     * The Gmail accounts whose labels "Move to" leaves out because "Move to
+     * offers labels" is off, for the line the picker ends with (#1158).
+     *
+     * Only an account that has labels in use, or the line would be about
+     * nothing, and only the user's own: the switch of a shared mailbox is its
+     * owner's to turn.
+     *
+     * @param Label[] $labels what the picker starts from, before places()
+     *
+     * @return list<Account>
+     */
+    public function accountsHidingLabels(array $labels, User $user, ?Account $account = null): array
+    {
+        $hiding = [];
+
+        foreach (null !== $account ? [$account] : $this->accounts->all($user) as $candidate) {
+            if (false === $candidate->isGmail() || true === $candidate->gmailMoveOffersLabels || $user !== $candidate->usr) {
+                continue;
+            }
+
+            foreach ($labels as $label) {
+                if (true === $this->sidebar->isTagInUseOn($label, $candidate)) {
+                    $hiding[] = $candidate;
+
+                    break;
+                }
+            }
+        }
+
+        return $hiding;
+    }
+
+    /**
      * @param Label[] $labels
      *
      * @return Label[]

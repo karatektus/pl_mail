@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\Mail\SenderPicture;
 
+use App\Domain\Enum\Account\EmailAliasSource;
+use App\Domain\Enum\Account\EmailAliasStatus;
 use App\Domain\Enum\Mail\SenderPictureKind;
 use App\Domain\Enum\Mail\SenderPictureStatus;
 use App\Entity\Contacts\Contact;
 use App\Entity\Contacts\ContactEmail;
 use App\Entity\Mail\Account;
+use App\Entity\Mail\EmailAlias;
 use App\Entity\Mail\SenderPicture;
 use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\ResolveSenderPictureMessage;
@@ -83,6 +86,33 @@ final class SenderPicturesTest extends KernelTestCase
         $this->em->flush();
 
         self::assertSame(SenderPictureKind::LocalUser, $this->pictures()->for('Colleague <Colleague@Team.example>')?->kind);
+    }
+
+    /**
+     * #707: an account with a picture of its own wears it on its address and
+     * its aliases; the owner's other accounts keep the profile picture.
+     */
+    public function testAnAccountsOwnPictureOutranksItsOwnersProfilePicture(): void
+    {
+        $colleague         = $this->user('colleague');
+        $colleague->avatar = 'cafe.png';
+        $club              = $this->account($colleague, 'colleague@club.example');
+        $this->account($colleague, 'colleague@team.example');
+
+        $club->picture = 'beef.webp';
+        $alias         = new EmailAlias($club, 'board@club.example', EmailAliasSource::Manual, EmailAliasStatus::Active);
+        $club->addAlias($alias);
+        $this->em->persist($alias);
+        $this->em->flush();
+
+        $own   = $this->pictures()->for('colleague@club.example');
+        $alias = $this->pictures()->for('Board <board@club.example>');
+        $other = $this->pictures()->for('colleague@team.example');
+
+        self::assertSame(SenderPictureKind::LocalUser, $own?->kind);
+        self::assertStringStartsWith('a' . $club->id . '-', (string) $own->reference);
+        self::assertSame($own->reference, $alias?->reference, 'the alias wears the account picture');
+        self::assertStringStartsWith('u' . $colleague->id . '-', (string) $other?->reference, 'the other account keeps the profile picture');
     }
 
     public function testAContactsPhotoOutranksAnythingLookedUp(): void
@@ -238,7 +268,7 @@ final class SenderPicturesTest extends KernelTestCase
         return $user;
     }
 
-    private function account(User $user, string $email): void
+    private function account(User $user, string $email): Account
     {
         $account                 = new Account();
         $account->usr            = $user;
@@ -251,6 +281,8 @@ final class SenderPicturesTest extends KernelTestCase
         $account->mailEnabled    = true;
         $this->em->persist($account);
         $this->em->flush();
+
+        return $account;
     }
 
     private function contact(User $owner, string $email, string $photoPath): void

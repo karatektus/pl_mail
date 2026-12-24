@@ -75,7 +75,8 @@ async function addAlias(page: Page, address: string): Promise<string> {
 
     const account = page.locator("#settings-alias-list > div > div").first();
     await account.getByPlaceholder(/Add another address/i).fill(address);
-    await account.getByRole("button", { name: "Add" }).click();
+    // Exactly: each address row has an "Add name" button too (#764).
+    await account.getByRole("button", { name: "Add", exact: true }).click();
     await expect(page.getByText(address)).toBeVisible();
 
     return address;
@@ -147,10 +148,10 @@ test.describe("always Bcc", () => {
                 .locator("[data-compose-defaults-exception]").filter({ hasText: overriding });
 
             await expect(exception()).toBeVisible();
-            await exception().getByRole("button", { name: "Its own list" }).click();
+            await exception().getByRole("group", { name: /^Always Bcc for/ }).getByRole("button", { name: "Its own list" }).click();
 
             // Seeded with the account's list, so it opens on what was in force.
-            const own = exception().locator(".ts-wrapper");
+            const own = exception().locator("form[action$='/bcc'] .ts-wrapper");
             await expect(own.locator(".item")).toHaveCount(1);
             await clearChips(own);
             await addChip(own, aliasCopy);
@@ -204,5 +205,33 @@ test.describe("always Bcc", () => {
 
         await expect(field.locator(".item")).toHaveCount(0);
         await expect(page.locator(".ts-dropdown .create")).toHaveCount(0);
+    });
+
+    /**
+     * A chip taken off is a suggestion again. The panel refresh still queued
+     * for the address typed before used to reopen the panel with it active,
+     * and the next address typed and entered quickly became that one.
+     */
+    test("an address typed quickly after another is the one entered", async ({ page }) => {
+        const stamp = Date.now();
+        const [old, first, second] = ["old", "first", "second"].map((name) => `${name}-${stamp}@example.test`);
+
+        await addChip(accountChips(await openAccount(page)), old);
+
+        try {
+            // Reloaded, so the taken-off address is an option the page brought.
+            const field = accountChips(await openAccount(page));
+            const removed = saved(page);
+
+            await field.locator(".item .remove").first().click();
+            await removed;
+
+            await addChip(field, first);
+            await addChip(field, second);
+
+            await expect(field.locator(".item")).toHaveText([first, second].map((address) => new RegExp(address)));
+        } finally {
+            await clearChips(accountChips(await openAccount(page)));
+        }
     });
 });

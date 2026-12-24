@@ -11,6 +11,7 @@ use App\Domain\Exception\GraphUnavailableException;
 use App\Entity\Mail\Account;
 use App\Service\Graph\GraphCategoryColorMapper;
 use App\Service\OAuth\OAuthTokenManager;
+use App\Service\Graph\GraphRoot;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
@@ -45,7 +46,6 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
 final class GraphApiClient
 {
     private const string BASE  = 'https://graph.microsoft.com/v1.0';
-    private const string ME    = self::BASE . '/me';
     private const string BATCH = self::BASE . '/$batch';
 
     /** Graph caps $batch at 20 sub-requests (Gmail allows 100). */
@@ -159,7 +159,7 @@ final class GraphApiClient
     {
         return $this->collectPages(
             $account,
-            self::ME . '/mailFolders/delta',
+            GraphRoot::url($account) . '/mailFolders/delta',
             ['$select' => 'id,displayName,parentFolderId,childFolderCount,totalItemCount'],
         )['items'];
     }
@@ -220,7 +220,7 @@ final class GraphApiClient
      */
     public function getWellKnownFolder(Account $account, string $wellKnownName): array
     {
-        return $this->request($account, 'GET', self::ME . '/mailFolders/' . rawurlencode($wellKnownName), [
+        return $this->request($account, 'GET', GraphRoot::url($account) . '/mailFolders/' . rawurlencode($wellKnownName), [
             'query' => ['$select' => 'id,displayName,parentFolderId'],
         ])->toArray();
     }
@@ -244,7 +244,7 @@ final class GraphApiClient
             $url   = $deltaLink;
             $query = [];
         } else {
-            $url   = self::ME . '/mailFolders/' . rawurlencode($folderId) . '/messages/delta';
+            $url   = GraphRoot::url($account) . '/mailFolders/' . rawurlencode($folderId) . '/messages/delta';
             // $select is honoured on the INITIAL call only and then sticks for
             // the whole delta chain — do not re-send it on follow-ups.
             $query = ['$select' => self::DELTA_SELECT];
@@ -299,7 +299,7 @@ final class GraphApiClient
         if (null !== $nextLink && '' !== $nextLink) {
             $url = $nextLink;
         } else {
-            $url              = self::ME . '/mailFolders/' . rawurlencode($folderId) . '/messages/delta';
+            $url              = GraphRoot::url($account) . '/mailFolders/' . rawurlencode($folderId) . '/messages/delta';
             $options['query'] = [
                 '$select'  => self::DELTA_SELECT,
                 '$orderby' => 'receivedDateTime desc',
@@ -340,7 +340,7 @@ final class GraphApiClient
         $body = $this->request(
             $account,
             'GET',
-            self::ME . '/mailFolders/' . rawurlencode($folderId) . '/messages',
+            GraphRoot::url($account) . '/mailFolders/' . rawurlencode($folderId) . '/messages',
             ['query' => [
                 '$select'  => self::DELTA_SELECT,
                 // Filter and order on the same property, in that order: Graph
@@ -385,7 +385,7 @@ final class GraphApiClient
             $requests[] = [
                 'id'      => (string) $index,
                 'method'  => 'GET',
-                'url'     => '/me/messages/' . rawurlencode($id) . '?$select=' . $select,
+                'url'     => GraphRoot::path($account) . '/messages/' . rawurlencode($id) . '?$select=' . $select,
                 // Sub-request headers do NOT inherit from the outer POST.
                 'headers' => ['Prefer' => 'IdType="ImmutableId"'],
             ];
@@ -515,7 +515,7 @@ final class GraphApiClient
         // serves it — see messageSelect(). A single fetch asking for more than
         // the batch did would return a differently-shaped message for the same
         // id, which is the kind of difference that surfaces much later.
-        return $this->request($account, 'GET', self::ME . '/messages/' . rawurlencode($messageId), [
+        return $this->request($account, 'GET', GraphRoot::url($account) . '/messages/' . rawurlencode($messageId), [
             'query' => ['$select' => $this->messageSelect($account)],
         ])->toArray();
     }
@@ -528,7 +528,7 @@ final class GraphApiClient
      */
     public function getRawMessage(Account $account, string $messageId): string
     {
-        return $this->request($account, 'GET', self::ME . '/messages/' . rawurlencode($messageId) . '/$value')
+        return $this->request($account, 'GET', GraphRoot::url($account) . '/messages/' . rawurlencode($messageId) . '/$value')
             ->getContent();
     }
 
@@ -539,7 +539,7 @@ final class GraphApiClient
      */
     public function patchMessage(Account $account, string $messageId, array $properties): void
     {
-        $this->request($account, 'PATCH', self::ME . '/messages/' . rawurlencode($messageId), [
+        $this->request($account, 'PATCH', GraphRoot::url($account) . '/messages/' . rawurlencode($messageId), [
             'json' => $properties,
         ])->getContent();
     }
@@ -558,7 +558,7 @@ final class GraphApiClient
      */
     public function deleteMessage(Account $account, string $messageId): void
     {
-        $this->request($account, 'DELETE', self::ME . '/messages/' . rawurlencode($messageId))
+        $this->request($account, 'DELETE', GraphRoot::url($account) . '/messages/' . rawurlencode($messageId))
             ->getContent();
     }
 
@@ -571,7 +571,7 @@ final class GraphApiClient
      */
     public function moveMessage(Account $account, string $messageId, string $destinationFolderId): array
     {
-        return $this->request($account, 'POST', self::ME . '/messages/' . rawurlencode($messageId) . '/move', [
+        return $this->request($account, 'POST', GraphRoot::url($account) . '/messages/' . rawurlencode($messageId) . '/move', [
             'json' => ['destinationId' => $destinationFolderId],
         ])->toArray();
     }
@@ -590,7 +590,7 @@ final class GraphApiClient
         $response = $this->request(
             $account,
             'GET',
-            self::ME . '/messages/' . rawurlencode($messageId) . '/attachments',
+            GraphRoot::url($account) . '/messages/' . rawurlencode($messageId) . '/attachments',
             ['query' => ['$select' => self::ATTACHMENT_SELECT]],
         )->toArray();
 
@@ -624,7 +624,7 @@ final class GraphApiClient
                 $requests[] = [
                     'id'      => (string) $index,
                     'method'  => 'GET',
-                    'url'     => '/me/messages/' . rawurlencode($id)
+                    'url'     => GraphRoot::path($account) . '/messages/' . rawurlencode($id)
                         . '/attachments?$select=' . self::ATTACHMENT_SELECT,
                     'headers' => ['Prefer' => 'IdType="ImmutableId"'],
                 ];
@@ -659,7 +659,7 @@ final class GraphApiClient
         return $this->request(
             $account,
             'GET',
-            self::ME . '/messages/' . rawurlencode($messageId)
+            GraphRoot::url($account) . '/messages/' . rawurlencode($messageId)
             . '/attachments/' . rawurlencode($attachmentId) . '/$value',
         )->getContent();
     }
@@ -679,7 +679,7 @@ final class GraphApiClient
     {
         $token = $this->tokenManager->getValidAccessToken($account);
 
-        $response = $this->httpClient->request('POST', self::ME . '/sendMail', [
+        $response = $this->httpClient->request('POST', GraphRoot::url($account) . '/sendMail', [
             'auth_bearer' => $token,
             'headers'     => ['Content-Type' => 'text/plain'],
             'body'        => base64_encode($mime),
@@ -701,7 +701,7 @@ final class GraphApiClient
         // An apostrophe is doubled, OData's escape inside a quoted literal.
         $literal = str_replace("'", "''", '<' . $messageId . '>');
 
-        $response = $this->request($account, 'GET', self::ME . '/mailFolders/sentitems/messages', [
+        $response = $this->request($account, 'GET', GraphRoot::url($account) . '/mailFolders/sentitems/messages', [
             'query' => [
                 '$filter' => sprintf("internetMessageId eq '%s'", $literal),
                 '$select' => 'id',
@@ -728,10 +728,10 @@ final class GraphApiClient
      */
     public function batchPatchMessages(Account $account, array $patches): array
     {
-        return $this->batchWrite($account, $patches, function (string $id, mixed $body): array {
+        return $this->batchWrite($account, $patches, function (string $id, mixed $body) use ($account): array {
             return [
                 'method' => 'PATCH',
-                'url'    => '/me/messages/' . rawurlencode($id),
+                'url'    => GraphRoot::path($account) . '/messages/' . rawurlencode($id),
                 'body'   => $body,
             ];
         });
@@ -759,10 +759,10 @@ final class GraphApiClient
         $result = $this->batchWrite(
             $account,
             $payloads,
-            function (string $id, mixed $body): array {
+            function (string $id, mixed $body) use ($account): array {
                 return [
                     'method' => 'POST',
-                    'url'    => '/me/messages/' . rawurlencode($id) . '/move',
+                    'url'    => GraphRoot::path($account) . '/messages/' . rawurlencode($id) . '/move',
                     'body'   => $body,
                 ];
             },
@@ -791,7 +791,7 @@ final class GraphApiClient
      */
     public function listMasterCategories(Account $account): array
     {
-        $response = $this->request($account, 'GET', self::ME . '/outlook/masterCategories')->toArray();
+        $response = $this->request($account, 'GET', GraphRoot::url($account) . '/outlook/masterCategories')->toArray();
 
         return array_values($response['value'] ?? []);
     }
@@ -809,7 +809,7 @@ final class GraphApiClient
      */
     public function createMasterCategory(Account $account, string $displayName, ?string $preset = null): array
     {
-        return $this->request($account, 'POST', self::ME . '/outlook/masterCategories', [
+        return $this->request($account, 'POST', GraphRoot::url($account) . '/outlook/masterCategories', [
             'json' => [
                 'displayName' => $displayName,
                 'color'       => $preset ?? GraphCategoryColorMapper::NO_COLOR,
@@ -825,14 +825,14 @@ final class GraphApiClient
      */
     public function patchMasterCategory(Account $account, string $categoryId, string $displayName): void
     {
-        $this->request($account, 'PATCH', self::ME . '/outlook/masterCategories/' . rawurlencode($categoryId), [
+        $this->request($account, 'PATCH', GraphRoot::url($account) . '/outlook/masterCategories/' . rawurlencode($categoryId), [
             'json' => ['displayName' => $displayName],
         ])->getContent();
     }
 
     public function deleteMasterCategory(Account $account, string $categoryId): void
     {
-        $this->request($account, 'DELETE', self::ME . '/outlook/masterCategories/' . rawurlencode($categoryId))
+        $this->request($account, 'DELETE', GraphRoot::url($account) . '/outlook/masterCategories/' . rawurlencode($categoryId))
             ->getContent();
     }
 
@@ -846,8 +846,8 @@ final class GraphApiClient
     public function createFolder(Account $account, string $displayName, ?string $parentFolderId = null): array
     {
         $url = null === $parentFolderId
-            ? self::ME . '/mailFolders'
-            : self::ME . '/mailFolders/' . rawurlencode($parentFolderId) . '/childFolders';
+            ? GraphRoot::url($account) . '/mailFolders'
+            : GraphRoot::url($account) . '/mailFolders/' . rawurlencode($parentFolderId) . '/childFolders';
 
         return $this->request($account, 'POST', $url, [
             'json' => ['displayName' => $displayName],
@@ -856,7 +856,7 @@ final class GraphApiClient
 
     public function patchFolder(Account $account, string $folderId, string $displayName): void
     {
-        $this->request($account, 'PATCH', self::ME . '/mailFolders/' . rawurlencode($folderId), [
+        $this->request($account, 'PATCH', GraphRoot::url($account) . '/mailFolders/' . rawurlencode($folderId), [
             'json' => ['displayName' => $displayName],
         ])->getContent();
     }
@@ -868,7 +868,7 @@ final class GraphApiClient
      */
     public function deleteFolder(Account $account, string $folderId): void
     {
-        $this->request($account, 'DELETE', self::ME . '/mailFolders/' . rawurlencode($folderId))
+        $this->request($account, 'DELETE', GraphRoot::url($account) . '/mailFolders/' . rawurlencode($folderId))
             ->getContent();
     }
 
@@ -889,7 +889,7 @@ final class GraphApiClient
             $folder = $this->request(
                 $account,
                 'GET',
-                self::ME . '/mailFolders/' . rawurlencode($folderId) . '?$select=totalItemCount,childFolderCount',
+                GraphRoot::url($account) . '/mailFolders/' . rawurlencode($folderId) . '?$select=totalItemCount,childFolderCount',
             )->toArray();
         } catch (GraphApiException $e) {
             if (404 === $e->getStatus()) {
@@ -927,7 +927,7 @@ final class GraphApiClient
                 'changeType'               => 'created,updated,deleted',
                 'notificationUrl'          => $notificationUrl,
                 'lifecycleNotificationUrl' => $lifecycleNotificationUrl,
-                'resource'                 => '/me/messages',
+                'resource'                 => GraphRoot::path($account) . '/messages',
                 'clientState'              => $clientState,
                 'expirationDateTime'       => $expiresAt->format(\DATE_ATOM),
             ],
@@ -973,7 +973,7 @@ final class GraphApiClient
             return [];
         }
 
-        $response = $this->request($account, 'POST', self::ME . '/translateExchangeIds', [
+        $response = $this->request($account, 'POST', GraphRoot::url($account) . '/translateExchangeIds', [
             'json' => [
                 'inputIds'             => array_values($ids),
                 'sourceIdType'         => $sourceFormat,
@@ -1004,7 +1004,7 @@ final class GraphApiClient
      */
     public function probeImmutableIds(Account $account): bool
     {
-        $response = $this->request($account, 'GET', self::ME . '/messages', [
+        $response = $this->request($account, 'GET', GraphRoot::url($account) . '/messages', [
             'query' => ['$top' => 1, '$select' => 'id'],
         ]);
 
@@ -1034,6 +1034,11 @@ final class GraphApiClient
      */
     public function listProfileEmails(Account $account): array
     {
+        // A beta /me endpoint: nothing to ask with an app-only token (#1085).
+        if (true === GraphRoot::isAppOnly($account)) {
+            return [];
+        }
+
         $token = $this->tokenManager->getValidAccessToken($account);
 
         try {

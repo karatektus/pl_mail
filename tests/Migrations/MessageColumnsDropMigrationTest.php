@@ -12,6 +12,7 @@ use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\Exception\AbortMigration;
 use Doctrine\ORM\EntityManagerInterface;
 use DoctrineMigrations\Version20261215120000;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -71,9 +72,52 @@ final class MessageColumnsDropMigrationTest extends KernelTestCase
         $this->located($this->message('<a@example.test>', null), $this->inbox, 11);
 
         $this->expectException(AbortMigration::class);
-        $this->expectExceptionMessage('1 stored copies have no size');
+        $this->expectExceptionMessageIsOrContains('1 stored copies have no size');
 
         $this->migrate('up');
+    }
+
+    /**
+     * #1200: a copy the server lists and will not describe has no size after
+     * any number of sweeps, and held the upgrade back for good.
+     */
+    public function testACopyASweepCouldNotSizeDoesNot(): void
+    {
+        $this->sizesSince('2026-11-01');
+        $this->located($this->message('<sized@example.test>', 1200), $this->inbox, 11);
+        $this->located($this->message('<deleted@example.test>', null), $this->inbox, 12);
+        $this->swept($this->inbox, '2026-12-16');
+
+        $this->migrate('up');
+
+        self::assertSame([], $this->columns());
+    }
+
+    /**
+     * A sweep that says nothing about sizes: before the copy was stored,
+     * by a release that did not ask for them, or under a release that never
+     * gave anything a size.
+     */
+    #[DataProvider('sweepsThatProveNothing')]
+    public function testACopyNoSweepHasTriedToSizeStillStopsTheUpgrade(string $sizesSince, string $swept, ?int $otherSize): void
+    {
+        $this->sizesSince($sizesSince);
+        $this->located($this->message('<other@example.test>', $otherSize), $this->starred, 11);
+        $this->located($this->message('<a@example.test>', null), $this->inbox, 12);
+        $this->swept($this->inbox, $swept);
+
+        $this->expectException(AbortMigration::class);
+        $this->expectExceptionMessageIsOrContains('1 stored copies have no size');
+
+        $this->migrate('up');
+    }
+
+    /** @return iterable<string, array{string, string, ?int}> */
+    public static function sweepsThatProveNothing(): iterable
+    {
+        yield 'swept before the copy was stored' => ['2026-11-01', '2026-12-14', 1200];
+        yield 'swept before sizes existed'       => ['2026-12-20', '2026-12-16', 1200];
+        yield 'nothing was ever sized'           => ['2026-11-01', '2026-12-16', null];
     }
 
     /** A folder nothing syncs is never swept, so it could never be sized. */
@@ -92,9 +136,27 @@ final class MessageColumnsDropMigrationTest extends KernelTestCase
         $this->located($this->message('<twice@example.test>', 1200), $this->starred, 905);
 
         $this->expectException(AbortMigration::class);
-        $this->expectExceptionMessage('1 messages are stored more than once');
+        $this->expectExceptionMessageIsOrContains('1 messages are stored more than once');
 
         $this->migrate('up');
+    }
+
+    /**
+     * An account kept for its calendar alone is never synced, so nothing in
+     * it is ever sized or folded, and it must not hold the upgrade back
+     * (#1200).
+     */
+    public function testMailOfAnAccountWithMailSwitchedOffDoesNot(): void
+    {
+        $this->connection->executeStatement('UPDATE account SET mail_enabled = false WHERE id = ?', [$this->account]);
+
+        $this->located($this->message('<a@example.test>', null), $this->inbox, 11);
+        $this->located($this->message('<twice@example.test>', 1200), $this->inbox, 12);
+        $this->located($this->message('<twice@example.test>', 1200), $this->starred, 905);
+
+        $this->migrate('up');
+
+        self::assertSame([], $this->columns());
     }
 
     /** The merge job's own rule: two server ids that differ are two emails. */
@@ -165,6 +227,20 @@ final class MessageColumnsDropMigrationTest extends KernelTestCase
             'INSERT INTO message_location (message_id, mailbox_id, imap_uid) VALUES (?, ?, ?)',
             [$message, $mailbox, $uid],
         );
+    }
+
+    /** When this install got the release that fills sizes in. */
+    private function sizesSince(string $date): void
+    {
+        self::assertSame(1, (int) $this->connection->executeStatement(
+            'UPDATE doctrine_migration_versions SET executed_at = ? WHERE version = ?',
+            [$date, 'DoctrineMigrations\\Version20261029160000'],
+        ));
+    }
+
+    private function swept(int $mailbox, string $date): void
+    {
+        $this->connection->executeStatement('UPDATE mailbox SET swept_at = ? WHERE id = ?', [$date, $mailbox]);
     }
 
     /** Through the entities: these tables are not what the migration changes. */

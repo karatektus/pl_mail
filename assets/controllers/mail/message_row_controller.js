@@ -273,7 +273,7 @@ export default class extends Controller {
 
         // The tack first, on the row as it stands — it swings down and stabs
         // the row — then the redrawn row travels to its place (#654).
-        await swingTack(row?.querySelector("[data-row-pin] i") ?? null, pinned);
+        await swingTack(row?.querySelector("[data-row-pin] svg") ?? null, pinned);
 
         if (null !== row) {
             await redrawAndPlace(row.id, await response.text(), pinned);

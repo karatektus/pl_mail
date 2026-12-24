@@ -1,6 +1,7 @@
 import { test, expect } from "./support/test";
 import { TEST_DEMO, TEST_DEMO_ADMIN, TEST_USER, ajaxPost, consoleCommand, login, logout, mailRow, seed, seedUser } from "./support/config";
 import { rowAction } from "./support/rows";
+import { accountMenuItem } from "./support/account-menu";
 import { col, pane, row, useWorkspace } from "./support/workspace";
 
 /**
@@ -273,7 +274,7 @@ async function composeTo(page: Page, recipients: string[], subject: string, body
     await page.getByRole("link", { name: "Compose" }).first().click();
 
     const dock = page.locator("#compose_dock");
-    const to = dock.locator(".ts-control input").first();
+    const to = dock.locator("[data-compose--compose-target='toField'] .ts-control input").first();
     await expect(to).toBeVisible();
 
     for (const recipient of recipients) {
@@ -357,8 +358,8 @@ test.describe("What's new screenshots, v0.4.1", () => {
 
         await dock.getByRole("button", { name: /^Cc$/ }).click();
 
-        const chip = dock.locator(".ts-control").first().locator(".item").filter({ hasText: "lena@studio.example" });
-        const cc = dock.locator(".ts-control").nth(1);
+        const chip = dock.locator("[data-compose--compose-target='toField'] .ts-control").first().locator(".item").filter({ hasText: "lena@studio.example" });
+        const cc = dock.locator("[data-compose--compose-target='ccField'] .ts-control").first();
         const [from, to] = [await chip.boundingBox(), await cc.boundingBox()];
         expect(from && to, "drag-recipients: the chip or Cc is not on screen").toBeTruthy();
 
@@ -428,8 +429,7 @@ test.describe("What's new screenshots, v0.4.1", () => {
         try {
             await page.setViewportSize({ width: 1200, height: 900 });
             await page.goto("/settings/accounts");
-            await page.locator("#settings-account-list li").first()
-                .getByRole("button", { name: "Folders", exact: true }).click();
+            await (await accountMenuItem(page.locator("#settings-account-list li"), "Folders")).click();
 
             const modal = page.locator("#modal-backdrop");
             await expect(modal.getByText("Receipts")).toBeVisible();
@@ -479,7 +479,7 @@ test.describe("What's new screenshots, encryption", () => {
         await page.getByRole("link", { name: "Compose" }).first().click();
 
         const dock = page.locator("#compose_dock");
-        const to = dock.locator(".ts-control input").first();
+        const to = dock.locator("[data-compose--compose-target='toField'] .ts-control input").first();
         await expect(to).toBeVisible();
         await to.fill("you@example.com");
         await to.press("Enter");
@@ -1605,5 +1605,280 @@ test.describe("What's new screenshots, v0.5.1", () => {
 
         await quiet(page);
         await capture(page, "pdf-password", page.locator("[data-ui--modal-panel]"), 520);
+    });
+});
+
+/**
+ * A one-page letter as a PDF, built here because the mailbox's sample ones say
+ * they are samples. Offsets are computed, as SamplePdf does it in PHP.
+ */
+function letterPdf(title: string, lines: string[]): Buffer {
+    const escaped = (text: string): string => text.replace(/([\\()])/g, "\\$1");
+    const content = `BT /F2 20 Tf 60 770 Td (${escaped(title)}) Tj ET\n`
+        + lines.map((line, at) => `BT /F1 12 Tf 60 ${730 - at * 20} Td (${escaped(line)}) Tj ET`).join("\n");
+    const objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>",
+        `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>",
+    ];
+
+    let body = "%PDF-1.4\n";
+    const offsets = objects.map((object, at) => {
+        const offset = body.length;
+        body += `${at + 1} 0 obj\n${object}\nendobj\n`;
+
+        return offset;
+    });
+    const start = body.length;
+    body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`
+        + offsets.map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("")
+        + `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`;
+
+    return Buffer.from(body, "latin1");
+}
+
+test.describe("What's new screenshots, v0.6.0", () => {
+    test.skip(undefined === process.env.E2E_SCREENSHOTS, 'Demo mailbox required — run "npm run test:e2e:screenshots".');
+
+    test.use({ storageState: { cookies: [], origins: [] } });
+
+    test.beforeAll(() => {
+        seedUser({ email: TEST_DEMO.email, password: TEST_DEMO.password });
+        consoleCommand(`app:test:seed-demo --email=${TEST_DEMO.email}`);
+    });
+
+    const sql = (query: string): void => consoleCommand(`dbal:run-sql "${query}"`);
+
+    /** No toasts, no hover, no focus ring: what stays on screen once you stop. */
+    async function quiet(page: Page): Promise<void> {
+        await page.mouse.move(600, 2);
+        await page.locator("#toast-region").evaluate((region) => region.replaceChildren());
+        await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+        await page.waitForTimeout(400);
+    }
+
+    /**
+     * The interface in Dutch (#1238): the sidebar and the top of the list, as
+     * the Korean picture is. Put back to English afterwards.
+     */
+    test("dutch", async ({ page }) => {
+        await login(page, TEST_DEMO.email, TEST_DEMO.password);
+
+        const useLocale = async (locale: string): Promise<void> => {
+            await page.goto("/settings/region");
+            const button = page.locator(`form[action*='locale']:has(input[value='${locale}']) button`).first();
+
+            if (false === (await button.isDisabled())) {
+                await button.click();
+                await expect(page).toHaveURL(/\/settings\/region/);
+            }
+        };
+
+        await useLocale("nl");
+
+        try {
+            await page.goto("/mail/inbox");
+            await expect(page.locator("#message-list li").nth(3)).toBeVisible();
+            await expect(page.locator("html")).toHaveAttribute("lang", /^nl/);
+
+            await quiet(page);
+            await page.screenshot({ path: `${OUT}/dutch.png`, clip: { x: 0, y: 0, width: 760, height: 430 } });
+        } finally {
+            await useLocale("en");
+        }
+    });
+
+    /** The card with every action and its key (#1146), at its first groups. */
+    test("keyboard-shortcuts", async ({ page }) => {
+        await login(page, TEST_DEMO.email, TEST_DEMO.password);
+        await page.goto("/settings/layout?keys=1");
+
+        const keys = page.locator("[data-shortcut-keys]");
+        await expect(keys.locator("[data-shortcut-action]").first()).toBeVisible();
+
+        await quiet(page);
+        // The list is taller than the window, so its top goes to the top first.
+        const group = keys.locator("h3").first();
+        await group.evaluate((element) => element.scrollIntoView({ block: "start" }));
+        await page.waitForLoadState("networkidle");
+        const box = (await keys.boundingBox())!;
+        const top = (await group.boundingBox())!.y;
+        await page.screenshot({ path: `${OUT}/keyboard-shortcuts.png`, clip: { x: box.x - 14, y: top, width: box.width + 28, height: 380 } });
+    });
+
+    /**
+     * Reactions under a message (#1151). Three of the demo's single mails are
+     * made into reactions to Priya's last turn, which is what a Gmail one is
+     * once it is read; the next run's reseed brings the mails back.
+     */
+    test("gmail-reactions", async ({ page }) => {
+        const mine = `m.account_id IN (SELECT a.id FROM account a JOIN \\"user\\" u ON u.id = a.usr_id WHERE u.email = '${TEST_DEMO.email}')`;
+        const target = `(SELECT m.id FROM message m WHERE ${mine} AND m.subject = 'Re: Oak for the alcove' AND m.from_name = 'Priya Raman' ORDER BY m.received_at DESC LIMIT 1)`;
+
+        for (const [subject, name, emoji] of [
+            ["Photos from the weekend", "Marek", "👍"],
+            ["Reading group — October pick", "Ines", "👍"],
+            ["Meter reading due", "Tom", "🎉"],
+        ]) {
+            sql(
+                `UPDATE message AS m SET reaction = '${emoji}', from_name = '${name}', from_address = '${name.toLowerCase()}@example.com',`
+                + ` thread_id = t.thread_id, in_reply_to = json_build_array(t.message_id)`
+                + ` FROM message t WHERE t.id = ${target} AND ${mine} AND m.subject = '${subject}'`,
+            );
+        }
+
+        await login(page, TEST_DEMO.email, TEST_DEMO.password);
+
+        // The switch's own form: its token is not the one ajaxPost sends.
+        const sendReactions = async (on: "0" | "1"): Promise<void> => {
+            await page.goto("/settings/reading");
+            const token = await page.locator("form[action$='/settings/reactions'] input[name='_token']").getAttribute("value");
+            const saved = await page.request.post("/settings/reactions", { form: { _token: token!, sendReactions: on }, maxRedirects: 0 });
+            expect(saved.status()).toBeLessThan(400);
+        };
+
+        await sendReactions("1");
+
+        try {
+            await useWorkspace(page, row("list", "message"));
+            await page.goto("/mail/inbox");
+            await mailRow(page, "Oak for the alcove").click();
+
+            const message = page.locator('[id^="thread_message_"]', { has: page.locator('[data-reaction-chip="👍"]') });
+            if (0 === (await message.count())) {
+                // Folded away: only the newest turn is open by itself.
+                await page.locator('[id^="thread_message_"]').nth(2).click();
+            }
+            await expect(message.locator('[data-reaction-chip="🎉"]')).toBeVisible();
+
+            await quiet(page);
+            await page.waitForLoadState("networkidle");
+            const box = (await message.boundingBox())!;
+            await page.screenshot({
+                path: `${OUT}/gmail-reactions.png`,
+                clip: { x: box.x - 14, y: box.y - 2, width: box.width + 28, height: box.height },
+            });
+        } finally {
+            await sendReactions("0");
+        }
+    });
+
+    /**
+     * A shared mailbox as a member sees it (#597, #980): one conversation given
+     * to somebody, and a colleague writing an answer to another. Two people of
+     * their own, so the mailbox does not stay in the demo's sidebar.
+     */
+    test("shared-mailboxes", async ({ page, browser }) => {
+        const stamp = Date.now();
+        const people = { alex: `alex-${stamp}@plmail.test`, sam: `sam-${stamp}@plmail.test` };
+
+        seedUser({ email: people.alex });
+        seedUser({ email: people.sam });
+        sql(`UPDATE \\"user\\" SET name_first = 'Alex', name_last = 'Meier' WHERE email = '${people.alex}'`);
+        sql(`UPDATE \\"user\\" SET name_first = 'Sam', name_last = 'Novak' WHERE email = '${people.sam}'`);
+        consoleCommand(`app:test:seed-shared-mailbox --email=${people.alex} --member=${people.sam}:organize+as`);
+
+        const assign = (subject: string, email: string): void => sql(
+            `UPDATE message_thread AS t SET assignee_id = u.id FROM \\"user\\" u, account a JOIN \\"user\\" o ON o.id = a.usr_id`
+            + ` WHERE u.email = '${email}' AND o.email = '${people.alex}' AND t.account_id = a.id AND t.subject = '${subject}'`,
+        );
+        assign("Question about invoice INV-2291", people.sam);
+        assign("Partnership enquiry", people.alex);
+
+        await login(page, people.sam, people.sam);
+        await page.goto("/mail/inbox");
+        const href = (await page.locator('#shared-account-list a[href^="/mail/account/"]').first().getAttribute("href"))!;
+
+        const colleague = await (await browser.newContext()).newPage();
+        await login(colleague, people.alex, people.alex);
+        await colleague.goto(href);
+        const thread = await mailRow(colleague, "Order 4411 never arrived").locator("a[href^='/mail/thread/']").first().getAttribute("href");
+
+        await page.goto(href);
+        await colleague.goto(thread!);
+        await colleague.locator("[data-reply-zone] a", { hasText: "Reply" }).first().click();
+
+        await expect(mailRow(page, "Order 4411 never arrived").locator("[data-presence]"))
+            .toHaveAttribute("data-presence-state", "replying", { timeout: 20000 });
+
+        await quiet(page);
+        await page.screenshot({ path: `${OUT}/shared-mailboxes.png`, clip: { x: 237, y: 135, width: 700, height: 285 } });
+        await colleague.context().close();
+    });
+
+    /**
+     * A signature on its line and a date beside it (#1198). As the worker's own
+     * E2E user, for the reason pdf-password is.
+     */
+    test("pdf-signing", async ({ page }) => {
+        seed("seed-mail", "seed-attachment");
+        sql(
+            `UPDATE message_part SET filename = 'Rental agreement.pdf' WHERE filename = 'e2e-document.pdf'`
+            + ` AND message_id IN (SELECT m.id FROM message m JOIN account a ON a.id = m.account_id`
+            + ` JOIN \\"user\\" u ON u.id = a.usr_id WHERE u.email = '${TEST_USER.email}')`,
+        );
+
+        const letter = letterPdf("Rental agreement: storage room 14", [
+            "The landlord lets storage room 14 in the basement of Lindenweg 8",
+            "to the tenant from 1 January 2027.",
+            "",
+            "The monthly rent is EUR 45, due on the first working day.",
+            "Either side may end the agreement with a month's notice.",
+            "",
+            "",
+            "",
+            "______________________                    ______________________________",
+            "Date                                                      Signature of the tenant",
+        ]);
+        await page.route(/\/mail\/attachment\/\d+(\?|$)/, (route) =>
+            route.fulfill({ status: 200, contentType: "application/pdf", body: letter }));
+
+        await login(page, TEST_USER.email, TEST_USER.password);
+        await page.goto("/mail/inbox");
+        await page.locator("#message-list li").filter({ hasText: "E2E Attachment" }).first().click();
+        await page.getByRole("button", { name: /Rental agreement\.pdf/ }).click();
+
+        const sheet = page.locator('[data-mail--pdf-viewer-target="stack"] canvas').first();
+        await expect(sheet).toBeVisible({ timeout: 20000 });
+
+        const put = async (fx: number, fy: number): Promise<void> => {
+            await expect(page.locator('[data-mail--pdf-sign-target="placing"]')).toBeVisible();
+            const box = (await sheet.boundingBox())!;
+            await page.mouse.move(box.x + box.width * fx, box.y + box.height * fy, { steps: 4 });
+            await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+        };
+
+        await page.getByRole("button", { name: "Sign", exact: true }).click();
+        const pad = page.locator('[data-mail--pdf-sign-target="ink"]');
+        await expect(pad).toBeVisible();
+        const box = (await pad.boundingBox())!;
+
+        // A name-like line: a tall first letter, then slanted ones that run out.
+        const at = (t: number): [number, number] => {
+            const tall = t < 4 ? 46 : 15 + 9 * Math.sin(t * 0.9) - t * 0.35;
+            const y = tall * Math.sin(t * 1.9);
+
+            return [box.x + 40 + t * 8 + y * 0.45 + 7 * Math.cos(t * 1.9), box.y + box.height * 0.55 - y];
+        };
+        await page.mouse.move(...at(0));
+        await page.mouse.down();
+        for (let t = 0.25; t <= 26; t += 0.25) {
+            await page.mouse.move(...at(t));
+        }
+        await page.mouse.up();
+        await page.getByRole("button", { name: "Place on page" }).click();
+        await put(0.68, 0.303);
+
+        await page.getByRole("button", { name: "Text", exact: true }).click();
+        await page.getByRole("button", { name: "Today's date" }).click();
+        await page.getByRole("button", { name: "Place on page" }).click();
+        await put(0.2, 0.313);
+        await expect(page.locator("[data-stamp]:not([data-ghost])")).toHaveCount(2);
+
+        await quiet(page);
+        await capture(page, "pdf-signing", page.locator("[data-ui--modal-panel]"), 560);
     });
 });

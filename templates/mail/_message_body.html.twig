@@ -65,7 +65,7 @@ Variables:
     {% if render.inSpam %}
         <div class="flex items-start gap-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 mb-3"
              data-testid="spam-warning">
-            <i class="fa-solid fa-triangle-exclamation text-danger mt-0.5 flex-shrink-0" aria-hidden="true"></i>
+            <i class="fa-solid fa-triangle-exclamation text-danger mt-0.5 shrink-0" aria-hidden="true"></i>
             <div class="min-w-0">
                 <p class="text-sm font-semibold text-danger">{{ 'message.security.spam.title'|trans }}</p>
                 <p class="text-xs text-ink-muted">{{ 'message.security.spam.body'|trans }}</p>
@@ -76,7 +76,7 @@ Variables:
     {% if render.mismatch is not null %}
         <div class="flex items-start gap-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2.5 mb-3"
              data-testid="sender-mismatch-warning">
-            <i class="fa-solid fa-user-shield text-warning mt-0.5 flex-shrink-0" aria-hidden="true"></i>
+            <i class="fa-solid fa-user-shield text-warning mt-0.5 shrink-0" aria-hidden="true"></i>
             <div class="min-w-0">
                 <p class="text-sm font-semibold text-ink">{{ 'message.security.mismatch.title'|trans }}</p>
                 {# Shows its working: the claim, and the address it came from.
@@ -88,75 +88,6 @@ Variables:
                     }) }}
                 </p>
             </div>
-        </div>
-    {% endif %}
-
-    {# ── The images bar ─────────────────────────────────────────────────── #}
-    {# ABOVE the frame, with the warnings, and below the attachment chips the
-       thread template draws before this include.
-
-       It used to sit under the body, which put it past the fold on anything
-       longer than a screen: the reader met a message full of gaps, scrolled to
-       the end to find out why, then scrolled back. The bar is not a footnote
-       about what happened — it is the control for reading the message at all,
-       so it belongs where the decision is made, before the reading starts.
-
-       Still outside the frame, which is the part that is not negotiable: a
-       "Show images" button the message could draw for itself is worse than no
-       button. #}
-    {% if render.offersImages %}
-        <div
-            class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mb-3 rounded-lg border border-line bg-raised px-3 py-2"
-            data-testid="images-bar"
-            data-controller="mail--remote-images"
-        >
-            <i class="fa-regular fa-image text-ink-faint text-xs" aria-hidden="true"></i>
-            <span class="text-xs text-ink-muted flex-1 min-w-0">
-                {{ 'message.images.blocked'|trans({'%count%': render.content.blocked}) }}
-            </span>
-
-            <button
-                type="button"
-                data-action="click->mail--remote-images#show"
-                data-testid="show-images"
-                class="text-xs font-medium text-link hover:underline"
-            >{{ 'message.images.show_once'|trans }}</button>
-
-            {# Only offered where it can be honoured. A message in Spam does not
-               load images on an allowlist (see MessageRenderer), so offering to
-               add one here would be a button that visibly does nothing. #}
-            {% if not render.inSpam %}
-                <form
-                    method="post"
-                    action="{{ path('app_mail_images_trust', {'id': message.id}) }}"
-                    data-turbo="true"
-                >
-                    <input type="hidden" name="_token" value="{{ csrf_token('images-trust' ~ message.id) }}">
-                    <button
-                        type="submit"
-                        data-testid="always-show-images"
-                        class="text-xs font-medium text-link hover:underline"
-                    >{{ 'message.images.always'|trans({'%sender%': message.fromAddress}) }}</button>
-                </form>
-
-                {# The whole domain, for senders whose address is new each time
-                   (#807). Not offered for gmail.com and the like, where the
-                   domain is everyone — MessageRenderer::trustableDomain(). #}
-                {% if render.trustableDomain %}
-                    <form
-                        method="post"
-                        action="{{ path('app_mail_images_trust_domain', {'id': message.id}) }}"
-                        data-turbo="true"
-                    >
-                        <input type="hidden" name="_token" value="{{ csrf_token('images-trust-domain' ~ message.id) }}">
-                        <button
-                            type="submit"
-                            data-testid="always-show-images-domain"
-                            class="text-xs font-medium text-link hover:underline"
-                        >{{ 'message.images.always_domain'|trans({'%domain%': render.trustableDomain}) }}</button>
-                    </form>
-                {% endif %}
-            {% endif %}
         </div>
     {% endif %}
 
@@ -183,7 +114,8 @@ Variables:
              data-mail--encrypted-message-outer-subject-value="{{ message.subject }}"
              data-mail--encrypted-message-raw-url-value="{{ path('app_mail_message_raw', { id: message.id }) }}"
              data-mail--encrypted-message-upload-url-value="{{ keeps_decrypted(message.account) ? path('app_mail_decrypted_upload', { id: message.id }) : '' }}"
-             data-mail--encrypted-message-sender-keys-url-value="{{ path('app_contact_keys_sender', { email: message.fromAddress }) }}"
+             data-mail--encrypted-message-sender-keys-url-value="{{ path('app_contact_keys_sender', { email: message.fromAddress, account: message.account.id }) }}"
+             data-mail--encrypted-message-mailbox-value="{{ mailbox_key_account(message.account) }}"
              data-mail--encrypted-message-smime-signer-url-value="{{ message.crypto.pgp ? '' : path('app_contact_keys_message_smime_signer', { id: message.id }) }}"
              data-mail--encrypted-message-document-value="{{ frameDocument|e('html') }}"
              data-mail--encrypted-message-settings-url-value="{{ path('app_settings_page', { page: 'encryption' }) }}"
@@ -200,6 +132,7 @@ Variables:
                  locked:        'message.crypto.locked'|trans,
                  openSettings:  'message.crypto.open_settings'|trans,
                  noKey:         'message.crypto.no_key'|trans,
+                 waitingForKey: 'message.crypto.waiting_for_key'|trans,
                  noCertificate: 'message.crypto.smime_unreadable'|trans,
                  unsupported:   'message.crypto.smime_unsupported'|trans,
                  noSource:      'message.crypto.no_source'|trans,
@@ -235,7 +168,7 @@ Variables:
                  data-mail--encrypted-message-target="frameHost"
                  class="relative"
                  hidden>
-                {% include 'mail/_dark_reading_toggle.html.twig' %}
+                {% include 'mail/_view_choices.html.twig' with {decryptedHere: true} %}
                 <iframe data-mail--message-frame-target="frame"
                         data-mail--encrypted-message-target="frame"
                         aria-label="{{ 'message.body_frame'|trans }}"
@@ -392,7 +325,7 @@ Variables:
         >
             {# Above the frame: the link preview below is pinned to this
                box's bottom edge, which has to stay the frame's. #}
-            {% include 'mail/_dark_reading_toggle.html.twig' %}
+            {% include 'mail/_view_choices.html.twig' %}
 
             <iframe
                 data-mail--message-frame-target="frame"
@@ -421,32 +354,11 @@ Variables:
     {% elseif render.text %}
         {# No HTML body: plain text needs no sandbox, because there is no markup
            to sandbox. Twig escapes it, so it is text all the way down. #}
-        <pre class="mail-sheet whitespace-pre-wrap break-words font-sans text-sm">{{ render.text }}</pre>
+        <pre class="mail-sheet whitespace-pre-wrap break-words font-sans text-sm">{{ render.text|linkify }}</pre>
     {% endif %}
 
     {% if translation is not null %}
             </div>
-        </div>
-    {% endif %}
-
-    {% if render.senderTrusted and render.content.allowed > 0 %}
-        <div class="flex items-center gap-2 mt-3 text-xs text-ink-faint" data-testid="images-trusted">
-            <i class="fa-solid fa-check text-[10px]" aria-hidden="true"></i>
-            <span class="flex-1 min-w-0 truncate">
-                {% if render.trustedByDomain %}
-                    {{ 'message.images.trusted_domain'|trans({'%domain%': render.trustedDomain}) }}
-                {% elseif render.trustedByPattern %}
-                    {{ 'message.images.trusted_pattern'|trans({'%pattern%': render.trustedBy}) }}
-                {% else %}
-                    {{ 'message.images.trusted'|trans({'%sender%': message.fromAddress}) }}
-                {% endif %}
-            </span>
-            <form method="post" action="{{ path('app_mail_images_distrust', {'id': message.id}) }}" data-turbo="true">
-                <input type="hidden" name="_token" value="{{ csrf_token('images-distrust' ~ message.id) }}">
-                <button type="submit" class="font-medium text-link hover:underline">
-                    {{ 'message.images.stop_trusting'|trans }}
-                </button>
-            </form>
         </div>
     {% endif %}
 

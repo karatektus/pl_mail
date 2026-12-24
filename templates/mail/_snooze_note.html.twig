@@ -1,0 +1,56 @@
+{#
+When an open conversation comes back from snooze (#1142): a tinted block
+under the subject, in the info colour, with the two things somebody reading it wants next.
+
+Before this the pane said nothing: a conversation opened from Snoozed looked
+like any other, and the only trace of the snooze was "Unsnooze" appearing in
+the toolbar's menu for whoever thought to open it. The Snooze button beside
+the subject is pressed as well, which is where the time is changed; this line
+says what the button cannot without being opened.
+
+Change and Unsnooze press the toolbar's own controls (mail--snooze-note), so
+the snooze menu stays the one place a wake time is picked and the one request
+that clears it. Neither is drawn where the toolbar has no Snooze button — mail
+in the bin or in Spam, or a shared mailbox the reader may not organize — and
+the line then only says when.
+
+Info rather than accent: the accent marks what can be pressed and where you
+are, and this is a state with a time on it — the same kind of statement as
+the Scheduled badge on a row (_thread_row), which is info for that reason.
+In a theme whose accent is close to the ink, an accent line also read as
+ordinary text.
+
+Accepts:
+  until      — the wake time, or null for nothing snoozed (renders nothing)
+  mayChange  — whether the toolbar offers Snooze here
+#}
+{% set until = until|default(null) %}
+{% set mayChange = mayChange|default(false) %}
+{% if until %}
+    {# A tinted block rather than a line of coloured text: a line in a theme
+       colour read as one more line of metadata, and in a theme that tints
+       everything (a purple one) it disappeared into the header beside it.
+       Its buttons are buttons, not underlined links, for the same reason. #}
+    <div data-snooze-note
+         data-controller="mail--snooze-note"
+         class="-mt-3 mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-info/30 bg-info/10 px-3 py-2 text-sm text-info">
+        <span class="inline-flex items-center gap-2 font-medium flex-[1_1_14rem]">
+            <i class="fa-solid fa-clock" aria-hidden="true"></i>
+            <span>{{ 'snoozed.note'|trans({ '%when%': (until|intl_date(until|date('Y') == 'now'|date('Y') ? 'EEEdMMM' : 'EEEdMMMy')) ~ ', ' ~ until|date(clock.time) }) }}</span>
+        </span>
+        {% if mayChange %}
+            <span class="inline-flex items-center gap-2">
+                <button type="button"
+                        data-action="mail--snooze-note#change"
+                        class="h-7 px-3 rounded-full border border-info/40 text-xs font-medium text-info hover:bg-info/10 transition-colors">
+                    {{ 'snoozed.change'|trans }}
+                </button>
+                <button type="button"
+                        data-action="mail--snooze-note#unsnooze"
+                        class="h-7 px-3 rounded-full bg-info text-surface text-xs font-medium hover:opacity-90 transition-opacity">
+                    {{ 'snooze.unsnooze'|trans }}
+                </button>
+            </span>
+        {% endif %}
+    </div>
+{% endif %}

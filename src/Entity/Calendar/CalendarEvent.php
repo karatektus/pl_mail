@@ -143,7 +143,10 @@ class CalendarEvent
     #[ORM\Column(options: ['default' => 0])]
     public int $sequence = 0;
 
-    /** UTC. Local midnight when isAllDay. */
+    /**
+     * UTC. Local midnight when isAllDay. For a timed event with no zone, the
+     * instant its wall clock means in $floatingZone.
+     */
     #[ORM\Column]
     public ?DateTimeImmutable $startsAt = null;
 
@@ -151,9 +154,26 @@ class CalendarEvent
     #[ORM\Column]
     public ?DateTimeImmutable $endsAt = null;
 
-    /** IANA zone; null means floating (all-day, or a genuinely zoneless event). */
+    /**
+     * IANA zone; null means floating (all-day, or a genuinely zoneless event).
+     *
+     * An instant nobody named a zone for, iCalendar's `Z`, is 'UTC' and not
+     * null: it does not mean nine o'clock wherever you are (#1133).
+     */
     #[ORM\Column(length: 64, nullable: true)]
     public ?string $timeZone = null;
+
+    /**
+     * The clock a timed event with no zone was put on: its calendar's, when it
+     * was written. Null for every other event.
+     *
+     * Everything that finds, draws or rings an event works on instants, so a
+     * floating "09:00" has to be stored as one. This says which nine o'clock,
+     * so that the wall clock can be read back out, and so that
+     * FloatingEventAnchor can see that the calendar's clock has changed.
+     */
+    #[ORM\Column(length: 64, nullable: true)]
+    public ?string $floatingZone = null;
 
     #[ORM\Column(options: ['default' => false])]
     public bool $isAllDay = false;
@@ -251,7 +271,7 @@ class CalendarEvent
      *
      * @var array<string,mixed>
      */
-    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '{}'])]
+    #[ORM\Column(type: Types::JSONB, options: ['default' => '{}'])]
     public array $jscalendar = [];
 
     /**
@@ -324,7 +344,7 @@ class CalendarEvent
      *
      * @var array<string,string>
      */
-    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '{}'])]
+    #[ORM\Column(type: Types::JSONB, options: ['default' => '{}'])]
     public array $remoteInstances = [];
 
     /**
@@ -374,5 +394,55 @@ class CalendarEvent
     public function isExtracted(): bool
     {
         return null !== $this->kind;
+    }
+
+    /** A time of day with no zone: 09:00 on whatever clock its owner has. */
+    public function hasFloatingTime(): bool
+    {
+        return false === $this->isAllDay && (null === $this->timeZone || '' === $this->timeZone);
+    }
+
+    /**
+     * The zone this event's wall clock is read in: the one its `start`, its
+     * rule and its override keys are local to.
+     *
+     * One answer for every reader and writer of them. The expander, the puller
+     * and the drivers each had this fallback of their own, and a floating time
+     * was UTC to some and the user's to others, which is how 09:00 was shown
+     * as 10:00 (#1133). An all-day event is a date with no instant to it, and
+     * its columns hold that date at midnight UTC.
+     */
+    public function localZone(): \DateTimeZone
+    {
+        $name = true === $this->hasFloatingTime() ? $this->floatingZone : $this->timeZone;
+
+        if (true === $this->isAllDay || null === $name || '' === $name) {
+            return new \DateTimeZone('UTC');
+        }
+
+        try {
+            return new \DateTimeZone($name);
+        } catch (\Exception) {
+            // Written by another client. An input to survive, not to raise.
+            return new \DateTimeZone('UTC');
+        }
+    }
+
+    /**
+     * What one occurrence is called: the name it was given, or the series'.
+     *
+     * An occurrence row says where it is and not what it is called; its name is
+     * in the patch filed under its original start. Everything that draws or
+     * announces an occurrence has to ask here, or a renamed one goes by the
+     * series' name (#1140).
+     */
+    public function titleAt(?\DateTimeInterface $recurrenceId): string
+    {
+        $key   = null === $recurrenceId ? '' : \DateTimeImmutable::createFromInterface($recurrenceId)
+            ->setTimezone($this->localZone())
+            ->format('Y-m-d\TH:i:s');
+        $title = $this->jscalendar['recurrenceOverrides'][$key]['title'] ?? null;
+
+        return true === is_string($title) && '' !== $title ? $title : (string) $this->title;
     }
 }

@@ -7,6 +7,7 @@ namespace App\Domain\Enum\Mail;
 use App\Entity\Mail\Message;
 use DateTimeImmutable;
 use Doctrine\ORM\QueryBuilder;
+use SortDirection;
 
 /**
  * What order a folder list comes back in.
@@ -38,7 +39,7 @@ enum ListSortOrder: string
      */
     public function applyTo(QueryBuilder $qb, string $alias = 't'): QueryBuilder
     {
-        $direction = self::Oldest === $this ? 'ASC' : 'DESC';
+        $direction = self::Oldest === $this ? SortDirection::Ascending : SortDirection::Descending;
 
         return self::pinnedFirst($qb, $alias)
             ->addOrderBy($alias . '.lastMessageAt', $direction)
@@ -80,7 +81,7 @@ enum ListSortOrder: string
                 Message::class,
             ))
             ->setParameter('pinNow', new DateTimeImmutable())
-            ->orderBy('pinRank', 'ASC');
+            ->orderBy('pinRank', SortDirection::Ascending);
     }
 
     /**
@@ -100,7 +101,7 @@ enum ListSortOrder: string
      */
     public function applyToEmails(QueryBuilder $qb, array $anchors = [], bool $drafts = false): QueryBuilder
     {
-        $direction = self::Oldest === $this ? 'ASC' : 'DESC';
+        $direction = self::Oldest === $this ? SortDirection::Ascending : SortDirection::Descending;
 
         $qb->addSelect(
             'CASE WHEN (m.pinnedAt IS NOT NULL AND (m.pinnedUntil IS NULL OR m.pinnedUntil > :pinNow))'
@@ -108,7 +109,7 @@ enum ListSortOrder: string
                 . ' THEN 0 ELSE 1 END AS HIDDEN pinRank',
         )
             ->setParameter('pinNow', new DateTimeImmutable())
-            ->orderBy('pinRank', 'ASC');
+            ->orderBy('pinRank', SortDirection::Ascending);
 
         if ([] !== $anchors) {
             $qb->setParameter('pinAnchors', $anchors);

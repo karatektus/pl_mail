@@ -82,6 +82,8 @@ final class MessageParser
             array_map(self::partOf(...), $message->getAllAttachmentParts()),
         );
 
+        [$reaction, $attachments] = self::reactionOf($message, $attachments);
+
         return new ParsedMessage(
             raw:           $raw,
             headers:       self::headersOf($message),
@@ -99,7 +101,58 @@ final class MessageParser
             textBody:      $text,
             htmlBody:      $html,
             attachments:   $attachments,
+            reaction:      $reaction,
         );
+    }
+
+    /**
+     * The emoji of a Gmail reaction (#1151), and the attachments without the
+     * part that said it.
+     *
+     * The part is where Google puts it: the whole message, or a part of a
+     * multipart that is not marked as an attachment — in practice the middle
+     * one of a multipart/alternative. zbateson knows text/plain and text/html
+     * as bodies and hands every other alternative over as an attachment,
+     * which is how a reaction used to arrive: a mail saying "reacted via
+     * Gmail" with a chip called "attachment". A part that does not hold a
+     * valid reaction stays where it is, as Gmail leaves it: the mail is then
+     * the fallback text, and the part is what it is.
+     *
+     * @param list<ParsedPart> $attachments
+     *
+     * @return array{0: ?string, 1: list<ParsedPart>}
+     */
+    private static function reactionOf(IMessage $message, array $attachments): array
+    {
+        // A reaction that is the whole message. Its one part may be listed as
+        // an attachment as well, being neither of the two bodies; it goes with
+        // the same rule as below.
+        if (EmailReaction::MIME_TYPE === strtolower(trim($message->getContentType()))) {
+            $emoji = EmailReaction::emojiOf(self::bytesOf($message));
+
+            return null === $emoji ? [null, $attachments] : [$emoji, array_values(array_filter(
+                $attachments,
+                static fn (ParsedPart $part): bool => EmailReaction::MIME_TYPE !== $part->contentType,
+            ))];
+        }
+
+        foreach ($attachments as $index => $part) {
+            if (EmailReaction::MIME_TYPE !== $part->contentType || 'attachment' === $part->disposition) {
+                continue;
+            }
+
+            $emoji = EmailReaction::emojiOf($part->content);
+
+            if (null === $emoji) {
+                continue;
+            }
+
+            unset($attachments[$index]);
+
+            return [$emoji, array_values($attachments)];
+        }
+
+        return [null, $attachments];
     }
 
     /**

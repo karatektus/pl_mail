@@ -121,6 +121,33 @@ final class CalendarEventSetMethodTest extends CalendarMethodTestCase
         self::assertSame([], $this->events->findByUidForUser($this->user, 'not-mine-to-write'), 'nothing may be written');
     }
 
+    /** #912: with local calendars off, one takes no new event and none moved onto it. */
+    public function testALocalCalendarThatIsOffTakesNoNewEvent(): void
+    {
+        $synced           = $this->seedCalendar('Synced');
+        $synced->role     = CalendarRole::Remote;
+        $synced->remoteId = 'https://dav.example.test/cal/';
+        $here             = $this->seedEvent($synced, 'Synced meeting', $this->day->setTime(9, 0));
+        $kept             = $this->seedEvent($this->calendar, 'Local meeting', $this->day->setTime(11, 0));
+
+        $this->user->syncedCalendarsOnly = true;
+        $this->em->flush();
+
+        $result = $this->method->handle([
+            'accountId' => $this->accountId(),
+            'create'    => ['new' => ['calendarId' => (string) $this->calendar->id, 'title' => 'Nope', 'start' => $this->local(9)]],
+            'update'    => [
+                (string) $here->id => ['calendarId' => (string) $this->calendar->id],
+                (string) $kept->id => ['title' => 'Renamed'],
+            ],
+        ], $this->context());
+
+        self::assertSame('forbidden', $result['notCreated']['new']['type']);
+        self::assertArrayHasKey((string) $here->id, $result['notUpdated']);
+        self::assertSame($synced, $here->calendar);
+        self::assertSame('Renamed', $kept->title);
+    }
+
     public function testAReadOnlyCalendarRefusesAnUpdate(): void
     {
         $mirror = $this->seedCalendar('Mirror', true);
@@ -289,6 +316,31 @@ final class CalendarEventSetMethodTest extends CalendarMethodTestCase
         self::assertSame('Kickoff (moved)', $event->title);
         self::assertSame('Bring the deck', $event->jscalendar['description']);
         self::assertSame('Room 2', $event->location);
+    }
+
+    /**
+     * Nine o'clock with no zone is nine on the calendar's clock (#1133): it was
+     * stored as nine in UTC, and drawn an hour or two late in Berlin.
+     */
+    public function testATimeWithNoZoneIsOnTheCalendarsClockAndStaysThereWhenSomethingElseIsEdited(): void
+    {
+        $this->calendar->timeZone = 'Europe/Berlin';
+        $this->em->flush();
+
+        $event = $this->createdEvent(['title' => 'Water the plants', 'start' => $this->local(9), 'timeZone' => null]);
+        $nine  = new DateTimeImmutable($this->day->format('Y-m-d').' 09:00', new \DateTimeZone('Europe/Berlin'))->getTimestamp();
+
+        self::assertNull($event->timeZone);
+        self::assertSame($nine, $event->startsAt?->getTimestamp());
+
+        $this->method->handle([
+            'accountId' => $this->accountId(),
+            'update' => [(string) $event->id => ['title' => 'Water all the plants']],
+        ], $this->context());
+
+        self::assertNull($event->timeZone);
+        self::assertSame($nine, $event->startsAt->getTimestamp());
+        self::assertSame($this->local(9), $event->jscalendar['start']);
     }
 
     /**

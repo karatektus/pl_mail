@@ -116,7 +116,7 @@ final class CalendarEventChangesMethodTest extends CalendarMethodTestCase
     public function testAnUnreadableTokenAsksTheClientToStartOverRatherThanAnsweringNothing(): void
     {
         $this->expectException(MethodException::class);
-        $this->expectExceptionMessage('Unrecognised state token.');
+        $this->expectExceptionMessageIsOrContains('Unrecognised state token.');
 
         $this->changes('not-a-sequence');
     }

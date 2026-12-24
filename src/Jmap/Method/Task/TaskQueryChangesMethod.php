@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Task;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
+use App\Security\Policy\RequiresFeature;
 
 /**
  * "Task/queryChanges" (#870): always cannotCalculateChanges.
@@ -17,6 +19,7 @@ use App\Jmap\Protocol\JmapContext;
  * stood in the old order, which the log does not keep; a client re-runs the
  * query instead, which for one person's tasks is cheap.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final readonly class TaskQueryChangesMethod implements JmapMethod
 {
     public function __construct(

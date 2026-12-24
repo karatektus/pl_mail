@@ -11,7 +11,7 @@ use Doctrine\ORM\EntityManagerInterface;
 /**
  * Keeps a thread's labels equal to the union of its messages' labels
  * (Gmail semantics: a thread appears under a label if ANY message in it
- * carries that label), and its unread count with them.
+ * carries that label), and its unread count and last activity with them.
  *
  * Called after any message-level label mutation and by MessageThreader
  * when attaching newly-synced messages.
@@ -59,13 +59,14 @@ final readonly class ThreadLabelSynchronizer
             $thread->addLabel($label);
         }
 
-        // The unread count with them, whenever Spam or the bin is involved
-        // before or after: which messages count depends on which are in them,
-        // and a label change is how that changes. See
-        // MessageThread::unreadAmong(). A conversation that has never touched
-        // either keeps the counter it was given.
+        // The unread count and the place in the list with them, whenever Spam
+        // or the bin is involved before or after: which messages count depends
+        // on which are in them, and a label change is how that changes. See
+        // MessageThread::unreadAmong() and lastActivityAmong(). A conversation
+        // that has never touched either keeps what it was given.
         if (true === $wasAside || true === $thread->holdsSetAsideMail()) {
-            $thread->unreadCount = MessageThread::unreadAmong($messages);
+            $thread->unreadCount   = MessageThread::unreadAmong($messages);
+            $thread->lastMessageAt = MessageThread::lastActivityAmong($messages) ?? $thread->lastMessageAt;
         }
     }
 

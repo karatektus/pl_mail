@@ -1,0 +1,50 @@
+{#
+_partials/_emoji_picker.html.twig
+─────────────────────────────────────────────────────────────────────────────
+What every emoji picker in the app is handed: its locale, the emoji data we
+ship ourselves (assets/emoji, never a CDN), and its labels in the page's
+language. One copy for the composer's picker and the reaction picker
+(#1151), so the two cannot drift into different languages or data.
+
+  {% import '_partials/_emoji_picker.html.twig' as emoji_picker %}
+  <div data-controller="compose--emoji-picker" {{ emoji_picker.values('compose--emoji-picker') }}>
+#}
+{% macro values(controller) -%}
+    {%- set locale = app.request.locale|split('_')|first -%}
+    data-{{ controller }}-locale-value="{{ locale }}"
+    data-{{ controller }}-data-source-value="{{ asset('emoji/' ~ (locale in ['de', 'fr', 'zh', 'ja', 'ko', 'nl'] ? locale : 'en') ~ '/data.json') }}"
+    data-{{ controller }}-i18n-value="{{ {
+        categoriesLabel:         'compose.emoji.categories'|trans,
+        emojiUnsupportedMessage: 'compose.emoji.unsupported'|trans,
+        favoritesLabel:          'compose.emoji.favorites'|trans,
+        loadingMessage:          'compose.emoji.loading'|trans,
+        networkErrorMessage:     'compose.emoji.network_error'|trans,
+        regionLabel:             'compose.emoji.region'|trans,
+        searchDescription:       'compose.emoji.search_description'|trans,
+        searchLabel:             'compose.emoji.search'|trans,
+        searchResultsLabel:      'compose.emoji.search_results'|trans,
+        skinToneDescription:     'compose.emoji.skin_tone_description'|trans,
+        skinToneLabel:           'compose.emoji.skin_tone'|trans,
+        skinTonesLabel:          'compose.emoji.skin_tones'|trans,
+        skinTones: [
+            'compose.emoji.tone_default'|trans,
+            'compose.emoji.tone_light'|trans,
+            'compose.emoji.tone_medium_light'|trans,
+            'compose.emoji.tone_medium'|trans,
+            'compose.emoji.tone_medium_dark'|trans,
+            'compose.emoji.tone_dark'|trans,
+        ],
+        categories: {
+            'custom':          'compose.emoji.custom'|trans,
+            'smileys-emotion': 'compose.emoji.smileys_emotion'|trans,
+            'people-body':     'compose.emoji.people_body'|trans,
+            'animals-nature':  'compose.emoji.animals_nature'|trans,
+            'food-drink':      'compose.emoji.food_drink'|trans,
+            'travel-places':   'compose.emoji.travel_places'|trans,
+            'activities':      'compose.emoji.activities'|trans,
+            'objects':         'compose.emoji.objects'|trans,
+            'symbols':         'compose.emoji.symbols'|trans,
+            'flags':           'compose.emoji.flags'|trans,
+        },
+    }|json_encode|e('html_attr') }}"
+{%- endmacro %}

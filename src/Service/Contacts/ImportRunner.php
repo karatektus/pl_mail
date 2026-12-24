@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Service\Contacts;
 
+use App\Entity\AddressBook\AddressBook;
 use App\Entity\User\User;
+use App\Repository\AddressBook\AddressBook\AddressBookRepository;
 use App\Repository\User\User\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -17,8 +19,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * flush looks at every entity the manager holds. Holding all of them made the
  * import quadratic: a thousand contacts took forty-three seconds, inside the
  * request, which is how it came to be a background job. Clearing every CHUNK
- * contacts keeps each flush small; the owner is read again afterwards, since
- * the clear detaches it.
+ * contacts keeps each flush small; the owner and the address book are read
+ * again afterwards, since the clear detaches them.
  */
 final class ImportRunner
 {
@@ -30,22 +32,25 @@ final class ImportRunner
         private readonly ContactPhotoStore $photos,
         private readonly EntityManagerInterface $em,
         private readonly UserRepository $users,
+        private readonly AddressBookRepository $books,
     ) {
     }
 
     /**
      * @param list<ParsedContact>  $dtos
      * @param (callable(int): void)|null $progress told how many are in after each chunk
+     * @param AddressBook|null $book the synced book they go in, or plMail's own
      *
      * @return array{imported: list<int>, duplicates: list<DuplicatePair>}
      */
-    public function run(User $user, array $dtos, string $source, ?callable $progress = null): array
+    public function run(User $user, array $dtos, string $source, ?callable $progress = null, ?AddressBook $book = null): array
     {
         if (!in_array($source, ['import:vcf', 'import:csv'], true)) {
             throw new \InvalidArgumentException('Unsupported import source: ' . $source);
         }
 
         $userId   = (int) $user->id;
+        $bookId   = $book?->id;
         $imported = [];
         foreach ($dtos as $dto) {
             $data = [
@@ -61,7 +66,7 @@ final class ImportRunner
                 $data[$field] = $dto->{$field};
             }
 
-            $contact = $this->manager->create($user, $data);
+            $contact = $this->manager->create($user, $data, $book);
 
             foreach ($dto->emails as $email) {
                 try {
@@ -102,6 +107,10 @@ final class ImportRunner
             if (0 === count($imported) % self::CHUNK) {
                 $this->em->clear();
                 $user = $this->users->find($userId) ?? throw new \RuntimeException('The importing user is gone.');
+
+                if (null !== $bookId) {
+                    $book = $this->books->find($bookId) ?? throw new \RuntimeException('The address book is gone.');
+                }
 
                 if (null !== $progress) {
                     $progress(count($imported));

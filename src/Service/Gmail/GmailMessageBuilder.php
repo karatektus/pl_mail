@@ -10,6 +10,7 @@ use App\Domain\Enum\Mail\MessageFlag;
 use App\Domain\Helper\AddressHelper;
 use App\Domain\Helper\AttachmentStorageHelper;
 use App\Domain\Helper\CharsetHelper;
+use App\Domain\Helper\EmailReaction;
 use App\Domain\Helper\MessageIdHelper;
 use App\Domain\Helper\MimeHeaderHelper;
 use App\Entity\Mail\Account;
@@ -171,6 +172,7 @@ final class GmailMessageBuilder
 
         $message->bodyText = $body->bodyText;
         $message->bodyHtml = $body->bodyHtml;
+        $message->reaction = $body->reaction;
 
         // OpenPGP or S/MIME, before the row is written — see the IMAP builder
         // (MessageSyncer::buildMessage) for why it has to be here, and for why
@@ -196,6 +198,20 @@ final class GmailMessageBuilder
         $message->syncedAt = new DateTimeImmutable();
 
         return $message;
+    }
+
+    /**
+     * The two bodies of a message resource, read as build() reads them.
+     *
+     * For a repair that has to replace a stored body with what a sync would
+     * store today (GmailCharsetBackfillTask) and must touch nothing else on the
+     * row.
+     *
+     * @param array<string,mixed> $payload Decoded JSON from messages.get (format=full)
+     */
+    public function bodyOf(array $payload): ExtractedBody
+    {
+        return $this->extractBody($payload['payload'] ?? []);
     }
 
     // ── Private helpers ───────────────────────────────────────────────────────
@@ -294,6 +310,7 @@ final class GmailMessageBuilder
         $bodyHtml    = '';
         $lazyParts   = [];
         $inlineParts = [];
+        $reaction    = null;
 
         $mimeType = strtolower((string)($part['mimeType'] ?? ''));
         $keepAlways = in_array($mimeType, self::ALWAYS_KEEP_MIME, true);
@@ -305,6 +322,11 @@ final class GmailMessageBuilder
                 $bodyText = $this->toUtf8($decoded, $part);
             } elseif ('text/html' === $mimeType) {
                 $bodyHtml = $this->toUtf8($decoded, $part);
+            } elseif (EmailReaction::MIME_TYPE === $mimeType && false === $this->isMarkedAttachment($part)) {
+                // A Gmail reaction (#1151). Small, so always inline here, and
+                // never stored as a part: the emoji is what it says. Gmail
+                // hands the bytes over with the transfer encoding undone.
+                $reaction = EmailReaction::emojiOf($decoded);
             } elseif (true === $keepAlways && '' !== $decoded) {
                 // Bytes are already here, so there is nothing to fetch later —
                 // this is the common shape for an invite, which is small.
@@ -334,9 +356,23 @@ final class GmailMessageBuilder
 
             $lazyParts   = array_merge($lazyParts, $child->lazyParts);
             $inlineParts = array_merge($inlineParts, $child->inlineParts);
+            $reaction  ??= $child->reaction;
         }
 
-        return new ExtractedBody($bodyText, $bodyHtml, $lazyParts, $inlineParts);
+        return new ExtractedBody($bodyText, $bodyHtml, $lazyParts, $inlineParts, $reaction);
+    }
+
+    /**
+     * Whether the part says `Content-Disposition: attachment` — which takes a
+     * reaction part out of being one, as Google's format has it.
+     *
+     * @param array<string,mixed> $part
+     */
+    private function isMarkedAttachment(array $part): bool
+    {
+        $disposition = $this->indexHeaders($part['headers'] ?? [])['content-disposition'] ?? '';
+
+        return true === str_starts_with(strtolower(trim($disposition)), 'attachment');
     }
 
     /**
@@ -359,10 +395,28 @@ final class GmailMessageBuilder
      * The mimeType field cannot be used for this — Gmail reports the bare type
      * there ("text/html") with the parameters left on the header.
      *
+     * **The header can describe bytes Gmail no longer sends (#1234).** For a
+     * part in ISO-2022-JP, Shift_JIS and their like, Gmail converts the body to
+     * UTF-8 itself and leaves the sender's Content-Type as it was. Converted
+     * from that label a second time, every Japanese character became `?` and
+     * half-width katakana. So bytes that are already UTF-8 are kept whatever
+     * the label says.
+     *
+     * Here and not in CharsetHelper: over IMAP nobody has converted anything,
+     * and there a multi-byte label is the sender's own word about the bytes.
+     * Text that happens to be valid in both is only safe to call UTF-8 because
+     * Gmail is known to have been at it. ISO-2022-JP that Gmail did not convert
+     * is seven-bit and has no byte for the test to match, so it is still
+     * converted.
+     *
      * @param array<string,mixed> $part
      */
     private function toUtf8(string $bytes, array $part): string
     {
+        if (1 === preg_match('/[\x80-\xFF]/', $bytes) && true === mb_check_encoding($bytes, 'UTF-8')) {
+            return CharsetHelper::ensureUtf8($bytes);
+        }
+
         $headers = $this->indexHeaders($part['headers'] ?? []);
 
         return CharsetHelper::toUtf8(

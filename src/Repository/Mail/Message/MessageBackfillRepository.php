@@ -6,16 +6,20 @@ namespace App\Repository\Mail\Message;
 
 use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\MailboxSpecialUse;
+use App\Domain\Enum\Mail\MessageFlag;
 use App\Domain\Helper\CalendarAttachment;
+use App\Domain\Helper\EmailReaction;
 use App\Entity\Label\Label;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageLocation;
 use App\Entity\Mail\MessagePart;
+use App\Entity\Mail\MessageThread;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * Id walks for backfills and upgrade tasks, and the finders that say which stored
@@ -42,7 +46,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
         $qb = $this->createQueryBuilder('m')
             ->where('m.id > :afterId')
             ->setParameter('afterId', $afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults(max(1, $limit));
 
         if (null !== $since) {
@@ -81,7 +85,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
             ->where('m.headers IS NOT NULL')
             ->andWhere('m.id > :afterId')
             ->setParameter('afterId', $afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getSingleColumnResult();
@@ -103,7 +107,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
             ->select('m.id')
             ->where('m.id > :afterId')
             ->setParameter('afterId', $afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getSingleColumnResult();
@@ -131,10 +135,10 @@ class MessageBackfillRepository extends ServiceEntityRepository
             ->setParameter('accountId', $accountId);
 
         if (true === $orderByArrival) {
-            $qb->orderBy('m.receivedAt', 'ASC');
+            $qb->orderBy('m.receivedAt', SortDirection::Ascending);
         }
 
-        $qb->addOrderBy('m.id', 'ASC');
+        $qb->addOrderBy('m.id', SortDirection::Ascending);
 
         return array_map(
             static fn(array $row): int => (int) $row['id'],
@@ -198,7 +202,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
             ->andWhere('m.id > :afterId')
             ->setParameter('accountId', $accountId)
             ->setParameter('afterId', $afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getSingleColumnResult();
@@ -220,7 +224,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findPendingSafeHtml(int $afterId, int $limit): array
     {
         return $this->pendingSafeHtmlQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -262,7 +266,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     {
         $rows = $this->htmlBodyQueryBuilder($afterId)
             ->select('m.id', 'm.bodyHtml')
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getArrayResult();
@@ -292,7 +296,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('m')
             ->andWhere('m.id IN (:ids)')
             ->setParameter('ids', $ids)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -331,7 +335,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithHtmlCharsetDeclaration(int $afterId, int $limit): array
     {
         return $this->htmlCharsetDeclarationQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -377,7 +381,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithFormOrImportantRule(int $afterId, int $limit): array
     {
         return $this->formOrImportantRuleQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -421,7 +425,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithTableAfterLink(int $afterId, int $limit): array
     {
         return $this->tableAfterLinkQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -457,7 +461,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithXhtmlNamespaceAndStyle(int $afterId, int $limit): array
     {
         return $this->xhtmlNamespaceQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -500,7 +504,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithMissedMediaQuery(int $afterId, int $limit): array
     {
         return $this->missedMediaQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -538,6 +542,43 @@ class MessageBackfillRepository extends ServiceEntityRepository
     }
 
     /**
+     * Messages whose original has a media query asking for a minimum width:
+     * the set the wide-screen repair walks. A body that names `min-width`
+     * only in a query that still stays out is in the set too, which only
+     * costs it a sanitising that arrives at the same copy.
+     *
+     * @return list<Message>
+     */
+    public function findWithMinWidthMediaQuery(int $afterId, int $limit): array
+    {
+        return $this->minWidthMediaQueryBuilder($afterId)
+            ->orderBy('m.id', SortDirection::Ascending)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /** Counted through the same builder, so the total and the walk agree. */
+    public function countWithMinWidthMediaQuery(): int
+    {
+        return (int) $this->minWidthMediaQueryBuilder(0)
+            ->select('COUNT(m.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /** Shared so the count and the walk can never disagree about the set. */
+    private function minWidthMediaQueryBuilder(int $afterId): \Doctrine\ORM\QueryBuilder
+    {
+        return $this->createQueryBuilder('m')
+            ->andWhere('m.id > :afterId')
+            ->andWhere('m.bodyHtml IS NOT NULL')
+            ->andWhere("LOWER(m.bodyHtml) LIKE '%@media%'")
+            ->andWhere("LOWER(m.bodyHtml) LIKE '%min-width%'")
+            ->setParameter('afterId', $afterId);
+    }
+
+    /**
      * Messages whose sanitized body shows an Outlook conditional-comment
      * marker as text — the set the conditional-comment repair has to walk.
      *
@@ -555,7 +596,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithConditionalCommentText(int $afterId, int $limit): array
     {
         return $this->conditionalCommentTextQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -597,7 +638,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithAbsolutePosition(int $afterId, int $limit): array
     {
         return $this->absolutePositionQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -635,7 +676,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithChecksumNamedPart(int $afterId, int $limit): array
     {
         return $this->checksumNamedPartQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -648,6 +689,64 @@ class MessageBackfillRepository extends ServiceEntityRepository
             ->select('COUNT(m.id)')
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    /**
+     * Messages after $afterId, in id order, that are not yet marked as a
+     * reaction and carry a part of the reaction type: the set
+     * ReactionBackfillTask reads (#1151). Whether the part holds a valid
+     * reaction is EmailReaction's call, made in PHP.
+     *
+     * @return list<Message>
+     */
+    public function findWithReactionPart(int $afterId, int $limit): array
+    {
+        return $this->reactionPartQueryBuilder($afterId)
+            ->orderBy('m.id', SortDirection::Ascending)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /** Counted through the same builder, so the total and the walk agree. */
+    public function countWithReactionPart(): int
+    {
+        return (int) $this->reactionPartQueryBuilder(0)
+            ->select('COUNT(m.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /**
+     * Conversations holding a reaction whose "has attachment" count disagrees
+     * with their messages (#1151): the first version of ReactionBackfillTask
+     * took the reaction's part away and left the conversation's count as it
+     * was, so its list row kept saying "Has attachment".
+     *
+     * @return list<MessageThread>
+     */
+    public function findThreadsWithReactionAndStaleAttachmentCount(): array
+    {
+        return $this->getEntityManager()->createQueryBuilder()
+            ->select('t')
+            ->from(MessageThread::class, 't')
+            ->andWhere('EXISTS (SELECT r.id FROM ' . Message::class . ' r WHERE r.thread = t AND r.reaction IS NOT NULL)')
+            ->andWhere('t.attachmentCount <> (SELECT COUNT(a.id) FROM ' . Message::class . ' a WHERE a.thread = t AND a.hasAttachments = true)')
+            ->getQuery()
+            ->getResult();
+    }
+
+    private function reactionPartQueryBuilder(int $afterId): QueryBuilder
+    {
+        return $this->createQueryBuilder('m')
+            ->andWhere('m.id > :afterId')
+            ->andWhere('m.reaction IS NULL')
+            ->andWhere(
+                'EXISTS (SELECT p.id FROM ' . MessagePart::class . ' p'
+                . ' WHERE p.message = m AND p.sealed = false AND LOWER(p.contentType) = :reactionType)',
+            )
+            ->setParameter('afterId', $afterId)
+            ->setParameter('reactionType', EmailReaction::MIME_TYPE);
     }
 
     /** Shared so the count and the walk can never disagree about the set. */
@@ -674,7 +773,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithInlinePart(int $afterId, int $limit): array
     {
         return $this->inlinePartQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -740,7 +839,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findWithMisfiledBodyPart(int $afterId, int $limit): array
     {
         return $this->misfiledBodyPartQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -778,7 +877,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
             ->andWhere('m.id > :afterId')
             ->andWhere('m.providerAcceptedAt IS NULL')
             ->setParameter('afterId', $afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -807,7 +906,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
     public function findImapWithStoredRaw(int $afterId, int $limit): array
     {
         return $this->imapWithStoredRawQueryBuilder($afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -905,7 +1004,7 @@ class MessageBackfillRepository extends ServiceEntityRepository
         return $this->spamInArchive($this->createQueryBuilder('m'))
             ->andWhere('m.id > :after')
             ->setParameter('after', $afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -916,6 +1015,99 @@ class MessageBackfillRepository extends ServiceEntityRepository
         return (int) $this->spamInArchive($this->createQueryBuilder('m')->select('COUNT(m.id)'))
             ->getQuery()
             ->getSingleScalarResult();
+    }
+
+    /**
+     * Gmail mail that may have had its body converted from a charset it was no
+     * longer in (#1234): what GmailCharsetBackfillTask reads again.
+     *
+     * The charset a part declared is not stored, so this goes by what is: a
+     * multi-byte charset named in the headers (a single-part message's
+     * Content-Type, or the encoded words of a subject or a name), one named in
+     * the HTML itself, or half-width katakana in the text, which is what UTF-8
+     * read as Japanese turns into and which mail otherwise hardly contains.
+     * Wider than the damage on purpose. The task compares with what Gmail
+     * sends, and a message that was right stays as it is.
+     *
+     * Drafts are left out: the row may hold writing Gmail does not have yet.
+     *
+     * Raw SQL because DQL has neither `~*` nor a cast of the header map to
+     * text; ids, and findByIds() for the entities.
+     *
+     * @return list<int>
+     */
+    public function findGmailIdsInMultiByteCharset(int $afterId, int $limit): array
+    {
+        return array_map('intval', $this->getEntityManager()->getConnection()->fetchFirstColumn(
+            'SELECT m.id ' . self::GMAIL_MULTI_BYTE . ' AND m.id > :afterId ORDER BY m.id LIMIT :batch',
+            [...self::gmailMultiByteParameters(), 'afterId' => $afterId, 'batch' => $limit],
+            ['afterId' => Types::INTEGER, 'batch' => Types::INTEGER],
+        ));
+    }
+
+    public function countGmailInMultiByteCharset(): int
+    {
+        return (int) $this->getEntityManager()->getConnection()->fetchOne(
+            'SELECT COUNT(m.id) ' . self::GMAIL_MULTI_BYTE,
+            self::gmailMultiByteParameters(),
+        );
+    }
+
+    /** Shared so the count and the walk can never disagree about the set. */
+    private const string GMAIL_MULTI_BYTE = <<<'SQL'
+        FROM message m
+        WHERE m.gmail_id IS NOT NULL
+          AND NOT jsonb_exists(COALESCE(m.flags, '[]')::jsonb, :draft)
+          AND (m.headers::text ~* :charset OR m.body_html ~* :htmlCharset
+               OR m.body_text ~ :katakana OR m.body_html ~ :katakana)
+        SQL;
+
+    /** @return array<string, string> */
+    private static function gmailMultiByteParameters(): array
+    {
+        $names = '(iso-2022-|shift[_-]?jis|x-sjis|windows-31j|cp932|euc-|gb2312|gbk|gb18030|big5|ks_c_5601)';
+
+        return [
+            'draft'       => MessageFlag::DRAFT->value,
+            'charset'     => $names,
+            'htmlCharset' => 'charset\s*=\s*["\']?' . $names,
+            'katakana'    => "[\u{FF61}-\u{FF9F}]",
+        ];
+    }
+
+    /**
+     * Microsoft 365 mail whose HTML embeds an image and that has no part at all,
+     * so the image cannot be there: what GraphInlineImageBackfillTask asks for
+     * again (#1202).
+     *
+     * @return list<Message>
+     */
+    public function findGraphWithoutEmbeddedImages(int $afterId, int $limit): array
+    {
+        return $this->graphWithoutEmbeddedImages($afterId)
+            ->orderBy('m.id', SortDirection::Ascending)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function countGraphWithoutEmbeddedImages(): int
+    {
+        return (int) $this->graphWithoutEmbeddedImages(0)
+            ->select('COUNT(m.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /** Shared so the count and the walk can never disagree about the set. */
+    private function graphWithoutEmbeddedImages(int $afterId): QueryBuilder
+    {
+        return $this->createQueryBuilder('m')
+            ->andWhere('m.id > :afterId')
+            ->andWhere('m.graphId IS NOT NULL')
+            ->andWhere("LOWER(m.bodyHtml) LIKE '%cid:%'")
+            ->andWhere('NOT EXISTS (SELECT p.id FROM ' . MessagePart::class . ' p WHERE p.message = m)')
+            ->setParameter('afterId', $afterId);
     }
 
     private function spamInArchive(QueryBuilder $qb): QueryBuilder

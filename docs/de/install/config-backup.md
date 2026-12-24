@@ -1,4 +1,4 @@
-<!-- translated-from: install/config-backup.md sha1:96d840e7cff6f146df044761223e9ab2f72559cf -->
+<!-- translated-from: install/config-backup.md sha1:c613e887f69eae9cd9aedde1e7371b47e69d29e0 -->
 # Konfigurationssicherung
 
 Die *Konfiguration* einer Installation ist nicht dasselbe wie ihre *Daten*, und beide gehen auf
@@ -147,9 +147,26 @@ logSettings           die im Panel gewählte Log-Stufe — null, wenn die
                       Installation stattdessen APP_DB_LOG_LEVEL folgt; dann wird
                       auch null exportiert und nicht die Stufe, die dabei
                       herauskäme
+instanceFeatures      die Schalter in den Überschriften der Administration:
+                      Team-Funktionen und Entwicklerwerkzeuge
+systemMail            der Absender von Einladungen und Links zum Zurücksetzen
+                      (Admin → Systemmail): das Postfach über die Adresse
+                      seiner Besitzerin und seine eigene, und die Adresse, von
+                      der es sendet. Wiederhergestellt nach den Benutzern; ein
+                      Postfach, das diese Installation nicht hat, ergibt keinen
+                      Absender
+groups                je Gruppenname: der Single-Sign-on-Wert, dem sie folgt,
+                      und ihre Mitglieder per E-Mail-Adresse. Nach den Personen
+                      wiederhergestellt; Mitglieder kommen hinzu, keines geht
+policies              die Seite Richtlinien, ein Eintrag je gespeichertem Wert,
+                      mit dem Schlüssel <policy>:everyone,
+                      <policy>:group:<Name> oder <policy>:user:<E-Mail>, jeweils
+                      mit seinem Wert. Nach den Gruppen und Personen
+                      wiederhergestellt; ein Wert für eine Gruppe oder Person,
+                      die es hier nicht gibt, wird übersprungen
 ```
 
-Jeder der fünf fehlt in der Datei, wenn nichts konfiguriert ist, und ein fehlender bleibt beim
+Jeder davon fehlt in der Datei, wenn nichts konfiguriert ist, und ein fehlender bleibt beim
 Import unangetastet — deinen Firebase-Key wiederherzustellen kann also niemandem den Assistenten
 abschalten.
 

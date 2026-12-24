@@ -335,16 +335,23 @@
        controller is the whole of "off", so there is no flag for the script to
        remember to read. See App\Entity\User\User::SETTING_KEYBOARD_SHORTCUTS. #}
     {% set _shortcuts = _user and _user.keyboardShortcuts %}
-    data-controller="ui--tooltip{% if _shortcuts %} ui--shortcuts{% endif %} {% if _user %}{% block body_controllers %}core--mercure mail--jobs{% endblock %}{% endif %}"
+    data-controller="ui--tooltip{% if _shortcuts %} ui--shortcuts{% endif %} {% if _user %}{% block body_controllers %}core--mercure mail--jobs mail--presence{% endblock %}{% endif %}"
     {% if _shortcuts %}
+        {# Where each "go to" action goes, by action: the key is the keymap's. #}
         data-ui--shortcuts-go-value="{{ {
-            i: path('app_mail_inbox'),
-            s: path('app_mail_starred'),
-            t: path('app_mail_sent'),
-            d: path('app_mail_drafts'),
-            a: path('app_mail_archive'),
+            go_inbox:   path('app_mail_inbox'),
+            go_starred: path('app_mail_starred'),
+            go_sent:    path('app_mail_sent'),
+            go_drafts:  path('app_mail_drafts'),
+            go_archive: path('app_mail_archive'),
         }|json_encode }}"
+        {# Which key does what for this person (#1146), {binding: action}. #}
+        data-ui--shortcuts-keymap-value="{{ _user.keymap.byBinding|json_encode }}"
     {% endif %}
+    {# The keys held with Alt or ⌘/Ctrl (#1147), {chord: action}, for
+       assets/chords.js: the panes, the settings palette and the composer read
+       it whether or not single-key shortcuts are on. #}
+    {% if _user %}data-chords="{{ _user.keymap.chords|json_encode }}"{% endif %}
     {# On the BODY, beside the controller that reads it: a Stimulus value has to
        live on the same element as its controller, and this one sat on the pane
        below where it was silently never read. #}
@@ -445,6 +452,14 @@
        row underneath it. See `--keyboard-inset` and `--keyboard-lift` in
        app.css, and the compose controller's _trackViewport, which is what
        publishes the first of them. #}
+    {# The words mail--presence draws its chips and bars in (#1052). #}
+    {% if _user %}
+        <template id="presence-strings"
+                  data-reading-chip="{{ 'shared_team.presence.reading_chip'|trans }}"
+                  data-replying-chip="{{ 'shared_team.presence.replying_chip'|trans }}"
+                  data-reading-bar="{{ 'shared_team.presence.reading_bar'|trans }}"
+                  data-replying-bar="{{ 'shared_team.presence.replying_bar'|trans }}"></template>
+    {% endif %}
     <div class="compose-dock fixed right-6 z-50 flex items-end gap-3"
          data-controller="compose--dock compose--launch-queue"
          {# Its frames' failures are explained in place, in the words below —

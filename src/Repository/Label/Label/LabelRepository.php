@@ -12,6 +12,7 @@ use App\Entity\Label\Label;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -77,13 +78,16 @@ class LabelRepository extends ServiceEntityRepository
      * A null $parent needs no branch: Doctrine renders a null criterion as
      * IS NULL, which is exactly the root-level test the hand-written version
      * spelled out.
+     *
+     * Among a person's labels, or a shared mailbox's when $owner is the
+     * mailbox (#1014): names are unique per owner and parent.
      */
-    public function findOneChildByName(UserInterface $user, ?Label $parent, string $name): ?Label
+    public function findOneChildByName(UserInterface|Account $owner, ?Label $parent, string $name): ?Label
     {
         return $this->findOneBy([
-            'usr'    => $user,
-            'name'   => $name,
-            'parent' => $parent,
+            self::ownerField($owner) => $owner,
+            'name'                   => $name,
+            'parent'                 => $parent,
         ]);
     }
 
@@ -122,17 +126,17 @@ class LabelRepository extends ServiceEntityRepository
      * that says which label is in the way names the one that matches character
      * for character where there is one.
      */
-    public function findNameConflict(UserInterface $user, ?Label $parent, string $name, ?Label $itself = null): ?Label
+    public function findNameConflict(UserInterface|Account $owner, ?Label $parent, string $name, ?Label $itself = null): ?Label
     {
         $builder = $this->createQueryBuilder('label')
             ->addSelect('CASE WHEN label.name = :exact THEN 0 ELSE 1 END AS HIDDEN distance')
-            ->where('label.usr = :usr')
+            ->where(sprintf('label.%s = :owner', self::ownerField($owner)))
             ->andWhere('LOWER(label.name) = :name')
-            ->setParameter('usr', $user)
+            ->setParameter('owner', $owner)
             ->setParameter('name', mb_strtolower($name))
             ->setParameter('exact', $name)
-            ->orderBy('distance', 'ASC')
-            ->addOrderBy('label.id', 'ASC')
+            ->orderBy('distance', SortDirection::Ascending)
+            ->addOrderBy('label.id', SortDirection::Ascending)
             ->setMaxResults(1);
 
         if (null === $parent) {
@@ -162,13 +166,13 @@ class LabelRepository extends ServiceEntityRepository
      * against the loaded objects, since the answer depends on the whole parent
      * chain and not on any one row.
      */
-    public function createParentChoiceQueryBuilder(UserInterface $user): QueryBuilder
+    public function createParentChoiceQueryBuilder(UserInterface|Account $owner): QueryBuilder
     {
         return $this->createQueryBuilder('label')
-            ->where('label.usr = :usr')
+            ->where(sprintf('label.%s = :owner', self::ownerField($owner)))
             ->andWhere('label.role IS NULL')
-            ->setParameter('usr', $user)
-            ->orderBy('label.name', 'ASC');
+            ->setParameter('owner', $owner)
+            ->orderBy('label.name', SortDirection::Ascending);
     }
 
     /**
@@ -188,8 +192,8 @@ class LabelRepository extends ServiceEntityRepository
             ->addSelect('LOWER(label.name) AS HIDDEN sortName')
             ->where('label.usr = :usr')
             ->setParameter('usr', $user)
-            ->orderBy('label.sortOrder', 'ASC')
-            ->addOrderBy('sortName', 'ASC')
+            ->orderBy('label.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('sortName', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -204,6 +208,66 @@ class LabelRepository extends ServiceEntityRepository
     public function findForUserTreeOrdered(UserInterface $user): array
     {
         return $this->treeOrder($this->findForUser($user));
+    }
+
+    /**
+     * A shared mailbox's own labels (#1014), the custom tree depth-first —
+     * what its members file into and what its label settings list.
+     *
+     * @return list<Label>
+     */
+    public function findForAccountTreeOrdered(Account $account): array
+    {
+        /** @var list<Label> $labels */
+        $labels = $this->findBy(['account' => $account]);
+
+        return array_values($this->treeOrder($labels));
+    }
+
+    /**
+     * The owner's custom labels that are on this account — what becomes the
+     * mailbox's when it is shared (MailboxLabels::adopt()). Parents first, so
+     * a label's parent has moved before the label is looked at.
+     *
+     * @return list<Label>
+     */
+    public function findPersonalBoundToAccount(Account $account): array
+    {
+        /** @var list<Label> $labels */
+        $labels = $this->createQueryBuilder('label')
+            ->innerJoin('label.bindings', 'binding')
+            ->where('binding.account = :account')
+            ->andWhere('label.usr IS NOT NULL')
+            ->andWhere('label.role IS NULL')
+            ->setParameter('account', $account)
+            ->orderBy('label.id', SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+
+        usort($labels, static fn (Label $a, Label $b): int => $a->depth <=> $b->depth);
+
+        return $labels;
+    }
+
+    /**
+     * The visible labels, and the system labels whether visible or not, in
+     * findVisibleForUser()'s order — the one read the sidebar needs for both
+     * its rows and its system rows (#1142, SidebarCounts::loadLabels()).
+     *
+     * @return list<Label>
+     */
+    public function findSidebarLabelsForUser(UserInterface $user): array
+    {
+        return $this->createQueryBuilder('label')
+            ->addSelect('LOWER(label.name) AS HIDDEN sortName')
+            ->where('label.usr = :usr')
+            ->andWhere('label.isVisible = :isVisible OR label.role IS NOT NULL')
+            ->setParameter('usr', $user)
+            ->setParameter('isVisible', true)
+            ->orderBy('label.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('sortName', SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
     }
 
     /**
@@ -222,8 +286,8 @@ class LabelRepository extends ServiceEntityRepository
             ->andWhere('label.isVisible = :isVisible')
             ->setParameter('usr', $user)
             ->setParameter('isVisible', true)
-            ->orderBy('label.sortOrder', 'ASC')
-            ->addOrderBy('sortName', 'ASC')
+            ->orderBy('label.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('sortName', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -326,8 +390,8 @@ class LabelRepository extends ServiceEntityRepository
             ->innerJoin('label.bindings', 'binding')
             ->where('binding.account = :account')
             ->setParameter('account', $account)
-            ->orderBy('label.sortOrder', 'ASC')
-            ->addOrderBy('sortName', 'ASC')
+            ->orderBy('label.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('sortName', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -411,6 +475,12 @@ class LabelRepository extends ServiceEntityRepository
         );
 
         $this->unlabelAccountMessagesAndThreads($account, $from);
+    }
+
+    /** The field a label's owner is in: a shared mailbox's, or a person's. */
+    private static function ownerField(UserInterface|Account $owner): string
+    {
+        return $owner instanceof Account ? 'account' : 'usr';
     }
 
     /**

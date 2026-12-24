@@ -171,14 +171,15 @@ Two things in that Dockerfile are load-bearing and easy to lose:
   machine's instruction set into `vector.so`. An image built where AVX-512 exists and run where it
   does not takes SIGILL on the first distance — the connection closes mid-query with nothing in the
   log.
-- **The pin is v0.8.6, not v0.8.1.** v0.8.0 does not compile against PostgreSQL 18 at all
+- **The pin is v0.8.7, not v0.8.1.** v0.8.0 does not compile against PostgreSQL 18 at all
   (`vacuum_delay_point()` gained a parameter; `TupleDescData.attrs` went away), and v0.8.1 is the
   earliest tag that does — verified by building every tag from 0.8.0 to 0.8.6 against
   `postgres:18-alpine` rather than by reading the changelog. But 0.8.3 fixed *possible index
   corruption with HNSW vacuuming* and 0.8.4 fixed *`hnsw graph not repaired`*, and
   `message_embedding` is `ON DELETE CASCADE` from `message` on an installation that deletes mail in
   bulk, so it is vacuumed constantly. The earliest version that merely compiles would ship two known
-  index-corruption bugs.
+  index-corruption bugs. v0.8.7 adds a buffer-overflow fix in the IVFFlat build. v1.0.0 does not
+  compile with musl on ARM, so it waits for 1.0.1.
 
 ### One function name, two possible bodies
 
@@ -397,6 +398,13 @@ arrived, rather than being copied.
 
 A thread of fewer than two messages is refused, at the endpoint and in the template. A "summary" of
 one message costs half a minute of GPU to say something reading the message says faster.
+
+Drafts are not messages here (#1224). `ThreadTranscript::forMessages()` leaves them out, and
+`ThreadSummariser::hasEnoughToSummarise()` counts the thread's messages that are not drafts rather
+than `messageCount`, which counts them. Before, a mail and the reply still being written passed
+as a conversation of two, and the model reported the unsent reply as said. The template asks
+the same gate through `ai_summarisable(thread)`, so the button and the endpoint agree, and a draft
+saved again leaves the transcript's hash, and with it a stored summary, as it was.
 
 ## Translating a message
 

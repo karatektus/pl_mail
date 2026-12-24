@@ -59,7 +59,7 @@
             class="w-full flex items-center gap-2.5 px-3 py-2 text-sm no-underline
                    text-ink-soft hover:bg-hover transition-colors"
         >
-            <i class="fa-regular fa-envelope text-ink-faint w-3.5 flex-shrink-0" aria-hidden="true"></i>
+            <i class="fa-regular fa-envelope text-ink-faint w-3.5 shrink-0" aria-hidden="true"></i>
 
             <span class="flex-1 min-w-0">
                 <span class="block truncate text-ink">
@@ -76,7 +76,7 @@
                    month this year, year before that — because a suggestion is
                    read next to those rows and a second date format would read
                    as a different kind of thing. #}
-                <span class="text-xs text-ink-faint flex-shrink-0">
+                <span class="text-xs text-ink-faint shrink-0">
                     {% if hit.receivedAt|date('Y-m-d') == 'now'|date('Y-m-d') %}
                         {{ hit.receivedAt|date(clock.time) }}
                     {% elseif hit.receivedAt|date('Y') == 'now'|date('Y') %}

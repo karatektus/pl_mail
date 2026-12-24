@@ -451,7 +451,7 @@ final readonly class CalendarPuller
             $this->rememberInstances($master, $identities[$seriesRemoteId] ?? [], $now);
 
             $patches = [];
-            $zone    = $this->zoneOf($master);
+            $zone    = $master->localZone();
 
             foreach ($remotes as $remote) {
                 $recurrenceId = $remote->recurrenceId;
@@ -567,7 +567,7 @@ final readonly class CalendarPuller
 
         $patch = [
             '@type' => 'Event',
-            'start' => $startsAt->setTimezone($this->zoneOf($master))->format('Y-m-d\TH:i:s'),
+            'start' => $startsAt->setTimezone($master->localZone())->format('Y-m-d\TH:i:s'),
         ];
 
         $jscalendar = $remote->jscalendar ?? [];
@@ -595,27 +595,6 @@ final readonly class CalendarPuller
         }
 
         return $patch;
-    }
-
-    /**
-     * The zone a series' local times are read in, UTC for anything unusable.
-     *
-     * A floating event has no zone and is expanded in UTC, which is what
-     * floating means: the same wall clock everywhere. RecurrenceMaterialiser
-     * makes the identical choice, and the two must agree — a key written in one
-     * zone and looked up in another is an override that does nothing.
-     */
-    private function zoneOf(CalendarEvent $event): DateTimeZone
-    {
-        if (null === $event->timeZone || '' === $event->timeZone) {
-            return new DateTimeZone('UTC');
-        }
-
-        try {
-            return new DateTimeZone($event->timeZone);
-        } catch (\Exception) {
-            return new DateTimeZone('UTC');
-        }
     }
 
     /**

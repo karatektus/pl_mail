@@ -11,6 +11,7 @@ use App\Entity\Mail\Account;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -203,7 +204,7 @@ class CalendarRepository extends ServiceEntityRepository
             ->where('calendar.role = :remote')
             ->andWhere('calendar.remoteId IS NOT NULL')
             ->setParameter('remote', CalendarRole::Remote)
-            ->orderBy('calendar.id', 'ASC')
+            ->orderBy('calendar.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -276,9 +277,38 @@ class CalendarRepository extends ServiceEntityRepository
             ->setParameter('epoch', new DateTimeImmutable('@0'))
             ->setParameter('slowLaneAfter', Calendar::SLOW_LANE_AFTER_REJECTIONS)
             ->setParameter('slowBefore', $before->modify('-' . Calendar::SLOW_LANE_INTERVAL))
-            ->orderBy('dueSince', 'ASC')
-            ->addOrderBy('calendar.id', 'ASC')
+            ->orderBy('dueSince', SortDirection::Ascending)
+            ->addOrderBy('calendar.id', SortDirection::Ascending)
             ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * The calendars of shared mailboxes (#1020): those whose account is one of
+     * these, and which belong to that account's owner, so a calendar somebody
+     * else attached to the mailbox is never handed out. In the owners' sidebar
+     * order, mailbox by mailbox.
+     *
+     * @param list<int> $accountIds
+     *
+     * @return list<Calendar>
+     */
+    public function findForSharedAccounts(array $accountIds): array
+    {
+        if ([] === $accountIds) {
+            return [];
+        }
+
+        return $this->createQueryBuilder('calendar')
+            ->addSelect('account')
+            ->join('calendar.account', 'account')
+            ->where('account.id IN (:accounts)')
+            ->andWhere('calendar.usr = account.usr')
+            ->setParameter('accounts', $accountIds)
+            ->orderBy('account.id', SortDirection::Ascending)
+            ->addOrderBy('calendar.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('calendar.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

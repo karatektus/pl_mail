@@ -120,6 +120,25 @@ class Account extends AccountModel
     public ?string $customColor = null;
 
     /**
+     * The picture this account's address and its aliases wear (#707), as the
+     * file name AvatarStorage gave it under pictureStorageKey(); null for the
+     * owner's profile picture, as before.
+     *
+     * Someone with six accounts sees the same face on every one of their own
+     * messages, so a conversation two of them took part in cannot tell which
+     * one wrote. A file name rather than a flag because the name is random per
+     * upload, and SenderPictureReference versions its URL by it.
+     */
+    #[ORM\Column(length: 64, nullable: true)]
+    public ?string $picture = null;
+
+    /** The folder AvatarStorage keeps this account's picture in, apart from any user's. */
+    public static function pictureStorageKey(int $accountId): string
+    {
+        return 'account-' . $accountId;
+    }
+
+    /**
      * What $customColor may hold: `#` and six hex digits. Not the three-digit
      * short form, and not a colour name — one spelling, so two accounts in the
      * same colour store the same string and the picker can mark which one is on.
@@ -262,6 +281,16 @@ class Account extends AccountModel
     public ?DateTimeImmutable $oauthTokenExpiry = null;
 
     /**
+     * The organisation sign-in this account's tokens come from (#1083), in
+     * place of a person's: no refresh token, and OAuthTokenManager asks the
+     * sign-in again when the token runs out. Deleting a sign-in in use is
+     * refused, so the link cannot dangle.
+     */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true)]
+    public ?OrganisationSignIn $organisationSignIn = null;
+
+    /**
      * The scopes the provider actually GRANTED, as it spelled them.
      *
      * Not the scopes we asked for — those are a constant and live on
@@ -315,6 +344,54 @@ class Account extends AccountModel
      */
     #[ORM\Column(options: ['default' => true])]
     public bool $mailEnabled = true;
+
+    /**
+     * Set up by an administrator for its owner (#988), rather than added by
+     * the owner. The owner keeps everything that is theirs to keep — the name
+     * shown, the signature, the colour, labels and rules — but cannot remove
+     * it, only hide it, and changes its server settings only where the policy
+     * PolicyKey::ManagedServerSettings allows. Nobody reads its password back,
+     * the administrator included: the form leaves it empty and keeps the
+     * stored one unless a new one is typed.
+     *
+     * While team features are off it is an ordinary mailbox: removable and
+     * editable like any other.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    public bool $managed = false;
+
+    /**
+     * Hidden by its owner (#988): the way to put away a mailbox they cannot
+     * remove. Unlike switching mail off it keeps syncing, so the mailbox is
+     * current the moment it is shown again and stays current for anybody it
+     * is shared with (#597). What it leaves is what the owner sees: the
+     * sidebar, the lists and their counts, search, the senders in Compose and
+     * new-mail notifications. Settings → Accounts still lists it, with the
+     * switch to show it again.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    public bool $hidden = false;
+
+    /**
+     * Its custom labels are its own rather than its owner's (#1014): set when
+     * the mailbox is first shared (MailboxLabels::adopt()), and from then on
+     * the sync files its folders under labels of the mailbox, which every
+     * member sees and which stay when somebody's access goes.
+     *
+     * Never cleared. Pausing team features or taking the last access row away
+     * leaves the labels where they are — the owner still reaches them as a
+     * member with every right — rather than moving them back and forth.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    public bool $ownsLabels = false;
+
+    /**
+     * Whose custom labels this mailbox's folders and tags are: the mailbox's
+     * own once it owns labels, else its owner's.
+     */
+    public User|Account|null $labelOwner {
+        get => true === $this->ownsLabels ? $this : $this->usr;
+    }
 
     /**
      * The Gmail account that collects this account's mail (Gmailify), said by
@@ -390,10 +467,20 @@ class Account extends AccountModel
      * Microsoft To Do, so only a Microsoft OAuth account has them; everything else
      * every account has. A switch not offered is not drawn and not counted.
      */
+    /**
+     * A mailbox nobody owns (#1092): its owner row is a holder, not a
+     * person, and everybody reaches it through an access row.
+     */
+    public bool $isOrganisation {
+        get => true === $this->usr?->mailboxHolder;
+    }
+
     public function offers(AccountService $service): bool
     {
+        // Not through an organisation sign-in (#1085): To Do is a person's,
+        // and an app-only token is nobody.
         return AccountService::Tasks !== $service
-            || (AuthType::OAuth2->value === $this->authType && MailProvider::Microsoft->value === $this->oauthProvider);
+            || (AuthType::OAuth2->value === $this->authType && MailProvider::Microsoft->value === $this->oauthProvider && null === $this->organisationSignIn);
     }
 
     /**
@@ -650,7 +737,7 @@ class Account extends AccountModel
      * Free-form per-account settings. Empty by default; readers assume their
      * defaults at the call site via getSetting($key, $default).
      */
-    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '{}'])]
+    #[ORM\Column(type: Types::JSONB, options: ['default' => '{}'])]
     private array $settings = [];
 
     /**
@@ -724,6 +811,16 @@ class Account extends AccountModel
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $oauthLastRefreshError = null;
+
+    /**
+     * The addresses of this shared mailbox an administrator put in the Web
+     * Key Directory (#1035), as they stood then: an alias added later is not
+     * published until an administrator says so again (WkdDirectory).
+     *
+     * @var list<string>
+     */
+    #[ORM\Column(type: Types::JSON, options: ['default' => '[]'])]
+    public array $wkdPublished = [];
 
     /**
      * @var array<string, string>  graphFolderId => deltaLink
@@ -883,6 +980,19 @@ class Account extends AccountModel
     public const string SETTING_SIGNATURE = 'compose.signature';
 
     /**
+     * The signature a reply from this account signs with, where it differs
+     * from a new message's (#695).
+     *
+     * Same three states as signatureAliasSetting(), read by the key's
+     * PRESENCE: absent means replies sign like new mail, the empty string
+     * means replies sign with nothing — the short "thanks" that should not
+     * carry a full business card — and HTML is the reply's own. It stands
+     * where SETTING_SIGNATURE stands, so an address with a signature of its
+     * own still signs its replies with that one.
+     */
+    public const string SETTING_REPLY_SIGNATURE = 'compose.signature.reply';
+
+    /**
      * The per-alias signature override, keyed by alias id.
      *
      * Same shape and same reasoning as readReceiptAliasSetting() above — per
@@ -924,6 +1034,25 @@ class Account extends AccountModel
     public static function defaultBccAliasSetting(int $aliasId): string
     {
         return 'compose.bcc.alias.' . $aliasId;
+    }
+
+    /**
+     * Where replies to mail from this account go by default (#1237), when not
+     * to the address it was sent from.
+     *
+     * Shaped exactly like SETTING_DEFAULT_BCC: a list of bare, lowercased
+     * addresses, absent and empty meaning the same at the account level.
+     */
+    public const string SETTING_DEFAULT_REPLY_TO = 'compose.reply_to';
+
+    /**
+     * The per-alias Reply-To override, keyed by alias id, read by its key's
+     * presence like defaultBccAliasSetting(): absent follows the account, an
+     * empty list means this address deliberately has no Reply-To.
+     */
+    public static function defaultReplyToAliasSetting(int $aliasId): string
+    {
+        return 'compose.reply_to.alias.' . $aliasId;
     }
 
     /**
@@ -1045,6 +1174,31 @@ class Account extends AccountModel
         }
     }
 
+    /**
+     * Whether a reply opens on this account's default address rather than on
+     * the address the mail was sent to (#700) — Gmail's "When replying to a
+     * message: Always reply from default address".
+     *
+     * Off by default, which is the behaviour ReplyFromResolver describes: an
+     * address somebody was given is the one their answer comes from. On, for
+     * the account whose provider still lists an address it no longer sends
+     * from — a forwarding-only address that one large provider drops mail
+     * from — where disabling the alias was the only way out, and also took it
+     * out of the From menu for the time it was wanted on purpose.
+     *
+     * The default address is the one a new message opens on, the account's
+     * primary. Picking another From by hand is still possible on every reply.
+     */
+    public const string SETTING_REPLY_FROM_DEFAULT = 'compose.reply_from_default';
+
+    /** Virtual, out of the settings bag — see SETTING_REPLY_FROM_DEFAULT. */
+    public bool $repliesFromDefault {
+        get => true === $this->getSetting(self::SETTING_REPLY_FROM_DEFAULT, false);
+        set(bool $on) {
+            $this->setSetting(self::SETTING_REPLY_FROM_DEFAULT, $on ? true : null);
+        }
+    }
+
     /** Virtual, out of the settings bag — see SETTING_FOLLOW_OUTLOOK_CATEGORIES. */
     public bool $followsOutlookCategories {
         get => true === $this->isMicrosoft() && true === $this->getSetting(self::SETTING_FOLLOW_OUTLOOK_CATEGORIES, false);
@@ -1067,6 +1221,39 @@ class Account extends AccountModel
      * than plMail guessing from the account type.
      */
     public const string SETTING_OUTLOOK_SMTP_SEND = 'send.outlook_smtp';
+
+    /**
+     * The largest message, in bytes of MIME, this account's way out was last
+     * found to accept, and when that was asked (#1205). See SendSizeLimit,
+     * which reads, asks and decides; these only keep the answer. Null bytes
+     * with a time is an answer too: the server names no limit.
+     */
+    public const string SETTING_SEND_SIZE_LIMIT = 'send.size_limit';
+    public const string SETTING_SEND_SIZE_CHECKED_AT = 'send.size_limit_checked_at';
+
+    /** Virtual, out of the settings bag — see SETTING_SEND_SIZE_LIMIT. */
+    public ?int $sendSizeLimit {
+        get {
+            $bytes = $this->getSetting(self::SETTING_SEND_SIZE_LIMIT);
+
+            return is_int($bytes) && $bytes > 0 ? $bytes : null;
+        }
+        set(?int $bytes) {
+            $this->setSetting(self::SETTING_SEND_SIZE_LIMIT, null !== $bytes && $bytes > 0 ? $bytes : null);
+        }
+    }
+
+    /** Virtual, out of the settings bag — see SETTING_SEND_SIZE_CHECKED_AT. */
+    public ?DateTimeImmutable $sendSizeCheckedAt {
+        get {
+            $timestamp = $this->getSetting(self::SETTING_SEND_SIZE_CHECKED_AT);
+
+            return is_int($timestamp) ? (new DateTimeImmutable())->setTimestamp($timestamp) : null;
+        }
+        set(?DateTimeImmutable $at) {
+            $this->setSetting(self::SETTING_SEND_SIZE_CHECKED_AT, $at?->getTimestamp());
+        }
+    }
 
     /** Virtual, out of the settings bag — see SETTING_OUTLOOK_SMTP_SEND. */
     public bool $sendsOverOutlookSmtp {
@@ -1994,13 +2181,28 @@ class Account extends AccountModel
      * rule the From selector labels its options by, so what the selector shows
      * is what the recipient sees. An address with no alias row (a catch-all
      * address, an account not yet seeded) has only the account's name to use.
+     *
+     * `$chosen` is a name somebody picked for this address in the From menu
+     * (#764). It is used when the address may send under it — its own name or
+     * one of its other names — and ignored otherwise, so a name taken off the
+     * address since a draft was written falls back to the address's name
+     * rather than going out unchecked. A draft carries its name in
+     * Message::$fromName, which is what the send passes here.
      */
-    public function senderNameFor(?string $address): ?string
+    public function senderNameFor(?string $address, ?string $chosen = null): ?string
     {
         $address = strtolower(trim((string) $address));
 
         foreach ($this->aliases as $alias) {
-            if ($alias->address === $address && null !== $alias->displayName) {
+            if ($alias->address !== $address) {
+                continue;
+            }
+
+            if (true === $alias->sendsUnder($chosen)) {
+                return $chosen;
+            }
+
+            if (null !== $alias->displayName) {
                 return $alias->displayName;
             }
         }

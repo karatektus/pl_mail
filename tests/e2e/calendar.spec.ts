@@ -601,20 +601,29 @@ test.describe("a meeting on two calendars", () => {
     });
 
     /**
-     * A destination that accepts no writes back is offered rather than hidden,
-     * so the list stays a true statement of where the meeting could be — and
-     * disabled, because it cannot be one of those places.
+     * A calendar that accepts no writes is no destination, so it waits behind
+     * "Show hidden calendars" (#911) and is disabled there. Ticking the box
+     * lists it, unticking it takes it away again.
      */
-    test("offers a calendar that takes no changes as a destination, and disables it", async ({ page }) => {
+    test("lists a calendar that takes no changes only on request, and disables it", async ({ page }) => {
         seed("seed-duplicate-event --single --read-only");
 
         await page.goto("/calendar/agenda");
 
         const modal = await openMeeting(page);
         const locked = modal.getByRole("checkbox", { name: new RegExp(SECOND) });
+        const showHidden = modal.getByRole("checkbox", { name: "Show hidden calendars" });
 
+        await expect(showHidden).not.toBeChecked();
+        await expect(locked).toHaveCount(0);
+
+        await showHidden.check();
+        await expect(locked).toBeVisible();
         await expect(locked).toBeDisabled();
         await expect(locked).not.toBeChecked();
+
+        await showHidden.uncheck();
+        await expect(locked).toHaveCount(0);
     });
 
     test("a delete with every copy ticked takes it off both calendars", async ({ page }) => {

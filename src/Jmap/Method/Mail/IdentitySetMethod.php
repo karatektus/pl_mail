@@ -6,18 +6,23 @@ namespace App\Jmap\Method\Mail;
 
 use App\Domain\Enum\Account\EmailAliasSource;
 use App\Domain\Enum\Account\EmailAliasStatus;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Helper\AddressHelper;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\EmailAlias;
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
+use App\Jmap\Mail\IdentityResolver;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Jmap\State\JmapObjectType;
 use App\Jmap\State\StateManager;
 use App\Repository\Mail\EmailAlias\EmailAliasRepository;
+use App\Service\Mail\DefaultAddressList;
 use App\Service\Mail\DefaultBccProvider;
 use App\Service\Mail\SignatureProvider;
+use App\Service\Policy\PolicyResolver;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -44,17 +49,38 @@ use Doctrine\ORM\EntityManagerInterface;
  *   {"bccInherited": true}      the account's list applies again
  *
  * A client that knows nothing of the flag gets the spec's meaning from bcc
- * alone. replyTo is still refused rather than accepted-and-dropped: plMail has
- * nowhere to keep one.
+ * alone. replyTo is the address's default Reply-To (#1237) and works the same
+ * way, with `replyToInherited`; null or [] there means replies go to the
+ * identity's own address.
+ *
+ * ANOTHER NAME FOR AN ADDRESS (#764)
+ *
+ * Creating an identity for an address the account already has, under a name
+ * that address does not send under yet, adds that name to it — which is what
+ * the web's "Other names" does — rather than being refused as a duplicate. The
+ * new identity's id is the one IdentityResolver publishes for the name.
+ * Updating such an identity's `name` renames it, and destroying it takes the
+ * name off; its signature, Bcc and Reply-To are the address's, and a patch
+ * to them changes them for every name of the address, as the settings page
+ * does.
+ *
+ * @phpstan-type AddressLists array{bcc: 'inherit'|'own'|list<string>|null, replyTo: 'inherit'|'own'|list<string>|null}
  */
 final class IdentitySetMethod implements JmapMethod
 {
+    /**
+     * The identity properties that are an address's default list, each with
+     * its `…Inherited` flag: Bcc (#692) and Reply-To (#1237).
+     */
+    private const array ADDRESS_LIST_PROPERTIES = ['bcc', 'bccInherited', 'replyTo', 'replyToInherited'];
+
     public function __construct(
         private readonly AccountResolver $accountResolver,
         private readonly EmailAliasRepository $aliasRepository,
         private readonly StateManager $stateManager,
         private readonly EntityManagerInterface $entityManager,
         private readonly SignatureProvider $signatures,
+        private readonly PolicyResolver $policies,
     ) {
     }
 
@@ -65,7 +91,7 @@ final class IdentitySetMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null, AccountNeed::Manage);
         $accountId = $account->id;
 
         $oldState = $this->stateManager->stateFor($accountId, JmapObjectType::Identity);
@@ -130,13 +156,19 @@ final class IdentitySetMethod implements JmapMethod
 
             try {
                 $address = $this->requireAddress($properties['email'] ?? null);
-                $this->rejectUnsupported($properties, ['email', 'name', 'htmlSignature', 'textSignature', 'bcc', 'bccInherited']);
+                $this->rejectUnsupported(
+                    $properties,
+                    ['email', 'name', 'htmlSignature', 'textSignature', ...self::ADDRESS_LIST_PROPERTIES],
+                );
                 // Checked before anything is stored: a create refused for its
-                // Bcc must not leave the alias behind.
-                $bcc = $this->bccIn($properties);
+                // Bcc or Reply-To must not leave the alias behind.
+                $lists = $this->addressListsIn($properties);
 
-                if (null !== $this->aliasRepository->findOneByAccountAndAddress($account, $address)) {
-                    throw new MethodException('invalidProperties', sprintf('"%s" is already an identity on this account.', $address));
+                $existing = $this->aliasRepository->findOneByAccountAndAddress($account, $address);
+
+                if (null !== $existing) {
+                    $created[$creationId] = $this->createName($account, $existing, $properties, $lists, $creationId, $context);
+                    continue;
                 }
             } catch (MethodException $exception) {
                 $notCreated[$creationId] = $exception->toError();
@@ -158,7 +190,7 @@ final class IdentitySetMethod implements JmapMethod
             $this->entityManager->flush();
 
             $this->applySignature($account, $alias, $properties);
-            $this->applyBcc($account, $alias, $bcc);
+            $this->applyAddressLists($account, $alias, $lists);
 
             $this->stateManager->recordCreated($account->id, JmapObjectType::Identity, (string) $alias->id);
             $context->recordCreatedId($creationId, (string) $alias->id);
@@ -197,7 +229,10 @@ final class IdentitySetMethod implements JmapMethod
                 continue;
             }
 
-            $alias = $this->findAlias($account, $context->resolveId($id) ?? $id);
+            $resolved = $context->resolveId($id) ?? $id;
+            $alias    = $this->findAlias($account, $resolved);
+            $named    = null === $alias ? $this->findNamed($account, $resolved) : null;
+            $alias  ??= $named[0] ?? null;
 
             if (null === $alias) {
                 $notUpdated[$id] = ['type' => 'notFound', 'description' => 'No such Identity in this account.'];
@@ -207,22 +242,39 @@ final class IdentitySetMethod implements JmapMethod
             try {
                 // "email" is create-only in the spec: changing it would mean
                 // silently repointing an identity at a different mailbox.
-                $this->rejectUnsupported($patch, ['name', 'htmlSignature', 'textSignature', 'bcc', 'bccInherited']);
-                $bcc = $this->bccIn($patch);
+                $this->rejectUnsupported($patch, ['name', 'htmlSignature', 'textSignature', ...self::ADDRESS_LIST_PROPERTIES]);
+                $lists = $this->addressListsIn($patch);
+
+                // A rename of another name, refused before anything is
+                // written: an empty name, the address's own, or one it has.
+                if (null !== $named && true === array_key_exists('name', $patch)
+                    && false === $alias->renameOtherName($named[1], $this->nameOrNull($patch['name']))) {
+                    throw new MethodException('invalidProperties', 'That name is empty, or this address already sends under it.');
+                }
             } catch (MethodException $exception) {
                 $notUpdated[$id] = $exception->toError();
                 continue;
             }
 
-            if (true === array_key_exists('name', $patch)) {
+            if (null === $named && true === array_key_exists('name', $patch)) {
                 $alias->displayName = $this->nameOrNull($patch['name']) ?? '';
+
+                if (null !== $alias->displayName) {
+                    $alias->removeOtherName($alias->displayName);
+                }
             }
 
             $this->applySignature($account, $alias, $patch);
-            $this->applyBcc($account, $alias, $bcc);
+            $this->applyAddressLists($account, $alias, $lists);
 
             $this->stateManager->recordUpdated($account->id, JmapObjectType::Identity, (string) $alias->id);
-            $updated[$id] = null;
+
+            // A renamed name has a new id: the old one names nothing now, and
+            // a client is told which to use instead (RFC 8620 §5.3 lets an
+            // update answer with properties the server changed).
+            $updated[$id] = null !== $named && true === array_key_exists('name', $patch)
+                ? ['id' => IdentityResolver::nameIdentityId($alias, (string) EmailAlias::cleanName((string) $patch['name']))]
+                : null;
         }
     }
 
@@ -248,6 +300,17 @@ final class IdentitySetMethod implements JmapMethod
         foreach ($destroy as $id) {
             $id = (string) $id;
             $alias = $this->findAlias($account, $context->resolveId($id) ?? $id);
+
+            // Another name of an address: taken off, whoever the address came
+            // from — the names are plMail's own and no sync brings one back.
+            $named = null === $alias ? $this->findNamed($account, $context->resolveId($id) ?? $id) : null;
+
+            if (null !== $named) {
+                $named[0]->removeOtherName($named[1]);
+                $this->stateManager->recordDestroyed($account->id, JmapObjectType::Identity, $id);
+                $destroyed[] = $id;
+                continue;
+            }
 
             if (null === $alias) {
                 $notDestroyed[$id] = ['type' => 'notFound', 'description' => 'No such Identity in this account.'];
@@ -305,6 +368,12 @@ final class IdentitySetMethod implements JmapMethod
             return;
         }
 
+        // The person's policy can leave the signature to the administrator
+        // (#596); a client is told so, as the settings page answers 403.
+        if (null !== $account->usr && false === $this->policies->allows($account->usr, PolicyKey::Signature)) {
+            throw new MethodException('forbidden', 'Editing the signature is switched off for this account.');
+        }
+
         // htmlSignature wins when both are given: it is the richer of the two
         // renderings of one value, and a client sending both is sending the
         // text form for readers that cannot show HTML.
@@ -342,46 +411,68 @@ final class IdentitySetMethod implements JmapMethod
     }
 
     /**
-     * What a create or patch says about the default Bcc: null for nothing,
-     * `inherit`, `own` (start a list of its own from what is in force), or the
-     * address's own list (empty for nobody). Validated the way the Settings
-     * page validates the same list.
+     * Both default lists a create or patch speaks of, read before anything
+     * is stored.
      *
      * @param array<string,mixed> $properties
      *
+     * @return AddressLists
+     */
+    private function addressListsIn(array $properties): array
+    {
+        return [
+            'bcc'     => $this->addressListIn($properties, 'bcc'),
+            'replyTo' => $this->addressListIn($properties, 'replyTo'),
+        ];
+    }
+
+    /**
+     * What a create or patch says about one default list: null for nothing,
+     * `inherit`, `own` (start a list of its own from what is in force), or the
+     * address's own list (empty for none). Validated the way the Settings
+     * page validates the same list.
+     *
+     * @param array<string,mixed> $properties
+     * @param 'bcc'|'replyTo'     $property
+     *
      * @return 'inherit'|'own'|list<string>|null
      */
-    private function bccIn(array $properties): string|array|null
+    private function addressListIn(array $properties, string $property): string|array|null
     {
-        $hasBcc = array_key_exists('bcc', $properties);
-        $inherited = $properties['bccInherited'] ?? null;
+        $flag      = $property . 'Inherited';
+        $hasList   = array_key_exists($property, $properties);
+        $inherited = $properties[$flag] ?? null;
 
-        if (array_key_exists('bccInherited', $properties) && false === is_bool($inherited)) {
-            throw new MethodException('invalidProperties', '"bccInherited" must be a boolean.');
+        if (array_key_exists($flag, $properties) && false === is_bool($inherited)) {
+            throw new MethodException('invalidProperties', sprintf('"%s" must be a boolean.', $flag));
         }
 
         if (true === $inherited) {
-            if (true === $hasBcc && null !== $properties['bcc'] && [] !== $properties['bcc']) {
-                throw new MethodException('invalidProperties', '"bcc" cannot be given with "bccInherited": true; the account\'s list applies.');
+            if (true === $hasList && null !== $properties[$property] && [] !== $properties[$property]) {
+                throw new MethodException('invalidProperties', sprintf(
+                    '"%s" cannot be given with "%s": true; the account\'s list applies.',
+                    $property,
+                    $flag,
+                ));
             }
 
             return 'inherit';
         }
 
-        if (false === $hasBcc) {
-            // `bccInherited: false` alone: an own list starting from what is in
+        if (false === $hasList) {
+            // `…Inherited: false` alone: an own list starting from what is in
             // force, as the Settings page's "override" does.
             return false === $inherited ? 'own' : null;
         }
 
-        $value = $properties['bcc'];
+        $value = $properties[$property];
 
         if (null === $value) {
             return [];
         }
 
         if (false === is_array($value) || false === array_is_list($value)) {
-            throw new MethodException('invalidProperties', '"bcc" must be a list of EmailAddress objects, or null.');
+            throw new MethodException('invalidProperties', sprintf('"%s" must be a list of EmailAddress objects, or null.', $property));
         }
 
         $addresses = [];
@@ -391,7 +482,8 @@ final class IdentitySetMethod implements JmapMethod
 
             if (false === is_string($email) || false === AddressHelper::isValidEmail($email)) {
                 throw new MethodException('invalidProperties', sprintf(
-                    '"bcc" holds an address that is not one: %s.',
+                    '"%s" holds an address that is not one: %s.',
+                    $property,
                     is_string($email) ? $email : json_encode($entry),
                 ));
             }
@@ -401,7 +493,8 @@ final class IdentitySetMethod implements JmapMethod
 
         if (count($addresses) > DefaultBccProvider::MAX_ADDRESSES) {
             throw new MethodException('invalidProperties', sprintf(
-                '"bcc" may hold at most %d addresses.',
+                '"%s" may hold at most %d addresses.',
+                $property,
                 DefaultBccProvider::MAX_ADDRESSES,
             ));
         }
@@ -410,34 +503,18 @@ final class IdentitySetMethod implements JmapMethod
     }
 
     /**
-     * Store what [bccIn] read, in the setting the Settings page writes.
+     * Store what addressListsIn() read, through the lists the Settings page
+     * writes with.
      *
-     * @param 'inherit'|'own'|list<string>|null $bcc
+     * @param AddressLists $lists
      */
-    private function applyBcc(Account $account, EmailAlias $alias, string|array|null $bcc): void
+    private function applyAddressLists(Account $account, EmailAlias $alias, array $lists): void
     {
-        if (null === $bcc) {
-            return;
-        }
-
-        $key = Account::defaultBccAliasSetting((int) $alias->id);
-
-        if ('inherit' === $bcc) {
-            $account->unsetSetting($key);
-
-            return;
-        }
-
-        if ('own' === $bcc) {
-            // Never over a list that is already the address's own.
-            if (null === $account->getSetting($key)) {
-                $account->setSetting($key, DefaultBccProvider::normalize($account->getSetting(Account::SETTING_DEFAULT_BCC)));
+        foreach (['bcc' => DefaultAddressList::bcc(), 'replyTo' => DefaultAddressList::replyTo()] as $property => $list) {
+            if (null !== $lists[$property]) {
+                $list->storeForAlias($account, (int) $alias->id, $lists[$property]);
             }
-
-            return;
         }
-
-        $account->setSetting($key, $bcc);
     }
 
     private function requireAddress(mixed $email): string
@@ -467,7 +544,7 @@ final class IdentitySetMethod implements JmapMethod
             }
 
             throw new MethodException('invalidProperties', sprintf(
-                'Property "%s" is not supported; plMail stores no replyTo for an identity.',
+                'Property "%s" is not supported.',
                 $property,
             ));
         }
@@ -484,6 +561,74 @@ final class IdentitySetMethod implements JmapMethod
         }
 
         return $name;
+    }
+
+    /**
+     * Add a name to an address the account already has, from a create that
+     * names that address (#764). Refused when the create names no name, or
+     * one the address already sends under — that create would be a duplicate,
+     * which is what it was always refused as.
+     *
+     * @param array<string,mixed>                $properties
+     * @param AddressLists $lists
+     *
+     * @return array{id: string, mayDelete: true}
+     */
+    private function createName(
+        Account     $account,
+        EmailAlias  $alias,
+        array       $properties,
+        array       $lists,
+        string      $creationId,
+        JmapContext $context,
+    ): array
+    {
+        $name = EmailAlias::cleanName($this->nameOrNull($properties['name'] ?? null));
+
+        if (null === $name || true === $alias->sendsUnder($name) || ($name === $account->name && null === $alias->displayName)) {
+            throw new MethodException('invalidProperties', sprintf('"%s" is already an identity on this account.', $alias->address));
+        }
+
+        if (false === $alias->addOtherName($name)) {
+            throw new MethodException('invalidProperties', sprintf(
+                '"%s" already has %d other names, which is as many as it may have.',
+                $alias->address,
+                EmailAlias::MAX_OTHER_NAMES,
+            ));
+        }
+
+        $this->applySignature($account, $alias, $properties);
+        $this->applyAddressLists($account, $alias, $lists);
+
+        $id = IdentityResolver::nameIdentityId($alias, $name);
+
+        $this->stateManager->recordCreated($account->id, JmapObjectType::Identity, $id);
+        $context->recordCreatedId($creationId, $id);
+
+        return ['id' => $id, 'mayDelete' => true];
+    }
+
+    /**
+     * The alias and name a name identity's id names, when the alias still has
+     * that name. See IdentityResolver::nameIdentityParts().
+     *
+     * @return array{0: EmailAlias, 1: string}|null
+     */
+    private function findNamed(Account $account, string $id): ?array
+    {
+        $parts = IdentityResolver::nameIdentityParts($id);
+
+        if (null === $parts) {
+            return null;
+        }
+
+        $alias = $this->findAlias($account, $parts[0]);
+
+        if (null === $alias || false === in_array($parts[1], $alias->otherNames, true)) {
+            return null;
+        }
+
+        return [$alias, $parts[1]];
     }
 
     private function findAlias(Account $account, string $id): ?EmailAlias

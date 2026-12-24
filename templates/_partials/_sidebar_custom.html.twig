@@ -28,7 +28,7 @@ one the Mail sidebar uses.
            total:  'sidebar.badge.total'|trans({ '%count%': '%count%' }),
        }|json_encode }}"
        data-sidebar-custom="{{ _sidebar.id }}"
-       class="flex flex-col {{ _drawer ? 'w-56' : 'w-full' }} h-full flex-shrink-0 overflow-hidden pane {{ _drawer ? '' : 'shell-chrome' }}">
+       class="flex flex-col {{ _drawer ? 'w-56' : 'w-full' }} h-full shrink-0 overflow-hidden pane {{ _drawer ? '' : 'shell-chrome' }}">
 
     <div class="compose-wrap pane-header flex items-center px-3 border-b border-line">
         <a href="{{ path('app_compose_new') }}"

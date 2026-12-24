@@ -14,6 +14,7 @@ use App\Entity\User\User;
 use App\Infrastructure\Doctrine\Type\EncryptedStringType;
 use App\Repository\Integration\Integration\IntegrationRepository;
 use DateTimeImmutable;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 
@@ -143,7 +144,7 @@ class Integration
      *
      * @var array<string,mixed>
      */
-    #[ORM\Column(type: 'json', options: ['jsonb' => true])]
+    #[ORM\Column(type: Types::JSONB)]
     public array $settings = [];
 
     #[ORM\Column(nullable: true)]

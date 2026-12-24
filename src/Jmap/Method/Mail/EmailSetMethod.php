@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Jmap\Method\Mail;
 
 use App\Domain\Enum\Mail\LabelRole;
+use App\Domain\DTO\Mail\MailboxRights;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\Message;
+use App\Jmap\Account\AccountNeed;
 use App\Jmap\Account\AccountResolver;
 use App\Jmap\Blob\BlobId;
 use App\Jmap\Mail\EmailPatchApplier;
+use App\Jmap\Mapper\EmailMapper;
 use App\Jmap\Mail\JmapDraftWriter;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
@@ -49,6 +52,7 @@ final class EmailSetMethod implements JmapMethod
         private readonly LabelChangePropagator $propagator,
         private readonly ThreadLabelSynchronizer $threadLabelSynchronizer,
         private readonly EmailPatchApplier $patchApplier,
+        private readonly EmailMapper $emailMapper,
         private readonly JmapDraftWriter $draftWriter,
         private readonly StateManager $stateManager,
         private readonly EntityManagerInterface $entityManager
@@ -62,7 +66,7 @@ final class EmailSetMethod implements JmapMethod
 
     public function handle(array $arguments, JmapContext $context): array
     {
-        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null);
+        $account = $this->accountResolver->resolve($context->user, $arguments['accountId'] ?? null, AccountNeed::Read);
         $accountId = $account->id;
 
         $oldState = $this->stateManager->stateFor($accountId, JmapObjectType::Email);
@@ -79,9 +83,15 @@ final class EmailSetMethod implements JmapMethod
         $destroyed = [];
         $notDestroyed = [];
 
-        $this->applyCreates($account, $arguments['create'] ?? null, $context, $created, $notCreated);
-        $this->applyUpdates($account, $arguments['update'] ?? null, $updated, $notUpdated);
-        $this->applyDestroys($account, $arguments['destroy'] ?? null, $destroyed, $notDestroyed);
+        // A shared mailbox (#1068): each operation needs its own right —
+        // writing a draft, marking mail, filing it — as on the web, so the
+        // account itself needs only reading: a member who may only write
+        // drafts marks nothing, and one who may only organize writes none.
+        $rights = $this->accountResolver->rights($context->user, $account);
+
+        $this->applyCreates($account, $rights, $arguments['create'] ?? null, $context, $created, $notCreated);
+        $this->applyUpdates($account, $rights, $arguments['update'] ?? null, $context, $updated, $notUpdated);
+        $this->applyDestroys($account, $rights, $arguments['destroy'] ?? null, $destroyed, $notDestroyed);
 
         $this->entityManager->flush();
 
@@ -104,6 +114,7 @@ final class EmailSetMethod implements JmapMethod
      */
     private function applyCreates(
         Account $account,
+        MailboxRights $rights,
         mixed $create,
         JmapContext $context,
         array &$created,
@@ -125,8 +136,20 @@ final class EmailSetMethod implements JmapMethod
                 continue;
             }
 
+            if (false === $rights->mayDraft()) {
+                $notCreated[$creationId] = self::forbidden();
+                continue;
+            }
+
             try {
                 $message = $this->draftWriter->create($account, $properties);
+
+                // Who wrote a shared mailbox's draft (#1008, #1068), as the
+                // web composer records it.
+                if ($account->usr !== $context->user) {
+                    $message->sentBy    = $context->user;
+                    $message->startedBy = $context->user;
+                }
             } catch (MethodException $exception) {
                 $notCreated[$creationId] = $exception->toError();
                 continue;
@@ -153,7 +176,7 @@ final class EmailSetMethod implements JmapMethod
      * @param array<string,mixed> $updated
      * @param array<string,mixed> $notUpdated
      */
-    private function applyUpdates(Account $account, mixed $update, array &$updated, array &$notUpdated): void
+    private function applyUpdates(Account $account, MailboxRights $rights, mixed $update, JmapContext $context, array &$updated, array &$notUpdated): void
     {
         if (null === $update) {
             return;
@@ -178,8 +201,13 @@ final class EmailSetMethod implements JmapMethod
                 continue;
             }
 
+            if (false === self::mayPatch($rights, $patch)) {
+                $notUpdated[$id] = self::forbidden();
+                continue;
+            }
+
             try {
-                $this->patchApplier->apply($account, $message, $patch);
+                $readChanged = $this->patchApplier->apply($account, $message, $patch, $context->user);
             } catch (MethodException $exception) {
                 $notUpdated[$id] = $exception->toError();
                 continue;
@@ -188,7 +216,8 @@ final class EmailSetMethod implements JmapMethod
             $this->stateManager->recordUpdated($account->id, JmapObjectType::Email, $id);
             $this->recordThread($account, $message);
             // null = "no properties changed beyond what the client asked for".
-            $updated[$id] = null;
+            // The one that can is the read state, when archiving follows it.
+            $updated[$id] = true === $readChanged ? ['keywords' => $this->emailMapper->keywords($message)] : null;
         }
     }
 
@@ -196,7 +225,7 @@ final class EmailSetMethod implements JmapMethod
      * @param list<string>        $destroyed
      * @param array<string,mixed> $notDestroyed
      */
-    private function applyDestroys(Account $account, mixed $destroy, array &$destroyed, array &$notDestroyed): void
+    private function applyDestroys(Account $account, MailboxRights $rights, mixed $destroy, array &$destroyed, array &$notDestroyed): void
     {
         if (null === $destroy) {
             return;
@@ -215,6 +244,11 @@ final class EmailSetMethod implements JmapMethod
 
             if (null === $message) {
                 $notDestroyed[$id] = ['type' => 'notFound', 'description' => 'No such Email in this account.'];
+                continue;
+            }
+
+            if (false === ($message->isDraft() ? $rights->mayDraft() : $rights->mayOrganize())) {
+                $notDestroyed[$id] = self::forbidden();
                 continue;
             }
 
@@ -237,6 +271,38 @@ final class EmailSetMethod implements JmapMethod
 
             $destroyed[] = $id;
         }
+    }
+
+    /**
+     * Whether a patch is within these rights: keywords alone are marking
+     * (read, flagged), mailboxIds are filing, anything else is writing the
+     * draft.
+     *
+     * @param array<mixed> $patch
+     */
+    private static function mayPatch(MailboxRights $rights, array $patch): bool
+    {
+        foreach (array_keys($patch) as $path) {
+            $root = explode('/', (string) $path, 2)[0];
+
+            $allowed = match ($root) {
+                'keywords'   => $rights->mayFlag(),
+                'mailboxIds' => $rights->mayOrganize(),
+                default      => $rights->mayDraft(),
+            };
+
+            if (false === $allowed) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** @return array{type: string, description: string} */
+    private static function forbidden(): array
+    {
+        return ['type' => 'forbidden', 'description' => 'Your access to this shared mailbox does not allow this.'];
     }
 
     /**

@@ -38,6 +38,7 @@ final readonly class TaskPaneReader
         private CalendarTimeResolver $time,
         private TaskSyncSources      $sources,
         private TaskChangeReader     $changes,
+        private SharedTaskLists      $shared,
     ) {}
 
     /**
@@ -64,10 +65,14 @@ final readonly class TaskPaneReader
         if (null !== $only) {
             $lists = array_values(array_filter($lists, static fn (TaskList $candidate): bool => in_array((int) $candidate->id, $only, true)));
         }
-        $list    = null === $query->listId ? null : $this->lists->findOwned($user, $query->listId);
+        $list    = $this->listOf($user, $query->listId);
 
         // Writable, or where new tasks land: quick add has to land somewhere it can.
         $addTo = null !== $list && false === $list->isReadOnly ? $list : $this->provisioner->landingFor($user);
+
+        // A shared mailbox's list the reader may only read (#1023) takes no
+        // task from them: the pane draws no quick add for it.
+        $shared = null === $list ? null : $this->shared->find($user, (int) $list->id);
 
         $isMyDay  = TaskView::MyDay === $query->view;
         $sections = true === $isMyDay
@@ -100,7 +105,22 @@ final readonly class TaskPaneReader
             null === $inScope ? null : $mode,
             $faded,
             $sequence,
+            $this->shared->all($user),
+            null !== $shared && false === $shared->editable,
         );
+    }
+
+    /**
+     * The list a pane names: one of the reader's, or a shared mailbox's they
+     * may read (#1023). Anything else is no list, and the pane shows them all.
+     */
+    private function listOf(User $user, ?int $id): ?TaskList
+    {
+        if (null === $id) {
+            return null;
+        }
+
+        return $this->lists->findOwned($user, $id) ?? $this->shared->find($user, $id)?->list;
     }
 
     /**
@@ -120,7 +140,7 @@ final readonly class TaskPaneReader
     {
         [$only, $faded] = $this->narrowing($user, $inScope, $mode);
         $now    = $now ?? new DateTimeImmutable();
-        $list   = null === $query->listId ? null : $this->lists->findOwned($user, $query->listId);
+        $list   = $this->listOf($user, $query->listId);
         $offset = max(0, $offset);
 
         // One more than a page, to know whether there is another without counting.

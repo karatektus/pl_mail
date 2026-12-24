@@ -40,6 +40,6 @@ export TEST_TOKEN=_unit
 php bin/console doctrine:database:create --if-not-exists --quiet
 php bin/console app:db:migrate --no-interaction --quiet
 php bin/console app:test:seed-user --quiet
-php bin/console app:test:seed-user --admin --email=e2e-admin@plmail.test --password=e2e-admin-password --quiet
+php bin/console app:test:seed-user --admin --email=e2e-admin@plmail.test --quiet
 
 exec php vendor/bin/phpunit "$@"

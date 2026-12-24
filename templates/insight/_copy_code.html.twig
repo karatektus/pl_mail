@@ -1,0 +1,33 @@
+{#
+insight/_copy_code.html.twig
+─────────────────────────────────────────────────────────────────────────────
+The button that puts a login code on the clipboard.
+
+Accepts:
+  code   string, the code alone: a card's title also names who sent it
+  class  optional extra classes for the button
+
+Shared by the radar card, the pane strip and the reading-pane strip, like
+_external_link. The source is sr-only rather than hidden so that the button's
+name says which code, where a list carries several.
+#}
+<button type="button"
+        data-controller="ui--clipboard"
+        data-action="click->ui--clipboard#copy"
+        data-ui--clipboard-confirm-text-value="{{ 'clipboard.copied'|trans }}"
+        data-ui--clipboard-failed-text-value="{{ 'clipboard.copy_failed'|trans }}"
+        data-insight-copy
+        class="inline-grid shrink-0 cursor-pointer items-center rounded-full bg-accent
+               px-2.5 py-1 text-xs font-medium text-accent-ink hover:bg-accent-strong transition-colors {{ class|default('') }}">
+    {# As wide as "Copied" from the start: a card that grew with the word
+       pushed the next one onto a line of its own, and the mail down with it. #}
+    <span class="invisible col-start-1 row-start-1 inline-flex items-center gap-1.5" aria-hidden="true">
+        <i class="fa-solid fa-check text-[10px]"></i>
+        {{ 'clipboard.copied'|trans }}
+    </span>
+    <span class="col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5">
+        <i data-ui--clipboard-target="icon" class="fa-solid fa-copy text-[10px]" aria-hidden="true"></i>
+        <span data-ui--clipboard-target="label" aria-live="polite">{{ 'insights.card.copy'|trans }}</span>
+    </span>
+    <span data-ui--clipboard-target="source" class="sr-only">{{ code }}</span>
+</button>

@@ -6,9 +6,11 @@ namespace App\Controller\Settings;
 
 use App\Controller\ChecksCsrf;
 use App\Domain\Enum\Mail\CategorySource;
+use App\Entity\Mail\Account;
 use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\ReclassifyRecentMessage;
-use App\Infrastructure\Messaging\Message\ResortMailboxMessage;
+use App\Service\Mail\CategorySortingSettings;
+use App\Service\Mail\MailboxTabSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -67,15 +69,21 @@ final class CategorySortingController extends AbstractController
      */
     private const int MAX_RECLASSIFY = 500;
 
-    public function __construct(private readonly MessageBusInterface $bus)
-    {
+    public function __construct(
+        private readonly MessageBusInterface $bus,
+        private readonly MailboxTabSettings $tabSettings,
+        private readonly CategorySortingSettings $sorting,
+    ) {
     }
 
     #[Route('', name: 'update', methods: ['POST'])]
     public function update(Request $request, EntityManagerInterface $em): Response
     {
-        /** @var User $user */
-        $user = $this->getUser();
+        /** @var User $reader */
+        $reader = $this->getUser();
+
+        // An organisation mailbox's settings when one is named (#1096).
+        [$user, $mailbox] = $this->tabSettings->ownerFor($request, $reader);
 
         $this->assertCsrf($request, 'settings-sorting');
 
@@ -87,7 +95,7 @@ final class CategorySortingController extends AbstractController
         // The card submits on change and the browser will happily post the
         // option that is already selected — re-filing a mailbox for that would
         // be minutes of a worker spent writing the answers back unchanged.
-        $before = [$user->categorySorting->source, $user->categorySorting->overrideProvider];
+        $before = $this->sorting->before($user);
 
         if (true === $request->request->has('source')) {
             // from_() rather than from(), so a hand-edited request sorts mail
@@ -108,31 +116,18 @@ final class CategorySortingController extends AbstractController
 
         // The same: the account page's tabs (#55) are a way of showing the
         // inbox, not of filing it.
-        if (true === $request->request->has('accountTabs')) {
+        if (null === $mailbox && true === $request->request->has('accountTabs')) {
             $user->accountInboxTabs = '1' === (string) $request->request->get('accountTabs');
         }
 
         $em->flush();
 
-        if ($before !== [$user->categorySorting->source, $user->categorySorting->overrideProvider]) {
-            // RE-FILED HERE, RATHER THAN LEFT FOR AN ADMINISTRATOR TO RE-FILE.
-            //
-            // This card used to say "changing this decides how mail arriving
-            // from now on is sorted", which leaves a mailbox sorted two
-            // different ways depending on when each message landed — an
-            // incoherent state nobody chose, produced by a setting they did.
-            //
-            // It is affordable because MessageCategorizer reads only persisted
-            // data: no IMAP, no model, no network at all. A re-sort is a scan
-            // and a column write, which is worker-shaped work rather than
-            // request-shaped — hence a dispatch and not a loop.
-            //
-            // AFTER the flush, so the worker cannot read the row before the new
-            // setting is on it.
-            $this->bus->dispatch(new ResortMailboxMessage((int) $user->id));
-        }
+        // RE-FILED HERE, RATHER THAN LEFT FOR AN ADMINISTRATOR TO RE-FILE:
+        // a mailbox sorted two ways depending on when each message landed is
+        // a state nobody chose. See CategorySortingSettings.
+        $this->sorting->afterFlush($user, $before);
 
-        return $this->redirectToRoute('app_settings_page', ['page' => 'categories']);
+        return $this->back($mailbox);
     }
 
     /**
@@ -157,8 +152,9 @@ final class CategorySortingController extends AbstractController
     #[Route('/again', name: 'again', methods: ['POST'])]
     public function again(Request $request): Response
     {
-        /** @var User $user */
-        $user = $this->getUser();
+        /** @var User $reader */
+        $reader           = $this->getUser();
+        [$user, $mailbox] = $this->tabSettings->ownerFor($request, $reader);
 
         $this->assertCsrf($request, 'settings-sorting');
 
@@ -169,6 +165,13 @@ final class CategorySortingController extends AbstractController
 
         $this->bus->dispatch(new ReclassifyRecentMessage((int) $user->id, $limit));
 
-        return $this->redirectToRoute('app_settings_page', ['page' => 'categories']);
+        return $this->back($mailbox);
+    }
+
+    private function back(?Account $mailbox): Response
+    {
+        return null !== $mailbox
+            ? $this->redirectToRoute('app_mailbox_tabs', ['id' => $mailbox->id])
+            : $this->redirectToRoute('app_settings_page', ['page' => 'categories']);
     }
 }

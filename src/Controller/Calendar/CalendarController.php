@@ -4,22 +4,24 @@ declare(strict_types=1);
 
 namespace App\Controller\Calendar;
 
-use App\Service\Layout\WorkspaceScope;
 use App\Controller\ChecksCsrf;
 use App\Domain\DTO\Calendar\EventCopy;
 use App\Domain\DTO\Layout\LayoutPane;
 use App\Domain\Enum\Calendar\AlertAction;
 use App\Domain\Enum\Calendar\CalendarView;
 use App\Domain\Enum\Calendar\EventStatus;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Helper\DefaultEventStart;
 use App\Domain\Helper\EventColor;
 use App\Entity\Calendar\Calendar;
 use App\Entity\Calendar\CalendarEvent;
 use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\SyncCalendarMessage;
-use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
 use App\Repository\Calendar\Calendar\CalendarRepository;
+use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
 use App\Repository\Calendar\EventSourceLink\EventSourceLinkRepository;
+use App\Security\Policy\RequiresFeature;
+use App\Security\Voter\CalendarVoter;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Calendar\Alert\AlertReader;
 use App\Service\Calendar\CalendarEventWriter;
@@ -28,10 +30,12 @@ use App\Service\Calendar\CalendarRangeReader;
 use App\Service\Calendar\CalendarTimeResolver;
 use App\Service\Calendar\EventClusterer;
 use App\Service\Calendar\EventCopyResolver;
+use App\Service\Calendar\SharedCalendars;
 use App\Service\Calendar\EventDismisser;
 use App\Service\Calendar\EventInstanceEditor;
 use App\Service\Calendar\EventMover;
 use App\Service\Calendar\RecurrenceRuleConverter;
+use App\Service\Layout\WorkspaceScope;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
@@ -82,6 +86,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 #[Route('/calendar', name: 'app_calendar_')]
 #[IsGranted('IS_AUTHENTICATED')]
+#[RequiresFeature(PolicyKey::Groupware)]
 final class CalendarController extends AbstractController
 {
     use ChecksCsrf;
@@ -114,6 +119,7 @@ final class CalendarController extends AbstractController
         private readonly EventSourceLinkRepository $sourceLinks,
         private readonly CalendarEventRepository $calendarEventRepository,
         private readonly WorkspaceScope         $workspaceScope,
+        private readonly SharedCalendars        $shared,
     ) {
     }
 
@@ -157,7 +163,7 @@ final class CalendarController extends AbstractController
         }
 
         if (1 === preg_match('/^\d+$/', $asked)) {
-            $calendar = $this->calendars->findOneForUser($user, (int) $asked);
+            $calendar = $this->calendars->findOneForUser($user, (int) $asked) ?? $this->shared->find($user, (int) $asked)?->calendar;
 
             if (null !== $calendar) {
                 $user->setCalendarPaneFilterFor($paneId, (int) $calendar->id);
@@ -169,7 +175,7 @@ final class CalendarController extends AbstractController
 
         $id = $user->calendarPaneFilterFor($paneId);
 
-        return null === $id ? null : $this->calendars->findOneForUser($user, $id);
+        return null === $id ? null : ($this->calendars->findOneForUser($user, $id) ?? $this->shared->find($user, $id)?->calendar);
     }
 
     /**
@@ -329,7 +335,7 @@ final class CalendarController extends AbstractController
     #[Route('/event/{id}/details', name: 'event_details', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function eventDetails(Request $request, CalendarEvent $event): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $event);
+        $this->denyAccessUnlessGranted(CalendarVoter::READ, $event);
 
         $zone     = $this->time->eventZone($event, $this->currentUser());
         $instance = $this->instances->instance($event, $request->query->getString('instance'));
@@ -349,7 +355,9 @@ final class CalendarController extends AbstractController
             'title'        => null === $instance ? (string) $event->title : $this->instances->titleOf($event, $instance),
             'startsAt'     => $startsAt->setTimezone($zone),
             'endsAt'       => $endsAt->setTimezone($zone),
-            'timeZone'     => $event->timeZone,
+            // Named only where it is the event's own clock: an instant in UTC is
+            // shown on the reader's (CalendarTimeResolver::eventZone()).
+            'timeZone'     => $zone->getName() === $event->timeZone ? $event->timeZone : null,
             'displayZone'  => true === $event->isAllDay ? false : $zone->getName(),
             'recurrenceId' => $this->instances->identify($instance),
             'source'       => $source,
@@ -360,7 +368,7 @@ final class CalendarController extends AbstractController
     #[Route('/event/{id}/edit', name: 'event_edit', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function eventEdit(Request $request, CalendarEvent $event): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $event);
+        $this->denyAccessUnlessGranted(CalendarVoter::EDIT, $event);
 
         $zone     = $this->time->eventZone($event, $this->currentUser());
         $instance = $this->instances->instance($event, $request->query->getString('instance'));
@@ -374,7 +382,7 @@ final class CalendarController extends AbstractController
             'title'        => null === $instance ? (string) $event->title : $this->instances->titleOf($event, $instance),
             'startsAt'     => $startsAt->setTimezone($zone),
             'endsAt'       => $endsAt->setTimezone($zone),
-            'timeZone'     => $event->timeZone ?? $this->time->zoneFor($this->currentUser())->getName(),
+            'timeZone'     => (true === $event->isAllDay ? $this->time->zoneFor($this->currentUser()) : $zone)->getName(),
             // The clock the fields are printed on, and it has to be the one
             // they were converted to just above — Twig's `|date` re-converts to
             // whatever TwigTimezoneSubscriber last set, which is the *user's*
@@ -486,16 +494,27 @@ final class CalendarController extends AbstractController
 
         $this->ensureCalendars($user);
 
-        $targets = $this->copies->chosen(
-            $this->copies->optionsFor($event, $user),
-            $request->request->all('calendars'),
-        );
+        $options = $this->copies->optionsFor($event, $user);
+        $targets = $this->copies->chosen($options, $request->request->all('calendars'));
 
         // Every calendar unticked is an edit with nowhere to go. Refused rather
         // than performed silently, because a save that redraws the calendar
-        // unchanged reads as a save that did not work.
+        // unchanged reads as a save that did not work. With local calendars off
+        // (#912) there may be nothing to tick, and then it says what to connect.
         if ([] === $targets) {
-            return $this->refused($request, $event, $user, ['_' => 'calendar.error.no_copies']);
+            $nowhere = true === $user->syncedCalendarsOnly
+                && false === array_any($options, static fn (EventCopy $copy): bool => false === $copy->isRefused());
+
+            return $this->refused($request, $event, $user, [
+                '_' => true === $nowhere ? 'calendar.error.no_synced' : 'calendar.error.no_copies',
+            ]);
+        }
+
+        // A shared mailbox's calendar (#1020) takes an event alone: its row is
+        // the mailbox owner's, and one UID cannot be kept in step between
+        // their calendar and the reader's.
+        if (count($targets) > 1 && [] !== array_filter($targets, static fn (EventCopy $target): bool => $target->calendar->usr !== $user)) {
+            return $this->refused($request, $event, $user, ['_' => 'calendar.error.shared_alone']);
         }
 
         $isInstanceScope = self::SCOPE_INSTANCE === $request->request->getString('scope');
@@ -549,6 +568,10 @@ final class CalendarController extends AbstractController
         // to have been corrected — see where this is read, below the write.
         $openedOnContent = null === $event ? null : $this->contentOf($event);
 
+        // A time with no zone keeps having none: the form shows no zone to
+        // choose, so saving it is no decision to give the event one.
+        $keepsFloating = false === $isAllDay && true === $event?->hasFloatingTime();
+
         // Where the user is put down afterwards. Read off the first copy
         // written rather than off the posted field, because "all events" from
         // an editor opened on one occurrence rebases the series — and any copy
@@ -580,8 +603,10 @@ final class CalendarController extends AbstractController
 
             $instance = true === $isInstanceScope ? $openedOn : null;
 
-            $copyStart = $startsAt;
-            $copyEnd   = $endsAt;
+            // The same hour on each calendar's own clock, for a time with no zone.
+            $clock     = true === $keepsFloating ? $this->time->calendarZone($target->calendar) : $zone;
+            $copyStart = new DateTimeImmutable($startsAt->format('Y-m-d H:i:s'), $clock);
+            $copyEnd   = new DateTimeImmutable($endsAt->format('Y-m-d H:i:s'), $clock);
 
             // "All events", from an editor that was opened on one of them. The
             // fields carry the INSTANCE's times, so they are read as the change
@@ -590,7 +615,7 @@ final class CalendarController extends AbstractController
             // occurrence moves the whole series onto that day. See
             // EventInstanceEditor::seriesTimesFor().
             if (null === $instance && null !== $openedOn) {
-                [$copyStart, $copyEnd] = $this->instances->seriesTimesFor($copy, $openedOn, $startsAt, $endsAt);
+                [$copyStart, $copyEnd] = $this->instances->seriesTimesFor($copy, $openedOn, $copyStart, $copyEnd);
             }
 
             if (0 === $index) {
@@ -649,11 +674,13 @@ final class CalendarController extends AbstractController
                 // every copy of the meeting onto a single calendar, collapsing
                 // rows that each hold their own remoteId, etag and sync state.
                 calendar:       $target->calendar,
-                user:           $user,
+                // The calendar's owner: on a shared mailbox's calendar, the
+                // mailbox owner, whoever is saving (#1020).
+                user:           $target->calendar->usr ?? $user,
                 title:          $request->request->getString('title') ?: 'Untitled',
                 startsAt:       $copyStart,
                 endsAt:         $copyEnd,
-                timeZone:       $zone->getName(),
+                timeZone:       true === $keepsFloating ? null : $zone->getName(),
                 isAllDay:       $isAllDay,
                 location:       $request->request->getString('location') ?: null,
                 description:    $request->request->getString('description') ?: null,
@@ -749,7 +776,7 @@ final class CalendarController extends AbstractController
         $hidden = [];
 
         foreach ($targets as $target) {
-            if (false === $target->calendar->isVisible) {
+            if (true === $target->isHidden) {
                 $hidden[] = (string) $target->calendar->name;
             }
         }
@@ -870,7 +897,7 @@ final class CalendarController extends AbstractController
     #[Route('/event/{id}/delete', name: 'event_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function eventDelete(Request $request, CalendarEvent $event): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $event);
+        $this->denyAccessUnlessGranted(CalendarVoter::EDIT, $event);
         $this->assertCsrf($request, 'calendar_event_delete' . $event->id, '_deleteToken');
 
         $date    = $request->request->getString('date') ?: (new DateTimeImmutable())->format('Y-m-d');
@@ -1101,6 +1128,8 @@ final class CalendarController extends AbstractController
             // its links carry: null is the first. See paneId().
             'paneId'    => $paneId,
             'calendars' => $this->calendars->findForUser($user),
+            // Shared mailboxes' calendars (#1020), for their names and locks.
+            'sharedCalendars' => $this->shared->all($user),
             'range'     => $this->rangeReader->read($user, $view, $anchor, $readOnly),
             'paneOnly'  => $only,
             // The scope control is drawn only where the workspace has one.
@@ -1196,7 +1225,9 @@ final class CalendarController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $event);
+        // Its owner, or a member of the shared mailbox whose calendar it is,
+        // with Organize (#1020).
+        $this->denyAccessUnlessGranted(CalendarVoter::EDIT, $event);
 
         return $event;
     }
@@ -1286,13 +1317,11 @@ final class CalendarController extends AbstractController
 
         // Rebuilt rather than taken from optionsFor(), whose $isChosen is what
         // the editor OPENS as — the stored state — and not what this user just
-        // ticked. Read-only calendars stay unticked by the same rule the
-        // resolver applies, since a refusal is no reason to start offering one.
+        // ticked. Calendars nothing may write stay unticked by the same rule
+        // the resolver applies, since a refusal is no reason to start offering one.
         $copies = array_map(
-            static fn (EventCopy $copy): EventCopy => new EventCopy(
-                $copy->calendar,
-                $copy->event,
-                false === $copy->calendar->isReadOnly
+            static fn (EventCopy $copy): EventCopy => $copy->withChosen(
+                false === $copy->isRefused()
                     && true === in_array((int) $copy->calendar->id, $posted, true),
             ),
             $this->copies->optionsFor($event, $user),
@@ -1301,6 +1330,8 @@ final class CalendarController extends AbstractController
         return $this->render('calendar/_event_modal.stream.html.twig', [
             'event'        => $event,
             'copies'       => $copies,
+            // As the user left it, so the list does not fold up under them.
+            'showHidden'   => $request->request->getBoolean('showHiddenCalendars'),
             'title'        => $request->request->getString('title'),
             'startsAt'     => $startsAt,
             'endsAt'       => $endsAt,

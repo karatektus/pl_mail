@@ -63,9 +63,9 @@ function sendPill(page: Page, scope: string) {
 async function openDock(page: Page): Promise<void> {
     await page.goto("/mail/inbox");
     await page.getByRole("link", { name: "Compose" }).first().click();
-    await expect(page.locator(`${DOCK} .ts-control`).first()).toBeVisible();
+    await expect(page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control`).first()).toBeVisible();
 
-    const to = page.locator(`${DOCK} .ts-control input`).first();
+    const to = page.locator(`${DOCK} [data-compose--compose-target='toField'] .ts-control input`).first();
     await to.fill(VALID);
     await to.press("Enter");
     await page.locator(`${DOCK} [data-compose--compose-target="subject"]`).fill("Send cancel subject");

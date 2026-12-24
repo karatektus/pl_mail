@@ -56,21 +56,16 @@ final readonly class ListViewResolver
      * The page size used when draining a view.
      *
      * Large, because the whole point is to not stop at a page — but bounded,
-     * because this walks into a query that can return a mailbox. Draining in
-     * pages keeps the hydration flat rather than loading a hundred thousand
-     * rows into one array.
+     * because this walks into a query that can return a mailbox. The rows are
+     * handed out page by page and never collected here, so a caller that lets
+     * go of each one keeps the hydration flat however long the view is.
+     *
+     * There is no ceiling on the whole. There was one of ten thousand, meant to
+     * spare a mailbox from being left half-changed, and it did exactly that:
+     * "mark all read" over twenty-one thousand conversations did the first ten
+     * thousand and reported itself done (#1184).
      */
     private const int CHUNK = 500;
-
-    /**
-     * A ceiling, and a deliberate one.
-     *
-     * A user with a quarter of a million messages who selects everything and
-     * presses Delete should get a refusal rather than a request that runs until
-     * something times out and leaves the mailbox half-changed. The number is
-     * far above any real selection and far below anything that hurts.
-     */
-    public const int LIMIT = 10_000;
 
     public function __construct(
         private MessageThreadRepository       $threads,
@@ -108,15 +103,15 @@ final readonly class ListViewResolver
      *                      the label id for `label`, the query for `search`,
      *                      ignored otherwise
      *
-     * @return list<MessageThread> at most self::LIMIT of them
+     * @return \Generator<int, MessageThread> every one of them, a page at a time
      */
-    public function threadsIn(User $user, string $scope, string $value, bool $unreadOnly): array
+    public function threadsIn(User $user, string $scope, string $value, bool $unreadOnly): \Generator
     {
         if (self::SEARCH === $scope) {
             return $this->searchResults($user, $value);
         }
 
-        /** @var list<MessageThread> */
+        /** @var \Generator<int, MessageThread> */
         return $this->drain($this->threads, $user, $scope, $value, $unreadOnly);
     }
 
@@ -129,16 +124,16 @@ final readonly class ListViewResolver
      * setting, so a search posts the thread level and `search` falls through
      * page() to nothing here.
      *
-     * @return list<Message> at most self::LIMIT of them
+     * @return \Generator<int, Message> every one of them, a page at a time
      */
-    public function emailsIn(User $user, string $scope, string $value, bool $unreadOnly): array
+    public function emailsIn(User $user, string $scope, string $value, bool $unreadOnly): \Generator
     {
-        /** @var list<Message> */
+        /** @var \Generator<int, Message> */
         return $this->drain($this->emails, $user, $scope, $value, $unreadOnly);
     }
 
     /**
-     * Every conversation a search matches, chunk by chunk, up to self::LIMIT.
+     * Every conversation a search matches, chunk by chunk.
      *
      * The query is parsed again from what was typed, by the parser the page
      * used, rather than stored parsed: the job then holds one string a person
@@ -151,64 +146,50 @@ final readonly class ListViewResolver
      * The unread filter is not read: the search page has none, and `is:unread`
      * is part of the query.
      *
-     * @return list<MessageThread>
+     * @return \Generator<int, MessageThread>
      */
-    private function searchResults(User $user, string $value): array
+    private function searchResults(User $user, string $value): \Generator
     {
         $query = $this->parser->parse(trim($value));
 
         if (true === $query->isEmpty()) {
-            return [];
+            return;
         }
 
         $withBodyRescue = $this->search->needsBodyRescue($user, $query);
 
-        $page  = 1;
-        $found = [];
+        $page = 1;
 
         do {
             $batch = $this->search->bulkPage($user, $query, $withBodyRescue, $page, self::CHUNK);
 
-            foreach ($batch as $thread) {
-                $found[] = $thread;
-
-                if (count($found) >= self::LIMIT) {
-                    return $found;
-                }
+            foreach ($batch as $row) {
+                yield $row;
             }
 
             ++$page;
         } while (count($batch) === self::CHUNK);
-
-        return $found;
     }
 
     /**
      * Every row of a view, page by page, at the level $lists lists — the two
      * repositories answer the same methods (App\Service\Mail\MailLists).
      *
-     * @return list<MessageThread|Message>
+     * @return \Generator<int, MessageThread|Message>
      */
-    private function drain(MessageThreadRepository|MessageListRepository $lists, User $user, string $scope, string $value, bool $unreadOnly): array
+    private function drain(MessageThreadRepository|MessageListRepository $lists, User $user, string $scope, string $value, bool $unreadOnly): \Generator
     {
-        $page  = 1;
-        $found = [];
+        $page = 1;
 
         do {
             $batch = $this->page($lists, $user, $scope, $value, $unreadOnly, $page);
 
-            foreach ($batch as $thread) {
-                $found[] = $thread;
-
-                if (count($found) >= self::LIMIT) {
-                    return $found;
-                }
+            foreach ($batch as $row) {
+                yield $row;
             }
 
             ++$page;
         } while (count($batch) === self::CHUNK);
-
-        return $found;
     }
 
     /**
@@ -247,9 +228,9 @@ final readonly class ListViewResolver
             // A key that LOOKS like one of theirs and does not resolve — the
             // category was deleted since the page was drawn, or never was theirs
             // — selects nothing. Falling back to Primary, as a mistyped built-in
-            // name does, would point a whole-view archive or trash at up to ten
-            // thousand conversations that were never on screen, because the job
-            // resolves the view when it RUNS, not when the button was pressed.
+            // name does, would point a whole-view archive or trash at
+            // conversations that were never on screen, because the job resolves
+            // the view when it RUNS, not when the button was pressed.
             //
             // And the inbox is one of the reader's unified inboxes (#265): the
             // value names it ahead of the tab. One that is not theirs, or is
@@ -291,7 +272,9 @@ final readonly class ListViewResolver
             // error: this is reached from a bulk write, and the honest answer
             // to "act on a label you do not own" is that there is nothing to
             // act on.
-            if (null === $label || $label->usr?->id !== $user->id) {
+            // Or a label of a mailbox of theirs that owns its labels (#1014):
+            // a whole-view job only ever acts on their own mailboxes.
+            if (null === $label || ($user->id !== $label->usr?->id && $user->id !== $label->account?->usr?->id)) {
                 return [];
             }
 

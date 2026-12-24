@@ -26,6 +26,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use App\Domain\Trait\TimestampableTrait;
 use Doctrine\ORM\Mapping as ORM;
+use SortDirection;
 
 // Remote-id uniqueness per account: one row per Gmail/Graph/JMAP message. The
 // batch handlers dedup in PHP before inserting, but that check is a read on
@@ -56,6 +57,8 @@ use Doctrine\ORM\Mapping as ORM;
 // provider key is looked up account-scoped, so account trails it the same way
 // the provider-id constraints above are ordered.
 #[ORM\Index(name: 'idx_message_message_id', columns: ['message_id'])]
+#[ORM\Index(name: 'idx_message_sent_by', columns: ['sent_by_id'], options: ['where' => '(sent_by_id IS NOT NULL)'])]
+#[ORM\Index(name: 'idx_message_started_by', columns: ['started_by_id'], options: ['where' => '(started_by_id IS NOT NULL)'])]
 // The copy matcher's first question when the server names its emails (#415):
 // partial, because only Gmail and RFC 8474 servers do, and nearly every row
 // is null here.
@@ -65,10 +68,15 @@ use Doctrine\ORM\Mapping as ORM;
 // first. Without it, every poll of every folder sequentially scans the
 // account's messages to find the handful that went missing.
 #[ORM\Index(name: 'idx_message_vanished', columns: ['account_id', 'vanished_at'])]
-// Email/query's default order, newest first. The migration creates it as
-// (account_id, received_at DESC NULLS LAST, id DESC) to match that ORDER BY;
+// An account's mail by arrival, for the reads bounded by received_at. The
+// migration creates it as (account_id, received_at DESC NULLS LAST, id DESC);
 // the comparator does not see directions. See Version20260923140200.
 #[ORM\Index(name: 'idx_message_account_received_at', columns: ['account_id', 'received_at', 'id'])]
+// Email/query's default order, newest first, over the date a client is shown
+// (MessageJmapRepository::DATED_AT). The migration creates it as (account_id,
+// COALESCE(received_at, sent_at, created_at) DESC NULLS LAST, id DESC); the
+// comparator sees neither directions nor the expression, only the two columns.
+#[ORM\Index(name: 'idx_message_account_dated_at', columns: ['account_id', 'id'])]
 // Admin → Performance's two arrival queries: one account's mail by when the
 // provider accepted it. They cannot use the index above, because they no
 // longer measure from received_at.
@@ -252,6 +260,34 @@ class Message extends MessageModel
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $fromAddress = null;
 
+    /**
+     * The person who wrote and sent this from plMail (#1004), apart from the
+     * address in From: on a shared mailbox the two differ. Checked again when
+     * the send runs (MessageSendService), so a writer who lost the right since
+     * is refused. Null for mail that came in, and for drafts written before
+     * this was recorded, which are their account owner's.
+     */
+    #[ORM\ManyToOne(targetEntity: \App\Entity\User\User::class)]
+    #[ORM\JoinColumn(name: 'sent_by_id', nullable: true, onDelete: 'SET NULL')]
+    public ?\App\Entity\User\User $sentBy = null;
+
+    /**
+     * The person who first saved this draft (#1050). $sentBy is whoever saved
+     * it last — on a shared mailbox's draft the two can differ, and the
+     * members see both. Set once, by DraftPersister.
+     */
+    #[ORM\ManyToOne(targetEntity: \App\Entity\User\User::class)]
+    #[ORM\JoinColumn(name: 'started_by_id', nullable: true, onDelete: 'SET NULL')]
+    public ?\App\Entity\User\User $startedBy = null;
+
+    /**
+     * Whether $sentBy went in `Sender:` with the mailbox in `From:` (#1004),
+     * rather than sending as the mailbox. Recorded when the send is built,
+     * for the "Answered by" line members see (#1050).
+     */
+    #[ORM\Column(options: ['default' => false])]
+    public bool $sentOnBehalf = false;
+
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $fromName = null;
 
@@ -263,6 +299,15 @@ class Message extends MessageModel
 
     #[ORM\Column(nullable: true)]
     public ?array $bccAddresses = null;
+
+    /**
+     * Where replies go when not to From (#1237), written as the Reply-To header
+     * on send. Mail that came in keeps its own in $headers.
+     *
+     * @var list<array{name: ?string, address: string}>|null
+     */
+    #[ORM\Column(nullable: true)]
+    public ?array $replyToAddresses = null;
 
 
 
@@ -555,7 +600,7 @@ class Message extends MessageModel
      * @var Collection<int, MessageLocation>
      */
     #[ORM\OneToMany(targetEntity: MessageLocation::class, mappedBy: 'message', cascade: ['persist'], orphanRemoval: true)]
-    #[ORM\OrderBy(['id' => 'ASC'])]
+    #[ORM\OrderBy(['id' => SortDirection::Ascending])]
     public private(set) Collection $locations;
 
     /**
@@ -766,6 +811,21 @@ class Message extends MessageModel
      */
     #[ORM\Column(name: 'read_receipt_requested', nullable: true)]
     public ?bool $readReceiptRequested = null;
+
+    /**
+     * The emoji, when this message is a reaction (#1151) — a Gmail one coming
+     * in, or one this user sent. See EmailReaction for the format.
+     *
+     * Read once, at ingest, from the part that says it, and kept here rather
+     * than looked up again: the conversation view hides every reaction whose
+     * message is in the conversation, and asking that of the parts on every
+     * open would be a blob read per message. The message it reacts to is not
+     * stored — it is the one its In-Reply-To names, in the same conversation,
+     * found where it is drawn (ConversationReactions). A target that is not
+     * there leaves the reaction an ordinary message, as Gmail does.
+     */
+    #[ORM\Column(length: 64, nullable: true)]
+    public ?string $reaction = null;
 
     /**
      * When the other end read a message WE sent, per an MDN that came back.
@@ -1169,6 +1229,33 @@ class Message extends MessageModel
         }
 
         return false;
+    }
+
+    /**
+     * The instant the message counts as having happened, for ordering purposes.
+     * Mail sent from plMail has no receivedAt of its own, so sentAt answers for
+     * it.
+     *
+     * createdAt closes the chain: every Message sets it in its constructor and
+     * the column is NOT NULL, so there is always an instant to order by even
+     * for a draft that has neither been received nor sent.
+     */
+    public function occurredAt(): DateTimeImmutable
+    {
+        return $this->receivedAt ?? $this->sentAt ?? $this->createdAt;
+    }
+
+    /**
+     * A draft that has not gone out.
+     *
+     * sentAt as well as the keyword: MessageSendService clears $draft and sets
+     * sentAt in the same breath, but a caller holding a stale entity — or a row
+     * that lost the keyword some other way — must still not count as a draft
+     * while it has never been sent.
+     */
+    public function isUnsentDraft(): bool
+    {
+        return null === $this->sentAt && true === $this->hasFlag(MessageFlag::DRAFT);
     }
 
     /** Whether the message carries the Inbox label, which a rule may remove. */

@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Jmap\Method\Task;
 
 use App\Domain\DTO\Task\TaskQueryFilter;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Jmap\Account\JmapAccounts;
 use App\Jmap\Mapper\TaskMapper;
 use App\Jmap\Method\JmapMethod;
 use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Task\TaskJmapRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Calendar\CalendarTimeResolver;
 use App\Service\Task\Change\TaskChangeReader;
 
@@ -23,6 +25,7 @@ use App\Service\Task\Change\TaskChangeReader;
  * change nothing; nor does `timeZone`, since every date goes out in the zone it
  * was set in (TaskMapper).
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final readonly class TaskGetMethod implements JmapMethod
 {
     /** core's maxObjectsInGet. */
@@ -61,15 +64,15 @@ final readonly class TaskGetMethod implements JmapMethod
 
         // Read before the rows, so a change between the two is fetched again
         // next time rather than missed.
-        $state = $this->changes->taskState((int) $context->user->id);
-        $zone  = $this->time->zoneFor($context->user);
+        $state = $this->changes->taskState((int) $owner->actingUser($context->user)->id);
+        $zone  = $this->time->zoneFor($owner->actingUser($context->user));
 
         $wanted = [];
 
         if (null === $ids) {
             $wanted = array_map('strval', $this->tasks->queryIds(
-                $context->user,
-                new TaskQueryFilter()->inLists($this->accounts->taskListIdsOf($context->user, $owner)),
+                $owner->actingUser($context->user),
+                new TaskQueryFilter()->inLists($this->accounts->taskListIdsOf($owner->actingUser($context->user), $owner)),
                 [],
             ));
         } else {
@@ -79,7 +82,7 @@ final readonly class TaskGetMethod implements JmapMethod
         }
 
         $found = $this->tasks->findOwnedByIds(
-            $context->user,
+            $owner->actingUser($context->user),
             array_values(array_map('intval', array_filter($wanted, ctype_digit(...)))),
         );
 

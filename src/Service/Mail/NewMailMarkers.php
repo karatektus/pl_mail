@@ -79,6 +79,7 @@ class NewMailMarkers implements ResetInterface
         private readonly Security                $security,
         private readonly UnifiedInboxes          $inboxes,
         private readonly WorkspaceScope          $workspaceScope,
+        private readonly BadgeTallies            $tallies,
     ) {
     }
 
@@ -132,7 +133,9 @@ class NewMailMarkers implements ResetInterface
 
     private function now(): \DateTimeImmutable
     {
-        return $this->now ??= new \DateTimeImmutable();
+        // The clock the badges beside the dots are read at (#1142): the role,
+        // label and Starred dots come out of the same reads as those badges.
+        return $this->now ??= $this->tallies->now();
     }
 
     /**
@@ -178,7 +181,7 @@ class NewMailMarkers implements ResetInterface
 
         $count = 0;
 
-        foreach ($this->inboxes->accountIdsOf($user, $inbox) as $accountId) {
+        foreach ($this->inboxes->listedIdsOf($user, $inbox) as $accountId) {
             $count += $this->byAccount[$accountId] ?? 0;
         }
 
@@ -274,7 +277,7 @@ class NewMailMarkers implements ResetInterface
 
             $this->byRole = null === $user
                 ? []
-                : $this->messageThreadBadgeRepository->countNewPerRole($user, $this->now(), $this->workspaceScope->narrow($user, null));
+                : $this->tallies->roles($user)['new'];
         }
 
         return $this->byRole[$role->value] ?? 0;
@@ -287,7 +290,7 @@ class NewMailMarkers implements ResetInterface
 
             $this->byLabel = null === $user
                 ? []
-                : $this->messageThreadBadgeRepository->countNewPerUserLabel($user, $this->now());
+                : $this->tallies->labels($user)['new'];
         }
 
         return $this->byLabel[(int) $label->id] ?? 0;
@@ -300,7 +303,7 @@ class NewMailMarkers implements ResetInterface
 
             $this->starred = null === $user
                 ? 0
-                : $this->messageThreadBadgeRepository->countNewForStarred($user, $this->now(), $this->workspaceScope->narrow($user, null));
+                : $this->tallies->starred($user)['new'];
         }
 
         return $this->starred;

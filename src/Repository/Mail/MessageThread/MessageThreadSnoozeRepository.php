@@ -10,6 +10,7 @@ use App\Entity\Mail\MessageThread;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -23,7 +24,8 @@ class MessageThreadSnoozeRepository extends ServiceEntityRepository
     }
 
     /**
-     * How many of the user's conversations are snoozed right now.
+     * How many of the user's conversations are snoozed right now, whole or
+     * through one of their emails.
      *
      * Counts the column rather than the Snoozed label, because the column is
      * what the wake sweep acts on: a thread whose time has passed but which
@@ -40,9 +42,17 @@ class MessageThreadSnoozeRepository extends ServiceEntityRepository
             ->select('COUNT(t.id)')
             ->join('t.account', 'a')
             ->where('a.usr = :user')
-            ->andWhere('a.mailEnabled = true')
-            ->andWhere('t.snoozedUntil IS NOT NULL')
-            ->andWhere('t.snoozedUntil > :now')
+            ->andWhere('a.mailEnabled = true AND a.hidden = false')
+            // Or holding an email snoozed on its own (#615, #1142). Those keep
+            // their conversation's column empty and their own wake time, and
+            // counting the column alone left somebody who snoozes from the
+            // email list with mail in Snoozed and no Snoozed row to reach it
+            // by. Both sides stay on their partial snoozed_until indexes.
+            ->andWhere(
+                '(t.snoozedUntil IS NOT NULL AND t.snoozedUntil > :now) OR t.id IN ('
+                    . 'SELECT IDENTITY(snoozedEmail.thread) FROM ' . Message::class . ' snoozedEmail'
+                    . ' WHERE snoozedEmail.snoozedUntil IS NOT NULL AND snoozedEmail.snoozedUntil > :now)',
+            )
             ->setParameter('user', $user)
             ->setParameter('now', new \DateTimeImmutable())
             ->getQuery()
@@ -74,14 +84,14 @@ class MessageThreadSnoozeRepository extends ServiceEntityRepository
             ->where('t.snoozedUntil IS NOT NULL')
             ->andWhere('t.snoozedUntil <= :now')
             ->setParameter('now', $now)
-            ->orderBy('t.snoozedUntil', 'ASC')
+            ->orderBy('t.snoozedUntil', SortDirection::Ascending)
             // Snoozing a selection gives every thread in it the same wake time,
             // so ties here are the norm rather than the exception. Everything
             // due is woken eventually whatever the order, but with a cap on the
             // batch the boundary is arbitrary without this — and a sweep that
             // processes the same backlog in a different order each time is
             // needlessly hard to reason about when one of them goes wrong.
-            ->addOrderBy('t.id', 'ASC')
+            ->addOrderBy('t.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getSingleColumnResult();
@@ -96,8 +106,8 @@ class MessageThreadSnoozeRepository extends ServiceEntityRepository
             ->leftJoin('t.messages', 'm')
             ->where('t.id IN (:ids)')
             ->setParameter('ids', $ids)
-            ->orderBy('t.snoozedUntil', 'ASC')
-            ->addOrderBy('t.id', 'ASC')
+            ->orderBy('t.snoozedUntil', SortDirection::Ascending)
+            ->addOrderBy('t.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -116,8 +126,8 @@ class MessageThreadSnoozeRepository extends ServiceEntityRepository
             ->where('m.snoozedUntil IS NOT NULL')
             ->andWhere('m.snoozedUntil <= :now')
             ->setParameter('now', $now)
-            ->orderBy('m.snoozedUntil', 'ASC')
-            ->addOrderBy('m.id', 'ASC')
+            ->orderBy('m.snoozedUntil', SortDirection::Ascending)
+            ->addOrderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

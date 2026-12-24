@@ -8,6 +8,7 @@ use App\Controller\ChecksCsrf;
 use App\Domain\DTO\Calendar\CalendarSource;
 use App\Domain\Enum\Integration\Provider;
 use App\Domain\Enum\Integration\ServiceKind;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\CalendarSyncException;
 use App\Entity\Calendar\Calendar;
 use App\Entity\Integration\Integration;
@@ -18,13 +19,17 @@ use App\Infrastructure\Messaging\Message\SyncCalendarMessage;
 use App\Repository\Calendar\Calendar\CalendarRepository;
 use App\Repository\Integration\Integration\IntegrationRepository;
 use App\Repository\Mail\Account\AccountRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Security\Voter\OwnershipVoter;
+use App\Service\Calendar\FloatingEventAnchor;
+use App\Service\Calendar\SharedCalendars;
 use App\Service\Calendar\Subscription\CalDavConnector;
-use App\Service\Layout\WorkspaceScope;
 use App\Service\Calendar\Subscription\CalendarDiscoverer;
 use App\Service\Calendar\Subscription\CalendarSourceLister;
 use App\Service\Calendar\Subscription\CalendarSubscriber;
+use App\Service\Layout\WorkspaceScope;
 use App\Service\Push\PushTeardown;
+use App\Service\Settings\SyncedOnly;
 use App\Service\User\UserTimezoneResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -77,12 +82,14 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  */
 #[Route('/settings/calendars', name: 'app_settings_calendar_')]
 #[IsGranted('IS_AUTHENTICATED')]
+#[RequiresFeature(PolicyKey::Groupware)]
 final class CalendarSettingsController extends AbstractController
 {
     use ChecksCsrf;
 
     public function __construct(
         private readonly CalendarRepository     $calendars,
+        private readonly FloatingEventAnchor    $floating,
         private readonly AccountRepository      $accounts,
         private readonly IntegrationRepository  $integrations,
         private readonly CalendarDiscoverer     $discoverer,
@@ -94,13 +101,21 @@ final class CalendarSettingsController extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly PushTeardown           $pushTeardown,
         private readonly WorkspaceScope         $workspaceScope,
+        private readonly SharedCalendars        $shared,
+        private readonly SyncedOnly             $syncedOnly,
     ) {
     }
 
     #[Route('/new', name: 'new', methods: ['GET', 'POST'])]
     public function new(Request $request): Response
     {
-        $user     = $this->currentUser();
+        $user = $this->currentUser();
+
+        // The list has no button for it while local calendars are off (#912).
+        if (true === $user->syncedCalendarsOnly) {
+            throw $this->createAccessDeniedException();
+        }
+
         $calendar = $this->blank($user);
 
         $form = $this->createForm(CalendarType::class, $calendar, [
@@ -137,6 +152,12 @@ final class CalendarSettingsController extends AbstractController
 
         if (true === $form->isSubmitted() && true === $form->isValid()) {
             $this->placeInWorkspace($this->currentUser(), $calendar, $form);
+
+            if (null !== $calendar->usr) {
+                // An event with a time and no zone keeps its hour on the new clock.
+                $this->floating->follow($calendar->usr);
+            }
+
             $this->em->flush();
 
             return $this->calendarListStream('calendar.toast.updated');
@@ -204,12 +225,67 @@ final class CalendarSettingsController extends AbstractController
         );
     }
 
+    /**
+     * Show or hide a shared mailbox's calendar for this member only (#1020).
+     * The owner's show/hide above is the owner's; this one is kept on the
+     * member, so neither hides a calendar from the other.
+     */
+    #[Route('/{id}/toggle-shared', name: 'toggle_shared', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function toggleShared(Request $request, int $id): Response
+    {
+        $user   = $this->currentUser();
+        $shared = $this->shared->find($user, $id);
+
+        if (null === $shared) {
+            throw $this->createNotFoundException();
+        }
+
+        $this->assertCsrf($request, 'calendar-shared-visibility' . $id);
+
+        $user->setSharedCalendarHidden($id, $shared->visible);
+        $this->em->flush();
+        $this->shared->reset();
+
+        return $this->calendarListStream(
+            true === $shared->visible ? 'calendar.toast.hidden' : 'calendar.toast.shown',
+        );
+    }
+
+    /**
+     * Let a shared mailbox's calendar into this member's Happening soon, or
+     * take it out (#1029). Theirs alone, like the show/hide above.
+     */
+    #[Route('/{id}/toggle-shared-soon', name: 'toggle_shared_soon', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function toggleSharedSoon(Request $request, int $id): Response
+    {
+        $user   = $this->currentUser();
+        $shared = $this->shared->find($user, $id);
+
+        if (null === $shared) {
+            throw $this->createNotFoundException();
+        }
+
+        $this->assertCsrf($request, 'calendar-shared-soon' . $id);
+
+        $user->setSharedCalendarSoon($id, false === $shared->inSoon);
+        $this->em->flush();
+        $this->shared->reset();
+
+        return $this->calendarListStream(
+            true === $shared->inSoon ? 'calendar.toast.soon_off' : 'calendar.toast.soon_on',
+        );
+    }
+
     /** Where a new event lands when nothing else picked. */
     #[Route('/{id}/default', name: 'make_default', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function makeDefault(Request $request, Calendar $calendar): Response
     {
         $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $calendar);
         $this->assertCsrf($request, 'calendar-default' . $calendar->id);
+
+        if (true === $calendar->isClosedToNewEvents()) {
+            throw $this->createAccessDeniedException();
+        }
 
         foreach ($this->calendars->findForUser($this->currentUser()) as $sibling) {
             $sibling->isDefault = $sibling === $calendar;
@@ -221,6 +297,33 @@ final class CalendarSettingsController extends AbstractController
         $this->em->flush();
 
         return $this->calendarListStream('calendar.toast.default_set');
+    }
+
+    /**
+     * Local calendars off or on as a place for new events (#912). What they
+     * hold is not touched either way.
+     */
+    #[Route('/synced-only', name: 'synced_only', methods: ['POST'])]
+    public function syncedOnly(Request $request): Response
+    {
+        $user = $this->currentUser();
+        $this->assertCsrf($request, 'settings-synced-only');
+
+        if (false === $request->request->getBoolean('on')) {
+            $user->syncedCalendarsOnly = false;
+            $this->em->flush();
+
+            return $this->calendarListStream('settings.synced_only.calendars.toast_off');
+        }
+
+        $turnedOn = $this->syncedOnly->turnOnForCalendars($user, (int) $request->request->getString('calendarId'));
+        $this->em->flush();
+
+        // Refused only when something changed since the page was drawn, or no
+        // calendar was chosen; the section that comes back says what is missing.
+        return true === $turnedOn
+            ? $this->calendarListStream('settings.synced_only.calendars.toast_on')
+            : $this->calendarListStream('settings.synced_only.calendars.toast_refused', toastType: 'error');
     }
 
     // ── Subscribing ───────────────────────────────────────────────────────────
@@ -514,13 +617,14 @@ final class CalendarSettingsController extends AbstractController
      *
      * @param array<string,int|string> $toastParameters
      */
-    private function calendarListStream(string $toastMessage, array $toastParameters = []): Response
+    private function calendarListStream(string $toastMessage, array $toastParameters = [], string $toastType = 'success'): Response
     {
         $user = $this->currentUser();
 
         return $this->render('calendar/_lists.stream.html.twig', [
             'toastMessage'    => $toastMessage,
             'toastParameters' => $toastParameters,
+            'toastType'       => $toastType,
             'calendars'       => $this->calendars->findForUser($user),
             ...$this->sourceData($user),
         ], new Response(headers: ['Content-Type' => 'text/vnd.turbo-stream.html']));

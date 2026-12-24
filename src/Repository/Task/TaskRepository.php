@@ -16,6 +16,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 use App\Jmap\Account\Owner;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -122,7 +123,9 @@ class TaskRepository extends ServiceEntityRepository
     {
         $where  = [self::PANE_BASE, 't.status IN (:statuses)'];
         $types  = ['statuses' => ArrayParameterType::STRING];
-        $params = $this->baseParams($user) + [
+        // One list is read as its owner's: a shared mailbox's (#1023) holds
+        // the mailbox owner's tasks. The caller has checked the reader may.
+        $params = $this->baseParams(null !== $list ? $list->usr : $user) + [
             'statuses' => true === $finished
                 ? [TaskStatus::Completed->value, TaskStatus::Cancelled->value]
                 : self::openStatuses(),
@@ -208,8 +211,8 @@ class TaskRepository extends ServiceEntityRepository
                 . 'WHEN task.syncState <> :delete THEN 1 '
                 . 'WHEN task.parent IS NOT NULL THEN 2 ELSE 3 END AS HIDDEN pushOrder',
             )
-            ->addOrderBy('pushOrder', 'ASC')
-            ->addOrderBy('task.id', 'ASC')
+            ->addOrderBy('pushOrder', SortDirection::Ascending)
+            ->addOrderBy('task.id', SortDirection::Ascending)
             ->setParameter('delete', SyncState::PendingDelete)
             ->getQuery()
             ->getResult();
@@ -227,7 +230,7 @@ class TaskRepository extends ServiceEntityRepository
     public function findDueReminders(DateTimeImmutable $from, DateTimeImmutable $to, int $limit = 500): array
     {
         return $this->createQueryBuilder('task')
-            ->leftJoin(TaskAlertDelivery::class, 'delivery', 'WITH', 'delivery.task = task AND delivery.reminderAt = task.reminderAt')
+            ->leftJoin(TaskAlertDelivery::class, 'delivery', 'ON', 'delivery.task = task AND delivery.reminderAt = task.reminderAt')
             ->where('task.reminderAt > :from')
             ->andWhere('task.reminderAt <= :to')
             ->andWhere('task.status IN (:open)')
@@ -237,7 +240,7 @@ class TaskRepository extends ServiceEntityRepository
             ->setParameter('to', $to)
             ->setParameter('open', self::openStatuses())
             ->setParameter('pendingDelete', SyncState::PendingDelete)
-            ->orderBy('task.reminderAt', 'ASC')
+            ->orderBy('task.reminderAt', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();

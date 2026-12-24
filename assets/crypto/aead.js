@@ -31,6 +31,9 @@ export const PURPOSE = Object.freeze({
     // An S/MIME private key (PKCS#8), wrapped directly under a user key
     // (crypto/smime.js, App\Entity\Crypto\SmimeCertificate).
     smime: "plmail/smime-key",
+    // The token of a receiving key (#1032), the key shared mailbox keys are
+    // handed over with — wrapped under a user key like an address key's.
+    receiving: "plmail/receiving-key-token",
 });
 
 const IV_BYTES = 12;
@@ -63,7 +66,7 @@ export async function seal(key, plaintext, purpose) {
 
         ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: aad }, cryptoKey, plaintext));
     } else {
-        const { gcm } = await import("@noble/ciphers/aes");
+        const { gcm } = await import("@noble/ciphers/aes.js");
 
         ciphertext = gcm(rawKey(key), iv, aad).encrypt(plaintext);
     }
@@ -97,7 +100,7 @@ export async function open(key, wrapped, purpose) {
         return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv, additionalData: aad }, cryptoKey, ciphertext));
     }
 
-    const { gcm } = await import("@noble/ciphers/aes");
+    const { gcm } = await import("@noble/ciphers/aes.js");
 
     return gcm(rawKey(key), iv, aad).decrypt(ciphertext);
 }
@@ -124,8 +127,8 @@ export async function hkdf(ikm, info) {
     }
 
     const [{ hkdf: nobleHkdf }, { sha256 }] = await Promise.all([
-        import("@noble/hashes/hkdf"),
-        import("@noble/hashes/sha2"),
+        import("@noble/hashes/hkdf.js"),
+        import("@noble/hashes/sha2.js"),
     ]);
 
     return nobleHkdf(sha256, ikm, undefined, encoder.encode(info), 32);

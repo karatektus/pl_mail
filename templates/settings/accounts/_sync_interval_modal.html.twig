@@ -1,0 +1,47 @@
+{#
+How often the scheduled poll syncs one account (#202), in a modal the row's ⋯
+menu opens (#988).
+
+One submit button per choice, the current one ticked: picking one saves it,
+and the answer is the account list's stream, which closes the modal.
+
+Accepts:
+  account   Account   the account whose interval this is
+#}
+{% extends '_layout/app.html.twig' %}
+
+{% block body %}
+    <turbo-frame id="modal">
+        <template data-ui--modal-frame-title>{{ 'settings.accounts.sync_interval.heading'|trans }}</template>
+
+        <form method="post" action="{{ path('app_account_sync_interval', { id: account.id }) }}"
+              class="flex-1 min-h-0 flex flex-col" data-sync-interval-menu>
+            <input type="hidden" name="_token" value="{{ csrf_token('account-sync-interval' ~ account.id) }}">
+
+            <div class="px-5 py-4 space-y-3">
+                <p class="text-sm text-ink-muted">{{ 'settings.accounts.sync_interval.intro'|trans({ '%account%': account.label }) }}</p>
+                <div class="divide-y divide-line rounded-pane border border-line" role="radiogroup"
+                     aria-label="{{ 'settings.accounts.sync_interval.heading'|trans }}">
+                    {% for minutes in constant('App\\Entity\\Mail\\Account::SYNC_INTERVALS') %}
+                        {% set chosen = minutes == account.syncIntervalMinutes %}
+                        <button type="submit" name="minutes" value="{{ minutes }}"
+                                role="radio" aria-checked="{{ chosen ? 'true' : 'false' }}"
+                                aria-pressed="{{ chosen ? 'true' : 'false' }}"
+                                class="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-left hover:bg-hover transition-colors cursor-pointer
+                                       {{ chosen ? 'text-accent font-medium' : 'text-ink' }}">
+                            <span class="flex-1">{{ 'settings.accounts.sync_interval.every'|trans({ '%minutes%': minutes }) }}</span>
+                            <i class="fa-solid fa-check text-xs {{ chosen ? '' : 'invisible' }}" aria-hidden="true"></i>
+                        </button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 px-5 py-3.5">
+                <button type="button" data-action="click->ui--modal#close"
+                        class="px-3 h-9 rounded-lg text-sm font-medium text-ink-soft hover:bg-hover transition-colors cursor-pointer">
+                    {{ 'form.cancel'|trans }}
+                </button>
+            </div>
+        </form>
+    </turbo-frame>
+{% endblock %}

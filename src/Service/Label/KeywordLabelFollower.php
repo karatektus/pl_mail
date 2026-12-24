@@ -45,7 +45,7 @@ final readonly class KeywordLabelFollower
     public function follow(Mailbox $mailbox, iterable $messages, array $before): void
     {
         $account = $mailbox->account;
-        $owner   = $account?->usr;
+        $owner   = $account?->labelOwner;
 
         if (null === $account || null === $owner || false === $account->labelsAsKeywords) {
             return;

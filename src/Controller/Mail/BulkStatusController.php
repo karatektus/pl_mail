@@ -6,10 +6,13 @@ namespace App\Controller\Mail;
 
 use App\Controller\ChecksCsrf;
 use App\Controller\RendersTurboStreams;
+use App\Domain\DTO\Mail\InboxTab;
 use App\Domain\Enum\Job\JobKind;
 use App\Domain\Enum\Mail\LabelRole;
 use App\Domain\Enum\Mail\ListLevel;
+use App\Domain\Enum\Mail\MessageCategory;
 use App\Entity\Job\BackgroundJob;
+use App\Entity\Mail\InboxCategory;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
@@ -18,7 +21,10 @@ use App\Repository\Label\Label\LabelRepository;
 use App\Repository\Mail\InboxCategory\InboxCategoryRepository;
 use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
+use App\Security\Voter\LabelVoter;
+use App\Security\Voter\MailboxVoter;
 use App\Security\Voter\OwnershipVoter;
+use App\Service\Label\LabelFit;
 use App\Service\Mail\AllMailView;
 use App\Service\Mail\DiscardedView;
 use App\Service\Mail\DraftsView;
@@ -79,6 +85,32 @@ final class BulkStatusController extends AbstractController
      * @var list<string>
      */
     private const array EXPLICIT_ONLY = ['move', 'category', 'star', 'pin'];
+
+    /**
+     * What filing $thread under the reader's $tab writes: the entity for a
+     * custom tab, the enum for a built-in one (setCategory() takes either).
+     *
+     * An organisation mailbox's conversation goes into the mailbox's tab of
+     * the same name, its holder's (#1096); refused when it has none. Anybody
+     * else's into the reader's own, never into a shared mailbox's tab,
+     * which is shown in their inbox but is not theirs to file into.
+     */
+    private function tabTarget(MessageThread $thread, InboxTab $tab, User $user): InboxCategory|MessageCategory
+    {
+        $holder = true === $thread->account?->isOrganisation ? $thread->account->usr : null;
+        $tab    = null !== $holder ? $this->inboxTabs->counterpart($holder, $tab) : ($tab->shared ? null : $tab);
+        $target = match (true) {
+            null === $tab        => null,
+            $tab->isCustom()     => $this->inboxCategories->find((int) $tab->categoryId),
+            default              => $tab->builtIn,
+        };
+
+        if (null === $target) {
+            throw $this->createAccessDeniedException('Unknown inbox category.');
+        }
+
+        return $target;
+    }
 
     /**
      * The views a delete for good may take whole.
@@ -210,7 +242,7 @@ final class BulkStatusController extends AbstractController
                 throw $this->createAccessDeniedException('Unknown destination label.');
             }
 
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $target);
+            $this->denyAccessUnlessGranted(LabelVoter::USE, $target);
 
             // The picker offers the Inbox, the user's labels, Spam and Trash.
             // MoveToService::accepts() is that list for a caller that is not
@@ -232,7 +264,7 @@ final class BulkStatusController extends AbstractController
                 throw $this->createAccessDeniedException('Unknown label.');
             }
 
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $target);
+            $this->denyAccessUnlessGranted(LabelVoter::USE, $target);
 
             if (true === $target->isSystem) {
                 throw $this->createAccessDeniedException('System state is moved into, not labelled with.');
@@ -279,6 +311,8 @@ final class BulkStatusController extends AbstractController
             // the kind answer. This is a write, and "filed it under Primary
             // because I did not recognise what you asked for" is not something
             // an interface should do quietly.
+            // A shared mailbox's tab (#1096) is filed into only for that
+            // mailbox's own conversations: see tabTargets().
             if (null === $category) {
                 throw $this->createAccessDeniedException('Unknown inbox category.');
             }
@@ -291,7 +325,7 @@ final class BulkStatusController extends AbstractController
                 throw $this->createAccessDeniedException('Unknown destination folder.');
             }
 
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $destination);
+            $this->denyAccessUnlessGranted(LabelVoter::USE, $destination);
 
             // Sent, Drafts and Snoozed are not places mail can be filed —
             // LabelRole::acceptsMoves() holds the whole argument. The sidebar
@@ -351,10 +385,26 @@ final class BulkStatusController extends AbstractController
         $discardedOnly = 'restore' === $action
             && $this->discardedView->names((string) ($body['scope'] ?? ''), (string) ($body['value'] ?? ''));
 
+        // What the action needs of each row's mailbox (#597): organizing, or
+        // for read and unread either organizing or sending. Filing under a tab
+        // stays the owner's: tabs are the reader's own. Moving and labelling
+        // are organizing, with a label that fits each row's mailbox (#1014),
+        // checked below once the rows are grouped.
+        // An organisation mailbox's tabs are the mailbox's (#1096), so filing
+        // one of its conversations is organizing it.
+        $right = match ($action) {
+            'read'     => MailboxVoter::FLAG,
+            'category' => OwnershipVoter::OWN,
+            default    => MailboxVoter::ORGANIZE,
+        };
+
         foreach ($rows as $row) {
             // Every row, not just the first: the ids arrive from a browser
             // and a selection can be edited before it is posted.
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $row);
+            $this->denyAccessUnlessGranted(
+                'category' === $action && true === $row->account?->isOrganisation ? MailboxVoter::ORGANIZE : $right,
+                $row,
+            );
 
             $among    = $row instanceof MessageThread ? $row->messages : [$row];
             $messages = match (true) {
@@ -366,6 +416,22 @@ final class BulkStatusController extends AbstractController
             foreach ($messages as $message) {
                 $byAccount[(int) $message->account?->id][] = $message;
                 $selected[]                                 = $message;
+            }
+        }
+
+        // A custom label goes only on mail of a mailbox it fits (#1014): a
+        // person's own on their own mailboxes, a shared mailbox's on that one.
+        $filedUnder = match ($action) {
+            'move-to', 'label' => $target ?? $this->labelRepository->find((int) ($body['labelId'] ?? 0)),
+            'move'             => $destination,
+            default            => null,
+        };
+
+        if (null !== $filedUnder && null === $filedUnder->role) {
+            foreach ($byAccount as $messages) {
+                if (false === LabelFit::fits($filedUnder, $messages[0]->account)) {
+                    throw $this->createAccessDeniedException('The label is not one of this mailbox\'s.');
+                }
             }
         }
 
@@ -560,17 +626,14 @@ final class BulkStatusController extends AbstractController
         // strip counts — so this one is applied to the threads directly and
         // returns before the grouping it has no use for.
         if ('category' === $action) {
-            // The entity for one of the reader's own tabs, the enum for a
-            // built-in one: setCategory() writes whichever column it names.
-            $target = true === $category->isCustom()
-                ? $this->inboxCategories->find((int) $category->categoryId)
-                : $category->builtIn;
-
-            if (null === $target) {
-                throw $this->createAccessDeniedException('Unknown inbox category.');
-            }
+            // Every target first, so a refusal writes nothing.
+            $targets = [];
 
             foreach ($threads as $thread) {
+                $targets[] = [$thread, $this->tabTarget($thread, $category, $user)];
+            }
+
+            foreach ($targets as [$thread, $target]) {
                 $this->status->setCategory($thread, $target);
             }
 
@@ -606,7 +669,7 @@ final class BulkStatusController extends AbstractController
                 throw $this->createAccessDeniedException('Unknown label.');
             }
 
-            $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $label);
+            $this->denyAccessUnlessGranted(LabelVoter::USE, $label);
 
             if (true === $label->isSystem) {
                 throw $this->createAccessDeniedException('System state is moved into, not labelled with.');
@@ -640,6 +703,11 @@ final class BulkStatusController extends AbstractController
         // conditions are the same condition.
         if ('move' === $action) {
             $undoToken = $this->undo->remember($selected);
+
+            // A drop on Archive is archiving, by another gesture.
+            if (LabelRole::Archive === $destination->role) {
+                $this->undo->alsoUnread($undoToken, $this->status->readOnArchive($selected, $user));
+            }
 
             foreach ($byAccount as $messages) {
                 // From the folder the list shows, where it shows one: that
@@ -675,6 +743,10 @@ final class BulkStatusController extends AbstractController
         $undoToken = 'archive' === $action
             ? $this->undo->remember($selected)
             : null;
+
+        if (null !== $undoToken) {
+            $this->undo->alsoUnread($undoToken, $this->status->readOnArchive($selected, $user));
+        }
 
         foreach ($byAccount as $messages) {
             match ($action) {

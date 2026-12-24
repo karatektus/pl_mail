@@ -1,6 +1,7 @@
 import { test, expect } from "./support/test";
 import { type Page } from "@playwright/test";
 import { acceptConfirm } from "./support/confirm";
+import { accountMenuItem } from "./support/account-menu";
 
 /**
  * The folders modal on an IMAP account's row.
@@ -27,9 +28,7 @@ test.describe("account folders modal", () => {
             .locator("#settings-account-list li")
             .filter({ hasText: ACCOUNT });
 
-        await row
-            .getByRole("button", { name: "Folders", exact: true })
-            .click();
+        await (await accountMenuItem(row, "Folders")).click();
 
         const modal = page.locator("#modal-backdrop");
 
@@ -52,11 +51,7 @@ test.describe("account folders modal", () => {
     test("refuses a folder name with the separator in it, inside the modal", async ({ page }) => {
         await page.goto("/settings/accounts");
 
-        await page
-            .locator("#settings-account-list li")
-            .filter({ hasText: ACCOUNT })
-            .getByRole("button", { name: "Folders", exact: true })
-            .click();
+        await (await accountMenuItem(page.locator("#settings-account-list li").filter({ hasText: ACCOUNT }), "Folders")).click();
 
         const modal = page.locator("#modal-backdrop");
 
@@ -78,11 +73,7 @@ test.describe("account folders modal", () => {
     test("switches labels as keywords on and off in the folder list", async ({ page }) => {
         await page.goto("/settings/accounts");
 
-        await page
-            .locator("#settings-account-list li")
-            .filter({ hasText: ACCOUNT })
-            .getByRole("button", { name: "Folders", exact: true })
-            .click();
+        await (await accountMenuItem(page.locator("#settings-account-list li").filter({ hasText: ACCOUNT }), "Folders")).click();
 
         const modal = page.locator("#modal-backdrop");
         const toggle = modal.getByRole("switch", { name: "Labels as keywords" });
@@ -219,7 +210,7 @@ async function removeAccount(page: Page, label: string): Promise<void> {
     const row = page.locator("#settings-account-list li").filter({ hasText: new RegExp(label, "i") });
 
     for (let remaining = await row.count(); remaining > 0; remaining -= 1) {
-        await row.getByRole("button", { name: "Remove account" }).first().click();
+        await (await accountMenuItem(row, "Remove account")).click();
         await acceptConfirm(page);
         // Removing runs on the bulk worker now (#672): the row greys out at once
         // and goes when the job is done, which is a worker round-trip away.

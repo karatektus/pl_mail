@@ -653,6 +653,13 @@ controller instead — the scroll position and which trees are open.
           that has just been rendered does not re-read numbers it was sent a
           moment ago. See SidebarCounts::changeSequence(). #}
        data-ui--sidebar-sequence-value="{{ sidebarCounts.changeSequence }}"
+       {# Which rows are drawn below (#1142). A counts answer with another
+          shape means a row came or went — the first snooze, a label made on
+          the phone — and the controller fetches the sidebar again from
+          stream-url rather than patching numbers onto rows that are not
+          there. See SidebarCounts::shape(). #}
+       data-ui--sidebar-shape-value="{{ sidebarCounts.shape }}"
+       data-ui--sidebar-stream-url-value="{{ path('app_mail_sidebar_stream') }}"
        data-ui--sidebar-collapse-url-value="{{ path('app_mail_sidebar_section_collapsed') }}"
        {# The badge names are patched on every sync alongside the numbers, so
           the strings have to reach the controller rather than being written in
@@ -675,7 +682,7 @@ controller instead — the scroll position and which trees are open.
        {# The inline copy fills .sidebar-pane, which carries the width the user
           dragged (#699) and the rail's transition; see _sidebar_pane.html.twig.
           The drawer copy keeps the fixed width it always had. #}
-       class="flex flex-col {{ _drawerMode is defined and _drawerMode ? 'w-56' : 'w-full' }} h-full flex-shrink-0 overflow-hidden pane
+       class="flex flex-col {{ _drawerMode is defined and _drawerMode ? 'w-56' : 'w-full' }} h-full shrink-0 overflow-hidden pane
               {{ _drawerMode is defined and _drawerMode ? '' : 'shell-chrome' }}">
 
     {# Compose. The strip is a pane header's height (pane-header), so the rule
@@ -750,7 +757,7 @@ controller instead — the scroll position and which trees are open.
            nav row it read as a link that did not navigate. It lives in the
            topbar there instead. Below lg there is nowhere to dock it, so this
            is a plain link to the page like any other row here. #}
-        {% if _drawerMode is defined and _drawerMode %}
+        {% if _drawerMode is defined and _drawerMode and feature_allowed('groupware') %}
             {% set _href = path('app_calendar_index') %}
             <a href="{{ _href }}"
                class="nav-item flex items-center justify-between gap-2 px-3 rounded-lg transition-colors {{ sidebar_row_state(_href) }}"
@@ -814,7 +821,7 @@ controller instead — the scroll position and which trees are open.
            a wide screen the address book is a pane beside the mail, and the
            topbar button that moves it is the way in. A row that went to the
            page beside it read as a second, different contacts. #}
-        {% if _drawerMode is defined and _drawerMode %}
+        {% if _drawerMode is defined and _drawerMode and feature_allowed('groupware') %}
         {% set _contactsHref = path('app_contacts_list') %}
         <a href="{{ _contactsHref }}"
            class="nav-item mb-2 flex items-center justify-between gap-2 px-3 rounded-lg transition-colors {{ sidebar_row_state(_contactsHref) }}"
@@ -905,6 +912,7 @@ controller instead — the scroll position and which trees are open.
 
                 {% endblock %}
                 {% block actions %}
+                {% if feature_allowed('labels') %}
                 <button
                     data-controller="ui--modal"
                     data-action="click->ui--modal#open {{ _drawerClose }}"
@@ -915,6 +923,7 @@ controller instead — the scroll position and which trees are open.
                 >
                     <i class="fa-solid fa-plus text-[11px]" aria-hidden="true"></i>
                 </button>
+                {% endif %}
                 {% endblock %}
             {% endembed %}
 
@@ -975,6 +984,7 @@ controller instead — the scroll position and which trees are open.
                         title="{{ 'sidebar.accounts.expand_all'|trans }}">
                     <i data-settings--accounts-expand-all-target="icon" class="fa-solid fa-angles-down text-[11px]" aria-hidden="true"></i>
                 </button>
+                {% if mailbox_adding_allowed() %}
                 <button
                     data-controller="ui--modal"
                     data-action="click->ui--modal#open {{ _drawerClose }}"
@@ -985,6 +995,7 @@ controller instead — the scroll position and which trees are open.
                 >
                     <i class="fa-solid fa-plus text-[11px]" aria-hidden="true"></i>
                 </button>
+                {% endif %}
                 {% endblock %}
             {% endembed %}
 
@@ -1001,6 +1012,13 @@ controller instead — the scroll position and which trees are open.
                 } %}
             </div>
         </details>
+
+        {# ── Shared mailboxes (#597) ── in a partial of its own, so a change
+           in Settings (#1000) can replace the whole section, heading and all. #}
+        {% include '_partials/_shared_mailboxes_section.html.twig' with {
+            _drawer: _drawerMode is defined and _drawerMode,
+            _drawerClose: _drawerClose,
+        } %}
 
     </nav>
 

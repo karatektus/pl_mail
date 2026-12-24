@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jmap\Method\Task;
 
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Entity\Task\TaskList;
 use App\Entity\User\User;
 use App\Jmap\Account\JmapAccounts;
@@ -14,6 +15,7 @@ use App\Jmap\Protocol\Exception\MethodException;
 use App\Jmap\Protocol\JmapContext;
 use App\Repository\Task\TaskJmapRepository;
 use App\Repository\Task\TaskListRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Service\Task\Change\TaskChangeReader;
 use App\Service\Task\TaskListProvisioner;
 use Doctrine\ORM\EntityManagerInterface;
@@ -30,6 +32,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * `onSuccessSetIsDefault` chooses where new tasks land, the web's "add new tasks
  * here" (User::SETTING_TASKS_ADD_TO), refused for a read-only list as there.
  */
+#[RequiresFeature(PolicyKey::Groupware)]
 final readonly class TaskListSetMethod implements JmapMethod
 {
     private const array WRITABLE = ['name', 'color', 'sortOrder'];
@@ -58,6 +61,11 @@ final readonly class TaskListSetMethod implements JmapMethod
     public function handle(array $arguments, JmapContext $context): array
     {
         $owner     = $this->accounts->resolve($context->user, $arguments['accountId'] ?? null);
+
+        // A shared mailbox's lists (#1073) are its owner's to arrange.
+        if (true === $owner->isShared()) {
+            throw new MethodException('forbidden', 'Task lists of a shared mailbox are arranged by its owner.');
+        }
         $user      = $context->user;
         $oldState  = $this->changes->listState((int) $user->id);
         $ifInState = $arguments['ifInState'] ?? null;

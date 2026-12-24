@@ -133,6 +133,18 @@ final class ShareLinkReaderTest extends KernelTestCase
         self::assertSame([], $entry->participants, 'ticking Titles brought the participants along');
     }
 
+    public function testARenamedOccurrenceIsSharedUnderItsOwnName(): void
+    {
+        $event = $this->eventAt('10:00', '11:00');
+
+        $event->jscalendar['recurrenceOverrides'] = ['2026-06-01T10:00:00' => ['title' => 'Retrospective']];
+
+        $this->link->reveal([ShareDetail::Title]);
+        $this->em->flush();
+
+        self::assertSame('Retrospective', $this->onlyEntry()->title);
+    }
+
     public function testEachTickUnlocksItsOwnFieldOnly(): void
     {
         $this->eventAt('10:00', '11:00');

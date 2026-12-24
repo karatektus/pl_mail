@@ -6,6 +6,7 @@ namespace App\Service\Mail;
 
 use App\Service\Layout\WorkspaceScope;
 use App\Domain\Enum\Integration\Capability;
+use App\Domain\Enum\Mail\SendRight;
 use App\Domain\Helper\AddressHelper;
 use App\Entity\Integration\Integration;
 use App\Entity\Mail\Account;
@@ -36,6 +37,8 @@ final readonly class ComposeWindow
         private IntegrationRepository $integrations,
         private SignatureProvider     $signatures,
         private WorkspaceScope        $workspaceScope,
+        private SendPermission        $permission,
+        private SharedMailboxPreferences $sharedMailboxes,
     ) {}
 
     /**
@@ -84,7 +87,23 @@ final readonly class ComposeWindow
                 'sendEnabled' => true,
             ],
             ['sortOrder' => 'ASC'],
-        );
+        ) ?? $this->firstSharedToSendFrom($user);
+    }
+
+    /**
+     * Somebody whose only mailboxes are shared with them still writes: from
+     * the first they may send from, in their sidebar's order, as the From
+     * list offers it (ComposeType::sharedChoices()).
+     */
+    private function firstSharedToSendFrom(User $user): ?Account
+    {
+        foreach ($this->sharedMailboxes->listed($user) as $entry) {
+            if (false === $entry['hidden'] && SendRight::None !== $this->permission->modeFor($user, $entry['account'])) {
+                return $entry['account'];
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -121,7 +140,8 @@ final readonly class ComposeWindow
      *
      * Cc and Bcc are checked as well as To: a malformed address anywhere in the
      * envelope fails the send at the SMTP layer, and failing it here says which
-     * one rather than leaving a bounce to explain it.
+     * one rather than leaving a bounce to explain it. Reply-To too (#1237): it
+     * is no recipient, but a malformed one cannot be written as a header.
      */
     public function firstUnsendableAddress(Message $message): ?string
     {
@@ -129,6 +149,7 @@ final readonly class ComposeWindow
             $message->toAddresses ?? [],
             $message->ccAddresses ?? [],
             $message->bccAddresses ?? [],
+            $message->replyToAddresses ?? [],
         ];
 
         foreach ($groups as $addresses) {

@@ -44,5 +44,5 @@ export async function phraseKey(words) {
 }
 
 function libraries() {
-    return Promise.all([import("@scure/bip39"), import("@scure/bip39/wordlists/english")]);
+    return Promise.all([import("@scure/bip39"), import("@scure/bip39/wordlists/english.js")]);
 }

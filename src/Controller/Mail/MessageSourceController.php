@@ -6,9 +6,10 @@ namespace App\Controller\Mail;
 
 use App\Domain\Helper\CharsetHelper;
 use App\Entity\Mail\Message;
-use App\Security\Voter\OwnershipVoter;
-use App\Service\Mail\MessageSourceBuilder;
-use App\Service\Mail\RawMessageResolver;
+use App\Security\Voter\MailboxVoter;
+use App\Service\Mail\MessagePrintScript;
+use App\Service\Mail\MessageRenderer;
+use App\Service\Mail\MessageSource;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
@@ -41,20 +42,20 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class MessageSourceController extends AbstractController
 {
     public function __construct(
-        private readonly MessageSourceBuilder $sourceBuilder,
-        private readonly RawMessageResolver $rawResolver,
+        private readonly MessageSource   $source,
+        private readonly MessageRenderer $renderer,
     ) {}
 
     #[Route('/original', name: 'original', methods: ['GET'])]
     public function original(Message $message): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $message);
 
         $raw = $this->rawSource($message);
 
         return $this->render('mail/original.html.twig', [
             'message'       => $message,
-            'source'        => $raw ?? $this->sourceBuilder->build($message),
+            'source'        => $raw ?? $this->source->reconstruction($message),
             'reconstructed' => null === $raw,
             'auth'          => $this->authenticationResults($message),
         ]);
@@ -76,11 +77,11 @@ final class MessageSourceController extends AbstractController
     #[Route('/raw', name: 'raw', methods: ['GET'])]
     public function raw(Message $message): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $message);
 
-        $path = $this->rawResolver->absolutePathFor($message);
+        $path = $this->source->originalPath($message);
 
-        if (null === $path || false === is_file($path)) {
+        if (null === $path) {
             throw $this->createNotFoundException('No raw source is kept for this message.');
         }
 
@@ -98,10 +99,12 @@ final class MessageSourceController extends AbstractController
     #[Route('/print', name: 'print', methods: ['GET'])]
     public function print(Message $message): Response
     {
-        $this->denyAccessUnlessGranted(OwnershipVoter::OWN, $message);
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $message);
 
         return $this->render('mail/print.html.twig', [
-            'message' => $message,
+            'message'      => $message,
+            'print_policy' => $this->renderer->printPolicy(),
+            'print_script' => MessagePrintScript::SOURCE,
         ]);
     }
 
@@ -110,10 +113,9 @@ final class MessageSourceController extends AbstractController
     /**
      * The original bytes, or null when this message has none to give.
      *
-     * Null is ordinary rather than an error. RawMessageResolver deliberately
-     * never re-opens an IMAP connection, so a plain-IMAP message synced before
-     * raw storage existed resolves to null for good — the caller falls back to
-     * a reconstruction and the page says as much. Showing a flattened header
+     * Null is rare rather than an error: a provider fetch that failed, or a
+     * Gmail account no longer connected (see MessageSource). The caller falls
+     * back to a reconstruction and the page says as much. Showing a flattened header
      * map while silently calling it the original is the worse of the two
      * failures: it is the one that gets pasted into a bug report.
      *
@@ -125,15 +127,9 @@ final class MessageSourceController extends AbstractController
      */
     private function rawSource(Message $message): ?string
     {
-        $path = $this->rawResolver->absolutePathFor($message);
+        $bytes = $this->source->original($message);
 
-        if (null === $path || false === is_file($path)) {
-            return null;
-        }
-
-        $bytes = @file_get_contents($path);
-
-        return false === $bytes ? null : CharsetHelper::ensureUtf8($bytes);
+        return null === $bytes ? null : CharsetHelper::ensureUtf8($bytes);
     }
 
     /**

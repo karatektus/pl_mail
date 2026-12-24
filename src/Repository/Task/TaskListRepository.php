@@ -10,6 +10,7 @@ use App\Entity\User\User;
 use DateTimeImmutable;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<TaskList>
@@ -67,8 +68,8 @@ class TaskListRepository extends ServiceEntityRepository
             ->setParameter('before', $before)
             ->setParameter('now', $now ?? new DateTimeImmutable())
             ->setParameter('epoch', new DateTimeImmutable('@0'))
-            ->orderBy('dueSince', 'ASC')
-            ->addOrderBy('list.id', 'ASC')
+            ->orderBy('dueSince', SortDirection::Ascending)
+            ->addOrderBy('list.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -98,5 +99,33 @@ class TaskListRepository extends ServiceEntityRepository
     public function findOwned(User $user, int $id): ?TaskList
     {
         return $this->findOneBy(['usr' => $user, 'id' => $id]);
+    }
+
+    /**
+     * The task lists of shared mailboxes (#1023): those whose account is one of
+     * these and which belong to that account's owner. In the owners' order,
+     * mailbox by mailbox.
+     *
+     * @param list<int> $accountIds
+     *
+     * @return list<TaskList>
+     */
+    public function findForSharedAccounts(array $accountIds): array
+    {
+        if ([] === $accountIds) {
+            return [];
+        }
+
+        return $this->createQueryBuilder('list')
+            ->addSelect('account')
+            ->join('list.account', 'account')
+            ->where('account.id IN (:accounts)')
+            ->andWhere('list.usr = account.usr')
+            ->setParameter('accounts', $accountIds)
+            ->orderBy('account.id', SortDirection::Ascending)
+            ->addOrderBy('list.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('list.name', SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
     }
 }

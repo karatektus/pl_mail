@@ -6,6 +6,7 @@ namespace App\Controller\Calendar;
 
 use App\Controller\ChecksCsrf;
 use App\Domain\Enum\Job\JobKind;
+use App\Domain\Enum\Policy\PolicyKey;
 use App\Domain\Exception\CalendarSyncException;
 use App\Domain\Exception\IntegrationException;
 use App\Entity\Calendar\Calendar;
@@ -15,6 +16,7 @@ use App\Entity\User\User;
 use App\Infrastructure\Messaging\Message\ImportCalendarMessage;
 use App\Repository\Calendar\Calendar\CalendarRepository;
 use App\Repository\Calendar\CalendarEvent\CalendarEventRepository;
+use App\Security\Policy\RequiresFeature;
 use App\Security\Voter\OwnershipVoter;
 use App\Service\Calendar\Ics\IcsExporter;
 use App\Service\Calendar\Ics\IcsFeedConnector;
@@ -76,6 +78,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 #[Route('/calendar/ics', name: 'app_calendar_ics_')]
 #[IsGranted('IS_AUTHENTICATED')]
+#[RequiresFeature(PolicyKey::Groupware)]
 final class IcsController extends AbstractController
 {
     use ChecksCsrf;
@@ -351,7 +354,8 @@ final class IcsController extends AbstractController
     {
         return array_values(array_filter(
             $this->calendars->findForUser($user),
-            static fn (Calendar $calendar): bool => false === $calendar->isReadOnly,
+            static fn (Calendar $calendar): bool => false === $calendar->isReadOnly
+                && false === $calendar->isClosedToNewEvents(),
         ));
     }
 

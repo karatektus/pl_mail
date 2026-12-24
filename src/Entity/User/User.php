@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Entity\User;
 
 use App\Domain\DTO\Push\NotifyScope;
+use App\Domain\DTO\User\Keymap;
 use App\Domain\Enum\Calendar\CalendarView;
 use App\Domain\Enum\Crypto\KeyringRoot;
+use App\Domain\Enum\Mail\AutoAdvance;
 use App\Domain\Enum\Mail\ComposeAction;
 use App\Domain\Enum\Mail\SearchSortOrder;
 use App\Domain\Enum\Mail\SenderPictureKind;
@@ -306,7 +308,7 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
      *
      * @var list<string>
      */
-    #[ORM\Column(name: 'backup_codes', type: Types::JSON, options: ['jsonb' => true, 'default' => '[]'])]
+    #[ORM\Column(name: 'backup_codes', type: Types::JSONB, options: ['default' => '[]'])]
     public array $backupCodes = [] {
         set (array $codes) => array_values($codes);
     }
@@ -352,7 +354,7 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
      * Appearance stays in its own embeddable: it is a fixed, validated set the
      * theme system reads on every render. This is the bag for the long tail.
      */
-    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '{}'])]
+    #[ORM\Column(type: Types::JSONB, options: ['default' => '{}'])]
     private array $settings = [];
 
     #[ORM\Column(length: 255)]
@@ -360,6 +362,17 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
 
     #[ORM\Column(length: 255)]
     public ?string $nameLast = null;
+
+    /**
+     * What the person does, and a number to reach them on (#1060): filled in
+     * by them under Settings → Profile or by an administrator, and what an
+     * organisation's signature preset writes for `{title}` and `{phone}`.
+     */
+    #[ORM\Column(length: 100, nullable: true)]
+    public ?string $jobTitle = null;
+
+    #[ORM\Column(length: 50, nullable: true)]
+    public ?string $phone = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public ?\DateTimeImmutable $lastLogin = null;
@@ -427,6 +440,24 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     public bool $isDeactivated {
         get => null !== $this->deactivatedAt;
     }
+
+    /**
+     * The row that holds an organisation mailbox (#1092), not a person.
+     *
+     * Every mailbox has an owner, and everything a mailbox carries (its
+     * calendars, task lists, address books, labels) hangs off that owner. A
+     * mailbox the organisation owns gets a row of its own to hang them off,
+     * so the code that reads an owner keeps working, and no person is the
+     * owner: everybody, the administrator who set it up included, reaches it
+     * through an access row.
+     *
+     * What makes that true is not this column but the places that read it:
+     * App\Security\UserChecker and UserProvider::refreshUser() refuse it, so
+     * it never signs in by any door, and UserRepository leaves it out of
+     * every list of people, so it is never offered, counted or shown as one.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    public bool $mailboxHolder = false;
 
     /**
      * The OpenID Connect identity this account signs in as, if it has one.
@@ -858,9 +889,11 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
         }
     }
 
-    /** The collapse keys for the two whole-section disclosures. */
+    /** The collapse keys for the whole-section disclosures. */
     public const string SIDEBAR_SECTION_LABELS = 'section:labels';
     public const string SIDEBAR_SECTION_ACCOUNTS = 'section:accounts';
+    /** Shared mailboxes (#597), under the person's own accounts. */
+    public const string SIDEBAR_SECTION_SHARED = 'section:shared';
 
     /**
      * The sidebar rows the user keeps behind "More", as a list of
@@ -945,6 +978,20 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     public const string SETTING_CALENDAR_PANE_FILTERS = 'calendar.pane_filters';
 
     /**
+     * Calendars of shared mailboxes this person has hidden for themselves
+     * (#1020), by id. The owner's own show/hide is the owner's; a member's
+     * lives here, so neither hides a calendar from the other.
+     */
+    public const string SETTING_CALENDAR_HIDDEN_SHARED = 'calendar.hidden_shared';
+
+    /**
+     * Calendars of shared mailboxes this person lets into Happening soon
+     * (#1029), by id. None until they choose: a team's calendar would
+     * otherwise bury their own flights and appointments.
+     */
+    public const string SETTING_CALENDAR_SOON_SHARED = 'calendar.soon_shared';
+
+    /**
      * How many further panes' views are kept. Past it some are dropped — not
      * strictly the oldest, as the column is JSONB and keeps keys in an order
      * of its own; a dropped pane just opens on the first pane's view.
@@ -957,6 +1004,36 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
      * falls back to the default list when this one is gone, foreign or read-only.
      */
     public const string SETTING_TASKS_ADD_TO = 'tasks.add_to';
+
+    /**
+     * What the reading pane shows once the open conversation has left the list
+     * — see AutoAdvance. The bag, like the pane's own keys beside it: a choice
+     * about how this person reads, with no column and no migration. Stored only
+     * when it is not the default, so the key is absent for nearly everybody.
+     */
+    public const string SETTING_AUTO_ADVANCE = 'reading.auto_advance';
+
+    /**
+     * Whether this person sends reactions (#1151). OFF unless switched on, and
+     * off means no way to send one is shown, on the web or in the apps:
+     * reactions are an odd fit for mail, and somebody who never asked for them
+     * should not find a smiley under every message. Reading them is not a
+     * setting — an incoming reaction is drawn on its message either way.
+     * Stored only when on, like SETTING_NOTIFY_SKIP_READ.
+     */
+    public const string SETTING_SEND_REACTIONS = 'reading.send_reactions';
+
+    /**
+     * Whether new events, and new contacts, may only go somewhere that syncs
+     * (#912). OFF unless switched on. On, plMail's own calendars and its own
+     * address book take nothing new; what they hold stays readable, editable
+     * and exportable. Two switches, because somebody may sync one and not the
+     * other. Stored only when on, like SETTING_SEND_REACTIONS.
+     *
+     * Read through Calendar::isClosedToNewEvents() for a calendar.
+     */
+    public const string SETTING_SYNCED_CALENDARS_ONLY = 'calendar.synced_only';
+    public const string SETTING_SYNCED_CONTACTS_ONLY  = 'contacts.synced_only';
 
     /**
      * What a dragged row does, one key per direction — see SwipeAction and
@@ -1097,12 +1174,138 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     /** The composer stays open and is its own cancel. */
     public const string SEND_FEEDBACK_HOLD = 'hold';
 
+    /**
+     * Whether the Send pill of a reply sends AND archives the conversation it
+     * answers. Off when unset: Send stays Send for everybody who never chose,
+     * and stored only as true, so the absent key keeps meaning the default.
+     *
+     * Only which of the two the pill does; the other is always under its
+     * chevron. A person who archives on most replies and not on some needs
+     * both within reach, and a setting that took one away would turn every
+     * exception into a trip to the settings page. See SendAndArchive.
+     */
+    public const string SETTING_COMPOSE_SEND_AND_ARCHIVE = 'compose.send_and_archive';
+
+    /** Virtual, out of the settings bag — see SETTING_COMPOSE_SEND_AND_ARCHIVE. */
+    public bool $sendAndArchiveByDefault {
+        get => true === $this->getSetting(self::SETTING_COMPOSE_SEND_AND_ARCHIVE);
+        set (bool $on) {
+            $this->setSetting(self::SETTING_COMPOSE_SEND_AND_ARCHIVE, $on ? true : null);
+        }
+    }
+
+    /**
+     * Which answer comes first where a mail offers both (#1139): Reply, or
+     * Reply all. Reply is the default and the absent value; 'reply_all' is
+     * the only thing stored.
+     *
+     * Order, not replacement. Reply all is drawn only where it would reach
+     * someone Reply does not, so on a mail to the reader alone there is one
+     * button either way, and where there are two the other stays one click
+     * away. The keys stay what they say (`r` replies, `a` replies to all):
+     * a key that changed meaning with a setting would be a key nobody could
+     * learn. Per USER, like the rest of the compose card.
+     */
+    public const string SETTING_COMPOSE_DEFAULT_REPLY = 'compose.default_reply';
+
+    /** The value SETTING_COMPOSE_DEFAULT_REPLY stores; Reply is its absence. */
+    public const string DEFAULT_REPLY_ALL = 'reply_all';
+
+    /** Virtual, out of the settings bag — see SETTING_COMPOSE_DEFAULT_REPLY. */
+    public bool $replyAllByDefault {
+        get => self::DEFAULT_REPLY_ALL === $this->getSetting(self::SETTING_COMPOSE_DEFAULT_REPLY);
+        set(bool $on) {
+            $this->setSetting(self::SETTING_COMPOSE_DEFAULT_REPLY, $on ? self::DEFAULT_REPLY_ALL : null);
+        }
+    }
+
+    /**
+     * How long a send is held before it leaves, and so how long it can still
+     * be called off (#1228): one of UNDO_SEND_CHOICES, in seconds. Ten is the
+     * default and the absent value, so nobody who never opened the setting
+     * notices it arrive.
+     *
+     * A short list rather than a number field, as Proton and Infomaniak offer
+     * it: the value is a feeling ("a moment to notice the wrong recipient"),
+     * not a measurement, and every choice has to leave room for the cancel to
+     * beat the worker — see UndoSendWindow, which turns this into the hold
+     * and the shorter cancel window. Thirty is the ceiling because past it a
+     * mail somebody believes sent sits unsent long enough to matter; anything
+     * longer is what Send later is for.
+     *
+     * 0 is Off: no hold at all, no Undo anywhere. Per USER, like the rest of
+     * the compose card, and it covers reactions too — a reaction is a mail in
+     * everybody's inbox and was held for the same ten seconds.
+     */
+    public const string SETTING_COMPOSE_UNDO_SEND_SECONDS = 'compose.undo_send_seconds';
+
+    /** @var list<int> what the setting offers, in seconds; 0 is Off */
+    public const array UNDO_SEND_CHOICES = [0, 5, 10, 20, 30];
+
+    /** The hold everybody had before #1228, and still has unless they chose. */
+    public const int UNDO_SEND_DEFAULT_SECONDS = 10;
+
+    /**
+     * Virtual, out of the settings bag — see SETTING_COMPOSE_UNDO_SEND_SECONDS.
+     *
+     * A stored value that is not one of the choices reads as the default
+     * rather than being trusted: a hold the worker would honour but no
+     * control could show is a setting nobody can see or change back. Writing
+     * a value off the list, or the default itself, clears the key.
+     */
+    public int $undoSendSeconds {
+        get {
+            $seconds = $this->getSetting(self::SETTING_COMPOSE_UNDO_SEND_SECONDS);
+
+            return is_int($seconds) && in_array($seconds, self::UNDO_SEND_CHOICES, true)
+                ? $seconds
+                : self::UNDO_SEND_DEFAULT_SECONDS;
+        }
+        set(int $seconds) {
+            $keep = in_array($seconds, self::UNDO_SEND_CHOICES, true) && self::UNDO_SEND_DEFAULT_SECONDS !== $seconds;
+
+            $this->setSetting(self::SETTING_COMPOSE_UNDO_SEND_SECONDS, $keep ? $seconds : null);
+        }
+    }
+
     /** Virtual, out of the settings bag — see SETTING_TASKS_ADD_TO. */
     public ?int $tasksAddToListId {
         get {
             $id = $this->getSetting(self::SETTING_TASKS_ADD_TO);
 
             return is_int($id) && 0 < $id ? $id : null;
+        }
+    }
+
+    /** Virtual, out of the settings bag — see SETTING_SEND_REACTIONS. */
+    public bool $sendReactions {
+        get => true === $this->getSetting(self::SETTING_SEND_REACTIONS, false);
+        set (bool $on) {
+            $this->setSetting(self::SETTING_SEND_REACTIONS, $on ? true : null);
+        }
+    }
+
+    /** Virtual, out of the settings bag — see SETTING_SYNCED_CALENDARS_ONLY. */
+    public bool $syncedCalendarsOnly {
+        get => true === $this->getSetting(self::SETTING_SYNCED_CALENDARS_ONLY, false);
+        set (bool $on) {
+            $this->setSetting(self::SETTING_SYNCED_CALENDARS_ONLY, $on ? true : null);
+        }
+    }
+
+    /** Virtual, out of the settings bag — see SETTING_SYNCED_CONTACTS_ONLY. */
+    public bool $syncedContactsOnly {
+        get => true === $this->getSetting(self::SETTING_SYNCED_CONTACTS_ONLY, false);
+        set (bool $on) {
+            $this->setSetting(self::SETTING_SYNCED_CONTACTS_ONLY, $on ? true : null);
+        }
+    }
+
+    /** Virtual, out of the settings bag — see SETTING_AUTO_ADVANCE. */
+    public AutoAdvance $autoAdvance {
+        get => AutoAdvance::fromSetting($this->getSetting(self::SETTING_AUTO_ADVANCE));
+        set (AutoAdvance $choice) {
+            $this->setSetting(self::SETTING_AUTO_ADVANCE, AutoAdvance::List === $choice ? null : $choice->value);
         }
     }
 
@@ -1321,6 +1524,45 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
         $this->setSetting(self::SETTING_CALENDAR_PANE_FILTERS, array_slice($filters, -self::CALENDAR_PANE_VIEWS_KEPT, null, true));
     }
 
+    /** Whether this person hid that shared mailbox's calendar for themselves. */
+    public function hidesSharedCalendar(int $calendarId): bool
+    {
+        $hidden = $this->getSetting(self::SETTING_CALENDAR_HIDDEN_SHARED);
+
+        return is_array($hidden) && in_array($calendarId, $hidden, true);
+    }
+
+    public function setSharedCalendarHidden(int $calendarId, bool $hidden): void
+    {
+        $ids = $this->getSetting(self::SETTING_CALENDAR_HIDDEN_SHARED);
+        $ids = array_values(array_filter(is_array($ids) ? $ids : [], static fn (mixed $id): bool => is_int($id) && $id !== $calendarId));
+
+        if (true === $hidden) {
+            $ids[] = $calendarId;
+        }
+
+        $this->setSetting(self::SETTING_CALENDAR_HIDDEN_SHARED, $ids);
+    }
+
+    public function showsSharedCalendarSoon(int $calendarId): bool
+    {
+        $ids = $this->getSetting(self::SETTING_CALENDAR_SOON_SHARED);
+
+        return is_array($ids) && in_array($calendarId, $ids, true);
+    }
+
+    public function setSharedCalendarSoon(int $calendarId, bool $shown): void
+    {
+        $ids = $this->getSetting(self::SETTING_CALENDAR_SOON_SHARED);
+        $ids = array_values(array_filter(is_array($ids) ? $ids : [], static fn (mixed $id): bool => is_int($id) && $id !== $calendarId));
+
+        if (true === $shown) {
+            $ids[] = $calendarId;
+        }
+
+        $this->setSetting(self::SETTING_CALENDAR_SOON_SHARED, $ids);
+    }
+
     /** Keep the view of the calendar pane of that id; null is the first pane. */
     public function setCalendarPaneViewFor(?string $paneId, CalendarView $view): void
     {
@@ -1403,6 +1645,22 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
         get => false !== $this->getSetting(self::SETTING_KEYBOARD_SHORTCUTS, true);
         set(bool $on) {
             $this->setSetting(self::SETTING_KEYBOARD_SHORTCUTS, $on ? null : false);
+        }
+    }
+
+    /**
+     * Which key does what, where somebody chose differently from the defaults
+     * (#1146) — see Keymap. The bag, beside the switch above: a habit of one
+     * person's hands, with no column and no migration. Absent for everybody
+     * who kept the defaults.
+     */
+    public const string SETTING_KEYMAP = 'keyboard.keymap';
+
+    /** Virtual, out of the settings bag — see SETTING_KEYMAP. */
+    public Keymap $keymap {
+        get => Keymap::fromSetting($this->getSetting(self::SETTING_KEYMAP));
+        set(Keymap $keymap) {
+            $this->setSetting(self::SETTING_KEYMAP, $keymap->toSetting());
         }
     }
 
@@ -1945,6 +2203,26 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
                 0 >= $seconds     => null,
                 default           => min($seconds, self::MARK_READ_MAX_SECONDS),
             });
+        }
+    }
+
+    /**
+     * Whether archiving mail marks it read as well.
+     *
+     * Off when unset: archiving says where mail goes, and a person may keep
+     * unread mail in the archive on purpose. For everybody else, mail filed
+     * from the list without being opened stays in the Archive's unread count
+     * for good. Only what a person archives: a filter and a snooze archive
+     * too, and neither means "done with this". See
+     * ThreadStatusUpdater::readOnArchive().
+     */
+    public const string SETTING_ARCHIVE_MARKS_READ = 'reading.archive_marks_read';
+
+    /** Virtual, out of the settings bag — see SETTING_ARCHIVE_MARKS_READ. */
+    public bool $archiveMarksRead {
+        get => true === $this->getSetting(self::SETTING_ARCHIVE_MARKS_READ);
+        set(bool $on) {
+            $this->setSetting(self::SETTING_ARCHIVE_MARKS_READ, $on ? true : null);
         }
     }
 

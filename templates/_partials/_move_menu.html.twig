@@ -15,6 +15,11 @@ No "Create new" row either, and not by oversight: a move needs somewhere that
 exists, and the modal that creates a label comes back to a panel that has
 closed. The label menu next door is where labels are made.
 
+A filter box stands above the entries when labels are listed (#1272): a
+mailbox with a hundred folders is a long scroll for one of them. It matches the
+whole path, so a parent's name brings its children along, and while it narrows
+the list each nested entry says which parent it sits in.
+
 The entry for the list being looked at is hidden by the controller when the
 panel opens, not here. The reading pane's copy is rendered by a request that
 has no list behind it, so only the browser knows which view that is.
@@ -23,6 +28,8 @@ Variables:
   labels      Label[]   the user's custom labels that are a place on the
                         account (move_labels(), LabelKinds), pre-ordered;
                         indentation derives from label.depth
+  hiding      Account[] the Gmail accounts whose labels are left out because
+                        "Move to offers labels" is off (accounts_hiding_labels())
   targetType  string    'thread', or 'message' for an email opened from the
                         email list (#615); 'thread' when not given
   targetId    int|null  the thread, in the reading pane; when null the pick is
@@ -98,13 +105,34 @@ Variables:
         <span class="action-btn-label">{{ 'toolbar.actions.move_to'|trans }}</span>
     </button>
 
+    {# The panel is a column whose list scrolls, not a scroller itself, so the
+       filter stays in reach however far down the list is. The menu role is on
+       the list alone: a menu may not hold a text field. #}
     <div data-mail--move-menu-target="panel"
-         role="menu"
-         aria-label="{{ 'toolbar.actions.move_to'|trans }}"
-         class="hidden absolute right-0 top-full mt-1 z-30 w-56 max-h-72 overflow-y-auto rounded-pane
+         class="hidden [&:not(.hidden)]:flex flex-col absolute right-0 top-full mt-1 z-30 w-56 max-h-72 overflow-hidden rounded-pane
                 bg-pane-soft backdrop-blur-sm
                 border border-line
-                shadow-pop py-1">
+                shadow-pop">
+
+        {% if labels|length > 0 %}
+            <div class="shrink-0 p-2 border-b border-line">
+                {# text-base below md: iOS zooms the page into a smaller field. #}
+                <input type="search"
+                       data-mail--move-menu-target="filter"
+                       data-action="input->mail--move-menu#filter keydown->mail--move-menu#filterKey"
+                       autocomplete="off" autocapitalize="off" spellcheck="false"
+                       aria-label="{{ 'toolbar.move_filter.label'|trans }}"
+                       placeholder="{{ 'toolbar.move_filter.label'|trans }}"
+                       class="block w-full h-8 rounded-lg border border-field-border bg-field px-2.5
+                              text-base md:text-sm text-ink placeholder:text-ink-faint
+                              focus:outline-none focus:ring-2 focus:ring-accent">
+            </div>
+        {% endif %}
+
+        <div role="menu"
+             data-action="keydown->mail--move-menu#walk"
+             aria-label="{{ 'toolbar.actions.move_to'|trans }}"
+             class="min-h-0 overflow-y-auto py-1">
 
         <p class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-ink-faint">
             {{ 'toolbar.actions.move_to'|trans }}
@@ -129,14 +157,18 @@ Variables:
             <button type="button" role="menuitem"
                     data-action="click->mail--move-menu#move"
                     data-label-id="{{ label.id }}"
+                    data-filter-text="{{ label.fullName }}"
                     class="{{ entry_class }}"
                     style="padding-left: {{ 12 + label.depth * 14 }}px">
                 <i class="fa-solid fa-folder w-3.5 text-ink-faint" aria-hidden="true"></i>
                 <span class="truncate">{{ label|label_name }}</span>
+                {% if label.parent %}
+                    <span data-move-parent hidden class="ml-auto min-w-0 truncate text-xs text-ink-faint">{{ label.parent.fullName }}</span>
+                {% endif %}
             </button>
         {% endfor %}
 
-        <div class="border-t border-line mt-1 pt-1">
+        <div data-move-group class="border-t border-line mt-1 pt-1">
             {% for role, icon in { spam: 'fa-circle-exclamation', trash: 'fa-trash' } %}
                 <button type="button" role="menuitem"
                         data-action="click->mail--move-menu#move"
@@ -146,6 +178,28 @@ Variables:
                     <span class="truncate">{{ LabelRole.from(role)|role_name }}</span>
                 </button>
             {% endfor %}
+        </div>
+
+        {% if labels|length > 0 %}
+            <p data-mail--move-menu-target="empty" hidden role="status" class="px-3 py-1.5 text-xs text-ink-faint">
+                {{ 'toolbar.move_filter.empty'|trans }}
+            </p>
+        {% endif %}
+
+        {# A Gmail account with that switch off lists no labels, and a picker
+           that only leaves them out reads as broken (#1158). #}
+        {% for account in hiding|default([]) %}
+            <a role="menuitem"
+               href="{{ path('app_settings_page', { page: 'accounts' }) }}"
+               data-turbo-frame="_top"
+               data-move-labels-hidden
+               class="block border-t border-line mt-1 px-3 pt-2 pb-1 text-xs text-ink-faint hover:text-ink transition-colors">
+                {{ 'toolbar.move_labels_hidden'|trans({
+                    '%account%': account.email,
+                    '%switch%': 'settings.accounts.gmail_move.title'|trans,
+                }) }}
+            </a>
+        {% endfor %}
         </div>
     </div>
 </div>

@@ -11,6 +11,7 @@ use App\Entity\Contacts\ContactEmail;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 use App\Jmap\Account\Owner;
 
@@ -41,7 +42,7 @@ class ContactRepository extends ServiceEntityRepository
             ->where('c.usr = :user')
             ->andWhere('c.trashedAt IS NULL')
             ->setParameter('user', $user)
-            ->orderBy('c.id', 'ASC');
+            ->orderBy('c.id', SortDirection::Ascending);
 
         if (0 === $addressBookId) {
             $builder->andWhere('c.addressBook IS NULL');
@@ -90,9 +91,9 @@ class ContactRepository extends ServiceEntityRepository
             ->andWhere(self::MATCHES . ' OR LOWER(e.email) LIKE :like')
             ->setParameter('user', $user)
             ->setParameter('like', $this->like($query))
-            ->orderBy('LOWER(c.displayName)', 'ASC')
-            ->addOrderBy('e.isPrimary', 'DESC')
-            ->addOrderBy('e.id', 'ASC')
+            ->orderBy('LOWER(c.displayName)', SortDirection::Ascending)
+            ->addOrderBy('e.isPrimary', SortDirection::Descending)
+            ->addOrderBy('e.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -182,11 +183,11 @@ class ContactRepository extends ServiceEntityRepository
         $qb = $this->listed($user, $search, $book);
 
         match ($sort) {
-            'recent' => $qb->orderBy('c.updatedAt', 'DESC'),
-            default  => $qb->orderBy('LOWER(c.displayName)', 'ASC'),
+            'recent' => $qb->orderBy('c.updatedAt', SortDirection::Descending),
+            default  => $qb->orderBy('LOWER(c.displayName)', SortDirection::Ascending),
         };
 
-        $qb->addOrderBy('c.id', 'ASC')->setMaxResults($limit)->setFirstResult($offset);
+        $qb->addOrderBy('c.id', SortDirection::Ascending)->setMaxResults($limit)->setFirstResult($offset);
 
         /** @var list<Contact> $contacts */
         $contacts = $qb->getQuery()->getResult();

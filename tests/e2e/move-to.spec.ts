@@ -172,6 +172,54 @@ test.describe("from the Inbox", () => {
         await expect(menu.getByRole("menuitem", { name: "Trash" })).toBeVisible();
     });
 
+    test("the filter narrows the picker, and Enter moves to what is left", async ({ page }) => {
+        await page.goto("/mail/inbox");
+        await select(mailRow(page, INBOX_SUBJECTS.read));
+
+        const toolbar = listToolbar(page);
+        await toolbar.getByRole("button", { name: "Move to", exact: true }).click();
+
+        const menu   = toolbar.getByRole("menu", { name: "Move to" });
+        const filter = toolbar.getByRole("searchbox", { name: "Filter folders" });
+
+        // Typing works at once, without a click into the field.
+        await expect(filter).toBeFocused();
+
+        await page.keyboard.type("nowhere at all");
+        await expect(menu.getByRole("menuitem")).toHaveCount(0);
+        await expect(menu.getByRole("status")).toHaveText("No folder matches.");
+
+        // Words in any order and any case.
+        await filter.fill("FOLDER e2e");
+        await expect(menu.getByRole("menuitem")).toHaveCount(1);
+        await expect(menu.getByRole("menuitem", { name: LABEL_NAME })).toBeVisible();
+
+        // Escape puts it away; the next opening starts from the whole list,
+        // still without the Inbox being looked at.
+        await page.keyboard.press("Escape");
+        await expect(menu).toBeHidden();
+        await toolbar.getByRole("button", { name: "Move to", exact: true }).click();
+        await expect(filter).toHaveValue("");
+        await expect(menu.getByRole("menuitem", { name: "Trash" })).toBeVisible();
+        await filter.fill("inbox");
+        await expect(menu.getByRole("menuitem")).toHaveCount(0);
+
+        // Down into the list and on, and up again to the field.
+        await filter.fill("");
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("ArrowDown");
+        await expect(menu.getByRole("menuitem").nth(1)).toBeFocused();
+        await page.keyboard.press("ArrowUp");
+        await page.keyboard.press("ArrowUp");
+        await expect(filter).toBeFocused();
+
+        await filter.fill("e2e fol");
+        await page.keyboard.press("Enter");
+
+        await expect(toast(page, `Moved to ${LABEL_NAME}`)).toBeVisible();
+        await expect(mailRow(page, INBOX_SUBJECTS.read)).toHaveCount(0);
+    });
+
     test("moving to Trash bins the conversation", async ({ page }) => {
         await page.goto("/mail/inbox");
 

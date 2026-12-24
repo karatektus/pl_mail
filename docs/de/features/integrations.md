@@ -1,4 +1,4 @@
-<!-- translated-from: features/integrations.md sha1:e90cca4807a8da8e9f5f61d4e04a0ab6fde6467b -->
+<!-- translated-from: features/integrations.md sha1:9527cf6509fcf687cb059446f343b576d0c867ae -->
 
 # Dateien und Integrationen
 
@@ -195,7 +195,7 @@ ein nie erzeugter Gesichtsausschnitt — bekommt einen neutralen Platzhalter sta
 gescheiterten Requests.
 
 Jede ausgewählte Datei wird als **Kopie** angehängt oder, wo der Dienst es unterstützt, als
-**Link**. Eine Kopie zieht die Bytes in den Entwurf und zählt gegen die Anhangsgrenze von **25
+**Link**. Eine Kopie zieht die Bytes in den Entwurf und zählt gegen die Anhangsgrenze von **150
 MB je Datei**; ein Link fragt den Dienst nach einer öffentlichen URL und bewegt nichts.
 
 Ist ein Dienst ausgefallen, sagt die Dateiauswahl das dort, wo die Dateien gestanden hätten.
@@ -245,7 +245,7 @@ einen Server ist und keine stille Voreinstellung für alle.
 öffentliche URL erzeugen, ohne ein geteiltes Album anzulegen; Paperless kann ein Dokument teilen,
 aber nur über eine rechtegesteuerte Funktion mit eigenem Ablaufdatum, und ein abgelegtes Dokument
 zu veröffentlichen ist eine schwerere Nebenwirkung, als das Anhängen einer Datei haben sollte. Es
-gibt deshalb bei keinem der vier einen Rückfall auf einen Link: über 25 MB lautet die Antwort
+gibt deshalb bei keinem der vier einen Rückfall auf einen Link: über 150 MB lautet die Antwort
 nein.
 
 **OpenCloud lehnt öffentliche Links ohne Passwort ab, solange die Administration sie nicht

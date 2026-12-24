@@ -16,6 +16,7 @@ declare module "/pdfjs/*" {
         getDocument(options: Record<string, unknown>): {
             promise: Promise<{
                 numPages: number;
+                getMetadata(): Promise<{ info: Record<string, unknown> }>;
                 getPage(number: number): Promise<{
                     rotate: number;
                     getViewport(options: { scale: number }): { width: number; height: number };

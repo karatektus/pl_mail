@@ -9,6 +9,7 @@ use App\Entity\Crypto\ContactKey;
 use App\Entity\User\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * @extends ServiceEntityRepository<ContactKey>
@@ -32,9 +33,9 @@ class ContactKeyRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('contactKey')
             ->where('contactKey.usr = :usr')
             ->setParameter('usr', $user)
-            ->orderBy('contactKey.email', 'ASC')
-            ->addOrderBy('contactKey.status', 'DESC')
-            ->addOrderBy('contactKey.id', 'ASC')
+            ->orderBy('contactKey.email', SortDirection::Ascending)
+            ->addOrderBy('contactKey.status', SortDirection::Descending)
+            ->addOrderBy('contactKey.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

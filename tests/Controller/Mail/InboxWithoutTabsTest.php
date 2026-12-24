@@ -108,7 +108,7 @@ final class InboxWithoutTabsTest extends WebTestCase
 
         $subjects = fn (string $value): array => array_map(
             static fn ($thread): string => (string) $thread->subject,
-            $resolver->threadsIn($this->user, 'inbox', $value, false),
+            iterator_to_array($resolver->threadsIn($this->user, 'inbox', $value, false), false),
         );
 
         self::assertSame([self::PRIMARY], $subjects('primary'));

@@ -8,6 +8,7 @@ use App\Domain\Enum\Job\JobState;
 use App\Entity\Maintenance\BackfillRun;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * Reading the backfill ledger, for Admin → Backfills.
@@ -34,7 +35,7 @@ class BackfillRunRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('r')
             ->leftJoin('r.requestedBy', 'u')
             ->addSelect('u')
-            ->orderBy('r.id', 'DESC')
+            ->orderBy('r.id', SortDirection::Descending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -82,7 +83,7 @@ class BackfillRunRepository extends ServiceEntityRepository
             ->andWhere('r.state IN (:active)')
             ->setParameter('task', $taskName)
             ->setParameter('active', [JobState::Queued, JobState::Running])
-            ->orderBy('r.id', 'DESC')
+            ->orderBy('r.id', SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();

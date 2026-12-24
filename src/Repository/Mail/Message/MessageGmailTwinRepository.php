@@ -9,6 +9,7 @@ use App\Entity\Mail\MessageLocation;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 
 /**
  * Messages that are on the wrong side of a Gmail account and another one (#842):
@@ -49,7 +50,7 @@ class MessageGmailTwinRepository extends ServiceEntityRepository
             ->select('m.id')
             ->andWhere('m.id > :afterId')
             ->setParameter('afterId', $afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getSingleColumnResult());
@@ -75,7 +76,7 @@ class MessageGmailTwinRepository extends ServiceEntityRepository
             ->select('m.id')
             ->andWhere('m.id > :afterId')
             ->setParameter('afterId', $afterId)
-            ->orderBy('m.id', 'ASC')
+            ->orderBy('m.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getSingleColumnResult());

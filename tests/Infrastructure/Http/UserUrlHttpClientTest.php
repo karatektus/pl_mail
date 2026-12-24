@@ -25,10 +25,11 @@ final class UserUrlHttpClientTest extends TestCase
         $inner = new MockHttpClient([
             // redirect_url by hand: a real transport derives it from Location,
             // MockHttpClient does not, and it is what the redirect logic reads.
+            // https like the request: a downgrade to http is never followed.
             new MockResponse('', [
                 'http_code'        => 302,
-                'redirect_url'     => 'http://169.254.169.254/latest/meta-data',
-                'response_headers' => ['Location: http://169.254.169.254/latest/meta-data'],
+                'redirect_url'     => 'https://169.254.169.254/latest/meta-data',
+                'response_headers' => ['Location: https://169.254.169.254/latest/meta-data'],
             ]),
             new MockResponse('secret'),
         ]);

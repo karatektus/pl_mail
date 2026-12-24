@@ -13,6 +13,7 @@ use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -45,6 +46,7 @@ class CalendarEventOccurrenceRepository extends ServiceEntityRepository
      * rather than in every view.
      *
      * @param list<int> $calendarIds
+     * @param list<int> $sharedCalendarIds
      *
      * @return list<CalendarEventOccurrence>
      */
@@ -54,15 +56,21 @@ class CalendarEventOccurrenceRepository extends ServiceEntityRepository
         DateTimeImmutable $from,
         DateTimeImmutable $to,
         bool              $includeCancelled = false,
+        array             $sharedCalendarIds = [],
     ): array {
-        if (0 === count($calendarIds)) {
+        if (0 === count($calendarIds) && 0 === count($sharedCalendarIds)) {
             return [];
         }
 
+        // Own calendars by owner as before; a shared mailbox's (#1020) by id
+        // alone, since their rows are the mailbox owner's. The caller has
+        // already decided this person may read them (SharedCalendars).
+        $own    = 0 === count($calendarIds) ? 'FALSE' : '(o.usr_id = :occUserId AND o.calendar_id IN (:occCalendarIds))';
+        $shared = 0 === count($sharedCalendarIds) ? 'FALSE' : 'o.calendar_id IN (:occSharedIds)';
+
         $sql = 'SELECT o.id
                 FROM calendar_event_occurrence o
-                WHERE o.usr_id = :occUserId
-                  AND o.calendar_id IN (:occCalendarIds)
+                WHERE (' . $own . ' OR ' . $shared . ')
                   AND o.span && tsrange(:occFrom, :occTo, \'[)\')';
 
         if (false === $includeCancelled) {
@@ -71,18 +79,20 @@ class CalendarEventOccurrenceRepository extends ServiceEntityRepository
 
         $ids = $this->getEntityManager()->getConnection()->fetchFirstColumn(
             $sql,
-            [
-                'occUserId'      => $user->id,
-                'occCalendarIds' => $calendarIds,
+            array_filter([
+                'occUserId'      => 0 === count($calendarIds) ? null : $user->id,
+                'occCalendarIds' => 0 === count($calendarIds) ? null : $calendarIds,
+                'occSharedIds'   => 0 === count($sharedCalendarIds) ? null : $sharedCalendarIds,
                 'occFrom'        => $from->format('Y-m-d H:i:s'),
                 'occTo'          => $to->format('Y-m-d H:i:s'),
-            ],
-            [
-                'occUserId'      => ParameterType::INTEGER,
-                'occCalendarIds' => ArrayParameterType::INTEGER,
+            ], static fn (mixed $value): bool => null !== $value),
+            array_filter([
+                'occUserId'      => 0 === count($calendarIds) ? null : ParameterType::INTEGER,
+                'occCalendarIds' => 0 === count($calendarIds) ? null : ArrayParameterType::INTEGER,
+                'occSharedIds'   => 0 === count($sharedCalendarIds) ? null : ArrayParameterType::INTEGER,
                 'occFrom'        => ParameterType::STRING,
                 'occTo'          => ParameterType::STRING,
-            ],
+            ], static fn (mixed $value): bool => null !== $value),
         );
 
         if (0 === count($ids)) {
@@ -95,8 +105,8 @@ class CalendarEventOccurrenceRepository extends ServiceEntityRepository
             ->join('occurrence.calendar', 'calendar')
             ->where('occurrence.id IN (:ids)')
             ->setParameter('ids', array_map('intval', $ids))
-            ->orderBy('occurrence.startsAt', 'ASC')
-            ->addOrderBy('occurrence.id', 'ASC')
+            ->orderBy('occurrence.startsAt', SortDirection::Ascending)
+            ->addOrderBy('occurrence.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -119,6 +129,7 @@ class CalendarEventOccurrenceRepository extends ServiceEntityRepository
      * queries per row.
      *
      * @param list<int> $calendarIds
+     * @param list<int> $sharedCalendarIds
      *
      * @return list<CalendarEventOccurrence>
      */
@@ -128,25 +139,40 @@ class CalendarEventOccurrenceRepository extends ServiceEntityRepository
         DateTimeImmutable $from,
         DateTimeImmutable $to,
         int               $limit = 12,
+        array             $sharedCalendarIds = [],
     ): array {
-        if (0 === count($calendarIds)) {
+        if (0 === count($calendarIds) && 0 === count($sharedCalendarIds)) {
             return [];
         }
 
-        return $this->createQueryBuilder('occurrence')
+        // Own calendars by owner; a shared mailbox's (#1029) by id alone,
+        // since their rows are the mailbox owner's. The caller has already
+        // decided this person may read them (SharedCalendars), as findInRange().
+        $qb = $this->createQueryBuilder('occurrence')
             ->addSelect('event', 'calendar')
             ->join('occurrence.event', 'event')
-            ->join('occurrence.calendar', 'calendar')
-            ->where('occurrence.usr = :usr')
-            ->andWhere('occurrence.calendar IN (:calendarIds)')
+            ->join('occurrence.calendar', 'calendar');
+
+        $where = [];
+
+        if (0 !== count($calendarIds)) {
+            $where[] = '(occurrence.usr = :usr AND occurrence.calendar IN (:calendarIds))';
+            $qb->setParameter('usr', $user)->setParameter('calendarIds', $calendarIds);
+        }
+
+        if (0 !== count($sharedCalendarIds)) {
+            $where[] = 'occurrence.calendar IN (:sharedCalendarIds)';
+            $qb->setParameter('sharedCalendarIds', $sharedCalendarIds);
+        }
+
+        return $qb
+            ->where(implode(' OR ', $where))
             ->andWhere('occurrence.cancelled = false')
             ->andWhere('occurrence.startsAt >= :from')
             ->andWhere('occurrence.startsAt < :to')
-            ->setParameter('usr', $user)
-            ->setParameter('calendarIds', $calendarIds)
             ->setParameter('from', $from)
             ->setParameter('to', $to)
-            ->orderBy('occurrence.startsAt', 'ASC')
+            ->orderBy('occurrence.startsAt', SortDirection::Ascending)
             // The tiebreaker is not decoration, and it is the same one
             // findInRange() above already carries. A meeting held on two
             // calendars is two occurrences at the SAME instant, so ordering on
@@ -162,7 +188,7 @@ class CalendarEventOccurrenceRepository extends ServiceEntityRepository
             // and HappeningSoonPanelTest, which is the same defect seen from the
             // suite's side: whether they passed depended on the physical row
             // layout the rest of the run happened to leave behind.
-            ->addOrderBy('occurrence.id', 'ASC')
+            ->addOrderBy('occurrence.id', SortDirection::Ascending)
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
@@ -256,8 +282,8 @@ class CalendarEventOccurrenceRepository extends ServiceEntityRepository
             ->join('occurrence.usr', 'owner')
             ->where('occurrence.id IN (:ids)')
             ->setParameter('ids', array_map('intval', $ids))
-            ->orderBy('occurrence.startsAt', 'ASC')
-            ->addOrderBy('occurrence.id', 'ASC')
+            ->orderBy('occurrence.startsAt', SortDirection::Ascending)
+            ->addOrderBy('occurrence.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }

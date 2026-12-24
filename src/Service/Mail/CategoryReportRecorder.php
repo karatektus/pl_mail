@@ -118,7 +118,7 @@ final readonly class CategoryReportRecorder
     private static function listId(Message $message): ?string
     {
         $headers = array_change_key_case($message->headers ?? [], CASE_LOWER);
-        $listId  = trim((string) ($headers['list-id'] ?? ''));
+        $listId  = HeaderNormalizer::joined($headers['list-id'] ?? null);
 
         return '' === $listId ? null : mb_substr($listId, 0, 255);
     }
@@ -130,7 +130,7 @@ final readonly class CategoryReportRecorder
 
         return implode(', ', array_filter(
             self::BULK_HEADERS,
-            static fn (string $name): bool => '' !== trim((string) ($headers[$name] ?? '')),
+            static fn (string $name): bool => '' !== HeaderNormalizer::joined($headers[$name] ?? null),
         ));
     }
 }

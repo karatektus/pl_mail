@@ -247,6 +247,40 @@ final class GraphCalendarPushManagerTest extends KernelTestCase
         self::assertSame([], $this->requests);
     }
 
+    /** #1262: 72 refusals in 72 hours, for one calendar. */
+    public function testAnAddressMicrosoftCannotResolveIsNotOfferedAgainUntilItChanges(): void
+    {
+        // A name of its own per run: what is remembered about an address is
+        // kept in a cache the test's rollback does not reach.
+        $host = sprintf('mail-%s.example.ts.net', uniqid());
+
+        $_SERVER['APP_PUBLIC_URL'] = 'https://' . $host;
+
+        $manager = $this->manager([new MockResponse(
+            json_encode(['error' => ['code' => 'InvalidRequest', 'message' => sprintf('Failed to resolve domain %s: No such host is known', $host)]], JSON_THROW_ON_ERROR),
+            ['http_code' => 400, 'response_headers' => ['content-type' => 'application/json']],
+        )]);
+
+        self::assertTrue($manager->isConfigured(), 'a Tailscale name may be published through Funnel');
+        self::assertFalse($manager->subscribe($this->calendar));
+
+        self::assertFalse($manager->isConfigured());
+        self::assertFalse($manager->subscribe($this->calendar));
+        self::assertCount(1, $this->requests, 'the second run must not ask Microsoft again');
+
+        $_SERVER['APP_PUBLIC_URL'] = self::PUBLIC_URL;
+
+        self::assertTrue($manager->isConfigured(), 'another address is a new question');
+    }
+
+    public function testAnyOtherRefusalIsTriedAgain(): void
+    {
+        $manager = $this->manager([new MockResponse('{"error":{"code":"ServiceUnavailable"}}', ['http_code' => 503])]);
+
+        self::assertFalse($manager->subscribe($this->calendar));
+        self::assertTrue($manager->isConfigured());
+    }
+
     public function testAGoogleCalendarIsNotClaimed(): void
     {
         $manager = $this->manager([]);

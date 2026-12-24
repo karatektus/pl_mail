@@ -9,8 +9,10 @@ use App\Entity\Mail\Account;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\Persistence\ManagerRegistry;
+use SortDirection;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -24,38 +26,66 @@ class AccountRepository extends ServiceEntityRepository
     }
 
     /**
-     * The profile picture of the plMail user behind each of these addresses
-     * (#639): lower-cased address => [user id, avatar file name]. An address
-     * is a user's when one of their accounts is that address.
+     * The pictures plMail itself holds for each of these addresses, keyed by
+     * the lower-cased address, in two maps:
      *
-     * Across users on purpose. A colleague on the same server is a sender
-     * like any other, and the picture they chose for themselves is the one
-     * they would want shown on their mail — it is what the top bar shows them.
+     * - `users`: the profile picture of the plMail user behind the address
+     *   (#639), when one of their accounts is that address. Across users on
+     *   purpose: a colleague on the same server is a sender like any other,
+     *   and the picture they chose for themselves is the one they would want
+     *   shown on their mail — it is what the top bar shows them.
+     * - `accounts`: the account's own picture (#707), worn by its address and
+     *   every alias of it, for accounts with a picture.
+     *
+     * The oldest user or account wins where two claim one address.
+     *
+     * One query for all three ways in, because this runs for every page with
+     * a sender row on it and the list pages have a query budget
+     * (ThreadListQueryBudgetTest): #707 adding its two as queries of their
+     * own put the label and search lists over theirs. SQL for the UNION,
+     * which DQL cannot say.
      *
      * @param list<string> $emails lower-cased
      *
-     * @return array<string, array{userId: int, avatar: string}>
+     * @return array{
+     *     users: array<string, array{userId: int, avatar: string}>,
+     *     accounts: array<string, array{accountId: int, picture: string}>,
+     * }
      */
-    public function profilePicturesByEmail(array $emails): array
+    public function picturesByEmail(array $emails): array
     {
+        $pictures = ['users' => [], 'accounts' => []];
+
         if ([] === $emails) {
-            return [];
+            return $pictures;
         }
 
-        /** @var list<array{email: string, userId: int|string, avatar: string}> $rows */
-        $rows = $this->getEntityManager()->createQuery(
-            'SELECT LOWER(a.email) AS email, u.id AS userId, u.avatar AS avatar FROM App\Entity\Mail\Account a
-             JOIN a.usr u
-             WHERE u.avatar IS NOT NULL AND LOWER(a.email) IN (:emails)
-             ORDER BY u.id ASC'
-        )
-            ->setParameter('emails', $emails)
-            ->getArrayResult();
-
-        $pictures = [];
+        /** @var list<array{kind: string, email: string, owner: int|string, file: string}> $rows */
+        $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(
+            'SELECT \'users\' AS kind, LOWER(a.email) AS email, u.id AS owner, u.avatar AS file
+               FROM account a
+               JOIN "user" u ON u.id = a.usr_id
+              WHERE u.avatar IS NOT NULL AND LOWER(a.email) IN (:emails)
+             UNION ALL
+             SELECT \'accounts\', LOWER(a.email), a.id, a.picture
+               FROM account a
+              WHERE a.picture IS NOT NULL AND LOWER(a.email) IN (:emails)
+             UNION ALL
+             SELECT \'accounts\', LOWER(al.address), a.id, a.picture
+               FROM email_alias al
+               JOIN account a ON a.id = al.account_id
+              WHERE a.picture IS NOT NULL AND LOWER(al.address) IN (:emails)
+             ORDER BY owner',
+            ['emails' => $emails],
+            ['emails' => ArrayParameterType::STRING],
+        );
 
         foreach ($rows as $row) {
-            $pictures[$row['email']] ??= ['userId' => (int) $row['userId'], 'avatar' => (string) $row['avatar']];
+            if ('users' === $row['kind']) {
+                $pictures['users'][$row['email']] ??= ['userId' => (int) $row['owner'], 'avatar' => (string) $row['file']];
+            } else {
+                $pictures['accounts'][$row['email']] ??= ['accountId' => (int) $row['owner'], 'picture' => (string) $row['file']];
+            }
         }
 
         return $pictures;
@@ -83,7 +113,7 @@ class AccountRepository extends ServiceEntityRepository
             ->andWhere('account.pushEnabled = true')
             ->andWhere('account.mailEnabled = true OR account.calendarEnabled = true OR account.contactsEnabled = true OR account.tasksEnabled = true')
             ->setParameter('jmap', IncomingProtocol::Jmap)
-            ->orderBy('account.id', 'ASC')
+            ->orderBy('account.id', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -103,7 +133,7 @@ class AccountRepository extends ServiceEntityRepository
             ->addSelect('LOWER(COALESCE(account.email, account.username)) AS HIDDEN sortName')
             ->andWhere('account.usr = :usr')
             ->setParameter('usr', $user)
-            ->orderBy('sortName', 'ASC')
+            ->orderBy('sortName', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -120,8 +150,8 @@ class AccountRepository extends ServiceEntityRepository
             ->addSelect('LOWER(COALESCE(account.email, account.username)) AS HIDDEN sortName')
             ->andWhere('account.usr = :usr')
             ->setParameter('usr', $user)
-            ->orderBy('account.sortOrder', 'ASC')
-            ->addOrderBy('sortName', 'ASC')
+            ->orderBy('account.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('sortName', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -145,10 +175,10 @@ class AccountRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('account')
             ->addSelect('LOWER(COALESCE(account.email, account.username)) AS HIDDEN sortName')
             ->andWhere('account.usr = :usr')
-            ->andWhere('account.mailEnabled = true')
+            ->andWhere('account.mailEnabled = true AND account.hidden = false')
             ->setParameter('usr', $user)
-            ->orderBy('account.sortOrder', 'ASC')
-            ->addOrderBy('sortName', 'ASC')
+            ->orderBy('account.sortOrder', SortDirection::Ascending)
+            ->addOrderBy('sortName', SortDirection::Ascending)
             ->getQuery()
             ->getResult();
     }
@@ -156,6 +186,57 @@ class AccountRepository extends ServiceEntityRepository
     public function countForUser(UserInterface $user): int
     {
         return $this->count(['usr' => $user]);
+    }
+
+    /**
+     * The mailboxes a person added themselves: what Maximum mailboxes counts.
+     * One an administrator set up for them (#988) is not theirs to spend.
+     */
+    public function countOwnForUser(UserInterface $user): int
+    {
+        return $this->count(['usr' => $user, 'managed' => false]);
+    }
+
+    /**
+     * Every mailbox an administrator set up (#988), by owner and address: the
+     * ones Admin → Mailboxes can share (#597). Deleted people's are left out.
+     *
+     * @return list<Account>
+     */
+    public function findManagedOrdered(): array
+    {
+        /** @var list<Account> */
+        return $this->createQueryBuilder('a')
+            ->join('a.usr', 'u')->addSelect('u')
+            ->where('a.managed = true')
+            ->andWhere('u.deletedAt IS NULL')
+            ->orderBy('LOWER(a.email)', SortDirection::Ascending)
+            ->addOrderBy('a.id', SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * The mailboxes an administrator may send the instance's own mail from
+     * (#97): those set up by an administrator, and their own. Never another
+     * person's own mailbox, which nobody asked to have mail sent from.
+     * With aliases, for the addresses each one offers.
+     *
+     * @return list<Account>
+     */
+    public function findSystemMailCandidates(User $admin): array
+    {
+        /** @var list<Account> */
+        return $this->createQueryBuilder('a')
+            ->join('a.usr', 'u')->addSelect('u')
+            ->leftJoin('a.aliases', 'al')->addSelect('al')
+            ->where('a.managed = true OR a.usr = :admin')
+            ->andWhere('u.deletedAt IS NULL')
+            ->setParameter('admin', $admin)
+            ->orderBy('LOWER(a.email)', SortDirection::Ascending)
+            ->addOrderBy('a.id', SortDirection::Ascending)
+            ->getQuery()
+            ->getResult();
     }
 
     /**
@@ -255,10 +336,66 @@ class AccountRepository extends ServiceEntityRepository
     {
         /** @var list<int|string> $ids */
         $ids = $this->getEntityManager()->getConnection()->fetchFirstColumn(
-            'SELECT id FROM account WHERE usr_id = ? AND mail_enabled = true',
+            'SELECT id FROM account WHERE usr_id = ? AND mail_enabled = true AND hidden = false',
             [$user->id],
         );
 
         return array_map(intval(...), $ids);
+    }
+
+    /**
+     * Shared mailboxes with addresses in the Web Key Directory (#1035), for
+     * WkdDirectory::find(). Few, if any; the JSON is compared as text, since
+     * the column is plain JSON.
+     *
+     * @return list<Account>
+     */
+    public function findWithWkdPublished(): array
+    {
+        $ids = $this->getEntityManager()->getConnection()->fetchFirstColumn(
+            "SELECT id FROM account WHERE wkd_published::text <> '[]' ORDER BY id",
+        );
+
+        return [] === $ids ? [] : $this->findBy(['id' => $ids], ['id' => 'ASC']);
+    }
+
+    /**
+     * Everything that hangs off a mailbox through its owner, given to a new
+     * owner (#1092, making it an organisation mailbox): its calendars and
+     * their events, its task lists and their tasks, its address books and
+     * their contacts, the date proposals found in its mail. And it taken out
+     * of the old owner's own inboxes, which are theirs and not the mailbox's.
+     *
+     * Bulk updates rather than entities, because a mailbox can hold years of
+     * events and contacts; the caller clears what it holds afterwards.
+     */
+    public function handOverCollections(Account $account, User $from, User $to): void
+    {
+        $em = $this->getEntityManager();
+
+        $calendars = 'SELECT c.id FROM App\\Entity\\Calendar\\Calendar c WHERE c.account = :account';
+        $books     = 'SELECT b.id FROM App\\Entity\\AddressBook\\AddressBook b WHERE b.account = :account';
+
+        foreach ([
+            'UPDATE App\\Entity\\Calendar\\Calendar x SET x.usr = :to WHERE x.usr = :from AND x.account = :account',
+            'UPDATE App\\Entity\\Calendar\\CalendarEvent x SET x.usr = :to WHERE x.usr = :from AND x.calendar IN (' . $calendars . ')',
+            'UPDATE App\\Entity\\Calendar\\CalendarEventOccurrence x SET x.usr = :to WHERE x.usr = :from AND x.calendar IN (' . $calendars . ')',
+            'UPDATE App\\Entity\\Task\\TaskList x SET x.usr = :to WHERE x.usr = :from AND x.account = :account',
+            'UPDATE App\\Entity\\Task\\Task x SET x.usr = :to WHERE x.usr = :from AND x.taskList IN (SELECT l.id FROM App\\Entity\\Task\\TaskList l WHERE l.account = :account)',
+            'UPDATE App\\Entity\\Task\\TaskAttachment x SET x.usr = :to WHERE x.usr = :from AND x.task IN (SELECT t.id FROM App\\Entity\\Task\\Task t JOIN t.taskList l WHERE l.account = :account)',
+            'UPDATE App\\Entity\\AddressBook\\AddressBook x SET x.usr = :to WHERE x.usr = :from AND x.account = :account',
+            'UPDATE App\\Entity\\Contacts\\Contact x SET x.usr = :to WHERE x.usr = :from AND x.addressBook IN (' . $books . ')',
+            'UPDATE App\\Entity\\Calendar\\EventProposal x SET x.usr = :to WHERE x.usr = :from AND x.message IN (SELECT m.id FROM App\\Entity\\Mail\\Message m WHERE m.account = :account)',
+        ] as $dql) {
+            $em->createQuery($dql)
+                ->setParameter('to', $to)
+                ->setParameter('from', $from)
+                ->setParameter('account', $account)
+                ->execute();
+        }
+
+        $em->createQuery('DELETE FROM App\\Entity\\Mail\\UnifiedInboxAccount x WHERE x.account = :account')
+            ->setParameter('account', $account)
+            ->execute();
     }
 }

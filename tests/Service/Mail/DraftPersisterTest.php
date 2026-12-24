@@ -11,6 +11,7 @@ use App\Entity\Mail\Message;
 use App\Entity\Mail\MessagePart;
 use App\Entity\User\User;
 use App\Service\Mail\DraftPersister;
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -102,6 +103,46 @@ final class DraftPersisterTest extends KernelTestCase
             $message->thread->messages->contains($message),
             'the conversation does not hold the draft, so its labels are derived from nothing',
         );
+    }
+
+    /**
+     * A reply draft leaves its conversation's subject alone (#1223). It arrives
+     * with the thread already set, as ReplyDraftBuilder copies it, and its
+     * first save renamed the conversation to "Re: …": the guard read a counter
+     * that was recounted only afterwards and still said one.
+     */
+    public function testAReplyDraftDoesNotRenameItsConversation(): void
+    {
+        $original = $this->draft();
+        $original->subject = 'Bookshelf dimensions';
+        $this->drafts->save($original, $this->account);
+        $thread = $original->thread;
+        self::assertNotNull($thread);
+
+        // The answered mail is a received message, not a draft.
+        $original->flags      = [];
+        $original->receivedAt = new DateTimeImmutable('-1 hour');
+        $this->em->flush();
+
+        $reply          = $this->draft();
+        $reply->subject = 'Re: Bookshelf dimensions';
+        $reply->thread  = $thread;
+        $this->drafts->save($reply, $this->account);
+
+        self::assertSame('Bookshelf dimensions', $thread->subject, 'the reply renamed the conversation it answers');
+        self::assertSame(2, $thread->messageCount);
+    }
+
+    /** A draft alone in its thread still names it, as its subject is edited. */
+    public function testADraftOnItsOwnStillNamesItsThread(): void
+    {
+        $message = $this->draft();
+        $this->drafts->save($message, $this->account);
+
+        $message->subject = 'Persister fixture, renamed';
+        $this->drafts->save($message, $this->account);
+
+        self::assertSame('Persister fixture, renamed', $message->thread?->subject);
     }
 
     /**

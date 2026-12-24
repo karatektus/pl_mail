@@ -210,6 +210,11 @@ security:
         - { path: ^/jmap, roles: IS_AUTHENTICATED }
         - { path: ^/admin, roles: ROLE_ADMIN }
         - { path: ^/login, roles: PUBLIC_ACCESS }
+        # Choosing a password through a one-time link, and asking for one
+        # (#97). Somebody who could sign in would not need either. The token
+        # in the path is the gate: 32 bytes of CSPRNG, stored as a SHA-256,
+        # used once — see App\Service\User\SignInLinks.
+        - { path: ^/password/(forgot$|set/), roles: PUBLIC_ACCESS }
         # Starting a demo, and only on an install that is one: the route 404s
         # itself when APP_DEMO_MODE is off, so this rule opens nothing on a
         # normal deployment. Anchored to the exact path — /demo/receive
