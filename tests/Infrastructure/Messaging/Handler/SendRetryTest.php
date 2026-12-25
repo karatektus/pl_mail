@@ -422,6 +422,33 @@ final class SendRetryTest extends KernelTestCase
         self::assertSame(1, $messageSendRepository->countUnsentDraftsForUser($user));
     }
 
+    /**
+     * #1289. A draft thrown away keeps its Drafts label beside Trash — on
+     * Gmail a message carries both — and the Drafts list leaves it out. The
+     * warning counted it on, so the mark stayed with no draft to explain it.
+     */
+    public function testTheDraftsWarningLeavesOutAMarkedDraftInTheBin(): void
+    {
+        $id                    = $this->seedDraft();
+        $messageSendRepository = self::getContainer()->get(MessageSendRepository::class);
+        $labels                = self::getContainer()->get(LabelResolver::class);
+        $message               = $this->em->find(Message::class, $id);
+        self::assertNotNull($message);
+        $user = $message->account->usr;
+        self::assertNotNull($user);
+
+        $messageSendRepository->markSendFailed($id, SendFailure::Refused);
+        $message->labels->add($labels->systemLabel(LabelRole::Drafts, $message->account));
+        $this->em->flush();
+
+        self::assertSame(1, $messageSendRepository->countUnsentDraftsForUser($user), 'marked, in Drafts');
+
+        $message->labels->add($labels->systemLabel(LabelRole::Trash, $message->account));
+        $this->em->flush();
+
+        self::assertSame(0, $messageSendRepository->countUnsentDraftsForUser($user), 'in the bin, still labelled Drafts');
+    }
+
     private function handler(MailSenderInterface $sender): SendMessageHandler
     {
         $container = self::getContainer();

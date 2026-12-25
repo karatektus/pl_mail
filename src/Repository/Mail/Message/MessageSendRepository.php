@@ -233,8 +233,15 @@ class MessageSendRepository extends ServiceEntityRepository
 
     /**
      * How many of a user's drafts carry a failed-send warning — the sidebar's
-     * mark on Drafts. Drafts only, by label as the Drafts list selects them, so
-     * a marked draft that was thrown away stops counting with it.
+     * mark on Drafts. Drafts only, as the Drafts list selects them: by label,
+     * and not in the bin, so a marked draft that was thrown away stops
+     * counting with it.
+     *
+     * The bin is a condition of its own because a binned draft can keep its
+     * Drafts label: on Gmail a message carries DRAFT and TRASH together. The
+     * Drafts list leaves those out (MailListQuery::role()), and this did not,
+     * so the mark stayed on Drafts with nothing in Drafts to explain it until
+     * the draft was deleted from the bin as well (#1289).
      */
     public function countUnsentDraftsForUser(User $user): int
     {
@@ -246,8 +253,13 @@ class MessageSendRepository extends ServiceEntityRepository
             ->andWhere('m.sendFailedAt IS NOT NULL')
             ->andWhere('m.sentAt IS NULL')
             ->andWhere('l.role = :drafts')
+            ->andWhere(sprintf(
+                'NOT EXISTS (SELECT binned.id FROM %s binned JOIN binned.labels binnedLabel WHERE binned = m AND binnedLabel.role = :trash)',
+                Message::class,
+            ))
             ->setParameter('user', $user)
             ->setParameter('drafts', LabelRole::Drafts)
+            ->setParameter('trash', LabelRole::Trash)
             ->getQuery()
             ->getSingleScalarResult();
     }
