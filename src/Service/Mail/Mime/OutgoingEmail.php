@@ -21,7 +21,8 @@ use Symfony\Component\Mime\Email;
  * message plMail keeps through toString(). So SmtpMailSender,
  * GmailSmtpDelivery and OutlookSmtpDelivery send it unchanged and none of them
  * needs to know. The HTTP send APIs do not serialise the Email but join its
- * headers and body in ApiMime, which adds the same line there.
+ * headers and body in ApiMime, which adds the same line there — except for
+ * Gmail's, which refuses it and writes it itself (ApiMime::forGmail()).
  *
  * Built by MessageSendService::buildEmail(), the one place an outgoing mail
  * is made, rather than the rule repeated in each sender.
