@@ -131,6 +131,105 @@ function imageCount(bytes: Buffer): number {
     return (bytes.toString("latin1").match(/\/SMask\s+\d+\s+\d+\s+R/g) ?? []).length;
 }
 
+/**
+ * What signing ADDED to a page: how much ink, its centre as fractions of the
+ * page, and its width over its height. Measured in the signed file against the
+ * original, both drawn at the page's own size.
+ */
+async function addedInk(page: Page, signed: Buffer, pageNumber: number) {
+    // The reader's own download link, not the chip's underneath it — the
+    // thread behind the dialog has one for the same file.
+    const source = await page
+        .locator('[role="dialog"] a[href*="download=1"]')
+        .first()
+        .getAttribute("href");
+
+    return page.evaluate(
+        async ([base64, original, number]) => {
+            const pdfjs = await import("/pdfjs/6.2.108/build/pdf.min.mjs");
+
+            /** The page drawn onto white, as one bit of darkness per pixel. */
+            const inkOf = async (data: ArrayBuffer) => {
+                // The loading task is kept, because destroy() is on THAT and
+                // not on the document — the same trap the viewer controller
+                // documents at length.
+                const task = pdfjs.getDocument({ data, useWasm: false });
+                const doc = await task.promise;
+                const sheet = await doc.getPage(number);
+                const viewport = sheet.getViewport({ scale: 1 });
+
+                const canvas = document.createElement("canvas");
+                canvas.width = Math.ceil(viewport.width);
+                canvas.height = Math.ceil(viewport.height);
+
+                const context = canvas.getContext("2d")!;
+                // White first: an unpainted canvas is transparent, and every
+                // pixel of it would then count as dark.
+                context.fillStyle = "#fff";
+                context.fillRect(0, 0, canvas.width, canvas.height);
+
+                await sheet.render({ canvas, viewport }).promise;
+
+                const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+                const dark = new Uint8Array(canvas.width * canvas.height);
+
+                for (let i = 0; i < dark.length; i += 1) {
+                    dark[i] = pixels[i * 4] < 128 ? 1 : 0;
+                }
+
+                const rotation = sheet.rotate;
+                await task.destroy();
+
+                return { dark, width: canvas.width, height: canvas.height, rotation };
+            };
+
+            const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+            const before = await inkOf(await (await fetch(original)).arrayBuffer());
+            const after = await inkOf(bytes.buffer);
+
+            // The centre of mass of what signing ADDED. Far more sensitive than
+            // counting quadrants: a stamp misplaced by a sixth of the page — a
+            // whole rotation case getting the anchor wrong — stays inside the
+            // quadrant it started in, and the first version of this test
+            // therefore passed against a deliberately broken anchor.
+            let count = 0;
+            let sumX = 0;
+            let sumY = 0;
+            let left = Infinity;
+            let right = -Infinity;
+            let top = Infinity;
+            let bottom = -Infinity;
+
+            for (let y = 0; y < after.height; y += 1) {
+                for (let x = 0; x < after.width; x += 1) {
+                    const at = y * after.width + x;
+
+                    if (1 !== after.dark[at] || 1 === before.dark[at]) {
+                        continue;
+                    }
+
+                    count += 1;
+                    sumX += x;
+                    sumY += y;
+                    left = Math.min(left, x);
+                    right = Math.max(right, x);
+                    top = Math.min(top, y);
+                    bottom = Math.max(bottom, y);
+                }
+            }
+
+            return {
+                rotation: after.rotation,
+                pixels: count,
+                x: 0 === count ? -1 : sumX / count / after.width,
+                y: 0 === count ? -1 : sumY / count / after.height,
+                ratio: 0 === count ? -1 : (right - left + 1) / (bottom - top + 1),
+            };
+        },
+        [signed.toString("base64"), source!, pageNumber] as const,
+    );
+}
+
 test.describe("signing a PDF", () => {
     /**
      * #1198: Place on page holds the signature ready; nothing is put on the
@@ -394,99 +493,8 @@ test("the signature lands where it was put on a rotated page", async ({ page }) 
     await clickPage(page, 1, 0.25, 0.25);
     await expect(page.locator(STAMP)).toBeVisible();
 
-    const download = page.waitForEvent("download");
-    await page.getByRole("button", { name: "Download signed copy" }).click();
-
-    const saved = await download;
-    const chunks: Buffer[] = [];
-
-    for await (const chunk of await saved.createReadStream()) {
-        chunks.push(chunk as Buffer);
-    }
-
-    const signed = Buffer.concat(chunks).toString("base64");
-    // The reader's own download link, not the chip's underneath it — the
-    // thread behind the dialog has one for the same file.
-    const source = await page
-        .locator('[role="dialog"] a[href*="download=1"]')
-        .first()
-        .getAttribute("href");
-
-    const placed = await page.evaluate(
-        async ([base64, original]) => {
-            const pdfjs = await import("/pdfjs/6.2.108/build/pdf.min.mjs");
-
-            /** Page 2 drawn onto white, as one bit of darkness per pixel. */
-            const inkOf = async (data: ArrayBuffer) => {
-                // The loading task is kept, because destroy() is on THAT and
-                // not on the document — the same trap the viewer controller
-                // documents at length.
-                const task = pdfjs.getDocument({ data, useWasm: false });
-                const doc = await task.promise;
-                const sheet = await doc.getPage(2);
-                const viewport = sheet.getViewport({ scale: 1 });
-
-                const canvas = document.createElement("canvas");
-                canvas.width = Math.ceil(viewport.width);
-                canvas.height = Math.ceil(viewport.height);
-
-                const context = canvas.getContext("2d")!;
-                // White first: an unpainted canvas is transparent, and every
-                // pixel of it would then count as dark.
-                context.fillStyle = "#fff";
-                context.fillRect(0, 0, canvas.width, canvas.height);
-
-                await sheet.render({ canvas, viewport }).promise;
-
-                const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-                const dark = new Uint8Array(canvas.width * canvas.height);
-
-                for (let i = 0; i < dark.length; i += 1) {
-                    dark[i] = pixels[i * 4] < 128 ? 1 : 0;
-                }
-
-                const rotation = sheet.rotate;
-                await task.destroy();
-
-                return { dark, width: canvas.width, height: canvas.height, rotation };
-            };
-
-            const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-            const before = await inkOf(await (await fetch(original)).arrayBuffer());
-            const after = await inkOf(bytes.buffer);
-
-            // The centre of mass of what signing ADDED. Far more sensitive than
-            // counting quadrants: a stamp misplaced by a sixth of the page — a
-            // whole rotation case getting the anchor wrong — stays inside the
-            // quadrant it started in, and the first version of this test
-            // therefore passed against a deliberately broken anchor.
-            let count = 0;
-            let sumX = 0;
-            let sumY = 0;
-
-            for (let y = 0; y < after.height; y += 1) {
-                for (let x = 0; x < after.width; x += 1) {
-                    const at = y * after.width + x;
-
-                    if (1 !== after.dark[at] || 1 === before.dark[at]) {
-                        continue;
-                    }
-
-                    count += 1;
-                    sumX += x;
-                    sumY += y;
-                }
-            }
-
-            return {
-                rotation: after.rotation,
-                pixels: count,
-                x: 0 === count ? -1 : sumX / count / after.width,
-                y: 0 === count ? -1 : sumY / count / after.height,
-            };
-        },
-        [signed, source!] as const,
-    );
+    const signed = await downloadSigned(page);
+    const placed = await addedInk(page, signed, 2);
 
     // The fixture's second page is the awkward one, and this says so out loud:
     // without the quarter turn every rotation branch below is untested and the
@@ -502,6 +510,58 @@ test("the signature lands where it was put on a rotated page", async ({ page }) 
     // of the ways this goes wrong: those are off by a sixth of a page or more.
     expect(placed.x, `ink landed at ${placed.x}, ${placed.y}`).toBeCloseTo(0.25, 1);
     expect(placed.y, `ink landed at ${placed.x}, ${placed.y}`).toBeCloseTo(0.25, 1);
+});
+
+/**
+ * The same in a window narrower than the page.
+ *
+ * Regression guard: the reader squashed pages sideways there, so a signature
+ * that looked right over the squashed page was flattened to 0.6 of its height
+ * in the file. The window is widened before saving, because a stamp belongs to
+ * the page and not to the width it was put down at.
+ */
+test("the signature keeps its place and shape when put down in a narrow window", async ({ page }) => {
+    await page.setViewportSize({ width: 460, height: 800 });
+    await openReader(page);
+    await scribble(page);
+    await page.getByRole("button", { name: "Place on page" }).click();
+
+    const at = await pointOnPage(page, 0, 0.7, 0.8);
+    await page.mouse.move(at.x, at.y, { steps: 4 });
+    await page.mouse.click(at.x, at.y);
+
+    const stamp = page.locator(STAMP);
+    await expect(stamp).toBeVisible();
+
+    const box = (await stamp.boundingBox())!;
+    expect(Math.abs(box.x + box.width / 2 - at.x)).toBeLessThan(3);
+    expect(Math.abs(box.y + box.height / 2 - at.y)).toBeLessThan(3);
+
+    // Placed in fractions of the page, so in the wide window it has to be
+    // over the same spot of it.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect
+        .poll(async () => {
+            const sheet = (await page.locator(PAGES).first().boundingBox())!;
+            const moved = (await stamp.boundingBox())!;
+
+            return [
+                ((moved.x + moved.width / 2 - sheet.x) / sheet.width).toFixed(2),
+                ((moved.y + moved.height / 2 - sheet.y) / sheet.height).toFixed(2),
+            ];
+        })
+        .toEqual(["0.70", "0.80"]);
+
+    const placed = await addedInk(page, await downloadSigned(page), 1);
+
+    expect(placed.pixels, "signing added no ink to page 1 at all").toBeGreaterThan(50);
+    expect(Math.abs(placed.x - 0.7), `ink landed at ${placed.x}, ${placed.y}`).toBeLessThan(0.02);
+    expect(Math.abs(placed.y - 0.8), `ink landed at ${placed.x}, ${placed.y}`).toBeLessThan(0.02);
+
+    // As wide for its height as it was shown. A tenth either way is the
+    // rounding of a mark some twenty pixels tall.
+    expect(placed.ratio / (box.width / box.height), "the signature was distorted").toBeGreaterThan(0.9);
+    expect(placed.ratio / (box.width / box.height), "the signature was distorted").toBeLessThan(1.1);
 });
 
 /**

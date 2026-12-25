@@ -78,6 +78,9 @@ export default class extends Controller {
     async connect() {
         this._doc = null;
         this._scale = 1.2;
+        // Until the reader zooms in, a page wider than the reader is shrunk to
+        // fit it. See #buildPages().
+        this._fitted = true;
         this._pages = [];
         this._rendering = null;
         this._closed = false;
@@ -181,11 +184,11 @@ export default class extends Controller {
     }
 
     zoomIn() {
-        this.#rescale(Math.min(this._scale + 0.25, 4));
+        this.#zoomBy(0.25);
     }
 
     zoomOut() {
-        this.#rescale(Math.max(this._scale - 0.25, 0.5));
+        this.#zoomBy(-0.25);
     }
 
     // ── What the signing layer needs ──────────────────────────────────────
@@ -240,6 +243,9 @@ export default class extends Controller {
      * At the CSS scale, never the render scale: the render viewport carries the
      * device pixel ratio, and geometry taken from it would place every stamp at
      * half size on a Retina display.
+     *
+     * A page shrunk to fit is smaller on screen than this, in proportion. The
+     * geometry scales by the canvas's own box, so that needs nothing here.
      */
     displayViewport(slot) {
         return slot.page.getViewport({ scale: this._scale });
@@ -320,6 +326,12 @@ export default class extends Controller {
      * Sized up front so the scrollbar is honest from the first paint: a stack
      * that grows as pages render moves the document under the reader, and on a
      * long file it never settles.
+     *
+     * The height is never given in pixels. It follows from the width through
+     * aspect-ratio, because `max-w-full` narrows a page the reader has no room
+     * for and a fixed height would then squash it sideways. The ratio is
+     * written out rather than left to the canvas, whose own is that of a
+     * backing store #watch() empties.
      */
     async #buildPages() {
         this.stackTarget.replaceChildren();
@@ -330,9 +342,10 @@ export default class extends Controller {
             const viewport = page.getViewport({ scale: this._scale });
 
             const canvas = document.createElement("canvas");
-            canvas.className = "block shadow-sm bg-white max-w-full";
+            canvas.className = "block shadow-sm bg-white";
+            canvas.classList.toggle("max-w-full", this._fitted);
             canvas.style.width = `${viewport.width}px`;
-            canvas.style.height = `${viewport.height}px`;
+            canvas.style.aspectRatio = `${viewport.width} / ${viewport.height}`;
             canvas.dataset.page = String(number);
 
             this.stackTarget.appendChild(canvas);
@@ -410,16 +423,13 @@ export default class extends Controller {
             }
 
             // The backing store is drawn at device resolution; the CSS size
-            // stays in layout pixels. Capped, because a 3× phone would
-            // otherwise ask for nine times the pixels.
+            // #buildPages() set stays in layout pixels. Capped, because a 3×
+            // phone would otherwise ask for nine times the pixels.
             const ratio = Math.min(window.devicePixelRatio || 1, 2);
-            const viewport = slot.page.getViewport({ scale: this._scale });
             const rendered = slot.page.getViewport({ scale: this._scale * ratio });
 
             slot.canvas.width = Math.round(rendered.width);
             slot.canvas.height = Math.round(rendered.height);
-            slot.canvas.style.width = `${viewport.width}px`;
-            slot.canvas.style.height = `${viewport.height}px`;
 
             slot.task = slot.page.render({ canvas: slot.canvas, viewport: rendered });
 
@@ -436,12 +446,29 @@ export default class extends Controller {
         await this._rendering;
     }
 
-    async #rescale(scale) {
-        if (scale === this._scale || null === this._doc) {
+    /**
+     * One step larger or smaller than the pages are SHOWN, between 0.5 and 4.
+     *
+     * Zooming in stops fitting the pages to the reader: past its width they
+     * scroll. Zooming out keeps the fit, or a landscape page, shrunk further
+     * than the portrait ones beside it, would grow on the way down.
+     */
+    async #zoomBy(step) {
+        if (null === this._doc) {
+            return;
+        }
+
+        const shown = this.#shownScale();
+        const scale = Math.min(Math.max(shown + step, 0.5), 4);
+
+        // At a limit already, or shown below the smallest scale because the
+        // window is that narrow, where clamping would turn the step around.
+        if (Math.sign(scale - shown) !== Math.sign(step)) {
             return;
         }
 
         this._scale = scale;
+        this._fitted = this._fitted && step < 0;
 
         for (const slot of this._pages) {
             slot.rendered = false;
@@ -449,6 +476,21 @@ export default class extends Controller {
         }
 
         await this.#buildPages();
+    }
+
+    /**
+     * The scale the pages are on screen at, which fitting makes smaller than
+     * the one they were asked for. The largest, where pages are fitted by
+     * different amounts, so that zooming in makes every one of them larger.
+     */
+    #shownScale() {
+        if (false === this._fitted || 0 === this._pages.length) {
+            return this._scale;
+        }
+
+        return Math.max(...this._pages.map((slot) => (
+            slot.canvas.getBoundingClientRect().width / slot.page.getViewport({ scale: 1 }).width
+        )));
     }
 
     #updatePosition(number) {
