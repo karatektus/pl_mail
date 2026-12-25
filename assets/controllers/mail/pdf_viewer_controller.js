@@ -89,6 +89,14 @@ export default class extends Controller {
         this._answer = null;
         this._declined = false;
         this._password = null;
+        this._current = 1;
+
+        // Scrolling changes which page is showing, and so does a change of the
+        // reader's size, which scrolls nothing.
+        this._onScroll = () => this.#followPosition();
+        this.scrollerTarget.addEventListener("scroll", this._onScroll, { passive: true });
+        this._resized = new ResizeObserver(this._onScroll);
+        this._resized.observe(this.scrollerTarget);
 
         try {
             await this.#load();
@@ -106,6 +114,8 @@ export default class extends Controller {
 
     disconnect() {
         this._observer?.disconnect();
+        this._resized.disconnect();
+        this.scrollerTarget.removeEventListener("scroll", this._onScroll);
         this._closed = true;
 
         // The modal empties its frame on close, so without this every open
@@ -229,7 +239,11 @@ export default class extends Controller {
 
     /** The page the reader is looking at, or null before anything is drawn. */
     currentPage() {
-        return this._pages[(this._current ?? 1) - 1] ?? null;
+        // Asked of the layout, not remembered: a scroll event arrives a frame
+        // after the scroll, and Enter puts a signature on this page.
+        this.#followPosition();
+
+        return this._pages[this._current - 1] ?? null;
     }
 
     /** One page by its number, which is 1-based as the reader counts them. */
@@ -353,7 +367,7 @@ export default class extends Controller {
         }
 
         this.#watch();
-        this.#updatePosition(1);
+        this.#followPosition();
     }
 
     /**
@@ -377,7 +391,6 @@ export default class extends Controller {
                     }
 
                     if (true === entry.isIntersecting) {
-                        this.#updatePosition(number);
                         // A cancelled page is the normal outcome of closing
                         // the reader mid-draw, not a fault worth a console.
                         void this.#render(slot).catch((error) => {
@@ -385,7 +398,10 @@ export default class extends Controller {
                                 console.error("[pdf-viewer]", error);
                             }
                         });
-                    } else if (true === slot.rendered && this.#isFarAway(number)) {
+                    } else if (true === slot.rendered) {
+                        // Out of the margin is far enough. Counting pages from
+                        // the current one kept every page of a zoomed document,
+                        // where the margin is less than three pages deep.
                         slot.canvas.width = 0;
                         slot.rendered = false;
                     }
@@ -397,10 +413,6 @@ export default class extends Controller {
         for (const slot of this._pages) {
             this._observer.observe(slot.canvas);
         }
-    }
-
-    #isFarAway(number) {
-        return Math.abs(number - this._current) > 2;
     }
 
     /**
@@ -418,7 +430,8 @@ export default class extends Controller {
         slot.rendered = true;
 
         this._rendering = Promise.resolve(this._rendering).then(async () => {
-            if (true === this._closed) {
+            // Released again while it waited its turn, by a fast scroll.
+            if (true === this._closed || false === slot.rendered) {
                 return;
             }
 
@@ -493,9 +506,39 @@ export default class extends Controller {
         )));
     }
 
-    #updatePosition(number) {
-        this._current = number;
-        this.pagesTarget.textContent = `${number} / ${this._doc.numPages}`;
+    /**
+     * Work out which page is showing, and say so in the readout.
+     *
+     * The one with the largest share of its height in view; the first of them
+     * when several are wholly visible. The share and not the pixels, or a short
+     * page after a long one would never be the current page.
+     *
+     * Not taken from #watch(): its margin reaches two screens past the reader,
+     * so it reports pages nobody is looking at yet.
+     */
+    #followPosition() {
+        if (null === this._doc || 0 === this._pages.length) {
+            return;
+        }
+
+        const frame = this.scrollerTarget.getBoundingClientRect();
+        let current = this._pages[0].number;
+        let largest = 0;
+
+        for (const slot of this._pages) {
+            const box = slot.canvas.getBoundingClientRect();
+            const shown = Math.min(box.bottom, frame.bottom) - Math.max(box.top, frame.top);
+            const share = shown / box.height;
+
+            // More than a rounding error larger, so that two whole pages tie.
+            if (share > largest + 0.001) {
+                largest = share;
+                current = slot.number;
+            }
+        }
+
+        this._current = current;
+        this.pagesTarget.textContent = `${current} / ${this._doc.numPages}`;
     }
 
     /**

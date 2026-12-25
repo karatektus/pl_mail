@@ -42,6 +42,30 @@ async function openAttachmentThread(page: Page) {
  */
 const PAGES = '[data-mail--pdf-viewer-target="stack"] canvas';
 
+/** An A4 document of empty pages, for what only a long one shows. */
+function blankPdf(pages: number): Buffer {
+    const kids = Array.from({ length: pages }, (_, at) => `${at + 3} 0 R`).join(" ");
+    const objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        `<< /Type /Pages /Count ${pages} /Kids [${kids}] >>`,
+        ...Array.from({ length: pages }, () => "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>"),
+    ];
+
+    let body = "%PDF-1.4\n";
+    const offsets = objects.map((object, at) => {
+        const offset = body.length;
+        body += `${at + 1} 0 obj\n${object}\nendobj\n`;
+
+        return offset;
+    });
+    const start = body.length;
+    body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`
+        + offsets.map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("")
+        + `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`;
+
+    return Buffer.from(body, "latin1");
+}
+
 test.describe("the PDF reader", () => {
     test("opens from the chip and draws every page", async ({ page }) => {
         await openAttachmentThread(page);
@@ -110,6 +134,72 @@ test.describe("the PDF reader", () => {
         await expect
             .poll(async () => (await page.locator(PAGES).first().boundingBox())!.width)
             .toBeGreaterThan(before);
+    });
+
+    /**
+     * The readout names the page on screen, not one drawn ahead of it.
+     *
+     * Regression guard: every page within the preload margin set the position
+     * as it was drawn, so a two-page document opened on "2 / 2".
+     */
+    test("says which page is showing", async ({ page }) => {
+        await openAttachmentThread(page);
+        await page.getByRole("button", { name: /e2e-document\.pdf/ }).click();
+
+        // Both drawn, so the one below the fold has had its chance to be wrong.
+        await expect
+            .poll(() => page.locator(PAGES).evaluateAll((nodes) =>
+                nodes.map((node) => (node as HTMLCanvasElement).width > 300)), { timeout: 20000 })
+            .toEqual([true, true]);
+
+        const readout = page.locator('[data-mail--pdf-viewer-target="pages"]');
+        const scroller = page.locator('[data-mail--pdf-viewer-target="scroller"]');
+        await expect(readout).toHaveText("1 / 2");
+
+        await scroller.evaluate((box) => { box.scrollTop = box.scrollHeight; });
+        await expect(readout).toHaveText("2 / 2");
+
+        await scroller.evaluate((box) => { box.scrollTop = 0; });
+        await expect(readout).toHaveText("1 / 2");
+    });
+
+    /**
+     * Pages scrolled away from give their canvas back, zoomed in too.
+     *
+     * Regression guard: a page was released once it was three pages from the
+     * current one, and that was only looked at as it left the preload margin.
+     * Zoomed in, the margin is less than three pages deep, so none ever was.
+     */
+    test("frees the pages scrolled past in a long, zoomed document", async ({ page }) => {
+        await page.route(/\/mail\/attachment\/\d+(\?|$)/, (route) =>
+            route.fulfill({ status: 200, contentType: "application/pdf", body: blankPdf(12) }));
+        await openAttachmentThread(page);
+        await page.getByRole("button", { name: /e2e-document\.pdf/ }).click();
+
+        const canvases = page.locator(PAGES);
+        await expect(canvases).toHaveCount(12, { timeout: 20000 });
+
+        const before = (await canvases.first().boundingBox())!.width;
+        await page.getByRole("button", { name: "Zoom in" }).click();
+        await page.getByRole("button", { name: "Zoom in" }).click();
+        await expect.poll(async () => (await canvases.first().boundingBox())?.width).toBeGreaterThan(before * 1.3);
+        await expect(canvases).toHaveCount(12);
+
+        const readout = page.locator('[data-mail--pdf-viewer-target="pages"]');
+        const drawn = (nth: number) => canvases.nth(nth).evaluate((node) => (node as HTMLCanvasElement).width > 300);
+
+        for (let nth = 0; nth < 8; nth += 1) {
+            await canvases.nth(nth).evaluate((node) => node.scrollIntoView({ block: "start" }));
+            await expect(readout).toHaveText(`${nth + 1} / 12`);
+            await expect.poll(() => drawn(nth), `page ${nth + 1} is drawn while it shows`).toBe(true);
+        }
+
+        await expect.poll(() => drawn(0), "the first page is freed").toBe(false);
+        await expect.poll(() => drawn(3), "the fourth page is freed").toBe(false);
+
+        // And drawn again on the way back.
+        await canvases.first().evaluate((node) => node.scrollIntoView({ block: "start" }));
+        await expect.poll(() => drawn(0), "the first page is drawn again").toBe(true);
     });
 
     /**

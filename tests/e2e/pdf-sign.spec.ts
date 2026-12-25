@@ -45,7 +45,7 @@ async function openReader(page: Page): Promise<void> {
 
 /** Draws a short stroke across the pad, the way a pointer actually would. */
 async function scribble(page: Page): Promise<void> {
-    await page.getByRole("button", { name: "Sign" }).click();
+    await page.getByRole("button", { name: "Sign", exact: true }).click();
 
     const pad = page.locator(PAD);
     await expect(pad).toBeVisible();
@@ -272,7 +272,7 @@ test.describe("signing a PDF", () => {
     test("nothing can be placed until something is drawn", async ({ page }) => {
         await openReader(page);
 
-        await page.getByRole("button", { name: "Sign" }).click();
+        await page.getByRole("button", { name: "Sign", exact: true }).click();
         await expect(page.getByRole("button", { name: "Place on page" })).toBeDisabled();
     });
 
@@ -370,6 +370,30 @@ test.describe("signing a PDF", () => {
     });
 
     /** Dragging still adjusts a placed stamp, for the last millimetre. */
+    /** On the page on screen, whichever pages are drawn ahead of it. */
+    for (const nth of [0, 1]) {
+        test(`enter places the signature on page ${nth + 1} while that is showing`, async ({ page }) => {
+            await openReader(page);
+            await expect(page.locator(PAGES)).toHaveCount(2);
+            await scribble(page);
+            await page.getByRole("button", { name: "Place on page" }).click();
+            await expect(page.locator('[data-mail--pdf-sign-target="placing"]')).toBeVisible();
+
+            await page.locator('[data-mail--pdf-viewer-target="scroller"]').evaluate((box, last) => {
+                box.scrollTop = 1 === last ? box.scrollHeight : 0;
+            }, nth);
+            await page.keyboard.press("Enter");
+            await expect(page.locator(STAMP)).toBeVisible();
+
+            const stamp = (await page.locator(STAMP).boundingBox())!;
+            const sheet = (await page.locator(PAGES).nth(nth).boundingBox())!;
+            const middle = stamp.y + stamp.height / 2;
+
+            expect(middle, "the stamp is above the page").toBeGreaterThan(sheet.y);
+            expect(middle, "the stamp is below the page").toBeLessThan(sheet.y + sheet.height);
+        });
+    }
+
     test("a placed signature can still be dragged", async ({ page }) => {
         await openReader(page);
         await signAndPlace(page);

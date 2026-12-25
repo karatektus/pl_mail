@@ -1,6 +1,6 @@
 import { test as base } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { TEST_USER, login, seed, seedUser } from "./config";
+import { TEST_USER, WORKER_SLOT, login, seed, seedUser } from "./config";
 
 /**
  * The `test` every spec imports, instead of `@playwright/test` directly.
@@ -33,7 +33,9 @@ const COVERAGE_DIR = "var/js-coverage";
 export const test = base.extend<object, { workerAuth: string }>({
     workerAuth: [
         async ({ browser }, use, workerInfo) => {
-            const statePath = `${AUTH_DIR}/user-${workerInfo.parallelIndex}.json`;
+            // The slot and not the parallel index: two runs told apart by
+            // E2E_SLOT both have a worker 0, and would sign in as each other.
+            const statePath = `${AUTH_DIR}/user-${WORKER_SLOT}.json`;
 
             // Idempotent: re-running the suite against a warm database finds
             // the user already there and just refreshes the password.
