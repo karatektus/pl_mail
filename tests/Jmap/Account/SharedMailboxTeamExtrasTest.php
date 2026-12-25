@@ -114,6 +114,33 @@ final class SharedMailboxTeamExtrasTest extends JmapTestCase
         self::assertNull($this->call($this->user, 'Thread/get', ['ids' => [$id]])[1]['list'][0]['assigneeId']);
     }
 
+    /**
+     * The others' apps hear of it (#1281): the change used to be recorded
+     * after the method's only flush, so the answer's newState was its
+     * oldState and Thread/changes had nothing to report.
+     */
+    public function testAnAssignmentIsAChangeTheOthersCanAskFor(): void
+    {
+        $id     = (string) $this->receivedMessage()->thread?->id;
+        $before = $this->call($this->user, 'Thread/get', ['ids' => [$id]])[1]['state'];
+
+        foreach ([(string) $this->member->id, null] as $assigneeId) {
+            $set = $this->call($this->member, 'Thread/set', ['update' => [$id => ['assigneeId' => $assigneeId]]])[1];
+            self::assertArrayHasKey($id, (array) $set['updated'], json_encode($set) ?: '');
+            self::assertNotSame($set['oldState'], $set['newState']);
+
+            $changes = $this->call($this->user, 'Thread/changes', ['sinceState' => $before])[1];
+            self::assertSame([$id], $changes['updated']);
+            self::assertSame($set['newState'], $changes['newState']);
+
+            $before = $set['newState'];
+        }
+
+        // Given to whom it already is: nothing changed, nothing to report.
+        $set = $this->call($this->member, 'Thread/set', ['update' => [$id => ['assigneeId' => null]]])[1];
+        self::assertSame($set['oldState'], $set['newState']);
+    }
+
     public function testAReaderNeitherAssignsNorSnoozes(): void
     {
         $this->access->sendRight = SendRight::None;

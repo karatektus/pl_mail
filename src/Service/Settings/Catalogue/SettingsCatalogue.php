@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Service\Settings\Catalogue;
 
+use App\Domain\Enum\Ai\TranslationLanguage;
 use App\Domain\Enum\AppLocale;
 use App\Domain\Enum\User\ClockFormat;
 
 use App\Entity\User\User;
 use App\Service\Ai\AiPermissions;
+use App\Service\Crypto\KeyServerLookup;
 use App\Service\Policy\PolicyResolver;
 use App\Service\Settings\SettingsNavigation;
 use App\Service\User\UserTimezoneResolver;
@@ -48,6 +50,7 @@ final class SettingsCatalogue
         private readonly PolicyResolver $policies,
         private readonly AiPermissions $aiPermissions,
         private readonly UserTimezoneResolver $timezones,
+        private readonly KeyServerLookup $keyServers,
     ) {
         foreach ($backends as $backend) {
             $this->backends[$backend->prefix()] = $backend;
@@ -132,9 +135,9 @@ final class SettingsCatalogue
             'card'     => $setting->card,
             'type'     => $setting->type->value,
             'label'    => $this->trans($user, $setting->labelKey),
-            'hint'     => null === $setting->hintKey ? null : $this->trans($user, $setting->hintKey),
+            'hint'     => $this->hint($user, $setting),
             'keywords' => trim(sprintf('%s %s', $this->trans($user, $card['heading']), null === $card['keywords'] ? '' : $this->trans($user, $card['keywords']))),
-            'visible'  => $this->pageVisible($user, $card['page']),
+            'visible'  => $this->settingVisible($setting) && $this->pageVisible($user, $card['page']),
             'url'      => $this->urls->generate('app_settings_page', ['page' => $card['page']], UrlGeneratorInterface::ABSOLUTE_URL).'#'.$setting->card,
         ];
 
@@ -291,6 +294,28 @@ final class SettingsCatalogue
     }
 
     /**
+     * The hint as the web's card prints it, with the values the card fills in.
+     * Without them the apps drew "plMail also asks %servers%" (#1282).
+     */
+    private function hint(User $user, Setting $setting): ?string
+    {
+        if (null === $setting->hintKey || false === $this->settingVisible($setting)) {
+            return null;
+        }
+
+        return $this->trans($user, $setting->hintKey, match ($setting->id) {
+            'lookUpKeyServers' => ['%servers%' => implode(', ', $this->keyServers->hosts())],
+            default => [],
+        });
+    }
+
+    /** What the web's card leaves out on this installation: a switch for key servers it has none of. */
+    private function settingVisible(Setting $setting): bool
+    {
+        return 'lookUpKeyServers' !== $setting->id || $this->keyServers->isEnabled();
+    }
+
+    /**
      * Hidden settings stay listed, as the web keeps them in its search index:
      * a page of a feature the person's policy has off, and the Assistant page
      * where the installation offers no feature at all.
@@ -342,6 +367,8 @@ final class SettingsCatalogue
             'timeZone' => ['%timezone%' => $this->timezones->defaultZone()->getName()],
             // "Follow your language (2:30 pm)": the language's own format.
             'clock' => ['%sample%' => SettingsDefinitions::clockSample(ClockFormat::forLocale(AppLocale::tryFrom((string) $user->locale)))],
+            // "The language of plMail (Deutsch)", as the assistant's card names it.
+            'assistantTranslateInto' => ['%language%' => TranslationLanguage::forInterface($this->locale($user))->label($this->locale($user))],
             default => [],
         };
     }
