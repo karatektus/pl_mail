@@ -9,8 +9,7 @@ use App\Entity\User\User;
 use App\Repository\User\User\UserRepository;
 use App\Security\Voter\MailboxVoter;
 use App\Service\Mail\MailboxAccess;
-use App\Service\Mail\MailboxActivityLog;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Service\Mail\ThreadAssigner;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -30,10 +29,9 @@ use Symfony\Component\Routing\Attribute\Route;
 final class ThreadAssignController extends AbstractController
 {
     public function __construct(
-        private readonly MailboxAccess          $access,
-        private readonly UserRepository         $users,
-        private readonly MailboxActivityLog     $activity,
-        private readonly EntityManagerInterface $em,
+        private readonly MailboxAccess  $access,
+        private readonly UserRepository $users,
+        private readonly ThreadAssigner $assigner,
     ) {
     }
 
@@ -63,13 +61,7 @@ final class ThreadAssignController extends AbstractController
             }
         }
 
-        $previous = $thread->assignee;
-
-        if ($previous?->id !== $assignee?->id) {
-            $thread->assignee = $assignee;
-            $this->activity->assignment($thread, $assignee, $previous);
-            $this->em->flush();
-        }
+        $this->assigner->assign($thread, $assignee);
 
         if (false === in_array('text/vnd.turbo-stream.html', $request->getAcceptableContentTypes(), true)) {
             return $this->redirectToRoute('app_mail_thread', ['id' => $thread->id]);

@@ -628,6 +628,31 @@ class MessageThreadRepository extends ServiceEntityRepository
     }
 
     /**
+     * The conversations given to a person, by the account they are in.
+     *
+     * @return array<int, list<int>> account id => thread ids
+     */
+    public function findAssignedIdsByAccount(User $user): array
+    {
+        /** @var list<array{account: int|string, thread: int|string}> $rows */
+        $rows = $this->createQueryBuilder('t')
+            ->select('IDENTITY(t.account) AS account', 't.id AS thread')
+            ->where('t.assignee = :user')
+            ->andWhere('t.account IS NOT NULL')
+            ->setParameter('user', $user)
+            ->getQuery()
+            ->getScalarResult();
+
+        $byAccount = [];
+
+        foreach ($rows as $row) {
+            $byAccount[(int) $row['account']][] = (int) $row['thread'];
+        }
+
+        return $byAccount;
+    }
+
+    /**
      * Takes every conversation away from a person being removed (#1051): a
      * soft delete cascades nothing, and a tombstone is nobody to give mail to.
      */

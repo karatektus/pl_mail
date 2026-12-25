@@ -10,13 +10,13 @@ use App\Entity\User\User;
 use App\Form\Admin\UserFormType;
 use App\Repository\Mail\Account\AccountRepository;
 use App\Repository\Mail\AccountAccess\AccountAccessRepository;
-use App\Repository\Mail\MessageThread\MessageThreadRepository;
 use App\Repository\Policy\PolicySetting\PolicySettingRepository;
 use App\Repository\User\Group\GroupRepository;
 use App\Repository\User\GroupMember\GroupMemberRepository;
 use App\Repository\User\User\UserRepository;
 use App\Service\Crypto\Keyring;
 use App\Service\Crypto\MailboxKeys;
+use App\Service\Mail\ThreadAssigner;
 use App\Service\Policy\PolicyResolver;
 use App\Service\System\InstanceSwitches;
 use App\Service\System\SystemMail\SystemMailer;
@@ -101,7 +101,7 @@ final class DefaultController extends AbstractController
         private readonly SignInLinkMailer            $linkMailer,
         private readonly SystemMailer                $systemMail,
         private readonly MailboxKeys                 $mailboxKeys,
-        private readonly MessageThreadRepository     $threads,
+        private readonly ThreadAssigner              $assigner,
     ) {}
 
     /**
@@ -275,7 +275,7 @@ final class DefaultController extends AbstractController
         // And their access to shared mailboxes (#597), for the same reason.
         $this->mailboxAccess->deleteAllForUser($user);
         // And the conversations given to them (#1051): back to nobody.
-        $this->threads->clearAssignee($user);
+        $this->assigner->releaseAll($user);
 
         $this->entityManager->flush();
 
