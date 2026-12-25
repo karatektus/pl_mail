@@ -208,7 +208,10 @@ password opened it.
                           click->mail--pdf-sign#placeAt"
              class="relative flex-1 min-h-0 overflow-auto bg-sunken/40 px-4 py-4">
 
-            <div data-mail--pdf-viewer-target="stack" class="mx-auto flex flex-col items-center gap-4"></div>
+            {# `items-center-safe`: a page zoomed wider than the reader starts
+               at the left edge instead of being centred past it, where no
+               scrolling reaches. #}
+            <div data-mail--pdf-viewer-target="stack" class="mx-auto flex flex-col items-center-safe gap-4"></div>
 
             {# The placed stamps, and the ghost of the one being placed. A
                SIBLING of the page stack, not a child of it: the reader empties
