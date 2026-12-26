@@ -1088,8 +1088,8 @@ class Message extends MessageModel
      *
      *   $aiQueueMs  how long the message waited before the question was even
      *               put. A busy worker, or bulk work in front of it. Held mail
-     *               only: for anything else there is no moment it started
-     *               waiting from.
+     *               only, and only until aiCategorisedAt is set: for
+     *               anything else there is no moment it started waiting from.
      *   $aiCallMs   the round trip to the model host, on this side's clock.
      *   $aiLoadMs   the part of that round trip the host spent loading the
      *               model into memory, by its own account. Zero on a warm
