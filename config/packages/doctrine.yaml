@@ -19,10 +19,11 @@ doctrine:
         server_version: '18'
 
         # Tables deliberately written by raw SQL with no entity (see EmbeddingStore,
-        # ThreadSummaryStore and TranslationStore). Without this every diff asks to drop
+        # ThreadSummaryStore and TranslationStore, and the list counters the triggers of
+        # Version20261226120000 keep). Without this every diff asks to drop
         # them. It also hides them from the schema manager's table listing, so nothing
         # that must see every table may read it: DataResetRepository asks the catalogue.
-        schema_filter: '~^(?!(ai_backfill_state|ai_call_metric|message_embedding|message_translation|thread_summary)$)~'
+        schema_filter: '~^(?!(ai_backfill_state|ai_call_metric|mail_count|message_count_state|message_embedding|message_translation|thread_count_state|thread_summary)$)~'
 
         types:
             # TEXT column, encrypted at rest. See App\Infrastructure\Doctrine\Type\EncryptedStringType.

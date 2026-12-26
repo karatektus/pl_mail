@@ -1,4 +1,4 @@
-<!-- translated-from: internals/mail-ingest.md sha1:491bc2b31577b8ab00734fab9661e701191b07df -->
+<!-- translated-from: internals/mail-ingest.md sha1:135a23b71b7927a9a5a4a378f725afa2783095b9 -->
 # Mail-Ingest
 
 Vom Anbieter in die Datenbank: wie aus Bytes eine Zeile `Message` wird, was mit ihr geschieht,
@@ -599,6 +599,54 @@ wäre nur auf den Wegen richtig, an die jemand gedacht hat.
 Die Entity bildet die Spalte nur lesend ab. Im Speicher kann sie einer noch nicht geflushten
 Änderung hinterherhinken, deshalb sollte PHP nicht darauf verzweigen; die Abfragen lesen sie.
 
+### Die Zahlen der Listen sind gespeichert, und die Datenbank pflegt sie
+
+Jedes Badge in der Seitenleiste, jede Zahl in der Tab-Leiste, jede Gesamtzahl des Blätterns und
+die Mailbox-Zahlen von JMAP werden aus `mail_count` gelesen (#961), statt aus den Mails gezählt
+zu werden. Bei einem Postfach mit 436.628 Nachrichten dauerte jede Zählung 450–950 ms, und eine
+Seite fragte mehrere ab.
+
+`mail_count` hält eine Zeile pro Konto und Topf, jede mit Konversationen und E-Mails, allen und
+den ungelesenen, mit und ohne das, was im Papierkorb liegt:
+
+| Topf | Was er zählt |
+|---|---|
+| `label` | ein Label, so wie JMAP und eine Label-Liste es zählen |
+| `role` | eine Systemrolle, eine Konversation einmal, egal wie viele Labels der Rolle sie trägt; den Posteingang pro Tab (`category`, `user_category_id`), ohne Kategorie für Mail, die für den Assistenten zurückgehalten wird |
+| `labelled` | mit mindestens einem eigenen Label — die eingeklappte Überschrift LABELS |
+| `starred` | markiert |
+| `all_mail` | außerhalb von Spam |
+| `unread_view` | außerhalb von Spam und Zurückgestellt |
+
+Welche Konten jemand zusammenzählt, ist nicht gespeichert: die eigenen Konten mit eingeschalteter
+Mail, die nicht ausgeblendet sind, die geteilten Postfächer, die die Person in einen Posteingang
+gelegt hat, ein Arbeitsbereich, ein zusammengefasster Posteingang. Das wird aus den Konten
+gelesen, so wie die Listen es lesen, und dann werden die Zeilen dieser Konten addiert
+(`MailCountRepository`). Ein eingebauter Tab, den die Person abgeschaltet hat, landet dabei unter
+Primär, und der eigene Tab eines geteilten Postfachs unter dem gleichnamigen Tab der Person.
+
+Trigger pflegen die Tabelle, aus demselben Grund, aus dem sie `binned` pflegen
+(`Version20261226120000`). Jede Konversation und jede E-Mail merkt sich, was sie zuletzt
+beigetragen hat (`thread_count_state`, `message_count_state`). Ein Schreibvorgang berechnet neu,
+was die betroffenen jetzt beitragen, aus den Tabellen, wie sie sind, und addiert den Unterschied
+auf die Zähler:
+
+- `thread_label` und `message_label` feuern einmal pro Anweisung für die Konversationen oder
+  E-Mails, deren Labels sich geändert haben.
+- `message_thread` und `message` feuern pro Zeile beim Einfügen, beim Löschen und bei einer
+  Änderung, die eine Zahl bewegt — Lesezustand, Markierung, Papierkorb, Tab, Konversation oder
+  Konto. Ein Tabwechsel bewegt auch die E-Mails der Konversation.
+- Weil jede Neuberechnung von dem ausgeht, was da ist, spielt die Reihenfolge der Anweisungen in
+  einem Flush keine Rolle, und zweimal neu zu berechnen ändert nichts.
+- `TRUNCATE` löst keinen Zeilentrigger aus, deshalb leert das Leeren von `message_thread` oder
+  `message` die Zähler dieser Ebene mit.
+
+Absichtlich weiter live gezählt: die „neu“-Punkte, die von der Uhr abhängen und über die
+Konversationen gezählt werden, die im Zeitfenster ankamen und nie gelistet wurden; ein
+eingeklappter Label-Baum, der jede Menge von Labels sein kann; und die Konversationen in
+Entwürfe, deren Regel die Entwürfe selbst liest. `app:mail:recount` zählt ein Konto noch einmal
+von vorn, für eine Zahl, die nicht zu ihrer Liste passt.
+
 ## Das Änderungsprotokoll, das JMAP liest
 
 Jede Mail-Änderung schreibt eine Zeile nach `jmap_change_log` (`App\Jmap\State\ChangeLog`). Der
@@ -646,6 +694,12 @@ denn der Block `<script type="application/ld+json">`, den er braucht, wird aus d
 Fassung entfernt — völlig zu Recht. `BodyHtmlPreservesStructuredDataTest` nagelt das fest. Die
 beiden zusammenzulegen kostet die [Extraktion von Terminen](event-extraction.md) aus
 Buchungsbestätigungen, und zwar lautlos.
+
+**Eine Zahl, die die Datenbank pflegt, ist nur so richtig wie das, was die Trigger sehen, und
+sie sehen jeden Schreibvorgang — außer einem, der sie abschaltet.** `session_replication_role =
+replica`, ein `pg_restore --disable-triggers` oder ein `ALTER TABLE … DISABLE TRIGGER` lassen
+`mail_count` ohne Fehler hinter den Mails zurück. Führe danach `app:mail:recount` aus; ein
+Nachzählen, das nichts ändert, ist die Antwort, dass die Zahlen stimmten.
 
 **Ungelesen richtet sich nach `Message::$seenAt`, nicht nach dem IMAP-Flag `\Seen`.** Es gibt
 einen Test, der danach benannt ist. Eingehender IMAP-Flag-Sync über den IDLE-Strom ist nicht
