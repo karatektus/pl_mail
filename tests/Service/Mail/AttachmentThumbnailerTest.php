@@ -189,7 +189,27 @@ final class AttachmentThumbnailerTest extends KernelTestCase
         $this->em->persist($part);
         $this->em->flush();
 
+        $this->forgetThumbnailOf($part);
+
         return $part;
+    }
+
+    /**
+     * Deletes a thumbnail already filed under the part's id. The cache is named
+     * by part id alone, and the test stack's storage directory is shared by two
+     * databases: the browser suite's thumbnails of its own parts stay there, and
+     * a part here can be given one of their ids. The thumbnailer would then hand
+     * back that picture as this part's, which in production — one database to
+     * one storage directory — cannot happen.
+     */
+    private function forgetThumbnailOf(MessagePart $part): void
+    {
+        $storageDir = (string) ($_SERVER['APP_STORAGE_DIR'] ?? $_ENV['APP_STORAGE_DIR'] ?? 'var');
+        $path       = sprintf('%s/%s/%s/%d.webp', $this->projectDir, $storageDir, AttachmentThumbnailer::DIRECTORY, $part->id);
+
+        if (true === is_file($path)) {
+            unlink($path);
+        }
     }
 
     /** @return string the path relative to the project root */
