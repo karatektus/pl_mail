@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:d6156d86a99ec5ab99374c5fa64fd93c5ca582fe -->
+<!-- translated-from: features/mail.md sha1:ba101ee48f24d14248e77570f9eedc24250dcb35 -->
 
 # Mail
 
@@ -1097,7 +1097,8 @@ Verschieben, Labeln und Archivieren zeigen für ein paar Sekunden **Rückgängig
 die Labels wieder her, die jede Konversation vorher hatte — bei einer gemischten Auswahl ist das
 nicht dasselbe wie die Aktion umzukehren: Eine schon archivierte Konversation, die mit angehakt
 war, bleibt archiviert. Für eine Aktion, die im Hintergrund über eine ganze Ansicht lief, gibt es
-kein Rückgängig.
+kein Rückgängig. Der Ring um das Symbol der Meldung zeigt, wie lange sie noch bleibt; zeigst du mit
+der Maus auf die Meldung, wartet sie, bis du sie wieder verlässt.
 
 Archivieren, Löschen, Verschieben, Wiederherstellen und Zurückstellen nehmen die Konversation aus der
 Liste, sobald du sie wählst, ohne auf den Server zu warten. Lehnt der Server ab oder ist er nicht
@@ -2364,7 +2365,9 @@ Was das Fenster währenddessen tut, wählst du ebenfalls, unter **Einstellungen 
 Verfassen → Beim Senden**:
 
 - **Schließen**, die Vorgabe. Das Fenster schließt sich, sobald der Server die Nachricht hat, und
-  eine Einblendung **Wird gesendet…** mit einem Knopf **Rückgängig** zählt den Abbruch herunter.
+  eine Einblendung **Wird gesendet…** mit einem Knopf **Rückgängig** zählt den Abbruch herunter, als
+  Ring um ihr Symbol, der sich leert. Sie läuft auch weiter, wenn du mit der Maus darauf zeigst, denn
+  die Mail wartet auch nicht.
   Solange der Server die Nachricht noch entgegennimmt, sagt der Senden-Knopf nur **Wird
   gesendet…**: Er ist beschäftigt, kein zweiter Weg zurück, und ein Doppelklick kann die Mail, die
   du gerade gesendet hast, nicht absagen.

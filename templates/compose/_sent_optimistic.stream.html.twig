@@ -33,7 +33,8 @@ Variables: message, thread (MessageThread|null), ctx, undoUrl, cancelWindow
    `hide_after` IS the cancel window rather than a toast duration somebody
    picked: the Undo button goes when the toast goes, so a toast that outlived
    the window would offer a cancel that silently fails, and one that died
-   early would take away a cancel that still worked. #}
+   early would take away a cancel that still worked. For the same reason it
+   does not pause under the pointer: the queue would not wait with it. #}
 <turbo-stream action="append" target="toast-region">
     <template>
         {% include '_partials/_toast.html.twig' with {
@@ -42,6 +43,7 @@ Variables: message, thread (MessageThread|null), ctx, undoUrl, cancelWindow
             extra:   {
                 undo_url:   undoUrl,
                 hide_after: cancelWindow,
+                pausable:   false,
             },
         } only %}
     </template>

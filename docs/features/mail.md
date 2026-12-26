@@ -1003,7 +1003,8 @@ like **Label as**.
 Moving, labelling and archiving each show an **Undo** for a few seconds. It puts back exactly the
 labels each conversation had before, which for a mixed selection is not the same as reversing the
 action: an already-archived conversation that was ticked along with the rest stays archived. Undo
-is not offered when the action ran over a whole view in the background.
+is not offered when the action ran over a whole view in the background. The ring around the message's
+icon shows how long it stays; point at the message and it waits until you move away.
 
 Archiving, deleting, moving, restoring and snoozing take the conversation out of the list as soon as
 you choose them, without waiting for the server. If the server then refuses or cannot be reached,
@@ -2152,7 +2153,8 @@ What the composer does meanwhile is yours to choose as well, under **Settings �
 Compose → When you press Send**:
 
 - **Close it**, the default. The composer closes as soon as the server has the message, and a
-  **Sending…** toast with an **Undo** button counts the cancel down. While the server is still
+  **Sending…** toast with an **Undo** button counts the cancel down, as a ring around its icon that
+  empties. It keeps running while you point at it, because the mail does too. While the server is still
   taking the message the Send button only says **Sending…**: it is busy, not a second way back, so
   a double click cannot call off the mail you just sent.
 - **Keep it open.** The composer stays exactly where it is, and the Send button becomes the way
