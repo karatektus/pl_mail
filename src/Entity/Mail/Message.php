@@ -1029,7 +1029,9 @@ class Message extends MessageModel
     }
 
     /**
-     * When the model was asked — not when it answered usefully.
+     * When the model was first asked — not when it answered usefully, and not
+     * when "Sort recent mail again" asked once more: the hold statistics compare
+     * this with $categoryReleasedAt.
      *
      * Set even when the answer was unusable, because "asked and got nothing"
      * and "never asked" need to be distinguishable or a backfill would retry
@@ -1088,8 +1090,8 @@ class Message extends MessageModel
      *
      *   $aiQueueMs  how long the message waited before the question was even
      *               put. A busy worker, or bulk work in front of it. Held mail
-     *               only: for anything else there is no moment it started
-     *               waiting from.
+     *               only, and only until aiCategorisedAt is set: for
+     *               anything else there is no moment it started waiting from.
      *   $aiCallMs   the round trip to the model host, on this side's clock.
      *   $aiLoadMs   the part of that round trip the host spent loading the
      *               model into memory, by its own account. Zero on a warm
