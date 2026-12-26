@@ -447,3 +447,26 @@ test.describe("the list after a change nobody announced", () => {
         expect(listFetches, "the tab drew its own change; the nudge for it is not news").toBe(0);
     });
 });
+
+test("background reads never replace the session cookie", async ({ page }) => {
+    const cases = [
+        ["/mail/sidebar/counts", 200],
+        ["/sender-picture/c1-aaaaaaaaaaaa", 404],
+    ] as const;
+
+    for (const [url, status] of cases) {
+        const response = await page.request.get(url, {
+            maxRedirects: 0,
+        });
+
+        expect(response.status(), url).toBe(status);
+
+        const sessionCookies = response.headersArray().filter(
+            ({ name, value }) =>
+                name.toLowerCase() === "set-cookie"
+                && /^PHPSESSID=/i.test(value),
+        );
+
+        expect(sessionCookies, url).toHaveLength(0);
+    }
+});

@@ -13,7 +13,10 @@ use App\Service\Mail\SenderPicture\SenderPictureStore;
 use App\Tests\Support\Mail\SenderPictureFixtures;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\IgnoreDeprecations;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\HttpKernel\Event\ResponseEvent;
+use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
@@ -142,5 +145,77 @@ final class SenderPictureControllerTest extends WebTestCase
         $this->em->flush();
 
         return $user;
+    }
+
+    #[IgnoreDeprecations] // A listener for one request: see assertSignOutStands().
+    public function testTheCountsCannotUndoASignOut(): void
+    {
+        $this->assertSignOutStands('/mail/sidebar/counts');
+    }
+
+    #[IgnoreDeprecations] // A listener for one request: see assertSignOutStands().
+    public function testAPictureCannotUndoASignOut(): void
+    {
+        $picture = $this->stored(SenderPictureFixtures::png(128, 128), 'png');
+
+        $this->assertSignOutStands(
+            '/sender-picture/' . SenderPictureReference::for(
+                SenderPictureReference::STORED,
+                (int) $picture->id,
+                (string) $picture->file,
+            ),
+        );
+    }
+
+    private function assertSignOutStands(string $url): void
+    {
+        $removed = false;
+
+        // The controller has finished. Another request signed out while
+        // it was working. The token this request authenticated with is
+        // still in TokenStorage; the session no longer holds it.
+        $signOut = static function (ResponseEvent $event) use (&$removed): void {
+            if (false === $event->isMainRequest()) {
+                return;
+            }
+
+            $session = $event->getRequest()->getSession();
+
+            self::assertFalse($session->isStarted(), 'The controller kept the lock.');
+
+            $removed = null !== $session->remove('_security_main');
+
+            // Keep the session identifiable when it is read back.
+            $session->set('sign_out_witness', true);
+            $session->save();
+        };
+
+        $dispatcher = static::getContainer()->get('event_dispatcher');
+        $dispatcher->addListener(KernelEvents::RESPONSE, $signOut, 2048);
+
+        try {
+            $this->client->request('GET', $url);
+
+            self::assertResponseIsSuccessful();
+            self::assertTrue($removed, 'The fixture had no authenticated session.');
+
+            $session = $this->client->getRequest()->getSession();
+
+            foreach ($this->client->getResponse()->headers->getCookies() as $cookie) {
+                self::assertNotSame($session->getName(), $cookie->getName());
+            }
+
+            try {
+                self::assertTrue($session->get('sign_out_witness'));
+                self::assertFalse(
+                    $session->has('_security_main'),
+                    'The late response restored the signed-out token.',
+                );
+            } finally {
+                $session->save();
+            }
+        } finally {
+            $dispatcher->removeListener(KernelEvents::RESPONSE, $signOut);
+        }
     }
 }
