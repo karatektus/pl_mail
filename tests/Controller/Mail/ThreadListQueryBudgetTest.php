@@ -140,7 +140,12 @@ final class ThreadListQueryBudgetTest extends WebTestCase
     // statements, each an index lookup, instead of statements that read the
     // whole mailbox (946 ms for one on a mailbox of 436,628 messages). Still
     // per page, not per row, which is what this budget is for.
-    private const int BUDGET = 39;
+    //
+    // 40 since a conversation list filed under a role reads the role's label
+    // ids first, as an email list has since #922 (MailListQuery::withRole(),
+    // #1299): one small read of `label` per list, and Postgres no longer
+    // sorts the whole folder for one page.
+    private const int BUDGET = 40;
 
     /**
      * The ceiling for the INBOX alone: one above BUDGET, and the one read that
@@ -159,9 +164,10 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      *
      * Raised with BUDGET, by the same two reads, for #265, by the same
      * three for #639, by the same two for #783, and by the same one for
-     * #596 and for #597, and by the four reads of the stored counts for #961.
+     * #596 and for #597, by the four reads of the stored counts for #961, and
+     * by the read of the role's label ids for #1299.
      */
-    private const int INBOX_BUDGET = 40;
+    private const int INBOX_BUDGET = 41;
 
     /**
      * The ceiling for /mail/sidebar/counts (#1142), the request every change
@@ -179,8 +185,11 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      * gives: the three combined reads are a counter read and a count of what
      * is new each, the tabs read their counter rows, and the reader's
      * accounts are read once. Every one an index lookup.
+     *
+     * Twenty-six since the count of what is new in each account's Inbox reads
+     * the Inbox role's label ids first (#1299).
      */
-    private const int COUNTS_BUDGET = 25;
+    private const int COUNTS_BUDGET = 26;
 
     /**
      * The ceiling for the same list NAVIGATED rather than visited.
@@ -272,8 +281,11 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      * the accounts the frame adds up and of the names of the custom tabs
      * those rows are filed in — three index lookups where one grouped read
      * went through the whole inbox.
+     *
+     * Twenty-four since the list reads the Inbox role's label ids first
+     * (#1299), the read that keeps it from sorting the whole inbox.
      */
-    private const int INBOX_FRAME_BUDGET = 23;
+    private const int INBOX_FRAME_BUDGET = 24;
 
     private KernelBrowser $client;
     private Connection $connection;

@@ -157,9 +157,9 @@ final class MailCountRepositoryTest extends KernelTestCase
         self::assertSame(1, $perRole['snoozed'] ?? 0);
         self::assertSame(2, $badges->countUnreadForStarred($this->user), 'Starred counts a binned conversation too');
         self::assertSame(2, $badges->countUnreadInUserLabels($this->user), 'One conversation wears both custom labels; the binned one does not count');
-        self::assertSame([(int) $this->receipts->id => 2, (int) $this->work->id => 1], $badges->countUnreadPerUserLabel($this->user));
-        self::assertSame([(int) $this->receipts->id => 1, (int) $this->work->id => 1], $badges->countUnreadPerUserLabel($this->user, $this->account));
-        self::assertSame([(int) $this->account->id => 4, (int) $this->second->id => 1], $badges->countUnreadInboxPerAccount($this->user));
+        self::assertSame(self::byKey([(int) $this->receipts->id => 2, (int) $this->work->id => 1]), self::byKey($badges->countUnreadPerUserLabel($this->user)));
+        self::assertSame(self::byKey([(int) $this->receipts->id => 1, (int) $this->work->id => 1]), self::byKey($badges->countUnreadPerUserLabel($this->user, $this->account)));
+        self::assertSame(self::byKey([(int) $this->account->id => 4, (int) $this->second->id => 1]), self::byKey($badges->countUnreadInboxPerAccount($this->user)));
 
         $emailBadges = self::getContainer()->get(MessageListBadgeRepository::class);
 
@@ -544,5 +544,21 @@ final class MailCountRepositoryTest extends KernelTestCase
         $this->em->flush();
 
         return $user;
+    }
+
+    /**
+     * A map keyed by id, in key order. The badges are maps their callers look
+     * up by id; the order the rows come back in is Postgres's to choose, and
+     * assertSame() would compare it too.
+     *
+     * @param array<int, int> $map
+     *
+     * @return array<int, int>
+     */
+    private static function byKey(array $map): array
+    {
+        ksort($map);
+
+        return $map;
     }
 }

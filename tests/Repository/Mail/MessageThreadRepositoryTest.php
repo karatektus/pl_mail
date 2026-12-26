@@ -174,6 +174,109 @@ final class MessageThreadRepositoryTest extends KernelTestCase
     }
 
     /**
+     * The sidebar's per-account Inbox badge counts a conversation once,
+     * however many Inbox labels it wears, and leaves out what is read, in the
+     * bin or still held for the assistant.
+     */
+    public function testTheInboxBadgePerAccountCountsAConversationOnce(): void
+    {
+        $inbox        = $this->seedSystemLabel(LabelRole::Inbox);
+        $second       = $this->seedSystemLabel(LabelRole::Inbox);
+        $second->name = 'Inbox (second binding)';
+        $this->em->flush();
+
+        foreach (['twice' => 1, 'once' => 1, 'read' => 0, 'held' => 1, 'binned' => 1] as $subject => $unread) {
+            $thread              = $this->thread($subject, '2026-03-01 09:00');
+            $thread->category    = 'held' === $subject ? null : MessageCategory::Primary;
+            $thread->unreadCount = $unread;
+
+            $message = $this->message($thread, '2026-03-01 09:00');
+            $message->addLabel($inbox);
+
+            if ('twice' === $subject) {
+                $message->addLabel($second);
+            }
+
+            $this->syncThreadLabels($thread);
+
+            if ('binned' === $subject) {
+                $this->em->getConnection()->executeStatement('UPDATE message_thread SET binned = true WHERE id = ?', [$thread->id]);
+            }
+        }
+
+        $badges = self::getContainer()->get(MessageThreadBadgeRepository::class);
+
+        self::assertSame([(int) $this->account->id => 2], $badges->countUnreadInboxPerAccount($this->user));
+    }
+
+    public function testTwoInboxLabelsDoNotMoveAPageBoundary(): void
+    {
+        $inbox        = $this->seedSystemLabel(LabelRole::Inbox);
+        $second       = $this->seedSystemLabel(LabelRole::Inbox);
+        $second->name = 'Inbox (second binding)';
+        $this->em->flush();
+
+        $at = '2026-03-01 09:00';
+
+        foreach (['one', 'two', 'three'] as $subject) {
+            $thread              = $this->thread($subject, $at);
+            $thread->category    = MessageCategory::Primary;
+            $thread->unreadCount = 1;
+
+            $message = $this->message($thread, $at);
+            $message->addLabel($inbox);
+
+            // The middle thread sits on the page boundary in either
+            // direction. A second join row would put it on both pages.
+            if ('two' === $subject) {
+                $message->addLabel($second);
+            }
+
+            $this->syncThreadLabels($thread);
+        }
+
+        $expected = [
+            'threads' => ['primary' => 3],
+            'unread'  => ['primary' => 3],
+        ];
+
+        self::assertSame($expected, $this->repository->countTabsForUnifiedInbox($this->user));
+        self::assertSame($expected, $this->repository->countTabsForAccountInbox($this->account));
+        self::assertSame(
+            ['primary' => 3],
+            $this->repository->countUnreadByCategoryForUnifiedInbox($this->user),
+        );
+        self::assertSame(3, $this->repository->countForUnifiedInbox($this->user, null));
+        self::assertSame(3, $this->repository->countForAccountInbox($this->account));
+
+        foreach ([ListSortOrder::Newest, ListSortOrder::Oldest] as $sort) {
+            $ordered = ListSortOrder::Newest === $sort
+                ? ['three', 'two', 'one']
+                : ['one', 'two', 'three'];
+
+            foreach ([1, 2, 3] as $page) {
+                $subjects = array_slice($ordered, ($page - 1) * 2, 2);
+
+                self::assertSame(
+                    $subjects,
+                    $this->subjectsOf($this->repository->findForUnifiedInbox(
+                        $this->user, MessageCategory::Primary, $page, 2, $sort,
+                    )),
+                    $sort->value . ', unified page ' . $page,
+                );
+
+                self::assertSame(
+                    $subjects,
+                    $this->subjectsOf($this->repository->findForAccountInbox(
+                        $this->account, $page, 2, $sort, MessageCategory::Primary,
+                    )),
+                    $sort->value . ', account page ' . $page,
+                );
+            }
+        }
+    }
+
+    /**
      * All Mail is every conversation outside Spam and the bin (#57): archived
      * mail that wears no label at all, sent mail, drafts and snoozed mail
      * included, each once however many labels it wears. A Spam label anywhere
