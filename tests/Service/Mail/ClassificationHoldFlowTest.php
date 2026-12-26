@@ -564,6 +564,38 @@ final class ClassificationHoldFlowTest extends KernelTestCase
         self::assertNotNull($message->aiCallMs);
     }
 
+    /**
+     * Sorting again kept the time of the new answer, which is always later than
+     * the release, so mail answered in time was counted as shown before its
+     * answer (#1292).
+     */
+    public function testMailAskedAboutAgainStillCountsAsAnsweredInTime(): void
+    {
+        $this->assistantSorts();
+        $this->importFinished();
+
+        $heldAt     = new DateTimeImmutable('-10 minutes');
+        $answeredAt = $heldAt->modify('+2 seconds');
+
+        $message = $this->message('in-time', '-10 minutes');
+        $message->categoryHeldAt     = $heldAt;
+        $message->categoryReleasedAt = $answeredAt;
+        $message->aiCategorisedAt    = $answeredAt;
+        $this->em->flush();
+
+        $this->handlerWithAModelThatSays('promotions')(new ClassifyMailMessage([(int) $message->id], force: true));
+
+        $this->em->refresh($message);
+
+        self::assertSame(MessageCategory::Promotions, $message->aiCategory);
+        self::assertSame($answeredAt->getTimestamp(), $message->aiCategorisedAt?->getTimestamp());
+
+        $stats = self::getContainer()->get(MessageAiRepository::class)->holdDelayStats(new DateTimeImmutable('-1 hour'));
+
+        self::assertSame(1, $stats['held']);
+        self::assertSame(0, $stats['timedOut']);
+    }
+
     /** A first question put after more than 24.8 days records the longest wait the column holds (#1292). */
     public function testAWaitTooLongForTheColumnIsRecordedAsTheLongestItHolds(): void
     {
