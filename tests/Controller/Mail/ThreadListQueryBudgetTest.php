@@ -130,7 +130,17 @@ final class ThreadListQueryBudgetTest extends WebTestCase
     // together (#1142, BadgeTallies): role, label and Starred were each two
     // scans of the same join, a count and the same count of what is new, and
     // are one each now. Not per row, so FRAME_BUDGET is unchanged by it.
-    private const int BUDGET = 35;
+    //
+    // 39 since the counts are stored (#961). Each badge and total that was
+    // one aggregate over the reader's mail is a read of a few counter rows
+    // now, and the "new" dots, which depend on the clock, a count over the
+    // recent unlisted conversations only: role, label and Starred are two
+    // small reads each where they were one large one, and the reader's
+    // accounts are read once per request to know whose rows to add up. More
+    // statements, each an index lookup, instead of statements that read the
+    // whole mailbox (946 ms for one on a mailbox of 436,628 messages). Still
+    // per page, not per row, which is what this budget is for.
+    private const int BUDGET = 39;
 
     /**
      * The ceiling for the INBOX alone: one above BUDGET, and the one read that
@@ -149,9 +159,9 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      *
      * Raised with BUDGET, by the same two reads, for #265, by the same
      * three for #639, by the same two for #783, and by the same one for
-     * #596 and for #597.
+     * #596 and for #597, and by the four reads of the stored counts for #961.
      */
-    private const int INBOX_BUDGET = 36;
+    private const int INBOX_BUDGET = 40;
 
     /**
      * The ceiling for /mail/sidebar/counts (#1142), the request every change
@@ -164,8 +174,13 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      * reads (BadgeTallies), the Unread view's count, the category tabs' three,
      * and the rest one each. It was 24 before those reads were combined, and
      * the shape added one.
+     *
+     * Twenty-five since the counts are stored (#961), for the reason BUDGET
+     * gives: the three combined reads are a counter read and a count of what
+     * is new each, the tabs read their counter rows, and the reader's
+     * accounts are read once. Every one an index lookup.
      */
-    private const int COUNTS_BUDGET = 20;
+    private const int COUNTS_BUDGET = 25;
 
     /**
      * The ceiling for the same list NAVIGATED rather than visited.
@@ -215,8 +230,12 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      * rows included (MailboxAccess::isSharedFor()). The sidebar's read on a
      * full page, which is why BUDGET did not move; the inbox frame made it
      * already, for #1000.
+     *
+     * Twenty since the counts are stored (#961): the list's total is a read
+     * of its counter rows, after a read of whose accounts they are — two
+     * index lookups where one COUNT read every conversation of the label.
      */
-    private const int FRAME_BUDGET = 19;
+    private const int FRAME_BUDGET = 20;
 
     /**
      * The same ceiling for the INBOX frame alone: sixteen, since the reader's own
@@ -247,8 +266,14 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      * mailboxes placed in it, so the frame reads the access rows that reach the
      * reader (MailboxAccess::sharedWith()) — the read the sidebar makes on a
      * full page, which is why BUDGET and INBOX_BUDGET did not move.
+     *
+     * Twenty-three since the counts are stored (#961): the pager total and
+     * the tab strip are reads of the Inbox's counter rows, after a read of
+     * the accounts the frame adds up and of the names of the custom tabs
+     * those rows are filed in — three index lookups where one grouped read
+     * went through the whole inbox.
      */
-    private const int INBOX_FRAME_BUDGET = 21;
+    private const int INBOX_FRAME_BUDGET = 23;
 
     private KernelBrowser $client;
     private Connection $connection;

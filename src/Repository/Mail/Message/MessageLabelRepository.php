@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Repository\Mail\Message;
 
 use App\Domain\Enum\Mail\LabelRole;
+use App\Domain\Enum\Mail\ListLevel;
 use App\Entity\Mail\Mailbox;
 use App\Entity\Mail\Message;
+use App\Repository\Mail\MailCount\MailCountRepository;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\QueryBuilder;
@@ -19,26 +21,29 @@ use SortDirection;
  */
 class MessageLabelRepository extends ServiceEntityRepository
 {
-    public function __construct(ManagerRegistry $registry)
-    {
+    public function __construct(
+        ManagerRegistry                      $registry,
+        private readonly MailCountRepository $mailCounts,
+    ) {
         parent::__construct($registry, Message::class);
     }
 
     /**
-     * Per-label message totals and unread counts for one account, in one
-     * grouped query — the numbers behind a Mailbox/get.
+     * Per-label email totals and unread counts for one account — the numbers
+     * behind a Mailbox/get.
      *
-     * DBAL rather than DQL: this is a pure aggregate over the message↔label
-     * join table, nothing is hydrated, and counting per label through the ORM
-     * over a large label tree is a textbook N+1.
+     * Read from the stored counters (#961) rather than counted from
+     * message_label, which took up to a second per call on a mailbox of
+     * 436,628 messages, and a phone asks on every sync. Every email wearing
+     * the label, the bin included, as a Mailbox holds it.
      *
      * Unread is "seen_at IS NULL", not the absence of the \Seen entry in
      * Message::$flags. The two disagree: flags is an IMAP mirror that only the
      * plain-IMAP sync path populates, so it is a strict subset of seen_at.
      * seen_at is the field the web UI reads and writes, so it is authoritative.
      *
-     * $labelIds narrows the aggregate to those labels, for a Mailbox/get that
-     * named its ids; null counts every label of the account.
+     * $labelIds narrows it to those labels, for a Mailbox/get that named its
+     * ids; null answers every label of the account.
      *
      * @param list<int>|null $labelIds
      *
@@ -46,29 +51,19 @@ class MessageLabelRepository extends ServiceEntityRepository
      */
     public function countEmailsPerLabelForAccount(int $accountId, ?array $labelIds = null): array
     {
-        return $this->labelCounts($accountId, $labelIds, <<<'SQL'
-            SELECT ml.label_id,
-                   COUNT(*) AS total,
-                   COUNT(*) FILTER (WHERE m.seen_at IS NULL) AS unread
-            FROM message_label ml
-            JOIN message m ON m.id = ml.message_id
-            WHERE m.account_id = :accountId
-              %s
-            GROUP BY ml.label_id
-            SQL);
+        return $this->counts()->perLabelOfAccount(ListLevel::Email, $accountId, $labelIds);
     }
 
     /**
-     * The same per label, counting distinct threads instead of messages.
+     * The same per label, counting conversations instead of emails: the
+     * conversations carrying the label (thread_label, the union of their
+     * emails' labels), and of those the ones holding unread mail.
      *
-     * Counted through message_label rather than thread_label so both grains
-     * stay consistent by construction — a thread is in a mailbox exactly when
-     * one of its messages is.
-     *
-     * Note this reads unreadThreads as "threads with an unread Email *in this
-     * mailbox*". RFC 8621 defines it slightly more loosely (an unread Email
-     * anywhere in the Thread). The stricter reading is what the plMail UI
-     * shows, and it cannot exceed totalThreads, which is what clients assert.
+     * Unread is RFC 8621's reading, an unread Email anywhere in the Thread,
+     * and the one the web's badges count. It used to be "an unread Email in
+     * this mailbox", which the badges beside it did not count either. It
+     * still cannot exceed totalThreads, which is what clients assert, and an
+     * email not yet threaded is in no thread count.
      *
      * @param list<int>|null $labelIds as countEmailsPerLabelForAccount()
      *
@@ -76,51 +71,12 @@ class MessageLabelRepository extends ServiceEntityRepository
      */
     public function countThreadsPerLabelForAccount(int $accountId, ?array $labelIds = null): array
     {
-        return $this->labelCounts($accountId, $labelIds, <<<'SQL'
-            SELECT ml.label_id,
-                   COUNT(DISTINCT m.thread_id) AS total,
-                   COUNT(DISTINCT m.thread_id) FILTER (WHERE m.seen_at IS NULL) AS unread
-            FROM message_label ml
-            JOIN message m ON m.id = ml.message_id
-            WHERE m.account_id = :accountId
-              AND m.thread_id IS NOT NULL
-              %s
-            GROUP BY ml.label_id
-            SQL);
+        return $this->counts()->perLabelOfAccount(ListLevel::Conversation, $accountId, $labelIds);
     }
 
-    /**
-     * @param list<int>|null $labelIds
-     *
-     * @return array<int,array{total:int,unread:int}>
-     */
-    private function labelCounts(int $accountId, ?array $labelIds, string $sql): array
+    private function counts(): MailCountRepository
     {
-        if ([] === $labelIds) {
-            return [];
-        }
-
-        $parameters = ['accountId' => $accountId];
-        $types      = [];
-        $narrow     = '';
-
-        if (null !== $labelIds) {
-            $narrow               = 'AND ml.label_id IN (:labelIds)';
-            $parameters['labelIds'] = $labelIds;
-            $types['labelIds']      = ArrayParameterType::INTEGER;
-        }
-
-        $rows = $this->getEntityManager()->getConnection()->fetchAllAssociative(sprintf($sql, $narrow), $parameters, $types);
-        $counts = [];
-
-        foreach ($rows as $row) {
-            $counts[(int) $row['label_id']] = [
-                'total'  => (int) $row['total'],
-                'unread' => (int) $row['unread'],
-            ];
-        }
-
-        return $counts;
+        return $this->mailCounts;
     }
 
     /**

@@ -6,13 +6,12 @@ namespace App\Jmap\Mapper;
 
 /**
  * The four count properties RFC 8621 §2 requires on a Mailbox, resolved for a
- * whole account in two queries rather than four per label.
+ * whole account in two reads rather than four per label.
  *
- * Email counts come from the message<->label join (message_label), which is the
- * authoritative per-message label assignment. Thread counts come from
- * thread_label, which ThreadLabelSynchronizer keeps equal to the union of a
- * thread's messages' labels — so it is exactly the "thread appears under this
- * mailbox" set, already materialised.
+ * Both come from the counters the database keeps per account and label
+ * (MailCountRepository, #961): emails by their own labels (message_label),
+ * conversations by theirs (thread_label, which ThreadLabelSynchronizer keeps
+ * equal to the union of a thread's messages' labels).
  */
 final class MailboxCounts
 {

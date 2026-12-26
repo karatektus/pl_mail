@@ -17,6 +17,7 @@ use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\Message\MessageLabelRepository;
 use App\Repository\Mail\Message\MessageBackfillRepository;
 use App\Repository\Mail\Message\MessageArrivalRepository;
+use App\Service\Label\ThreadLabelSynchronizer;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -131,6 +132,12 @@ final class MessageRepositoryTest extends KernelTestCase
         $this->message(seen: false, labels: [$this->inbox], thread: $thread);
         $this->message(seen: false, labels: [$this->inbox], thread: $thread);
         $this->message(seen: true, labels: [$this->inbox], thread: $thread);
+
+        // What the application does once a conversation's messages change:
+        // its labels are theirs together, its unread count theirs.
+        $thread->unreadCount = 2;
+        self::getContainer()->get(ThreadLabelSynchronizer::class)->sync($thread);
+        $this->em->flush();
 
         $counts = $this->messageLabelRepository->countThreadsPerLabelForAccount((int) $this->account->id);
 
