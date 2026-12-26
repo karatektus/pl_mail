@@ -123,7 +123,6 @@ final class SettingsDefinitions
             self::slider('scrimAlpha', Appearance::RANGE_SCRIM_ALPHA, 0.05, false),
             self::enumChoice('density', 'card-density', 'settings.appearance.density.heading', Density::cases(), 'settings.appearance.density'),
             self::surfaceDensity('sidebar'),
-            self::surfaceDensity('list'),
             self::surfaceDensity('reading'),
             self::enumChoice('fontFamily', 'card-typography', 'settings.appearance.typography.family', FontFamily::cases(), 'settings.appearance.typography.font'),
             new Setting(
@@ -163,6 +162,7 @@ final class SettingsDefinitions
                 new SettingOption(false, 'settings.conversation_view.emails'),
             ], 'settings.conversation_view.hint'),
             self::listChoice('layout', 'card-list-layout', 'settings.message_list.layout', ['wide', 'fit', 'stacked']),
+            self::surfaceDensity('list', 'card-list-layout', 'settings.message_list.density.label'),
             self::listChoice('preview', 'card-list-layout', 'settings.message_list.preview_lines', ['none', 'inline', 'one', 'two']),
             self::listChoice('attachments', 'card-list-content', 'settings.message_list.attachments', ['hidden' => 'settings.message_list.hidden', 'icon', 'chips']),
             self::listChoice('labels', 'card-list-content', 'settings.message_list.labels', ['hidden' => 'settings.message_list.hidden', 'inline', 'line', 'dots']),
@@ -342,11 +342,11 @@ final class SettingsDefinitions
     }
 
     /** One surface's density, or null to follow the density above. */
-    private static function surfaceDensity(string $surface): Setting
+    private static function surfaceDensity(string $surface, string $card = 'card-density', ?string $labelKey = null): Setting
     {
         return new Setting(
-            id: sprintf('%sDensity', $surface), card: 'card-density', type: SettingType::Choice,
-            labelKey: sprintf('settings.appearance.density.surface.%s', $surface), source: sprintf('appearance:%sDensity', $surface),
+            id: sprintf('%sDensity', $surface), card: $card, type: SettingType::Choice,
+            labelKey: $labelKey ?? sprintf('settings.appearance.density.surface.%s', $surface), source: sprintf('appearance:%sDensity', $surface),
             options: array_map(static fn (Density $density): SettingOption => new SettingOption($density->value, sprintf('settings.appearance.density.%s', $density->value)), Density::cases()),
             nullLabelKey: 'settings.appearance.density.follow',
         );

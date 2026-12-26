@@ -4944,6 +4944,9 @@ settings:
             inline: 'Before the subject'
             label: 'Labels'
             line: 'Own line'
+        density:
+            hint: 'How much room each row is given. Follow uses the density set under Appearance.'
+            label: 'Density'
         layout:
             fit: 'As soon as they fit'
             heading: 'Layout'
@@ -4965,7 +4968,7 @@ settings:
                 phone: 'Phone'
                 wide: 'Wide'
         preview_lines:
-            hint: 'How much of the message a stacked row shows. A one-line row always shows it after the subject.'
+            hint: 'How much of the message a row shows. A one-line row shows it after the subject, wrapped once for two lines.'
             inline: 'After the subject'
             label: 'Preview'
             none: 'None'
@@ -5062,8 +5065,10 @@ settings:
             comfortable: Comfortable
             compact: Compact
             cosy: Cosy
+            dense: Dense
             follow: Follow
             heading: Density
+            list_elsewhere: 'The message list has its own setting:'
             subheading: How much room each row is given. Set it once for everything, or give a pane its own.
             surface:
                 list: Message list

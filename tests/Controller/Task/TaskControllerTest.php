@@ -104,6 +104,17 @@ final class TaskControllerTest extends WebTestCase
         self::assertNotSame('', (string) $crawler->filter('form[action="/tasks/quick-add"] input[name="listId"]')->attr('value'));
     }
 
+    /** With nothing to subscribe from, the way out leads to the page that connects one. */
+    public function testTheEmptySubscribeDialogLinksToTheCalendarSettings(): void
+    {
+        $this->client->loginUser($this->otherUser());
+
+        $crawler = $this->client->request('GET', '/tasks/subscribe');
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('a[href="/settings/calendars"][data-turbo-frame="_top"]'));
+    }
+
     public function testAFrameRequestGetsTheFrameAlone(): void
     {
         $this->client->request('GET', '/tasks', server: ['HTTP_TURBO_FRAME' => 'tasks-pane-frame']);

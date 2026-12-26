@@ -4478,6 +4478,9 @@ settings:
             inline: '제목 앞'
             label: 라벨
             line: '별도 줄'
+        density:
+            hint: '각 행의 여백입니다. ‘전체 설정 따르기’는 화면 표시에서 정한 간격을 사용합니다.'
+            label: '표시 간격'
         layout:
             fit: '공간이 충분할 때'
             heading: '화면 배치'
@@ -4499,7 +4502,7 @@ settings:
                 phone: 휴대전화
                 wide: 넓게
         preview_lines:
-            hint: '여러 줄로 표시할 때 보여 줄 본문의 분량입니다. 한 줄에서는 항상 제목 뒤에 표시합니다.'
+            hint: '행에 보여 줄 본문의 분량입니다. 한 줄에서는 제목 뒤에 표시하며, 두 줄을 고르면 한 번 줄바꿈합니다.'
             inline: '제목 뒤'
             label: 미리보기
             none: 없음
@@ -4589,8 +4592,10 @@ settings:
             comfortable: 넉넉하게
             compact: 촘촘하게
             cosy: 적당하게
+            dense: 빽빽하게
             follow: '전체 설정 따르기'
             heading: '표시 간격'
+            list_elsewhere: '메일 목록은 따로 설정합니다:'
             subheading: '각 행의 여백을 전체 화면에 동일하게 적용하거나 영역별로 지정할 수 있습니다.'
             surface:
                 list: '메일 목록'

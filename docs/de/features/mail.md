@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:aaace3dd212a7f75bfe654b4ed7fd56e0b4c898f -->
+<!-- translated-from: features/mail.md sha1:d6156d86a99ec5ab99374c5fa64fd93c5ca582fe -->
 
 # Mail
 
@@ -570,7 +570,8 @@ der Breite der Liste ab.
 | Bedienelement | Was es tut |
 |---|---|
 | **Einzeilige Darstellung** | Wann eine Zeile Absender, Betreff und Vorschau in eine Zeile setzt. **Sobald sie passt** ab mittlerer Listenbreite, wie bei Gmail, mit etwas engeren Zeilen; **Nur bei breiten Listen** ab einer sehr breiten; **Nie**. Schmaler wird die Zeile gestapelt: drei Zeilen auf dem Handy, dazwischen Absender und Betreff über der Vorschau |
-| **Vorschau** | Was eine gestapelte Zeile von der Nachricht zeigt: **Keine**, **Hinter dem Betreff** in dessen eigener Zeile, **Eine Zeile** oder **Zwei Zeilen** darunter. Eine einzeilige Zeile zeigt die Vorschau immer hinter dem Betreff |
+| **Dichte** | Wie viel Platz eine Zeile bekommt: die Dichte aus der Darstellung **übernehmen**, oder **Komfortabel**, **Gemütlich**, **Kompakt** oder **Dicht** nur für die Liste. Siehe [Dichte](appearance.md#dichte-und-wie-ein-bereich-seine-eigene-bekommt) |
+| **Vorschau** | Was eine Zeile von der Nachricht zeigt: **Keine**, **Hinter dem Betreff** in dessen eigener Zeile, **Eine Zeile** oder **Zwei Zeilen** darunter. Eine einzeilige Zeile zeigt die Vorschau hinter dem Betreff; bei **Zwei Zeilen** bricht sie einmal um, und die Zeile wird höher |
 | **Anhänge** | **Ausgeblendet**, eine **Büroklammer** oder **Chips**: bis zu drei Dateien mit Namen unter der Vorschau, dann „+N“. Ein Chip öffnet den Betrachter für PDF, Bild oder Video und lädt alles andere herunter |
 | **Labels** | **Vor dem Betreff** als Chips, als **Punkte** in der Farbe des Labels (der Name erscheint beim Überfahren), in einer **Eigenen Zeile** oder **Ausgeblendet** |
 | **Absender** | **Alle**, die in der Unterhaltung geschrieben haben, oder nur der **Zuletzt** schreibende. In Gesendet und Entwürfe nennt eine Zeile so oder so die Empfänger. Liegt in einer Unterhaltung ein Entwurf, den du noch nicht gesendet hast, enden die Namen mit einem roten **Entwurf**, und die Vorschau ist die des Entwurfs, wie bei Gmail |
@@ -588,7 +589,7 @@ Fettschrift ist das Signal, das eine farbenblinde Leserin, eine lichtdurchlässi
 Foto und einen Ausdruck übersteht. Dezent nimmt den Farbton ganz weg, Stark vertieft ihn und setzt
 einen Balken an die vordere Kante der Zeile.
 
-Zwei Vorschauzeilen sind die Obergrenze, weil eine gestapelte Zeile für zwei Platz hat. Die Knöpfe
+Zwei Vorschauzeilen sind die Obergrenze, weil eine Zeile für zwei Platz hat. Die Knöpfe
 zum Archivieren, Löschen, als Spam Melden, Zurückstellen und Gelesen-Markieren erscheinen, wenn der
 Mauszeiger über einer Zeile steht; eine Einstellung, sie in jeder Zeile zu zeigen, gibt es nicht,
 denn in jeder Liste, die nicht sehr breit ist, verdrängen sie den Betreff.
@@ -606,7 +607,9 @@ ungelesener Zeilen und die Zahl der Vorschauzeilen.
 der Zeile: Das eigentliche Eingabefeld sitzt dahinter, und jede Sammelaktion in der Werkzeugleiste
 liest es. Ihn auszuschalten übermalt die Identität — Farbe und Buchstabe gehen — und lässt einen
 schlichten umrandeten Kreis an derselben Stelle stehen, sodass Auswahlfläche und Geometrie der Zeile
-genau dort bleiben, wo sie waren.
+genau dort bleiben, wo sie waren. In einer einzeiligen Zeile bei
+[Dichte **Dicht**](appearance.md#dichte-und-wie-ein-bereich-seine-eigene-bekommt) ist es ein kleines
+quadratisches Kästchen.
 
 **Die Konto-Ecke taucht nur in einer Liste auf, die Konten mischt.** Auf einer Installation mit einem
 einzigen Konto wurde sie nie gezeichnet, und sie einzuschalten lässt sie nicht erscheinen.

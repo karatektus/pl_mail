@@ -109,7 +109,7 @@ test.describe("density", () => {
      * the POST still returned 200. Anything short of "where is it on screen"
      * passes against the bug.
      *
-     * All four controls, because "any of the density triggers" was the report
+     * All of them, because "any of the density triggers" was the report
      * and the global one is not special: they share one cause.
      */
     test("does not scroll the main pane out of its own clip", async ({ page }) => {
@@ -131,7 +131,6 @@ test.describe("density", () => {
         const controls: Array<[string, string]> = [
             ["density", "compact"],
             ["sidebarDensity", "compact"],
-            ["listDensity", "cosy"],
             ["readingDensity", "compact"],
         ];
 
@@ -162,10 +161,10 @@ test.describe("density", () => {
             page.locator('label:has(input[name="density"][value="comfortable"])'),
         ).toBeVisible();
 
-        // Put the three surfaces back on "follow". The describe's afterEach
+        // Put the surfaces back on "follow". The describe's afterEach
         // only owns the global control, and a surface left overridden would
         // outlive this file.
-        for (const surface of ["sidebar", "list", "reading"]) {
+        for (const surface of ["sidebar", "reading"]) {
             await page
                 .locator(`label:has(input[name="${surface}Density"][value=""])`)
                 .click();

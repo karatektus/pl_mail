@@ -4792,6 +4792,9 @@ settings:
             inline: 'Afore the subject'
             label: 'Flags'
             line: 'Own line'
+        density:
+            hint: 'How much deck each row be given. Follow the fleet takes the quarters set fer the whole ship.'
+            label: 'Quarters'
         layout:
             fit: 'Soon as she fits'
             heading: 'Riggin'''
@@ -4813,7 +4816,7 @@ settings:
                 phone: 'Phone'
                 wide: 'Wide'
         preview_lines:
-            hint: 'How much o'' the message a stacked row shows. A one-line row always shows it after the subject.'
+            hint: 'How much o'' the message a row shows. A one-line row shows it after the subject, wrapped once fer two lines.'
             inline: 'After the subject'
             label: 'Peek'
             none: 'None'
@@ -4910,8 +4913,10 @@ settings:
             comfortable: Roomy
             compact: Cramped
             cosy: Snug
+            dense: Packed to the gunwales
             follow: Follow the fleet
             heading: Quarters
+            list_elsewhere: 'The manifest has its own settin'':'
             subheading: How much deck each row be given. Set it once fer the whole ship, or give a deck quarters o' its own.
             surface:
                 list: Manifest

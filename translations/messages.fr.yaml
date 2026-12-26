@@ -4994,6 +4994,9 @@ settings:
             inline: 'Avant l’objet'
             label: 'Libellés'
             line: 'Ligne à part'
+        density:
+            hint: 'L’espace accordé à chaque ligne. Suivre reprend la densité réglée dans Apparence.'
+            label: 'Densité'
         layout:
             fit: 'Dès que ça tient'
             heading: 'Disposition'
@@ -5015,7 +5018,7 @@ settings:
                 phone: 'Téléphone'
                 wide: 'Large'
         preview_lines:
-            hint: 'Ce qu’une ligne empilée montre du message. Une ligne simple le montre toujours après l’objet.'
+            hint: 'Ce qu’une ligne montre du message. Une ligne simple le montre après l’objet, sur deux lignes si vous le demandez.'
             inline: 'Après l’objet'
             label: 'Aperçu du message'
             none: 'Aucun'
@@ -5113,8 +5116,10 @@ settings:
             comfortable: Confortable
             compact: Compacte
             cosy: Douillette
+            dense: Dense
             follow: Suivre
             heading: Densité
+            list_elsewhere: 'La liste des messages a son propre réglage :'
             subheading: L’espace accordé à chaque ligne. Réglez-la une fois pour tout, ou donnez à un volet la sienne.
             surface:
                 list: Liste des messages

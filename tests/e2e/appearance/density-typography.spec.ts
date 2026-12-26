@@ -42,7 +42,8 @@ const pick = async (page: Page, name: string, value: string) => {
 };
 
 /**
- * Per-surface density: a dense list beside a comfortable reading pane.
+ * Per-surface density: a comfortable list beside a dense reading pane. The
+ * list's own density is on its page; settings-message-list.spec.ts has it.
  *
  * The list and the reading pane are one painted surface, so the only knob that
  * can honestly differ between them is the padding inside their rows — which is
@@ -51,7 +52,6 @@ const pick = async (page: Page, name: string, value: string) => {
 test.describe("appearance — per-surface density", () => {
     test.afterEach(async ({ page }) => {
         await open(page);
-        await pick(page, "listDensity", "");
         await pick(page, "readingDensity", "");
         await pick(page, "density", "comfortable");
         await page.waitForTimeout(700);
@@ -61,23 +61,23 @@ test.describe("appearance — per-surface density", () => {
         await open(page);
 
         await pick(page, "density", "comfortable");
-        await expect.poll(() => cssVar(page, "--surface-list-row-y")).toBe("0.625rem");
-        expect(await cssVar(page, "--surface-reading-row-y")).toBe("1rem");
+        await expect.poll(() => cssVar(page, "--surface-reading-row-y")).toBe("1rem");
+        expect(await cssVar(page, "--surface-list-row-y")).toBe("0.625rem");
 
-        await pick(page, "listDensity", "compact");
+        await pick(page, "readingDensity", "compact");
 
-        // The list tightens; the reading pane does not move.
-        await expect.poll(() => cssVar(page, "--surface-list-row-y")).toBe("0.25rem");
-        expect(await cssVar(page, "--surface-reading-row-y")).toBe("1rem");
+        // The reading pane tightens; the list does not move.
+        await expect.poll(() => cssVar(page, "--surface-reading-row-y")).toBe("0.5rem");
+        expect(await cssVar(page, "--surface-list-row-y")).toBe("0.625rem");
 
         // Persisted on the user, not painted in this tab.
         await page.waitForTimeout(700);
         await page.reload();
-        expect(await cssVar(page, "--surface-list-row-y")).toBe("0.25rem");
+        expect(await cssVar(page, "--surface-reading-row-y")).toBe("0.5rem");
 
         // Back to following, and the global value takes over again.
-        await pick(page, "listDensity", "");
-        await expect.poll(() => cssVar(page, "--surface-list-row-y")).toBe("0.625rem");
+        await pick(page, "readingDensity", "");
+        await expect.poll(() => cssVar(page, "--surface-reading-row-y")).toBe("1rem");
     });
 
     /** A following surface moves when the global control does. */

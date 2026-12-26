@@ -4522,6 +4522,9 @@ settings:
             inline: '主题前'
             label: '标签'
             line: '单独一行'
+        density:
+            hint: '每行留出的空间。“跟随”使用外观中设置的密度。'
+            label: '显示密度'
         layout:
             fit: '放得下时'
             heading: '布局'
@@ -4543,7 +4546,7 @@ settings:
                 phone: '手机'
                 wide: '宽'
         preview_lines:
-            hint: '分行显示时显示多少邮件内容。单行时始终显示在主题之后。'
+            hint: '一行显示多少邮件内容。单行时显示在主题之后，选择两行时会换行一次。'
             inline: '主题之后'
             label: '摘要'
             none: '无'
@@ -4633,8 +4636,10 @@ settings:
             comfortable: '宽松'
             compact: '紧凑'
             cosy: '适中'
+            dense: '密集'
             follow: '跟随'
             heading: '密度'
+            list_elsewhere: '邮件列表有单独的设置：'
             subheading: '每行占用的空间。可以统一设置，也可以为各面板单独设置。'
             surface:
                 list: '邮件列表'

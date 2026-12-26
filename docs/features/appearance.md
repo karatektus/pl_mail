@@ -181,10 +181,11 @@ its opinion.
 
 ## Density, and giving a pane its own
 
-**Density** is **Comfortable**, **Cosy** or **Compact**, and it sets row height and spacing across
-the app. Under it, the **Sidebar**, the **Message list** and the **Reading pane** can each **Follow**
-that global choice — which is what they all do until you say otherwise — or take one of the three for
-themselves.
+**Density** is **Comfortable**, **Cosy**, **Compact** or **Dense**, and it sets row height and
+spacing across the app. Under it, the **Sidebar** and the **Reading pane** can each **Follow**
+that global choice — which is what they all do until you say otherwise — or take one of the four for
+themselves. The message list can too, under **Settings → Inbox → Message list**, where a preview shows
+the result.
 
 Density is the only setting that works this way, and the reason is structural rather than a shortage
 of controls: the message list and the reading pane are one painted surface, sharing a background, a
@@ -193,7 +194,13 @@ in two. Density can, because it is padding inside rows rather than a property of
 on.
 
 On a touch device each pane holds its own Comfortable row height whatever density you pick, so
-choosing Compact on a phone never costs you tap-target area.
+choosing Compact or Dense on a phone never costs you tap-target area.
+
+**Dense** is for reading a long list on a wide screen. Where a row of the message list is one line
+(see [Mail → What a list row shows](mail.md#what-a-list-row-shows)) it is 28 pixels high, and the
+sender disc shrinks with it. With **Sender discs** off, the row has a small square checkbox instead
+of an empty circle. Labels set to a line of their own go in front of the subject there. Rows that
+stack their lines look as they do at Compact.
 
 ## The rest of the controls
 

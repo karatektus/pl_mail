@@ -15,7 +15,7 @@ Accepts: sources  list of { kind, id, label }
     <div class="flex-1 min-h-0 overflow-y-auto px-6 pb-6 space-y-4 max-md:px-4">
         {% if sources is empty %}
             <p class="py-4 text-sm text-ink-muted">{{ 'tasks.subscribe.no_sources'|trans }}</p>
-            <a href="{{ path('app_settings_index', { section: 'calendars' }) }}"
+            <a href="{{ path('app_settings_page', { page: 'calendars' }) }}"
                data-turbo-frame="_top"
                class="inline-block text-sm text-accent underline">{{ 'tasks.subscribe.open_settings'|trans }}</a>
         {% else %}

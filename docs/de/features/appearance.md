@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:bd6ac8a175935d21fb04cd0683aa7ce620569ef3 -->
+<!-- translated-from: features/appearance.md sha1:353048bc5422182189a1640fffa3d598d3431a67 -->
 
 # Darstellung
 
@@ -204,10 +204,11 @@ seiner Meinung gefragt.
 
 ## Dichte, und wie ein Bereich seine eigene bekommt
 
-**Dichte** ist **Komfortabel**, **Gemütlich** oder **Kompakt** und setzt Zeilenhöhe und Abstände in
-der ganzen App. Darunter können **Seitenleiste**, **Nachrichtenliste** und **Lesebereich** diese
+**Dichte** ist **Komfortabel**, **Gemütlich**, **Kompakt** oder **Dicht** und setzt Zeilenhöhe und Abstände in
+der ganzen App. Darunter können **Seitenleiste** und **Lesebereich** diese
 globale Wahl jeweils **übernehmen** — was sie alle tun, bis du etwas anderes sagst — oder sich eine
-der drei selbst nehmen.
+der vier selbst nehmen. Die Nachrichtenliste kann das auch, unter **Einstellungen → Posteingang →
+Nachrichtenliste**, wo eine Vorschau das Ergebnis zeigt.
 
 Die Dichte ist die einzige Einstellung, die so funktioniert, und der Grund ist baulich und kein
 Mangel an Bedienelementen: Nachrichtenliste und Lesebereich sind *eine* gemalte Fläche, die sich
@@ -216,7 +217,12 @@ also nicht unterscheiden, ohne diese Fläche zu zerteilen. Die Dichte kann es, w
 in Zeilen ist und keine Eigenschaft der Fläche, auf der die Zeilen sitzen.
 
 Auf einem Berührungsgerät hält jeder Bereich seine komfortable Zeilenhöhe, welche Dichte du auch
-wählst — **Kompakt** auf dem Telefon kostet dich also nie Fläche zum Antippen.
+wählst — **Kompakt** oder **Dicht** auf dem Telefon kostet dich also nie Fläche zum Antippen.
+
+**Dicht** ist für lange Listen auf einem breiten Bildschirm. Wo eine Zeile der Nachrichtenliste
+einzeilig ist, ist sie 28 Pixel hoch, und der Absenderkreis schrumpft mit. Sind die Absenderkreise
+ausgeschaltet, hat die Zeile statt eines leeren Kreises ein kleines quadratisches Kästchen.
+Labels, die sonst eine eigene Zeile haben, stehen dort vor dem Betreff. Zeilen, die ihre Angaben untereinander zeigen, sehen aus wie bei Kompakt.
 
 ## Die übrigen Bedienelemente
 

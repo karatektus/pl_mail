@@ -512,7 +512,8 @@ row is laid out depends on how wide the list is.
 | Control | What it does |
 |---|---|
 | **One-line rows** | When a row puts the sender, the subject and the preview on one line. **As soon as they fit** from a list of medium width, the way Gmail's list reads, with slightly tighter rows; **Only on wide lists** from a very wide one; **Never**. Narrower than that a row stacks: three lines on a phone, the sender and subject over the preview in between |
-| **Preview** | What a stacked row shows of the message: **None**, **After the subject** on the subject's own line, **One line** or **Two lines** under it. A one-line row always shows the preview after the subject |
+| **Density** | How much room a row takes: **Follow** the density set under Appearance, or **Comfortable**, **Cosy**, **Compact** or **Dense** for the list alone. See [Density](appearance.md#density-and-giving-a-pane-its-own) |
+| **Preview** | What a row shows of the message: **None**, **After the subject** on the subject's own line, **One line** or **Two lines** under it. A one-line row shows the preview after the subject; with **Two lines** it wraps once, and the row is taller |
 | **Attachments** | **Hidden**, a **Paperclip**, or **Chips**: up to three files named under the preview, then "+N". A chip opens the viewer for a PDF, picture or video and downloads anything else |
 | **Labels** | **Before the subject** as chips, as **Dots** in the label's colour (its name shows on hover), on their **Own line**, or **Hidden** |
 | **Sender** | **Everyone** who wrote in the conversation, or the **Latest** sender alone. In Sent and Drafts a row names the recipients either way. A conversation holding a draft you have not sent ends the names in a red **Draft**, and its preview is the draft's, as in Gmail |
@@ -529,7 +530,7 @@ bold sender and subject stay at every setting on purpose: bold is the signal tha
 colour-blind reader, a translucent pane over a photograph, and a printout. Subtle removes the tint
 entirely, Strong deepens it and adds a bar down the row's leading edge.
 
-Two preview lines is the ceiling because a stacked row has room for two. The archive, delete, spam,
+Two preview lines is the ceiling because a row has room for two. The archive, delete, spam,
 snooze and read buttons on a row appear when the pointer is over it; there is no setting to show
 them on every row, because on any list short of very wide they crowd out the subject.
 
@@ -544,7 +545,8 @@ corner, sender discs, unread emphasis and number of preview lines from here.
 **Sender discs cannot be switched off, only emptied.** That disc *is* the row's checkbox: the real
 input sits behind it and every bulk action in the toolbar reads it. Switching it off paints over the
 identity — the colour and the letter go — and leaves a plain outlined circle in the same place, so
-the selection target and the row's geometry are exactly where they were.
+the selection target and the row's geometry are exactly where they were. In a one-line row at
+[Dense density](appearance.md#density-and-giving-a-pane-its-own) it is a small square checkbox.
 
 **The account corner only ever appears in a list that mixes accounts.** On a single-account install
 it has never been drawn, and switching it on will not make it appear.

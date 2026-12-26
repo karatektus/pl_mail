@@ -4502,6 +4502,9 @@ settings:
             inline: 'Voor het onderwerp'
             label: Labels
             line: 'Eigen regel'
+        density:
+            hint: 'Hoeveel ruimte elke rij krijgt. Volgen gebruikt de dichtheid die bij Weergave is ingesteld.'
+            label: 'Dichtheid'
         layout:
             fit: 'Zodra ze passen'
             heading: Indeling
@@ -4523,7 +4526,7 @@ settings:
                 phone: Telefoon
                 wide: Breed
         preview_lines:
-            hint: 'Hoeveel van het bericht een gestapelde rij toont. Een rij op één regel toont het altijd na het onderwerp.'
+            hint: 'Hoeveel van het bericht een rij toont. Een rij op één regel toont het na het onderwerp, bij twee regels één keer afgebroken.'
             inline: 'Na het onderwerp'
             label: Voorbeeld
             none: Geen
@@ -4613,8 +4616,10 @@ settings:
             comfortable: Ruim
             compact: Compact
             cosy: Gezellig
+            dense: Dicht
             follow: Volgen
             heading: Dichtheid
+            list_elsewhere: 'De berichtenlijst heeft een eigen instelling:'
             subheading: 'Hoeveel ruimte elke rij krijgt. Stel het één keer in voor alles, of geef een paneel een eigen instelling.'
             surface:
                 list: Berichtenlijst

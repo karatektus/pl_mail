@@ -531,7 +531,7 @@
                             },
                         }), a.density.value, {
                             labelledby: 'density-global-label',
-                            width:      'max-w-md',
+                            width:      'max-w-lg',
                             action:     'change->settings--appearance#pickDensity',
                         }) }}
                     </div>
@@ -554,7 +554,9 @@
                        "Follow" rather than a duplicate of the global value, so a surface
                        that has not been given an opinion tracks the control above
                        instead of freezing at whatever it happened to be. #}
-                    {% for surface in ['sidebar', 'list', 'reading'] %}
+                    {# Two rows on a phone: five options side by side ran into each
+                       other at 360px, in German most of all. #}
+                    {% for surface in ['sidebar', 'reading'] %}
                         {% set current = attribute(a, surface ~ 'Density') %}
                         <div>
                             <span class="block text-xs font-medium text-ink-muted mb-1.5" id="surface-density-{{ surface }}">
@@ -570,12 +572,21 @@
                                 labelledby: 'surface-density-' ~ surface,
                                 label:      ('settings.appearance.density.surface.' ~ surface)|trans,
                                 prefix:     true,
-                                width:      'max-w-md',
+                                width:      'max-w-lg max-sm:grid-flow-row max-sm:grid-cols-3',
                                 action:     'change->settings--appearance#pickSurfaceDensity',
                                 data:       { 'settings--appearance-field': surface ~ 'Density', 'surface-density': surface },
                             }) }}
                         </div>
                     {% endfor %}
+
+                    {# The list's own is on its page, with the preview of a row
+                       (#1291). What it is set to is still needed here: a new
+                       global density must not move a list that has its own. #}
+                    <p class="text-[11px] text-ink-faint" data-list-density-stored="{{ a.listDensity.value|default('') }}">
+                        {{ 'settings.appearance.density.list_elsewhere'|trans }}
+                        <a href="{{ path('app_settings_page', { page: 'message-list' }) }}#card-list-layout"
+                           class="text-accent hover:underline">{{ 'settings.appearance.density.surface.list'|trans }}</a>
+                    </p>
                 </div>
             </section>
 
