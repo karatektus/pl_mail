@@ -9,6 +9,7 @@ use App\Domain\Enum\Mail\LabelRole;
 use App\Entity\Mail\Account;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -230,22 +231,30 @@ class MessageThreadBadgeRepository extends ServiceEntityRepository
         return $this->foldPerAccount($qb, 'newCount');
     }
 
-    /** The shared shape of the two per-account inbox counts above. */
+    /**
+     * The shared shape of the two per-account inbox counts above. By label ids
+     * and not a join, as the lists are (MailListQuery::withRole()): one row per
+     * conversation, so nothing to sort and de-duplicate before counting.
+     * `category IS NOT NULL` is excludeHeldFromInbox() with the role known.
+     */
     private function inboxPerAccount(UserInterface $user, string $alias): QueryBuilder
     {
+        $inboxLabels = (new MailListQuery($this->getEntityManager()))->roleLabelIds([LabelRole::Inbox]);
+
         $qb = $this->createQueryBuilder('t')
-            ->select('a.id AS accountId', 'COUNT(DISTINCT t.id) AS ' . $alias)
+            ->select('a.id AS accountId', 'COUNT(t.id) AS ' . $alias)
             ->join('t.account', 'a')
-            ->join('t.labels', 'l')
             ->where(MessageThreadListCriteria::inboxReaders())
-            ->andWhere('l.role = :inbox')
+            ->andWhere('t.category IS NOT NULL')
             ->setParameter('user', $user)
-            ->setParameter('inbox', LabelRole::Inbox)
             ->groupBy('a.id');
 
-        $this->excludeHeldFromInbox($qb);
+        if ([] === $inboxLabels) {
+            return $qb->andWhere('1 = 0');
+        }
 
-        return $qb;
+        return $qb->andWhere(':inboxLabels MEMBER OF t.labels')
+            ->setParameter('inboxLabels', $inboxLabels, ArrayParameterType::INTEGER);
     }
 
     /** @return array<int, int> */

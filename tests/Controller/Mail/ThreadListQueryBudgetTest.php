@@ -130,7 +130,12 @@ final class ThreadListQueryBudgetTest extends WebTestCase
     // together (#1142, BadgeTallies): role, label and Starred were each two
     // scans of the same join, a count and the same count of what is new, and
     // are one each now. Not per row, so FRAME_BUDGET is unchanged by it.
-    private const int BUDGET = 35;
+    //
+    // 37 since a conversation list filed under a role reads the role's label
+    // ids first, as an email list has since #922 (MailListQuery::withRole()):
+    // one small read of `label` per list or tab count built. Per list, never
+    // per row, and it keeps Postgres from sorting the whole folder.
+    private const int BUDGET = 37;
 
     /**
      * The ceiling for the INBOX alone: one above BUDGET, and the one read that
@@ -151,7 +156,8 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      * three for #639, by the same two for #783, and by the same one for
      * #596 and for #597.
      */
-    private const int INBOX_BUDGET = 36;
+    // And 38 with BUDGET, by the same reads of the role's label ids.
+    private const int INBOX_BUDGET = 38;
 
     /**
      * The ceiling for /mail/sidebar/counts (#1142), the request every change
@@ -165,7 +171,9 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      * and the rest one each. It was 24 before those reads were combined, and
      * the shape added one.
      */
-    private const int COUNTS_BUDGET = 20;
+    // 23 since the tab counts and the Trash and Drafts totals read their
+    // role's label ids first (MailListQuery::withRole()).
+    private const int COUNTS_BUDGET = 23;
 
     /**
      * The ceiling for the same list NAVIGATED rather than visited.
@@ -248,7 +256,9 @@ final class ThreadListQueryBudgetTest extends WebTestCase
      * reader (MailboxAccess::sharedWith()) — the read the sidebar makes on a
      * full page, which is why BUDGET and INBOX_BUDGET did not move.
      */
-    private const int INBOX_FRAME_BUDGET = 21;
+    // 22 since the tab counts and the list each read the Inbox role's label
+    // ids first (MailListQuery::withRole()).
+    private const int INBOX_FRAME_BUDGET = 22;
 
     private KernelBrowser $client;
     private Connection $connection;

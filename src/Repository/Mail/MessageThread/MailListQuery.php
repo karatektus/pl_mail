@@ -368,10 +368,14 @@ final readonly class MailListQuery
     }
 
     /**
-     * Filed under a system role. A conversation by its labels, which are its
-     * emails' together — joined, as every conversation list always has, which
-     * is what makes those lists DISTINCT. An email by its own labels, asked
-     * by label ids: one row per email, and nothing to de-duplicate.
+     * Filed under a system role: a conversation by its labels, which are its
+     * emails' together, an email by its own. Asked by label ids at both
+     * levels, so there is one row per conversation or email and nothing to
+     * de-duplicate.
+     *
+     * Conversations used to be joined to their labels, which made the list
+     * DISTINCT: Postgres sorted every conversation of the folder on all its
+     * columns, on disk past work_mem, before it could take the first page.
      *
      * By the ids of the role's labels, read first (roleLabelIds()), rather
      * than `EXISTS (SELECT … FROM Label roleLabel WHERE roleLabel MEMBER OF
@@ -387,15 +391,6 @@ final readonly class MailListQuery
      */
     private function withRole(QueryBuilder $qb, ListLevel $level, LabelRole $role): void
     {
-        if (ListLevel::Conversation === $level) {
-            $qb->join('t.labels', 'l')
-                ->andWhere('l.role = :role')
-                ->setParameter('role', $role)
-                ->distinct();
-
-            return;
-        }
-
         $ids = $this->roleLabelIds([$role]);
 
         if ([] === $ids) {
@@ -404,7 +399,7 @@ final readonly class MailListQuery
             return;
         }
 
-        $qb->andWhere(':roleLabels MEMBER OF m.labels')
+        $qb->andWhere(sprintf(':roleLabels MEMBER OF %s.labels', self::root($level)))
             ->setParameter('roleLabels', $ids, ArrayParameterType::INTEGER);
     }
 
@@ -456,9 +451,10 @@ final readonly class MailListQuery
     }
 
     /**
-     * The ids of every label filed under these roles, for the email-level
-     * filters (withRole()). Every reader's, not the list owner's: a label row
-     * is tested against an email's own labels, so another reader's Inbox can
+     * The ids of every label filed under these roles, for the filters by role
+     * (withRole(), and the tab counts in MessageThreadRepository). Every
+     * reader's, not the list owner's: a label row is tested against the
+     * conversation's or email's own labels, so another reader's Inbox can
      * never match, and the condition stays exactly the old role test. A few
      * rows per reader, read for each list built: kept across requests, the
      * ids would miss the Inbox label of an account added since.
@@ -467,7 +463,7 @@ final readonly class MailListQuery
      *
      * @return list<int>
      */
-    private function roleLabelIds(array $roles): array
+    public function roleLabelIds(array $roles): array
     {
         return array_map('intval', $this->em->createQueryBuilder()
             ->select('label.id')
