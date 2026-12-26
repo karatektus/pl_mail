@@ -134,12 +134,13 @@ class MessageThreadRepository extends ServiceEntityRepository
      * 7 ms in this one; on the NAS plMail runs on, every millisecond here is
      * four or five.
      *
-     * The Inbox label is tested with EXISTS rather than joined. The join is
-     * to-many, which is why the other counts say COUNT(DISTINCT t.id), and the
-     * DISTINCT makes Postgres sort every inbox row by id before it can count.
-     * EXISTS asks "has at least one Inbox label" once per thread, so a thread
-     * carrying two labels of the role is still one row and a plain COUNT is
-     * right.
+     * The Inbox label is tested with MEMBER OF (an EXISTS) rather than joined.
+     * The join is to-many, which is why the other counts say
+     * COUNT(DISTINCT t.id), and the DISTINCT makes Postgres sort every inbox
+     * row by id before it can count. EXISTS asks "has at least one Inbox
+     * label" once per thread, so a thread carrying two labels of the role is
+     * still one row and a plain COUNT is right. By label ids read first, not
+     * by role: MailListQuery::withRole() says what the nested form cost.
      *
      * @param list<int>|null $accountIds one unified inbox's accounts, see findForUnifiedInbox()
      *
@@ -147,6 +148,12 @@ class MessageThreadRepository extends ServiceEntityRepository
      */
     public function countTabsForUnifiedInbox(UserInterface $user, ?array $accountIds = null): array
     {
+        $inboxLabels = $this->lists()->roleLabelIds([LabelRole::Inbox]);
+
+        if ([] === $inboxLabels) {
+            return ['threads' => [], 'unread' => []];
+        }
+
         $qb = $this->createQueryBuilder('t')
             ->select(
                 't.category AS category',
@@ -156,11 +163,11 @@ class MessageThreadRepository extends ServiceEntityRepository
             )
             ->join('t.account', 'a')
             ->where(MessageThreadListCriteria::inboxReaders())
-            ->andWhere('EXISTS (SELECT il.id FROM ' . Label::class . ' il WHERE il.role = :inbox AND il MEMBER OF t.labels)')
+            ->andWhere(':inboxLabels MEMBER OF t.labels')
             ->groupBy('t.category')
             ->addGroupBy('t.userCategory')
             ->setParameter('user', $user)
-            ->setParameter('inbox', LabelRole::Inbox);
+            ->setParameter('inboxLabels', $inboxLabels, ArrayParameterType::INTEGER);
 
         MessageThreadListCriteria::excludeTrashed($qb);
         MessageThreadListCriteria::narrowToAccounts($qb, $accountIds);
@@ -193,17 +200,22 @@ class MessageThreadRepository extends ServiceEntityRepository
      */
     public function countUnreadByCategoryForUnifiedInbox(UserInterface $user, ?array $accountIds = null): array
     {
+        $inboxLabels = $this->lists()->roleLabelIds([LabelRole::Inbox]);
+
+        if ([] === $inboxLabels) {
+            return [];
+        }
+
         $qb = $this->createQueryBuilder('t')
-            ->select('t.category AS category', 'IDENTITY(t.userCategory) AS userCategory', 'COUNT(DISTINCT t.id) AS threadCount')
+            ->select('t.category AS category', 'IDENTITY(t.userCategory) AS userCategory', 'COUNT(t.id) AS threadCount')
             ->join('t.account', 'a')
-            ->join('t.labels', 'l')
             ->where(MessageThreadListCriteria::inboxReaders())
-            ->andWhere('l.role = :inbox')
+            ->andWhere(':inboxLabels MEMBER OF t.labels')
             ->andWhere('t.unreadCount > 0')
             ->groupBy('t.category')
             ->addGroupBy('t.userCategory')
             ->setParameter('user', $user)
-            ->setParameter('inbox', LabelRole::Inbox);
+            ->setParameter('inboxLabels', $inboxLabels, ArrayParameterType::INTEGER);
 
         MessageThreadListCriteria::excludeTrashed($qb);
         MessageThreadListCriteria::narrowToAccounts($qb, $accountIds);
@@ -391,6 +403,12 @@ class MessageThreadRepository extends ServiceEntityRepository
      */
     public function countTabsForAccountInbox(Account $account): array
     {
+        $inboxLabels = $this->lists()->roleLabelIds([LabelRole::Inbox]);
+
+        if ([] === $inboxLabels) {
+            return ['threads' => [], 'unread' => []];
+        }
+
         $qb = $this->createQueryBuilder('t')
             ->select(
                 't.category AS category',
@@ -399,11 +417,11 @@ class MessageThreadRepository extends ServiceEntityRepository
                 'SUM(CASE WHEN t.unreadCount > 0 THEN 1 ELSE 0 END) AS unreadCount',
             )
             ->where('t.account = :account')
-            ->andWhere('EXISTS (SELECT il.id FROM ' . Label::class . ' il WHERE il.role = :inbox AND il MEMBER OF t.labels)')
+            ->andWhere(':inboxLabels MEMBER OF t.labels')
             ->groupBy('t.category')
             ->addGroupBy('t.userCategory')
             ->setParameter('account', $account)
-            ->setParameter('inbox', LabelRole::Inbox);
+            ->setParameter('inboxLabels', $inboxLabels, ArrayParameterType::INTEGER);
 
         MessageThreadListCriteria::excludeTrashed($qb);
 
