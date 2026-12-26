@@ -332,7 +332,7 @@ components:
     textColor: "{colors.ink}"
     typography: "{typography.label-md}"
     rounded: "{rounded.pane}"
-    padding: 14px 16px
+    padding: 10px 16px 10px 12px
   alert-danger:
     backgroundColor: "{colors.danger-soft}"
     textColor: "{colors.danger}"
@@ -733,11 +733,14 @@ The row is the product. Keep it quiet.
   Cancel (secondary) and Continue at the bottom right. **Continue is accent, not red**, even though
   every caller is destructive: the red belonged to the control that opened the dialog, and two red
   things beside a quiet Cancel stop being read. The safety is that Cancel holds the focus.
-- **Toast:** `pane-flat shadow-float min-w-[280px] max-w-sm border-l-4`, `px-4 py-3.5 text-sm
-  font-medium`. The tone lives only in the 4px leading edge and the icon (`border-success` with
-  `fa-circle-check`, `border-danger` with `fa-circle-exclamation`, `border-info` with
-  `fa-circle-info`); the surface and the text stay neutral. Undo, where there is one (undo send),
-  is an underlined accent link inside the toast.
+- **Toast:** `pane-flat shadow-float min-w-[280px] max-w-sm`, `py-2.5 pl-3 pr-4 text-sm font-medium`.
+  The tone lives only in the icon and the 34px ring around it (`text-success` with `fa-check`,
+  `text-danger` with `fa-exclamation`, `text-info` with `fa-info`, `text-warning` with
+  `fa-triangle-exclamation`); the surface and the text stay neutral. The ring empties while the toast
+  stays, and steps once a second where motion is off. A toast that waits to be closed has only the
+  faint track. Hovering or focusing a toast stops its clock, **except where the time is the
+  server's**: the Undo of a send, a scheduled send or a reaction runs on (`extra.pausable`). Undo is
+  an underlined accent link inside the toast.
 - **Alert** (`alert-danger`, `alert-info`): `rounded-lg px-3.5 py-3 text-sm` with a leading icon, for
   a problem that belongs to a form or a pane rather than to the moment.
 

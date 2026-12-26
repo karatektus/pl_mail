@@ -230,6 +230,7 @@ final class BulkMoveToTest extends WebTestCase
         $this->post('archive', ['ids' => [$bulk->id]]);
 
         self::assertMatchesRegularExpression('#/status/undo/[a-f0-9]{32}#', (string) $this->client->getResponse()->getContent());
+        self::assertStringContainsString('data-ui--toast-pausable-value="true"', (string) $this->client->getResponse()->getContent(), 'nothing on the server runs out while it waits');
 
         $this->postTo(sprintf('/status/thread/%d/archive', $row->id), []);
 

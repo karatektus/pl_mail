@@ -539,7 +539,7 @@
         {% include '_partials/_toast.html.twig' with { type: 'success', message: '' } only %}
     </template>
 
-    <div id="toast-region" class="fixed bottom-4 left-4 z-[60] flex flex-col gap-2 items-end">
+    <div id="toast-region" class="fixed bottom-4 left-4 z-[60] flex flex-col gap-2 items-start">
         {# `warning` is the one that stays until it is closed (hide_after 0): it
            asks the reader to do something, and four seconds is not long enough
            to read a paragraph. It was set by the OAuth callback before this
