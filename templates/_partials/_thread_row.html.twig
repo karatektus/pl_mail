@@ -148,7 +148,7 @@ conversation, and the email list shows the conversation's arrival on its emails.
        some it is HTML itself, which arrived in the list as visible `<p
        style=…>`. The preview is made from the rendered body instead, which is
        what the reader would actually see. See App\Service\Mail\MessageSnippet. #}
-    {% set snippet = row.snippet|slice(0, 100) %}
+    {% set snippet = row.snippet %}
     {# The newest message's, like the snippet beside it. #}
     {% set encrypted = row.encrypted %}
 
@@ -278,7 +278,7 @@ conversation, and the email list shows the conversation's arrival on its emails.
     {% set pictureAddress = item.fromAddress %}
     {% set pictureVerified = item.senderVerified ?? false %}
     {# Same source as the thread branch above, so the two cannot drift. #}
-    {% set snippet = mail_snippet(item)|slice(0, 100) %}
+    {% set snippet = mail_snippet(item) %}
     {% set encrypted = item.crypto is not null and item.crypto.encrypted %}
 
     {% set hasAttachment = item.hasAttachments %}
@@ -328,10 +328,11 @@ be a worse regression than the one this feature fixes.
 #}
 {% set highlight = highlight|default(null) %}
 {% set subjectLine = highlight.subject|default(subject) %}
-{# No |slice on this one, unlike the plain preview above: the fragment is HTML
-   now, and cutting it at a hundred characters can land inside a tag. Its length
-   is bounded by MaxWords in SearchHighlighter::HEADLINE_OPTIONS instead, and
-   the row goes on truncating with CSS the way it always has. #}
+{# No |slice, here or on the plain preview above. That one was cut at a hundred
+   characters, which left a wide one-line row half empty (#1291);
+   MessageSnippet::LENGTH bounds it now. This fragment is HTML, where a cut can
+   land inside a tag, and MaxWords in SearchHighlighter::HEADLINE_OPTIONS bounds
+   it. The row truncates both with CSS. #}
 {% set snippet = highlight.snippet|default(snippet) %}
 
 {# `data-enter-NEW`, not `data-enter`, and the difference is the whole reason
@@ -524,7 +525,8 @@ be a worse regression than the one this feature fixes.
            Colour comes from the address and is never stored, so it is the same
            circle for the same person on every device — see
            SenderAvatarExtension. #}
-        <label class="relative z-10 pointer-events-auto shrink-0 cursor-pointer group/avatar"
+        <label data-row-select
+               class="relative z-10 pointer-events-auto shrink-0 cursor-pointer group/avatar"
                data-action="mousedown->mail--message-row#keepTextSelection click->mail--message-row#pickModified">
             {# `click` before `change`: the click knows whether Shift was held,
                which is what makes it a range (#667); the change tells the
@@ -556,7 +558,8 @@ be a worse regression than the one this feature fixes.
                          {{ senderSeed|avatar_tone }}"
                   aria-hidden="true">{{ sender|avatar_initial(senderSeed) }}{{ pictures.image(senderPicture) }}</span>
 
-            <span class="absolute inset-0 flex items-center justify-center rounded-full
+            <span data-row-tick
+                  class="absolute inset-0 flex items-center justify-center rounded-full
                          bg-accent text-accent-ink
                          opacity-0 transition-opacity
                          peer-checked:opacity-100 group-hover/avatar:opacity-100
@@ -712,7 +715,7 @@ be a worse regression than the one this feature fixes.
                    are in app.css. The air above the subject when stacked is
                    on this box rather than on the subject, so the two sit level
                    when they share a line. #}
-                <div class="min-w-0 flex flex-col mt-1 row-band:mt-0 row-line:mt-0 row-split:contents row-inline:flex-row row-inline:items-baseline row-inline:gap-2">
+                <div data-row-text class="min-w-0 flex flex-col mt-1 row-band:mt-0 row-line:mt-0 row-split:contents row-inline:flex-row row-inline:items-baseline row-inline:gap-2">
                     <span data-row-subject class="truncate text-sm row-inline:shrink-0 row-inline:max-w-[45%]
                                  {{ unread ? 'font-semibold text-ink' : 'font-normal text-ink-soft' }}">
                         {# Labels in front of the subject, as Gmail's list has
@@ -973,7 +976,8 @@ be a worse regression than the one this feature fixes.
                    row over. Leaving it outside meant it stayed put underneath
                    them. Stacked it is not here at all — see the copy beside
                    the star. #}
-                <span class="absolute inset-0 flex items-center justify-end gap-1.5
+                <span data-row-when
+                      class="absolute inset-0 flex items-center justify-end gap-1.5
                              text-xs text-ink-faint whitespace-nowrap
                              group-hover:invisible group-has-[[aria-expanded=true]]:invisible group-has-[.row-actions_:focus-visible]:invisible">
                     {# The visibility classes go on a wrapper, never on the <i>

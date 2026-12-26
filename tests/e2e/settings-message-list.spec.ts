@@ -164,6 +164,78 @@ test.describe("settings — message list", () => {
         expect(await sameLine()).toBe(false);
     });
 
+    /**
+     * Two lines on a one-line row used to change nothing (#1291). The row must
+     * not change height under the pointer either, when the buttons cover the
+     * end of the text; the settings preview is inert, so that is the inbox.
+     */
+    for (const density of ["", "dense"]) {
+        test(`two preview lines wrap on a one-line row${density ? ", in Dense too" : ""}`, async ({ page }) => {
+            await page.setViewportSize({ width: 1300, height: 900 });
+            await saveListSettings(page, { preview: "two", listDensity: density });
+            await page.goto("/mail/inbox");
+            await settled(page);
+
+            const row = page.locator("#message-list li").nth(1);
+            const text = row.locator("[data-row-text]");
+            const snippet = row.locator("[data-row-snippet]");
+            const height = async (of: typeof row) => Math.round((await of.boundingBox())!.height);
+
+            await snippet.evaluate((el) => { el.textContent = "A line that is long enough to wrap. ".repeat(20); });
+            expect(await height(text)).toBe(40);
+
+            // The second line has the whole column: it starts under the
+            // subject, not where the preview began beside it.
+            const lines = await snippet.evaluate((el) => [...el.getClientRects()].slice(0, 2).map((r) => ({ x: r.x, y: r.y })));
+            const subject = (await row.locator("[data-row-subject]").boundingBox())!;
+            expect(lines[0].x).toBeGreaterThanOrEqual(subject.x + subject.width);
+            expect(lines[1].y).toBeGreaterThan(lines[0].y + 10);
+            expect(Math.abs(lines[1].x - subject.x)).toBeLessThan(2);
+
+            // The longest text that still fits one line is what a narrower
+            // preview would push onto a second.
+            await snippet.evaluate((el) => {
+                const box = el.closest("[data-row-text]")!;
+                let words = 0;
+                do { el.textContent = "word ".repeat(++words); } while (words < 200 && box.getBoundingClientRect().height < 30);
+                el.textContent = "word ".repeat(words - 1).trim();
+            });
+            expect(await height(text)).toBe(20);
+
+            const resting = await height(row);
+            await row.hover();
+            await expect(row.locator(".row-actions")).toBeVisible();
+            expect(await height(row)).toBe(resting);
+        });
+    }
+
+    /**
+     * The row's link lies under its text. What fades under the hover buttons is
+     * lifted above that link, and took the click to nowhere (#1291).
+     */
+    for (const preview of ["one", "two"]) {
+        for (const part of ["subject", "snippet"]) {
+            test(`a click on the ${part} opens the mail with preview ${preview}`, async ({ page }) => {
+                await page.setViewportSize({ width: 1300, height: 900 });
+                await saveListSettings(page, { preview, listDensity: "dense" });
+                await page.goto("/mail/inbox");
+                await settled(page);
+
+                const row = page.locator("#message-list li").nth(1);
+                const href = await row.locator('a[data-action="click->mail--mail-pane#open"]').getAttribute("href");
+                const box = (await row.locator(`[data-row-${part}]`).boundingBox())!;
+
+                // A real pointer: Playwright's own click would refuse the text,
+                // because the link is what is meant to receive it.
+                await row.hover();
+                await expect(row.locator(".row-actions")).toBeVisible();
+                await page.mouse.click(box.x + 20, box.y + (part === "snippet" ? box.height - 8 : 10));
+
+                await expect(page).toHaveURL(new RegExp(`${href!.split("?")[0]}(\\?|#|$)`));
+            });
+        }
+    }
+
     test("attachments show as chips, a paperclip, or nothing", async ({ page }) => {
         await open(page);
         const row = sample(page, "Flights for the conference");
@@ -286,6 +358,81 @@ test.describe("settings — message list", () => {
         await row.locator("[data-thread-select]").check({ force: true });
         await expect(row.locator("[data-thread-select]")).toBeChecked();
         await row.locator("[data-thread-select]").uncheck({ force: true });
+    });
+
+    /**
+     * The list's own density (#1291): seen on the click's answer, kept by a
+     * reload, and left alone by the global density on the Appearance page.
+     */
+    test("the list has a density of its own, or follows Appearance", async ({ page }) => {
+        const marked = () => page.evaluate(() => document.documentElement.dataset.listDensity);
+
+        await open(page);
+        await pick(page, "listDensity", "dense");
+        await expect.poll(marked).toBe("dense");
+        await expect.poll(() => cssVar(page, "--surface-list-row-y")).toBe("0.25rem");
+
+        await page.goto("/settings/appearance");
+        expect(await marked()).toBe("dense");
+        await page.locator('label:has(input[name="density"][value="cosy"])').click();
+        await expect.poll(() => cssVar(page, "--density-row-y")).toBe("0.375rem");
+        expect(await marked()).toBe("dense");
+        await page.locator('label:has(input[name="density"][value="comfortable"])').click();
+        await page.waitForTimeout(700);
+
+        // The Appearance page says where the list's own is, and the link lands there.
+        await page.locator("[data-list-density-stored] a").click();
+        await expect(page).toHaveURL(/\/settings\/message-list#card-list-layout$/);
+        await expect(page.locator("#card-list-layout")).toBeInViewport();
+
+        await pick(page, "listDensity", "");
+        await expect.poll(marked).toBe("comfortable");
+    });
+
+    /**
+     * Dense (#1291): the one-line row is 28px with its hairline, whichever of
+     * the two boxes stands in it, and both still select.
+     */
+    for (const [discs, side, radius] of [[true, 20, "10px"], [false, 14, "4px"]] as const) {
+        test(`a dense row is 28px with sender discs ${discs ? "on" : "off"}`, async ({ page }) => {
+            await page.setViewportSize({ width: 1600, height: 900 });
+            await saveListSettings(page, { avatars: discs });
+            await page.goto("/mail/inbox");
+
+            // Appearance saves whole, so the attribute is set on the page
+            // rather than on the user other specs share.
+            // density-typography.spec.ts holds the saving half.
+            await page.evaluate(() => { document.documentElement.dataset.listDensity = "dense"; });
+            await page.evaluate(() => document.documentElement.style.setProperty("--surface-list-row-y", "0.25rem"));
+            await settled(page);
+
+            const row = page.locator("#message-list li").nth(1);
+            const face = row.locator("[data-row-avatar-face]");
+
+            expect((await row.boundingBox())!.height).toBeCloseTo(28, 0);
+            expect((await face.boundingBox())!.width).toBeCloseTo(side, 0);
+            expect(await face.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe(radius);
+
+            await row.locator("[data-row-select]").click();
+            await expect(row.locator("[data-thread-select]")).toBeChecked();
+        });
+    }
+
+    /** Labels on a line of their own made a labelled row 47px beside its 28px neighbours. */
+    test("labels do not make a dense row taller", async ({ page }) => {
+        await page.setViewportSize({ width: 1800, height: 900 });
+        await open(page);
+
+        const list = await previewAt(page, "wide");
+        await page.evaluate(() => {
+            document.documentElement.dataset.listDensity = "dense";
+            document.documentElement.style.setProperty("--surface-list-row-y", "0.25rem");
+        });
+
+        const labelled = list.locator('li:has([data-row-labels="inline"] [data-label-chip])').first();
+        await expect(labelled.locator('[data-row-labels="inline"]')).toBeVisible();
+        await expect(labelled.locator('[data-row-labels="below"]')).toBeHidden();
+        expect((await labelled.boundingBox())!.height).toBeLessThanOrEqual(28.5);
     });
 
     test("the unread count on the inbox tabs is set on the Categories page", async ({ page }) => {

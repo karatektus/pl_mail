@@ -388,4 +388,15 @@ final class MessageSnippetTest extends TestCase
 
         self::assertSame('The pumpkins arrive on Tuesday.', $this->snippet->of($message));
     }
+
+    /**
+     * A one-line row on a wide screen shows more than the 200 characters this
+     * used to stop at, and ended in the middle of an empty line (#1291).
+     */
+    public function testALongMessageKeepsEnoughToFillAWideRow(): void
+    {
+        $line = $this->snippet->fromBodies(null, str_repeat('word ', 300));
+
+        self::assertSame(600, mb_strlen($line));
+    }
 }

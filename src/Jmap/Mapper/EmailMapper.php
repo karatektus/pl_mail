@@ -342,8 +342,8 @@ final class EmailMapper
      * It was the text part with its whitespace collapsed, quotes and all — so
      * the apps previewed a one-line reply as the mail it answered, the bug the
      * web list had too. MessageSnippet is the one definition of a preview, and
-     * both now read it. Its length is under the RFC's cap; the cut below only
-     * holds the cap should that ever change.
+     * both now read it. The web list keeps a longer line than the RFC allows
+     * (#1291), so the cut below is what holds the cap.
      */
     private function preview(Message $message): string
     {

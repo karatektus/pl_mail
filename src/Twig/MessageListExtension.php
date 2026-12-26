@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Twig;
 
+use App\Entity\Embeddable\Appearance;
 use App\Entity\Embeddable\MessageList;
 use App\Entity\User\User;
 use App\Entity\Mail\MessageThread;
@@ -53,7 +54,10 @@ final class MessageListExtension extends AbstractExtension
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return $this->renderer->attributes($this->messageList());
+        $user       = $this->security->getUser();
+        $appearance = $user instanceof User ? $user->appearance : new Appearance();
+
+        return $this->renderer->attributes($this->messageList(), $appearance->densityFor('list'));
     }
 
     public function variables(): string

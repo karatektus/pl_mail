@@ -6982,11 +6982,9 @@ html {
 
    One line, cut with an ellipsis, is the row's own `truncate`. These rules
    only change it, and only for the two settings that differ: two lines, and
-   none. Two is a stacked-row answer: wherever the row is one line, or the
-   preview sits after the subject, there is one line to give it and the clamp
-   comes off again. Those overrides are written per layout because the width
-   at which a row is one line is per layout, and a plain rule cannot use the
-   `row-inline:` variant. None comes last and wins everywhere.
+   none. Two reaches a one-line row as well (#1291): it was cut to one there, so
+   on a wide list three of the four choices drew the same row. None comes last
+   and wins everywhere.
 
    Unlayered, like the rules around it: Tailwind's `truncate` is in a layer
    and would win over anything here that was not.
@@ -7004,19 +7002,49 @@ html[data-list-preview="two"] [data-row-snippet]:not(.hidden) {
     white-space: normal;
 }
 
-@container (width >= theme(--container-rowwide)) {
-    html[data-list-preview="two"][data-list-layout="wide"] [data-row-snippet]:not(.hidden) {
-        display: block;
-        -webkit-line-clamp: 1;
-        white-space: nowrap;
-    }
-}
+/* On one line the subject and the preview become one run of text, cut after
+   two lines, so the second starts under the subject and has the whole column.
+   Side by side as boxes, it could only have started where the preview does.
+   The subject is still cut on its own, at the width it always had. */
+html[data-list-preview="two"] [data-swipe-content] {
+    @variant row-line {
+        [data-row-layout] {
+            align-items: flex-start;
+        }
 
-@container (width >= theme(--container-rowsnug)) {
-    html[data-list-preview="two"][data-list-layout="fit"] [data-row-snippet]:not(.hidden) {
-        display: block;
-        -webkit-line-clamp: 1;
-        white-space: nowrap;
+        [data-row-text] {
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            overflow: hidden;
+            font-size: 0.875rem;
+            line-height: 1.25rem;
+            /* The ellipsis is drawn in this box's colour, not the preview's. */
+            color: rgb(var(--rgb-ink-faint));
+        }
+
+        [data-row-subject] {
+            display: inline-block;
+            margin-right: 0.25rem;
+            vertical-align: top;
+        }
+
+        /* On the baseline a label hangs a pixel below the line, and a row with
+           one would be that much taller than its neighbours. */
+        [data-row-labels="inline"] {
+            vertical-align: top;
+        }
+
+        [data-row-preview],
+        [data-row-snippet] {
+            display: inline;
+        }
+
+        /* The badges in front of the text; the flex gap they had is gone. */
+        [data-row-preview] > :not([data-row-snippet]) {
+            margin-right: 0.375rem;
+            vertical-align: top;
+        }
     }
 }
 
@@ -7276,6 +7304,10 @@ html[data-list-star="always"] [data-row-star] {
    the pointer down the list moves nothing but the end of the preview. The
    labels and files under it are faded out instead of narrowed: narrower, they
    could wrap, and the row would grow under the pointer.
+
+   A mask lifts what it is on above the row's own link, which would then never
+   get the click. So whatever is faded lets the pointer through; the chips and
+   buttons inside ask for theirs back with `pointer-events-auto`.
 */
 .group:has(.row-actions) {
     --row-actions-n: 0;
@@ -7321,6 +7353,177 @@ html[data-list-star="always"] [data-row-star] {
             @variant row-line {
                 --row-covered: max(0px, calc(var(--row-actions-n) * 2.125rem - 6.25rem));
                 mask-image: linear-gradient(to left, transparent var(--row-covered), black calc(var(--row-covered) + 1.5rem));
+                pointer-events: none;
+            }
+        }
+    }
+}
+
+/* A two-line preview is faded out under the strip too. Narrowed, a line that
+   just fits would wrap, and the row would grow under the pointer. */
+@media (hover: hover) {
+    html[data-list-preview="two"] .group:is(:hover, :has(.row-actions :is([aria-expanded="true"], :focus-visible))) {
+        [data-row-preview] {
+            @variant row-line {
+                margin-right: 0;
+            }
+        }
+
+        [data-row-text] {
+            @variant row-line {
+                --row-covered: max(0px, calc(var(--row-actions-n) * 2.125rem - 6.25rem));
+                mask-image: linear-gradient(to left, transparent var(--row-covered), black calc(var(--row-covered) + 1.5rem));
+                pointer-events: none;
+            }
+        }
+    }
+}
+
+/*
+   The dense one-line row (#1291): 28px with its hairline.
+
+   The padding was never what made a Compact row 41px. The sender disc was, and
+   switched off it kept its size and drew an empty circle. So Dense shrinks
+   what stands in the row, and the row follows: a 20px disc, or with the discs
+   off a 14px square box. `--list-avatar-hide` is 0 or 1, so the box is worked
+   out from the property that already says which of the two is asked for.
+
+   Only where the row is one line. Stacked, a row is as tall as its text and the
+   disc costs nothing. And never under a finger: a 28px row is a mouse's target,
+   so a touch screen keeps Compact's, the way the sidebar keeps its floor.
+
+   Pin and star keep a place of their own at rest, narrower than before. Given
+   none until hover, they would move the date of every starred row out of line.
+*/
+@media not (pointer: coarse) {
+    html[data-list-density="dense"] [data-swipe-content] {
+        --row-box: calc(1.25rem - var(--list-avatar-hide) * 0.375rem);
+        --row-box-radius: calc(0.625rem - var(--list-avatar-hide) * 0.375rem);
+
+        @variant row-line {
+            gap: 0.625rem;
+            padding-inline: 0.5rem 0.75rem;
+            padding-block: calc(var(--surface-list-row-y) * 0.375);
+
+            /* The whole height of the row takes the click, not the box alone. */
+            [data-row-select] {
+                display: grid;
+                place-items: center;
+                align-self: stretch;
+                width: 1.375rem;
+            }
+
+            [data-row-avatar-face],
+            [data-row-tick] {
+                grid-area: 1 / 1;
+                position: relative;
+                inset: auto;
+                width: var(--row-box);
+                height: var(--row-box);
+                border-radius: var(--row-box-radius);
+                font-size: 0.6875rem;
+            }
+
+            [data-row-tick] > i {
+                font-size: 0.625rem;
+            }
+
+            /* Ink, not the hairline: at this size the edge is all there is to
+               see of the box. */
+            [data-row-avatar-face]::after {
+                border-radius: inherit;
+                box-shadow: inset 0 0 0 1.5px rgb(var(--rgb-ink-faint) / 0.8);
+            }
+
+            [data-row-layout] {
+                gap: 0.625rem;
+            }
+
+            [data-row-meta] {
+                --row-action-w: 1.625rem;
+                --row-action-h: 1.5rem;
+                width: auto;
+                margin-left: 0;
+            }
+
+            /* In the flow, so the column is as wide as the date it holds. */
+            [data-row-when] {
+                position: static;
+                min-width: 3.25rem;
+            }
+
+            .row-marks {
+                --row-action-w: 1.375rem;
+                gap: 0;
+                margin-right: 0;
+            }
+
+            .row-icon {
+                width: 1rem;
+                height: 1rem;
+            }
+        }
+    }
+
+    /* Taller with a two-line preview, so the box and the date go level with the
+       first line. The margin is what the 24px date column has around a 20px
+       line, and keeps a row whose preview is short at 28px. */
+    html[data-list-density="dense"][data-list-preview="two"] [data-swipe-content] {
+        @variant row-line {
+            [data-row-layout] {
+                margin-block: 0.125rem;
+            }
+
+            [data-row-select],
+            [data-row-meta] {
+                align-self: flex-start;
+                height: 1.5rem;
+            }
+        }
+    }
+
+    /* A line of their own is what the labels ask for, and here it would make a
+       labelled row nearly twice as high as its neighbours. They go in front of
+       the subject instead, where "before the subject" puts them. */
+    html[data-list-density="dense"][data-list-labels="line"] [data-swipe-content] {
+        @variant row-line {
+            [data-row-labels="inline"] {
+                display: inline-flex;
+            }
+
+            [data-row-labels="below"] {
+                display: none;
+            }
+        }
+    }
+
+    @media (hover: hover) {
+        html[data-list-density="dense"] .group:is(:hover, :has(.row-actions :is([aria-expanded="true"], :focus-visible))) {
+            [data-row-preview] {
+                @variant row-line {
+                    margin-right: max(0px, calc(var(--row-actions-n) * 1.75rem - 3.25rem));
+                }
+            }
+
+            [data-row-labels="below"],
+            [data-row-attachments] {
+                @variant row-line {
+                    --row-covered: max(0px, calc(var(--row-actions-n) * 1.75rem - 3.25rem));
+                }
+            }
+        }
+
+        html[data-list-density="dense"][data-list-preview="two"] .group:is(:hover, :has(.row-actions :is([aria-expanded="true"], :focus-visible))) {
+            [data-row-preview] {
+                @variant row-line {
+                    margin-right: 0;
+                }
+            }
+
+            [data-row-text] {
+                @variant row-line {
+                    --row-covered: max(0px, calc(var(--row-actions-n) * 1.75rem - 3.25rem));
+                }
             }
         }
     }

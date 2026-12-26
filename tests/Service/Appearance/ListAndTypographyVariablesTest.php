@@ -147,6 +147,7 @@ final class ListAndTypographyVariablesTest extends TestCase
 
             self::assertLessThanOrEqual($comfortable, $cosy, "measure $index: cosy is not tighter");
             self::assertLessThan($cosy, $compact, "measure $index: compact is not tighter than cosy");
+            self::assertLessThanOrEqual($compact, (float) $measure(Density::Dense), "measure $index: dense is looser than compact");
         }
     }
 

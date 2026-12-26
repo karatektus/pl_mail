@@ -191,9 +191,10 @@ Selecting a layout *seeds* the knobs below; the user can then override each one.
 
 | Density | Row padding (block) | Gap |
 |---|---|---|
-| `comfortable` (default) | 0.875rem | 0.75rem |
-| `cosy` | 0.625rem | 0.5rem |
-| `compact` | 0.375rem | 0.375rem |
+| `comfortable` (default) | 0.5rem | 0.75rem |
+| `cosy` | 0.375rem | 0.5rem |
+| `compact` | 0.25rem | 0.375rem |
+| `dense` | 0.1875rem | 0.25rem |
 
 **User knobs** — see [`Appearance`](../src/Entity/Embeddable/Appearance.php) for the authoritative
 list and clamps:

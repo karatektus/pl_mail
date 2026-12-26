@@ -4550,6 +4550,9 @@ settings:
             inline: '件名の前'
             label: 'ラベル'
             line: '独立した行'
+        density:
+            hint: '各行に確保する余白の大きさ。「全体に合わせる」では外観で設定した密度を使います。'
+            label: '表示密度'
         layout:
             fit: '収まり次第'
             heading: 'レイアウト'
@@ -4571,7 +4574,7 @@ settings:
                 phone: 'スマートフォン'
                 wide: '広い'
         preview_lines:
-            hint: '縦に積み重なった行で表示するメールの量。1行表示の行では、常に件名の後ろに表示されます。'
+            hint: '行に表示するメールの量。1行表示の行では件名の後ろに表示され、2行を選ぶと1回折り返します。'
             inline: '件名の後ろ'
             label: 'プレビュー'
             none: 'なし'
@@ -4661,8 +4664,10 @@ settings:
             comfortable: 'ゆったり'
             compact: 'コンパクト'
             cosy: '標準'
+            dense: '高密度'
             follow: '全体に合わせる'
             heading: '表示密度'
+            list_elsewhere: 'メールリストには専用の設定があります:'
             subheading: '各行に確保する余白の大きさ。全体で1つ設定することも、ペインごとに個別に設定することもできます。'
             surface:
                 list: 'メールリスト'

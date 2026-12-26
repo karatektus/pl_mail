@@ -572,7 +572,7 @@ at the right. It has three positions (mail, split, calendar), and the split need
   headers that sit side by side line up.
 - **4px grid.** The spacings in real use are 8 (icon to label, `gap-2`), 12 (`px-3`), 16 (pane
   padding, `px-4`), 6 (`gap-1.5`) and 24 (sections).
-- **Density** has three steps, **Comfortable** (default), **Cosy** and **Compact**, and each surface
+- **Density** has four steps, **Comfortable** (default), **Cosy**, **Compact** and **Dense**, and each surface
   (sidebar, list, reading pane) can take its own. Rows read their padding from variables through
   `py-row`, `list-row-y`, `reading-y`, `gap-gutter` and `nav-rows`. Never hardcode a row's padding.
   At Comfortable, a sidebar row is 36px tall, a nested label row 32px, a mail row has
@@ -703,7 +703,8 @@ is a 56px rail of centred icons, and the new-mail dot moves to the icon's corner
 The row is the product. Keep it quiet.
 
 - A **36px avatar disc** that doubles as the checkbox. It turns into an accent disc with a tick on
-  hover or when checked.
+  hover or when checked. At Dense a one-line row is 28px, the disc is 20px, and with the discs off
+  it is a 14px square box.
 - **Sender, subject, snippet, chips, time.** In a wide list they share one line, subject and snippet
   together. In a middling one sender and subject share the first line and the snippet takes the
   second. In a narrow one they stack. Below one line the snippet clamps to the user's 0–2 lines.

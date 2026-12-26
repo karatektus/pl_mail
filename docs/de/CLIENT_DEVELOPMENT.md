@@ -1,4 +1,4 @@
-<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:69548a034d705c66c94c264529abb8607966db95 -->
+<!-- translated-from: CLIENT_DEVELOPMENT.md sha1:a52c8ef25ae74f448cca27ec52594ea947351e2f -->
 # Einen Client für plMail bauen
 
 Alles, was eine Entwicklerin (oder ein Agent) braucht, um einen *neuen* plMail-Client zu schreiben
@@ -216,9 +216,10 @@ Ein Layout auszuwählen *setzt* die Regler unten vor; danach kann die Nutzerin j
 
 | Dichte | Zeilenabstand (block) | Abstand |
 |---|---|---|
-| `comfortable` (Standard) | 0.875rem | 0.75rem |
-| `cosy` | 0.625rem | 0.5rem |
-| `compact` | 0.375rem | 0.375rem |
+| `comfortable` (Standard) | 0.5rem | 0.75rem |
+| `cosy` | 0.375rem | 0.5rem |
+| `compact` | 0.25rem | 0.375rem |
+| `dense` | 0.1875rem | 0.25rem |
 
 **Regler der Nutzerin** — die maßgebliche Liste samt Begrenzungen steht in
 [`Appearance`](../src/Entity/Embeddable/Appearance.php):

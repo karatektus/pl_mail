@@ -4936,6 +4936,9 @@ settings:
             inline: 'Vor dem Betreff'
             label: 'Labels'
             line: 'Eigene Zeile'
+        density:
+            hint: 'Wie viel Platz jede Zeile bekommt. Übernehmen nimmt die Dichte aus der Darstellung.'
+            label: 'Dichte'
         layout:
             fit: 'Sobald sie passt'
             heading: 'Aufbau'
@@ -4957,7 +4960,7 @@ settings:
                 phone: 'Telefon'
                 wide: 'Breit'
         preview_lines:
-            hint: 'Wie viel von der Nachricht eine gestapelte Zeile zeigt. Eine einzeilige Zeile zeigt sie immer hinter dem Betreff.'
+            hint: 'Wie viel von der Nachricht eine Zeile zeigt. Eine einzeilige Zeile zeigt sie hinter dem Betreff, bei zwei Zeilen einmal umbrochen.'
             inline: 'Hinter dem Betreff'
             label: 'Vorschau'
             none: 'Keine'
@@ -5056,8 +5059,10 @@ settings:
             comfortable: Komfortabel
             compact: Kompakt
             cosy: Gemütlich
+            dense: Dicht
             follow: Übernehmen
             heading: Dichte
+            list_elsewhere: 'Die Nachrichtenliste hat eine eigene Einstellung:'
             subheading: Wie viel Platz jede Zeile bekommt. Einmal für alles, oder pro Bereich eigens festgelegt.
             surface:
                 list: Nachrichtenliste

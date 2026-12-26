@@ -133,9 +133,15 @@ export default class extends Controller {
                 `[data-surface-density="${surface}"]:checked`,
             );
 
-            const source = chosen && chosen.value !== ''
+            // The list's own density is set on Settings → Inbox → Message list,
+            // so this page has no radio for it, only what is stored.
+            const own = surface === 'list'
+                ? this.element.querySelector('[data-list-density-stored]')?.dataset.listDensityStored
+                : chosen?.value;
+
+            const source = own
                 ? this.element.querySelector(
-                    `[data-settings--appearance-field="density"][value="${chosen.value}"]`,
+                    `[data-settings--appearance-field="density"][value="${own}"]`,
                 )
                 : global;
 
@@ -146,6 +152,12 @@ export default class extends Controller {
             Object.entries(variables).forEach(([suffix, key]) => {
                 this.root.style.setProperty(`--surface-${surface}-${suffix}`, source.dataset[key]);
             });
+
+            // Dense is a shape as well as a padding, and app.css reads a shape
+            // from an attribute (see MessageListExtension::attributes()).
+            if (surface === 'list') {
+                this.root.dataset.listDensity = source.value;
+            }
         });
     }
 
