@@ -257,7 +257,10 @@ final readonly class MailListQuery
     }
 
     /**
-     * How many rows the list has, for the pager. COUNT(DISTINCT) for
+     * How many rows the list has, counted from the list. The repositories'
+     * totals come from the stored counters instead (MailCountRepository,
+     * #961); this is what MailCountTest holds those to, and what the lists
+     * no counter covers still use. COUNT(DISTINCT) for
      * conversations, whose label join is to-many and would count a
      * conversation once per label of the role; an email list has no to-many
      * join, so a plain count is right.
@@ -269,44 +272,6 @@ final readonly class MailListQuery
             ->distinct(false)
             ->getQuery()
             ->getSingleScalarResult();
-    }
-
-    /**
-     * Emails per tab of an inbox list, and how many of them are unread — the
-     * tab strip's numbers in the email view. The tab is the conversation's
-     * (narrowToCategory()), so the emails are grouped by its columns and
-     * folded the way the conversation counts are
-     * (MessageThreadListCriteria::foldByTab()).
-     *
-     * Email level only. The conversation strip has its own grouped read
-     * (MessageThreadRepository::countTabsForUnifiedInbox()), which tests the
-     * Inbox label with EXISTS so a plain SUM is right there; over this
-     * builder's label join, a conversation wearing two Inbox labels would be
-     * counted twice in the unread sum.
-     *
-     * @return array{threads: array<string, int>, unread: array<string, int>}
-     */
-    public function countEmailTabs(QueryBuilder $qb, UserInterface $user): array
-    {
-        $qb->select(
-            't.category AS category',
-            'IDENTITY(t.userCategory) AS userCategory',
-            'COUNT(m.id) AS threadCount',
-            'SUM(CASE WHEN m.seenAt IS NULL THEN 1 ELSE 0 END) AS unreadCount',
-        )
-            ->groupBy('t.category')
-            ->addGroupBy('t.userCategory');
-
-        MessageThreadListCriteria::selectTabCategory($qb);
-
-        $rows = $qb->getQuery()->getResult();
-
-        $absorbed = MessageThreadListCriteria::switchedOffBy($user);
-
-        return [
-            'threads' => MessageThreadListCriteria::foldByTab($rows, 'threadCount', $absorbed),
-            'unread'  => array_filter(MessageThreadListCriteria::foldByTab($rows, 'unreadCount', $absorbed), static fn (int $count): bool => $count > 0),
-        ];
     }
 
     // ── the conditions, each in its two forms ────────────────────────────

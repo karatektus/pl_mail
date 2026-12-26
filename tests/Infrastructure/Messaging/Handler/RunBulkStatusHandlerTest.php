@@ -17,6 +17,7 @@ use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
 use App\Infrastructure\Messaging\Handler\RunBulkStatusHandler;
 use App\Infrastructure\Messaging\Message\RunBulkStatusMessage;
+use App\Repository\Mail\MailCount\MailCountRepository;
 use App\Repository\Mail\MessageThread\MessageThreadRepository;
 use App\Service\Label\LabelResolver;
 use Doctrine\DBAL\Connection;
@@ -261,7 +262,7 @@ final class RunBulkStatusHandlerTest extends KernelTestCase
 
         $job = $this->job();
 
-        $threads = new class (self::getContainer()->get(ManagerRegistry::class)) extends MessageThreadRepository {
+        $threads = new class (self::getContainer()->get(ManagerRegistry::class), self::getContainer()->get(MailCountRepository::class)) extends MessageThreadRepository {
             public int $collisions = 0;
 
             /**
@@ -340,7 +341,7 @@ final class RunBulkStatusHandlerTest extends KernelTestCase
 
         $job = $this->job();
 
-        $threads = new class (self::getContainer()->get(ManagerRegistry::class)) extends MessageThreadRepository {
+        $threads = new class (self::getContainer()->get(ManagerRegistry::class), self::getContainer()->get(MailCountRepository::class)) extends MessageThreadRepository {
             public int $collisions = 0;
 
             /**

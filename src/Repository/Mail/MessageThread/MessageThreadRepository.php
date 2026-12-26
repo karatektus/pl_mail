@@ -16,6 +16,7 @@ use App\Entity\Mail\Account;
 use App\Entity\Mail\Message;
 use App\Entity\Mail\MessageThread;
 use App\Entity\User\User;
+use App\Repository\Mail\MailCount\MailCountRepository;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\QueryBuilder;
@@ -38,8 +39,10 @@ class MessageThreadRepository extends ServiceEntityRepository
     /** @var list<int>|null see withScope() */
     private ?array $scope = null;
 
-    public function __construct(ManagerRegistry $registry)
-    {
+    public function __construct(
+        ManagerRegistry                      $registry,
+        private readonly MailCountRepository $mailCounts,
+    ) {
         parent::__construct($registry, MessageThread::class);
     }
 
@@ -50,6 +53,15 @@ class MessageThreadRepository extends ServiceEntityRepository
     private function lists(): MailListQuery
     {
         return new MailListQuery($this->getEntityManager(), $this->scope);
+    }
+
+    /**
+     * The lists' totals, read from the counters the database keeps (#961)
+     * rather than counted from the lists.
+     */
+    private function counts(): MailCountRepository
+    {
+        return $this->mailCounts;
     }
 
     /**
@@ -103,9 +115,7 @@ class MessageThreadRepository extends ServiceEntityRepository
      */
     public function countForUnifiedInbox(UserInterface $user, MessageCategory|InboxTab|null $category, bool $unreadOnly = false, ?array $accountIds = null): int
     {
-        $lists = $this->lists();
-
-        return $lists->count($lists->inbox(ListLevel::Conversation, $user, $category, $unreadOnly, $accountIds), ListLevel::Conversation);
+        return $this->counts()->inbox(ListLevel::Conversation, $user, $category, $unreadOnly, $accountIds, $this->scope);
     }
 
     /**
@@ -123,24 +133,14 @@ class MessageThreadRepository extends ServiceEntityRepository
     }
 
     /**
-     * Every tab's thread count and unread count, in one read of the inbox.
+     * Every tab's thread count and unread count: which tabs exist, and the
+     * numbers on them.
      *
-     * The inbox page used to ask three questions that each read the reader's
-     * whole inbox: this tab's total for the pager, every tab's total for which
-     * tabs exist, and every tab's unread for the icon tint. All three are the
-     * same rows grouped the same way, so one pass answers them: the pager's
-     * number is one entry of the totals (or of the unread, behind the unread
-     * filter). On a 16,700-thread inbox that was 27 ms in three queries and is
-     * 7 ms in this one; on the NAS plMail runs on, every millisecond here is
-     * four or five.
-     *
-     * The Inbox label is tested with MEMBER OF (an EXISTS) rather than joined.
-     * The join is to-many, which is why the other counts say
-     * COUNT(DISTINCT t.id), and the DISTINCT makes Postgres sort every inbox
-     * row by id before it can count. EXISTS asks "has at least one Inbox
-     * label" once per thread, so a thread carrying two labels of the role is
-     * still one row and a plain COUNT is right. By label ids read first, not
-     * by role: MailListQuery::withRole() says what the nested form cost.
+     * Read from the stored Inbox counters per tab (#961). It used to be one
+     * grouped read of the reader's whole inbox, 600–950 ms on a mailbox of
+     * 436,628 messages, on every page and every tab switch. A conversation
+     * carrying two Inbox labels is still one: the counters keep the role once
+     * per conversation, as the EXISTS this used to test did.
      *
      * @param list<int>|null $accountIds one unified inbox's accounts, see findForUnifiedInbox()
      *
@@ -148,80 +148,24 @@ class MessageThreadRepository extends ServiceEntityRepository
      */
     public function countTabsForUnifiedInbox(UserInterface $user, ?array $accountIds = null): array
     {
-        $inboxLabels = $this->lists()->roleLabelIds([LabelRole::Inbox]);
-
-        if ([] === $inboxLabels) {
-            return ['threads' => [], 'unread' => []];
-        }
-
-        $qb = $this->createQueryBuilder('t')
-            ->select(
-                't.category AS category',
-                'IDENTITY(t.userCategory) AS userCategory',
-                'COUNT(t.id) AS threadCount',
-                'SUM(CASE WHEN t.unreadCount > 0 THEN 1 ELSE 0 END) AS unreadCount',
-            )
-            ->join('t.account', 'a')
-            ->where(MessageThreadListCriteria::inboxReaders())
-            ->andWhere(':inboxLabels MEMBER OF t.labels')
-            ->groupBy('t.category')
-            ->addGroupBy('t.userCategory')
-            ->setParameter('user', $user)
-            ->setParameter('inboxLabels', $inboxLabels, ArrayParameterType::INTEGER);
-
-        MessageThreadListCriteria::excludeTrashed($qb);
-        MessageThreadListCriteria::narrowToAccounts($qb, $accountIds);
-        MessageThreadListCriteria::selectTabCategory($qb);
-
-        $rows     = $qb->getQuery()->getResult();
-        $absorbed = MessageThreadListCriteria::switchedOffBy($user);
-
-        return [
-            'threads' => MessageThreadListCriteria::foldByTab($rows, 'threadCount', $absorbed),
-            'unread'  => array_filter(MessageThreadListCriteria::foldByTab($rows, 'unreadCount', $absorbed), static fn (int $count): bool => $count > 0),
-        ];
+        return $this->counts()->inboxTabs(ListLevel::Conversation, $user, $accountIds, $this->scope);
     }
 
     /**
-     * Unread threads per category in one grouped read.
+     * Unread threads per tab: the unread half of countTabsForUnifiedInbox().
      *
-     * A GROUP BY with an aggregate, which Doctrine's API has no form of at all
-     * — count() answers one number, and asking it per category would be one
-     * query per tab on every page load.
-     *
-     * Same shape and the same joins as countByCategoryForUnifiedInbox() above,
-     * narrowed to unread, so the number here and the list a tab opens are
-     * answering one question. That agreement is the whole point: this feeds the
-     * tab strip in the unread-only view, where a tab that lights up and then
-     * opens on "No messages in this tab" would be worse than no mark at all.
+     * Counted by the rule the list a tab opens on uses, so the number here and
+     * that list answer one question. That agreement is the whole point: this
+     * feeds the tab strip in the unread-only view, where a tab that lights up
+     * and then opens on "No messages in this tab" would be worse than no mark
+     * at all.
      *
      * @return array<string, int>
      * @param list<int>|null $accountIds one unified inbox's accounts, see findForUnifiedInbox()
      */
     public function countUnreadByCategoryForUnifiedInbox(UserInterface $user, ?array $accountIds = null): array
     {
-        $inboxLabels = $this->lists()->roleLabelIds([LabelRole::Inbox]);
-
-        if ([] === $inboxLabels) {
-            return [];
-        }
-
-        $qb = $this->createQueryBuilder('t')
-            ->select('t.category AS category', 'IDENTITY(t.userCategory) AS userCategory', 'COUNT(t.id) AS threadCount')
-            ->join('t.account', 'a')
-            ->where(MessageThreadListCriteria::inboxReaders())
-            ->andWhere(':inboxLabels MEMBER OF t.labels')
-            ->andWhere('t.unreadCount > 0')
-            ->groupBy('t.category')
-            ->addGroupBy('t.userCategory')
-            ->setParameter('user', $user)
-            ->setParameter('inboxLabels', $inboxLabels, ArrayParameterType::INTEGER);
-
-        MessageThreadListCriteria::excludeTrashed($qb);
-        MessageThreadListCriteria::narrowToAccounts($qb, $accountIds);
-        MessageThreadListCriteria::selectTabCategory($qb);
-
-        return MessageThreadListCriteria::foldByTab($qb->getQuery()->getResult(), 'threadCount', MessageThreadListCriteria::switchedOffBy($user));
+        return $this->countTabsForUnifiedInbox($user, $accountIds)['unread'];
     }
 
     /**
@@ -238,9 +182,15 @@ class MessageThreadRepository extends ServiceEntityRepository
     /** Same joins as findForRole(). */
     public function countForRole(UserInterface $user, LabelRole $role, bool $unreadOnly = false): int
     {
-        $lists = $this->lists();
+        // Drafts lists a conversation only for a draft that is still one,
+        // which no counter knows (MailCountRepository::role()); it is small.
+        if (LabelRole::Drafts === $role) {
+            $lists = $this->lists();
 
-        return $lists->count($lists->role(ListLevel::Conversation, $user, $role, $unreadOnly), ListLevel::Conversation);
+            return $lists->count($lists->role(ListLevel::Conversation, $user, $role, $unreadOnly), ListLevel::Conversation);
+        }
+
+        return $this->counts()->role(ListLevel::Conversation, $user, $role, $unreadOnly, $this->scope);
     }
     /**
      * Threads carrying a label, optionally narrowed to one account.
@@ -264,9 +214,13 @@ class MessageThreadRepository extends ServiceEntityRepository
     /** Same to-many filter as findForLabel(). */
     public function countForLabel(Label $label, ?Account $account = null, bool $unreadOnly = false): int
     {
-        $lists = $this->lists();
+        if (LabelRole::Drafts === $label->role) {
+            $lists = $this->lists();
 
-        return $lists->count($lists->label(ListLevel::Conversation, $label, $account, $unreadOnly), ListLevel::Conversation);
+            return $lists->count($lists->label(ListLevel::Conversation, $label, $account, $unreadOnly), ListLevel::Conversation);
+        }
+
+        return $this->counts()->label(ListLevel::Conversation, $label, $account, $unreadOnly, $this->scope);
     }
 
     /**
@@ -308,9 +262,7 @@ class MessageThreadRepository extends ServiceEntityRepository
     /** Same two conditions as findForAccountInbox(), so the same reason to keep it. */
     public function countForAccountInbox(Account $account, MessageCategory|InboxTab|null $category = null, bool $unreadOnly = false): int
     {
-        $lists = $this->lists();
-
-        return $lists->count($lists->accountInbox(ListLevel::Conversation, $account, $category, $unreadOnly), ListLevel::Conversation);
+        return $this->counts()->accountInbox(ListLevel::Conversation, $account, $category, $unreadOnly);
     }
 
     /**
@@ -332,9 +284,7 @@ class MessageThreadRepository extends ServiceEntityRepository
     /** Same query as findForAccountAllMail(), so the pager counts what it lists. */
     public function countForAccountAllMail(Account $account, bool $unreadOnly = false): int
     {
-        $lists = $this->lists();
-
-        return $lists->count($lists->allMail(ListLevel::Conversation, $account, $unreadOnly), ListLevel::Conversation);
+        return $this->counts()->allMail(ListLevel::Conversation, $account, $unreadOnly, $this->scope);
     }
 
     /**
@@ -354,9 +304,7 @@ class MessageThreadRepository extends ServiceEntityRepository
     /** Same query as findForUnifiedAllMail(). */
     public function countForUnifiedAllMail(User $user, bool $unreadOnly = false): int
     {
-        $lists = $this->lists();
-
-        return $lists->count($lists->allMail(ListLevel::Conversation, $user, $unreadOnly), ListLevel::Conversation);
+        return $this->counts()->allMail(ListLevel::Conversation, $user, $unreadOnly, $this->scope);
     }
 
     /**
@@ -395,43 +343,14 @@ class MessageThreadRepository extends ServiceEntityRepository
      * countByCategoryForAccountInbox() above); the unread counts are the
      * numbers on its tabs, each a link to that tab's unread view (#670). Same
      * conditions as findForAccountInbox() with the unread filter on, so a tab
-     * saying 3 opens on 3. The Inbox label is tested with EXISTS for the
-     * reason countTabsForUnifiedInbox() gives: a join would need
-     * COUNT(DISTINCT), and the SUM beside it cannot be made distinct.
+     * saying 3 opens on 3. Read from the stored counters, as
+     * countTabsForUnifiedInbox() is.
      *
      * @return array{threads: array<string, int>, unread: array<string, int>}
      */
     public function countTabsForAccountInbox(Account $account): array
     {
-        $inboxLabels = $this->lists()->roleLabelIds([LabelRole::Inbox]);
-
-        if ([] === $inboxLabels) {
-            return ['threads' => [], 'unread' => []];
-        }
-
-        $qb = $this->createQueryBuilder('t')
-            ->select(
-                't.category AS category',
-                'IDENTITY(t.userCategory) AS userCategory',
-                'COUNT(t.id) AS threadCount',
-                'SUM(CASE WHEN t.unreadCount > 0 THEN 1 ELSE 0 END) AS unreadCount',
-            )
-            ->where('t.account = :account')
-            ->andWhere(':inboxLabels MEMBER OF t.labels')
-            ->groupBy('t.category')
-            ->addGroupBy('t.userCategory')
-            ->setParameter('account', $account)
-            ->setParameter('inboxLabels', $inboxLabels, ArrayParameterType::INTEGER);
-
-        MessageThreadListCriteria::excludeTrashed($qb);
-
-        $rows     = $qb->getQuery()->getResult();
-        $absorbed = MessageThreadListCriteria::switchedOffBy($account->usr);
-
-        return [
-            'threads' => MessageThreadListCriteria::foldByTab($rows, 'threadCount', $absorbed),
-            'unread'  => array_filter(MessageThreadListCriteria::foldByTab($rows, 'unreadCount', $absorbed), static fn (int $count): bool => $count > 0),
-        ];
+        return $this->counts()->accountInboxTabs(ListLevel::Conversation, $account);
     }
 
     /**
@@ -469,17 +388,13 @@ class MessageThreadRepository extends ServiceEntityRepository
     /** Same query as findForUnread() — the view's pager and its sidebar badge. */
     public function countForUnread(UserInterface $user): int
     {
-        $lists = $this->lists();
-
-        return $lists->count($lists->unread(ListLevel::Conversation, $user), ListLevel::Conversation);
+        return $this->counts()->unreadView(ListLevel::Conversation, $user, $this->scope);
     }
 
     /** Same join as findForStarred(). */
     public function countForStarred(UserInterface $user, bool $unreadOnly = false): int
     {
-        $lists = $this->lists();
-
-        return $lists->count($lists->starred(ListLevel::Conversation, $user, $unreadOnly), ListLevel::Conversation);
+        return $this->counts()->starred(ListLevel::Conversation, $user, $unreadOnly, $this->scope);
     }
     // ── the new-mail marker ───────────────────────────────────────────────
     //

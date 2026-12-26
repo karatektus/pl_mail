@@ -529,6 +529,51 @@ the bin. A flag set from PHP would be right only on the paths someone remembered
 The entity maps the column read-only. In memory it can lag behind a change that has not been
 flushed, so nothing in PHP should branch on it; the queries read it.
 
+### The list counts are stored, and the database keeps them
+
+Every badge in the sidebar, every number on the tab strip, every pager total and JMAP's
+Mailbox counts are read from `mail_count` (#961) instead of counted from the mail. On a
+mailbox of 436,628 messages the counts took 450–950 ms each, and a page asked several.
+
+`mail_count` holds one row per account and bucket, each with conversations and emails, all
+of them and the unread ones, with and without what is in the bin:
+
+| Bucket | What it counts |
+|---|---|
+| `label` | one label, as JMAP and a label list count it |
+| `role` | one system role, a conversation once however many labels of the role it wears; the Inbox per tab (`category`, `user_category_id`), with no category for mail held for the assistant |
+| `labelled` | carrying at least one custom label — the collapsed LABELS heading |
+| `starred` | starred |
+| `all_mail` | outside Spam |
+| `unread_view` | outside Spam and Snoozed |
+
+Which accounts a reader adds up is not stored: their own accounts with mail on and not
+hidden, the shared mailboxes they put in an inbox, a workspace, one unified inbox. Those are
+read from the accounts as the lists read them, and the reader's rows are added up
+(`MailCountRepository`). A built-in tab the reader switched off is folded into Primary, and a
+shared mailbox's custom tab into the reader's tab of the same name, at that point too.
+
+Triggers maintain it, for the reason they maintain `binned` (`Version20261226120000`). Each
+conversation and each email records what it last added (`thread_count_state`,
+`message_count_state`). A write recomputes what the ones it touched add now, from the tables
+as they are, and adds the difference to the counters:
+
+- `thread_label` and `message_label` fire once per statement for the conversations or emails
+  whose labels changed.
+- `message_thread` and `message` fire per row on insert, on delete, and on an update that
+  moves a count — read state, star, bin, tab, thread or account. A change of tab moves the
+  conversation's emails too.
+- Since each recompute starts from what is there, the order of the statements in a flush does
+  not matter, and recomputing twice changes nothing.
+- `TRUNCATE` fires no row trigger, so truncating `message_thread` or `message` empties the
+  counters of that level with it.
+
+Still counted live, on purpose: the "new" dots, which depend on the clock and are counted
+over the conversations that arrived inside the window and were never listed; a collapsed
+label tree, which can be any set of labels; and the conversations in Drafts, whose rule reads
+the drafts themselves. `app:mail:recount` counts an account again from nothing, for a number
+that disagrees with its list.
+
 ## The change log JMAP reads
 
 Every mail mutation writes a row to `jmap_change_log` (`App\Jmap\State\ChangeLog`). The
@@ -572,6 +617,12 @@ is what is rendered; the raw copy is what `StructuredDataEventExtractor` reads, 
 `<script type="application/ld+json">` block it needs is stripped from the safe one — quite
 correctly. `BodyHtmlPreservesStructuredDataTest` pins this. Collapsing the two loses
 [event extraction](event-extraction.md) from booking confirmations, silently.
+
+**A count kept by the database is only as right as what the triggers see, and they see
+every write — except one that turns them off.** `session_replication_role = replica`, a
+`pg_restore --disable-triggers` or an `ALTER TABLE … DISABLE TRIGGER` leaves `mail_count`
+behind the mail without an error. Run `app:mail:recount` after any of them; a recount that
+changes nothing is the answer that the counts were right.
 
 **Unread follows `Message::$seenAt`, not the IMAP `\Seen` flag.** There is a test named for
 it. Incoming IMAP flag sync over the IDLE stream is not implemented — flags travel outward
