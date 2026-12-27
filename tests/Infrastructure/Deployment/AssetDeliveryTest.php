@@ -45,6 +45,16 @@ final class AssetDeliveryTest extends TestCase
         );
     }
 
+    /**
+     * Lazy, or eager on purpose. A controller of another screen loads on every
+     * page unless it says otherwise, so each states which it is: `'lazy'`, or
+     * `'eager'` with its reason in its docblock (contacts/results_controller.js,
+     * #1312). StimulusBundle reads only `'lazy'`; `'eager'` is its default and
+     * its own name for it, so the marker says what happens and nothing more.
+     * Without it, a controller added eagerly by mistake and one made eager
+     * deliberately look the same, and #1313 reached the milestone failing this
+     * for the second kind.
+     */
     public function testControllersOfOtherScreensAreLazy(): void
     {
         $eager = [];
@@ -56,12 +66,12 @@ final class AssetDeliveryTest extends TestCase
             foreach ($files as $file) {
                 $head = (string) file_get_contents($file, length: 200);
 
-                if (1 !== preg_match("~^/\\* stimulusFetch: 'lazy' \\*/~", $head)) {
+                if (1 !== preg_match("~^/\\* stimulusFetch: '(lazy|eager)' \\*/~", $head)) {
                     $eager[] = substr($file, strlen(self::CONTROLLERS) + 1);
                 }
             }
         }
 
-        self::assertSame([], $eager, "These load on every page; start each with /* stimulusFetch: 'lazy' */.");
+        self::assertSame([], $eager, "These load on every page; start each with /* stimulusFetch: 'lazy' */, or with 'eager' and the reason in its docblock.");
     }
 }
