@@ -47,8 +47,13 @@ the record and a missed nudge costs one stale render, never a wrong answer.
         {# From xl up it hangs off the left edge of the search group instead
            of sitting in it, so the search box stays in the middle of the
            topbar whether or not anything is running. Narrower than that there
-           is no room to its left and it takes a place in the row as an icon. #}
-        <div class="relative xl:absolute xl:right-full xl:top-1/2 xl:-translate-y-1/2 xl:mr-2" data-controller="ui--dropdown">
+           is no room to its left and it takes a place in the row as an icon.
+
+           Below md it is no anchor for the list: the icon stands in the
+           middle of the row there, with less room on either side than the
+           list is wide. The list hangs off the topbar instead, which is as
+           wide as the screen (#1305). #}
+        <div class="relative max-md:static xl:absolute xl:right-full xl:top-1/2 xl:-translate-y-1/2 xl:mr-2" data-controller="ui--dropdown">
             {# A tinted chip with words on it, not a bare icon. It used to be
                a muted glyph that faded in and out — from barely visible to
                nearly invisible — beside five other muted glyphs. Tinted rather
@@ -104,7 +109,7 @@ the record and a missed nudge costs one stale render, never a wrong answer.
                 data-ui--dropdown-target="menu"
                 data-enter="slide-down"
                 hidden
-                class="absolute left-0 max-md:left-auto max-md:right-0 top-full mt-1 z-30 w-80 text-left
+                class="absolute left-0 max-md:inset-x-2 top-full mt-1 z-30 max-md:z-40 w-80 max-md:w-auto text-left
                        rounded-pane bg-surface
                        border border-line shadow-pop p-2 text-sm"
             >
