@@ -68,6 +68,12 @@ final class MaintenanceSchedule implements ScheduleProviderInterface
                 // few minutes late costs nothing.
                 RecurringMessage::cron('*/15 * * * *', new RunCommandMessage('app:mail:unpin-ended')),
 
+                // The counter journal into the counters (#1309). The badges
+                // add up the journal as well, so this is not what makes them
+                // right; every minute keeps the journal a minute long, which
+                // is what keeps adding it up cheap during an import.
+                RecurringMessage::cron('* * * * *', new RunCommandMessage('app:mail:fold-counts')),
+
                 // The search index rebuild after an update that changed how
                 // search_vector is built (#477): a twenty-second pass, newest
                 // mail first, until no message is waiting. Then one probe of an

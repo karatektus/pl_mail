@@ -1,4 +1,4 @@
-<!-- translated-from: internals/mail-ingest.md sha1:135a23b71b7927a9a5a4a378f725afa2783095b9 -->
+<!-- translated-from: internals/mail-ingest.md sha1:73fc298045d472cde9b9aa5d0a6a8c81f60383a0 -->
 # Mail-Ingest
 
 Vom Anbieter in die Datenbank: wie aus Bytes eine Zeile `Message` wird, was mit ihr geschieht,
@@ -587,14 +587,11 @@ oder ein Label entfernt, `ON DELETE CASCADE`, eine Nachricht, die in eine andere
 wandert, eine Antwort, die in einer Konversation im Papierkorb ankommt. Ein Flag, das PHP setzt,
 wäre nur auf den Wegen richtig, an die jemand gedacht hat.
 
-- `message_label` und `thread_label` feuern einmal pro Anweisung und berechnen nur die
-  Konversationen neu, deren Trash-Zeilen sich geändert haben. Ablegen, Lesen und Labeln kosten
-  nichts.
-- `message` feuert pro Zeile: beim Einfügen nur, wenn die Konversation im Papierkorb ist (eine
-  neue Nachricht kann sie dort nur herausholen), beim Löschen und bei geändertem `thread_id` für
-  die Konversation, die die Nachricht verlassen hat.
-- Jede Neuberechnung leitet die Antwort von Grund auf ab (`plmail_refresh_thread_binned()`),
-  deshalb spielt die Reihenfolge der Anweisungen in einem Flush keine Rolle.
+Seit `Version20261227120000` ist das Flag Teil der einen Neuberechnung, die eine Konversation
+bekommt, wenn sich eine ihrer E-Mails oder ihrer Labels ändert; siehe
+[Zwei Schreiber einer Konversation kommen nacheinander dran](#zwei-schreiber-einer-konversation-kommen-nacheinander-dran).
+Jede Neuberechnung leitet die Antwort von Grund auf ab, deshalb spielt die Reihenfolge der
+Anweisungen in einem Flush keine Rolle.
 
 Die Entity bildet die Spalte nur lesend ab. Im Speicher kann sie einer noch nicht geflushten
 Änderung hinterherhinken, deshalb sollte PHP nicht darauf verzweigen; die Abfragen lesen sie.
@@ -629,7 +626,7 @@ Trigger pflegen die Tabelle, aus demselben Grund, aus dem sie `binned` pflegen
 (`Version20261226120000`). Jede Konversation und jede E-Mail merkt sich, was sie zuletzt
 beigetragen hat (`thread_count_state`, `message_count_state`). Ein Schreibvorgang berechnet neu,
 was die betroffenen jetzt beitragen, aus den Tabellen, wie sie sind, und addiert den Unterschied
-auf die Zähler:
+in ein Journal:
 
 - `thread_label` und `message_label` feuern einmal pro Anweisung für die Konversationen oder
   E-Mails, deren Labels sich geändert haben.
@@ -641,11 +638,66 @@ auf die Zähler:
 - `TRUNCATE` löst keinen Zeilentrigger aus, deshalb leert das Leeren von `message_thread` oder
   `message` die Zähler dieser Ebene mit.
 
+Der Unterschied landet in `mail_count_delta`, in das nur eingefügt wird, nicht in `mail_count`
+selbst (#1309). `mail_count` direkt zu ändern hielt die Zeilen „Alle Nachrichten“ und
+„Ungelesen“ des Kontos fest, bis der Schreiber committete. Jede Änderung an einer anderen
+Konversation wartete darauf, einen ganzen Import-Flush lang, und zwei Schreiber, die die Zeilen
+in anderer Reihenfolge nahmen, verklemmten sich. Gelesen wird die View `mail_count_now`, die
+`mail_count` und das Journal addiert. `app:mail:fold-counts` läuft jede Minute und überträgt,
+was committet ist, aus dem Journal in `mail_count`. Die Zahlen stimmen, ob es gelaufen ist oder
+nicht; es hält das Journal kurz.
+
 Absichtlich weiter live gezählt: die „neu“-Punkte, die von der Uhr abhängen und über die
 Konversationen gezählt werden, die im Zeitfenster ankamen und nie gelistet wurden; ein
 eingeklappter Label-Baum, der jede Menge von Labels sein kann; und die Konversationen in
 Entwürfe, deren Regel die Entwürfe selbst liest. `app:mail:recount` zählt ein Konto noch einmal
 von vorn, für eine Zahl, die nicht zu ihrer Liste passt.
+
+### Zwei Schreiber einer Konversation kommen nacheinander dran
+
+Alles, was eine Konversation zeigt und aus ihren E-Mails stammt, pflegt die Datenbank: ihre
+Labels (die Vereinigung der Labels ihrer E-Mails), `unread_count`, `last_message_at`,
+`message_count`, `attachment_count`, `binned` und was sie zu den Zählern beiträgt
+(`Version20261227120000`, #1309). Früher wurde jeder dieser Werte aus dem abgeleitet, was der
+Schreiber sehen konnte. Ein Schreiber sieht die Änderungen eines anderen aber erst nach dessen
+Commit, deshalb gingen zwei gleichzeitige Änderungen an einer Konversation auf vier Arten
+schief:
+
+| Was | Was schiefging |
+|---|---|
+| Zähler | Der zweite Schreiber scheiterte mit `duplicate key value violates unique constraint "thread_count_state_pkey"`, oder eine Zahl wich von einer Nachzählung ab |
+| Papierkorb-Flag | Eine Antwort, die ankam, während die Konversation in den Papierkorb ging, ließ sie dort, und neue Mail fehlte im Posteingang |
+| Ungelesen, letzte Aktivität, Anzahl Nachrichten und Anhänge | PHP schrieb sie aus den E-Mails, die es geladen hatte, also gewann der letzte Schreiber: Eine Konversation, die als gelesen markiert wurde, während eine Antwort ankam, konnte gelesen bleiben |
+| Labels | Nahm eine Anfrage ein Label von einer E-Mail, während eine andere es auf eine zweite setzte, stand die Konversation ohne das Label da |
+
+Jede Neuberechnung sperrt jetzt zuerst die Konversationszeilen, die sie lesen wird
+(`plmail_lock_threads()`, `FOR NO KEY UPDATE` in der Reihenfolge der IDs). Ein zweiter
+Schreiber derselben Konversation wartet dort, bis der erste committet, und sieht dann, was der
+erste geschrieben hat. Wer zuletzt neu berechnet, hat jede committete Änderung gesehen, also ist
+die gespeicherte Antwort die Antwort für das, was da ist. Schreiber verschiedener Konversationen
+warten nicht aufeinander.
+
+- `plmail_refresh_threads()` berechnet Labels, Ungelesen, letzte Aktivität, die beiden Anzahlen
+  und das Papierkorb-Flag neu. Es läuft, wenn eine E-Mail ankommt, geht, umzieht, gelesen oder
+  ungelesen wird, ihre Zeitpunkte, ihren Entwurfszustand oder ihre Anhänge ändert, und wenn Spam
+  oder Trash auf eine E-Mail kommt oder von ihr geht.
+- Jedes andere Label, das auf eine E-Mail kommt oder von ihr geht, wird nur zur Konversation
+  hinzugefügt oder von ihr entfernt, unter derselben Sperre. Doctrine schreibt jedes Label einer
+  E-Mail als eigene Anweisung, deshalb kostete eine ankommende E-Mail mit zwei Labels drei volle
+  Neuberechnungen; auf dem Test-Stack gemessen kam das auf 5–8 ms pro E-Mail, die schmale Fassung
+  auf etwa 2,5 ms.
+- Seine Regeln sind `MessageThread::unreadAmong()`, `lastActivityAmong()` und die
+  Papierkorb-Regel aus #268, in SQL geschrieben. PHP berechnet dieselben Werte weiterhin, damit
+  die Anfrage, die etwas geändert hat, es zeigt, aber was PHP schreibt, wird neu berechnet. Ein
+  Label der Konversation, das PHP löscht, während eine E-Mail es noch trägt, kommt zurück.
+- Eine Konversation ohne E-Mail behält ihre Labels, ihre Anzahlen und `last_message_at`: Es
+  bleibt nichts, aus dem sie sich ableiten ließen. Nur ihr Papierkorb-Flag wird bestimmt.
+- Gesperrt wird die Zeile der Konversation, kein Advisory Lock. Ein `UPDATE` auf
+  `message_thread` hält diese Zeile schon, bevor seine Trigger laufen. Ein Advisory Lock in einem
+  Trigger würde also in der umgekehrten Reihenfolge genommen wie von einer Neuberechnung, die
+  erst sperrt und dann die Zeile schreibt, und die beiden würden sich verklemmen. Der Preis: Ein
+  Label-Schreibvorgang wartet auf eine offene Änderung derselben Konversation, auch auf eine, die
+  nichts bewegt.
 
 ## Das Änderungsprotokoll, das JMAP liest
 
@@ -694,6 +746,14 @@ denn der Block `<script type="application/ld+json">`, den er braucht, wird aus d
 Fassung entfernt — völlig zu Recht. `BodyHtmlPreservesStructuredDataTest` nagelt das fest. Die
 beiden zusammenzulegen kostet die [Extraktion von Terminen](event-extraction.md) aus
 Buchungsbestätigungen, und zwar lautlos.
+
+**Zwei Transaktionen, die zwei Konversationen in umgekehrter Reihenfolge ändern, können sich
+weiterhin verklemmen.** Jede sperrt ihre Konversationen, sobald ihre Anweisungen sie erreichen,
+deshalb kann ein Gmail-Batch, der erst A und dann B schreibt, auf eine Sammelaktion treffen, die
+erst B und dann A schreibt. PostgreSQL bricht dann eine der beiden mit einem Deadlock-Fehler ab.
+Der Fehler ist wiederholbar: Die Gmail- und Sammel-Handler versuchen es erneut, und einen Klick
+kann man wiederholen. Das ist der Preis dafür, dass Schreiber verschiedener Konversationen
+gleichzeitig laufen dürfen, statt das ganze Konto nacheinander abzuarbeiten.
 
 **Eine Zahl, die die Datenbank pflegt, ist nur so richtig wie das, was die Trigger sehen, und
 sie sehen jeden Schreibvorgang — außer einem, der sie abschaltet.** `session_replication_role =

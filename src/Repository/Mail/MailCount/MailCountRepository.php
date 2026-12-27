@@ -42,6 +42,13 @@ use Symfony\Contracts\Service\ResetInterface;
  * dots (they depend on the clock), a collapsed label tree (any set of labels),
  * and the conversations in Drafts (whose rule reads the drafts themselves).
  *
+ * The numbers are read from mail_count_now: mail_count, plus the differences
+ * written since the last fold into mail_count_delta (#1309). A change writes
+ * its difference there rather than updating mail_count in place, so it holds
+ * no row that another conversation's change has to wait for; fold() moves the
+ * journal into mail_count every minute. The view adds both up, so a reader
+ * never sees a change counted twice or not at all.
+ *
  * Raw DBAL for mail_count, which has no entity: it is written by triggers
  * only, and an entity would invite a flush to write it too.
  *
@@ -263,7 +270,7 @@ class MailCountRepository implements ResetInterface
         $ids = null === $account ? $this->ownedAccountIds($user, $accountIds) : $this->ownedAccountIds($user, [(int) $account->id]);
 
         $rows = $this->connection()->fetchAllAssociative(
-            'SELECT c.* FROM mail_count c JOIN label l ON l.id = c.label_id'
+            'SELECT c.* FROM mail_count_now c JOIN label l ON l.id = c.label_id'
             . ' WHERE c.bucket = :bucket AND l.role IS NULL AND c.account_id IN (:accounts)',
             ['bucket' => 'label', 'accounts' => $ids],
             ['accounts' => ArrayParameterType::INTEGER],
@@ -353,7 +360,17 @@ class MailCountRepository implements ResetInterface
      * Exact whatever was there before, since a recount from an empty state
      * adds everything once.
      *
+     * The conversations' own numbers first — labels, unread count, activity,
+     * the bin — since the counts are taken from them, and a conversation
+     * whose numbers went wrong before #1309 is only put right otherwise when
+     * it next changes.
+     *
      * In one transaction, so the badges never show the account half counted.
+     * The account's conversations are locked first, as every change to them
+     * locks them (Version20261227120000): a change still open would otherwise
+     * add its difference to a count that already includes it. The journal is
+     * folded at the end, so the account's numbers leave the recount as rows of
+     * mail_count.
      */
     public function recount(?int $accountId): void
     {
@@ -362,12 +379,31 @@ class MailCountRepository implements ResetInterface
         $parameters = null === $accountId ? [] : ['account' => $accountId];
 
         $connection->transactional(static function () use ($connection, $where, $parameters): void {
+            $connection->executeQuery('SELECT plmail_lock_threads(ARRAY(SELECT id FROM message_thread' . $where . '))', $parameters);
+            $connection->executeQuery('SELECT plmail_refresh_threads(ARRAY(SELECT id FROM message_thread' . $where . '))', $parameters);
             $connection->executeStatement('DELETE FROM mail_count' . $where, $parameters);
+            $connection->executeStatement('DELETE FROM mail_count_delta' . $where, $parameters);
             $connection->executeStatement('DELETE FROM thread_count_state' . $where, $parameters);
             $connection->executeStatement('DELETE FROM message_count_state' . $where, $parameters);
             $connection->executeQuery('SELECT plmail_refresh_thread_counts(ARRAY(SELECT id FROM message_thread' . $where . '))', $parameters);
             $connection->executeQuery('SELECT plmail_refresh_message_counts(ARRAY(SELECT id FROM message' . $where . '))', $parameters);
+            $connection->executeQuery('SELECT plmail_fold_mail_count()');
         });
+    }
+
+    /**
+     * Move the committed differences of mail_count_delta into mail_count, and
+     * say how many counter rows that touched. What app:mail:fold-counts runs
+     * every minute.
+     *
+     * Only keeps the journal short: the readers add it up either way, so a
+     * fold that does not run leaves every number right and the reads a little
+     * slower. Two at once are safe, since each takes only the rows it can see
+     * and the second waits for the first's.
+     */
+    public function fold(): int
+    {
+        return (int) $this->connection()->fetchOne('SELECT plmail_fold_mail_count()');
     }
 
     // ── which accounts a reader adds up ──────────────────────────────────
@@ -499,7 +535,7 @@ class MailCountRepository implements ResetInterface
             return [];
         }
 
-        $sql        = 'SELECT * FROM mail_count WHERE bucket = :bucket AND account_id IN (:accounts)';
+        $sql        = 'SELECT * FROM mail_count_now WHERE bucket = :bucket AND account_id IN (:accounts)';
         $parameters = ['bucket' => $bucket, 'accounts' => $accountIds];
 
         if (null !== $role) {
@@ -524,7 +560,7 @@ class MailCountRepository implements ResetInterface
             return [];
         }
 
-        $sql        = "SELECT * FROM mail_count WHERE bucket = 'label'";
+        $sql        = "SELECT * FROM mail_count_now WHERE bucket = 'label'";
         $parameters = [];
         $types      = [];
 

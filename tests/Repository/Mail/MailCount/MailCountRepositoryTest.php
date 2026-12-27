@@ -48,6 +48,13 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class MailCountRepositoryTest extends KernelTestCase
 {
+    /**
+     * The counters as readers see them: mail_count plus the journal not yet
+     * folded into it (#1309), without the keys whose changes cancelled out.
+     */
+    private const string COUNTERS = '(SELECT * FROM mail_count_now WHERE (threads, unread_threads, live_threads, live_unread_threads,'
+        . ' emails, unread_emails, live_emails, live_unread_emails) <> (0, 0, 0, 0, 0, 0, 0, 0)) c';
+
     private EntityManagerInterface $em;
     private Connection $connection;
     private User $user;
@@ -235,17 +242,44 @@ final class MailCountRepositoryTest extends KernelTestCase
 
         // An account going takes its counters with it.
         $this->connection->executeStatement('DELETE FROM account WHERE id = :id', ['id' => $this->second->id]);
-        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM mail_count WHERE account_id = :id', ['id' => $this->second->id]));
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . self::COUNTERS . ' WHERE account_id = :id', ['id' => $this->second->id]));
+        $this->assertCountersMatchARecount();
+    }
+
+    /**
+     * Writes go to the journal and the fold moves them into mail_count
+     * (#1309): what readers see is the same before and after, and the journal
+     * is empty once folded. A label deleted before the fold leaves journal
+     * rows behind, with no foreign key to take them; readers never see them
+     * and the fold drops them.
+     */
+    public function testFoldingTheJournalChangesNoNumber(): void
+    {
+        $sql = 'SELECT * FROM ' . self::COUNTERS
+            . ' ORDER BY account_id, bucket, label_id NULLS FIRST, role NULLS FIRST, category NULLS FIRST, user_category_id NULLS FIRST';
+
+        self::assertNotSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM mail_count_delta'), 'the fixture\'s writes are in the journal');
+
+        $this->connection->executeStatement('DELETE FROM label WHERE id = :id', ['id' => $this->work->id]);
+        self::assertNotSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM mail_count_delta WHERE label_id = :id', ['id' => $this->work->id]));
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . self::COUNTERS . ' WHERE label_id = :id', ['id' => $this->work->id]), 'a deleted label has no numbers');
+
+        $before = $this->connection->fetchAllAssociative($sql);
+
+        self::assertGreaterThan(0, self::getContainer()->get(MailCountRepository::class)->fold());
+
+        self::assertSame($before, $this->connection->fetchAllAssociative($sql));
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM mail_count_delta'), 'folded, and the deleted label\'s rows dropped');
         $this->assertCountersMatchARecount();
     }
 
     public function testATruncatedMailboxKeepsNoNumbers(): void
     {
-        self::assertNotSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM mail_count'));
+        self::assertNotSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . self::COUNTERS));
 
         $this->connection->executeStatement('TRUNCATE message_thread CASCADE');
 
-        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM mail_count'));
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . self::COUNTERS));
         self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM thread_count_state'));
         self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM message_count_state'));
     }
@@ -349,14 +383,14 @@ final class MailCountRepositoryTest extends KernelTestCase
     private function assertCountersMatchARecount(): void
     {
         $sql    = 'SELECT account_id, bucket, label_id, role, category, user_category_id, threads, unread_threads, live_threads, live_unread_threads,'
-            . ' emails, unread_emails, live_emails, live_unread_emails FROM mail_count'
+            . ' emails, unread_emails, live_emails, live_unread_emails FROM ' . self::COUNTERS
             . ' ORDER BY account_id, bucket, label_id NULLS FIRST, role NULLS FIRST, category NULLS FIRST, user_category_id NULLS FIRST';
         $before = $this->connection->fetchAllAssociative($sql);
 
         self::getContainer()->get(MailCountRepository::class)->recount(null);
 
         self::assertSame($this->connection->fetchAllAssociative($sql), $before, 'kept counters differ from a recount');
-        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM mail_count WHERE LEAST(threads, unread_threads, live_threads, live_unread_threads, emails, unread_emails, live_emails, live_unread_emails) < 0'));
+        self::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . self::COUNTERS . ' WHERE LEAST(threads, unread_threads, live_threads, live_unread_threads, emails, unread_emails, live_emails, live_unread_emails) < 0'));
     }
 
     /**

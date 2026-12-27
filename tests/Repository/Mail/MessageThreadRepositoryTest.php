@@ -192,6 +192,7 @@ final class MessageThreadRepositoryTest extends KernelTestCase
 
             $message = $this->message($thread, '2026-03-01 09:00');
             $message->addLabel($inbox);
+            $message->seenAt = 0 === $unread ? new DateTimeImmutable('2026-03-01 09:00') : null;
 
             if ('twice' === $subject) {
                 $message->addLabel($second);

@@ -113,6 +113,12 @@ final class AllMailViewTest extends WebTestCase
     {
         $thread = $this->thread('Archived long ago');
         $thread->labels->clear();
+
+        // Off its email too: a conversation's labels are its emails' (#1309).
+        foreach ($thread->messages as $message) {
+            $message->labels->clear();
+        }
+
         $this->em->flush();
 
         $url = sprintf('/mail/account/%d', $this->account->id);

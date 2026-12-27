@@ -519,12 +519,11 @@ answer are spread out: labels through the ORM, raw SQL that rebuilds threads or 
 `ON DELETE CASCADE`, a message moving to another thread, a reply arriving in a conversation in
 the bin. A flag set from PHP would be right only on the paths someone remembered.
 
-- `message_label` and `thread_label` fire once per statement and recompute only the threads
-  whose Trash rows changed. Filing, reading and labelling mail cost nothing.
-- `message` fires per row: on insert only when the thread is in the bin (a new message can only
-  take it out), on delete and on a change of `thread_id` for the thread the message left.
-- Each recompute derives the answer from scratch (`plmail_refresh_thread_binned()`), so the
-  order of the statements in a flush does not matter.
+Since `Version20261227120000` the flag is part of the one recompute a conversation gets when
+one of its emails or labels changes; see
+[Two writers of one conversation take turns](#two-writers-of-one-conversation-take-turns).
+Each recompute derives the answer from scratch, so the order of the statements in a flush does
+not matter.
 
 The entity maps the column read-only. In memory it can lag behind a change that has not been
 flushed, so nothing in PHP should branch on it; the queries read it.
@@ -556,7 +555,7 @@ shared mailbox's custom tab into the reader's tab of the same name, at that poin
 Triggers maintain it, for the reason they maintain `binned` (`Version20261226120000`). Each
 conversation and each email records what it last added (`thread_count_state`,
 `message_count_state`). A write recomputes what the ones it touched add now, from the tables
-as they are, and adds the difference to the counters:
+as they are, and writes the difference:
 
 - `thread_label` and `message_label` fire once per statement for the conversations or emails
   whose labels changed.
@@ -568,11 +567,60 @@ as they are, and adds the difference to the counters:
 - `TRUNCATE` fires no row trigger, so truncating `message_thread` or `message` empties the
   counters of that level with it.
 
+The difference goes into `mail_count_delta`, which is only ever inserted into, not into
+`mail_count` itself (#1309). Updating `mail_count` in place held the account's All Mail and
+Unread rows until the writer committed, so every other conversation's change waited for it,
+through a whole import flush, and two writers taking the rows in a different order
+deadlocked. Readers read the `mail_count_now` view, which adds `mail_count` and the journal
+up. `app:mail:fold-counts` runs every minute and moves what is committed from the journal into
+`mail_count`. The numbers are right whether it has run or not; it keeps the journal short.
+
 Still counted live, on purpose: the "new" dots, which depend on the clock and are counted
 over the conversations that arrived inside the window and were never listed; a collapsed
 label tree, which can be any set of labels; and the conversations in Drafts, whose rule reads
 the drafts themselves. `app:mail:recount` counts an account again from nothing, for a number
 that disagrees with its list.
+
+### Two writers of one conversation take turns
+
+Everything a conversation shows that comes from its emails is kept by the database:
+its labels (the union of its emails'), `unread_count`, `last_message_at`, `message_count`,
+`attachment_count`, `binned`, and what it adds to the counters (`Version20261227120000`,
+#1309). Each of these used to be worked out from what the writer could see. A writer does not
+see another writer's changes before they commit, so two changes to one conversation at the
+same time went wrong in four ways:
+
+| What | What went wrong |
+|---|---|
+| Counters | The second writer failed with `duplicate key value violates unique constraint "thread_count_state_pkey"`, or a count drifted from a recount |
+| Bin flag | A reply arriving while the conversation was being binned left it binned, with new mail missing from the Inbox |
+| Unread count, activity, message and attachment counts | PHP wrote them from the emails it had loaded, so the last writer won: a conversation marked read while a reply arrived could stay read |
+| Labels | One request taking a label off one email while another put it on a second left the conversation without the label |
+
+Every recompute now starts by locking the conversation rows it is about to read
+(`plmail_lock_threads()`, `FOR NO KEY UPDATE` in id order). A second writer of the same
+conversation waits there until the first commits, and then sees what the first wrote. Whoever
+recomputes last has seen every committed change, so the stored answer is the answer for what
+is there. Writers of different conversations do not wait for each other.
+
+- `plmail_refresh_threads()` recomputes labels, unread count, activity, the two counts and the
+  bin flag. It runs when an email arrives, leaves, moves, is read or unread, changes its dates,
+  its draft state or its attachments, and when Spam or Trash goes on or off an email.
+- Any other label going on or off an email only adds it to or drops it from the conversation,
+  under the same lock. Doctrine writes each label of an email as its own statement, so a full
+  recompute for each made an arriving email with two labels cost three; measured on the test
+  stack, that added 5–8 ms per email, and the narrow version adds about 2.5 ms.
+- Its rules are `MessageThread::unreadAmong()`, `lastActivityAmong()` and #268's bin rule,
+  written in SQL. PHP still computes the same values, so the request that made a change shows
+  it, but what PHP writes is recomputed. A conversation label PHP deletes that an email still
+  wears is put back.
+- A conversation with no email keeps its labels, its counts and `last_message_at`: nothing is
+  left to derive them from. Only its bin flag is worked out.
+- The lock is the conversation row and not an advisory lock. An `UPDATE` of `message_thread`
+  already holds that row before its triggers run, so an advisory lock taken in a trigger would
+  be taken in the opposite order to a recompute that locks first and writes the row second, and
+  the two would deadlock. The cost: a label write waits for an open update of the same
+  conversation, even one that moves nothing.
 
 ## The change log JMAP reads
 
@@ -617,6 +665,13 @@ is what is rendered; the raw copy is what `StructuredDataEventExtractor` reads, 
 `<script type="application/ld+json">` block it needs is stripped from the safe one — quite
 correctly. `BodyHtmlPreservesStructuredDataTest` pins this. Collapsing the two loses
 [event extraction](event-extraction.md) from booking confirmations, silently.
+
+**Two transactions that change two conversations in opposite order can still deadlock.**
+Each one locks its conversations as its statements reach them, so a Gmail batch that writes
+conversations A then B can meet a bulk action writing B then A. PostgreSQL then aborts one of
+them with a deadlock error. That error is retryable: the Gmail and bulk handlers retry it, and a
+click can be repeated. It is the price of letting writers of different conversations run at the
+same time instead of serialising the whole account.
 
 **A count kept by the database is only as right as what the triggers see, and they see
 every write — except one that turns them off.** `session_replication_role = replica`, a
