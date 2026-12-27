@@ -229,7 +229,12 @@ export default class extends Controller {
 
         this.#syncedUrl = url;
 
-        const query = new URLSearchParams(window.location.search).get("q") ?? "";
+        // A mail page's query only. The address book's search is ?q= too, and
+        // since it answers as it is typed (#1312) every key wrote the contacts
+        // search into this box as if it were a mail search.
+        const query = window.location.pathname.startsWith("/mail/")
+            ? new URLSearchParams(window.location.search).get("q") ?? ""
+            : "";
 
         // Always, not only when it differs: the server writes the query into
         // the box as text, and its operators still have to become chips.

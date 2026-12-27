@@ -1,0 +1,45 @@
+name: Type check
+
+# `npm run typecheck` over the browser specs (tsconfig.json), on every pull
+# request and every push to a milestone branch or main.
+#
+# Nothing ran it before, and it drifted: eight errors in four specs had built
+# up by the time it was next run by hand (#1312), each from a change that
+# passed everything else. Playwright strips types without checking them, so a
+# spec with a wrong type still runs, and only this says so.
+#
+# A workflow of its own rather than a job in e2e.yml, because that one runs on
+# pull requests into main only (six runners a time), and most pull requests go
+# into a milestone branch. This is one runner for about half a minute: no
+# image, no stack, no browser.
+on:
+    pull_request:
+    push:
+        branches: [main, 'milestone/**']
+    workflow_dispatch:
+
+concurrency:
+    group: typecheck-${{ github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    typecheck:
+        name: TypeScript
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            # From .nvmrc, as the test stack's action does, so the two cannot
+            # disagree about the version.
+            - uses: actions/setup-node@v7
+              with:
+                  node-version-file: .nvmrc
+                  cache: npm
+
+            - run: npm ci
+
+            - name: Run tsc
+              run: npm run typecheck

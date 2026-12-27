@@ -88,7 +88,7 @@ test.describe("a drag interrupted by a re-render", () => {
 
             return { started, stranded, ended: document.documentElement.dataset.dndActive ?? null };
         })()`,
-        );
+        ) as { started: string | null; stranded: string | null; ended: string | null };
 
         expect(result.started, "the drag never started").toBe("true");
 
@@ -115,7 +115,7 @@ test.describe("a drag interrupted by a re-render", () => {
                 refused: document.querySelectorAll("[data-dnd-refused]").length,
             };
         })()`,
-        );
+        ) as { active: string | null; refused: number };
 
         expect(dirty.active).toBe("true");
         expect(dirty.refused, "no target was marked, so nothing is being proven").toBeGreaterThan(0);

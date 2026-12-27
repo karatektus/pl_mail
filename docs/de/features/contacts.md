@@ -1,4 +1,4 @@
-<!-- translated-from: features/contacts.md sha1:28c1eba62b7a5bf01846afab9c512bce1678bc0d -->
+<!-- translated-from: features/contacts.md sha1:493db8a2075199c5c7484268bd117ab3a9614ff7 -->
 
 # Kontakte
 
@@ -32,8 +32,8 @@ der Mail neben dem Kontakt; auf der ganzen Seite öffnet sie die eigene Seite de
 
 Jeder Kontakt als Karte: Foto oder Initialen, Name, Position und Firma und die wichtigste
 E-Mail-Adresse. Die Suche findet einen Kontakt über jeden seiner Namen, seine Firma oder jede seiner
-Adressen. Schlagwörter (du vergibst sie an einem Kontakt) stehen als Chips über der Liste und
-grenzen sie auf ein Schlagwort ein.
+Adressen, und die Liste wird schon beim Tippen kürzer, ohne Enter. Schlagwörter (du vergibst sie
+an einem Kontakt) stehen als Chips über der Liste und grenzen sie auf ein Schlagwort ein.
 
 Sobald du ein synchronisiertes Adressbuch hast, wählt eine zweite Reihe Chips, wo du suchst: **Alle
 Bücher**, **Nicht synchronisiert** (die Kontakte, die nur in plMail liegen) oder ein Adressbuch. Ein

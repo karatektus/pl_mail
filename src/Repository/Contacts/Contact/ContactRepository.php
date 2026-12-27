@@ -8,6 +8,7 @@ use App\Domain\Enum\Calendar\SyncState;
 use App\Entity\AddressBook\AddressBook;
 use App\Entity\Contacts\Contact;
 use App\Entity\Contacts\ContactEmail;
+use App\Entity\User\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -167,11 +168,8 @@ class ContactRepository extends ServiceEntityRepository
     }
 
     /**
-     * Paged address-book list. Tag filtering is applied in PHP after the
-     * page is fetched: tags live in a JSON column, and portable DQL has no
-     * jsonb-containment operator, so a DB-side filter would lock this query
-     * to one database. v1 tradeoff — with a tag selected, fewer than $limit
-     * rows may come back for a page.
+     * Paged address-book list, narrowed by search, tag and book in the query
+     * (see listed()).
      *
      * $book narrows the list to one address book: its id, or 'local' for
      * plMail's own contacts.
@@ -180,7 +178,7 @@ class ContactRepository extends ServiceEntityRepository
      */
     public function findForUser(UserInterface $user, ?string $search, ?string $tag, string $sort, int $limit, int $offset, int|string|null $book = null): array
     {
-        $qb = $this->listed($user, $search, $book);
+        $qb = $this->listed($user, $search, $book, $tag);
 
         match ($sort) {
             'recent' => $qb->orderBy('c.updatedAt', SortDirection::Descending),
@@ -192,24 +190,16 @@ class ContactRepository extends ServiceEntityRepository
         /** @var list<Contact> $contacts */
         $contacts = $qb->getQuery()->getResult();
 
-        if (null !== $tag && '' !== $tag) {
-            $contacts = array_values(array_filter(
-                $contacts,
-                static fn (Contact $contact): bool => \in_array($tag, $contact->tags, true),
-            ));
-        }
-
         return $contacts;
     }
 
     /**
      * How many contacts findForUser() would return across all pages for
-     * this search. Tag filtering happens in PHP after the page is read, so it
-     * cannot be counted here.
+     * this search, book and tag.
      */
-    public function countForUser(UserInterface $user, ?string $search, int|string|null $book = null): int
+    public function countForUser(UserInterface $user, ?string $search, int|string|null $book = null, ?string $tag = null): int
     {
-        return (int) $this->listed($user, $search, $book)
+        return (int) $this->listed($user, $search, $book, $tag)
             ->select('COUNT(c.id)')
             ->getQuery()
             ->getSingleScalarResult();
@@ -221,13 +211,22 @@ class ContactRepository extends ServiceEntityRepository
      * could cut one short and repeat it on the next), and a fetch-joined,
      * filtered collection would show a contact with only the address that
      * matched.
+     *
+     * The tag is narrowed in the query too. It used to be filtered in PHP
+     * after the page was read, so a page with a tag selected came back short
+     * (or empty, with a next page after it), and the count beside the title
+     * counted every tag (#1312).
      */
-    private function listed(UserInterface $user, ?string $search, int|string|null $book): QueryBuilder
+    private function listed(UserInterface $user, ?string $search, int|string|null $book, ?string $tag = null): QueryBuilder
     {
         $qb = $this->createQueryBuilder('c')
             ->where('c.usr = :user')
             ->andWhere('c.trashedAt IS NULL')
             ->setParameter('user', $user);
+
+        if (null !== $tag && '' !== $tag) {
+            $qb->andWhere('c.id IN (:tagged)')->setParameter('tagged', $this->taggedIds($user, $tag) ?: [0]);
+        }
 
         if ('local' === $book) {
             $qb->andWhere('c.addressBook IS NULL');
@@ -255,6 +254,32 @@ class ContactRepository extends ServiceEntityRepository
     private function like(string $query): string
     {
         return '%' . addcslashes(mb_strtolower(trim($query)), '%_\\') . '%';
+    }
+
+    /**
+     * The user's contacts carrying this tag.
+     *
+     * Raw SQL because the test is jsonb membership, which has no DQL operator
+     * and no registered function — CalendarEventRepository::findByRemoteInstance()
+     * reads the same way. jsonb_exists() rather than the `?` operator, which
+     * DBAL takes for a positional placeholder. The column is json, hence the
+     * cast; a contact's tags are a short list, and the user narrows it first.
+     *
+     * @return list<int>
+     */
+    private function taggedIds(UserInterface $user, string $tag): array
+    {
+        if (false === $user instanceof User) {
+            return [];
+        }
+
+        return array_map('intval', $this->getEntityManager()->getConnection()->fetchFirstColumn(
+            'SELECT id FROM contacts_contact
+              WHERE usr_id = :user
+                AND trashed_at IS NULL
+                AND jsonb_exists(tags::jsonb, :tag)',
+            ['user' => $user->id, 'tag' => $tag],
+        ));
     }
 
     /**

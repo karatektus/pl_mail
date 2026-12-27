@@ -76,9 +76,9 @@ final class ContactQueryMethod implements JmapMethod
             'accountId' => (string) $account->id,
             'ids' => $ids,
             'position' => $position,
-            // A tag filter is applied after the page is read, so no honest
-            // total exists for it; clients stop on an empty page instead.
-            'total' => null === $filter['tag'] ? $this->contacts->countForUser($context->user, $filter['text']) : null,
+            // With a tag too since the tag is narrowed in the query (#1312);
+            // it used to be filtered after the page was read, with no total.
+            'total' => $this->contacts->countForUser($context->user, $filter['text'], null, $filter['tag']),
         ];
     }
 
