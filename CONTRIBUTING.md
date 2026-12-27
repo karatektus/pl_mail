@@ -245,6 +245,10 @@ slot `-2`, `-3`, … with its own stack and port instead of sharing a database w
 `--prune` removes stacks whose base branch is gone from origin, idle extra slots, and the
 per-directory stacks of the old naming. None of them touches a stack a run holds.
 
+The specs are TypeScript, and Playwright runs them without checking their types, so a wrong type
+in a spec still runs. `npm run typecheck` checks them (and the JavaScript modules a spec imports);
+`.github/workflows/typecheck.yml` runs it on every pull request, so run it before pushing a spec.
+
 The test app is served at `http://127.0.0.1:8001` (override with `TEST_HTTP_PORT`). Individual specs
 reseed their own fixtures, so tests are independent and re-runnable.
 

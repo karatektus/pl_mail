@@ -211,7 +211,9 @@
             <input
                 type="search"
                 name="q"
-                value="{{ app.request.query.get('q', '') }}"
+                {# A mail page's query only: the address book's search is
+                   ?q= too (#1312), and the box claimed it as a mail search. #}
+                value="{{ app.request.pathInfo starts with '/mail/' ? app.request.query.get('q', '') : '' }}"
                 placeholder="{{ 'header.search.placeholder'|trans }}"
                 autocomplete="off"
                 {# role="combobox" and not the input's own type, which says

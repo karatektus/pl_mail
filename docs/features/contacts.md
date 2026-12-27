@@ -27,8 +27,9 @@ own page.
 ## The list
 
 Every contact as a card: photo or initials, name, job and company, and the main email address.
-Search finds a contact by any of its names, its company or any of its addresses. Tags (you set them
-on a contact) appear as chips above the list and narrow it to one tag.
+Search finds a contact by any of its names, its company or any of its addresses, and the list
+narrows as you type, without pressing Enter. Tags (you set them on a contact) appear as chips above
+the list and narrow it to one tag.
 
 Once you have a synced address book, a second row of chips chooses where to look: **All books**,
 **Not synced** (plMail's own contacts), or one address book. A synced contact carries a small
