@@ -429,6 +429,7 @@ final class InboxTabQueriesTest extends KernelTestCase
         $message->sentAt         = $at;
         $message->hasAttachments = false;
         $message->flags          = [];
+        $message->seenAt         = 0 === $unread ? $at : null;
         $message->category       = $builtIn;
         $message->addLabel($this->inbox);
         $thread->addMessage($message);

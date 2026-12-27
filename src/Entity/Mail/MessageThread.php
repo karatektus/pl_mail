@@ -50,15 +50,28 @@ class MessageThread
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     public ?string $subject = null;
 
+    /**
+     * When the conversation last saw activity — see lastActivityAmong().
+     *
+     * This, $messageCount, $unreadCount, $attachmentCount and the labels are
+     * the database's: triggers recompute them from the messages whenever one
+     * arrives, leaves, moves or changes what it adds, with the conversation
+     * locked so two writers take turns (Version20261227120000, #1309). PHP
+     * still sets them, so a request shows the change it just made, but a value
+     * it writes is recomputed: written from the messages it had loaded, two
+     * requests at once used to leave whichever committed last, such as a
+     * conversation marked read while a reply arrived.
+     */
     #[ORM\Column(nullable: true)]
     public ?\DateTimeImmutable $lastMessageAt = null;
 
+    /** Kept by the database; see $lastMessageAt. */
     #[ORM\Column]
     public ?int $messageCount = 0;
 
     /**
      * Unread messages, as the conversation is shown — see unreadAmong() for
-     * which of them count.
+     * which of them count. Kept by the database; see $lastMessageAt.
      */
     #[ORM\Column]
     public ?int $unreadCount = 0;
@@ -70,7 +83,8 @@ class MessageThread
      * Postgres writes it and PHP never does, so it is neither inserted nor
      * updated from here: triggers recompute it whenever a Trash label goes on
      * or off a message or the thread, or a message arrives, leaves or moves
-     * (Version20261022160000). In memory it can lag behind a change that has
+     * (Version20261022160000), as part of the conversation's one recompute
+     * since Version20261227120000. In memory it can lag behind a change that has
      * not been flushed; the queries that use it read the column (#223).
      */
     #[ORM\Column(insertable: false, updatable: false, options: ['default' => false])]
@@ -156,6 +170,7 @@ class MessageThread
     #[ORM\Column(nullable: true)]
     public ?\DateTimeImmutable $starredAt = null;
 
+    /** Kept by the database; see $lastMessageAt. */
     #[ORM\Column]
     public int $attachmentCount = 0;
 
@@ -167,6 +182,11 @@ class MessageThread
     public private(set) Collection $messages;
 
     /**
+     * The union of the messages' labels, which the database keeps: a message
+     * label going on or off makes the triggers add or remove it here, and a
+     * label deleted here that a message still wears is put back. See
+     * ThreadLabelSynchronizer for why PHP still writes it.
+     *
      * @var Collection<int, Label>
      */
     #[ORM\ManyToMany(targetEntity: Label::class)]
