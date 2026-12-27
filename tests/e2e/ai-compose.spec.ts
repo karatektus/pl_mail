@@ -136,7 +136,7 @@ test.describe("composer writing help", () => {
 
             // Above it, in the writing space the window opened with.
             expect(await window.locator(EDITOR).evaluate((editor) => {
-                const text = editor.innerText;
+                const text = (editor as HTMLElement).innerText;
 
                 return text.indexOf("Tuesday works well") < text.indexOf("Cheers, Robin");
             })).toBe(true);
