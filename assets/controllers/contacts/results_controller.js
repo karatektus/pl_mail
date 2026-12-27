@@ -1,3 +1,4 @@
+/* stimulusFetch: 'eager' */
 import { Controller } from "@hotwired/stimulus";
 
 /**
@@ -14,8 +15,11 @@ import { Controller } from "@hotwired/stimulus";
  * frame, and only the full page's frame advances — the docked pane shares the
  * mail's address, which a search must not take over.
  *
- * Not lazy: a search typed before a lazy controller arrived would be answered
- * without it.
+ * Not lazy, and says so on its first line: a search typed before a lazy
+ * controller arrived would be answered without it. StimulusBundle reads only
+ * 'lazy' there and loads anything else eagerly, which is its default; the
+ * marker is for AssetDeliveryTest, which wants every controller of a screen
+ * of its own to declare how it loads.
  */
 export default class extends Controller {
     connect() {
