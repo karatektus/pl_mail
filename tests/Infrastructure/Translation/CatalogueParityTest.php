@@ -116,7 +116,9 @@ final class CatalogueParityTest extends TestCase
     private static function placeholders(string $message): array
     {
         preg_match_all('/%\w+%|\{\{\s*\w+\s*\}\}|\{\s*\w+\s*\}/', $message, $matches);
-        $found = array_map(static fn (string $p): string => (string) preg_replace('/\s+/', '', $p), $matches[0]);
+        // A set, not a count: a language with more plural forms than English (Russian has three)
+        // repeats %count% once per form, and that is not a missing or extra placeholder.
+        $found = array_values(array_unique(array_map(static fn (string $p): string => (string) preg_replace('/\s+/', '', $p), $matches[0])));
         sort($found);
 
         return $found;
