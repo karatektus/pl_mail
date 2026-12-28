@@ -3859,6 +3859,11 @@ message:
             original_from: 'Origineel · %source%'
             translation: '%language% · AI'
         tag: AI-vertaling
+    zoom:
+        actual: 'Ware grootte'
+        fit: 'Passend maken'
+        in: 'Inzoomen'
+        out: 'Uitzoomen'
 mercure:
     status:
         connected: 'Live-updates actief'

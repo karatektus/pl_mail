@@ -33,7 +33,7 @@ const heights = new Map();
  *   here  → frame  "original"     "Show as sent" / "Show dark" was clicked
  */
 export default class extends Controller {
-    static targets = ["frame", "status", "row", "original", "originalGroup", "originalLabel", "images", "imagesLabel", "blockImages"];
+    static targets = ["frame", "status", "row", "original", "originalGroup", "originalLabel", "images", "imagesLabel", "blockImages", "zoomGroup", "zoomToggle", "zoomOut", "zoomIn"];
     static values  = { minHeight: { type: Number, default: 80 } };
 
     connect() {
@@ -171,6 +171,10 @@ export default class extends Controller {
             this.showRender(true === data.adapted, true === data.original);
         }
 
+        if (data.plmail === "zoom") {
+            this.showZoom(data);
+        }
+
         if (data.plmail === "mailto") {
             this.openMailto(data.href);
         }
@@ -262,16 +266,65 @@ export default class extends Controller {
      * sender (SenderExceptionPurpose::AsSent). The frame starts from the
      * message's own choice, else the sender's.
      */
+    syncRowVisibility() {
+        if (!this.hasRowTarget) return;
+
+        const hasOriginal = this.hasOriginalGroupTarget && !this.originalGroupTarget.hidden;
+        const hasZoom = this.hasZoomGroupTarget && !this.zoomGroupTarget.hidden;
+        this.rowTarget.hidden = !this.hasImagesTarget && !hasOriginal && !hasZoom;
+    }
+
     showRender(adapted, original) {
         if (!this.hasOriginalTarget) return;
 
         this.originalGroupTarget.hidden = !(adapted || original);
-        this.rowTarget.hidden = this.originalGroupTarget.hidden && !this.hasImagesTarget;
+        this.syncRowVisibility();
         this.originalTarget.setAttribute("aria-pressed", original ? "true" : "false");
         this.originalLabelTarget.textContent = original
             ? this.originalTarget.dataset.labelAdapted
             : this.originalTarget.dataset.labelOriginal;
         this.syncHead();
+    }
+
+    showZoom(data) {
+        if (!this.hasZoomGroupTarget) return;
+
+        const scale = Number(data.scale);
+        const min = Number(data.min) || 0.35;
+        const max = Number(data.max) || 2.0;
+        const overflows = true === data.overflows;
+        const scaled = Number.isFinite(scale) && Math.abs(scale - 1) >= 0.02;
+
+        this.zoomGroupTarget.hidden = !(overflows || scaled);
+        this.syncRowVisibility();
+
+        if (this.hasZoomToggleTarget) {
+            const pct = Math.round((Number.isFinite(scale) ? scale : 1) * 100);
+            const fitLabel = this.zoomToggleTarget.dataset.labelFit;
+            const actualLabel = this.zoomToggleTarget.dataset.labelActual;
+            this.zoomToggleTarget.textContent = scaled ? `${pct}%` : fitLabel;
+            this.zoomToggleTarget.title = scaled ? actualLabel : fitLabel;
+            this.zoomToggleTarget.setAttribute("aria-label", scaled ? `${actualLabel} (${pct}%)` : fitLabel);
+            this.zoomToggleTarget.setAttribute("aria-pressed", scaled ? "true" : "false");
+        }
+        if (this.hasZoomOutTarget) {
+            this.zoomOutTarget.disabled = Number.isFinite(scale) && scale <= min + 0.01;
+        }
+        if (this.hasZoomInTarget) {
+            this.zoomInTarget.disabled = Number.isFinite(scale) && scale >= max - 0.01;
+        }
+    }
+
+    zoomIn() {
+        this.post({ plmail: "zoom", action: "in" });
+    }
+
+    zoomOut() {
+        this.post({ plmail: "zoom", action: "out" });
+    }
+
+    toggleZoom() {
+        this.post({ plmail: "zoom", action: "fit" });
     }
 
     /** Turns this message, and keeps the choice for it and this reader (keep_choice.js). */

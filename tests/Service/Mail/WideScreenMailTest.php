@@ -163,6 +163,18 @@ final class WideScreenMailTest extends KernelTestCase
         self::assertSame('599{width:100%}', $this->document($safe)->getElementById('t')?->getAttribute('data-plmail-narrow'));
     }
 
+    /** A missing closing brace at the end of a style tag is auto-closed like browsers do. */
+    public function testUnclosedMediaBlockAtEndOfStylesheetStillApplies(): void
+    {
+        $safe = $this->sanitize(
+            '<html><head><style>'
+            . '@media only screen and (max-width: 600px) { .wrap { width: 100% !important; }'
+            . '</style></head><body><table id="t" class="wrap" style="width: 600px"><tr><td>x</td></tr></table></body></html>',
+        );
+
+        self::assertSame('600{width:100%}', $this->document($safe)->getElementById('t')?->getAttribute('data-plmail-narrow'));
+    }
+
     /** Shown, the kept rules apply at the widths they ask for and nowhere else. */
     public function testTheShownBodyCarriesTheRuleAsAMediaQuery(): void
     {

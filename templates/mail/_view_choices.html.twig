@@ -135,4 +135,34 @@ date, with the links alone.
             </div>
         {% endif %}
     </div>
+    <div class="flex items-center gap-1" hidden data-mail--message-frame-target="zoomGroup" data-testid="zoom-choices">
+        <button type="button"
+                data-mail--message-frame-target="zoomOut"
+                data-action="mail--message-frame#zoomOut"
+                data-testid="zoom-out"
+                aria-label="{{ 'message.zoom.out'|trans }}"
+                title="{{ 'message.zoom.out'|trans }}"
+                class="inline-flex items-center justify-center w-6 h-6 rounded text-ink-muted hover:text-ink hover:bg-hover disabled:opacity-40 disabled:pointer-events-none cursor-pointer">
+            <i class="fa-solid fa-magnifying-glass-minus text-[11px]" aria-hidden="true"></i>
+        </button>
+        <button type="button"
+                data-mail--message-frame-target="zoomToggle"
+                data-action="mail--message-frame#toggleZoom"
+                data-testid="zoom-toggle"
+                data-label-fit="{{ 'message.zoom.fit'|trans }}"
+                data-label-actual="{{ 'message.zoom.actual'|trans }}"
+                aria-pressed="false"
+                class="px-1.5 h-6 rounded font-medium tabular-nums text-ink-muted hover:text-ink hover:bg-hover cursor-pointer">
+            {{ 'message.zoom.fit'|trans }}
+        </button>
+        <button type="button"
+                data-mail--message-frame-target="zoomIn"
+                data-action="mail--message-frame#zoomIn"
+                data-testid="zoom-in"
+                aria-label="{{ 'message.zoom.in'|trans }}"
+                title="{{ 'message.zoom.in'|trans }}"
+                class="inline-flex items-center justify-center w-6 h-6 rounded text-ink-muted hover:text-ink hover:bg-hover disabled:opacity-40 disabled:pointer-events-none cursor-pointer">
+            <i class="fa-solid fa-magnifying-glass-plus text-[11px]" aria-hidden="true"></i>
+        </button>
+    </div>
 </div>

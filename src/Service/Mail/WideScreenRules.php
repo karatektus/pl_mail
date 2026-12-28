@@ -218,7 +218,9 @@ final class WideScreenRules
             }
         }
 
-        return null;
+        // CSS auto-closes open blocks at the end of a stylesheet; recover an
+        // unclosed @media block instead of discarding all of its rules.
+        return $depth > 0 ? $length : null;
     }
 
     /**

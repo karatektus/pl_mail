@@ -30,42 +30,77 @@
     var lastHeight = -1;
     var lastWidth = window.innerWidth;
 
-    // Fit-to-width scaling for fixed-width desktop emails on narrow frames
-    // (#1325). Responsive emails whose max-width rules already fit the frame
-    // have scrollWidth <= available and stay at scale 1 (native font size).
-    // Fixed-width 600px+ tables (or mail stored before max-width rules were
-    // kept) scale down to fit the frame, floored at MIN_FIT_SCALE so extreme
-    // wide tables stay legible and fall back to horizontal scrolling.
-    var MIN_FIT_SCALE = 0.45;
-    var fitScale = 1;
-    var fitWidth = function () {
+    // Accessibility-first scaling and in-frame zoom (#1325).
+    // Responsive emails whose max-width rules fit the frame stay at scale 1.
+    // Fixed-width emails that only overflow slightly (>= AUTO_FIT_FLOOR) shrink
+    // gently to fit without hurting readability. Wider fixed-width emails that
+    // would shrink text below AUTO_FIT_FLOOR stay at 100% readable size with
+    // horizontal scrolling by default, while reporting overflow to the parent
+    // so the reader can tap Fit, step with +/-, or pinch-zoom inside the mail.
+    var AUTO_FIT_FLOOR = 0.85;
+    var MIN_ZOOM = 0.35;
+    var MAX_ZOOM = 2.0;
+    var ZOOM_STEP = 0.15;
+    var zoomMode = "auto";
+    var customScale = 1;
+    var currentScale = 1;
+    var lastZoomReport = "";
+
+    var applyScale = function (forceReport) {
         var docEl = document.documentElement;
         var body = document.body;
         if (!body) { return; }
 
-        if (fitScale !== 1) {
+        if (Math.abs(currentScale - 1) >= 0.001) {
             body.style.removeProperty("transform");
             body.style.removeProperty("transform-origin");
             body.style.removeProperty("width");
             docEl.style.removeProperty("overflow-x");
             docEl.style.removeProperty("overflow-y");
-            fitScale = 1;
+            currentScale = 1;
         }
 
         var available = docEl.clientWidth;
         if (available <= 0) { return; }
 
         var natural = Math.ceil(body.scrollWidth);
-        if (natural <= available + 1) { return; }
+        var overflows = natural > available + 1;
+        var fitScale = overflows ? Math.max(MIN_ZOOM, available / natural) : 1;
 
-        var scale = Math.max(MIN_FIT_SCALE, available / natural);
-        fitScale = scale;
+        var target = 1;
+        if (zoomMode === "fit") {
+            target = fitScale;
+        } else if (zoomMode === "custom") {
+            target = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, customScale));
+            if (Math.abs(target - 1) < 0.02) { target = 1; }
+        } else if (overflows && available / natural >= AUTO_FIT_FLOOR) {
+            target = available / natural;
+        }
 
-        body.style.width = natural + "px";
-        body.style.transformOrigin = "top left";
-        body.style.transform = "scale(" + scale + ")";
-        docEl.style.overflowY = "hidden";
-        docEl.style.overflowX = natural * scale > available + 1 ? "auto" : "hidden";
+        currentScale = target;
+
+        if (Math.abs(currentScale - 1) >= 0.001) {
+            var layoutW = currentScale < 1 ? natural : Math.max(natural, available);
+            body.style.width = layoutW + "px";
+            body.style.transformOrigin = "top left";
+            body.style.transform = "scale(" + currentScale.toFixed(4) + ")";
+            docEl.style.overflowY = "hidden";
+            docEl.style.overflowX = layoutW * currentScale > available + 1 ? "auto" : "hidden";
+        }
+
+        var report = currentScale.toFixed(3) + ":" + fitScale.toFixed(3) + ":" + (overflows ? "1" : "0") + ":" + zoomMode;
+        if (forceReport === true || report !== lastZoomReport) {
+            lastZoomReport = report;
+            send({
+                plmail: "zoom",
+                scale: currentScale,
+                fitScale: fitScale,
+                overflows: overflows,
+                mode: zoomMode,
+                min: MIN_ZOOM,
+                max: MAX_ZOOM,
+            });
+        }
     };
 
     // What the content needs, never what the frame has. The root's scrollHeight
@@ -76,21 +111,62 @@
     // adds what overflows that box. Rounded up: rounded down, a fraction of a
     // pixel is left over and the frame grows a scrollbar for it.
     var measure = function () {
-        var root = document.documentElement.getBoundingClientRect();
-        var body = document.body.getBoundingClientRect();
-        if (fitScale < 1) {
-            var scaled = Math.max(body.bottom - root.top, (body.top - root.top) + document.body.scrollHeight * fitScale);
+        var rootRect = document.documentElement.getBoundingClientRect();
+        var bodyRect = document.body.getBoundingClientRect();
+        if (Math.abs(currentScale - 1) >= 0.001) {
+            var scaled = Math.max(bodyRect.bottom - rootRect.top, (bodyRect.top - rootRect.top) + document.body.scrollHeight * currentScale);
             var hScroll = window.innerHeight - document.documentElement.clientHeight;
             return Math.ceil(scaled + (hScroll > 0 ? hScroll : 0));
         }
-        return Math.ceil(Math.max(root.height, body.top - root.top + document.body.scrollHeight));
+        return Math.ceil(Math.max(rootRect.height, bodyRect.top - rootRect.top + document.body.scrollHeight));
     };
     var reportHeight = function (force) {
-        fitWidth();
+        applyScale(force);
         var height = measure();
         if (force === true || height !== lastHeight) { lastHeight = height; send({ plmail: "height", height: height }); }
     };
     var changed = function () { reportHeight(false); };
+
+    // Two-finger pinch-to-zoom on the email body so touch readers can zoom in
+    // or out on mail content without magnifying the surrounding app chrome.
+    var pinchStartDist = 0;
+    var pinchStartScale = 1;
+    var pinchRaf = 0;
+    var pinchPendingScale = 1;
+    var touchDistance = function (touches) {
+        var dx = touches[1].clientX - touches[0].clientX;
+        var dy = touches[1].clientY - touches[0].clientY;
+        return Math.sqrt(dx * dx + dy * dy);
+    };
+    document.addEventListener("touchstart", function (event) {
+        if (event.touches && event.touches.length === 2) {
+            pinchStartDist = touchDistance(event.touches);
+            pinchStartScale = currentScale;
+        }
+    }, { passive: true });
+    document.addEventListener("touchmove", function (event) {
+        if (!event.touches || event.touches.length !== 2 || pinchStartDist <= 10) { return; }
+        event.preventDefault();
+        var dist = touchDistance(event.touches);
+        pinchPendingScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, pinchStartScale * (dist / pinchStartDist)));
+        if (!pinchRaf) {
+            pinchRaf = window.requestAnimationFrame(function () {
+                pinchRaf = 0;
+                zoomMode = "custom";
+                customScale = pinchPendingScale;
+                reportHeight(false);
+            });
+        }
+    }, { passive: false });
+    var endPinch = function (event) {
+        if (pinchStartDist > 0 && (!event.touches || event.touches.length < 2)) {
+            pinchStartDist = 0;
+            if (pinchRaf) { window.cancelAnimationFrame(pinchRaf); pinchRaf = 0; }
+            reportHeight(true);
+        }
+    };
+    document.addEventListener("touchend", endPinch, { passive: true });
+    document.addEventListener("touchcancel", endPinch, { passive: true });
 
     // The backstop for the same loop by any other route — a stylesheet rule
     // rather than an inline style, which dropViewportUnits() does not reach.
@@ -641,6 +717,36 @@
         if (event.data.plmail === "original") {
             original = event.data.on === true;
             render();
+        }
+
+        // Zoom and fit commands from the parent view-choices controls (#1325).
+        if (event.data.plmail === "zoom") {
+            var action = event.data.action;
+            if (action === "in") {
+                zoomMode = "custom";
+                var nextIn = Math.min(MAX_ZOOM, Math.round((currentScale + ZOOM_STEP) * 100) / 100);
+                if (currentScale < 1 && nextIn > 1) { nextIn = 1; }
+                customScale = nextIn;
+                reportHeight(true);
+            } else if (action === "out") {
+                zoomMode = "custom";
+                var nextOut = Math.max(MIN_ZOOM, Math.round((currentScale - ZOOM_STEP) * 100) / 100);
+                if (currentScale > 1 && nextOut < 1) { nextOut = 1; }
+                customScale = nextOut;
+                reportHeight(true);
+            } else if (action === "fit") {
+                if (Math.abs(currentScale - 1) >= 0.02 || zoomMode === "fit") {
+                    zoomMode = "custom";
+                    customScale = 1;
+                } else {
+                    zoomMode = "fit";
+                }
+                reportHeight(true);
+            } else if (action === "reset") {
+                zoomMode = "custom";
+                customScale = 1;
+                reportHeight(true);
+            }
         }
     });
 

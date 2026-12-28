@@ -3835,6 +3835,11 @@ message:
             original_from: '원문 · %source%'
             translation: '%language% · AI'
         tag: 'AI 번역'
+    zoom:
+        actual: '실제 크기'
+        fit: '너비에 맞추기'
+        in: '확대'
+        out: '축소'
 mercure:
     status:
         connected: '실시간 업데이트 연결됨'

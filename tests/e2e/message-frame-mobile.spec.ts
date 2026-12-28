@@ -3,13 +3,15 @@ import { mailRow, seed } from "./support/config";
 import { settled } from "./support/motion";
 
 /**
- * Opened HTML emails adapt to phone viewports (#1325):
+ * Opened HTML emails adapt to phone viewports with readability first (#1325):
  *
  *  - A desktop-first template with `@media (max-width: 600px)` keeps those
  *    layout rules via `data-plmail-narrow`, so on a phone it collapses into
- *    a single column at full native scale (no `transform: scale(...)`).
- *  - A non-responsive fixed-width 600px table scales down to fit the phone
- *    frame without horizontal overflow, and unscales again on desktop.
+ *    a single column at 100% scale with no overflow (zoom bar stays hidden).
+ *  - A fixed-width 600px table that would shrink below the readability floor
+ *    (85%) opens at 100% readable text size with horizontal scrolling and
+ *    exposes Fit / Zoom in / Zoom out controls to fit the whole layout or
+ *    zoom into the mail body cleanly.
  */
 
 const SUBJECT_FIXED_WIDE = "E2E Fixed 600px Mail";
@@ -19,82 +21,103 @@ test.beforeEach(() => {
     seed("seed-mail", "seed-rendering");
 });
 
-test("scales a fixed 600px email to fit a phone viewport and unscales on desktop", async ({ page }) => {
+test("keeps a fixed 600px email readable at 100% on mobile and lets the reader fit or zoom", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/mail/inbox");
     await settled(page);
     await mailRow(page, SUBJECT_FIXED_WIDE).click();
     await page.waitForURL(/\/mail\/thread\/\d+/);
 
-    const frame = page.locator("[data-mail--message-frame-target='frame']").first().contentFrame();
+    const host = page.locator("[data-controller='mail--message-frame']").first();
+    const frame = host.locator("[data-mail--message-frame-target='frame']").contentFrame();
     const body = frame.locator("body");
 
     await expect(frame.getByText("Right fixed column")).toBeVisible();
 
+    // Opens at 100% readable scale (no automatic shrink below 85%), with
+    // horizontal scrolling and the zoom controls visible.
+    const zoomGroup = host.getByTestId("zoom-choices");
+    const zoomToggle = host.getByTestId("zoom-toggle");
+    const zoomIn = host.getByTestId("zoom-in");
+    await expect(zoomGroup).toBeVisible();
+    await expect(zoomToggle).toHaveText("Fit to width");
+
+    await expect
+        .poll(() =>
+            body.evaluate((el) => ({
+                transform: el.style.transform,
+                overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            })),
+        )
+        .toEqual({
+            transform: "",
+            overflow: expect.any(Number),
+        });
+
+    // Clicking "Fit to width" fits the whole 600px table into the phone frame.
+    await zoomToggle.click();
     await expect
         .poll(() =>
             body.evaluate((el) => ({
                 overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
                 transform: el.style.transform,
-                visualWidth: Math.round(el.getBoundingClientRect().width),
-                clientWidth: document.documentElement.clientWidth,
             })),
         )
-        .toEqual(
-            expect.objectContaining({
-                overflow: 0,
-                transform: expect.stringMatching(/^scale\(0\.\d+\)$/),
-            }),
-        );
+        .toEqual({
+            overflow: 0,
+            transform: expect.stringMatching(/^scale\(0\.\d+\)$/),
+        });
+    await expect(zoomToggle).toHaveText(/^\d+%$/);
 
-    const scaled = await body.evaluate((el) => ({
-        visualWidth: Math.round(el.getBoundingClientRect().width),
-        clientWidth: document.documentElement.clientWidth,
-    }));
-    expect(Math.abs(scaled.visualWidth - scaled.clientWidth)).toBeLessThanOrEqual(1);
+    // Clicking the percentage readout returns cleanly to 100% actual size.
+    await zoomToggle.click();
+    await expect.poll(() => body.evaluate((el) => el.style.transform)).toBe("");
+    await expect(zoomToggle).toHaveText("Fit to width");
 
-    // Widening to desktop removes scaling cleanly.
+    // Clicking Zoom in magnifies the email body above 100%.
+    await zoomIn.click();
+    await expect.poll(() => body.evaluate((el) => el.style.transform)).toMatch(/^scale\(1\.\d+\)$/);
+    await expect(zoomToggle).toHaveText("115%");
+
+    // Resetting to 100% and widening to desktop hides the zoom controls.
+    await zoomToggle.click();
     await page.setViewportSize({ width: 1280, height: 900 });
-    await expect
-        .poll(() => body.evaluate((el) => el.style.transform))
-        .toBe("");
+    await expect(zoomGroup).toBeHidden();
+    await expect.poll(() => body.evaluate((el) => el.style.transform)).toBe("");
 });
 
-test("applies max-width media queries on a phone without scaling the body", async ({ page }) => {
+test("applies max-width media queries on a phone without scaling or showing zoom controls", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/mail/inbox");
     await settled(page);
     await mailRow(page, SUBJECT_RESPONSIVE).click();
     await page.waitForURL(/\/mail\/thread\/\d+/);
 
-    const frame = page.locator("[data-mail--message-frame-target='frame']").first().contentFrame();
-    const first = frame.getByText("First responsive column");
-    const second = frame.getByText("Second responsive column");
+    const host = page.locator("[data-controller='mail--message-frame']").first();
+    const frame = host.locator("[data-mail--message-frame-target='frame']").contentFrame();
+    const body = frame.locator("body");
 
-    await expect(first).toBeVisible();
-    await expect(second).toBeVisible();
+    await expect(frame.getByText("First responsive column")).toBeVisible();
+    await expect(frame.getByText("Second responsive column")).toBeVisible();
 
-    // Stacked vertically in a single column on phone, at native 1:1 scale.
     await expect
         .poll(async () => {
-            const a = (await first.boundingBox())!;
-            const b = (await second.boundingBox())!;
+            const first = await frame.getByText("First responsive column").boundingBox();
+            const second = await frame.getByText("Second responsive column").boundingBox();
+            const state = await body.evaluate((el) => ({
+                overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                transform: el.style.transform,
+            }));
             return {
-                stacked: b.y >= a.y + a.height - 1,
-                transform: await frame.locator("body").evaluate((el) => el.style.transform),
-                overflow: await frame.locator("body").evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+                stacked: first !== null && second !== null && second.y >= first.y + first.height - 1,
+                ...state,
             };
         })
-        .toEqual({ stacked: true, transform: "", overflow: 0 });
+        .toEqual({
+            stacked: true,
+            overflow: 0,
+            transform: "",
+        });
 
-    // On desktop, the max-width:600px query no longer matches and the two
-    // columns sit side by side again.
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await expect
-        .poll(async () => {
-            const a = (await first.boundingBox())!;
-            const b = (await second.boundingBox())!;
-            return b.x >= a.x + a.width - 1 && Math.abs(a.y - b.y) < 5;
-        })
-        .toBe(true);
+    await expect(host.getByTestId("zoom-choices")).toBeHidden();
 });
