@@ -29,6 +29,45 @@
 
     var lastHeight = -1;
     var lastWidth = window.innerWidth;
+
+    // Fit-to-width scaling for fixed-width desktop emails on narrow frames
+    // (#1325). Responsive emails whose max-width rules already fit the frame
+    // have scrollWidth <= available and stay at scale 1 (native font size).
+    // Fixed-width 600px+ tables (or mail stored before max-width rules were
+    // kept) scale down to fit the frame, floored at MIN_FIT_SCALE so extreme
+    // wide tables stay legible and fall back to horizontal scrolling.
+    var MIN_FIT_SCALE = 0.45;
+    var fitScale = 1;
+    var fitWidth = function () {
+        var docEl = document.documentElement;
+        var body = document.body;
+        if (!body) { return; }
+
+        if (fitScale !== 1) {
+            body.style.removeProperty("transform");
+            body.style.removeProperty("transform-origin");
+            body.style.removeProperty("width");
+            docEl.style.removeProperty("overflow-x");
+            docEl.style.removeProperty("overflow-y");
+            fitScale = 1;
+        }
+
+        var available = docEl.clientWidth;
+        if (available <= 0) { return; }
+
+        var natural = Math.ceil(body.scrollWidth);
+        if (natural <= available + 1) { return; }
+
+        var scale = Math.max(MIN_FIT_SCALE, available / natural);
+        fitScale = scale;
+
+        body.style.width = natural + "px";
+        body.style.transformOrigin = "top left";
+        body.style.transform = "scale(" + scale + ")";
+        docEl.style.overflowY = "hidden";
+        docEl.style.overflowX = natural * scale > available + 1 ? "auto" : "hidden";
+    };
+
     // What the content needs, never what the frame has. The root's scrollHeight
     // is not that: it is at least the viewport, and in here the viewport is the
     // frame, so a mail measured tall once (an image that failed, a narrow pane
@@ -39,9 +78,15 @@
     var measure = function () {
         var root = document.documentElement.getBoundingClientRect();
         var body = document.body.getBoundingClientRect();
+        if (fitScale < 1) {
+            var scaled = Math.max(body.bottom - root.top, (body.top - root.top) + document.body.scrollHeight * fitScale);
+            var hScroll = window.innerHeight - document.documentElement.clientHeight;
+            return Math.ceil(scaled + (hScroll > 0 ? hScroll : 0));
+        }
         return Math.ceil(Math.max(root.height, body.top - root.top + document.body.scrollHeight));
     };
     var reportHeight = function (force) {
+        fitWidth();
         var height = measure();
         if (force === true || height !== lastHeight) { lastHeight = height; send({ plmail: "height", height: height }); }
     };

@@ -579,6 +579,42 @@ class MessageBackfillRepository extends ServiceEntityRepository
     }
 
     /**
+     * Messages whose original has a media query asking for a maximum width:
+     * the set the narrow-screen repair walks so desktop-first emails gain
+     * their mobile layout rules.
+     *
+     * @return list<Message>
+     */
+    public function findWithMaxWidthMediaQuery(int $afterId, int $limit): array
+    {
+        return $this->maxWidthMediaQueryBuilder($afterId)
+            ->orderBy('m.id', SortDirection::Ascending)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /** Counted through the same builder, so the total and the walk agree. */
+    public function countWithMaxWidthMediaQuery(): int
+    {
+        return (int) $this->maxWidthMediaQueryBuilder(0)
+            ->select('COUNT(m.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /** Shared so the count and the walk can never disagree about the set. */
+    private function maxWidthMediaQueryBuilder(int $afterId): \Doctrine\ORM\QueryBuilder
+    {
+        return $this->createQueryBuilder('m')
+            ->andWhere('m.id > :afterId')
+            ->andWhere('m.bodyHtml IS NOT NULL')
+            ->andWhere("LOWER(m.bodyHtml) LIKE '%@media%'")
+            ->andWhere("(LOWER(m.bodyHtml) LIKE '%max-width%' OR LOWER(m.bodyHtml) LIKE '%max-device-width%' OR LOWER(m.bodyHtml) LIKE '%width <=%' OR LOWER(m.bodyHtml) LIKE '%width<=%' OR LOWER(m.bodyHtml) LIKE '%width <%')")
+            ->setParameter('afterId', $afterId);
+    }
+
+    /**
      * Messages whose sanitized body shows an Outlook conditional-comment
      * marker as text — the set the conditional-comment repair has to walk.
      *

@@ -10,29 +10,31 @@ use SplObjectStorage;
 use Throwable;
 
 /**
- * Keeps a mail's wide-screen rules for the browser to apply, on the elements
- * they are for.
+ * Keeps a mail's width-responsive layout rules for the browser to apply, on
+ * the elements they are for.
  *
- * Some templates are built for the phone first: the plain rules lay the mail
- * out in one column, and the desktop layout is switched on inside a
- * minimum-width media query, `@media only screen and (min-width:640px)`. The
- * inliner writes plain rules onto the elements and leaves media queries out,
- * since it cannot know the screen, so such a mail showed its phone layout on
- * a desktop as well: two columns meant to sit side by side came out stacked.
- * Writing those rules on as plain rules would fix the desktop and break the
- * phone, which then got a 600px layout on a 390px screen.
+ * Mobile-first templates lay the mail out in one column with plain rules and
+ * switch the desktop layout on inside a minimum-width media query, such as
+ * `@media only screen and (min-width:640px)`. Desktop-first templates do the
+ * opposite: they inline a ~600px desktop layout and collapse it for phones
+ * inside a maximum-width media query, such as `@media (max-width:600px)`.
+ *
+ * The inliner writes plain rules onto the elements and leaves media queries
+ * out, since it cannot know the viewport. Writing either set onto elements as
+ * plain rules would break the opposite screen size.
  *
  * So the decision is left where Gmail leaves it, to the browser that shows
- * the mail. Before the stylesheet is inlined, every element such a rule
- * matches gets the rule's declarations in `data-plmail-wide`, as
- * `640{display:table-cell;width:300px}`, the width in CSS pixels. The
- * sanitizer keeps that attribute, and WideScreenLayout turns it back into a
- * media query when the message is shown, so it applies where the frame is that
- * wide and nowhere else. The stylesheet itself never reaches the stored body.
+ * the mail. Before the stylesheet is inlined, every element a width query
+ * matches gets its declarations in `data-plmail-wide` (for min-width) or
+ * `data-plmail-narrow` (for max-width), as `640{display:table-cell;width:300px}`
+ * in CSS pixels. The sanitizer keeps both attributes, and WideScreenLayout
+ * turns them back into media queries when the message is shown, so each rule
+ * applies only at the frame width it asks for. The stylesheet itself never
+ * reaches the stored body.
  *
  * Only what is needed for a layout: a query that asks for a screen (or any
- * medium) of at least some width, and nothing else. A maximum width, print,
- * a colour scheme or `not` is still left out, as before. Colours and
+ * medium) of at least or at most some width, and nothing else. Print, a
+ * colour scheme, `not`, or mixed min/max queries stay out. Colours and
  * backgrounds are left out too: the dark reading pane recolours a mail's
  * inline styles, and a colour it cannot see would not be recoloured.
  */
@@ -40,14 +42,19 @@ final class WideScreenRules
 {
     public const string ATTRIBUTE = 'data-plmail-wide';
 
+    public const string NARROW_ATTRIBUTE = 'data-plmail-narrow';
+
     /** What `em` and `rem` come to in a media query: the browser's default font size. */
     private const int PX_PER_EM = 16;
 
-    private const string MIN_WIDTH_CONDITION = '/^\(\s*min-width\s*:\s*(\d+(?:\.\d+)?)\s*(px|r?em)\s*\)$/i';
+    private const string MIN_WIDTH_CONDITION = '/^\(\s*(?:min-width\s*:\s*|width\s*>=\s*)(\d+(?:\.\d+)?)\s*(px|r?em)\s*\)$/i';
+
+    private const string MAX_WIDTH_CONDITION = '/^\(\s*(?:max-(?:device-)?width\s*:\s*|width\s*(<=|<)\s*)(\d+(?:\.\d+)?)\s*(px|r?em)\s*\)$/i';
 
     /**
-     * The body with `data-plmail-wide` on every element a wide-screen rule
-     * matches, or the body as it was when its stylesheets have none.
+     * The body with `data-plmail-wide` and/or `data-plmail-narrow` on every
+     * element a width-responsive layout rule matches, or the body as it was
+     * when its stylesheets have none.
      */
     public static function mark(string $html): string
     {
@@ -58,7 +65,7 @@ final class WideScreenRules
         }
 
         foreach ($styles[1] as $css) {
-            foreach (self::wideScreenBlocks((string) preg_replace('/\/\*.*?\*\//s', '', $css)) as $block) {
+            foreach (self::widthBlocks((string) preg_replace('/\/\*.*?\*\//s', '', $css)) as $block) {
                 $blocks[] = $block;
             }
         }
@@ -75,8 +82,12 @@ final class WideScreenRules
 
         /** @var SplObjectStorage<Element, array<int, array<string, array{string, bool}>>> $wide */
         $wide = new SplObjectStorage();
+        /** @var SplObjectStorage<Element, array<int, array<string, array{string, bool}>>> $narrow */
+        $narrow = new SplObjectStorage();
 
-        foreach ($blocks as [$px, $rules]) {
+        foreach ($blocks as [$kind, $px, $rules]) {
+            $bucket = 'min' === $kind ? $wide : $narrow;
+
             foreach ($rules as [$selector, $declarations]) {
                 try {
                     $elements = $document->querySelectorAll($selector);
@@ -85,8 +96,8 @@ final class WideScreenRules
                 }
 
                 foreach ($elements as $element) {
-                    $own    = self::declarations((string) $element->getAttribute('style'));
-                    $byWidth = $wide->offsetExists($element) ? $wide[$element] : [];
+                    $own     = self::declarations((string) $element->getAttribute('style'));
+                    $byWidth = $bucket->offsetExists($element) ? $bucket[$element] : [];
 
                     foreach ($declarations as $property => [$value, $important]) {
                         // The element's own style outranks a rule, unless the
@@ -104,18 +115,33 @@ final class WideScreenRules
                         $byWidth[$px][$property] = [$value, $important];
                     }
 
-                    $wide[$element] = $byWidth;
+                    $bucket[$element] = $byWidth;
                 }
             }
         }
 
-        if (0 === $wide->count()) {
+        if (0 === $wide->count() && 0 === $narrow->count()) {
             return $html;
         }
 
-        foreach ($wide as $element) {
-            $byWidth = $wide[$element];
-            ksort($byWidth);
+        self::writeAttributes($wide, self::ATTRIBUTE, ascending: true);
+        self::writeAttributes($narrow, self::NARROW_ATTRIBUTE, ascending: false);
+
+        return $document->saveHtml();
+    }
+
+    /**
+     * Write collected width breakpoints onto their elements. Minimum-width
+     * rules sort ascending (wider wins at wider viewports); maximum-width
+     * rules sort descending (narrower wins on smaller phones).
+     *
+     * @param SplObjectStorage<Element, array<int, array<string, array{string, bool}>>> $bucket
+     */
+    private static function writeAttributes(SplObjectStorage $bucket, string $attribute, bool $ascending): void
+    {
+        foreach ($bucket as $element) {
+            $byWidth = $bucket[$element];
+            $ascending ? ksort($byWidth) : krsort($byWidth);
             $value = '';
 
             foreach ($byWidth as $px => $properties) {
@@ -131,20 +157,18 @@ final class WideScreenRules
             }
 
             if ('' !== $value) {
-                $element->setAttribute(self::ATTRIBUTE, $value);
+                $element->setAttribute($attribute, $value);
             }
         }
-
-        return $document->saveHtml();
     }
 
     /**
-     * Each `@media` block whose query asks for a minimum width and nothing
-     * else, with that width and its rules.
+     * Each `@media` block whose query asks purely for a minimum width or
+     * purely for a maximum width, with its direction, width, and rules.
      *
-     * @return list<array{int, list<array{string, array<string, array{string, bool}>}>}>
+     * @return list<array{'min'|'max', int, list<array{string, array<string, array{string, bool}>}>}>
      */
-    private static function wideScreenBlocks(string $css): array
+    private static function widthBlocks(string $css): array
     {
         $blocks = [];
         $offset = 0;
@@ -163,13 +187,13 @@ final class WideScreenRules
                 break;
             }
 
-            $px = self::minimumWidth(substr($css, $start + 6, $open - $start - 6));
+            $bound = self::widthBound(substr($css, $start + 6, $open - $start - 6));
 
-            if (null !== $px) {
+            if (null !== $bound) {
                 $rules = self::rules(substr($css, $open + 1, $close - $open - 1));
 
                 if ([] !== $rules) {
-                    $blocks[] = [$px, $rules];
+                    $blocks[] = [$bound[0], $bound[1], $rules];
                 }
             }
 
@@ -196,13 +220,18 @@ final class WideScreenRules
     }
 
     /**
-     * The width in CSS pixels a query list asks for, when every query in it
-     * asks for a screen (or any medium) of at least some width and nothing
-     * else; null for any other list. With more than one query the narrowest
-     * is taken, since the list holds wherever one of them does.
+     * The width bound in CSS pixels a query list asks for, when every query in
+     * it asks for a screen (or any medium) of at least or at most some width
+     * (all in the same direction) and nothing else; null for any other list.
+     *
+     * With more than one comma-separated query: min-width takes the narrowest
+     * (holds wherever any branch holds) and max-width takes the widest.
+     *
+     * @return array{'min'|'max', int}|null
      */
-    private static function minimumWidth(string $prelude): ?int
+    private static function widthBound(string $prelude): ?array
     {
+        $kind   = null;
         $widths = [];
 
         foreach (explode(',', $prelude) as $query) {
@@ -215,25 +244,53 @@ final class WideScreenRules
                 return null;
             }
 
-            $width = null;
+            $queryKind = null;
+            $width     = null;
 
             foreach ($parts as $condition) {
-                if (1 !== preg_match(self::MIN_WIDTH_CONDITION, trim($condition), $m)) {
-                    return null;
+                $trimmed = trim($condition);
+
+                if (1 === preg_match(self::MIN_WIDTH_CONDITION, $trimmed, $m)) {
+                    if ('max' === $queryKind) {
+                        return null;
+                    }
+
+                    $queryKind = 'min';
+                    $px        = 'px' === strtolower($m[2]) ? (float) $m[1] : (float) $m[1] * self::PX_PER_EM;
+                    $width     = max($width ?? 0, (int) ceil($px));
+
+                    continue;
                 }
 
-                $px    = 'px' === strtolower($m[2]) ? (float) $m[1] : (float) $m[1] * self::PX_PER_EM;
-                $width = max($width ?? 0, (int) ceil($px));
-            }
+                if (1 === preg_match(self::MAX_WIDTH_CONDITION, $trimmed, $m)) {
+                    if ('min' === $queryKind) {
+                        return null;
+                    }
 
-            if (null === $width) {
+                    $queryKind = 'max';
+                    $px        = 'px' === strtolower($m[3]) ? (float) $m[2] : (float) $m[2] * self::PX_PER_EM;
+                    $boundPx   = '<' === $m[1] ? max(0, (int) ceil($px) - 1) : (int) floor($px);
+                    $width     = null === $width ? $boundPx : min($width, $boundPx);
+
+                    continue;
+                }
+
                 return null;
             }
 
+            if (null === $queryKind || null === $width) {
+                return null;
+            }
+
+            if (null !== $kind && $kind !== $queryKind) {
+                return null;
+            }
+
+            $kind     = $queryKind;
             $widths[] = $width;
         }
 
-        return min($widths);
+        return [$kind, 'min' === $kind ? min($widths) : max($widths)];
     }
 
     /**

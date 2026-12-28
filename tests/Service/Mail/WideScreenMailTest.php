@@ -86,30 +86,78 @@ final class WideScreenMailTest extends KernelTestCase
     /** The rules are for showing this mail: a quote of it that is sent on has none. */
     public function testAQuoteDoesNotCarryTheRules(): void
     {
-        self::assertStringNotContainsString('data-plmail-wide', $this->sanitizer->sanitizeQuotedBody($this->sanitize(self::PHONE_FIRST)));
+        $quoted = $this->sanitizer->sanitizeQuotedBody($this->sanitize(self::PHONE_FIRST));
+
+        self::assertStringNotContainsString('data-plmail-wide', $quoted);
+        self::assertStringNotContainsString('data-plmail-narrow', $quoted);
     }
 
-    /** No minimum-width query, no attribute: a narrow-screen rule is still left out. */
-    public function testANarrowScreenRuleLeavesNoTrace(): void
+    /**
+     * Desktop-first templates inline their wide layout and switch to mobile
+     * inside max-width queries. Those rules are kept in data-plmail-narrow,
+     * sorted descending so narrower breakpoints override wider ones, while
+     * colours stay out for the dark reading pane.
+     */
+    public function testNarrowScreenRulesAreKeptInDescendingWidthOrder(): void
+    {
+        $html = '<html><head><style>'
+            . '.box{width:600px;display:table}'
+            . '@media only screen and (max-width:480px){.box{width:100% !important;padding:8px}}'
+            . '@media (max-width:620px){.box{width:90% !important;display:block;color:red}}'
+            . '</style></head><body><div class="box" id="t" style="width:600px">x</div></body></html>';
+
+        $document = $this->document($this->sanitize($html));
+
+        self::assertSame('620{width:90%;display:block}480{width:100%;padding:8px}', $document->getElementById('t')?->getAttribute('data-plmail-narrow'));
+        self::assertNull($document->getElementById('t')?->getAttribute('data-plmail-wide'));
+    }
+
+    /** Legacy max-device-width and level-4 range queries work the same way. */
+    public function testMaxDeviceWidthAndRangeQueriesAreKept(): void
+    {
+        $html = '<html><head><style>'
+            . '@media only screen and (max-device-width:600px){.a{width:100%}}'
+            . '@media (width <= 500px){.b{display:block}}'
+            . '@media (width < 480px){.c{padding:4px}}'
+            . '</style></head><body><div class="a" id="a">a</div><div class="b" id="b">b</div><div class="c" id="c">c</div></body></html>';
+
+        $document = $this->document($this->sanitize($html));
+
+        self::assertSame('600{width:100%}', $document->getElementById('a')?->getAttribute('data-plmail-narrow'));
+        self::assertSame('500{display:block}', $document->getElementById('b')?->getAttribute('data-plmail-narrow'));
+        self::assertSame('479{padding:4px}', $document->getElementById('c')?->getAttribute('data-plmail-narrow'));
+    }
+
+    /** Queries about print, colour scheme, `not`, or mixed min/max stay out. */
+    public function testNonWidthAndMixedQueriesLeaveNoTrace(): void
     {
         $safe = $this->sanitize(
-            '<html><head><style>@media (max-width:620px){p{display:none}}</style></head><body><p>x</p></body></html>',
+            '<html><head><style>'
+            . '@media print{p{display:none}}'
+            . '@media (prefers-color-scheme:dark){p{display:none}}'
+            . '@media not screen and (max-width:600px){p{display:none}}'
+            . '@media (min-width:400px) and (max-width:600px){p{display:none}}'
+            . '</style></head><body><p>x</p></body></html>',
         );
 
         self::assertStringNotContainsString('data-plmail-wide', $safe);
+        self::assertStringNotContainsString('data-plmail-narrow', $safe);
     }
 
-    /** Shown, the kept rule applies from its width up and nowhere else. */
+    /** Shown, the kept rules apply at the widths they ask for and nowhere else. */
     public function testTheShownBodyCarriesTheRuleAsAMediaQuery(): void
     {
         $shown = WideScreenLayout::apply($this->sanitize(self::PHONE_FIRST));
 
         self::assertStringStartsWith(
             '<style>@media (min-width:640px){[data-plmail-w="0"]{display:table-cell !important;width:300px !important}}'
-            . '@media (min-width:640px){[data-plmail-w="1"]{display:table-cell !important;width:300px !important}}</style>',
+            . '@media (min-width:640px){[data-plmail-w="1"]{display:table-cell !important;width:300px !important}}'
+            . '@media (max-width:639px){[data-plmail-n="0"]{display:none !important}}'
+            . '@media (max-width:639px){[data-plmail-n="1"]{display:none !important}}</style>',
             $shown,
         );
         self::assertSame('0', $this->document($shown)->getElementById('a')?->getAttribute('data-plmail-w'));
+        self::assertSame('0', $this->document($shown)->getElementById('a')?->getAttribute('data-plmail-n'));
     }
 
     private function sanitize(string $html): string
