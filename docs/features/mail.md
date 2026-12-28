@@ -1402,7 +1402,8 @@ domains is everyone.
 **Settings → Reading & writing → Reading** lists every sender you trusted, under **Senders whose
 images always show**, each with its own remove button and **Remove all** above them. The field
 above the list adds entries by hand, several at once if you separate them with commas or spaces.
-An entry can be:
+The list is folded behind its count until you open it, and stays the way you left it. An entry can
+be:
 
 - an address, `news@example.com`;
 - a whole domain, `*@example.com` (or just `example.com`), which is exactly that domain and not

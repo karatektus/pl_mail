@@ -33,8 +33,9 @@ show everyone at** the sender's domain **as sent** (not offered for gmail.com an
 Spam). Their mail then opens as sent from the start, and the same menu has **Stop showing as sent**;
 **Show dark** still turns one message dark, and it stays dark. The list is under **Settings →
 Reading & writing → Reading → Shown as sent**, where entries can also be typed in: addresses,
-patterns such as `news+*@example.com`, or a whole domain as `*@example.com`. All of this is yours
-alone: in a shared mailbox it changes nothing for the other members.
+patterns such as `news+*@example.com`, or a whole domain as `*@example.com`. It is folded behind its
+count until you open it, and stays the way you left it. All of this is yours alone: in a shared
+mailbox it changes nothing for the other members.
 
 **Layout** is **Flat** or **Boxed**. Flat puts the top bar and sidebar straight on the background
 and keeps only the main pane boxed; Boxed floats every panel as a card. Choosing one moves the

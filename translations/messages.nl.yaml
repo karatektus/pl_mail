@@ -5444,6 +5444,7 @@ settings:
             add_label: 'Afzenders toevoegen'
             clear: 'Alles verwijderen'
             clear_confirm: '{1}Afbeeldingen van deze afzender niet meer altijd tonen?|]1,Inf[Afbeeldingen van alle %count% afzenders niet meer altijd tonen?'
+            count: '{1}%count% afzender|]1,Inf[%count% afzenders'
             domain: 'Iedereen bij %domain%'
             empty: 'Nog niemand. De knop “Altijd afbeeldingen van … tonen” bij een bericht voegt de afzender hier toe.'
             heading: 'Afzenders van wie afbeeldingen altijd worden getoond'

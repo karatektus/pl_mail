@@ -10,7 +10,8 @@ import { Controller } from "@hotwired/stimulus"
  * request is therefore not worth interrupting the admin for: the panel is
  * already in the state they asked for, it just won't be remembered.
  *
- * Attached to the <details> element, driven by its own `toggle` event.
+ * Attached to the <details> element, driven by its own `toggle` event. The
+ * sender lists on the settings page use it too (settings/_sender_list.html.twig).
  */
 export default class extends Controller {
     static values = {
