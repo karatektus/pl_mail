@@ -15,6 +15,7 @@ Accepts:
   overrideProvider  bool
   tabs              bool — whether the inbox is shown in tabs at all
   accountTabs       bool — whether an account's own inbox has them too (#55)
+  instantTabs       bool — whether the browser keeps them, to show one at once (#1302)
   assistantOffered  bool — whether categorisation is available to this person
   mailbox           Account|null — an organisation mailbox whose settings these are (#1096)
                     at all. The choice is still SHOWN when it is not, because
@@ -91,6 +92,28 @@ Accepts:
             { value: '0', label: 'settings.sorting.account_tabs.off'|trans },
         ], accountTabs ? '1' : '0', {
             label:  'settings.sorting.account_tabs.label'|trans,
+            action: 'change->ui--auto-submit#submit',
+        }) }}
+    </div>
+</form>
+
+{# Whether a click on a tab shows the list the browser last had of it, and
+   refreshes it behind (#1302). The reader's own choice too, and pointless
+   without tabs. #}
+<form method="post" action="{{ path('app_settings_sorting_update', _scope) }}" class="mb-4 pb-4 border-b border-line" data-controller="ui--auto-submit">
+    <input type="hidden" name="_token" value="{{ csrf_token('settings-sorting') }}">
+
+    <div class="flex items-start justify-between gap-3">
+        <span class="min-w-0">
+            <span class="block text-xs font-medium text-ink-muted">{{ 'settings.sorting.instant_tabs.label'|trans }}</span>
+            <span class="block text-[11px] text-ink-faint mt-0.5">{{ 'settings.sorting.instant_tabs.hint'|trans }}</span>
+        </span>
+
+        {{ seg.control('instantTabs', [
+            { value: '1', label: 'settings.sorting.instant_tabs.on'|trans },
+            { value: '0', label: 'settings.sorting.instant_tabs.off'|trans },
+        ], instantTabs ? '1' : '0', {
+            label:  'settings.sorting.instant_tabs.label'|trans,
             action: 'change->ui--auto-submit#submit',
         }) }}
     </div>

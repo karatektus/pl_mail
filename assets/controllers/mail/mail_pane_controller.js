@@ -5,6 +5,7 @@ import { leave, makeRoom, motionIsOff } from "../../motion.js";
 import { requestFailed } from "../../request_errors.js";
 import { ownWriteSequence } from "../../mail_writes.js";
 import { wholeView } from "../../mail_selection.js";
+import { isCopy, keepLists, listsMayHaveChanged } from "../../kept_lists.js";
 
 // MailboxSpecialUse values (see App\Domain\Enum\MailboxSpecialUse) mapped to
 // the data-sync-scope tokens used by the list templates.
@@ -215,6 +216,8 @@ export default class extends Controller {
         // What follows a conversation that leaves the list: "list", "next" or
         // "previous" — see App\Domain\Enum\Mail\AutoAdvance and leaveAfter().
         advance: { type: String, default: "list" },
+        // Whether the inbox's tabs are kept (kept_lists.js). A setting, off by default.
+        keepTabs: { type: Boolean, default: false },
     };
 
     connect() {
@@ -273,6 +276,11 @@ export default class extends Controller {
 
             this._listUrl = window.location.href;
 
+            // A tab shown from its copy (kept_lists.js): now the real one.
+            if (true === this._showsCopy) {
+                this._refreshList({ immediate: true });
+            }
+
             if (this._besideList() && false === this.readingTarget.classList.contains("hidden")) {
                 return;
             }
@@ -288,6 +296,7 @@ export default class extends Controller {
         // as whatever was open before it.
         this._onListRendering = (event) => {
             if (LIST_FRAME_ID === event.target.id) {
+                this._showsCopy = isCopy(event.detail.newFrame);
                 this._copyListContext(event.target, event.detail.newFrame);
             }
         };
@@ -321,6 +330,8 @@ export default class extends Controller {
         this._refreshPending = false;
         this._lastRefreshAt = 0;
         this._refreshTimer = null;
+        this._showsCopy = false;
+        keepLists(this.keepTabsValue);
 
         // The change sequences the list is measured against (#807). `heard` is
         // the newest `mail.changed` this tab has been told about; `shown` is
@@ -816,6 +827,8 @@ export default class extends Controller {
     onMailboxSynced(event) {
         const data = event.detail;
 
+        listsMayHaveChanged();
+
         // The list views are unified across accounts, so a synced mailbox is
         // relevant when its special-use role matches what the view shows.
         // Views that span every mailbox (label, search, starred) use "*".
@@ -842,6 +855,8 @@ export default class extends Controller {
      * _refreshList()'s own floor keeps a burst to one request.
      */
     onAccountSynced() {
+        listsMayHaveChanged();
+
         if (false === this.hasListTarget) {
             return;
         }
@@ -872,6 +887,8 @@ export default class extends Controller {
      */
     async onMailChanged(event) {
         const sequence = event.detail?.sequence;
+
+        listsMayHaveChanged();
 
         if ("number" !== typeof sequence || false === this.hasListTarget) {
             return;
@@ -1106,7 +1123,7 @@ export default class extends Controller {
             // dropped below and the list would stop following the mailbox for
             // as long as anything was open. The list's own address is what to
             // ask for then — the one `close` would return to.
-            const target = url ?? (this._besideList() && this._listUrl ? this._listUrl : window.location.href);
+            const target = this._listAddress(url);
 
             const response = await fetch(target, {
                 headers: {
@@ -1115,6 +1132,14 @@ export default class extends Controller {
                 },
                 credentials: "same-origin",
             });
+
+            // Signed out meanwhile, in another window: a list out of memory
+            // must not stay on screen.
+            if (true === this._showsCopy && true === response.redirected && "/login" === new URL(response.url).pathname) {
+                window.location.assign(response.url);
+
+                return;
+            }
 
             if (response.ok === false) {
                 return;
@@ -1144,7 +1169,15 @@ export default class extends Controller {
                 return;
             }
 
+            // Another list was opened meanwhile, and these are not its rows.
+            // Opening one asks for no refresh by itself; whatever else asked
+            // since is queued behind this one.
+            if (target !== this._listAddress(url)) {
+                return;
+            }
+
             this._swapRegions(frame, fresh);
+            this._showsCopy = false;
             this._shownSequence = Math.max(this._shownSequence, covers);
 
             // The morph keeps the attributes this controller owns, but a list
@@ -1171,6 +1204,11 @@ export default class extends Controller {
                 this._refreshList(again);
             }
         }
+    }
+
+    /** The address of the list on screen, which beside an open message is not the page's. */
+    _listAddress(url = null) {
+        return url ?? (this._besideList() && this._listUrl ? this._listUrl : window.location.href);
     }
 
     /**

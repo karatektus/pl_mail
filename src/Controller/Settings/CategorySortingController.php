@@ -120,6 +120,11 @@ final class CategorySortingController extends AbstractController
             $user->accountInboxTabs = '1' === (string) $request->request->get('accountTabs');
         }
 
+        // And this one, of how soon a tab is shown (#1302).
+        if (null === $mailbox && true === $request->request->has('instantTabs')) {
+            $user->instantTabs = '1' === (string) $request->request->get('instantTabs');
+        }
+
         $em->flush();
 
         // RE-FILED HERE, RATHER THAN LEFT FOR AN ADMINISTRATOR TO RE-FILE:

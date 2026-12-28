@@ -6733,6 +6733,11 @@ settings:
             label: Sort recent mail again
         applies_to_new: Changing either of these re-files the mail you already have, in the background — a large mailbox takes a few minutes, so give the tabs a moment to settle. Conversations you moved to a tab yourself are left alone.
         heading: "Sorting"
+        instant_tabs:
+            hint: 'Shows a tab at once from what the browser last had of it, and brings it up to date a moment later. The other tabs load in the background, so plMail asks the server more often.'
+            label: 'Instant tabs'
+            'off': 'Off'
+            'on': 'On'
         override:
             hint: A Gmail account arrives already sorted by Google. This decides whether plMail leaves that alone or answers for itself.
             label: On Gmail accounts

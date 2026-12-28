@@ -6013,6 +6013,11 @@ settings:
             label: '重新分类近期邮件'
         applies_to_new: '更改这两项设置中的任意一项后，系统会在后台重新分类已有邮件。大邮箱可能需要几分钟，请稍候等待选项卡稳定。你手动移入选项卡的会话不会变化。'
         heading: '分类方式'
+        instant_tabs:
+            hint: '立即用浏览器中上次的内容显示选项卡，随后更新到最新状态。其他选项卡会在后台加载，因此 plMail 会更频繁地请求服务器。'
+            label: '立即打开选项卡'
+            'off': '关闭'
+            'on': '开启'
         override:
             hint: 'Gmail 账户中的邮件已由 Google 分类。在此选择 plMail 保留该分类，还是自行判断。'
             label: 'Gmail 账户'

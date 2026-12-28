@@ -320,6 +320,7 @@ final readonly class ConfigBackupUsers
         // Whether an account's own inbox has the category tabs. How the
         // mailbox is drawn, like the workspaces above; a boolean, no id.
         User::SETTING_ACCOUNT_INBOX_TABS,
+        User::SETTING_INSTANT_TABS,
         // "Don't show this after updates". A choice about being interrupted,
         // and one somebody made on purpose: a restore that brought the dialog
         // back would be undoing it. A boolean, no id.

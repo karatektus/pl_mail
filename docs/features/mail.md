@@ -320,6 +320,21 @@ wrong mailbox there. Dragging a conversation onto a tab is on the top-level Inbo
 
 Switching tabs replaces the entry in the browser's history rather than adding one, as Gmail does, so the browser's Back leaves the inbox instead of stepping back through the tabs you looked at. The same goes for the tabs on an account's page.
 
+### Instant tabs
+
+On a large mailbox or a small server, a click on a tab can wait a second for its list. Turn on
+**Instant tabs** under **Settings → Inbox → Categories & sorting** and the browser keeps the last list
+of each tab: a click shows it straight away, and the rows are brought up to date a moment later, in
+place. It is off until you turn it on, and there only while **Inbox tabs** is on.
+
+- The other tabs load in the background after the inbox opens, one at a time, and are read again
+  about once a minute while mail arrives. That is what it costs the server. Nothing is read while the
+  window is hidden.
+- What you see first can be a minute old, never more than five, and corrects itself a moment later. A
+  tab holding a conversation you just archived, deleted or read is asked for again instead.
+- The lists are only in the page's memory: a reload, signing out or closing the window forgets them.
+- The tabs of an account's own inbox are not kept.
+
 ### An inbox without tabs
 
 If you would rather have one list, switch **Inbox tabs** to **One list** under **Settings →

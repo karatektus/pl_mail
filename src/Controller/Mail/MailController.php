@@ -46,6 +46,9 @@ use App\Service\Mail\SenderPicture\SenderPictures;
 use App\Service\Mail\ThreadRows;
 use App\Service\Mail\ThreadSenderFacts;
 use App\Service\Mail\UnifiedInboxes;
+use App\Service\Session\SessionCopy;
+use App\Twig\ListFragmentGlobal;
+use App\Controller\Settings\InboxCategoryController;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -54,6 +57,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionUtils;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 
 #[Route('/mail', name: 'app_mail_')]
 final class MailController extends AbstractController
@@ -97,6 +101,8 @@ final class MailController extends AbstractController
         private readonly WorkspaceScope $workspaceScope,
         private readonly MailboxAccess $mailboxAccess,
         private readonly ConversationReactionResolver $reactions,
+        private readonly SessionCopy $sessionCopy,
+        private readonly CsrfTokenManagerInterface $csrfTokens,
     )
     {
     }
@@ -194,6 +200,17 @@ final class MailController extends AbstractController
         }
 
         return ListSortOrder::fromSetting($session->get(self::SORT_SESSION_KEY));
+    }
+
+    /**
+     * Whether the list alone is asked for, by the page rather than by a person:
+     * a look ahead, or a refresh in place. Not a whole page read ahead, which
+     * holds more forms than the list does.
+     */
+    private function isReadBehind(Request $request): bool
+    {
+        return true === $request->headers->has(ListFragmentGlobal::HEADER)
+            || (ListFragmentGlobal::LIST_FRAME === $request->headers->get(ListFragmentGlobal::TURBO_HEADER) && true === ThreadListRenderer::isPrefetch($request));
     }
 
     /**
@@ -351,6 +368,17 @@ final class MailController extends AbstractController
         $tabbed = null !== $tab;
 
         $unreadOnly = $this->unreadOnly($request);
+        // Before the session is let go of below: asking for an order stores it.
+        $sort       = $this->listSort($request);
+
+        // A tab read in the background, and a list re-read in place, must not
+        // hold up the reader's next click. See SessionCopy.
+        if (true === $tabbed && true === $user->instantTabs && true === $this->isReadBehind($request)) {
+            // The forms in the frame whose tokens live in the session.
+            $this->csrfTokens->getToken(InboxCategoryController::CSRF);
+            $this->csrfTokens->getToken('conversation-view');
+            $this->sessionCopy->continueOn($request);
+        }
 
         // Every tab's total, for which tabs EXIST, and every tab's unread, for
         // the icon tint — the tint is not limited to the unread filter, so
@@ -377,7 +405,6 @@ final class MailController extends AbstractController
             return $page;
         }
 
-        $sort    = $this->listSort($request);
         $threads = $this->lists()->findForUnifiedInbox($user, $tab, $page, self::PER_PAGE, $sort, $unreadOnly, $accountIds);
 
         // Which tabs the strip shows is visibleTabs()' rule, which the account

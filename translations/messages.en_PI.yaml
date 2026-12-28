@@ -6532,6 +6532,11 @@ settings:
             label: "Stow recent post again"
         applies_to_new: "Changin' either o' these re-stows the post ye already have, below decks — a big hold takes a few minutes, so give the tabs a moment. Yarns ye stowed by hand yerself be left be."
         heading: "Sortin'"
+        instant_tabs:
+            hint: "Shows a tab at once as yer spyglass last saw it, and brings it up to date a moment later. The other tabs load below deck, so plMail hails the server more often."
+            label: "Instant tabs, arr"
+            'off': 'Off'
+            'on': 'On'
         override:
             hint: "A Gmail account arrives already stowed by Google. This decides whether plMail leaves it be or answers for itself."
             label: "On Gmail accounts"

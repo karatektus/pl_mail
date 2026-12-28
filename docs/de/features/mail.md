@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:4524eeb71b8f9c9edbbe31c0dd9f9e7e80434725 -->
+<!-- translated-from: features/mail.md sha1:5cddd0feb189b433c30157454597ef990089ae9f -->
 
 # Mail
 
@@ -358,6 +358,24 @@ der Kontoseite sind schlichter: eine Ungelesen-Zahl nur dieses Kontos, aber kein
 beschreiben. Eine Konversation auf einen Tab zu ziehen geht nur im Posteingang ganz oben.
 
 Ein Tab-Wechsel ersetzt den Eintrag im Browser-Verlauf, statt einen neuen anzulegen, so wie in Gmail. Die Zurück-Taste des Browsers verlässt darum den Posteingang, statt dich durch die Tabs zurückzuführen, die du dir angesehen hast. Für die Tabs auf der Seite eines Kontos gilt dasselbe.
+
+### Tabs sofort öffnen
+
+In einem großen Postfach oder auf einem kleinen Server kann ein Klick auf einen Tab eine Sekunde auf
+seine Liste warten. Schalte **Tabs sofort öffnen** unter **Einstellungen → Posteingang → Kategorien
+& Sortierung** ein, dann behält der Browser die letzte Liste jedes Tabs: Ein Klick zeigt sie sofort,
+und die Zeilen werden einen Moment später an Ort und Stelle auf den neuesten Stand gebracht. Es ist
+aus, bis du es einschaltest, und nur da, solange **Tabs im Posteingang** an ist.
+
+- Die anderen Tabs laden nach dem Öffnen des Posteingangs im Hintergrund, einer nach dem anderen, und
+  werden etwa einmal pro Minute neu gelesen, solange Mail eintrifft. Das ist, was es den Server
+  kostet. Solange das Fenster verborgen ist, wird nichts gelesen.
+- Was du zuerst siehst, kann eine Minute alt sein, nie mehr als fünf, und korrigiert sich einen Moment
+  später. Ein Tab mit einer Unterhaltung, die du gerade archiviert, gelöscht oder gelesen hast, wird
+  stattdessen neu geholt.
+- Die Listen liegen nur im Speicher der Seite: Neu laden, Abmelden oder Schließen des Fensters
+  vergisst sie.
+- Die Tabs im eigenen Posteingang eines Kontos werden nicht behalten.
 
 ### Ein Posteingang ohne Tabs
 

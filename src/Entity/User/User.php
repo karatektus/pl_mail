@@ -2234,6 +2234,24 @@ class User extends UserEntityModel implements UserInterface, PasswordAuthenticat
     }
 
     /**
+     * Whether the browser keeps the inbox's tabs, so that a click on one shows
+     * its list at once and brings it up to date behind it (#1302).
+     *
+     * Off when unset: it costs the server a list a minute for every tab that is
+     * not open, and what is shown first can be a minute old. See
+     * assets/kept_lists.js.
+     */
+    public const string SETTING_INSTANT_TABS = 'inbox.instant_tabs';
+
+    /** Virtual, out of the settings bag — see SETTING_INSTANT_TABS. */
+    public bool $instantTabs {
+        get => true === $this->getSetting(self::SETTING_INSTANT_TABS);
+        set(bool $on) {
+            $this->setSetting(self::SETTING_INSTANT_TABS, $on ? true : null);
+        }
+    }
+
+    /**
      * Whether an open conversation is drawn newest message first (#976).
      *
      * Oldest first is the default, and stays the only stored absence: a

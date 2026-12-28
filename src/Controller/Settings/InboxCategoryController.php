@@ -42,7 +42,8 @@ final class InboxCategoryController extends AbstractController
 {
     use ChecksCsrf;
 
-    private const string CSRF = 'settings-categories';
+    /** Also the token of the one form the inbox's own tab strip can hold. */
+    public const string CSRF = 'settings-categories';
 
     public function __construct(
         private readonly InboxCategoryManager $manager,

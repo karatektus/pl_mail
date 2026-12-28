@@ -6771,6 +6771,11 @@ settings:
             label: Trier à nouveau le courrier récent
         applies_to_new: Changer l’un de ces réglages reclasse en arrière-plan le courrier que vous avez déjà — une grosse boîte prend quelques minutes, laissez donc un moment aux onglets pour se stabiliser. Les conversations que vous avez vous-même déplacées dans un onglet ne sont pas touchées.
         heading: "Tri"
+        instant_tabs:
+            hint: 'Affiche un onglet immédiatement, tel que le navigateur l’avait en dernier, puis le met à jour un instant plus tard. Les autres onglets se chargent en arrière-plan, plMail interroge donc le serveur plus souvent.'
+            label: 'Ouvrir les onglets immédiatement'
+            'off': 'Désactivé'
+            'on': 'Activé'
         override:
             hint: Un compte Gmail arrive déjà trié par Google. Ceci décide si plMail laisse ce tri tel quel ou répond lui-même.
             label: Sur les comptes Gmail
