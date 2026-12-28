@@ -743,32 +743,39 @@ export default class extends Controller {
                 return;
             }
 
-            const box = this.element.parentElement?.clientWidth ?? 0;
-            const open = this.element.offsetWidth > box + 1;
-
-            // Mid-animation: the transitionend handler measures again.
-            if (true === open && true === this._peekMoving) {
+            // Mid-animation: the transitionend/transitioncancel handler
+            // measures again. Unconditional on `open`, because on the first
+            // frames of an opening transition the aside has moved by only a
+            // pixel: measuring then sees a 1px-clipped row already fit, drops
+            // data-sidebar-truncated, snaps the sidebar back to its closed
+            // width and background, and restarts the cycle on the next
+            // ResizeObserver callback for as long as the pointer stays.
+            if (true === this._peekMoving) {
                 return;
             }
+
+            const box = this.element.parentElement?.getBoundingClientRect().width ?? 0;
+            const open = this.element.getBoundingClientRect().width > box + 0.01;
 
             // While the peek is open the rows it was opened for fit, so a
             // measurement of the open sidebar is a measurement of the answer,
             // not of the question: it cannot tell a row that fits from one
             // that only fits because the peek is out. So the question is
             // always asked of the CLOSED sidebar. While open, the aside is
-            // pinned to the box's width for the reads and let go again, all
-            // in this one task — nothing is painted in between, so nothing is
-            // seen. The transition is held off throughout, or pinning it would
-            // start an animation towards the box and letting go another back.
-            // That is what lets the peek follow what is in it while the
-            // pointer stays: grow when an account opens a longer name, and
-            // shrink, or let go entirely, when a section closes or the longest
-            // name goes away.
+            // pinned to its closed width (100% of the pane, avoiding integer
+            // rounding drift under browser zoom) for the reads and let go
+            // again, all in this one task. Nothing is painted in between, so
+            // nothing is seen. The transition is held off throughout, or
+            // pinning it would start an animation towards the box and letting
+            // go another back. That is what lets the peek follow what is in
+            // it while the pointer stays: grow when an account opens a longer
+            // name, and shrink, or let go entirely, when a section closes or
+            // the longest name goes away.
             const style = this.element.style;
 
             if (true === open) {
                 style.transition = "none";
-                style.width = `${box}px`;
+                style.width = "100%";
             }
 
             let missing = 0;
@@ -792,7 +799,11 @@ export default class extends Controller {
                 }
             });
 
-            const closedWidth = this.element.clientWidth;
+            // Border-box width, matching the CSS width that --sidebar-peek-width
+            // sets. Using clientWidth dropped the 2px border, which made a
+            // max-width (480px) sidebar still look 2px short of peekMaxValue
+            // and take the peek's opaque background on hover without widening.
+            const closedWidth = this.element.offsetWidth;
 
             if (true === open) {
                 style.removeProperty("width");
