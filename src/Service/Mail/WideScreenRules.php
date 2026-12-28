@@ -51,6 +51,8 @@ final class WideScreenRules
 
     private const string MAX_WIDTH_CONDITION = '/^\(\s*(?:max-(?:device-)?width\s*:\s*|width\s*(<=|<)\s*)(\d+(?:\.\d+)?)\s*(px|r?em)\s*\)$/i';
 
+    private const string ORIENTATION_CONDITION = '/^\(\s*orientation\s*:\s*(portrait|landscape)\s*\)$/i';
+
     /**
      * The body with `data-plmail-wide` and/or `data-plmail-narrow` on every
      * element a width-responsive layout rule matches, or the body as it was
@@ -231,21 +233,36 @@ final class WideScreenRules
      */
     private static function widthBound(string $prelude): ?array
     {
-        $kind   = null;
-        $widths = [];
+        $kind         = null;
+        $widths       = [];
+        $orientations = [];
 
         foreach (explode(',', $prelude) as $query) {
-            $parts = preg_split('/\s+and\s+/i', trim($query)) ?: [];
+            $trimmedQuery = trim($query);
+
+            if ('' === $trimmedQuery) {
+                continue;
+            }
+
+            if (1 === preg_match('/^not\b/i', $trimmedQuery)) {
+                return null;
+            }
+
+            $parts = preg_split('/\s+and\s+/i', $trimmedQuery) ?: [];
             $type  = strtolower(trim((string) preg_replace('/^only\s+/i', '', $parts[0] ?? '')));
 
             if (in_array($type, ['screen', 'all'], true)) {
                 array_shift($parts);
             } elseif (!str_starts_with($type, '(')) {
-                return null;
+                // Non-screen media types (e.g. `print`, `yahoo`) never match a
+                // screen iframe; ignore them in a comma-separated OR list so
+                // companion screen branches still apply.
+                continue;
             }
 
-            $queryKind = null;
-            $width     = null;
+            $queryKind   = null;
+            $width       = null;
+            $orientation = null;
 
             foreach ($parts as $condition) {
                 $trimmed = trim($condition);
@@ -275,6 +292,17 @@ final class WideScreenRules
                     continue;
                 }
 
+                if (1 === preg_match(self::ORIENTATION_CONDITION, $trimmed, $m)) {
+                    $seen = strtolower($m[1]);
+                    if (null !== $orientation && $orientation !== $seen) {
+                        return null;
+                    }
+
+                    $orientation = $seen;
+
+                    continue;
+                }
+
                 return null;
             }
 
@@ -286,8 +314,25 @@ final class WideScreenRules
                 return null;
             }
 
-            $kind     = $queryKind;
+            $kind = $queryKind;
+
+            if (null === $orientation) {
+                $widths[] = $width;
+            } else {
+                $orientations[$width][$orientation] = true;
+            }
+        }
+
+        foreach ($orientations as $width => $seen) {
+            if (!isset($seen['portrait'], $seen['landscape'])) {
+                return null;
+            }
+
             $widths[] = $width;
+        }
+
+        if (null === $kind || [] === $widths) {
+            return null;
         }
 
         return [$kind, 'min' === $kind ? min($widths) : max($widths)];

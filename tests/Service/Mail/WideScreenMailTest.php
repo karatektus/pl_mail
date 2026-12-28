@@ -136,12 +136,31 @@ final class WideScreenMailTest extends KernelTestCase
             . '@media print{p{display:none}}'
             . '@media (prefers-color-scheme:dark){p{display:none}}'
             . '@media not screen and (max-width:600px){p{display:none}}'
+            . '@media (max-width:600px) and (orientation:portrait){p{display:none}}'
             . '@media (min-width:400px) and (max-width:600px){p{display:none}}'
             . '</style></head><body><p>x</p></body></html>',
         );
 
         self::assertStringNotContainsString('data-plmail-wide', $safe);
         self::assertStringNotContainsString('data-plmail-narrow', $safe);
+    }
+
+    /**
+     * Marketing templates often pair portrait and landscape orientation queries
+     * alongside non-screen branches (yahoo, print) in one comma-separated block.
+     */
+    public function testCompoundOrientationAndNonScreenBranchesStillResolve(): void
+    {
+        $safe = $this->sanitize(
+            '<html><head><style>'
+            . '@media screen and (max-width: 599px) and (orientation: portrait), '
+            . '(max-width: 599px) and (orientation: landscape), '
+            . 'yahoo and (max-width: 599px), '
+            . 'print and (max-width: 599px) { .wrap { width: 100% !important; } }'
+            . '</style></head><body><table id="t" class="wrap" style="width: 600px"><tr><td>x</td></tr></table></body></html>',
+        );
+
+        self::assertSame('599{width:100%}', $this->document($safe)->getElementById('t')?->getAttribute('data-plmail-narrow'));
     }
 
     /** Shown, the kept rules apply at the widths they ask for and nowhere else. */
