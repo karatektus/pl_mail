@@ -33,7 +33,7 @@ const heights = new Map();
  *   here  → frame  "original"     "Show as sent" / "Show dark" was clicked
  */
 export default class extends Controller {
-    static targets = ["frame", "status", "row", "original", "originalGroup", "originalLabel", "images", "imagesLabel", "blockImages", "zoomGroup", "zoomToggle", "zoomOut", "zoomIn"];
+    static targets = ["frame", "status", "row", "original", "originalGroup", "originalLabel", "images", "imagesLabel", "blockImages", "zoom", "zoomIcon", "zoomLabel"];
     static values  = { minHeight: { type: Number, default: 80 } };
 
     connect() {
@@ -101,6 +101,7 @@ export default class extends Controller {
 
             if ("images" === choice) this.toggleImages();
             if ("original" === choice) this.toggleOriginal();
+            if ("zoom" === choice) this.toggleZoom();
         };
         this.headChoices.addEventListener("click", this.onHeadChoice);
 
@@ -130,10 +131,12 @@ export default class extends Controller {
         const links = {
             images:   this.hasImagesTarget ? this.imagesTarget : null,
             original: this.hasOriginalGroupTarget && !this.originalGroupTarget.hidden ? this.originalTarget : null,
+            zoom:     this.hasZoomTarget && !this.zoomTarget.hidden ? this.zoomTarget : null,
         };
 
         for (const [name, link] of Object.entries(links)) {
             const button = this.headChoices.querySelector(`[data-head-choice="${name}"]`);
+            if (!button) continue;
 
             button.hidden = null === link;
             if (null === link) continue;
@@ -142,6 +145,10 @@ export default class extends Controller {
             button.setAttribute("aria-pressed", link.getAttribute("aria-pressed"));
             button.title = label;
             button.querySelector("[data-head-choice-label]").textContent = label;
+            if ("zoom" === name && this.hasZoomIconTarget) {
+                const headIcon = button.querySelector("i");
+                if (headIcon) headIcon.className = this.zoomIconTarget.className;
+            }
         }
 
         this.headChoices.hidden = !this.rowIsAway || Object.values(links).every((link) => null === link);
@@ -270,7 +277,7 @@ export default class extends Controller {
         if (!this.hasRowTarget) return;
 
         const hasOriginal = this.hasOriginalGroupTarget && !this.originalGroupTarget.hidden;
-        const hasZoom = this.hasZoomGroupTarget && !this.zoomGroupTarget.hidden;
+        const hasZoom = this.hasZoomTarget && !this.zoomTarget.hidden;
         this.rowTarget.hidden = !this.hasImagesTarget && !hasOriginal && !hasZoom;
     }
 
@@ -287,40 +294,26 @@ export default class extends Controller {
     }
 
     showZoom(data) {
-        if (!this.hasZoomGroupTarget) return;
+        if (!this.hasZoomTarget) return;
 
         const scale = Number(data.scale);
-        const min = Number(data.min) || 0.35;
-        const max = Number(data.max) || 2.0;
         const overflows = true === data.overflows;
-        const scaled = Number.isFinite(scale) && Math.abs(scale - 1) >= 0.02;
+        const scaled = Number.isFinite(scale) && Math.abs(scale - 1) >= 0.04;
 
-        this.zoomGroupTarget.hidden = !(overflows || scaled);
+        this.zoomTarget.hidden = !(overflows || scaled);
         this.syncRowVisibility();
 
-        if (this.hasZoomToggleTarget) {
-            const pct = Math.round((Number.isFinite(scale) ? scale : 1) * 100);
-            const fitLabel = this.zoomToggleTarget.dataset.labelFit;
-            const actualLabel = this.zoomToggleTarget.dataset.labelActual;
-            this.zoomToggleTarget.textContent = scaled ? `${pct}%` : fitLabel;
-            this.zoomToggleTarget.title = scaled ? actualLabel : fitLabel;
-            this.zoomToggleTarget.setAttribute("aria-label", scaled ? `${actualLabel} (${pct}%)` : fitLabel);
-            this.zoomToggleTarget.setAttribute("aria-pressed", scaled ? "true" : "false");
+        const label = scaled ? this.zoomTarget.dataset.labelActual : this.zoomTarget.dataset.labelFit;
+        this.zoomTarget.setAttribute("aria-pressed", scaled ? "true" : "false");
+        if (this.hasZoomLabelTarget) {
+            this.zoomLabelTarget.textContent = label;
         }
-        if (this.hasZoomOutTarget) {
-            this.zoomOutTarget.disabled = Number.isFinite(scale) && scale <= min + 0.01;
+        if (this.hasZoomIconTarget) {
+            this.zoomIconTarget.className = scaled
+                ? "fa-solid fa-expand text-[11px]"
+                : "fa-solid fa-compress text-[11px]";
         }
-        if (this.hasZoomInTarget) {
-            this.zoomInTarget.disabled = Number.isFinite(scale) && scale >= max - 0.01;
-        }
-    }
-
-    zoomIn() {
-        this.post({ plmail: "zoom", action: "in" });
-    }
-
-    zoomOut() {
-        this.post({ plmail: "zoom", action: "out" });
+        this.syncHead();
     }
 
     toggleZoom() {

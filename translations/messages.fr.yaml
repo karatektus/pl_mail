@@ -4242,8 +4242,6 @@ message:
     zoom:
         actual: 'Taille réelle'
         fit: 'Ajuster à la largeur'
-        in: 'Agrandir'
-        out: 'Réduire'
 
 mercure:
     status:

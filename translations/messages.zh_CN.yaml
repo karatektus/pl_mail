@@ -3890,8 +3890,6 @@ message:
     zoom:
         actual: '实际大小'
         fit: '适应宽度'
-        in: '放大'
-        out: '缩小'
 mercure:
     status:
         connected: '实时更新已启用'

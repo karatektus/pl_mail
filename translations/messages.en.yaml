@@ -4225,8 +4225,6 @@ message:
     zoom:
         actual: 'Actual size'
         fit: 'Fit to width'
-        in: 'Zoom in'
-        out: 'Zoom out'
 
 mercure:
     status:

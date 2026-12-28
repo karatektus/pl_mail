@@ -30,17 +30,16 @@
     var lastHeight = -1;
     var lastWidth = window.innerWidth;
 
-    // Accessibility-first scaling and in-frame zoom (#1325).
+    // Accessibility-first scaling and smooth in-frame pinch-to-zoom (#1325).
     // Responsive emails whose max-width rules fit the frame stay at scale 1.
     // Fixed-width emails that only overflow slightly (>= AUTO_FIT_FLOOR) shrink
     // gently to fit without hurting readability. Wider fixed-width emails that
     // would shrink text below AUTO_FIT_FLOOR stay at 100% readable size with
     // horizontal scrolling by default, while reporting overflow to the parent
-    // so the reader can tap Fit, step with +/-, or pinch-zoom inside the mail.
+    // so the reader can toggle Fit to width / Actual size or pinch-zoom freely.
     var AUTO_FIT_FLOOR = 0.85;
     var MIN_ZOOM = 0.35;
-    var MAX_ZOOM = 2.0;
-    var ZOOM_STEP = 0.15;
+    var MAX_ZOOM = 2.5;
     var zoomMode = "auto";
     var customScale = 1;
     var currentScale = 1;
@@ -72,7 +71,7 @@
             target = fitScale;
         } else if (zoomMode === "custom") {
             target = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, customScale));
-            if (Math.abs(target - 1) < 0.02) { target = 1; }
+            if (Math.abs(target - 1) < 0.04) { target = 1; }
         } else if (overflows && available / natural >= AUTO_FIT_FLOOR) {
             target = available / natural;
         }
@@ -97,8 +96,6 @@
                 fitScale: fitScale,
                 overflows: overflows,
                 mode: zoomMode,
-                min: MIN_ZOOM,
-                max: MAX_ZOOM,
             });
         }
     };
@@ -127,34 +124,56 @@
     };
     var changed = function () { reportHeight(false); };
 
-    // Two-finger pinch-to-zoom on the email body so touch readers can zoom in
-    // or out on mail content without magnifying the surrounding app chrome.
+    // Two-finger pinch-to-zoom on the email body. Measures natural width once
+    // on touchstart and only updates the GPU transform + horizontal scroll
+    // offset per frame so pinching stays smooth and anchored between the
+    // reader's fingers, then finalizes iframe height once fingers lift.
     var pinchStartDist = 0;
     var pinchStartScale = 1;
+    var pinchLayoutW = 0;
+    var pinchAvailableW = 0;
+    var pinchContentX = 0;
     var pinchRaf = 0;
     var pinchPendingScale = 1;
+    var pinchMidX = 0;
     var touchDistance = function (touches) {
         var dx = touches[1].clientX - touches[0].clientX;
         var dy = touches[1].clientY - touches[0].clientY;
         return Math.sqrt(dx * dx + dy * dy);
     };
     document.addEventListener("touchstart", function (event) {
-        if (event.touches && event.touches.length === 2) {
-            pinchStartDist = touchDistance(event.touches);
-            pinchStartScale = currentScale;
-        }
+        if (!event.touches || event.touches.length !== 2 || !document.body) { return; }
+        var docEl = document.documentElement;
+        var body = document.body;
+        pinchStartDist = touchDistance(event.touches);
+        if (pinchStartDist <= 10) { pinchStartDist = 0; return; }
+        pinchStartScale = currentScale;
+        pinchAvailableW = docEl.clientWidth;
+        pinchLayoutW = Math.max(pinchAvailableW, Math.ceil(body.offsetWidth), Math.ceil(body.scrollWidth));
+        pinchMidX = (event.touches[0].clientX + event.touches[1].clientX) / 2;
+        pinchContentX = (docEl.scrollLeft + pinchMidX) / (currentScale || 1);
+        body.style.width = pinchLayoutW + "px";
+        body.style.transformOrigin = "top left";
+        docEl.style.overflowY = "hidden";
     }, { passive: true });
     document.addEventListener("touchmove", function (event) {
         if (!event.touches || event.touches.length !== 2 || pinchStartDist <= 10) { return; }
         event.preventDefault();
         var dist = touchDistance(event.touches);
+        pinchMidX = (event.touches[0].clientX + event.touches[1].clientX) / 2;
         pinchPendingScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, pinchStartScale * (dist / pinchStartDist)));
         if (!pinchRaf) {
             pinchRaf = window.requestAnimationFrame(function () {
                 pinchRaf = 0;
+                var docEl = document.documentElement;
+                var body = document.body;
+                if (!body) { return; }
                 zoomMode = "custom";
                 customScale = pinchPendingScale;
-                reportHeight(false);
+                currentScale = pinchPendingScale;
+                body.style.transform = "scale(" + currentScale.toFixed(4) + ")";
+                docEl.style.overflowX = pinchLayoutW * currentScale > pinchAvailableW + 1 ? "auto" : "hidden";
+                docEl.scrollLeft = Math.max(0, pinchContentX * currentScale - pinchMidX);
             });
         }
     }, { passive: false });
@@ -162,6 +181,7 @@
         if (pinchStartDist > 0 && (!event.touches || event.touches.length < 2)) {
             pinchStartDist = 0;
             if (pinchRaf) { window.cancelAnimationFrame(pinchRaf); pinchRaf = 0; }
+            if (Math.abs(customScale - 1) < 0.04) { customScale = 1; }
             reportHeight(true);
         }
     };
@@ -719,23 +739,11 @@
             render();
         }
 
-        // Zoom and fit commands from the parent view-choices controls (#1325).
+        // Fit-to-width / Actual size toggle from the parent view-choices bar (#1325).
         if (event.data.plmail === "zoom") {
             var action = event.data.action;
-            if (action === "in") {
-                zoomMode = "custom";
-                var nextIn = Math.min(MAX_ZOOM, Math.round((currentScale + ZOOM_STEP) * 100) / 100);
-                if (currentScale < 1 && nextIn > 1) { nextIn = 1; }
-                customScale = nextIn;
-                reportHeight(true);
-            } else if (action === "out") {
-                zoomMode = "custom";
-                var nextOut = Math.max(MIN_ZOOM, Math.round((currentScale - ZOOM_STEP) * 100) / 100);
-                if (currentScale > 1 && nextOut < 1) { nextOut = 1; }
-                customScale = nextOut;
-                reportHeight(true);
-            } else if (action === "fit") {
-                if (Math.abs(currentScale - 1) >= 0.02 || zoomMode === "fit") {
+            if (action === "fit") {
+                if (Math.abs(currentScale - 1) >= 0.04 || zoomMode === "fit") {
                     zoomMode = "custom";
                     customScale = 1;
                 } else {

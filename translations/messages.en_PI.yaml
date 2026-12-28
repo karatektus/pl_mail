@@ -4089,8 +4089,6 @@ message:
     zoom:
         actual: 'True size'
         fit: 'Fit to deck'
-        in: 'Spy closer'
-        out: 'Stand back'
 
 mercure:
     status:

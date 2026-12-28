@@ -3903,8 +3903,6 @@ message:
     zoom:
         actual: '実際のサイズ'
         fit: '幅に合わせる'
-        in: '拡大'
-        out: '縮小'
 
 mercure:
     status:
