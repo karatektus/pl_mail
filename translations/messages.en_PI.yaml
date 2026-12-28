@@ -628,6 +628,12 @@ admin:
                 explanation: >-
                     Admin → Speed shows how late post arrives, measured from when the provider took it. Post stored afore that moment was logged has none. This reads it from the headers fer the last week’s post, which be as far back as the panel looks. It also sails by itself after an update.
                 summary: 'Work out arrival times fer the last week, fer Speed'
+            message_dates:
+                explanation: >-
+                    Some IMAP an' POP3 letters were dated the day plMail hauled 'em aboard, or in the wrong year: a letter with no Date header, like a copy ye sent, or one in a strange shape like "Tue Dec  6 07:13:28 2011" or "Pacific Daylight Time". After bringin' in an old chest o' mail, those letters sat atop the pile.
+
+                    This reads the stored original o' each such letter again an' dates it from its Date or Received header. Where neither says, the IMAP server be asked when the letter came in. Letters with a proper Date header be left alone.
+                summary: 'Date letters again whose Date header was missin'' or strange'
             misfiled_bodies_v2:
                 explanation: >-
                     Some messages were stowed with their body as an attachment named like "09704cea", so they open empty with one chip.

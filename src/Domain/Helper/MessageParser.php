@@ -269,9 +269,15 @@ final class MessageParser
      * The instant a Date header names, in UTC, or null when it names none.
      *
      * Null rather than a stand-in: the caller knows what to put in its place
-     * (MessageSyncer dates the message by its arrival). A repeated Date is
-     * read by its first line, which is what the parser hands back. webklex
-     * threw on one, and a repair had to rewrite the header first (#357).
+     * (MailDateHelper::dateOf() goes on to the Received header and the
+     * server's arrival time). A repeated Date is read by its first line,
+     * which is what the parser hands back. webklex threw on one, and a repair
+     * had to rewrite the header first (#357).
+     *
+     * zbateson first, MailDateHelper for what it cannot read (#1320) — except
+     * the asctime shape, which has to be asked before it: zbateson reads
+     * `Tue Dec  6 07:13:28 2011` as this year at +20:11 rather than refusing
+     * it, so a fallback after it would never be reached.
      */
     private static function dateOf(mixed $header): ?DateTimeImmutable
     {
@@ -279,7 +285,11 @@ final class MessageParser
             return null;
         }
 
-        return $header->getDateTimeImmutable()?->setTimezone(new DateTimeZone('UTC'));
+        $raw = $header->getRawValue();
+
+        return MailDateHelper::asctime($raw)
+            ?? $header->getDateTimeImmutable()?->setTimezone(new DateTimeZone('UTC'))
+            ?? MailDateHelper::parse($raw);
     }
 
     /**

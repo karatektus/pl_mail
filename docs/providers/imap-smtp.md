@@ -178,3 +178,14 @@ header block and drops it, so the message is shown and stored once. Mail synced 
 fixed shows its `Delivered-To:` and `Received:` lines above the content; `app:backfill
 repeated-headers` repairs it from the stored original, without asking the server. It reads every
 IMAP message's original once, so on a large mailbox it takes a while.
+
+**Mail without a readable `Date:` header is dated by its delivery.** A copy of sent mail often
+has no `Date:`, and older mailers wrote dates RFC 5322 does not allow: `Tue Dec  6 07:13:28 2011`,
+`… Pacific Daylight Time`, an offset without its sign. plMail reads those shapes, and for a message
+that still gives no date it uses the topmost `Received:` header, then the moment the server says the
+message reached the folder (its INTERNALDATE), and only then the time it was fetched. `Received:`
+comes before INTERNALDATE because a mailbox moved from another provider often has every message's
+INTERNALDATE set to the day of the move. Mail synced before this was dated the day it was fetched,
+or in the wrong year, and sat at the top of the list after an import; `app:backfill message-dates`
+dates it again. It reads only the originals of messages whose `Date:` was missing or unusual, and
+asks the IMAP server only about those the original cannot date.

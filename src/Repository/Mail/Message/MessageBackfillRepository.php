@@ -1076,6 +1076,64 @@ class MessageBackfillRepository extends ServiceEntityRepository
     }
 
     /**
+     * Mail dated by its own headers whose Date header is absent or not in the
+     * plain RFC 5322 shape: what MessageDateBackfillTask reads again (#1320).
+     *
+     * Those are the rows a sync may have dated by the moment it fetched them,
+     * or — the asctime shape — by a year the parser made up. A Date in the
+     * plain shape was read right then and would be read the same now, so it
+     * is not worth opening the file for. The pattern is generous on purpose:
+     * a row it lets through for nothing costs one file read and no write.
+     *
+     * Only mail with its original, and only mail whose date came from the
+     * headers: Gmail and Microsoft 365 rows carry the provider's time, and a
+     * JMAP row its server's receivedAt (JmapEmailSyncer::describe()).
+     *
+     * Raw SQL because DQL has neither `->>` on a json column nor `~`; ids,
+     * and findByIds() for the entities.
+     *
+     * @return list<int>
+     */
+    public function findIdsWithUnusualDateHeader(int $afterId, int $limit): array
+    {
+        return array_map('intval', $this->getEntityManager()->getConnection()->fetchFirstColumn(
+            'SELECT m.id ' . self::UNUSUAL_DATE_HEADER . ' AND m.id > :afterId ORDER BY m.id LIMIT :batch',
+            ['plainDate' => self::PLAIN_DATE, 'afterId' => $afterId, 'batch' => $limit],
+            ['afterId' => Types::INTEGER, 'batch' => Types::INTEGER],
+        ));
+    }
+
+    public function countWithUnusualDateHeader(): int
+    {
+        return (int) $this->getEntityManager()->getConnection()->fetchOne(
+            'SELECT COUNT(m.id) ' . self::UNUSUAL_DATE_HEADER,
+            ['plainDate' => self::PLAIN_DATE],
+        );
+    }
+
+    /**
+     * A Date header in the shape RFC 5322 writes: an optional weekday, day,
+     * month, year, time, then a numeric offset or a zone abbreviation, and an
+     * optional comment such as `(CEST)`.
+     */
+    private const string PLAIN_DATE = '^\s*([A-Za-z]{3},\s*)?\d{1,2}\s+[A-Za-z]{3}\s+\d{2,4}\s+\d{1,2}:\d{2}(:\d{2})?\s+([+-]\d{4}|[A-Za-z]{1,5})(\s*\(.*\))?\s*$';
+
+    /**
+     * Shared so the count and the walk can never disagree about the set. The
+     * header map is HeaderNormalizer's, so the key is always `date`.
+     */
+    private const string UNUSUAL_DATE_HEADER = <<<'SQL'
+        FROM message m
+        WHERE m.raw_path IS NOT NULL
+          AND m.gmail_id IS NULL
+          AND m.graph_id IS NULL
+          AND m.jmap_id IS NULL
+          AND (m.headers IS NULL
+               OR m.headers->>'date' IS NULL
+               OR m.headers->>'date' !~ :plainDate)
+        SQL;
+
+    /**
      * Microsoft 365 mail whose HTML embeds an image and that has no part at all,
      * so the image cannot be there: what GraphInlineImageBackfillTask asks for
      * again (#1202).

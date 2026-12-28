@@ -627,6 +627,12 @@ admin:
                 explanation: >-
                     Admin → Performance shows how late mail arrives, measured from when the provider accepted it. Mail stored before that time was recorded has none. This reads it from the headers for the last week's mail, which is as far back as the panel looks. It also runs by itself after an update.
                 summary: 'Work out arrival times for the last week, for Performance'
+            message_dates:
+                explanation: >-
+                    Some IMAP and POP3 mail was dated the day plMail fetched it, or in a wrong year: a message with no Date header, such as a sent copy, or with one in an unusual shape like "Tue Dec  6 07:13:28 2011" or "Pacific Daylight Time". After importing an old mailbox, that mail sat at the top of the list.
+
+                    This reads the stored original of each such message again and dates it from its Date or Received header. For a message neither dates, the IMAP server is asked when the message arrived. Messages with a usual Date header are not read.
+                summary: 'Date mail again whose Date header was missing or unusual'
             misfiled_bodies_v2:
                 explanation: >-
                     Some messages were stored with their body as an attachment with a name like "09704cea", so they open blank with one chip.
