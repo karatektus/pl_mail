@@ -631,6 +631,12 @@ admin:
                 explanation: >-
                     Admin → Leistung zeigt, wie spät Mail ankommt, gemessen ab dem Moment, in dem der Anbieter sie angenommen hat. Mail, die gespeichert wurde, bevor dieser Zeitpunkt erfasst wurde, hat keinen. Das liest ihn für die Mail der letzten Woche aus den Headern — so weit schaut die Anzeige zurück. Läuft nach einem Update auch von selbst.
                 summary: 'Ankunftszeiten der letzten Woche für Leistung ermitteln'
+            message_dates:
+                explanation: >-
+                    Manche IMAP- und POP3-Mail wurde auf den Tag datiert, an dem plMail sie abgeholt hat, oder auf ein falsches Jahr: eine Nachricht ohne Date-Header, etwa eine gesendete Kopie, oder mit einem in ungewöhnlicher Form wie „Tue Dec  6 07:13:28 2011“ oder „Pacific Daylight Time“. Nach dem Import eines alten Postfachs stand diese Mail oben in der Liste.
+
+                    Das liest das gespeicherte Original jeder solchen Nachricht noch einmal und datiert sie nach ihrem Date- oder Received-Header. Für eine Nachricht, die keiner der beiden datiert, wird der IMAP-Server gefragt, wann sie angekommen ist. Nachrichten mit einem gewöhnlichen Date-Header werden nicht gelesen.
+                summary: 'Mail mit fehlendem oder ungewöhnlichem Date-Header neu datieren'
             misfiled_bodies_v2:
                 explanation: >-
                     Manche Nachrichten wurden mit ihrem Text als Anhang mit einem Namen wie "09704cea" gespeichert und öffnen sich deshalb leer mit einem einzigen Chip.

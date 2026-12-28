@@ -597,6 +597,12 @@ admin:
             message_arrival:
                 explanation: 'Beheer → Prestaties toont hoe laat mail binnenkomt, gemeten vanaf het moment dat de provider hem accepteerde. Mail die is opgeslagen voordat dat werd vastgelegd, heeft dat niet. Dit leest het uit de headers voor de mail van de afgelopen week, wat zo ver terug is als het paneel kijkt. Het draait ook vanzelf na een update.'
                 summary: 'Aankomsttijden voor de afgelopen week bepalen, voor Prestaties'
+            message_dates:
+                explanation: >-
+                    Sommige IMAP- en POP3-mail kreeg de datum van de dag waarop plMail hem ophaalde, of een verkeerd jaar: een bericht zonder Date-header, zoals een verzonden kopie, of met een in een ongebruikelijke vorm zoals "Tue Dec  6 07:13:28 2011" of "Pacific Daylight Time". Na het importeren van een oude mailbox stond die mail bovenaan de lijst.
+
+                    Dit leest het opgeslagen origineel van elk zo'n bericht opnieuw en dateert het op zijn Date- of Received-header. Voor een bericht dat geen van beide dateert, wordt de IMAP-server gevraagd wanneer het binnenkwam. Berichten met een gewone Date-header worden niet gelezen.
+                summary: 'Mail opnieuw dateren waarvan de Date-header ontbrak of ongebruikelijk was'
             misfiled_bodies_v2:
                 explanation: |-
                     Sommige berichten werden opgeslagen met hun tekst als bijlage met een naam als “09704cea”, dus ze gaan leeg open met één chip.

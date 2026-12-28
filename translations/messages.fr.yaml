@@ -628,6 +628,12 @@ admin:
                 explanation: >-
                     Admin → Performances montre le retard du courrier, mesuré à partir du moment où le fournisseur l’a accepté. Le courrier stocké avant que ce moment soit enregistré n’en a pas. Ceci le lit dans les en-têtes pour le courrier de la dernière semaine, aussi loin que regarde le panneau. S’exécute aussi tout seul après une mise à jour.
                 summary: 'Retrouver les heures d’arrivée de la dernière semaine pour Performances'
+            message_dates:
+                explanation: >-
+                    Certains messages IMAP et POP3 ont été datés du jour où plMail les a récupérés, ou d'une mauvaise année : un message sans en-tête Date, comme une copie envoyée, ou avec un en-tête de forme inhabituelle comme « Tue Dec  6 07:13:28 2011 » ou « Pacific Daylight Time ». Après l'import d'une ancienne boîte, ces messages se retrouvaient en haut de la liste.
+
+                    Ceci relit l'original enregistré de chacun de ces messages et le date d'après son en-tête Date ou Received. Pour un message qu'aucun des deux ne date, on demande au serveur IMAP quand il est arrivé. Les messages dont l'en-tête Date est habituel ne sont pas relus.
+                summary: 'Redater les messages dont l''en-tête Date manquait ou était inhabituel'
             misfiled_bodies_v2:
                 explanation: >-
                     Certains messages ont été stockés avec leur corps en pièce jointe, sous un nom comme "09704cea" ; ils s’ouvrent vides avec une seule puce.

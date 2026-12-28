@@ -75,6 +75,29 @@ final class ImapPagedFetchTest extends TestCase
         self::assertSame(1, $messages[0]->uid);
     }
 
+    /**
+     * The server's INTERNALDATE arrives with the message, for one whose
+     * headers do not date it (#1320): a sent copy without a Date was filed
+     * under the day of the import.
+     */
+    public function testTheServersArrivalTimeArrivesWithTheMessage(): void
+    {
+        $session = $this->dovecotSession();
+        $session->append(
+            'INBOX',
+            "From: a@example.test\r\nSubject: Sent copy\r\nMessage-ID: <sent@example.test>\r\n\r\nHello.\r\n",
+            [],
+            new \DateTimeImmutable('2025-04-09 20:23:37 +0200'),
+        );
+
+        [[$messages]] = iterator_to_array(new ImapPagedFetch()->pages($session, 'INBOX', [1], 10));
+
+        $session->logout();
+
+        self::assertNull($messages[0]->date);
+        self::assertSame('2025-04-09 18:23:37 UTC', $messages[0]->arrivedAt?->format('Y-m-d H:i:s e'));
+    }
+
     public function testAMessageTheServerListsAndNeverReturnsIsReportedRatherThanLost(): void
     {
         $server = new FakeImapServer(new ImapLoop());
