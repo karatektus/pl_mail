@@ -15,6 +15,7 @@ use App\Infrastructure\ImapClient\ImapLoop;
 use App\Infrastructure\ImapClient\ImapSecurity;
 use App\Infrastructure\ImapClient\ImapSession;
 use App\Service\OAuth\OAuthTokenManager;
+use App\Service\System\AppVersion;
 
 /**
  * Opens a logged-in connection on plMail's own IMAP client for an account.
@@ -34,6 +35,7 @@ final readonly class ImapConnector
         private OAuthTokenManager $tokenManager,
         private ImapLoop          $loop,
         private ?ImapDeadline     $deadline = null,
+        private ?AppVersion       $appVersion = null,
     ) {
     }
 
@@ -102,7 +104,7 @@ final readonly class ImapConnector
         $connection  = ImapConnection::open($loop, $endpoint, $timeoutSeconds);
 
         try {
-            $connection->authenticate($credentials);
+            $connection->authenticate($credentials, $this->appVersion?->label());
         } catch (\Throwable $e) {
             $connection->close();
 
