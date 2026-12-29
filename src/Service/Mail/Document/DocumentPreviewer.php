@@ -11,8 +11,8 @@ use App\Service\Mail\AttachmentResolver;
 use Psr\Log\LoggerInterface;
 
 /**
- * An office document, spreadsheet or text attachment, read for the document
- * viewer.
+ * An office document, spreadsheet, presentation, text or zip attachment,
+ * read for the document viewer.
  *
  * WHY ON THE SERVER, WHEN PDFs ARE READ IN THE BROWSER
  * ────────────────────────────────────────────────────
@@ -36,8 +36,16 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class DocumentPreviewer
 {
-    /** Files larger than this are not opened at all. */
+    /**
+     * Files larger than this are not opened at all — except an archive:
+     * listing one reads its headers and seeks past the rest (a .tar.gz
+     * decompresses, under TarReader's own budget), so its size is not what
+     * a listing costs.
+     */
     public const int MAX_FILE_BYTES = 32 * 1024 * 1024;
+
+    /** Files and folders an archive's listing names before it stops. */
+    private const int MAX_ENTRIES = 2000;
 
     /** Paragraphs and tables of running text shown. */
     private const int MAX_BLOCKS = 5000;
@@ -64,7 +72,7 @@ final readonly class DocumentPreviewer
             throw new UnreadableDocument('The attachment is not on disk.');
         }
 
-        if ($size > self::MAX_FILE_BYTES) {
+        if ($size > self::MAX_FILE_BYTES && false === $format->isArchive()) {
             throw new UnreadableDocument(sprintf('%d bytes is past the preview limit.', $size));
         }
 
@@ -77,6 +85,11 @@ final readonly class DocumentPreviewer
                 DocumentFormat::Ods  => (new OdsReader(self::MAX_ROWS, self::MAX_COLUMNS))->read($path, $sheet),
                 DocumentFormat::Csv  => (new CsvReader(self::MAX_ROWS, self::MAX_COLUMNS))->read($path, $part->contentType, $part->filename),
                 DocumentFormat::Text => (new TextReader())->read($path, $part->contentType),
+                DocumentFormat::Pptx => (new PptxReader(self::MAX_BLOCKS))->read($path),
+                DocumentFormat::Odp  => (new OdpReader(self::MAX_BLOCKS))->read($path),
+                DocumentFormat::Zip  => (new ZipReader(self::MAX_ENTRIES))->read($path),
+                DocumentFormat::Tar  => (new TarReader(self::MAX_ENTRIES))->read($path),
+                DocumentFormat::Rar  => (new RarReader(self::MAX_ENTRIES))->read($path),
             };
         } catch (UnreadableDocument $e) {
             $this->logger->info('Document preview failed: {reason}', ['reason' => $e->getMessage(), 'part' => $part->id, 'format' => $format->value]);

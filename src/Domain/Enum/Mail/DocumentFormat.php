@@ -7,8 +7,8 @@ namespace App\Domain\Enum\Mail;
 use App\Domain\Helper\InlineDisposition;
 
 /**
- * An office document, spreadsheet or text file the document viewer can show
- * without a download — PdfAttachment's and MediaAttachment's sibling.
+ * An office document, spreadsheet, presentation, text file or zip archive the
+ * document viewer can show without a download — PdfAttachment's and MediaAttachment's sibling.
  *
  * WHY THE NAME GETS MORE SAY HERE THAN IT DOES THERE
  * ──────────────────────────────────────────────────
@@ -25,9 +25,11 @@ use App\Domain\Helper\InlineDisposition;
  *
  * WHAT IS LEFT OUT
  * ────────────────
- * The binary Word and Excel formats (.doc, .xls) are compound files with a
- * record format of their own, and nothing here reads them; they stay
- * downloads. HTML is not shown as text: a person opening an .html file
+ * The binary Word, Excel and PowerPoint formats (.doc, .xls, .ppt) are
+ * compound files with a record format of their own, and nothing here reads
+ * them; they stay downloads. So do .7z archives, whose table of contents is
+ * itself LZMA-compressed, and .tar.bz2 / .tar.xz, which need PHP extensions
+ * the image does not have. HTML is not shown as text: a person opening an .html file
  * expects the page, and plMail never renders an attachment's HTML on its
  * own origin (InlineDisposition says why).
  */
@@ -40,6 +42,11 @@ enum DocumentFormat: string
     case Ods  = 'ods';
     case Csv  = 'csv';
     case Text = 'text';
+    case Pptx = 'pptx';
+    case Odp  = 'odp';
+    case Zip  = 'zip';
+    case Tar  = 'tar';
+    case Rar  = 'rar';
 
     /** What attachment_preview_kind() answers for any of these: the document viewer. */
     public const string KIND = 'document';
@@ -62,6 +69,17 @@ enum DocumentFormat: string
         'application/csv'                                                         => self::Csv,
         'text/comma-separated-values'                                             => self::Csv,
         'text/tab-separated-values'                                               => self::Csv,
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation' => self::Pptx,
+        'application/vnd.openxmlformats-officedocument.presentationml.slideshow'    => self::Pptx,
+        'application/vnd.openxmlformats-officedocument.presentationml.template'     => self::Pptx,
+        'application/vnd.ms-powerpoint.presentation.macroenabled.12'                => self::Pptx,
+        'application/vnd.oasis.opendocument.presentation'                         => self::Odp,
+        'application/x-tar'                                                       => self::Tar,
+        'application/x-gtar'                                                      => self::Tar,
+        'application/x-gtar-compressed'                                           => self::Tar,
+        'application/vnd.rar'                                                     => self::Rar,
+        'application/x-rar-compressed'                                            => self::Rar,
+        'application/x-rar'                                                       => self::Rar,
         'application/json'                                                        => self::Text,
         'application/xml'                                                         => self::Text,
     ];
@@ -85,6 +103,11 @@ enum DocumentFormat: string
         'application/zip',
         'application/x-zip',
         'application/x-zip-compressed',
+        // A .tar.gz is often sent as plain gzip; a bare .gz is not an
+        // archive, so only the name can tell.
+        'application/gzip',
+        'application/x-gzip',
+        'application/x-compressed',
         'application/vnd.ms-excel',
         'application/msword',
         'text/plain',
@@ -117,7 +140,26 @@ enum DocumentFormat: string
         'cfg'      => self::Text,
         'ics'      => self::Text,
         'vcf'      => self::Text,
+        'pptx'     => self::Pptx,
+        'pptm'     => self::Pptx,
+        'ppsx'     => self::Pptx,
+        'potx'     => self::Pptx,
+        'odp'      => self::Odp,
+        'zip'      => self::Zip,
+        'tar'      => self::Tar,
+        'tgz'      => self::Tar,
+        'tar.gz'   => self::Tar,
+        'rar'      => self::Rar,
     ];
+
+    /**
+     * The labels a zip archive goes out under. Vague as well (a .docx is a
+     * zip too), so the name decides first; a zip-labelled part whose name
+     * says nothing else is listed as the archive it is.
+     *
+     * @var list<string>
+     */
+    private const array ZIP_TYPES = ['application/zip', 'application/x-zip', 'application/x-zip-compressed'];
 
     /**
      * Text types shown as something other than text, or not at all: HTML for
@@ -144,9 +186,14 @@ enum DocumentFormat: string
                 return $byName;
             }
 
-            // `text/plain` is text whatever it is called; the other vague
-            // labels are not, and without a known name stay downloads.
-            return 'text/plain' === $type ? self::Text : null;
+            // `text/plain` is text whatever it is called, and a zip label a
+            // zip; the other vague labels are not, and without a known name
+            // stay downloads.
+            return match (true) {
+                'text/plain' === $type                          => self::Text,
+                true === in_array($type, self::ZIP_TYPES, true) => self::Zip,
+                default                                         => null,
+            };
         }
 
         // Any other text/* — markdown, a log, a calendar or a vCard
@@ -162,8 +209,8 @@ enum DocumentFormat: string
     public function isSpreadsheet(): bool
     {
         return match ($this) {
-            self::Xlsx, self::Ods, self::Csv             => true,
-            self::Docx, self::Odt, self::Rtf, self::Text => false,
+            self::Xlsx, self::Ods, self::Csv                                       => true,
+            self::Docx, self::Odt, self::Rtf, self::Text, self::Pptx, self::Odp, self::Zip, self::Tar, self::Rar => false,
         };
     }
 
@@ -175,20 +222,35 @@ enum DocumentFormat: string
             self::Xlsx, self::Ods            => 'fa-file-excel',
             self::Csv                        => 'fa-file-csv',
             self::Text                       => 'fa-file-lines',
+            self::Pptx, self::Odp            => 'fa-file-powerpoint',
+            self::Zip, self::Tar, self::Rar  => 'fa-file-zipper',
         };
     }
 
-    /** Whether the file is a zip package of XML parts. */
+    /**
+     * Whether the file is a zip package of XML parts, whose pictures the
+     * viewer may show (DocumentImages). A plain zip archive is not: it is
+     * listed, never opened.
+     */
     public function isPackage(): bool
     {
         return match ($this) {
-            self::Docx, self::Odt, self::Xlsx, self::Ods => true,
-            self::Rtf, self::Csv, self::Text             => false,
+            self::Docx, self::Odt, self::Xlsx, self::Ods, self::Pptx, self::Odp => true,
+            self::Rtf, self::Csv, self::Text, self::Zip, self::Tar, self::Rar   => false,
         };
     }
 
+    /** The extension, lower-case; `tar.gz` counts as one. */
     private static function extension(?string $filename): string
     {
-        return mb_strtolower(pathinfo(trim((string) $filename), PATHINFO_EXTENSION));
+        $name = mb_strtolower(trim((string) $filename));
+
+        return true === str_ends_with($name, '.tar.gz') ? 'tar.gz' : pathinfo($name, PATHINFO_EXTENSION);
+    }
+
+    /** Whether the viewer lists the file's contents rather than showing it. */
+    public function isArchive(): bool
+    {
+        return self::Zip === $this || self::Tar === $this || self::Rar === $this;
     }
 }

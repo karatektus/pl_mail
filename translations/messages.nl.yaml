@@ -1850,6 +1850,13 @@ attachment:
         text_label: 'Tekst om te plaatsen, zoals een datum'
         today: 'Datum van vandaag'
     preview:
+        archive_empty: 'Dit archief is leeg.'
+        archive_encrypted: 'Beveiligd met wachtwoord'
+        archive_modified: 'Gewijzigd'
+        archive_name: 'Naam'
+        archive_size: 'Grootte'
+        archive_summary: '%count% bestand, %size%|%count% bestanden, %size%'
+        archive_summary_partial: 'Minstens %count% bestand, %size%|Minstens %count% bestanden, %size%'
         document_empty: 'Dit document is leeg.'
         document_failed: 'Dit bestand kan hier niet worden weergegeven. Je kunt het nog wel downloaden.'
         document_truncated: 'Alleen het begin wordt getoond. Download het bestand om alles te zien.'
@@ -1859,6 +1866,7 @@ attachment:
         fill_window: 'Venster vullen'
         loading: Openen…
         media_failed: 'Dit bestand kon hier niet worden getoond. Je kunt het nog wel downloaden.'
+        notes: 'Notities'
         password:
             cancel: Annuleren
             declined: 'Deze pdf is beveiligd met een wachtwoord. Je kunt hem nog wel downloaden.'
@@ -1868,6 +1876,8 @@ attachment:
             wrong: 'Dat wachtwoord opende hem niet. Probeer het opnieuw.'
         sheet_empty: 'Dit werkblad is leeg.'
         sheets: 'Werkbladen'
+        slide: 'Dia %number%'
+        slide_empty: 'Geen tekst op deze dia.'
         untitled: Bijlage
         zoom_in: Inzoomen
         zoom_out: Uitzoomen

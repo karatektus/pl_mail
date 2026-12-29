@@ -40,11 +40,26 @@ final class DocumentFormatTest extends TestCase
         yield 'a macro workbook'               => ['application/vnd.ms-excel.sheet.macroEnabled.12', 'm.xlsm', DocumentFormat::Xlsx];
         yield 'text/plain with an odd name'    => ['text/plain', 'output.weird', DocumentFormat::Text];
 
+        yield 'a pptx'                         => ['application/vnd.openxmlformats-officedocument.presentationml.presentation', 'deck.pptx', DocumentFormat::Pptx];
+        yield 'an odp'                         => ['application/vnd.oasis.opendocument.presentation', 'deck.odp', DocumentFormat::Odp];
+        yield 'a pptx as octet-stream'         => ['application/octet-stream', 'deck.PPTX', DocumentFormat::Pptx];
+        yield 'a zip'                          => ['application/zip', 'photos.zip', DocumentFormat::Zip];
+        yield 'a zip with no name'             => ['application/x-zip-compressed', null, DocumentFormat::Zip];
+        yield 'a zip as octet-stream'          => ['application/octet-stream', 'backup.zip', DocumentFormat::Zip];
+        yield 'a tar'                          => ['application/x-tar', 'site.tar', DocumentFormat::Tar];
+        yield 'a tar.gz as gzip'               => ['application/gzip', 'Site.Tar.Gz', DocumentFormat::Tar];
+        yield 'a tgz as octet-stream'          => ['application/octet-stream', 'site.tgz', DocumentFormat::Tar];
+        yield 'a rar'                          => ['application/vnd.rar', 'photos.rar', DocumentFormat::Rar];
+        yield 'a rar, old label'               => ['application/x-rar-compressed', 'photos.rar', DocumentFormat::Rar];
+
         // Stays a download.
         yield 'a real xls'                     => ['application/vnd.ms-excel', 'old.xls', null];
         yield 'a real doc'                     => ['application/msword', 'old.doc', null];
         yield 'octet-stream, unknown name'     => ['application/octet-stream', 'setup.exe', null];
-        yield 'a zip that is a zip'            => ['application/zip', 'photos.zip', null];
+        yield 'a real ppt'                     => ['application/vnd.ms-powerpoint', 'old.ppt', null];
+        yield 'a 7z'                           => ['application/x-7z-compressed', 'a.7z', null];
+        yield 'a bare gz'                      => ['application/gzip', 'dump.sql.gz', null];
+        yield 'a tar.bz2'                      => ['application/x-bzip2', 'site.tar.bz2', null];
         yield 'html'                           => ['text/html', 'page.html', null];
         yield 'a pdf named .docx'              => ['application/pdf', 'a.docx', null];
         yield 'nothing at all'                 => [null, null, null];

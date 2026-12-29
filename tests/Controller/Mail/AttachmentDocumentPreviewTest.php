@@ -148,6 +148,40 @@ final class AttachmentDocumentPreviewTest extends WebTestCase
         self::assertStringContainsString('Miete; Januar', $crawler->filter('#modal [data-document-sheet]')->text());
     }
 
+    public function testAPresentationOpensAsSlides(): void
+    {
+        $part    = $this->part('application/vnd.openxmlformats-officedocument.presentationml.presentation', 'deck.pptx', SampleDocuments::pptx());
+        $crawler = $this->client->request('GET', '/mail/attachment/' . $part->id . '/preview');
+
+        self::assertResponseIsSuccessful();
+        $slides = $crawler->filter('#modal [data-document-slide]');
+        self::assertCount(2, $slides);
+        self::assertSame('Launch plan', trim($slides->eq(0)->filter('h2')->text()));
+        self::assertStringContainsString('Mention the budget.', $slides->eq(0)->filter('[data-document-notes]')->text());
+        self::assertSame('Slide 3', $slides->eq(1)->attr('aria-label'));
+
+        // Its picture comes through the same route as a Word document's.
+        $this->client->request('GET', '/mail/attachment/' . $part->id . '/document-image', ['name' => 'ppt/media/image1.png']);
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testAZipArchiveIsListed(): void
+    {
+        $part    = $this->part('application/zip', 'files.zip', SampleDocuments::archive());
+        $crawler = $this->client->request('GET', '/mail/attachment/' . $part->id . '/preview');
+
+        self::assertResponseIsSuccessful();
+        $listing = $crawler->filter('#modal [data-document-archive]');
+        self::assertStringContainsString('6 files', $listing->text());
+        self::assertStringContainsString('Password-protected', $listing->text());
+        self::assertSame(1, $listing->filter('[data-archive-folder]')->count(), 'Invoices/2026 in one row');
+        self::assertStringNotContainsString('__MACOSX', $listing->text());
+
+        // Nothing inside an archive is served, pictures included.
+        $this->client->request('GET', '/mail/attachment/' . $part->id . '/document-image', ['name' => 'readme.txt']);
+        self::assertResponseStatusCodeSame(404);
+    }
+
     private function part(string $contentType, string $filename, string $bytes): MessagePart
     {
         /** @var Message $message */

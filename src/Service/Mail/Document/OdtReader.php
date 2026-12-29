@@ -80,13 +80,8 @@ final class OdtReader
     /** @throws UnreadableDocument */
     public function read(string $path): TextDocument
     {
-        $package = Package::open($path);
-        $content = $package->xml('content.xml');
-
-        $this->readStyles($package->optionalXml('styles.xml'));
-        $this->readStyles($content);
-
-        $text = null;
+        $content = $this->load(Package::open($path));
+        $text    = null;
 
         foreach ($content->getElementsByTagNameNS(self::OFFICE, 'text') as $candidate) {
             if ('body' === $candidate->parentNode?->localName) {
@@ -100,9 +95,43 @@ final class OdtReader
             throw new UnreadableDocument('No office:text body.');
         }
 
+        return new TextDocument($this->blocksIn($text), $this->truncated);
+    }
+
+    // ── For OdpReader ───────────────────────────────────────────────────────
+    //
+    // A presentation's text boxes are ODF text — the same paragraphs, spans,
+    // lists and tables, styled the same way — so the slide reader borrows
+    // this reader rather than repeating it: load() reads the package's
+    // styles, blocksIn() reads one element's blocks under the shared budget.
+
+    /**
+     * The package's content.xml, with the styles of both it and styles.xml
+     * read.
+     *
+     * @throws UnreadableDocument
+     */
+    public function load(Package $package): \DOMDocument
+    {
+        $content = $package->xml('content.xml');
+
+        $this->readStyles($package->optionalXml('styles.xml'));
+        $this->readStyles($content);
+
+        return $content;
+    }
+
+    /**
+     * The blocks inside one element, counted against the budget: past it,
+     * nothing more is returned and isTruncated() says so.
+     *
+     * @return list<Paragraph|Table|null>
+     */
+    public function blocksIn(DOMNode $parent): array
+    {
         $blocks = [];
 
-        foreach ($this->blocksOf($text) as $block) {
+        foreach ($this->blocksOf($parent) as $block) {
             if (++$this->blockCount > $this->maxBlocks) {
                 $this->truncated = true;
 
@@ -112,7 +141,18 @@ final class OdtReader
             $blocks[] = $block;
         }
 
-        return new TextDocument($blocks, $this->truncated);
+        return $blocks;
+    }
+
+    public function isTruncated(): bool
+    {
+        return $this->truncated;
+    }
+
+    /** A style's property, through its parents — for OdpReader's page visibility. */
+    public function styleProperty(?string $style, string $name): ?string
+    {
+        return $this->prop($style, $name);
     }
 
     // ── Styles ──────────────────────────────────────────────────────────────

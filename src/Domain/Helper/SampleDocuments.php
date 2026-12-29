@@ -26,6 +26,12 @@ use ZipArchive;
  *   rtf   bold and italic, a code-page umlaut, a \u character, a table
  *   csv   semicolon-separated, as German Excel writes it, with a quoted
  *         field holding the separator and a line break
+ *   pptx  three slides, the second hidden: a title, a bulleted body with a
+ *         second level, a numbered text box, a table, a picture, speaker
+ *         notes, and a footer placeholder that must not show
+ *   odp   two slides: a title and an outline list, then a table and notes
+ *   zip   files in folders without folder entries, an encrypted file, and
+ *         the __MACOSX junk macOS adds
  *
  * Package parts are written by hand for the reason SamplePdf gives for its
  * syntax: the server has no office library and is not gaining one for
@@ -273,6 +279,328 @@ final readonly class SampleDocuments
             . '\trowd\cellx2000\cellx4000\pard\intbl Name\cell Wert\cell\row'
             . '\trowd\cellx2000\cellx4000\pard\intbl Anna\cell 42\cell\row'
             . '\pard Ende.\par}';
+    }
+
+    public static function pptx(): string
+    {
+        $ns = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
+            . ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+            . ' xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
+
+        $presentation = <<<XML
+            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+            <p:presentation {$ns}><p:sldIdLst><p:sldId id="256" r:id="rId1"/><p:sldId id="257" r:id="rId2"/><p:sldId id="258" r:id="rId3"/></p:sldIdLst></p:presentation>
+            XML;
+
+        $shape = static fn (string $ph, string $paragraphs): string => sprintf(
+            '<p:sp><p:nvSpPr><p:cNvPr id="2" name="s"/><p:cNvSpPr/><p:nvPr>%s</p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/>%s</p:txBody></p:sp>',
+            $ph,
+            $paragraphs,
+        );
+
+        $slide1 = sprintf(<<<XML
+            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+            <p:sld {$ns}><p:cSld><p:spTree>
+            %s%s%s%s
+            <p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="5" name="t"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr><p:xfrm/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl>
+              <a:tr h="1"><a:tc gridSpan="2"><a:txBody><a:bodyPr/><a:p><a:r><a:t>Results</a:t></a:r></a:p></a:txBody></a:tc><a:tc hMerge="1"><a:txBody><a:bodyPr/><a:p/></a:txBody></a:tc></a:tr>
+              <a:tr h="1"><a:tc><a:txBody><a:bodyPr/><a:p><a:r><a:t>Q1</a:t></a:r></a:p></a:txBody></a:tc><a:tc><a:txBody><a:bodyPr/><a:p><a:r><a:t>+12%%</a:t></a:r></a:p></a:txBody></a:tc></a:tr>
+            </a:tbl></a:graphicData></a:graphic></p:graphicFrame>
+            <p:pic><p:nvPicPr><p:cNvPr id="6" name="p"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rIdImage"/></p:blipFill><p:spPr/></p:pic>
+            </p:spTree></p:cSld></p:sld>
+            XML,
+            $shape('<p:ph type="title"/>', '<a:p><a:r><a:t>Launch plan</a:t></a:r></a:p>'),
+            $shape('<p:ph idx="1"/>', '<a:p><a:r><a:rPr b="1"/><a:t>Ship in May</a:t></a:r></a:p><a:p><a:pPr lvl="1"/><a:r><a:t>Beta in April</a:t></a:r></a:p><a:p><a:pPr><a:buNone/></a:pPr><a:r><a:t>No bullet here</a:t></a:r></a:p>'),
+            $shape('', '<a:p><a:pPr><a:buAutoNum type="arabicPeriod"/></a:pPr><a:r><a:t>Design</a:t></a:r></a:p><a:p><a:pPr><a:buAutoNum type="arabicPeriod"/></a:pPr><a:r><a:t>Build</a:t></a:r></a:p>'),
+            $shape('<p:ph type="ftr"/>', '<a:p><a:r><a:t>Confidential footer</a:t></a:r></a:p>'),
+        );
+
+        $slide2 = sprintf(<<<XML
+            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+            <p:sld {$ns} show="0"><p:cSld><p:spTree>%s</p:spTree></p:cSld></p:sld>
+            XML, $shape('<p:ph type="title"/>', '<a:p><a:r><a:t>Hidden slide</a:t></a:r></a:p>'));
+
+        $slide3 = sprintf(<<<XML
+            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+            <p:sld {$ns}><p:cSld><p:spTree>%s%s</p:spTree></p:cSld></p:sld>
+            XML,
+            $shape('<p:ph type="ctrTitle"/>', '<a:p><a:r><a:t>Questions?</a:t></a:r></a:p>'),
+            $shape('<p:ph type="subTitle" idx="1"/>', '<a:p><a:r><a:t xml:space="preserve">Write to </a:t></a:r><a:r><a:rPr><a:hlinkClick r:id="rIdMail"/></a:rPr><a:t>the team</a:t></a:r></a:p>'),
+        );
+
+        $notes = sprintf(<<<XML
+            <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+            <p:notes {$ns}><p:cSld><p:spTree>%s%s</p:spTree></p:cSld></p:notes>
+            XML,
+            $shape('<p:ph type="sldImg"/>', ''),
+            $shape('<p:ph type="body" idx="1"/>', '<a:p><a:r><a:t>Mention the budget.</a:t></a:r></a:p>'),
+        );
+
+        return self::zip([
+            '[Content_Types].xml'                => self::contentTypes([
+                '/ppt/presentation.xml' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml',
+            ]),
+            '_rels/.rels'                        => self::rels(['rId1' => ['officeDocument', 'ppt/presentation.xml']]),
+            'ppt/_rels/presentation.xml.rels'    => self::rels([
+                'rId1' => ['slide', 'slides/slide1.xml'],
+                'rId2' => ['slide', 'slides/slide2.xml'],
+                'rId3' => ['slide', 'slides/slide3.xml'],
+            ]),
+            'ppt/presentation.xml'               => $presentation,
+            'ppt/slides/_rels/slide1.xml.rels'   => self::rels([
+                'rIdImage' => ['image', '../media/image1.png'],
+                'rIdNotes' => ['notesSlide', '../notesSlides/notesSlide1.xml'],
+            ]),
+            'ppt/slides/_rels/slide3.xml.rels'   => self::rels(['rIdMail' => ['hyperlink', 'mailto:team@example.com', true]]),
+            'ppt/slides/slide1.xml'              => $slide1,
+            'ppt/slides/slide2.xml'              => $slide2,
+            'ppt/slides/slide3.xml'              => $slide3,
+            'ppt/notesSlides/notesSlide1.xml'    => $notes,
+            'ppt/media/image1.png'               => self::png(),
+        ]);
+    }
+
+    public static function odp(): string
+    {
+        $content = sprintf(<<<'XML'
+            <?xml version="1.0" encoding="UTF-8"?>
+            <office:document-content %s xmlns:presentation="urn:oasis:names:tc:opendocument:xmlns:presentation:1.0">
+            <office:automatic-styles>
+              <style:style style:name="dp-hidden" style:family="drawing-page"><style:drawing-page-properties presentation:visibility="hidden"/></style:style>
+            </office:automatic-styles>
+            <office:body><office:presentation>
+              <draw:page draw:name="One">
+                <draw:frame presentation:class="title"><draw:text-box><text:p>Roadmap</text:p></draw:text-box></draw:frame>
+                <draw:frame presentation:class="outline"><draw:text-box><text:list><text:list-item><text:p>Research</text:p></text:list-item><text:list-item><text:p>Prototype</text:p></text:list-item></text:list></draw:text-box></draw:frame>
+                <draw:frame presentation:class="footer"><draw:text-box><text:p>Footer text</text:p></draw:text-box></draw:frame>
+              </draw:page>
+              <draw:page draw:name="Hidden" draw:style-name="dp-hidden">
+                <draw:frame presentation:class="title"><draw:text-box><text:p>Not shown</text:p></draw:text-box></draw:frame>
+              </draw:page>
+              <draw:page draw:name="Two">
+                <draw:frame presentation:class="table"><table:table><table:table-row><table:table-cell><text:p>Owner</text:p></table:table-cell><table:table-cell><text:p>Anna</text:p></table:table-cell></table:table-row></table:table></draw:frame>
+                <presentation:notes>
+                  <draw:page-thumbnail/>
+                  <draw:frame presentation:class="notes"><draw:text-box><text:p>Ask about dates.</text:p></draw:text-box></draw:frame>
+                </presentation:notes>
+              </draw:page>
+            </office:presentation></office:body>
+            </office:document-content>
+            XML, self::ODF);
+
+        return self::odf('application/vnd.oasis.opendocument.presentation', $content);
+    }
+
+    /**
+     * A zip archive. The encrypted entry needs ZipArchive's AES support,
+     * which every build of the image has; it is what makes "listed even
+     * when locked" testable.
+     */
+    public static function archive(): string
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'sample-zip');
+        $zip  = new ZipArchive();
+        $zip->open($path, ZipArchive::OVERWRITE);
+        $zip->addFromString('Invoices/2026/january.pdf', str_repeat('x', 2048));
+        $zip->addFromString('Invoices/2026/february.pdf', str_repeat('x', 4096));
+        $zip->addFromString('Invoices/2026/file10.txt', 'ten');
+        $zip->addFromString('Invoices/2026/file2.txt', 'two');
+        $zip->addFromString('readme.txt', 'Read me first.');
+        $zip->addFromString('secret.txt', 'top secret');
+        $zip->setEncryptionName('secret.txt', ZipArchive::EM_AES_256, 'sample-password');
+        $zip->addFromString('__MACOSX/._readme.txt', 'resource fork');
+        $zip->addFromString('.DS_Store', 'finder');
+        $zip->close();
+
+        $bytes = (string) file_get_contents($path);
+        unlink($path);
+
+        return $bytes;
+    }
+
+    /**
+     * A tar archive in every dialect TarReader reads: a ustar entry whose
+     * path needs the 155-byte prefix, a GNU long name (`L`), a PAX path with
+     * a non-ASCII name and an mtime (`x`), a directory, a symlink, an entry
+     * stored twice (the second wins), and macOS's `._` junk. Gzipped when
+     * $gzip is set.
+     */
+    public static function tar(bool $gzip = false): string
+    {
+        $time   = 1798000000; // 2026-12-23
+        $deep   = str_repeat('deep/', 25) . 'nested.txt'; // 135 chars: needs the prefix
+        $long   = 'reports/' . str_repeat('a-very-long-file-name-', 6) . 'end.txt'; // > 100 chars
+        $bytes  = self::tarEntry('reports/', '', '5', $time);
+        $bytes .= self::tarEntry('reports/summary.txt', 'old', '0', $time);
+        $bytes .= self::tarEntry('reports/summary.txt', 'the newer summary', '0', $time);
+        $bytes .= self::tarEntry($deep, 'deep', '0', $time);
+        $bytes .= self::tarEntry('././@LongLink', $long . "\0", 'L', 0);
+        $bytes .= self::tarEntry(substr($long, 0, 99), str_repeat('x', 1000), '0', $time);
+        $pax    = self::paxRecord('path', 'Grüße/Ärger.txt') . self::paxRecord('mtime', '1700000000.5');
+        $bytes .= self::tarEntry('PaxHeader/x', $pax, 'x', 0);
+        $bytes .= self::tarEntry('Gr__e/_rger.txt', 'umlauts', '0', $time);
+        $bytes .= self::tarEntry('latest', '', '2', $time, 'reports/summary.txt');
+        $bytes .= self::tarEntry('._latest', 'apple double', '0', $time);
+        $bytes .= str_repeat("\0", 1024);
+        $bytes .= str_repeat("\0", (10240 - strlen($bytes) % 10240) % 10240); // tar's record
+
+        return true === $gzip ? (string) gzencode($bytes) : $bytes;
+    }
+
+    private static function tarEntry(string $name, string $data, string $type, int $mtime, string $link = ''): string
+    {
+        $prefix = '';
+
+        if (strlen($name) > 100) {
+            $cut    = strrpos(substr($name, 0, 155), '/');
+            $prefix = substr($name, 0, (int) $cut);
+            $name   = substr($name, (int) $cut + 1);
+        }
+
+        $header = str_pad($name, 100, "\0")
+            . sprintf("%07o\0", 0644)
+            . sprintf("%07o\0", 0)
+            . sprintf("%07o\0", 0)
+            . sprintf("%011o\0", strlen($data))
+            . sprintf("%011o\0", $mtime)
+            . '        '
+            . $type
+            . str_pad($link, 100, "\0")
+            . "ustar\0" . '00'
+            . str_repeat("\0", 64) // owner and group names
+            . str_repeat("\0", 16) // device numbers
+            . str_pad($prefix, 155, "\0")
+            . str_repeat("\0", 12);
+        $sum    = array_sum(unpack('C*', $header) ?: []);
+        $header = substr($header, 0, 148) . sprintf("%06o\0 ", $sum) . substr($header, 156);
+
+        return $header . $data . str_repeat("\0", (512 - strlen($data) % 512) % 512);
+    }
+
+    private static function paxRecord(string $key, string $value): string
+    {
+        $body   = ' ' . $key . '=' . $value . "\n";
+        $length = strlen($body) + 1;
+
+        while (strlen($length . $body) !== $length) {
+            $length = strlen($length . $body);
+        }
+
+        return $length . $body;
+    }
+
+    /**
+     * A RAR 5 archive, data stored as is (RarReader never looks at it): a
+     * folder, a file in it with its date in the fixed field, a non-ASCII
+     * name with a Windows FILETIME record, an encrypted file, and an
+     * end-of-archive block.
+     */
+    public static function rar5(): string
+    {
+        $bytes  = "Rar!\x1A\x07\x01\x00";
+        $bytes .= self::rar5Block(1, 0, "\x00"); // main archive header, no flags
+        $bytes .= self::rar5File('Photos', 0, '', 0x01);
+        $bytes .= self::rar5File('Photos/beach.jpg', 1798000000, str_repeat('j', 3000));
+        $filetime = pack('P', (1700000000 + 11644473600) * 10000000);
+        $bytes .= self::rar5File('Notizen/Grüße.txt', null, 'hallo', 0, self::rar5Extra(3, "\x02" . $filetime));
+        $bytes .= self::rar5File('private.key', 1798000000, str_repeat('k', 64), 0, self::rar5Extra(1, str_repeat("\0", 16)));
+        $bytes .= self::rar5Block(5, 0, "\x00");
+
+        return $bytes;
+    }
+
+    private static function rar5File(string $name, ?int $mtime, string $data, int $fileFlags = 0, string $extra = ''): string
+    {
+        $flags = $fileFlags | (null !== $mtime ? 0x02 : 0);
+        $body  = self::vint($flags)
+            . self::vint(strlen($data))
+            . self::vint(0x20) // attributes
+            . (null !== $mtime ? pack('V', $mtime) : '')
+            . self::vint(0) // compression: stored
+            . self::vint(0) // host OS: Windows
+            . self::vint(strlen($name)) . $name;
+
+        return self::rar5Block(2, 0, $body, $extra, $data, true);
+    }
+
+    private static function rar5Extra(int $type, string $data): string
+    {
+        $record = self::vint($type) . $data;
+
+        return self::vint(strlen($record)) . $record;
+    }
+
+    /** A file block always carries a data size, 0 for a folder, as RAR writes it. */
+    private static function rar5Block(int $type, int $flags, string $body, string $extra = '', string $data = '', bool $hasData = false): string
+    {
+        $hasData = $hasData || '' !== $data;
+        $flags  |= ('' !== $extra ? 0x01 : 0) | ($hasData ? 0x02 : 0);
+        $header  = self::vint($type) . self::vint($flags)
+            . ('' !== $extra ? self::vint(strlen($extra)) : '')
+            . ($hasData ? self::vint(strlen($data)) : '')
+            . $body . $extra;
+        $sized  = self::vint(strlen($header)) . $header;
+
+        return pack('V', crc32($sized)) . $sized . $data;
+    }
+
+    private static function vint(int $value): string
+    {
+        $out = '';
+
+        do {
+            $byte    = $value & 0x7F;
+            $value >>= 7;
+            $out    .= chr($byte | ($value > 0 ? 0x80 : 0));
+        } while ($value > 0);
+
+        return $out;
+    }
+
+    /**
+     * A RAR 4 archive, data stored: a folder, a file with a DOS date, a
+     * name in RAR 4's packed Unicode form, and an encrypted file.
+     */
+    public static function rar4(): string
+    {
+        $bytes  = "Rar!\x1A\x07\x00";
+        $bytes .= self::rar4Block(0x73, 0x0000, str_repeat("\0", 6)); // main header
+        $bytes .= self::rar4File('Docs', '', 0x00E0, 0);
+        $dos    = (46 << 25) | (12 << 21) | (23 << 16) | (14 << 11) | (30 << 5); // 2026-12-23 14:30
+        $bytes .= self::rar4File('Docs\\plan.txt', str_repeat('p', 700), 0, $dos);
+        // "Ärger.txt": OEM name "Arger.txt", then the packed form — high
+        // byte 0x00, flags 01 00 00 00 (Ä as one byte under the high byte,
+        // then three plain bytes), then flags 11 and a run of 3 + 2 = 5
+        // characters copied from the OEM name ("r.txt").
+        $packed = "\x00" . "\x40" . "\xC4" . 'r' . 'g' . 'e' . "\xC0" . "\x03";
+        $bytes .= self::rar4File("Arger.txt\0" . $packed, 'x', 0x0200, $dos);
+        $bytes .= self::rar4File('locked.bin', str_repeat('l', 16), 0x0004, $dos);
+        $bytes .= self::rar4Block(0x7B, 0x4000, '');
+
+        return $bytes;
+    }
+
+    private static function rar4File(string $name, string $data, int $flags, int $dosTime): string
+    {
+        $body = pack('V', strlen($data)) // packed size
+            . pack('V', strlen($data))   // unpacked size
+            . "\x02"                     // host OS: Windows
+            . pack('V', crc32($data))
+            . pack('V', $dosTime)
+            . "\x14"                     // version 2.0
+            . "\x30"                     // method: store
+            . pack('v', strlen($name))
+            . pack('V', 0x20)            // attributes
+            . $name;
+
+        return self::rar4Block(0x74, $flags | 0x8000, $body) . $data;
+    }
+
+    private static function rar4Block(int $type, int $flags, string $body): string
+    {
+        $header = chr($type) . pack('v', $flags) . pack('v', 7 + strlen($body)) . $body;
+
+        return pack('v', crc32($header) & 0xFFFF) . $header;
     }
 
     public static function csv(): string
