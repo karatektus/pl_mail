@@ -1875,6 +1875,9 @@ attachment:
         text_label: '要放置的文本，例如日期'
         today: '今天的日期'
     preview:
+        document_empty: '此文档为空。'
+        document_failed: '无法在此显示该文件。你仍可下载它。'
+        document_truncated: '仅显示开头部分。下载文件以查看全部内容。'
         download: 下载
         download_unlocked: '下载解锁版本'
         failed: '无法打开此 PDF。你仍可下载它。'
@@ -1888,6 +1891,8 @@ attachment:
             open: "打开"
             prompt: "此 PDF 受密码保护——输入密码即可在此阅读。"
             wrong: "此密码无法打开它，请重试。"
+        sheet_empty: '此工作表为空。'
+        sheets: '工作表'
         untitled: 附件
         zoom_in: 放大
         zoom_out: 缩小

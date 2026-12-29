@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Twig;
 
+use App\Domain\Enum\Mail\DocumentFormat;
 use App\Domain\Helper\MediaAttachment;
 use App\Domain\Helper\PdfAttachment;
 use App\Entity\Mail\MessagePart;
@@ -41,13 +42,14 @@ final class AttachmentPreviewExtension extends AbstractExtension
     }
 
     /**
-     * Which viewer the chip should open this in: 'pdf', 'image', 'video', or
-     * null for a plain download.
+     * Which viewer the chip should open this in: 'pdf', 'image', 'video',
+     * 'document', or null for a plain download.
      *
      * Distinct from hasPreview(), which asks whether a THUMBNAIL can be drawn —
      * that is about raster images and GD. This asks whether there is a viewer
      * for it, and is decided from the declared type rather than from the
-     * bytes. See App\Domain\Helper\PdfAttachment and MediaAttachment.
+     * bytes. See App\Domain\Helper\PdfAttachment, MediaAttachment and
+     * App\Domain\Enum\Mail\DocumentFormat.
      */
     public function previewKind(MessagePart $part): ?string
     {
@@ -60,7 +62,8 @@ final class AttachmentPreviewExtension extends AbstractExtension
             return 'pdf';
         }
 
-        return MediaAttachment::kindOf($part->contentType, $part->filename);
+        return MediaAttachment::kindOf($part->contentType, $part->filename)
+            ?? (null !== DocumentFormat::of($part->contentType, $part->filename) ? DocumentFormat::KIND : null);
     }
 
     public function hasPreview(MessagePart $part): bool

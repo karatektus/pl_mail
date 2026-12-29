@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:ba101ee48f24d14248e77570f9eedc24250dcb35 -->
+<!-- translated-from: features/mail.md sha1:34f66157b4da3dd991756373b40bde7861c4fc3d -->
 
 # Mail
 
@@ -572,7 +572,7 @@ der Breite der Liste ab.
 | **Einzeilige Darstellung** | Wann eine Zeile Absender, Betreff und Vorschau in eine Zeile setzt. **Sobald sie passt** ab mittlerer Listenbreite, wie bei Gmail, mit etwas engeren Zeilen; **Nur bei breiten Listen** ab einer sehr breiten; **Nie**. Schmaler wird die Zeile gestapelt: drei Zeilen auf dem Handy, dazwischen Absender und Betreff über der Vorschau |
 | **Dichte** | Wie viel Platz eine Zeile bekommt: die Dichte aus der Darstellung **übernehmen**, oder **Komfortabel**, **Gemütlich**, **Kompakt** oder **Dicht** nur für die Liste. Siehe [Dichte](appearance.md#dichte-und-wie-ein-bereich-seine-eigene-bekommt) |
 | **Vorschau** | Was eine Zeile von der Nachricht zeigt: **Keine**, **Hinter dem Betreff** in dessen eigener Zeile, **Eine Zeile** oder **Zwei Zeilen** darunter. Eine einzeilige Zeile zeigt die Vorschau hinter dem Betreff; bei **Zwei Zeilen** bricht sie einmal um, und die Zeile wird höher |
-| **Anhänge** | **Ausgeblendet**, eine **Büroklammer** oder **Chips**: bis zu drei Dateien mit Namen unter der Vorschau, dann „+N“. Ein Chip öffnet den Betrachter für PDF, Bild oder Video und lädt alles andere herunter |
+| **Anhänge** | **Ausgeblendet**, eine **Büroklammer** oder **Chips**: bis zu drei Dateien mit Namen unter der Vorschau, dann „+N“. Ein Chip öffnet den Betrachter für PDF, Bild, Video, Dokument, Tabelle oder Textdatei und lädt alles andere herunter |
 | **Labels** | **Vor dem Betreff** als Chips, als **Punkte** in der Farbe des Labels (der Name erscheint beim Überfahren), in einer **Eigenen Zeile** oder **Ausgeblendet** |
 | **Absender** | **Alle**, die in der Unterhaltung geschrieben haben, oder nur der **Zuletzt** schreibende. In Gesendet und Entwürfe nennt eine Zeile so oder so die Empfänger. Liegt in einer Unterhaltung ein Entwurf, den du noch nicht gesendet hast, enden die Namen mit einem roten **Entwurf**, und die Vorschau ist die des Entwurfs, wie bei Gmail |
 | **Datum** | **Intelligent** — heute die Uhrzeit, in diesem Jahr der Tag, davor das ganze Datum — oder **Datum und Uhrzeit** in jeder Zeile |
@@ -1773,6 +1773,34 @@ Leser bittet dich, das PDF zuerst zu öffnen.
 [Dateien und Integrationen](integrations.md). Das funktioniert auch für Gmail- und
 Microsoft-Nachrichten, deren Anhang nie plMails Platte berührt hat; er wird beim ersten Zugriff
 materialisiert.
+
+### Dokumente, Tabellen und Text
+
+**Word-, Excel-, OpenDocument-, RTF-, CSV- und Textdateien öffnen sich ebenfalls in einem
+Betrachter**: `.docx`, `.xlsx`, `.odt`, `.ods`, `.rtf`, `.csv` und `.tsv`, dazu reiner Text jeder Art
+— `.txt`, ein Protokoll, Markdown, JSON, eine Kalender- oder Kontaktdatei als Quelltext. Ein Dokument
+erscheint als Seite, mit Überschriften, Fett und Kursiv, Farben, Listen, Tabellen, Links und
+Bildern; eine Tabelle als Raster mit Spaltenbuchstaben und Zeilennummern, die Werte so, wie die
+Tabelle sie zeigte — Daten als Daten, Beträge mit Währung, Prozente — und unten ein Reiter für jedes
+Blatt. Eine Formel zeigt ihr Ergebnis, wie in der Tabelle selbst. **Fenster füllen** funktioniert wie
+beim PDF, was bei einem breiten Blatt hilft.
+
+Gelesen wird die Datei von plMail auf deinem Server, nicht in deinem Browser, und sie wird nirgends
+sonst hingeschickt. In deinem Browser kommt eine Seite an, die plMail geschrieben hat, mit jedem
+Wort der Datei als reinem Text — nichts in einem Dokument, kein Makro, kein Skript, kein Link, der
+keine Web- oder Mailadresse ist, kann etwas tun. Schriften und Schriftgrößen werden nicht
+übernommen: die Seite steht in plMails eigener Schrift und liest sich gleich, egal welche Schriften
+der Absender hatte. Kopf- und Fußzeilen, Fußnoten, Kommentare, Diagramme und Bilder in Tabellen
+fehlen.
+
+**Was der Betrachter nicht zeigen kann, sagt er**, und der Download-Knopf bleibt da. So ist es bei
+den alten Word- und Excel-Formaten (`.doc`, `.xls`), die Downloads bleiben, bei einer Datei, die
+nicht ist, was ihr Name sagt, und bei einer über 32 MB. Ein langes Dokument zeigt seine ersten
+5.000 Absätze, ein Blatt seine ersten 1.000 Zeilen und 100 Spalten, mit einer Zeile darüber, dass
+es der Anfang ist; den Rest hat der Download.
+
+Ein Dateiname, der zu lang für seinen Chip ist, wird gekürzt; halte den Zeiger darüber, um ihn ganz
+zu lesen. Ein Chip nutzt die Breite, die die Zeile hat, bevor er etwas kürzt.
 
 ## Verfassen
 

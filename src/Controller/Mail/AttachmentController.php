@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Mail;
 
+use App\Domain\Enum\Mail\DocumentFormat;
 use App\Domain\Helper\InlineDisposition;
 use App\Domain\Helper\MediaAttachment;
 use App\Domain\Helper\PdfAttachment;
@@ -11,6 +12,8 @@ use App\Entity\Mail\MessagePart;
 use App\Security\Voter\MailboxVoter;
 use App\Service\Mail\AttachmentResolver;
 use App\Service\Mail\AttachmentThumbnailer;
+use App\Service\Mail\Document\DocumentPreviewer;
+use App\Service\Mail\Document\UnreadableDocument;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,11 +28,12 @@ final class AttachmentController extends AbstractController
     public function __construct(
         private readonly AttachmentResolver $attachmentResolver,
         private readonly AttachmentThumbnailer $thumbnailer,
+        private readonly DocumentPreviewer $documents,
     ) {}
 
     /**
-     * The viewer for a PDF, image or video attachment, rendered into the modal
-     * frame.
+     * The viewer for a PDF, image, video or document attachment, rendered into
+     * the modal frame.
      *
      * Returns the viewer's HTML, not the document — the bytes are fetched by
      * the browser from serve() (PDF, image) or video(). For a PDF that is the
@@ -50,9 +54,14 @@ final class AttachmentController extends AbstractController
      * Rendering PDFs in the browser rather than on the server is a standing
      * decision, not a shortcut — see AttachmentThumbnailer's docblock and the
      * README beside the vendored library under public/pdfjs.
+     *
+     * A document (Word, Excel, OpenDocument, RTF, CSV, text) is the other
+     * way round, and DocumentPreviewer says why: read here, sent as HTML
+     * plMail wrote. `sheet` picks a workbook's sheet; the viewer's tabs ask
+     * for it, and a number past the last sheet gets the last one.
      */
     #[Route('/mail/attachment/{id}/preview', name: 'app_mail_attachment_preview', methods: ['GET'], requirements: ['id' => '\d+'])]
-    public function preview(MessagePart $part): Response
+    public function preview(MessagePart $part, Request $request): Response
     {
         $this->denyAccessUnlessGranted(MailboxVoter::READ, $part);
 
@@ -67,11 +76,58 @@ final class AttachmentController extends AbstractController
 
         $kind = MediaAttachment::kindOf($part->contentType, $part->filename);
 
-        if (null === $kind) {
+        if (null !== $kind) {
+            return $this->render('mail/_media_preview.html.twig', ['part' => $part, 'kind' => $kind]);
+        }
+
+        $format = DocumentFormat::of($part->contentType, $part->filename);
+
+        if (null === $format) {
             throw $this->createNotFoundException();
         }
 
-        return $this->render('mail/_media_preview.html.twig', ['part' => $part, 'kind' => $kind]);
+        try {
+            $preview = $this->documents->preview($part, $format, max(0, $request->query->getInt('sheet')), $request->getLocale());
+        } catch (UnreadableDocument) {
+            $preview = null;
+        }
+
+        return $this->render('mail/_document_preview.html.twig', [
+            'part'    => $part,
+            'format'  => $format,
+            'preview' => $preview,
+        ]);
+    }
+
+    /**
+     * A picture inside a Word or OpenDocument attachment, for the document
+     * viewer's page.
+     *
+     * `name` is the picture's path inside the package, as the viewer wrote
+     * it — and so a request parameter like any other: DocumentImages serves
+     * only a raster picture that its bytes confirm, whatever the name asks
+     * for. Served with the type those bytes decided, nosniff and the sandbox
+     * policy, as serve() does for an attachment that is a picture.
+     */
+    #[Route('/mail/attachment/{id}/document-image', name: 'app_mail_attachment_document_image', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function documentImage(MessagePart $part, Request $request): Response
+    {
+        $this->denyAccessUnlessGranted(MailboxVoter::READ, $part);
+
+        $image = true === $part->sealed ? null : $this->documents->image($part, (string) $request->query->get('name', ''));
+
+        if (null === $image) {
+            throw $this->createNotFoundException();
+        }
+
+        $response = new Response($image['bytes']);
+        $response->headers->set('Content-Type', $image['type']);
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+        $response->headers->set('Content-Security-Policy', InlineDisposition::SANDBOX_CSP);
+        $response->setPrivate();
+        $response->setMaxAge(86400);
+
+        return $response;
     }
 
     /**

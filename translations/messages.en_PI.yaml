@@ -1936,6 +1936,9 @@ attachment:
         text_label: 'Words to set down, like a date'
         today: 'This day''s date'
     preview:
+        document_empty: 'Not a scratch o'' ink on this parchment.'
+        document_failed: 'This parchment won''t show itself here. Ye can still haul it aboard.'
+        document_truncated: 'Only the first leagues be shown. Haul the file aboard to see the whole voyage.'
         download: Haul aboard
         download_unlocked: 'Haul it aboard unsealed'
         failed: This scroll would not unroll. Ye can still haul it aboard.
@@ -1949,6 +1952,8 @@ attachment:
             open: "Unseal"
             prompt: "This scroll be sealed with a password — speak it to read it here."
             wrong: "That password didn't break the seal. Try again, matey."
+        sheet_empty: 'This ledger page be bare.'
+        sheets: 'Ledger pages'
         untitled: Cargo
         zoom_in: Closer
         zoom_out: Further off

@@ -2019,6 +2019,9 @@ attachment:
         text_label: 'Text to place, such as a date'
         today: 'Today''s date'
     preview:
+        document_empty: 'This document is empty.'
+        document_failed: 'This file could not be shown here. You can still download it.'
+        document_truncated: 'Showing the beginning only. Download the file to see all of it.'
         download: Download
         download_unlocked: 'Download unlocked'
         failed: This PDF could not be opened. You can still download it.
@@ -2032,6 +2035,8 @@ attachment:
             open: "Open"
             prompt: "This PDF is protected with a password — enter it to read it here."
             wrong: "That password did not open it. Try again."
+        sheet_empty: 'This sheet is empty.'
+        sheets: 'Sheets'
         untitled: Attachment
         zoom_in: Zoom in
         zoom_out: Zoom out

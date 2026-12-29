@@ -82,7 +82,9 @@ final class AttachmentMediaPreviewTest extends WebTestCase
 
     public function testAnythingElseHasNoViewer(): void
     {
-        foreach ([['text/plain', 'notes.txt'], ['image/svg+xml', 'logo.svg']] as [$type, $name]) {
+        // Text has a viewer of its own now (AttachmentDocumentPreviewTest); an
+        // old binary Word file is one nothing reads.
+        foreach ([['application/msword', 'old.doc'], ['image/svg+xml', 'logo.svg']] as [$type, $name]) {
             $this->client->request('GET', '/mail/attachment/' . $this->part($type, $name)->id . '/preview');
 
             self::assertResponseStatusCodeSame(404, $type);
