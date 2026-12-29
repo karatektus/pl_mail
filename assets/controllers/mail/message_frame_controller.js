@@ -263,6 +263,18 @@ export default class extends Controller {
     }
 
     /**
+     * The row of view choices shows while it holds a link: "Show images",
+     * "Show as sent" / "Show dark", or "Fit to width" / "Actual size" (#1325).
+     */
+    syncRowVisibility() {
+        if (!this.hasRowTarget) return;
+
+        const hasOriginal = this.hasOriginalGroupTarget && !this.originalGroupTarget.hidden;
+        const hasZoom = this.hasZoomTarget && !this.zoomTarget.hidden;
+        this.rowTarget.hidden = !this.hasImagesTarget && !hasOriginal && !hasZoom;
+    }
+
+    /**
      * "Show as sent" above a message adapted to the dark sheet, "Show dark"
      * above one being shown as sent, and nothing under any other (#230).
      *
@@ -273,14 +285,6 @@ export default class extends Controller {
      * sender (SenderExceptionPurpose::AsSent). The frame starts from the
      * message's own choice, else the sender's.
      */
-    syncRowVisibility() {
-        if (!this.hasRowTarget) return;
-
-        const hasOriginal = this.hasOriginalGroupTarget && !this.originalGroupTarget.hidden;
-        const hasZoom = this.hasZoomTarget && !this.zoomTarget.hidden;
-        this.rowTarget.hidden = !this.hasImagesTarget && !hasOriginal && !hasZoom;
-    }
-
     showRender(adapted, original) {
         if (!this.hasOriginalTarget) return;
 

@@ -92,6 +92,32 @@ final class SafeHtmlNarrowScreenMediaBackfillTest extends KernelTestCase
         self::assertSame('<p>stale</p>', (string) $this->reload($id)->bodyHtmlSafe);
     }
 
+    /**
+     * `max-width` as an inline style is on nearly every newsletter's outer
+     * table; only a maximum width inside a media query puts a body in the set.
+     */
+    public function testAnInlineMaximumWidthDoesNotPutABodyInTheSet(): void
+    {
+        $before = $this->task->countCandidates(null);
+
+        $message = $this->message(
+            '<html><head><style>@media (min-width: 640px) { p { display: table-cell } }</style></head>'
+            . '<body><table style="max-width:600px"><tr><td><p>Hallo</p></td></tr></table></body></html>',
+            '<p>stale</p>',
+        );
+        $id = (int) $message->id;
+
+        self::assertSame($before, $this->task->countCandidates(null));
+
+        $this->message(self::DESKTOP_FIRST, '');
+
+        self::assertSame($before + 1, $this->task->countCandidates(null));
+
+        $this->runTask();
+
+        self::assertSame('<p>stale</p>', (string) $this->reload($id)->bodyHtmlSafe);
+    }
+
     private function runTask(): int
     {
         return $this->task->run(new SymfonyStyle(new ArrayInput([]), new BufferedOutput()));

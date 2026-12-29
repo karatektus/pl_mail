@@ -77,14 +77,15 @@ final readonly class SafeHtmlNarrowScreenMediaBackfillTask implements CountableB
         $repaired  = 0;
 
         while (true) {
-            $messages = $this->messageBackfillRepository->findWithMaxWidthMediaQuery($lastId, self::BATCH_SIZE);
+            $ids = $this->messageBackfillRepository->findIdsWithMaxWidthMediaQuery($lastId, self::BATCH_SIZE);
 
-            if (count($messages) === 0) {
+            if ([] === $ids) {
                 break;
             }
 
-            foreach ($messages as $message) {
-                $lastId = (int) $message->id;
+            $lastId = $ids[count($ids) - 1];
+
+            foreach ($this->messageBackfillRepository->findByIds($ids) as $message) {
                 $before = $message->bodyHtmlSafe;
 
                 $this->bodySanitizer->sanitize($message);
