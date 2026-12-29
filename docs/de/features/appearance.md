@@ -1,4 +1,4 @@
-<!-- translated-from: features/appearance.md sha1:353048bc5422182189a1640fffa3d598d3431a67 -->
+<!-- translated-from: features/appearance.md sha1:d9317831055ab16fd7be122a642cd1bfbdd4c158 -->
 
 # Darstellung
 
@@ -327,9 +327,9 @@ wird. Deine Mail bleibt genau so, wie sie geschrieben wurde — es wird nichts �
 nichts umgeschrieben.
 
 plMail liefert **English**, **Deutsch**, **Français**, **简体中文** (vereinfachtes Chinesisch),
-**日本語** (Japanisch), **한국어** (Koreanisch), **Nederlands** (Niederländisch) und **Pirate English**
-mit. Eine Änderung lädt die Seite neu, statt sie nachzubessern, denn jede Zeichenkette auf dem
-Bildschirm muss neu gerendert werden.
+**日本語** (Japanisch), **한국어** (Koreanisch), **Nederlands** (Niederländisch), **Русский**
+(Russisch) und **Pirate English** mit. Eine Änderung lädt die Seite neu, statt sie nachzubessern,
+denn jede Zeichenkette auf dem Bildschirm muss neu gerendert werden.
 
 Derselbe Abschnitt trägt die **Zeitzone**, die über die Uhrzeiten und Daten entscheidet, die
 dir angezeigt werden. Auch sie schreibt nichts um — derselbe Zeitpunkt wird schlicht auf deiner
@@ -342,9 +342,9 @@ Tagesrasters —, denn eine Einstellung, die an den meisten Stellen greift und a
 sich als Fehler und nicht als Wahlmöglichkeit.
 
 Der Standard ist **Der Sprache folgen**, und darauf steht anfangs jede: Deutsch, Französisch,
-vereinfachtes Chinesisch, Japanisch, Koreanisch und Niederländisch lesen 14:30, Englisch liest
-2:30 pm. Das ist ein echter Zustand und kein getarnter Wert — lässt du ihn stehen,
-wandert das Format mit der Sprache mit. Wer eines von beiden ausdrücklich wählt, legt es fest,
+vereinfachtes Chinesisch, Japanisch, Koreanisch, Niederländisch und Russisch lesen 14:30, Englisch
+liest 2:30 pm. Das ist ein echter Zustand und kein getarnter Wert — lässt du ihn stehen, wandert
+das Format mit der Sprache mit. Wer eines von beiden ausdrücklich wählt, legt es fest,
 gleich welche Sprache später eingestellt wird.
 
 Darunter legt **Uhrzeit anzeigen** fest, wo du die aktuelle Uhrzeit beim Mail-Lesen siehst:

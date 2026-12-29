@@ -5662,7 +5662,7 @@ settings:
             integrations: 'nextcloud dropbox drive onedrive immich paperless cloud webdav'
             label_view: 'per account gegroepeerd samengevoegd mappen zijbalk'
             labels: 'mappen tags ongelezen alle mail'
-            language: 'taal locale engels duits frans chinees japans koreaans nederlands'
+            language: 'taal locale engels duits frans chinees japans koreaans nederlands russisch'
             libravatar: 'libravatar avatar afbeelding foto delen openbaar profiel'
             list_content: 'bijlagen chips paperclip bestanden labels afzender datum tijd aantal beantwoord'
             list_layout: 'rijen één regel compact dicht voorbeeld fragment gestapeld regels breedte'
