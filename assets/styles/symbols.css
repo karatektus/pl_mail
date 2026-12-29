@@ -31,13 +31,23 @@
 
 /* A Material glyph sits inside a padded square where a Font Awesome glyph
    filled its em, so at the same font size it drew smaller. The picture is
-   scaled up and its line kept at 1em, so every font-size class that sized
-   an icon before still gives the size it gave. */
+   scaled up with a transform, which touches no layout: every icon's box is
+   still exactly its 1em line, as before, and every font-size class that sized
+   an icon still gives the size it gave. Scaling the font size instead left the
+   box a hair off 1em, and a list row came out 0.00002px taller or shorter
+   with its hover icons showing (list-row-breakpoint.spec).
+
+   The `/ ""` is the glyph's alternative text, and it is empty: without it
+   the private-use character is read out, and becomes the accessible name of
+   a button that has only an icon and a title, so the title is never heard
+   (compose.spec's "Remove attachment"). Font Awesome wrote the same. The
+   first line is for a browser too old for the syntax, which drops the
+   second. */
 .sym::before {
     content: var(--sym);
+    content: var(--sym) / "";
     display: inline-block;
-    font-size: 1.2em;
-    line-height: 0.8333;
+    transform: scale(1.2);
 }
 
 .sym-fill {

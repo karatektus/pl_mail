@@ -694,6 +694,10 @@ admin:
                 explanation: >-
                     HTML-Mail, deren Stylesheet eine Bildschirmgrößen-Regel ohne Leerzeichen schrieb, wie es minifizierte Newsletter-Vorlagen tun, wurde auf jedem Bildschirm im Handy-Layout gezeigt: Schaltflächen nur fürs Handy erschienen, nebeneinanderliegende Karten wurden in voller Breite gestapelt und manche Überschriften liefen einen Buchstaben pro Zeile. Das bereinigt die Anzeigekopie dieser Nachrichten erneut mit den korrigierten Regeln.
                 summary: 'Desktop-Layout von HTML-Mail im Handy-Layout wiederherstellen'
+            safe_html_narrow_screen_media:
+                explanation: >-
+                    HTML-Mail, die für einen Desktop-Bildschirm geschrieben ist und eigene Regeln für eine einspaltige Handy-Ansicht mitbringt, verlor diese Regeln beim Bereinigen für die Anzeige und blieb auf dem Handy oder in einem schmalen Lesebereich auf Desktop-Breite. Das bereinigt die Anzeigekopie dieser Nachrichten erneut mit den korrigierten Regeln, damit sie auf ihre Handy-Ansicht umschalten.
+                summary: 'HTML-Mail auf schmalen Bildschirmen in ihre Handy-Ansicht umschalten lassen'
             safe_html_table_links:
                 explanation: >-
                     In HTML-Mail, in der eine ganze Tabelle ein Link war, konnte der Link leer herauskommen. Das bereinigt die Anzeigekopie dieser Nachrichten erneut mit den korrigierten Regeln.
