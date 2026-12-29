@@ -49,7 +49,7 @@ Variables:
                    text-ink-muted hover:text-danger hover:bg-hover
                    transition-colors duration-100 cursor-pointer"
             {% endif %}>
-        <i class="fa-solid fa-circle-exclamation {{ variant == 'row' ? 'w-4 h-4' : 'text-[15px]' }}" aria-hidden="true"></i>
+        <i class="sym sym-spam {{ variant == 'row' ? 'w-4 h-4' : 'text-[15px]' }}" aria-hidden="true"></i>
         {% if variant != 'row' %}<span class="action-btn-label">{{ 'toolbar.actions.spam'|trans }}</span>{% endif %}
     </button>
 

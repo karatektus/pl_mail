@@ -27,7 +27,7 @@ Below the sources, whether plMail's own address book takes new contacts (#912).
         <a href="{{ path('app_contacts_list') }}"
            class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium
                   text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors">
-            <i class="fa-solid fa-address-book text-[10px]" aria-hidden="true"></i>
+            <i class="sym sym-contacts text-[10px]" aria-hidden="true"></i>
             {{ 'settings.contacts.open'|trans }}
         </a>
 
@@ -41,7 +41,7 @@ Below the sources, whether plMail's own address book takes new contacts (#912).
             class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium
                    text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors cursor-pointer"
         >
-            <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
+            <i class="sym sym-add text-[10px]" aria-hidden="true"></i>
             {{ 'settings.contacts.carddav.connect'|trans }}
         </button>
     </div>
@@ -92,7 +92,7 @@ Below the sources, whether plMail's own address book takes new contacts (#912).
                             class="shrink-0 w-7 h-7 flex items-center justify-center rounded-lg text-ink-faint hover:text-danger hover:bg-danger-soft transition-colors cursor-pointer"
                             aria-label="{{ 'settings.contacts.carddav.disconnect'|trans({ '%name%': connection.name }) }}"
                         >
-                            <i class="fa-solid fa-link-slash text-xs" aria-hidden="true"></i>
+                            <i class="sym sym-unlink text-xs" aria-hidden="true"></i>
                         </button>
                     </form>
                     {% endif %}
@@ -106,7 +106,7 @@ Below the sources, whether plMail's own address book takes new contacts (#912).
             {% set granted = contactAccountsGranted[account.id] ?? null %}
             <li class="px-4 py-3 space-y-2" data-contact-account="{{ account.id }}">
                 <div class="flex items-center gap-2.5">
-                    <i class="{{ account.isGmail ? 'fa-brands fa-google' : 'fa-brands fa-microsoft' }} w-4 text-center text-xs text-ink-faint" aria-hidden="true"></i>
+                    <i class="{{ account.isGmail ? 'sym sym-google' : 'sym sym-microsoft' }} w-4 text-center text-xs text-ink-faint" aria-hidden="true"></i>
                     <span class="flex-1 min-w-0 truncate text-sm text-ink">{{ account.email }}</span>
 
                     {% if granted is same as(false) and not account.organisationSignIn %}
@@ -142,7 +142,7 @@ Below the sources, whether plMail's own address book takes new contacts (#912).
                            approves the contacts permission. Said before the
                            click, not after a failed sign-in. #}
                         <p class="pl-6 text-xs text-warning flex items-start gap-1.5" role="note" data-admin-consent-hint>
-                            <i class="fa-solid fa-triangle-exclamation mt-0.5" aria-hidden="true"></i>
+                            <i class="sym sym-warning mt-0.5" aria-hidden="true"></i>
                             <span>{{ 'settings.contacts.allow_contacts_microsoft'|trans }}</span>
                         </p>
                     {% endif %}

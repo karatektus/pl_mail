@@ -139,7 +139,7 @@ export default class extends Controller {
     }
 
     _spin(on) {
-        this.iconTarget.classList.toggle("fa-spin", on);
+        this.iconTarget.classList.toggle("sym-spin", on);
         this.element.disabled = on;
     }
 

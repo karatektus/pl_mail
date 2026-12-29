@@ -46,7 +46,7 @@ test("a click anywhere on a login code's card copies the code alone", async ({ p
     await card.click({ position: { x: 12, y: 12 } });
 
     await expect(card.locator(LABEL)).toHaveText("Copied");
-    await expect(card.locator("[data-insight-copy] [data-ui--clipboard-target='icon']")).toHaveClass(/fa-check/);
+    await expect(card.locator("[data-insight-copy] [data-ui--clipboard-target='icon']")).toHaveClass(/sym-check/);
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("481920");
 
     await expect(copy).toBeVisible({ timeout: 5_000 });
@@ -59,7 +59,7 @@ test("a second click while it says Copied still puts the button back", async ({ 
     await expect(card.locator(LABEL)).toHaveText("Copied");
 
     await expect(card.locator(LABEL)).toHaveText("Copy", { timeout: 5_000 });
-    await expect(card.locator("[data-insight-copy] [data-ui--clipboard-target='icon']")).toHaveClass(/fa-copy/);
+    await expect(card.locator("[data-insight-copy] [data-ui--clipboard-target='icon']")).toHaveClass(/sym-copy/);
 });
 
 test("the card keeps its size while it says Copied, so nothing beside or below it moves", async ({ page }) => {

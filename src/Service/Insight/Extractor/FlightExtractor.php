@@ -119,7 +119,7 @@ final readonly class FlightExtractor implements InsightExtractorInterface
 
     public function icon(): string
     {
-        return 'fa-solid fa-plane';
+        return 'sym sym-flight';
     }
 
     public function priority(): int

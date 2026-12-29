@@ -87,7 +87,7 @@ Variables:
 
         {% if errors|length %}
             <div role="alert" class="flex items-start gap-2.5 px-4 py-3 border-b border-line alert-danger text-sm text-danger">
-                <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+                <i class="sym sym-error mt-0.5 shrink-0" aria-hidden="true"></i>
                 <div class="space-y-0.5">
                     {% for error in errors %}<p class="leading-snug">{{ error|trans }}</p>{% endfor %}
                 </div>
@@ -174,11 +174,11 @@ Variables:
                         <button type="button" data-compose--compose-toolbar-action
                                 data-action="click->compose--compose-toolbar#unorderedList"
                                 title="{{ 'compose.list.unordered'|trans }}" aria-label="{{ 'compose.list.unordered'|trans }}"
-                                class="{{ sb }}"><i class="fa-solid fa-list-ul" aria-hidden="true"></i></button>
+                                class="{{ sb }}"><i class="sym sym-bulleted-list" aria-hidden="true"></i></button>
                         <button type="button" data-compose--compose-toolbar-action
                                 data-action="click->compose--compose-toolbar#insertLink"
                                 title="{{ 'compose.insert_link'|trans }}" aria-label="{{ 'compose.insert_link'|trans }}"
-                                class="{{ sb }}"><i class="fa-solid fa-link" aria-hidden="true"></i></button>
+                                class="{{ sb }}"><i class="sym sym-link" aria-hidden="true"></i></button>
 
                         {# ── Insert variable ──────────────────────────────
                            A <details>, so it opens and closes without a line
@@ -191,9 +191,9 @@ Variables:
                         <details class="relative ml-auto" data-settings--template-editor-target="menu">
                             <summary class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg list-none cursor-pointer
                                             text-xs font-medium text-accent-text bg-accent-soft hover:bg-hover transition-colors">
-                                <i class="fa-solid fa-code text-[10px]" aria-hidden="true"></i>
+                                <i class="sym sym-code text-[10px]" aria-hidden="true"></i>
                                 {{ 'settings.templates.insert_variable'|trans }}
-                                <i class="fa-solid fa-chevron-down text-[9px]" aria-hidden="true"></i>
+                                <i class="sym sym-chevron-down text-[9px]" aria-hidden="true"></i>
                             </summary>
                             <div class="absolute right-0 top-full mt-1 z-20 w-60 py-1 rounded-pane border border-line bg-surface shadow-pop">
                                 {% for group in ['recipient', 'sender', 'date'] %}
@@ -321,13 +321,13 @@ Variables:
         <div class="flex flex-wrap items-center gap-2 px-4 py-3 border-t border-line bg-sunken">
             {% if routes.delete %}
                 <button type="submit" form="template-delete-form" class="{{ quiet }} hover:text-danger">
-                    <i class="fa-regular fa-trash-can text-xs" aria-hidden="true"></i>
+                    <i class="sym sym-delete text-xs" aria-hidden="true"></i>
                     {{ 'settings.templates.delete'|trans }}
                 </button>
             {% endif %}
             {% if routes.duplicate %}
                 <button type="submit" form="template-duplicate-form" class="{{ quiet }}">
-                    <i class="fa-regular fa-copy text-xs" aria-hidden="true"></i>
+                    <i class="sym sym-copy text-xs" aria-hidden="true"></i>
                     {{ 'settings.templates.duplicate'|trans }}
                 </button>
             {% endif %}
@@ -335,7 +335,7 @@ Variables:
             <div class="flex items-center gap-2 ml-auto">
                 <button type="button" data-action="click->settings--template-editor#preview"
                         class="inline-flex items-center justify-center gap-1.5 h-8 px-3.5 rounded-lg text-sm font-medium text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors cursor-pointer">
-                    <i class="fa-regular fa-eye text-xs" aria-hidden="true"></i>
+                    <i class="sym sym-show text-xs" aria-hidden="true"></i>
                     {{ 'settings.templates.preview'|trans }}
                 </button>
                 <a href="{{ routes.cancel }}"

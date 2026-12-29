@@ -64,7 +64,7 @@ Variables:
      class="flex items-start gap-3 rounded-lg border px-3 py-2.5 mb-3
             {{ tone == 'secure' ? 'border-emerald-500/40 bg-emerald-500/10' : (tone == 'danger' ? 'border-danger/40 bg-danger/10' : 'border-line bg-raised') }}"
      data-testid="crypto-banner">
-    <i class="fa-solid {{ not crypto ? 'fa-key' : (encrypted ? 'fa-lock' : (warning ? 'fa-triangle-exclamation' : (state == 'valid' ? 'fa-circle-check' : 'fa-signature'))) }}
+    <i class="sym {{ not crypto ? 'sym-key' : (encrypted ? 'sym-lock' : (warning ? 'sym-warning' : (state == 'valid' ? 'sym-success' : 'sym-signature'))) }}
               {{ tone == 'secure' ? 'text-emerald-600' : (tone == 'danger' ? 'text-danger' : 'text-ink-faint') }} mt-0.5 shrink-0"
        aria-hidden="true"></i>
     <div class="min-w-0">
@@ -97,7 +97,7 @@ Variables:
                     <form method="post" action="{{ path('app_contact_keys_message_lookup', { id: message.id }) }}">
                         <input type="hidden" name="_token" value="{{ csrf }}">
                         <button type="submit" class="{{ button }}">
-                            <i class="fa-solid fa-magnifying-glass text-[10px]" aria-hidden="true"></i>
+                            <i class="sym sym-search text-[10px]" aria-hidden="true"></i>
                             {{ 'message.crypto.action.lookup'|trans }}
                         </button>
                     </form>
@@ -106,7 +106,7 @@ Variables:
                     <form method="post" action="{{ path('app_contact_keys_message_trust', { id: message.id }) }}">
                         <input type="hidden" name="_token" value="{{ csrf }}">
                         <button type="submit" class="{{ button }}">
-                            <i class="fa-solid fa-circle-check text-[10px]" aria-hidden="true"></i>
+                            <i class="sym sym-success text-[10px]" aria-hidden="true"></i>
                             {{ 'message.crypto.action.trust'|trans }}
                         </button>
                     </form>
@@ -125,7 +125,7 @@ Variables:
                       data-action="submit->mail--encrypted-message#lookUp">
                     <input type="hidden" name="_token" value="{{ csrf }}">
                     <button type="submit" class="{{ button }}">
-                        <i class="fa-solid fa-magnifying-glass text-[10px]" aria-hidden="true"></i>
+                        <i class="sym sym-search text-[10px]" aria-hidden="true"></i>
                         {{ 'message.crypto.action.lookup'|trans }}
                     </button>
                 </form>
@@ -146,7 +146,7 @@ Variables:
                         <input type="hidden" name="_token" value="{{ csrf }}">
                         <input type="hidden" name="fingerprint" value="{{ attached.fingerprint }}">
                         <button type="submit" name="action" value="{{ attached.state == 'none' ? 'keep' : 'accept' }}" class="{{ button }}">
-                            <i class="fa-solid fa-key text-[10px]" aria-hidden="true"></i>
+                            <i class="sym sym-key text-[10px]" aria-hidden="true"></i>
                             {{ ('message.crypto.attached_key.' ~ (attached.state == 'none' ? 'keep' : 'accept'))|trans }}
                         </button>
                         <a href="{{ settings_url }}" class="text-xs font-medium text-link hover:underline">{{ 'message.crypto.action.manage'|trans }}</a>
@@ -167,7 +167,7 @@ Variables:
                       data-action="submit->mail--encrypted-message#keepAttachedKey">
                     <input type="hidden" name="_token" value="{{ csrf }}">
                     <button type="submit" name="action" class="{{ button }}">
-                        <i class="fa-solid fa-key text-[10px]" aria-hidden="true"></i>
+                        <i class="sym sym-key text-[10px]" aria-hidden="true"></i>
                         <span data-role="label"></span>
                     </button>
                 </form>

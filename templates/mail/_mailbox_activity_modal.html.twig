@@ -40,7 +40,7 @@ Accepts: account, entries (list<MailboxActivity>), more, paged
                 {% endif %}
 
                 <li class="flex items-start gap-3 px-4 py-2.5" data-mailbox-activity-entry="{{ entry.action.value }}">
-                    <i class="fa-solid {{ entry.action.icon }} w-4 pt-0.5 text-center text-ink-faint" aria-hidden="true"></i>
+                    <i class="sym {{ entry.action.icon }} w-4 pt-0.5 text-center text-ink-faint" aria-hidden="true"></i>
                     <div class="min-w-0 flex-1 text-sm text-ink-soft">
                         <span class="font-medium text-ink">{{ entry.actorName }}</span>
                         {{ entry.action.labelKey|trans({
@@ -68,14 +68,14 @@ Accepts: account, entries (list<MailboxActivity>), more, paged
                        data-mailbox-activity-older
                        class="inline-flex items-center gap-2 h-8 px-3 rounded-lg text-sm font-medium text-ink-soft
                               bg-field border border-field-border hover:bg-hover transition-colors">
-                        <i class="fa-solid fa-clock-rotate-left text-xs" aria-hidden="true"></i>
+                        <i class="sym sym-history text-xs" aria-hidden="true"></i>
                         {{ 'mailbox_activity.older'|trans }}
                     </a>
                 </div>
             {% endif %}
 
             <p class="text-xs text-ink-faint">
-                <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+                <i class="sym sym-info mr-1" aria-hidden="true"></i>
                 {{ 'mailbox_activity.retention'|trans({ '%days%': constant('App\\Service\\Mail\\MailboxActivityLog::RETENTION_DAYS') }) }}
             </p>
         </div>

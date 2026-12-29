@@ -83,7 +83,7 @@ Accepts:
                 <label class="settings-chip">
                     <input type="checkbox" class="sr-only" value="{{ group.id }}" data-action="layout--workspace-settings#pickAccount"
                            {{ workspace.groups is not null and group.id in workspace.groups ? 'checked' : '' }}>
-                    <i class="fa-solid {{ group.iconCase.cssClass }} text-[11px]" aria-hidden="true"></i>
+                    <i class="sym {{ group.iconCase.cssClass }} text-[11px]" aria-hidden="true"></i>
                     <span class="truncate max-w-[16rem]">{{ unified_inbox_name(group) }}</span>
                 </label>
             {% endfor %}

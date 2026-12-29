@@ -336,9 +336,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                            rounded-full cursor-nwse-resize touch-none text-ink-faint
                            opacity-0 [.compose-window:hover_&]:opacity-100 hover:text-ink
                            focus:outline-none transition-opacity">
-                <svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
-                    <circle cx="2" cy="2" r="1.2"></circle><circle cx="6" cy="2" r="1.2"></circle><circle cx="2" cy="6" r="1.2"></circle>
-                </svg>
+                <i class="sym sym-resize-corner rotate-180 text-[11px]" aria-hidden="true"></i>
             </button>
         {% endif %}
         {# Shown while files are dragged over the window (#857). It takes no
@@ -347,7 +345,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
              class="absolute inset-0 z-30 pointer-events-none flex items-center justify-center rounded-[inherit]
                     border-2 border-dashed border-accent bg-surface/80">
             <span class="flex items-center gap-2 text-sm font-medium text-ink">
-                <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
+                <i class="sym sym-attachment" aria-hidden="true"></i>
                 {{ 'compose.drop_to_attach'|trans }}
             </span>
         </div>
@@ -366,7 +364,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                     aria-label="{{ 'compose.save_and_close'|trans }}"
                     data-action="compose--compose#saveDraft compose--compose#close"
                     class="md:hidden {{ hc }}">
-                <i class="fa-solid fa-arrow-left text-sm"></i>
+                <i class="sym sym-back text-sm"></i>
             </button>
 
             {% if inline %}
@@ -390,7 +388,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                         aria-label="{{ 'compose.more_fields'|trans }}"
                         class="{{ hc }}">
                     <i data-compose--compose-target="fieldsChevron"
-                       class="fa-solid fa-chevron-down text-[10px] text-ink-faint transition-transform duration-150 {{ fieldsOpen ? 'rotate-180' }}"></i>
+                       class="sym sym-chevron-down text-[10px] text-ink-faint transition-transform duration-150 {{ fieldsOpen ? 'rotate-180' }}"></i>
                 </button>
                 <span class="hidden" data-compose--compose-target="title"></span>
             {% else %}
@@ -411,7 +409,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                       data-testid="compose-encrypted"
                       title="{{ 'compose.crypto.encrypted_hint'|trans }}"
                       class="inline-flex items-center gap-1 text-xs font-medium text-success mr-1 shrink-0">
-                    <i class="fa-solid fa-lock text-[10px]" aria-hidden="true"></i>
+                    <i class="sym sym-lock text-[10px]" aria-hidden="true"></i>
                     <span class="hidden md:inline">{{ 'compose.crypto.encrypted'|trans }}</span>
                 </span>
                 <span data-compose--compose-target="saveStatus"
@@ -435,7 +433,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                             aria-label="{{ 'compose.pop_out'|trans }}"
                             data-action="click->compose--compose#popOut"
                             class="hidden md:flex {{ hc }}">
-                        <i class="fa-solid fa-up-right-from-square text-xs" aria-hidden="true"></i>
+                        <i class="sym sym-external text-xs" aria-hidden="true"></i>
                     </button>
                 {% else %}
                     {# Minimize and expand are dock concepts: below md the
@@ -444,14 +442,14 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                             aria-label="{{ 'compose.minimize'|trans }}"
                             data-action="click->compose--compose#toggleMinimize"
                             class="hidden md:flex {{ hc }}">
-                        <i data-compose--compose-target="minimizeIcon" class="fa-solid fa-minus text-xs" aria-hidden="true"></i>
+                        <i data-compose--compose-target="minimizeIcon" class="sym sym-minus text-xs" aria-hidden="true"></i>
                     </button>
                     <button type="button" title="{{ 'compose.expand'|trans }}"
                             aria-label="{{ 'compose.expand'|trans }}"
                             data-action="click->compose--compose#toggleExpand"
                             class="hidden md:flex {{ hc }}">
                         <i data-compose--compose-target="expandIcon"
-                           class="fa-solid fa-up-right-and-down-left-from-center text-[10px]" aria-hidden="true"></i>
+                           class="sym sym-full-view text-[10px]" aria-hidden="true"></i>
                     </button>
                 {% endif %}
 
@@ -467,7 +465,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                         aria-label="{{ 'compose.save_and_close'|trans }}"
                         data-action="compose--compose#saveDraft compose--compose#close"
                         class="hidden md:flex {{ hc }}">
-                    <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+                    <i class="sym sym-close text-sm" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -604,7 +602,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                             {%- endfor -%}
                             {{- from_label ?? ('compose.from_pick'|trans) -}}
                         </span>
-                        <i class="fa-solid fa-chevron-down text-[10px] text-ink-faint shrink-0 transition-transform duration-150"
+                        <i class="sym sym-chevron-down text-[10px] text-ink-faint shrink-0 transition-transform duration-150"
                            data-compose--compose-target="fromChevron"></i>
                     </button>
                     {# Where replies go (#1237): rarely wanted, so a word at the
@@ -860,7 +858,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                    of the body and anything drawn in it would be sent. #}
                 {% if signature_fixed() %}
                     <p data-signature-fixed class="inline-flex items-center gap-1.5 mt-2 px-2 py-0.5 rounded-full bg-sunken text-[11px] text-ink-muted">
-                        <i class="fa-solid fa-lock text-[10px]" aria-hidden="true"></i>
+                        <i class="sym sym-lock text-[10px]" aria-hidden="true"></i>
                         {{ 'compose.signature_fixed'|trans }}
                     </p>
                 {% endif %}
@@ -1124,18 +1122,18 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                     <div class="hidden md:block w-px h-4 bg-line mx-1 shrink-0"></div>
 
                     {% set toolbarButtons = [
-                        { action: 'alignLeft',      icon: 'fa-align-left',   label: 'compose.align.left'      },
-                        { action: 'alignCenter',    icon: 'fa-align-center', label: 'compose.align.center'    },
-                        { action: 'alignRight',     icon: 'fa-align-right',  label: 'compose.align.right'     },
+                        { action: 'alignLeft',      icon: 'sym-align-left',   label: 'compose.align.left'      },
+                        { action: 'alignCenter',    icon: 'sym-align-center', label: 'compose.align.center'    },
+                        { action: 'alignRight',     icon: 'sym-align-right',  label: 'compose.align.right'     },
                         { divider: true },
-                        { action: 'orderedList',    icon: 'fa-list-ol',      label: 'compose.list.ordered'    },
-                        { action: 'unorderedList',  icon: 'fa-list-ul',      label: 'compose.list.unordered'  },
-                        { action: 'outdent',        icon: 'fa-outdent',      label: 'compose.outdent'         },
-                        { action: 'indent',         icon: 'fa-indent',       label: 'compose.indent'          },
+                        { action: 'orderedList',    icon: 'sym-numbered-list',      label: 'compose.list.ordered'    },
+                        { action: 'unorderedList',  icon: 'sym-bulleted-list',      label: 'compose.list.unordered'  },
+                        { action: 'outdent',        icon: 'sym-outdent',      label: 'compose.outdent'         },
+                        { action: 'indent',         icon: 'sym-indent',       label: 'compose.indent'          },
                         { divider: true },
-                        { action: 'pastePlain',     icon: 'fa-paste',        label: 'compose.paste_plain'     },
-                        { action: 'undo',           icon: 'fa-rotate-left',  label: 'compose.undo'            },
-                        { action: 'redo',           icon: 'fa-rotate-right', label: 'compose.redo'            },
+                        { action: 'pastePlain',     icon: 'sym-paste',        label: 'compose.paste_plain'     },
+                        { action: 'undo',           icon: 'sym-undo',  label: 'compose.undo'            },
+                        { action: 'redo',           icon: 'sym-refresh', label: 'compose.redo'            },
                     ] %}
 
                     {% for item in toolbarButtons %}
@@ -1147,7 +1145,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                                     class="{{ tb }}"
                                     title="{{ item.label|trans }}"
                                     aria-label="{{ item.label|trans }}">
-                                <i class="fa-solid {{ item.icon }}" aria-hidden="true"></i></button>
+                                <i class="sym {{ item.icon }}" aria-hidden="true"></i></button>
                         {% endif %}
                     {% endfor %}
                 </div>
@@ -1203,7 +1201,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                             data-compose-action="attach" style="order: {{ actionOrder.attach }}"
                             title="{{ 'compose.attach'|trans }}"
                             aria-label="{{ 'compose.attach'|trans }}"
-                            class="{{ ic }}"><i class="fa-solid fa-paperclip" aria-hidden="true"></i></button>
+                            class="{{ ic }}"><i class="sym sym-attachment" aria-hidden="true"></i></button>
                     {# No name: never submitted with the form, only read by the
                        controller and POSTed to the attachment endpoint. #}
                     <input type="file" multiple class="hidden"
@@ -1225,7 +1223,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                             aria-expanded="false"
                             title="{{ 'compose.insert_link'|trans }}"
                             aria-label="{{ 'compose.insert_link'|trans }}"
-                            class="{{ ic }}"><i class="fa-solid fa-link" aria-hidden="true"></i></button>
+                            class="{{ ic }}"><i class="sym sym-link" aria-hidden="true"></i></button>
 
                     {# ── Emoji ─────────────────────────────────────────
                        Same dropdown shape as the integration picker below, so
@@ -1249,7 +1247,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                                 data-action="click->ui--dropdown#toggle"
                                 title="{{ 'compose.insert_emoji'|trans }}"
                                 aria-label="{{ 'compose.insert_emoji'|trans }}"
-                                class="{{ ic }}"><i class="fa-regular fa-face-smile" aria-hidden="true"></i></button>
+                                class="{{ ic }}"><i class="sym sym-emoji" aria-hidden="true"></i></button>
                         {# Centred on the window: half its width across, pulled
                            back by half its own. `calc(100%-1rem)` is the
                            window minus the 8px gutter the phone version used to
@@ -1283,7 +1281,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                             data-compose-action="image" style="order: {{ actionOrder.image }}"
                             title="{{ 'compose.image'|trans }}"
                             aria-label="{{ 'compose.image'|trans }}"
-                            class="{{ ic }}"><i class="fa-regular fa-image" aria-hidden="true"></i></button>
+                            class="{{ ic }}"><i class="sym sym-image" aria-hidden="true"></i></button>
                     <input type="file" accept="image/*" multiple class="hidden"
                            data-compose--compose-target="imageInput"
                            data-action="change->compose--compose#uploadInlineImage">
@@ -1302,7 +1300,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                             title="{{ 'compose.encrypt'|trans }}"
                             aria-label="{{ 'compose.encrypt'|trans }}"
                             class="{{ ic }} aria-pressed:text-success">
-                        <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                        <i class="sym sym-lock" aria-hidden="true"></i>
                     </button>
 
                     {# ── Signature ─────────────────────────────────────
@@ -1317,7 +1315,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                             data-compose-action="signature" style="order: {{ actionOrder.signature }}"
                             title="{{ 'compose.signature'|trans }}"
                             aria-label="{{ 'compose.signature'|trans }}"
-                            class="{{ ic }}"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i></button>
+                            class="{{ ic }}"><i class="sym sym-template" aria-hidden="true"></i></button>
 
                     {# ── Templates ─────────────────────────────────────
                        Beside the signature button because it is the same kind
@@ -1357,7 +1355,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                                 data-action="click->ui--dropdown#toggle"
                                 title="{{ 'compose.template.insert'|trans }}"
                                 aria-label="{{ 'compose.template.insert'|trans }}"
-                                class="{{ ic }}"><i class="fa-regular fa-file-lines" aria-hidden="true"></i></button>
+                                class="{{ ic }}"><i class="sym sym-text-file" aria-hidden="true"></i></button>
 
                         <div data-ui--dropdown-target="menu" hidden
                              data-enter="rise"
@@ -1416,7 +1414,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                                     data-action="click->ui--dropdown#toggle"
                                     title="{{ 'compose.ai.label'|trans }}"
                                     aria-label="{{ 'compose.ai.label'|trans }}"
-                                    class="{{ ic }}"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></button>
+                                    class="{{ ic }}"><i class="sym sym-ai" aria-hidden="true"></i></button>
 
                             {# ── The live surface ──────────────────────────────
                                It deliberately does NOT live inside the menu. It used
@@ -1521,7 +1519,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                                             hidden
                                             data-action="click->compose--ai-assist#stop"
                                             class="{{ tb }} shrink-0 text-[11px] hover:text-ink">
-                                        <i class="fa-solid fa-stop text-[9px] mr-1" aria-hidden="true"></i>{{ 'compose.ai.stop'|trans }}
+                                        <i class="sym sym-stop text-[9px] mr-1" aria-hidden="true"></i>{{ 'compose.ai.stop'|trans }}
                                     </button>
 
                                     {# ── The standing instruction, opened from here ──
@@ -1549,9 +1547,9 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                                             aria-controls="{{ form.vars.id }}_ai_prompt_section"
                                             title="{{ 'compose.ai.prompt.title'|trans }}"
                                             class="{{ tb }} shrink-0 text-[11px] hover:text-ink">
-                                        <i class="fa-solid fa-sliders text-[9px] mr-1" aria-hidden="true"></i>{{ 'compose.ai.prompt.toggle'|trans }}
+                                        <i class="sym sym-preferences text-[9px] mr-1" aria-hidden="true"></i>{{ 'compose.ai.prompt.toggle'|trans }}
                                         <i data-compose--ai-assist-target="promptChevron"
-                                           class="fa-solid fa-chevron-down text-[8px] ml-1 transition-transform" aria-hidden="true"></i>
+                                           class="sym sym-chevron-down text-[8px] ml-1 transition-transform" aria-hidden="true"></i>
                                     </button>
                                 </div>
 
@@ -1634,7 +1632,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                                         <button type="button"
                                                 data-action="click->compose--ai-assist#regenerate"
                                                 class="{{ tb }} text-[11px] text-accent hover:text-accent">
-                                            <i class="fa-solid fa-rotate-right text-[9px] mr-1" aria-hidden="true"></i>{{ 'compose.ai.prompt.retry'|trans }}
+                                            <i class="sym sym-refresh text-[9px] mr-1" aria-hidden="true"></i>{{ 'compose.ai.prompt.retry'|trans }}
                                         </button>
 
                                         <p class="text-[11px] leading-snug text-ink-faint">
@@ -1652,12 +1650,12 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                                     <button type="button"
                                             data-action="click->compose--ai-assist#accept"
                                             class="{{ tb }} text-[11px] text-accent hover:text-accent">
-                                        <i class="fa-solid fa-check text-[9px] mr-1" aria-hidden="true"></i>{{ 'compose.ai.accept'|trans }}
+                                        <i class="sym sym-check text-[9px] mr-1" aria-hidden="true"></i>{{ 'compose.ai.accept'|trans }}
                                     </button>
                                     <button type="button"
                                             data-action="click->compose--ai-assist#regenerate"
                                             class="{{ tb }} text-[11px]">
-                                        <i class="fa-solid fa-rotate-right text-[9px] mr-1" aria-hidden="true"></i>{{ 'compose.ai.regenerate'|trans }}
+                                        <i class="sym sym-refresh text-[9px] mr-1" aria-hidden="true"></i>{{ 'compose.ai.regenerate'|trans }}
                                     </button>
                                     <button type="button"
                                             data-action="click->compose--ai-assist#discard"
@@ -1692,8 +1690,8 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                                    body, which a new message has as soon as anything is
                                    typed. #}
                                 {% set tasks = ctx.replyTo is null
-                                    ? { 'shorten': 'fa-compress', 'formal': 'fa-user-tie', 'proofread': 'fa-spell-check' }
-                                    : { 'reply': 'fa-reply', 'shorten': 'fa-compress', 'formal': 'fa-user-tie', 'proofread': 'fa-spell-check' } %}
+                                    ? { 'shorten': 'sym-exit-full-view', 'formal': 'sym-business-person', 'proofread': 'sym-spellcheck' }
+                                    : { 'reply': 'sym-reply', 'shorten': 'sym-exit-full-view', 'formal': 'sym-business-person', 'proofread': 'sym-spellcheck' } %}
 
                                 {% for task, icon in tasks %}
                                     <button type="button"
@@ -1701,7 +1699,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                                             data-compose--ai-assist-task-param="{{ task }}"
                                             class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-ink-muted
                                                    hover:bg-hover hover:text-ink transition-colors text-left">
-                                        <i class="fa-solid {{ icon }} w-4 text-center" aria-hidden="true"></i>
+                                        <i class="sym {{ icon }} w-4 text-center" aria-hidden="true"></i>
                                         <span>{{ ('compose.ai.task.' ~ task)|trans }}</span>
                                     </button>
                                 {% endfor %}
@@ -1742,7 +1740,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                                     data-action="click->ui--dropdown#toggle"
                                     aria-label="{{ 'integration.picker.attach_from_service'|trans }}"
                                     title="{{ 'integration.picker.attach_from_service'|trans }}"
-                                    class="{{ ic }}"><i class="fa-solid fa-cloud-arrow-down"></i></button>
+                                    class="{{ ic }}"><i class="sym sym-cloud-download"></i></button>
                             {# Anchored to the toolbar block, same as the more-
                                options menu above and for the same reason: this
                                button is in the wrapping row too, and a menu
@@ -1773,7 +1771,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                             title="{{ 'compose.discard'|trans }}"
                             aria-label="{{ 'compose.discard'|trans }}"
                             class="{{ ic }} hover:text-danger">
-                        <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+                        <i class="sym sym-delete" aria-hidden="true"></i>
                     </button>
 
                     {# ── More options ──────────────────────────────────
@@ -1800,7 +1798,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                                 data-compose--encryption-target="moreButton"
                                 title="{{ 'compose.more_options'|trans }}"
                                 aria-label="{{ 'compose.more_options'|trans }}"
-                                class="{{ ic }}"><i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i></button>
+                                class="{{ ic }}"><i class="sym sym-more" aria-hidden="true"></i></button>
 
                         {# This menu used to be pinned to the VIEWPORT below md
                            (`max-md:fixed`, `bottom-20`) because the button sat
@@ -1843,7 +1841,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                                     aria-pressed="{{ plainText ? 'true' : 'false' }}"
                                     class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-ink-muted
                                            hover:bg-hover hover:text-ink transition-colors text-left">
-                                <i class="fa-solid fa-check w-4 text-center {{ plainText ? '' : 'invisible' }}"
+                                <i class="sym sym-check w-4 text-center {{ plainText ? '' : 'invisible' }}"
                                    data-compose--compose-target="plainCheck" aria-hidden="true"></i>
                                 <span>{{ 'compose.plain_text'|trans }}</span>
                             </button>
@@ -1856,7 +1854,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                                     data-action="click->compose--encryption#toggleEncrypt click->ui--dropdown#close"
                                     class="group w-full flex items-center gap-2.5 px-3 py-2 text-sm text-ink-muted
                                            hover:bg-hover hover:text-ink transition-colors text-left">
-                                <i class="fa-solid fa-check w-4 text-center invisible group-aria-checked:visible" aria-hidden="true"></i>
+                                <i class="sym sym-check w-4 text-center invisible group-aria-checked:visible" aria-hidden="true"></i>
                                 <span>{{ 'compose.crypto.encrypt'|trans }}</span>
                             </button>
                             <button type="button" role="menuitemcheckbox" aria-checked="false"
@@ -1865,7 +1863,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                                     data-action="click->compose--encryption#toggleSign click->ui--dropdown#close"
                                     class="group w-full flex items-center gap-2.5 px-3 py-2 text-sm text-ink-muted
                                            hover:bg-hover hover:text-ink transition-colors text-left">
-                                <i class="fa-solid fa-check w-4 text-center invisible group-aria-checked:visible" aria-hidden="true"></i>
+                                <i class="sym sym-check w-4 text-center invisible group-aria-checked:visible" aria-hidden="true"></i>
                                 <span>{{ 'compose.crypto.sign'|trans }}</span>
                             </button>
 
@@ -1914,7 +1912,7 @@ Variables: form, message, ctx (an App\Domain\DTO\Mail\ComposeContext)
                                     data-action="click->ui--dropdown#close click->compose--action-overflow#arrange"
                                     class="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-ink-muted
                                            hover:bg-hover hover:text-ink transition-colors text-left">
-                                <i class="fa-solid fa-arrows-left-right w-4 text-center" aria-hidden="true"></i>
+                                <i class="sym sym-width w-4 text-center" aria-hidden="true"></i>
                                 <span>{{ 'compose.arrange.menu'|trans }}</span>
                             </button>
                         </div>

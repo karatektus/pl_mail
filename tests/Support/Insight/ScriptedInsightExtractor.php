@@ -32,7 +32,7 @@ final class ScriptedInsightExtractor implements InsightExtractorInterface
 
     public function icon(): string
     {
-        return 'fa-solid fa-flask';
+        return 'sym sym-experimental';
     }
 
     /** Last, so it never shadows a real extractor's claim on a message. */

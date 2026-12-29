@@ -55,7 +55,7 @@ a rail that reflows to two rows moves the body down mid-wizard.
                     {% if isCurrent %}aria-current="step"{% endif %}
                     {% if isFailing %}title="{{ status.error }}"{% endif %}
                 >
-                    <i class="{{ isDone and not isCurrent ? 'fa-solid fa-check' : item.icon }} text-[11px]" aria-hidden="true"></i>
+                    <i class="{{ isDone and not isCurrent ? 'sym sym-check' : item.icon }} text-[11px]" aria-hidden="true"></i>
                     {{ (item.transKey ~ '.title')|trans }}
                 </button>
 

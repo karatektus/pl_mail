@@ -36,7 +36,7 @@ final class FlightExtractorTest extends TestCase
     public function testItsRegistryIdentity(): void
     {
         self::assertSame('flight', FlightExtractor::key());
-        self::assertSame('fa-solid fa-plane', $this->extractor->icon());
+        self::assertSame('sym sym-flight', $this->extractor->icon());
         self::assertSame(100, $this->extractor->priority());
     }
 

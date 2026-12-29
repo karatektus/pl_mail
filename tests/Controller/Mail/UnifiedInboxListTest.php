@@ -116,7 +116,7 @@ final class UnifiedInboxListTest extends WebTestCase
             'the first inbox and Work; Other is empty, so not drawn',
         );
         self::assertStringContainsString('Work', $rows->eq(1)->text());
-        self::assertSame(1, $rows->eq(1)->filter('.fa-briefcase')->count());
+        self::assertSame(1, $rows->eq(1)->filter('.sym-work')->count());
 
         self::assertSame('2', trim($crawler->filter('#sidebar [data-count-key="inbox:' . $this->first->id . '"]')->text()));
         self::assertSame('1', trim($crawler->filter('#sidebar [data-count-key="inbox:' . $this->work->id . '"]')->text()));

@@ -56,7 +56,7 @@ test("clicking the rest of the tab still opens all of it", async ({ page }) => {
     // lies over it and answers there. A mouse click at that point rather than
     // locator.click(), which refuses an element something else covers — and
     // covering it is the design.
-    const icon = (await page.locator(`${SOCIAL} svg`).first().boundingBox())!;
+    const icon = (await page.locator(`${SOCIAL} i.sym`).first().boundingBox())!;
     await page.mouse.click(icon.x + icon.width / 2, icon.y + icon.height / 2);
 
     await expect(page).toHaveURL(/tab=social/);

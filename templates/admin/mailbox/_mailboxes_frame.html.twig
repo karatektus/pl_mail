@@ -24,7 +24,7 @@ out like the group list, so the Team pages read as one.
                 data-admin-mailbox-new
                 class="ml-auto inline-flex items-center gap-2 h-8 px-3.5 rounded-lg text-sm font-medium
                        text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors">
-            <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
+            <i class="sym sym-add text-xs" aria-hidden="true"></i>
             {{ 'admin.mailboxes.organisation.add'|trans }}
         </button>
     </div>
@@ -36,7 +36,7 @@ out like the group list, so the Team pages read as one.
                  data-admin-mailbox="{{ account.id }}">
                 {% set organisation = account.isOrganisation %}
                 {% set token = csrf_token('admin-organisation-mailbox-' ~ account.id) %}
-                <i class="fa-solid {{ organisation ? 'fa-building' : 'fa-inbox' }} text-ink-faint text-base w-5 text-center" aria-hidden="true"></i>
+                <i class="sym {{ organisation ? 'sym-organisation' : 'sym-inbox' }} text-ink-faint text-base w-5 text-center" aria-hidden="true"></i>
 
                 <div class="min-w-0 flex-1">
                     <div class="text-sm font-semibold text-ink truncate">{{ account.label }}</div>
@@ -49,7 +49,7 @@ out like the group list, so the Team pages read as one.
                     {% set issue = (issues ?? {})[account.id] ?? null %}
                     {% if issue %}
                         <div class="mt-0.5 flex items-center gap-1.5 text-xs text-warning truncate" data-admin-mailbox-issue="{{ issue.kind.value }}">
-                            <i class="fa-solid fa-triangle-exclamation text-[10px]" aria-hidden="true"></i>
+                            <i class="sym sym-warning text-[10px]" aria-hidden="true"></i>
                             {{ issue.kind.titleKey|trans(issue.titleParams) }}
                             {# Signed in with Google or Microsoft (#1093): you
                                sign in again, as the mailbox. #}
@@ -72,7 +72,7 @@ out like the group list, so the Team pages read as one.
                         title="{{ 'mailbox_activity.title'|trans({ '%mailbox%': account.displayAddress }) }}"
                         class="shrink-0 inline-flex items-center gap-2 h-8 px-3 rounded-lg text-sm font-medium text-ink-soft
                                bg-field border border-field-border hover:bg-hover transition-colors">
-                    <i class="fa-solid fa-clock-rotate-left text-xs" aria-hidden="true"></i>
+                    <i class="sym sym-history text-xs" aria-hidden="true"></i>
                     {{ 'mailbox_activity.open'|trans }}
                 </button>
 
@@ -84,7 +84,7 @@ out like the group list, so the Team pages read as one.
                         data-admin-mailbox-access
                         class="shrink-0 inline-flex items-center gap-2 h-8 px-3 rounded-lg text-sm font-medium text-ink-soft
                                bg-field border border-field-border hover:bg-hover transition-colors">
-                    <i class="fa-solid fa-user-plus text-xs" aria-hidden="true"></i>
+                    <i class="sym sym-add-person text-xs" aria-hidden="true"></i>
                     {{ 'admin.mailboxes.access.open'|trans }}
                 </button>
 
@@ -99,7 +99,7 @@ out like the group list, so the Team pages read as one.
                                 data-admin-mailbox-edit
                                 aria-label="{{ editLabel }}" title="{{ editLabel }}"
                                 class="shrink-0 h-8 w-8 flex items-center justify-center rounded-lg text-ink-faint hover:bg-hover hover:text-ink transition-colors cursor-pointer">
-                            <i class="fa-solid fa-pen text-sm" aria-hidden="true"></i>
+                            <i class="sym sym-edit text-sm" aria-hidden="true"></i>
                         </button>
                     {% endif %}
                     {% set removeLabel = 'admin.mailboxes.organisation.remove'|trans({ '%mailbox%': account.displayAddress }) %}
@@ -109,7 +109,7 @@ out like the group list, so the Team pages read as one.
                         <button type="submit" data-admin-mailbox-remove
                                 aria-label="{{ removeLabel }}" title="{{ removeLabel }}"
                                 class="shrink-0 h-8 w-8 flex items-center justify-center rounded-lg text-ink-faint hover:bg-hover hover:text-danger transition-colors cursor-pointer">
-                            <i class="fa-solid fa-trash-can text-sm" aria-hidden="true"></i>
+                            <i class="sym sym-delete text-sm" aria-hidden="true"></i>
                         </button>
                     </form>
                 {% else %}
@@ -120,7 +120,7 @@ out like the group list, so the Team pages read as one.
                         <button type="submit" data-admin-mailbox-convert
                                 aria-label="{{ convertLabel }}" title="{{ convertLabel }}"
                                 class="shrink-0 h-8 w-8 flex items-center justify-center rounded-lg text-ink-faint hover:bg-hover hover:text-ink transition-colors cursor-pointer">
-                            <i class="fa-solid fa-building text-sm" aria-hidden="true"></i>
+                            <i class="sym sym-organisation text-sm" aria-hidden="true"></i>
                         </button>
                     </form>
                 {% endif %}
@@ -133,7 +133,7 @@ out like the group list, so the Team pages read as one.
     </div>
 
     <p class="px-4 text-xs text-ink-faint">
-        <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+        <i class="sym sym-info mr-1" aria-hidden="true"></i>
         {{ 'admin.mailboxes.note'|trans }}
     </p>
 </turbo-frame>

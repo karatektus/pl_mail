@@ -47,7 +47,7 @@ mailed-by and signed-by were silently missing from every IMAP message.
             class="shrink-0 inline-flex items-center justify-center w-5 h-5 rounded
                    text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer"
         >
-            <i data-ui--clipboard-target="icon" class="fa-solid fa-copy text-[10px]" aria-hidden="true"></i>
+            <i data-ui--clipboard-target="icon" class="sym sym-copy text-[10px]" aria-hidden="true"></i>
             {# Announced, not shown: the check mark is the sighted confirmation
                and this is the same news for a screen reader. #}
             <span data-ui--clipboard-target="label" class="sr-only" role="status"></span>
@@ -160,7 +160,7 @@ mailed-by and signed-by were silently missing from every IMAP message.
             {{- summary.extra > 0 ? ' +' ~ summary.extra : '' -}}
         </span>
         <i data-mail--message-details-target="caret"
-           class="fa-solid fa-caret-down text-[10px] transition-transform duration-150"
+           class="sym sym-caret-down text-[10px] transition-transform duration-150"
            aria-hidden="true"></i>
     </button>
 
@@ -445,7 +445,7 @@ mailed-by and signed-by were silently missing from every IMAP message.
                             class="shrink-0 inline-flex items-center gap-1.5 h-7 px-2 rounded-pane
                                    border border-line text-ink-faint hover:text-ink-soft hover:bg-hover
                                    cursor-pointer transition-colors">
-                        <i data-mail--category-report-target="icon" class="fa-solid fa-flag w-3" aria-hidden="true"></i>
+                        <i data-mail--category-report-target="icon" class="sym sym-flag w-3" aria-hidden="true"></i>
                         <span data-mail--category-report-target="label">{{ 'message.details.report.send'|trans }}</span>
                     </button>
                 </div>
@@ -470,7 +470,7 @@ mailed-by and signed-by were silently missing from every IMAP message.
                        text-ink-faint hover:text-ink-soft hover:bg-hover
                        transition-colors cursor-pointer"
             >
-                <i class="fa-solid fa-filter w-3.5" aria-hidden="true"></i>
+                <i class="sym sym-filter w-3.5" aria-hidden="true"></i>
                 <span
                     data-mail--message-details-target="filtersLabel"
                     data-more="{{ 'message.filter_check.button'|trans }}"
@@ -503,7 +503,7 @@ mailed-by and signed-by were silently missing from every IMAP message.
                        text-ink-faint hover:text-ink-soft hover:bg-hover
                        transition-colors cursor-pointer"
             >
-                <i data-ui--clipboard-target="icon" class="fa-solid fa-copy w-3.5" aria-hidden="true"></i>
+                <i data-ui--clipboard-target="icon" class="sym sym-copy w-3.5" aria-hidden="true"></i>
                 <span data-ui--clipboard-target="label">{{ 'message.details.copy_headers'|trans }}</span>
             </button>
         </div>
@@ -517,7 +517,7 @@ mailed-by and signed-by were silently missing from every IMAP message.
                            text-ink-faint hover:text-ink-soft hover:bg-hover
                            transition-colors cursor-pointer"
                 >
-                    <i class="fa-solid fa-list w-3.5" aria-hidden="true"></i>
+                    <i class="sym sym-list w-3.5" aria-hidden="true"></i>
                     <span
                         data-mail--message-details-target="allHeadersLabel"
                         data-more="{{ 'message.details.show_all_headers'|trans }}"

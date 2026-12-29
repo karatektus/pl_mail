@@ -24,7 +24,7 @@ genuinely needed, merge onto form.<field>.vars.attr.
     <div role="alert" class="flex items-start gap-2.5 rounded-xl
                              alert-danger
                              px-3.5 py-3 text-sm text-danger">
-        <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0 text-danger opacity-80" aria-hidden="true"></i>
+        <i class="sym sym-error mt-0.5 shrink-0 text-danger opacity-80" aria-hidden="true"></i>
         <div class="space-y-0.5">
             {% for error in form.vars.errors %}<p class="leading-snug">{{ error.message }}</p>{% endfor %}
         </div>
@@ -86,7 +86,7 @@ genuinely needed, merge onto form.<field>.vars.attr.
            underneath, so it is submitted with the form; `peer` shows the one
            icon that matches its state, with no script needed for that part.
            The show/hide classes are on a span around each icon, not on the
-           icon: Font Awesome's own `display` on .fa-solid outranks `hidden`,
+           icon: the `display` on .sym outranks `hidden`,
            and both icons stayed on screen. #}
         <label class="relative shrink-0 inline-flex items-center gap-2 cursor-pointer">
             <span class="text-xs text-ink-muted">{{ 'settings.accounts.services.mail'|trans }}</span>
@@ -97,8 +97,8 @@ genuinely needed, merge onto form.<field>.vars.attr.
                 'data-settings--account-half-target': 'toggle',
                 'data-action': 'settings--account-half#sync',
             } }) }}
-            <span class="hidden peer-checked:inline-flex rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="fa-solid fa-toggle-on text-success text-xl"></i></span>
-            <span class="inline-flex peer-checked:hidden rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="fa-solid fa-toggle-off text-ink-faint text-xl"></i></span>
+            <span class="hidden peer-checked:inline-flex rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="sym sym-toggle-on text-success text-xl"></i></span>
+            <span class="inline-flex peer-checked:hidden rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="sym sym-toggle-off text-ink-faint text-xl"></i></span>
         </label>
     </div>
     {{ form_errors(form.receiving) }}
@@ -167,7 +167,7 @@ genuinely needed, merge onto form.<field>.vars.attr.
                     data-settings--imap-preset-target="sessionUrlOffer"
                     data-action="click->settings--imap-preset#useSessionUrl"
                     class="inline-flex items-center gap-1.5 text-xs text-ink-muted hover:text-ink hover:underline cursor-pointer">
-                <i class="fa-solid fa-link text-[10px]" aria-hidden="true"></i>
+                <i class="sym sym-link text-[10px]" aria-hidden="true"></i>
                 {{ 'account.form.jmap.session_url_offer'|trans }}
             </button>
             <div data-settings--imap-preset-target="sessionUrl" class="hidden">
@@ -205,7 +205,7 @@ genuinely needed, merge onto form.<field>.vars.attr.
            underneath, so it is submitted with the form; `peer` shows the one
            icon that matches its state, with no script needed for that part.
            The show/hide classes are on a span around each icon, not on the
-           icon: Font Awesome's own `display` on .fa-solid outranks `hidden`,
+           icon: the `display` on .sym outranks `hidden`,
            and both icons stayed on screen. #}
         <label class="relative shrink-0 inline-flex items-center gap-2 cursor-pointer">
             <span class="text-xs text-ink-muted">{{ 'settings.accounts.services.send'|trans }}</span>
@@ -216,8 +216,8 @@ genuinely needed, merge onto form.<field>.vars.attr.
                 'data-settings--account-half-target': 'toggle',
                 'data-action': 'settings--account-half#sync',
             } }) }}
-            <span class="hidden peer-checked:inline-flex rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="fa-solid fa-toggle-on text-success text-xl"></i></span>
-            <span class="inline-flex peer-checked:hidden rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="fa-solid fa-toggle-off text-ink-faint text-xl"></i></span>
+            <span class="hidden peer-checked:inline-flex rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="sym sym-toggle-on text-success text-xl"></i></span>
+            <span class="inline-flex peer-checked:hidden rounded peer-focus-visible:ring-2 peer-focus-visible:ring-accent" aria-hidden="true"><i class="sym sym-toggle-off text-ink-faint text-xl"></i></span>
         </label>
     </div>
     {# "Switch on receiving, sending, or both" lands here, on the second of the two. #}
@@ -229,7 +229,7 @@ genuinely needed, merge onto form.<field>.vars.attr.
                     data-settings--imap-preset-target="smtpOffer"
                     data-action="click->settings--imap-preset#useSmtp"
                     class="inline-flex items-center gap-1.5 text-xs text-ink-muted hover:text-ink hover:underline cursor-pointer">
-                <i class="fa-solid fa-paper-plane text-[10px]" aria-hidden="true"></i>
+                <i class="sym sym-send text-[10px]" aria-hidden="true"></i>
                 {{ 'account.form.jmap.use_smtp'|trans }}
             </button>
         </div>
@@ -263,7 +263,7 @@ genuinely needed, merge onto form.<field>.vars.attr.
                         data-settings--smtp-password-target="offer"
                         data-action="click->settings--smtp-password#separate"
                         class="inline-flex items-center gap-1.5 text-xs text-ink-muted hover:text-ink hover:underline cursor-pointer">
-                    <i class="fa-solid fa-key text-[10px]" aria-hidden="true"></i>
+                    <i class="sym sym-key text-[10px]" aria-hidden="true"></i>
                     {{ 'account.form.smtp.separate'|trans }}
                 </button>
 
@@ -286,7 +286,7 @@ genuinely needed, merge onto form.<field>.vars.attr.
                     <button type="button"
                             data-action="click->settings--smtp-password#same"
                             class="inline-flex items-center gap-1.5 text-xs text-ink-muted hover:text-ink hover:underline cursor-pointer">
-                        <i class="fa-solid fa-xmark text-[10px]" aria-hidden="true"></i>
+                        <i class="sym sym-close text-[10px]" aria-hidden="true"></i>
                         {{ 'account.form.smtp.same'|trans }}
                     </button>
                 </div>
@@ -309,12 +309,12 @@ genuinely needed, merge onto form.<field>.vars.attr.
                    hover:bg-hover transition-colors cursor-pointer
                    disabled:opacity-50 disabled:cursor-not-allowed"
         >
-            <i class="fa-solid fa-plug text-xs" aria-hidden="true"></i>
+            <i class="sym sym-integration text-xs" aria-hidden="true"></i>
             {{ 'account.test.button'|trans }}
         </button>
 
         <span data-settings--connection-test-target="spinner" class="hidden">
-            <i class="fa-solid fa-circle-notch fa-spin text-ink-faint text-sm" aria-hidden="true"></i>
+            <i class="sym sym-loading sym-spin text-ink-faint text-sm" aria-hidden="true"></i>
         </span>
     </div>
 
@@ -323,7 +323,7 @@ genuinely needed, merge onto form.<field>.vars.attr.
          aria-live="polite">
 
         <div data-settings--connection-test-target="imapRow" class="flex items-start gap-2.5 text-xs">
-            <i class="fa-solid fa-circle-notch mt-0.5 shrink-0 text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-loading mt-0.5 shrink-0 text-ink-faint" aria-hidden="true"></i>
             <div class="min-w-0">
                 <p class="font-semibold text-ink">{{ 'account.test.imap'|trans }}</p>
                 <p data-settings--connection-test-target="imapTarget" class="text-ink-faint font-mono text-[11px]"></p>
@@ -332,7 +332,7 @@ genuinely needed, merge onto form.<field>.vars.attr.
         </div>
 
         <div data-settings--connection-test-target="smtpRow" class="flex items-start gap-2.5 text-xs">
-            <i class="fa-solid fa-circle-notch mt-0.5 shrink-0 text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-loading mt-0.5 shrink-0 text-ink-faint" aria-hidden="true"></i>
             <div class="min-w-0">
                 <p class="font-semibold text-ink">{{ 'account.test.smtp'|trans }}</p>
                 <p data-settings--connection-test-target="smtpTarget" class="text-ink-faint font-mono text-[11px]"></p>

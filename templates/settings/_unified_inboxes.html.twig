@@ -40,7 +40,7 @@ Accepts:
         <button type="button" popovertarget="{{ idPrefix }}-panel"
                 class="w-8 h-8 flex items-center justify-center rounded-pane border border-line text-ink-muted hover:text-ink hover:bg-hover cursor-pointer"
                 aria-label="{{ label }}" title="{{ label }}">
-            <i class="fa-solid {{ current.cssClass }} text-sm" aria-hidden="true" data-settings--inbox-icon-target="glyph"></i>
+            <i class="sym {{ current.cssClass }} text-sm" aria-hidden="true" data-settings--inbox-icon-target="glyph"></i>
         </button>
         <div popover id="{{ idPrefix }}-panel" data-settings--inbox-icon-target="panel"
              class="m-auto p-3 rounded-pane border border-line bg-surface text-ink shadow-lg backdrop:bg-black/20">
@@ -51,11 +51,12 @@ Accepts:
                         <input type="radio" name="{{ name }}" value="{{ icon.value }}" class="peer sr-only"
                                id="{{ idPrefix }}-{{ icon.value }}"
                                data-action="change->settings--inbox-icon#pick"
+                               data-icon-class="{{ icon.cssClass }}"
                                {{ icon == current ? 'checked' : '' }}>
                         <span class="w-9 h-9 flex items-center justify-center rounded text-ink-muted hover:bg-hover
                                      peer-checked:bg-accent peer-checked:text-accent-ink
                                      peer-focus-visible:ring-2 peer-focus-visible:ring-accent">
-                            <i class="fa-solid {{ icon.cssClass }} text-sm" aria-hidden="true"></i>
+                            <i class="sym {{ icon.cssClass }} text-sm" aria-hidden="true"></i>
                             <span class="sr-only">{{ icon.value }}</span>
                         </span>
                     </label>
@@ -83,16 +84,16 @@ Accepts:
                     <button type="button" data-action="settings--tab-order#move" data-direction="up"
                             class="{{ moveButton }}" {{ loop.first ? 'disabled' : '' }}
                             aria-label="{{ 'settings.unified_inboxes.move_up'|trans({ '%inbox%': label }) }}">
-                        <i class="fa-solid fa-chevron-up text-[9px]" aria-hidden="true"></i>
+                        <i class="sym sym-chevron-up text-[9px]" aria-hidden="true"></i>
                     </button>
                     <span class="tab-drag-handle w-5 h-4 flex items-center justify-center text-ink-faint hover:text-ink-muted cursor-grab active:cursor-grabbing touch-none"
                           title="{{ 'settings.unified_inboxes.reorder'|trans }}" aria-hidden="true">
-                        <i class="fa-solid fa-grip-vertical text-[10px]"></i>
+                        <i class="sym sym-drag text-[10px]"></i>
                     </span>
                     <button type="button" data-action="settings--tab-order#move" data-direction="down"
                             class="{{ moveButton }}" {{ loop.last ? 'disabled' : '' }}
                             aria-label="{{ 'settings.unified_inboxes.move_down'|trans({ '%inbox%': label }) }}">
-                        <i class="fa-solid fa-chevron-down text-[9px]" aria-hidden="true"></i>
+                        <i class="sym sym-chevron-down text-[9px]" aria-hidden="true"></i>
                     </button>
                 </div>
 
@@ -137,7 +138,7 @@ Accepts:
                                     <button type="submit" class="filter-chip-remove cursor-pointer"
                                             title="{{ (_only ? 'settings.unified_inboxes.remove_to_other' : 'settings.unified_inboxes.remove_account')|trans({ '%account%': account.label, '%group%': label }) }}"
                                             aria-label="{{ 'settings.unified_inboxes.remove_account'|trans({ '%account%': account.label, '%group%': label }) }}">
-                                        <i class="fa-solid fa-xmark text-[10px]" aria-hidden="true"></i>
+                                        <i class="sym sym-close text-[10px]" aria-hidden="true"></i>
                                     </button>
                                 </form>
                             {% else %}
@@ -174,7 +175,7 @@ Accepts:
                                 class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint hover:text-danger hover:bg-hover cursor-pointer transition-colors"
                                 aria-label="{{ 'settings.unified_inboxes.delete'|trans({ '%inbox%': label }) }}"
                                 title="{{ 'settings.unified_inboxes.delete'|trans({ '%inbox%': label }) }}">
-                            <i class="fa-solid fa-trash text-xs" aria-hidden="true"></i>
+                            <i class="sym sym-delete text-xs" aria-hidden="true"></i>
                         </button>
                     </form>
                 {% else %}
@@ -193,7 +194,7 @@ Accepts:
                class="min-w-0 flex-1 h-8 rounded-pane border border-line bg-surface px-2 text-sm text-ink">
         <button type="submit"
                 class="shrink-0 inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer">
-            <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
+            <i class="sym sym-add text-[10px]" aria-hidden="true"></i>
             {{ 'settings.unified_inboxes.add'|trans }}
         </button>
     </form>

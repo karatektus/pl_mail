@@ -48,7 +48,7 @@ Accepts:
                                    {{ preference.colorIndex is null and preference.customColor is null ? 'checked' : '' }}>
                             <span class="{{ swatch }} {{ account.customColor ? '' : account.colorIndex|account_color }}"
                                   style="{{ account.customColor ? 'background-color: ' ~ account.customColor : '' }}">
-                                <i class="fa-solid fa-user text-[10px] text-white dark:text-black" aria-hidden="true"></i>
+                                <i class="sym sym-person text-[10px] text-white dark:text-black" aria-hidden="true"></i>
                             </span>
                         </label>
                         <span class="w-px h-6 bg-line" aria-hidden="true"></span>
@@ -59,7 +59,7 @@ Accepts:
                                        aria-label="{{ swatchName }}"
                                        {{ preference.customColor is null and preference.colorIndex is same as(index) ? 'checked' : '' }}>
                                 <span class="{{ swatch }} {{ index|account_color }}">
-                                    <i class="fa-solid fa-check text-[11px] text-white dark:text-black" aria-hidden="true"></i>
+                                    <i class="sym sym-check text-[11px] text-white dark:text-black" aria-hidden="true"></i>
                                 </span>
                             </label>
                         {% endfor %}
@@ -70,7 +70,7 @@ Accepts:
                                    aria-label="{{ 'settings.accounts.colour.custom'|trans }}"
                                    {{ preference.customColor is null ? '' : 'checked' }}>
                             <span class="{{ swatch }} bg-[conic-gradient(#ef4444,#eab308,#22c55e,#3b82f6,#a855f7,#ef4444)]">
-                                <i class="fa-solid fa-check text-[11px] text-white" aria-hidden="true"></i>
+                                <i class="sym sym-check text-[11px] text-white" aria-hidden="true"></i>
                             </span>
                         </label>
                         <input type="color" name="custom" value="{{ preference.customColor ?? '#0072b2' }}"

@@ -65,7 +65,7 @@ Variables:
     {% if render.inSpam %}
         <div class="flex items-start gap-3 rounded-lg border border-danger/40 bg-danger/10 px-3 py-2.5 mb-3"
              data-testid="spam-warning">
-            <i class="fa-solid fa-triangle-exclamation text-danger mt-0.5 shrink-0" aria-hidden="true"></i>
+            <i class="sym sym-warning text-danger mt-0.5 shrink-0" aria-hidden="true"></i>
             <div class="min-w-0">
                 <p class="text-sm font-semibold text-danger">{{ 'message.security.spam.title'|trans }}</p>
                 <p class="text-xs text-ink-muted">{{ 'message.security.spam.body'|trans }}</p>
@@ -76,7 +76,7 @@ Variables:
     {% if render.mismatch is not null %}
         <div class="flex items-start gap-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2.5 mb-3"
              data-testid="sender-mismatch-warning">
-            <i class="fa-solid fa-user-shield text-warning mt-0.5 shrink-0" aria-hidden="true"></i>
+            <i class="sym sym-admin text-warning mt-0.5 shrink-0" aria-hidden="true"></i>
             <div class="min-w-0">
                 <p class="text-sm font-semibold text-ink">{{ 'message.security.mismatch.title'|trans }}</p>
                 {# Shows its working: the claim, and the address it came from.
@@ -100,12 +100,12 @@ Variables:
        same document. #}
     {% if sendingSealed %}
         <p class="flex items-center gap-2 text-sm text-ink-muted" data-testid="sending-encrypted" data-sending-sealed>
-            <i class="fa-solid fa-lock text-success text-xs" aria-hidden="true"></i>
+            <i class="sym sym-lock text-success text-xs" aria-hidden="true"></i>
             {{ 'message.crypto.sending'|trans }}
         </p>
     {% elseif sealedDraft %}
         <p class="flex items-center gap-2 text-sm text-ink-muted" data-testid="sealed-draft-note">
-            <i class="fa-solid fa-lock text-success text-xs" aria-hidden="true"></i>
+            <i class="sym sym-lock text-success text-xs" aria-hidden="true"></i>
             {{ 'message.crypto.sealed_draft'|trans }}
         </p>
     {% elseif encryptedInBrowser %}
@@ -272,7 +272,7 @@ Variables:
                             data-testid="translation-show-translation"
                             aria-pressed="{{ translated ? 'true' : 'false' }}"
                             class="is-ai"
-                    ><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>{{ 'message.translation.switch.translation'|trans({ '%language%': translation.intoLabel }) }}</button>
+                    ><i class="sym sym-ai" aria-hidden="true"></i>{{ 'message.translation.switch.translation'|trans({ '%language%': translation.intoLabel }) }}</button>
                 </div>
                 <span data-mail--message-translation-target="pending" hidden aria-hidden="true"
                       class="ai-pending shrink-0 text-ink-muted"><i></i><i></i><i></i></span>

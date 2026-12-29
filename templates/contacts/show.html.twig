@@ -14,12 +14,12 @@ inRelations (ones pointing at it), refEmails (ReferenceEmailFinder rows).
 {% block contacts_content %}
     <div class="flex items-center gap-2 pane-header px-4 @2xl:px-6 border-b border-line shrink-0">
         <a href="{{ path('app_contacts_list') }}" class="{{ iconBtn }}" title="{{ 'contacts.back'|trans }}">
-            <i class="fa-solid fa-arrow-left text-sm" aria-hidden="true"></i>
+            <i class="sym sym-back text-sm" aria-hidden="true"></i>
         </a>
         <h1 class="text-base font-semibold text-ink flex-1 min-w-0 truncate">{{ contact.displayName }}</h1>
         {% if not contact_locked(contact) %}
             <a href="{{ path('app_contacts_edit', { id: contact.id }) }}" class="{{ btnGhost }}">
-                <i class="fa-solid fa-pen text-xs" aria-hidden="true"></i>{{ 'contacts.edit'|trans }}
+                <i class="sym sym-edit text-xs" aria-hidden="true"></i>{{ 'contacts.edit'|trans }}
             </a>
         {% endif %}
         {% include 'contacts/_pane_actions.html.twig' %}
@@ -55,7 +55,7 @@ inRelations (ones pointing at it), refEmails (ReferenceEmailFinder rows).
                         {% endif %}
                         {% if contact.addressBook %}
                             <p class="text-xs text-ink-faint mt-1 flex items-center gap-1.5" data-contact-book>
-                                <i class="fa-solid {{ contact.addressBook.isReadOnly ? 'fa-lock' : 'fa-cloud' }}" aria-hidden="true"></i>
+                                <i class="sym {{ contact.addressBook.isReadOnly ? 'sym-lock' : 'sym-cloud' }}" aria-hidden="true"></i>
                                 {{ (contact.addressBook.isReadOnly ? 'contacts.synced_read_only' : 'contacts.synced_with')|trans({'%book%': contact.addressBook.name, '%server%': contact.addressBook.holderName}) }}
                             </p>
                             {# A shared mailbox's contact (#1027): whose it is, and a
@@ -63,7 +63,7 @@ inRelations (ones pointing at it), refEmails (ReferenceEmailFinder rows).
                             {% set _shared = shared_address_book(contact.addressBook) %}
                             {% if _shared %}
                                 <p class="text-xs text-ink-faint mt-1 flex items-center gap-1.5" data-contact-shared="{{ _shared.editable ? 'edit' : 'read' }}">
-                                    <i class="fa-solid {{ _shared.editable ? 'fa-users' : 'fa-lock' }}" aria-hidden="true"></i>
+                                    <i class="sym {{ _shared.editable ? 'sym-people' : 'sym-lock' }}" aria-hidden="true"></i>
                                     {{ (_shared.editable ? 'contacts.shared.from_mailbox' : 'contacts.shared.read_only_from')|trans({ '%mailbox%': _shared.mailbox.displayAddress }) }}
                                 </p>
                             {% endif %}
@@ -87,7 +87,7 @@ inRelations (ones pointing at it), refEmails (ReferenceEmailFinder rows).
                     <dl class="flex flex-col gap-3 text-sm">
                         {% for email in contact.emails %}
                             <div class="flex items-start gap-2.5 min-w-0">
-                                <i class="fa-solid fa-envelope w-4 text-center text-ink-faint mt-0.5 shrink-0" aria-hidden="true"></i>
+                                <i class="sym sym-mail w-4 text-center text-ink-faint mt-0.5 shrink-0" aria-hidden="true"></i>
                                 <div class="min-w-0">
                                     <a href="{{ path('app_compose_new', {to: email.email, name: contact.displayName}) }}" data-turbo-frame="compose_dock" class="text-accent hover:underline break-all">{{ email.email }}</a>
                                     <span class="text-xs text-ink-faint ml-1.5">{{ ('contacts.label_' ~ email.label)|trans }}{{ email.isPrimary ? ' · ' ~ 'contacts.primary_short'|trans }}</span>
@@ -96,7 +96,7 @@ inRelations (ones pointing at it), refEmails (ReferenceEmailFinder rows).
                         {% endfor %}
                         {% for phone in contact.phones %}
                             <div class="flex items-start gap-2.5 min-w-0">
-                                <i class="fa-solid fa-phone w-4 text-center text-ink-faint mt-0.5 shrink-0" aria-hidden="true"></i>
+                                <i class="sym sym-phone w-4 text-center text-ink-faint mt-0.5 shrink-0" aria-hidden="true"></i>
                                 <div class="min-w-0">
                                     <a href="tel:{{ phone.phone }}" class="text-accent hover:underline">{{ phone.phone }}</a>
                                     <span class="text-xs text-ink-faint ml-1.5">{{ ('contacts.label_' ~ phone.label)|trans }}{{ phone.isPrimary ? ' · ' ~ 'contacts.primary_short'|trans }}</span>
@@ -105,7 +105,7 @@ inRelations (ones pointing at it), refEmails (ReferenceEmailFinder rows).
                         {% endfor %}
                         {% for addr in contact.addresses %}
                             <div class="flex items-start gap-2.5 min-w-0">
-                                <i class="fa-solid fa-location-dot w-4 text-center text-ink-faint mt-0.5 shrink-0" aria-hidden="true"></i>
+                                <i class="sym sym-location w-4 text-center text-ink-faint mt-0.5 shrink-0" aria-hidden="true"></i>
                                 <div class="min-w-0 text-ink">
                                     {% if addr.street %}{{ addr.street }}<br>{% endif %}
                                     {{ [addr.city, addr.region, addr.postcode]|filter(v => v)|join(' ') }}
@@ -116,7 +116,7 @@ inRelations (ones pointing at it), refEmails (ReferenceEmailFinder rows).
                         {% endfor %}
                         {% if contact.birthday %}
                             <div class="flex items-start gap-2.5 min-w-0" data-contact-birthday>
-                                <i class="fa-solid fa-cake-candles w-4 text-center text-ink-faint mt-0.5 shrink-0" aria-hidden="true"></i>
+                                <i class="sym sym-birthday w-4 text-center text-ink-faint mt-0.5 shrink-0" aria-hidden="true"></i>
                                 <div class="min-w-0 text-ink">
                                     {{ _self.date(contact.birthday) }}
                                     <span class="text-xs text-ink-faint ml-1.5">{{ 'contacts.field.birthday'|trans }}</span>
@@ -125,7 +125,7 @@ inRelations (ones pointing at it), refEmails (ReferenceEmailFinder rows).
                         {% endif %}
                         {% for row in contact.dates %}
                             <div class="flex items-start gap-2.5 min-w-0">
-                                <i class="fa-solid fa-calendar-day w-4 text-center text-ink-faint mt-0.5 shrink-0" aria-hidden="true"></i>
+                                <i class="sym sym-today w-4 text-center text-ink-faint mt-0.5 shrink-0" aria-hidden="true"></i>
                                 <div class="min-w-0 text-ink">
                                     {{ _self.date(row.date) }}
                                     <span class="text-xs text-ink-faint ml-1.5">{{ cm.labelText(row.label) }}</span>
@@ -134,7 +134,7 @@ inRelations (ones pointing at it), refEmails (ReferenceEmailFinder rows).
                         {% endfor %}
                         {% for row in contact.relations %}
                             <div class="flex items-start gap-2.5 min-w-0">
-                                <i class="fa-solid fa-user-group w-4 text-center text-ink-faint mt-0.5 shrink-0" aria-hidden="true"></i>
+                                <i class="sym sym-team w-4 text-center text-ink-faint mt-0.5 shrink-0" aria-hidden="true"></i>
                                 <div class="min-w-0 text-ink">
                                     {{ row.name }}
                                     <span class="text-xs text-ink-faint ml-1.5">{{ cm.labelText(row.label) }}</span>
@@ -143,7 +143,7 @@ inRelations (ones pointing at it), refEmails (ReferenceEmailFinder rows).
                         {% endfor %}
                         {% for row in contact.urls %}
                             <div class="flex items-start gap-2.5 min-w-0">
-                                <i class="fa-solid fa-globe w-4 text-center text-ink-faint mt-0.5 shrink-0" aria-hidden="true"></i>
+                                <i class="sym sym-globe w-4 text-center text-ink-faint mt-0.5 shrink-0" aria-hidden="true"></i>
                                 <div class="min-w-0">
                                     {% if row.url matches '{^https?://}i' %}
                                         <a href="{{ row.url }}" target="_blank" rel="noopener noreferrer" class="text-accent hover:underline break-all">{{ row.url }}</a>
@@ -156,7 +156,7 @@ inRelations (ones pointing at it), refEmails (ReferenceEmailFinder rows).
                         {% endfor %}
                         {% for row in contact.ims %}
                             <div class="flex items-start gap-2.5 min-w-0">
-                                <i class="fa-solid {{ row.service == 'sip' ? 'fa-headset' : 'fa-comment' }} w-4 text-center text-ink-faint mt-0.5 shrink-0" aria-hidden="true"></i>
+                                <i class="sym {{ row.service == 'sip' ? 'sym-support-agent' : 'sym-comment' }} w-4 text-center text-ink-faint mt-0.5 shrink-0" aria-hidden="true"></i>
                                 <div class="min-w-0 text-ink">
                                     <span class="break-all">{{ row.handle }}</span>
                                     <span class="text-xs text-ink-faint ml-1.5">
@@ -168,7 +168,7 @@ inRelations (ones pointing at it), refEmails (ReferenceEmailFinder rows).
                         {% endfor %}
                         {% for row in contact.customFields %}
                             <div class="flex items-start gap-2.5 min-w-0">
-                                <i class="fa-solid fa-tag w-4 text-center text-ink-faint mt-0.5 shrink-0" aria-hidden="true"></i>
+                                <i class="sym sym-label w-4 text-center text-ink-faint mt-0.5 shrink-0" aria-hidden="true"></i>
                                 <div class="min-w-0 text-ink">
                                     <span class="break-words">{{ row.value }}</span>
                                     <span class="text-xs text-ink-faint ml-1.5">{{ row.label }}</span>
@@ -240,9 +240,9 @@ inRelations (ones pointing at it), refEmails (ReferenceEmailFinder rows).
                                 <a href="{{ path('app_mail_message', { id: row.id }) }}" data-reference-email
                                    class="flex items-center gap-3 py-2.5 hover:bg-hover rounded-lg px-2 -mx-2 transition-colors min-w-0">
                                     {% if row.isStarred %}
-                                        <i class="fa-solid fa-star text-warning text-xs shrink-0" aria-hidden="true"></i>
+                                        <i class="sym sym-star sym-fill text-warning text-xs shrink-0" aria-hidden="true"></i>
                                     {% else %}
-                                        <i class="fa-regular fa-envelope text-ink-faint text-xs shrink-0" aria-hidden="true"></i>
+                                        <i class="sym sym-mail text-ink-faint text-xs shrink-0" aria-hidden="true"></i>
                                     {% endif %}
                                     <span class="flex-1 min-w-0">
                                         <span class="block truncate text-sm text-ink {{ row.subject ? '' : 'italic text-ink-faint' }}">
@@ -254,7 +254,7 @@ inRelations (ones pointing at it), refEmails (ReferenceEmailFinder rows).
                                         </span>
                                     </span>
                                     {% if row.hasAttachment %}
-                                        <i class="fa-solid fa-paperclip text-ink-faint text-xs shrink-0" aria-hidden="true"></i>
+                                        <i class="sym sym-attachment text-ink-faint text-xs shrink-0" aria-hidden="true"></i>
                                     {% endif %}
                                     {% if row.mailbox %}
                                         <span class="shrink-0 h-6 px-2 inline-flex items-center rounded-full text-[11px] font-medium bg-sunken text-ink-muted">{{ row.mailbox }}</span>

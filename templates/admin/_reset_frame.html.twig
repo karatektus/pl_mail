@@ -23,13 +23,13 @@ index.html.twig.
 
         {% if error == 'confirmation-mismatch' %}
             <div role="alert" class="flex items-start gap-2.5 rounded-pane alert-danger px-4 py-3 text-sm text-danger">
-                <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+                <i class="sym sym-error mt-0.5 shrink-0" aria-hidden="true"></i>
                 <p>{{ 'admin.reset.confirm_mismatch'|trans({ '%name%': instanceName }) }}</p>
             </div>
         {% endif %}
 
         {# ── Recoverable ───────────────────────────────────────────────── #}
-        {{ cards.open('fa-eraser', 'admin.reset.heading'|trans, 'reset', []) }}
+        {{ cards.open('sym-reset', 'admin.reset.heading'|trans, 'reset', []) }}
             <div class="{{ chrome.body() }}">
                 <p class="text-sm text-ink-soft">{{ 'admin.reset.intro'|trans }}</p>
                 <p class="mt-1 text-xs text-ink-faint">{{ 'admin.reset.monitoring_kept'|trans }}</p>
@@ -51,7 +51,7 @@ index.html.twig.
                             <input type="hidden" name="_token" value="{{ csrf_token(stage.csrfTokenId) }}">
                             <button type="submit"
                                     class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium btn-quiet hover:text-danger hover:bg-danger-soft transition-colors cursor-pointer">
-                                <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                                <i class="sym sym-delete" aria-hidden="true"></i>
                                 {{ 'admin.reset.button'|trans }}
                             </button>
                         </form>
@@ -70,7 +70,7 @@ index.html.twig.
            away from every other card on the page. #}
         <div class="rounded-pane border border-danger/40 bg-pane-soft overflow-hidden">
             <div class="flex items-center gap-2.5 px-4 py-3.5 border-b border-danger/40 alert-danger">
-                <i class="fa-solid fa-triangle-exclamation text-xs text-danger" aria-hidden="true"></i>
+                <i class="sym sym-warning text-xs text-danger" aria-hidden="true"></i>
                 <h2 class="text-sm font-semibold text-danger">{{ 'admin.reset.unrecoverable.heading'|trans }}</h2>
             </div>
 
@@ -133,7 +133,7 @@ index.html.twig.
                             <button type="submit"
                                     class="inline-flex items-center justify-center gap-1.5 px-3 h-9 rounded-lg text-xs font-medium
                                            bg-danger-soft text-danger hover:bg-danger hover:text-white transition-colors cursor-pointer shrink-0">
-                                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                                <i class="sym sym-warning" aria-hidden="true"></i>
                                 {{ (stage.translationKey ~ '.button')|trans }}
                             </button>
                         </form>

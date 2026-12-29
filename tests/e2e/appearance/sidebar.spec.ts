@@ -59,7 +59,7 @@ test.describe("sidebar rail (desktop)", () => {
 
         // The icon survives, the label does not.
         await expect(inboxLabel).toBeHidden();
-        await expect(sidebar.locator("i.fa-inbox")).toBeVisible();
+        await expect(sidebar.locator("i.sym-inbox")).toBeVisible();
         await expect(sidebar).toHaveCSS("width", "56px");
 
         await toggle(page).click();

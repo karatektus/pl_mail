@@ -51,7 +51,7 @@ test("a failed form submission raises a toast and leaves the page alone", async 
     // empty box (#33). The solid face is weight 900, and it is the one that
     // has both.
     const icon = toast.locator('[data-ui--clipboard-target="icon"]');
-    await expect(icon).toHaveClass(/fa-check/);
+    await expect(icon).toHaveClass(/sym-check/);
     await expect(icon).toHaveCSS("font-weight", "900");
 
     // Nothing of the error page was drawn, and the settings page is intact.

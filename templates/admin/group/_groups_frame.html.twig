@@ -23,7 +23,7 @@ two pages read as one.
                 data-action="click->ui--modal#open"
                 class="ml-auto inline-flex items-center gap-2 h-8 px-3.5 rounded-lg text-sm font-medium
                        text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors">
-            <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
+            <i class="sym sym-add text-xs" aria-hidden="true"></i>
             {{ 'admin.groups.add'|trans }}
         </button>
     </div>
@@ -33,7 +33,7 @@ two pages read as one.
             {% set members = group.users %}
             <div class="flex items-center gap-3 px-4 min-h-14 py-2 rounded-pane border border-line bg-pane-soft"
                  data-group="{{ group.name }}">
-                <i class="fa-solid fa-user-group text-ink-faint text-base w-5 text-center" aria-hidden="true"></i>
+                <i class="sym sym-team text-ink-faint text-base w-5 text-center" aria-hidden="true"></i>
 
                 <div class="min-w-0 flex-1">
                     <div class="text-sm font-semibold text-ink truncate">{{ group.name }}</div>
@@ -49,7 +49,7 @@ two pages read as one.
                 {% if group.followsSso %}
                     <span class="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-full bg-accent/15 text-accent"
                           title="{{ 'admin.groups.follows_sso_title'|trans({'%value%': group.ssoValue}) }}">
-                        <i class="fa-solid fa-key mr-1" aria-hidden="true"></i>{{ group.ssoValue }}
+                        <i class="sym sym-key mr-1" aria-hidden="true"></i>{{ group.ssoValue }}
                     </span>
                 {% endif %}
 
@@ -61,7 +61,7 @@ two pages read as one.
                         class="shrink-0 h-8 w-8 flex items-center justify-center rounded-lg text-ink-soft
                                bg-field border border-field-border hover:bg-hover transition-colors"
                         aria-label="{{ 'admin.groups.edit'|trans }}">
-                    <i class="fa-solid fa-pen text-xs" aria-hidden="true"></i>
+                    <i class="sym sym-edit text-xs" aria-hidden="true"></i>
                 </button>
 
                 <form method="post"
@@ -73,7 +73,7 @@ two pages read as one.
                             class="shrink-0 h-8 w-8 flex items-center justify-center rounded-lg text-ink-faint
                                    bg-field border border-field-border hover:bg-hover hover:text-danger transition-colors"
                             aria-label="{{ 'admin.groups.delete'|trans }}">
-                        <i class="fa-solid fa-trash text-xs" aria-hidden="true"></i>
+                        <i class="sym sym-delete text-xs" aria-hidden="true"></i>
                     </button>
                 </form>
             </div>
@@ -85,7 +85,7 @@ two pages read as one.
     </div>
 
     <p class="px-4 text-xs text-ink-faint">
-        <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+        <i class="sym sym-info mr-1" aria-hidden="true"></i>
         {{ 'admin.groups.note'|trans }}
     </p>
 </turbo-frame>

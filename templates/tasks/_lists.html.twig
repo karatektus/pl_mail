@@ -50,18 +50,18 @@ Accepts:
                                 {{ loop.first ? 'disabled' : '' }}
                                 aria-label="{{ 'tasks.lists.move_up'|trans({ '%name%': list.name }) }}"
                                 class="w-5 h-4 flex items-center justify-center rounded text-ink-faint hover:text-ink hover:bg-hover cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed">
-                            <i class="fa-solid fa-chevron-up text-[9px]" aria-hidden="true"></i>
+                            <i class="sym sym-chevron-up text-[9px]" aria-hidden="true"></i>
                         </button>
                         <span data-task-list-handle
                               class="w-5 h-4 flex items-center justify-center text-ink-faint hover:text-ink-muted cursor-grab active:cursor-grabbing touch-none"
                               title="{{ 'tasks.lists.reorder'|trans }}" aria-hidden="true">
-                            <i class="fa-solid fa-grip-vertical text-[10px]"></i>
+                            <i class="sym sym-drag text-[10px]"></i>
                         </span>
                         <button type="button" data-action="tasks--list-order#move" data-direction="down"
                                 {{ loop.last ? 'disabled' : '' }}
                                 aria-label="{{ 'tasks.lists.move_down'|trans({ '%name%': list.name }) }}"
                                 class="w-5 h-4 flex items-center justify-center rounded text-ink-faint hover:text-ink hover:bg-hover cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed">
-                            <i class="fa-solid fa-chevron-down text-[9px]" aria-hidden="true"></i>
+                            <i class="sym sym-chevron-down text-[9px]" aria-hidden="true"></i>
                         </button>
                     </div>
                     <span class="size-2.5 rounded-full shrink-0" style="background-color: {{ list.color }}" aria-hidden="true"></span>
@@ -69,17 +69,17 @@ Accepts:
 
                     {% if not managed %}
                         <span class="inline-flex items-center gap-1 text-xs text-ink-faint">
-                            <i class="fa-solid fa-rotate" aria-hidden="true"></i>{{ 'tasks.lists.synced'|trans }}
+                            <i class="sym sym-refresh" aria-hidden="true"></i>{{ 'tasks.lists.synced'|trans }}
                         </span>
                     {% endif %}
                     {% if list.isReadOnly %}
-                        <i class="fa-solid fa-lock text-xs text-ink-faint" title="{{ 'tasks.lists.read_only'|trans }}" aria-label="{{ 'tasks.lists.read_only'|trans }}"></i>
+                        <i class="sym sym-lock text-xs text-ink-faint" title="{{ 'tasks.lists.read_only'|trans }}" aria-label="{{ 'tasks.lists.read_only'|trans }}"></i>
                     {% endif %}
 
                     {% if list.id == landing.id %}
                         <span class="inline-flex items-center justify-center w-8 h-8 shrink-0 rounded-lg text-accent" data-task-list-landing
                               title="{{ 'tasks.lists.landing'|trans }}" aria-label="{{ 'tasks.lists.landing'|trans }}">
-                            <i class="fa-solid fa-star text-xs" aria-hidden="true"></i>
+                            <i class="sym sym-star sym-fill text-xs" aria-hidden="true"></i>
                         </span>
                     {% elseif not list.isReadOnly %}
                         <form action="{{ path('app_tasks_list_landing', { id: list.id }) }}" method="post"
@@ -92,7 +92,7 @@ Accepts:
                                     aria-label="{{ 'tasks.lists.make_landing'|trans({ '%name%': list.name }) }}"
                                     title="{{ 'tasks.lists.make_landing'|trans({ '%name%': list.name }) }}"
                                     class="{{ iconBtn }} hover:text-accent hover:bg-hover">
-                                <i class="fa-regular fa-star text-xs" aria-hidden="true"></i>
+                                <i class="sym sym-star text-xs" aria-hidden="true"></i>
                             </button>
                         </form>
                     {% else %}
@@ -104,7 +104,7 @@ Accepts:
                        aria-label="{{ 'tasks.lists.edit_named'|trans({ '%name%': list.name }) }}"
                        title="{{ 'tasks.lists.edit_named'|trans({ '%name%': list.name }) }}"
                        class="{{ iconBtn }} hover:text-ink hover:bg-hover">
-                        <i class="fa-solid fa-pen text-xs" aria-hidden="true"></i>
+                        <i class="sym sym-edit text-xs" aria-hidden="true"></i>
                     </a>
 
                     {% if managed and not list.isDefault %}
@@ -120,7 +120,7 @@ Accepts:
                                     aria-label="{{ 'tasks.lists.delete_named'|trans({ '%name%': list.name }) }}"
                                     title="{{ 'tasks.lists.delete_named'|trans({ '%name%': list.name }) }}"
                                     class="{{ iconBtn }} hover:text-danger hover:bg-hover">
-                                <i class="fa-solid fa-trash text-xs" aria-hidden="true"></i>
+                                <i class="sym sym-delete text-xs" aria-hidden="true"></i>
                             </button>
                         </form>
                     {% elseif not managed %}
@@ -129,7 +129,7 @@ Accepts:
                            aria-label="{{ 'tasks.transfer.open_named'|trans({ '%name%': list.name }) }}"
                            title="{{ 'tasks.transfer.open_named'|trans({ '%name%': list.name }) }}"
                            class="{{ iconBtn }} hover:text-ink hover:bg-hover">
-                            <i class="fa-solid fa-file-export text-xs" aria-hidden="true"></i>
+                            <i class="sym sym-export text-xs" aria-hidden="true"></i>
                         </a>
                     {% else %}
                         {# Its place kept, so the column of buttons stays straight. #}
@@ -144,7 +144,7 @@ Accepts:
         <a href="{{ path('app_tasks_list_new', params) }}"
            data-turbo-frame="modal"
            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm text-ink-muted hover:bg-hover transition-colors">
-            <i class="fa-solid fa-plus" aria-hidden="true"></i>{{ 'tasks.lists.new'|trans }}
+            <i class="sym sym-add" aria-hidden="true"></i>{{ 'tasks.lists.new'|trans }}
         </a>
         <button type="button"
                 data-action="ui--modal#close"

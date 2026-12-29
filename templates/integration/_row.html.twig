@@ -66,30 +66,30 @@ like it needed a decision.
                      alt="" loading="lazy"
                      class="w-10 h-10 rounded-lg object-cover bg-sunken shrink-0">
             {% else %}
-                {% set icon = 'fa-file' %}
+                {% set icon = 'sym-file' %}
                 {% set tint = 'text-ink-faint' %}
                 {% if entry.mime is not null %}
                     {% if entry.mime == 'application/pdf' %}
-                        {% set icon = 'fa-file-pdf' %}{% set tint = 'text-red-400' %}
+                        {% set icon = 'sym-pdf' %}{% set tint = 'text-red-400' %}
                     {% elseif entry.mime starts with 'image/' %}
-                        {% set icon = 'fa-file-image' %}{% set tint = 'text-violet-400' %}
+                        {% set icon = 'sym-image' %}{% set tint = 'text-violet-400' %}
                     {% elseif entry.mime starts with 'video/' %}
-                        {% set icon = 'fa-file-video' %}{% set tint = 'text-violet-400' %}
+                        {% set icon = 'sym-video-file' %}{% set tint = 'text-violet-400' %}
                     {% elseif entry.mime starts with 'audio/' %}
-                        {% set icon = 'fa-file-audio' %}{% set tint = 'text-violet-400' %}
+                        {% set icon = 'sym-audio-file' %}{% set tint = 'text-violet-400' %}
                     {% elseif entry.mime starts with 'text/' %}
-                        {% set icon = 'fa-file-lines' %}
+                        {% set icon = 'sym-text-file' %}
                     {% elseif 'zip' in entry.mime or 'compressed' in entry.mime or 'tar' in entry.mime %}
-                        {% set icon = 'fa-file-zipper' %}{% set tint = 'text-amber-400' %}
+                        {% set icon = 'sym-archive-file' %}{% set tint = 'text-amber-400' %}
                     {% elseif 'sheet' in entry.mime or 'excel' in entry.mime or 'csv' in entry.mime %}
-                        {% set icon = 'fa-file-excel' %}{% set tint = 'text-emerald-400' %}
+                        {% set icon = 'sym-spreadsheet' %}{% set tint = 'text-emerald-400' %}
                     {% elseif 'word' in entry.mime or 'document' in entry.mime %}
-                        {% set icon = 'fa-file-word' %}{% set tint = 'text-sky-400' %}
+                        {% set icon = 'sym-document' %}{% set tint = 'text-sky-400' %}
                     {% endif %}
                 {% endif %}
 
                 <span class="w-10 h-10 shrink-0 flex items-center justify-center rounded-lg bg-raised">
-                    <i class="fa-solid {{ icon }} text-base {{ tint }}" aria-hidden="true"></i>
+                    <i class="sym {{ icon }} text-base {{ tint }}" aria-hidden="true"></i>
                 </span>
             {% endif %}
 
@@ -126,7 +126,7 @@ like it needed a decision.
                              peer-checked:bg-accent peer-checked:text-accent-ink peer-checked:border-accent
                              peer-checked:opacity-100
                              transition-colors">
-                    <i class="fa-solid fa-link text-[9px]" aria-hidden="true"></i>
+                    <i class="sym sym-link text-[9px]" aria-hidden="true"></i>
                     {{ 'integration.picker.link'|trans }}
                 </span>
             </label>

@@ -97,7 +97,7 @@ export default class extends Controller {
             'text-sm text-ink flex items-start gap-3';
 
         const icon = document.createElement('i');
-        icon.className = 'fa-solid fa-triangle-exclamation text-danger mt-0.5';
+        icon.className = 'sym sym-warning text-danger mt-0.5';
         icon.setAttribute('aria-hidden', 'true');
 
         const text = document.createElement('span');

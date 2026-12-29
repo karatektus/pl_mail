@@ -100,9 +100,9 @@ enum HealthSeverity: string
     public function icon(): string
     {
         return match ($this) {
-            self::Critical => 'fa-circle-exclamation',
-            self::Warning  => 'fa-triangle-exclamation',
-            self::Notice   => 'fa-circle-info',
+            self::Critical => 'sym-error',
+            self::Warning  => 'sym-warning',
+            self::Notice   => 'sym-info',
         };
     }
 }

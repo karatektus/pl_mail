@@ -55,7 +55,7 @@ Variables:
             class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium
                    text-ink-soft bg-field border border-field-border hover:bg-hover transition-colors cursor-pointer"
         >
-            <i class="fa-solid fa-file-import text-[10px]" aria-hidden="true"></i>
+            <i class="sym sym-import text-[10px]" aria-hidden="true"></i>
             {{ 'calendar.ics.import.title'|trans }}
         </button>
 
@@ -68,7 +68,7 @@ Variables:
             data-ui--modal-src-value="{{ path('app_settings_calendar_new') }}"
             class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer"
         >
-            <i class="fa-solid fa-plus text-[10px]" aria-hidden="true"></i>
+            <i class="sym sym-add text-[10px]" aria-hidden="true"></i>
             {{ 'calendar.form.add'|trans }}
         </button>
         {% endif %}
@@ -118,7 +118,7 @@ Variables:
                         {% if calendar.isReadOnly %}
                             <span class="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium bg-zinc-500/10 text-ink-muted"
                                   title="{{ 'settings.calendars.read_only_hint'|trans }}">
-                                <i class="fa-solid fa-lock mr-1 text-[8px]" aria-hidden="true"></i>
+                                <i class="sym sym-lock mr-1 text-[8px]" aria-hidden="true"></i>
                                 {{ 'settings.calendars.read_only'|trans }}
                             </span>
                         {% endif %}
@@ -157,7 +157,7 @@ Variables:
                            because it is the whole reason a calendar is empty. #}
                         {% if calendar.lastSyncError %}
                             <span role="alert" class="flex items-start gap-1.5 text-[10px] text-danger leading-snug">
-                                <i class="fa-solid fa-circle-exclamation mt-px shrink-0" aria-hidden="true"></i>
+                                <i class="sym sym-error mt-px shrink-0" aria-hidden="true"></i>
                                 <span>{{ calendar.lastSyncError }}</span>
                             </span>
                         {% endif %}
@@ -178,7 +178,7 @@ Variables:
                        aria-label="{{ 'calendar.ics.export.calendar'|trans({ '%name%': calendar.name }) }}"
                        title="{{ 'calendar.ics.export.calendar_title'|trans }}"
                     >
-                        <i class="fa-solid fa-file-export text-xs" aria-hidden="true"></i>
+                        <i class="sym sym-export text-xs" aria-hidden="true"></i>
                     </a>
 
                     {% if mirrors %}
@@ -190,7 +190,7 @@ Variables:
                                 aria-label="{{ 'settings.calendars.sync_now'|trans({ '%name%': calendar.name }) }}"
                                 title="{{ 'settings.calendars.sync_now_title'|trans }}"
                             >
-                                <i class="fa-solid fa-rotate text-xs" aria-hidden="true"></i>
+                                <i class="sym sym-refresh text-xs" aria-hidden="true"></i>
                             </button>
                         </form>
                     {% endif %}
@@ -204,7 +204,7 @@ Variables:
                                 aria-label="{{ 'settings.calendars.make_default'|trans({ '%name%': calendar.name }) }}"
                                 title="{{ 'settings.calendars.make_default_title'|trans }}"
                             >
-                                <i class="fa-regular fa-star text-xs" aria-hidden="true"></i>
+                                <i class="sym sym-star text-xs" aria-hidden="true"></i>
                             </button>
                         </form>
                     {% endif %}
@@ -218,7 +218,7 @@ Variables:
                         aria-label="{{ 'settings.calendars.edit'|trans({ '%name%': calendar.name }) }}"
                         title="{{ 'calendar.form.edit'|trans }}"
                     >
-                        <i class="fa-solid fa-pen text-xs" aria-hidden="true"></i>
+                        <i class="sym sym-edit text-xs" aria-hidden="true"></i>
                     </button>
 
                     {% if calendar.role.isDeletable and not calendar.isDefault %}
@@ -234,7 +234,7 @@ Variables:
                                 aria-label="{{ 'settings.calendars.delete'|trans({ '%name%': calendar.name }) }}"
                                 title="{{ 'settings.calendars.delete_title'|trans }}"
                             >
-                                <i class="fa-solid fa-trash text-xs" aria-hidden="true"></i>
+                                <i class="sym sym-delete text-xs" aria-hidden="true"></i>
                             </button>
                         </form>
                     {% endif %}
@@ -248,7 +248,7 @@ Variables:
                                 aria-label="{{ calendar.isVisible ? 'settings.calendars.hide'|trans : 'settings.calendars.show'|trans }}"
                                 title="{{ calendar.isVisible ? 'settings.calendars.hide'|trans : 'settings.calendars.show'|trans }}"
                             >
-                                <i class="fa-solid {{ calendar.isVisible ? 'fa-eye text-accent' : 'fa-eye-slash' }} text-sm" aria-hidden="true"></i>
+                                <i class="sym {{ calendar.isVisible ? 'sym-show text-accent' : 'sym-hide' }} text-sm" aria-hidden="true"></i>
                             </button>
                         </form>
                     {% endif %}
@@ -285,7 +285,7 @@ Variables:
                             <span class="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium bg-zinc-500/10 text-ink-muted"
                                   data-shared-calendar-locked
                                   title="{{ 'calendar.shared.read_only'|trans }}">
-                                <i class="fa-solid fa-lock mr-1 text-[8px]" aria-hidden="true"></i>
+                                <i class="sym sym-lock mr-1 text-[8px]" aria-hidden="true"></i>
                                 {{ 'settings.calendars.read_only'|trans }}
                             </span>
                         {% endif %}
@@ -304,7 +304,7 @@ Variables:
                             aria-label="{{ entry.inSoon ? 'settings.calendars.soon_remove'|trans : 'settings.calendars.soon_add'|trans }}"
                             title="{{ entry.inSoon ? 'settings.calendars.soon_remove'|trans : 'settings.calendars.soon_add'|trans }}"
                         >
-                            <i class="fa-{{ entry.inSoon ? 'solid' : 'regular' }} fa-calendar-check {{ entry.inSoon and entry.visible ? 'text-accent' }} text-sm" aria-hidden="true"></i>
+                            <i class="sym sym-event-confirmed {{ entry.inSoon ? 'sym-fill' }} {{ entry.inSoon and entry.visible ? 'text-accent' }} text-sm" aria-hidden="true"></i>
                         </button>
                     </form>
 
@@ -316,7 +316,7 @@ Variables:
                             aria-label="{{ entry.visible ? 'settings.calendars.hide'|trans : 'settings.calendars.show'|trans }}"
                             title="{{ entry.visible ? 'settings.calendars.hide'|trans : 'settings.calendars.show'|trans }}"
                         >
-                            <i class="fa-solid {{ entry.visible ? 'fa-eye text-accent' : 'fa-eye-slash' }} text-sm" aria-hidden="true"></i>
+                            <i class="sym {{ entry.visible ? 'sym-show text-accent' : 'sym-hide' }} text-sm" aria-hidden="true"></i>
                         </button>
                     </form>
                 </li>

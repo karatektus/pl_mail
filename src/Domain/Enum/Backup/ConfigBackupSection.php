@@ -59,10 +59,10 @@ enum ConfigBackupSection: string
     public function icon(): string
     {
         return match ($this) {
-            self::Environment => 'fa-solid fa-terminal',
-            self::SecretsFile => 'fa-solid fa-file-shield',
-            self::Database    => 'fa-solid fa-database',
-            self::Users       => 'fa-solid fa-users',
+            self::Environment => 'sym sym-terminal',
+            self::SecretsFile => 'sym sym-protected-file',
+            self::Database    => 'sym sym-database',
+            self::Users       => 'sym sym-people',
         };
     }
 }

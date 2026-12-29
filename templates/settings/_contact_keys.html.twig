@@ -75,7 +75,7 @@ Variables:
             <label for="contact-keys-lookup" class="{{ fieldLabel }} mb-2">{{ 'contact_keys.lookup.email'|trans }}</label>
             <input type="email" name="email" id="contact-keys-lookup" required autocomplete="off" class="{{ field }}">
             <button type="submit" class="{{ button }} mt-2">
-                <i class="fa-solid fa-magnifying-glass text-[10px]" aria-hidden="true"></i>
+                <i class="sym sym-search text-[10px]" aria-hidden="true"></i>
                 {{ 'contact_keys.lookup.submit'|trans }}
             </button>
         </form>
@@ -115,7 +115,7 @@ Variables:
                                 {{ key.email }}
                                 {% if key.pinned %}
                                     <span class="ml-1 inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                                        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>{{ 'contact_keys.verified'|trans }}
+                                        <i class="sym sym-success" aria-hidden="true"></i>{{ 'contact_keys.verified'|trans }}
                                     </span>
                                 {% endif %}
                             </p>
@@ -142,7 +142,7 @@ Variables:
                                 <form method="post" action="{{ path('app_contact_keys_pin', { id: key.id }) }}">
                                     <input type="hidden" name="_token" value="{{ token }}">
                                     <button type="submit" class="{{ button }}">
-                                        <i class="fa-solid fa-circle-check text-[10px]" aria-hidden="true"></i>
+                                        <i class="sym sym-success text-[10px]" aria-hidden="true"></i>
                                         {{ 'contact_keys.pin'|trans }}
                                     </button>
                                 </form>
@@ -157,7 +157,7 @@ Variables:
 
                     {% if changed %}
                         <p class="mt-2 flex items-start gap-2 text-xs text-danger" role="alert" data-testid="contact-key-changed">
-                            <i class="fa-solid fa-triangle-exclamation mt-0.5" aria-hidden="true"></i>
+                            <i class="sym sym-warning mt-0.5" aria-hidden="true"></i>
                             {{ 'contact_keys.changed_warning'|trans }}
                         </p>
                     {% else %}
@@ -217,7 +217,7 @@ Variables:
                                 {{ certificate.email }}
                                 {% if certificate.verified %}
                                     <span class="ml-1 inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                                        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>{{ 'contact_keys.certificates.verified'|trans({ '%issuer%': certificate.issuer }) }}
+                                        <i class="sym sym-success" aria-hidden="true"></i>{{ 'contact_keys.certificates.verified'|trans({ '%issuer%': certificate.issuer }) }}
                                     </span>
                                 {% else %}
                                     <span class="ml-1 text-xs text-ink-muted">{{ 'contact_keys.certificates.unverified'|trans }}</span>
@@ -247,7 +247,7 @@ Variables:
 
                     {% if changed %}
                         <p class="mt-2 flex items-start gap-2 text-xs text-danger" role="alert">
-                            <i class="fa-solid fa-triangle-exclamation mt-0.5" aria-hidden="true"></i>
+                            <i class="sym sym-warning mt-0.5" aria-hidden="true"></i>
                             {{ 'contact_keys.certificates.changed_warning'|trans }}
                         </p>
                     {% endif %}

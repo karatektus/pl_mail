@@ -487,7 +487,7 @@ final class ProviderTest extends TestCase
     {
         foreach (Provider::cases() as $provider) {
             self::assertNotSame('', $provider->label());
-            self::assertStringStartsWith('fa-', $provider->icon());
+            self::assertMatchesRegularExpression('/^sym sym-[a-z0-9-]+$/', $provider->icon());
         }
     }
 }

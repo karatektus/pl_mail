@@ -33,7 +33,7 @@ the field mid-word.
     <div class="{{ chrome.shell() }}">
 
         <div class="flex items-center gap-2.5 {{ chrome.band() }}">
-            <i class="fa-solid fa-globe text-xs text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-globe text-xs text-ink-faint" aria-hidden="true"></i>
             <h2 class="text-sm font-semibold text-ink">{{ 'admin.address.heading'|trans }}</h2>
         </div>
 
@@ -41,7 +41,7 @@ the field mid-word.
 
             {% if saved %}
                 <div role="status" class="flex items-start gap-2.5 rounded-lg bg-emerald-500/10 px-3.5 py-3 text-sm text-emerald-500">
-                    <i class="fa-solid fa-circle-check mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <i class="sym sym-success mt-0.5 shrink-0" aria-hidden="true"></i>
                     <p class="leading-snug">{{ 'admin.address.saved'|trans }}</p>
                 </div>
             {% endif %}
@@ -78,7 +78,7 @@ the field mid-word.
                         <input type="hidden" name="_token" value="{{ csrf_token('admin_restart_app') }}">
                         <button type="submit"
                                 class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium btn-quiet hover:bg-hover transition-colors cursor-pointer">
-                            <i class="fa-solid fa-power-off" aria-hidden="true"></i>
+                            <i class="sym sym-power" aria-hidden="true"></i>
                             {{ 'admin.maintenance.restart_app'|trans }}
                         </button>
                     </form>
@@ -93,7 +93,7 @@ the field mid-word.
                         <button type="submit"
                                 class="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-sm font-medium
                                        text-accent-ink bg-accent hover:bg-accent-strong transition-colors cursor-pointer">
-                            <i class="fa-solid fa-floppy-disk text-xs" aria-hidden="true"></i>
+                            <i class="sym sym-save text-xs" aria-hidden="true"></i>
                             {{ 'admin.address.save'|trans }}
                         </button>
                     </div>
@@ -105,7 +105,7 @@ the field mid-word.
     {# px-4, the house inset: this note sits outside the card and has to
        begin where the card's own content begins, not at its own figure. #}
     <p class="px-4 text-xs text-ink-faint leading-relaxed">
-        <i class="fa-solid fa-circle-info mr-1" aria-hidden="true"></i>
+        <i class="sym sym-info mr-1" aria-hidden="true"></i>
         {{ 'admin.address.follow_up'|trans }}
     </p>
 

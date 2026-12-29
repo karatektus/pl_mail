@@ -27,10 +27,10 @@ Variables:
 #}
 
 {% set tone = {
-    success: { icon: 'fa-check',                text: 'text-success' },
-    error:   { icon: 'fa-exclamation',          text: 'text-danger'  },
-    info:    { icon: 'fa-info',                 text: 'text-info'    },
-    warning: { icon: 'fa-triangle-exclamation', text: 'text-warning' },
+    success: { icon: 'sym-check',                text: 'text-success' },
+    error:   { icon: 'sym-exclamation',          text: 'text-danger'  },
+    info:    { icon: 'sym-info',                 text: 'text-info'    },
+    warning: { icon: 'sym-warning', text: 'text-warning' },
 }[type ?? 'success'] %}
 
 {% set duration = extra.hide_after ?? 4000 %}
@@ -62,7 +62,7 @@ Variables:
                     <circle cx="17" cy="17" r="15" pathLength="100" stroke-dasharray="100" data-ui--toast-target="left"/>
                 {% endif %}
             </svg>
-            <i class="fa-solid {{ tone.icon }}"></i>
+            <i class="sym {{ tone.icon }}"></i>
         </span>
 
         <span class="min-w-0" data-toast-message>{{ message }}</span>
@@ -96,7 +96,7 @@ Variables:
             class="ml-auto shrink-0 text-ink-faint hover:text-ink transition-colors cursor-pointer"
             aria-label="{{ 'toast.dismiss'|trans }}"
         >
-            <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+            <i class="sym sym-close text-sm" aria-hidden="true"></i>
         </button>
     </div>
 </div>

@@ -75,12 +75,9 @@ function referenceChip({ id, label = "%id%", copyLabel = "" }, template) {
         + "text-ink-faint hover:text-ink hover:bg-hover transition-colors cursor-pointer";
 
     const icon = document.createElement("i");
-    // fa-solid, and it has to be. ui--clipboard confirms by exchanging the
-    // glyph class alone — fa-copy for fa-check — and leaves the style class
-    // where it is. The free set has a regular fa-copy and no regular fa-check,
-    // so the confirmation was drawn in a font that has no such glyph: an empty
-    // box where the tick should be (#33).
-    icon.className = "fa-solid fa-copy text-[11px]";
+    // ui--clipboard confirms by exchanging the concept class alone, sym-copy
+    // for sym-check, and leaves the rest of the class list where it is.
+    icon.className = "sym sym-copy text-[11px]";
     icon.setAttribute("data-ui--clipboard-target", "icon");
     icon.setAttribute("aria-hidden", "true");
     button.append(icon);

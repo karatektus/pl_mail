@@ -12,7 +12,7 @@
     <section class="@container {{ chrome.shell() }}">
 
         <div class="flex flex-wrap items-center gap-3 {{ chrome.band() }}">
-            <i class="fa-solid fa-scroll text-xs text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-logs text-xs text-ink-faint" aria-hidden="true"></i>
             <h2 class="text-sm font-semibold text-ink">{{ 'admin.logs.heading'|trans }}</h2>
             <span class="text-xs text-ink-faint">{{ total }} {{ 'admin.logs.entries'|trans }}</span>
 
@@ -47,7 +47,7 @@
                               placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent">
                 <button type="submit"
                         class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium btn-quiet transition-colors cursor-pointer">
-                    <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+                    <i class="sym sym-refresh" aria-hidden="true"></i>
                     {{ 'admin.logs.refresh'|trans }}
                 </button>
             </form>
@@ -64,7 +64,7 @@
                 <button type="submit"
                         {{ total == 0 ? 'disabled' : '' }}
                         class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium btn-quiet hover:text-danger hover:bg-danger-soft transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none">
-                    <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                    <i class="sym sym-delete" aria-hidden="true"></i>
                     {{ 'admin.logs.clear'|trans }}
                 </button>
             </form>
@@ -82,7 +82,7 @@
            swap — the setting changes what the very next request writes, so the
            page that reports it has to be a fresh one. #}
         <div class="flex flex-wrap items-center gap-2 px-4 py-2.5 border-t border-line bg-sunken/40">
-            <i class="fa-solid fa-database text-[10px] text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-database text-[10px] text-ink-faint" aria-hidden="true"></i>
             <span class="text-xs text-ink-muted">{{ 'admin.logs.capture.label'|trans }}</span>
 
             <form method="post" action="{{ path('app_admin_logs_level') }}" data-turbo-frame="_top"
@@ -132,7 +132,7 @@
                             {# Last only on one line: while the row wraps the
                                chevron belongs to the metadata line, not to the
                                message line below it. #}
-                            <i class="fa-solid fa-chevron-down text-[10px] text-ink-faint transition-transform group-open:rotate-180 ml-auto @2xl:ml-0 @2xl:order-last" aria-hidden="true"></i>
+                            <i class="sym sym-chevron-down text-[10px] text-ink-faint transition-transform group-open:rotate-180 ml-auto @2xl:ml-0 @2xl:order-last" aria-hidden="true"></i>
                             <span class="w-full min-w-0 truncate text-ink-soft @2xl:w-auto @2xl:flex-1 group-open:whitespace-normal group-open:break-words">{{ entry.message }}</span>
                         </summary>
                         {% if entry.context %}
@@ -164,7 +164,7 @@
                             <button type="button"
                                     data-action="click->ui--clipboard#copy"
                                     class="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-medium btn-quiet transition-colors cursor-pointer">
-                                <i class="fa-solid fa-copy text-[11px]" aria-hidden="true"></i>
+                                <i class="sym sym-copy text-[11px]" aria-hidden="true"></i>
                                 <span data-ui--clipboard-target="label">{{ 'admin.logs.copy'|trans }}</span>
                             </button>
                         </div>
@@ -210,7 +210,7 @@
     <section class="@container {{ chrome.shell() }} mt-3">
 
         <div class="flex flex-wrap items-center gap-3 {{ chrome.band() }}">
-            <i class="fa-solid fa-bug text-xs text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-bug text-xs text-ink-faint" aria-hidden="true"></i>
             <h2 class="text-sm font-semibold text-ink">{{ 'admin.client_errors.heading'|trans }}</h2>
             <span class="text-xs text-ink-faint">
                 {{ 'admin.client_errors.count'|trans({'%count%': clientErrorsTotal}) }}
@@ -224,7 +224,7 @@
                     <button type="submit"
                             class="inline-flex items-center gap-1.5 h-8 px-3 rounded-pane border border-line
                                    text-[11px] text-ink-muted hover:bg-hover cursor-pointer transition-colors">
-                        <i class="fa-solid fa-trash text-[10px]" aria-hidden="true"></i>
+                        <i class="sym sym-delete text-[10px]" aria-hidden="true"></i>
                         {{ 'admin.client_errors.clear'|trans }}
                     </button>
                 </form>
@@ -241,7 +241,7 @@
                 {% for error in clientErrors %}
                     <details class="group">
                         <summary class="flex items-start gap-3 px-4 py-3 cursor-pointer list-none hover:bg-hover/50 transition-colors">
-                            <i class="fa-solid fa-chevron-right mt-1 shrink-0 text-[9px] text-ink-faint w-3
+                            <i class="sym sym-chevron-right mt-1 shrink-0 text-[9px] text-ink-faint w-3
                                       transition-transform group-open:rotate-90" aria-hidden="true"></i>
 
                             <div class="min-w-0 flex-1">

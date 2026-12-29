@@ -25,7 +25,7 @@ either way.
 
         {# ── Toolbar ─────────────────────────────────────────────────────── #}
         <div class="shrink-0 flex items-center gap-3 border-b border-line px-4 py-2">
-            <i class="fa-solid {{ 'video' == kind ? 'fa-file-video' : 'fa-file-image' }} text-ink-muted shrink-0" aria-hidden="true"></i>
+            <i class="sym {{ 'video' == kind ? 'sym-video-file' : 'sym-image' }} text-ink-muted shrink-0" aria-hidden="true"></i>
 
             <span class="truncate text-sm font-medium text-ink" title="{{ part.filename }}">
                 {{ part.filename ?: 'attachment.preview.untitled'|trans }}
@@ -40,7 +40,7 @@ either way.
                    aria-label="{{ 'attachment.preview.download'|trans }}"
                    class="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted
                           hover:bg-hover hover:text-ink transition-colors">
-                    <i class="fa-solid fa-download text-xs" aria-hidden="true"></i>
+                    <i class="sym sym-download text-xs" aria-hidden="true"></i>
                 </a>
             </div>
         </div>

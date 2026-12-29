@@ -88,10 +88,10 @@ Blocks:
 {% set spanLabel = spanLabel|default(view.value == 'week') %}
 
 {% set viewIcons = {
-    day:    'fa-calendar-day',
-    week:   'fa-calendar-week',
-    month:  'fa-calendar-days',
-    agenda: 'fa-list-ul',
+    day:    'sym-today',
+    week:   'sym-week',
+    month:  'sym-calendar-month',
+    agenda: 'sym-bulleted-list',
 } %}
 
 {#- Over the grid's sticky day header (z-20, later in the page), so a menu
@@ -104,11 +104,11 @@ Blocks:
                {% if frame %}data-turbo-frame="{{ frame }}"{% endif %}
                class="icon-btn"
                aria-label="{{ 'calendar.nav.previous'|trans }}"
-            ><i class="fa-solid fa-chevron-left text-xs" aria-hidden="true"></i></a>
+            ><i class="sym sym-chevron-left text-xs" aria-hidden="true"></i></a>
         {% else %}
             <span class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint opacity-40 @max-[37rem]/toolbar:w-7 @max-[37rem]/toolbar:h-7 @max-[22rem]/toolbar:w-6 @max-[22rem]/toolbar:h-6"
                   aria-hidden="true"
-            ><i class="fa-solid fa-chevron-left text-xs"></i></span>
+            ><i class="sym sym-chevron-left text-xs"></i></span>
         {% endif %}
 
         {% if todayUrl is not null %}
@@ -132,11 +132,11 @@ Blocks:
                {% if frame %}data-turbo-frame="{{ frame }}"{% endif %}
                class="icon-btn"
                aria-label="{{ 'calendar.nav.next'|trans }}"
-            ><i class="fa-solid fa-chevron-right text-xs" aria-hidden="true"></i></a>
+            ><i class="sym sym-chevron-right text-xs" aria-hidden="true"></i></a>
         {% else %}
             <span class="w-8 h-8 flex items-center justify-center rounded-lg text-ink-faint opacity-40 @max-[37rem]/toolbar:w-7 @max-[37rem]/toolbar:h-7 @max-[22rem]/toolbar:w-6 @max-[22rem]/toolbar:h-6"
                   aria-hidden="true"
-            ><i class="fa-solid fa-chevron-right text-xs"></i></span>
+            ><i class="sym sym-chevron-right text-xs"></i></span>
         {% endif %}
     </div>
 
@@ -319,11 +319,11 @@ Blocks:
                                   : 'text-ink-muted hover:bg-hover hover:text-ink focus-visible:ring-accent' }}"
                     >
                         {%- if compact -%}
-                            <i class="fa-solid {{ viewIcons[candidate.value] }}" aria-hidden="true"></i>
+                            <i class="sym {{ viewIcons[candidate.value] }}" aria-hidden="true"></i>
                         {%- else -%}
                             {#- Words, or on a narrow row the pane's icon with
                                 the word kept for screen readers. -#}
-                            <i class="fa-solid {{ viewIcons[candidate.value] }} hidden @max-[37rem]/toolbar:inline" aria-hidden="true"></i>
+                            <i class="sym {{ viewIcons[candidate.value] }} hidden @max-[37rem]/toolbar:inline" aria-hidden="true"></i>
                             <span class="@max-[37rem]/toolbar:sr-only">{{ label }}</span>
                         {%- endif -%}
                     </a>

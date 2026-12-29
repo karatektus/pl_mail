@@ -75,7 +75,7 @@ Variables:
         <div class="flex items-start gap-3">
             <span class="shrink-0 w-9 h-9 flex items-center justify-center rounded-lg bg-accent/10 text-accent"
                   aria-hidden="true">
-                <i class="fa-regular fa-calendar-check"></i>
+                <i class="sym sym-event-confirmed"></i>
             </span>
 
             <div class="min-w-0 flex-1">
@@ -83,12 +83,12 @@ Variables:
 
                 <div class="mt-1.5 flex flex-wrap items-center gap-2">
                     <span class="inline-flex items-center gap-1.5 rounded-lg bg-sunken px-2.5 py-1 text-xs text-ink-muted">
-                        <i class="fa-regular fa-hourglass-half text-[10px]" aria-hidden="true"></i>
+                        <i class="sym sym-pending text-[10px]" aria-hidden="true"></i>
                         {{ 'calendar.booking.duration'|trans({ '%count%': page.slotMinutes }) }}
                     </span>
 
                     <span class="inline-flex items-center gap-1.5 rounded-lg bg-sunken px-2.5 py-1 text-xs text-ink-muted">
-                        <i class="fa-regular fa-clock text-[10px]" aria-hidden="true"></i>
+                        <i class="sym sym-time text-[10px]" aria-hidden="true"></i>
                         {{ 'calendar.booking.zone'|trans({ '%zone%': zone }) }}
                     </span>
                 </div>
@@ -102,14 +102,14 @@ Variables:
 
     {% if wasTaken %}
         <div role="alert" class="mt-4 flex items-start gap-2.5 rounded-lg alert-danger px-3.5 py-3 text-sm text-danger">
-            <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+            <i class="sym sym-error mt-0.5 shrink-0" aria-hidden="true"></i>
             <p class="leading-snug">{{ 'calendar.booking.error.taken'|trans }}</p>
         </div>
     {% endif %}
 
     {% if errorKey is not null or error is not null %}
         <div role="alert" class="mt-4 flex items-start gap-2.5 rounded-lg alert-danger px-3.5 py-3 text-sm text-danger">
-            <i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+            <i class="sym sym-error mt-0.5 shrink-0" aria-hidden="true"></i>
             <p class="leading-snug">{{ errorKey is not null ? errorKey|trans : error }}</p>
         </div>
     {% endif %}
@@ -139,22 +139,22 @@ Variables:
                             <a href="{{ path('app_booking_show', { token: token, (weekParam): week.previous, tz: zone }) }}"
                                class="icon-btn"
                                aria-label="{{ 'calendar.nav.previous'|trans }}"
-                            ><i class="fa-solid fa-chevron-left text-xs" aria-hidden="true"></i></a>
+                            ><i class="sym sym-chevron-left text-xs" aria-hidden="true"></i></a>
                         {% else %}
                             <span class="icon-btn opacity-40 pointer-events-none"
                                   aria-hidden="true"
-                            ><i class="fa-solid fa-chevron-left text-xs"></i></span>
+                            ><i class="sym sym-chevron-left text-xs"></i></span>
                         {% endif %}
 
                         {% if week.next is not null %}
                             <a href="{{ path('app_booking_show', { token: token, (weekParam): week.next, tz: zone }) }}"
                                class="icon-btn"
                                aria-label="{{ 'calendar.nav.next'|trans }}"
-                            ><i class="fa-solid fa-chevron-right text-xs" aria-hidden="true"></i></a>
+                            ><i class="sym sym-chevron-right text-xs" aria-hidden="true"></i></a>
                         {% else %}
                             <span class="icon-btn opacity-40 pointer-events-none"
                                   aria-hidden="true"
-                            ><i class="fa-solid fa-chevron-right text-xs"></i></span>
+                            ><i class="sym sym-chevron-right text-xs"></i></span>
                         {% endif %}
                     </div>
 
@@ -288,7 +288,7 @@ Variables:
                 <button type="submit"
                         class="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-10 px-5 rounded-lg
                                text-sm font-medium text-accent-ink bg-accent hover:bg-accent-strong transition-colors">
-                    <i class="fa-solid fa-check text-xs" aria-hidden="true"></i>
+                    <i class="sym sym-check text-xs" aria-hidden="true"></i>
                     {{ 'calendar.booking.confirm'|trans }}
                 </button>
             </div>

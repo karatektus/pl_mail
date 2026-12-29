@@ -152,7 +152,7 @@ enum EventSource: string
             self::SenderParser,
             self::Llm,
             self::RemoteSync => null,
-            self::Booking    => 'fa-solid fa-calendar-check',
+            self::Booking    => 'sym sym-event-confirmed',
         };
     }
 

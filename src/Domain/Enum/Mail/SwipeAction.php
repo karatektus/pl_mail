@@ -119,18 +119,18 @@ enum SwipeAction: string
     }
 
     /**
-     * The Font Awesome classes for the revealed button, drawn the way the row's
-     * strip draws the same action: an open envelope to mark read, a closed one
-     * to mark unread, and a solid star only once starred.
+     * The icon classes for the revealed button, drawn the way the row's strip
+     * draws the same action: Mark read and Mark unread as in every toolbar, and
+     * a star or pin filled only once it is on.
      */
     public function icon(bool $unread, bool $starred, bool $pinned = false): ?string
     {
         return match ($this) {
-            self::ReadUnread => $unread ? 'fa-solid fa-envelope-open' : 'fa-solid fa-envelope',
-            self::Archive    => 'fa-solid fa-box-archive',
-            self::Star       => $starred ? 'fa-solid fa-star' : 'fa-regular fa-star',
-            self::Pin        => 'fa-solid fa-thumbtack',
-            self::Trash      => 'fa-solid fa-trash',
+            self::ReadUnread => $unread ? 'sym sym-mark-read' : 'sym sym-mark-unread',
+            self::Archive    => 'sym sym-archive',
+            self::Star       => $starred ? 'sym sym-star sym-fill' : 'sym sym-star',
+            self::Pin        => $pinned ? 'sym sym-pin sym-fill' : 'sym sym-pin',
+            self::Trash      => 'sym sym-delete',
             self::None       => null,
         };
     }

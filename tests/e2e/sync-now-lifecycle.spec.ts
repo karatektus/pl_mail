@@ -64,7 +64,7 @@ test("the button announces a started run on the click, and a stopped run on the 
 
     // Presence: started has fired, on the click, before any poll.
     expect(await heard(page)).toEqual(["started"]);
-    await expect(page.locator(ICON)).toHaveClass(/fa-spin/);
+    await expect(page.locator(ICON)).toHaveClass(/sym-spin/);
 
     // Poll 1 and poll 2: each reads zero, and neither is enough.
     for (let poll = 1; poll <= 2; poll++) {
@@ -75,7 +75,7 @@ test("the button announces a started run on the click, and a stopped run on the 
     }
 
     expect(await heard(page), "not stopped after two zeroes").toEqual(["started"]);
-    await expect(page.locator(ICON), "still spinning after two zeroes").toHaveClass(/fa-spin/);
+    await expect(page.locator(ICON), "still spinning after two zeroes").toHaveClass(/sym-spin/);
 
     // Poll 3: the third zero, and the run is over.
     const third = page.waitForResponse((response) => isStatus(new URL(response.url())));
@@ -84,5 +84,5 @@ test("the button announces a started run on the click, and a stopped run on the 
     await third;
 
     await expect.poll(() => heard(page)).toEqual(["started", "stopped"]);
-    await expect(page.locator(ICON)).not.toHaveClass(/fa-spin/);
+    await expect(page.locator(ICON)).not.toHaveClass(/sym-spin/);
 });

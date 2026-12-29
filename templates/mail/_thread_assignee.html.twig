@@ -13,11 +13,11 @@ Needs: thread.
     {% set lost = not assignee_has_access(thread) %}
     {% set face %}
         {% if assignee %}
-            <i class="fa-solid {{ lost ? 'fa-triangle-exclamation text-warning' : 'fa-user-check' }} text-xs" aria-hidden="true"></i>
+            <i class="sym {{ lost ? 'sym-warning text-warning' : 'sym-person-check' }} text-xs" aria-hidden="true"></i>
             <span class="max-w-40 truncate">{{ assignee.name }}</span>
             {% if lost %}<span class="text-warning">· {{ 'shared_team.assign.no_access'|trans }}</span>{% endif %}
         {% else %}
-            <i class="fa-solid fa-user-plus text-xs" aria-hidden="true"></i>
+            <i class="sym sym-add-person text-xs" aria-hidden="true"></i>
             <span>{{ 'shared_team.assign.button'|trans }}</span>
         {% endif %}
     {% endset %}
@@ -29,7 +29,7 @@ Needs: thread.
             <button type="button" data-action="click->ui--dropdown#toggle" aria-haspopup="true"
                     title="{{ 'shared_team.assign.title'|trans }}" class="{{ faceClass }} cursor-pointer">
                 {{ face }}
-                <i class="fa-solid fa-chevron-down text-[10px]" aria-hidden="true"></i>
+                <i class="sym sym-chevron-down text-[10px]" aria-hidden="true"></i>
             </button>
             <div data-ui--dropdown-target="menu" hidden role="menu" aria-label="{{ 'shared_team.assign.title'|trans }}"
                  class="absolute left-0 top-full mt-1 z-30 popover min-w-56 py-1 text-left">
@@ -39,14 +39,14 @@ Needs: thread.
                         <button type="submit" name="assignee" value="{{ person.id }}" role="menuitemradio"
                                 aria-checked="{{ assignee and assignee.id == person.id ? 'true' : 'false' }}"
                                 class="{{ itemClass }}" data-assign-to="{{ person.id }}">
-                            <i class="fa-solid fa-check w-4 text-center {{ assignee and assignee.id == person.id ? 'text-accent' : 'invisible' }}" aria-hidden="true"></i>
+                            <i class="sym sym-check w-4 text-center {{ assignee and assignee.id == person.id ? 'text-accent' : 'invisible' }}" aria-hidden="true"></i>
                             <span class="flex-1 truncate">{{ person.name }}{% if person is same as(app.user) %} <span class="text-ink-faint">({{ 'shared_team.you'|trans }})</span>{% endif %}</span>
                         </button>
                     {% endfor %}
                     {% if assignee %}
                         <div class="my-1 border-t border-line"></div>
                         <button type="submit" name="assignee" value="" role="menuitem" class="{{ itemClass }}" data-assign-to="">
-                            <i class="fa-solid fa-user-xmark w-4 text-center text-ink-faint" aria-hidden="true"></i>
+                            <i class="sym sym-remove-person w-4 text-center text-ink-faint" aria-hidden="true"></i>
                             {{ 'shared_team.assign.nobody'|trans }}
                         </button>
                     {% endif %}

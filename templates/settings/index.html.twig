@@ -62,7 +62,7 @@ the links that leave the app (a provider's consent screen, an .ics download).
 
                         {# Pane header #}
                         <div class="pane-header flex items-center gap-3 px-6 border-b border-line shrink-0">
-                            <i class="fa-solid fa-gear text-ink-faint" aria-hidden="true"></i>
+                            <i class="sym sym-settings text-ink-faint" aria-hidden="true"></i>
                             <h1 class="text-base font-semibold text-ink">{{ 'settings.title'|trans }}</h1>
                         </div>
 
@@ -719,7 +719,7 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                                              loading="lazy"
                                                              class="block">
                                                     <div class="py-10 text-center text-sm text-ink-faint">
-                                                        <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                                                        <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                                                     </div>
                                                 </turbo-frame>
                                             {% endblock %}
@@ -856,7 +856,7 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                                         class="shrink-0 inline-flex items-center gap-2 px-3 h-9 rounded-lg text-sm font-medium
                                                                bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer"
                                                     >
-                                                        <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
+                                                        <i class="sym sym-add text-xs" aria-hidden="true"></i>
                                                         {{ 'sidebar.labels.add'|trans }}
                                                     </button>
                                                     {% endif %}
@@ -958,7 +958,7 @@ the links that leave the app (a provider's consent screen, an .ics download).
                                                     class="shrink-0 inline-flex items-center gap-2 px-3 h-9 rounded-lg text-sm font-medium
                                                            bg-accent hover:bg-accent-strong text-accent-ink transition-colors cursor-pointer"
                                                 >
-                                                    <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i>
+                                                    <i class="sym sym-add text-xs" aria-hidden="true"></i>
                                                     {{ 'sidebar.accounts.add'|trans }}
                                                 </button>
                                                 {% endif %}

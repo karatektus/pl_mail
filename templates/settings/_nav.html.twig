@@ -57,13 +57,13 @@ differently read as a different kind of thing rather than as a shortcut.
         <span class="min-w-0 flex-1 truncate text-left">
             {{ currentArea.labelKey|trans }} › <span class="font-medium">{{ currentPage.labelKey|trans }}</span>
         </span>
-        <i class="fa-solid fa-chevron-down text-xs text-ink-faint" aria-hidden="true"></i>
+        <i class="sym sym-chevron-down text-xs text-ink-faint" aria-hidden="true"></i>
     </button>
 
     <div id="settings-tree" class="hidden md:block mt-2 md:mt-0" data-settings--nav-target="panel">
         <div class="relative mb-3">
             <label for="settings-filter" class="sr-only">{{ 'settings.search.label'|trans }}</label>
-            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-faint pointer-events-none" aria-hidden="true"></i>
+            <i class="sym sym-search absolute left-3 top-1/2 -translate-y-1/2 text-xs text-ink-faint pointer-events-none" aria-hidden="true"></i>
             <input type="search"
                    id="settings-filter"
                    autocomplete="off"
@@ -84,9 +84,9 @@ differently read as a different kind of thing rather than as a shortcut.
                class="mb-3 flex items-center gap-2 px-3 py-2 rounded-lg border text-xs
                       {{ attention.tone == 'danger' ? 'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300' : 'border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300' }}"
                data-settings--nav-target="banner">
-                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                <i class="sym sym-warning" aria-hidden="true"></i>
                 <span class="flex-1">{{ 'settings.nav.health_banner'|trans }}</span>
-                <i class="fa-solid fa-chevron-right text-[10px]" aria-hidden="true"></i>
+                <i class="sym sym-chevron-right text-[10px]" aria-hidden="true"></i>
             </a>
         {% endif %}
 
@@ -102,7 +102,7 @@ differently read as a different kind of thing rather than as a shortcut.
                         <li data-settings--nav-target="area">
                             <details class="group" {{ area.key == currentArea.key ? 'open' }}>
                                 <summary class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-sm font-medium text-ink cursor-pointer select-none hover:bg-hover list-none [&::-webkit-details-marker]:hidden">
-                                    <i class="fa-solid fa-chevron-right w-3 text-[10px] text-ink-faint transition-transform group-open:rotate-90" aria-hidden="true"></i>
+                                    <i class="sym sym-chevron-right w-3 text-[10px] text-ink-faint transition-transform group-open:rotate-90" aria-hidden="true"></i>
                                     <i class="{{ area.icon }} w-4 text-ink-faint" aria-hidden="true"></i>
                                     <span class="flex-1">{{ area.labelKey|trans }}</span>
                                 </summary>

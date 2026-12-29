@@ -948,7 +948,7 @@ export default class extends Controller {
                 item.prepend(lock);
             }
 
-            lock.className = `fa-solid ${true === info.changed ? "fa-triangle-exclamation text-warning" : "fa-lock text-success"} text-[10px] mr-1`;
+            lock.className = `sym ${true === info.changed ? "sym-warning text-warning" : "sym-lock text-success"} text-[10px] mr-1`;
             lock.title = true === info.changed
                 ? this.messagesValue.keyChanged
                 : (null === (info.key ?? null) ? this.messagesValue.hasCertificate : this.messagesValue.hasKey);

@@ -48,7 +48,7 @@
         <section class="{{ chrome.shell() }}" data-testid="performance-lag">
             <header class="{{ chrome.band() }}">
                 <h2 class="text-sm font-semibold text-ink">
-                    <i class="fa-solid fa-truck-fast text-ink-faint mr-1.5" aria-hidden="true"></i>
+                    <i class="sym sym-delivery text-ink-faint mr-1.5" aria-hidden="true"></i>
                     {{ 'admin.performance.lag.heading'|trans }}
                 </h2>
                 <p class="mt-1 text-xs leading-snug text-ink-muted">{{ 'admin.performance.lag.lead'|trans }}</p>
@@ -114,7 +114,7 @@
                    wants to know why. #}
                 <details class="group border-t border-line" data-testid="performance-slowest-toggle">
                     <summary class="px-4 py-2.5 flex items-center gap-2 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden text-xs font-semibold text-ink hover:bg-pane-soft transition-colors">
-                        <i class="fa-solid fa-chevron-right text-[10px] text-ink-faint transition-transform group-open:rotate-90" aria-hidden="true"></i>
+                        <i class="sym sym-chevron-right text-[10px] text-ink-faint transition-transform group-open:rotate-90" aria-hidden="true"></i>
                         {{ 'admin.performance.lag.slowest.heading'|trans }}
                     </summary>
                 {% if slowest is empty %}
@@ -166,7 +166,7 @@
             <header class="{{ chrome.band() }} flex items-start gap-3">
                 <div class="min-w-0">
                     <h2 class="text-sm font-semibold text-ink">
-                        <i class="fa-solid fa-people-carry-box text-ink-faint mr-1.5" aria-hidden="true"></i>
+                        <i class="sym sym-workers text-ink-faint mr-1.5" aria-hidden="true"></i>
                         {{ 'admin.performance.workers.heading'|trans }}
                     </h2>
                     <p class="mt-1 text-xs leading-snug text-ink-muted">{{ 'admin.performance.workers.lead'|trans }}</p>
@@ -175,7 +175,7 @@
                    link to this same frame is the refresh. #}
                 <a href="{{ path('app_admin_performance', { window: window.value }) }}"
                    class="ml-auto shrink-0 inline-flex items-center gap-1.5 px-2.5 h-7 rounded-lg text-xs font-medium btn-quiet transition-colors">
-                    <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+                    <i class="sym sym-refresh" aria-hidden="true"></i>
                     {{ 'admin.performance.workers.refresh'|trans }}
                 </a>
             </header>
@@ -215,7 +215,7 @@
                is the worker, and the page that reports the worker should be a
                fresh one. #}
             <div class="flex flex-wrap items-center gap-2 px-4 py-2.5 border-t border-line bg-sunken/40" data-testid="performance-mail-concurrency">
-                <i class="fa-solid fa-layer-group text-[10px] text-ink-faint" aria-hidden="true"></i>
+                <i class="sym sym-layers text-[10px] text-ink-faint" aria-hidden="true"></i>
                 <label for="performance-mail-concurrency" class="text-xs text-ink-muted">{{ 'admin.performance.workers.concurrency.label'|trans }}</label>
 
                 <form method="post" action="{{ path('app_admin_performance_mail_concurrency') }}" data-turbo-frame="_top"
@@ -247,7 +247,7 @@
         <section class="{{ chrome.shell() }}" data-testid="performance-hold">
             <header class="{{ chrome.band() }}">
                 <h2 class="text-sm font-semibold text-ink">
-                    <i class="fa-solid fa-hourglass-half text-ink-faint mr-1.5" aria-hidden="true"></i>
+                    <i class="sym sym-pending text-ink-faint mr-1.5" aria-hidden="true"></i>
                     {{ 'admin.performance.hold.heading'|trans }}
                 </h2>
                 <p class="mt-1 text-xs leading-snug text-ink-muted">
@@ -355,7 +355,7 @@
              data-admin--ai-status-live-value="{{ aiLive ? 'true' : 'false' }}">
             <div data-admin--ai-status-target="panel">
                 <div class="py-8 text-center text-sm text-ink-faint">
-                    <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                    <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
                 </div>
             </div>
         </div>

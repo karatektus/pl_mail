@@ -41,7 +41,7 @@ final class SubscriptionExtractorTest extends TestCase
     public function testItsRegistryIdentity(): void
     {
         self::assertSame('subscription', SubscriptionExtractor::key());
-        self::assertSame('fa-solid fa-arrows-rotate', $this->extractor->icon());
+        self::assertSame('sym sym-subscription', $this->extractor->icon());
         self::assertSame(70, $this->extractor->priority());
     }
 

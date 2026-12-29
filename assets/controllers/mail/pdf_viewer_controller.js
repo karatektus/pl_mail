@@ -105,7 +105,7 @@ export default class extends Controller {
             // fails with that — which is the reader's choice, not a fault, and
             // gets its own wording rather than "could not be opened".
             if (true === this._declined) {
-                this.#fail(null, this.lockedTextValue, "fa-lock");
+                this.#fail(null, this.lockedTextValue, "sym-lock");
             } else if (false === this._closed) {
                 this.#fail(error);
             }
@@ -557,7 +557,7 @@ export default class extends Controller {
         this.passwordTarget.focus();
     }
 
-    #fail(error, message = this.failedTextValue, icon = "fa-triangle-exclamation") {
+    #fail(error, message = this.failedTextValue, icon = "sym-warning") {
         if (null !== error) {
             console.error("[pdf-viewer]", error);
         }
@@ -566,7 +566,7 @@ export default class extends Controller {
         this.statusTarget.replaceChildren();
 
         const glyph = document.createElement("i");
-        glyph.className = `fa-solid ${icon} text-2xl`;
+        glyph.className = `sym ${icon} text-2xl`;
         glyph.setAttribute("aria-hidden", "true");
 
         const text = document.createElement("p");

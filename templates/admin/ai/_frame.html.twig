@@ -50,9 +50,9 @@ poll would empty a field mid-word.
              {{ (not settings.isConfigured or saved or not form.vars.valid) ? 'open' : '' }}>
 
         <summary class="flex items-center gap-2.5 cursor-pointer list-none {{ chrome.band() }}">
-            <i class="fa-solid fa-chevron-right w-3 text-xs text-ink-faint transition-transform
+            <i class="sym sym-chevron-right w-3 text-xs text-ink-faint transition-transform
                       group-open:rotate-90" aria-hidden="true"></i>
-            <i class="fa-solid fa-wand-magic-sparkles text-xs text-ink-faint" aria-hidden="true"></i>
+            <i class="sym sym-ai text-xs text-ink-faint" aria-hidden="true"></i>
             <h2 class="text-sm font-semibold text-ink">{{ 'admin.ai.heading'|trans }}</h2>
 
             {% if settings.isEnabled and settings.isConfigured %}
@@ -83,7 +83,7 @@ poll would empty a field mid-word.
 
             {% if saved %}
                 <div role="status" class="flex items-start gap-2.5 rounded-lg bg-emerald-500/10 px-3.5 py-3 text-sm text-emerald-500">
-                    <i class="fa-solid fa-circle-check mt-0.5 shrink-0" aria-hidden="true"></i>
+                    <i class="sym sym-success mt-0.5 shrink-0" aria-hidden="true"></i>
                     <p class="leading-snug">{{ 'admin.ai.saved'|trans }}</p>
                 </div>
             {% endif %}
@@ -116,7 +116,7 @@ poll would empty a field mid-word.
 
                     {% if missing is empty %}
                         <div role="status" class="flex items-start gap-2.5 rounded-lg bg-emerald-500/10 px-3.5 py-3 text-sm text-emerald-500">
-                            <i class="fa-solid fa-plug-circle-check mt-0.5 shrink-0" aria-hidden="true"></i>
+                            <i class="sym sym-connected mt-0.5 shrink-0" aria-hidden="true"></i>
                             <p class="leading-snug">
                                 {{ 'admin.ai.probe.ok'|trans({ '%count%': probe.models|length }) }}
                                 {%- if probe.version %} <span class="opacity-70">({{ probe.version }})</span>{% endif %}
@@ -124,7 +124,7 @@ poll would empty a field mid-word.
                         </div>
                     {% else %}
                         <div role="status" class="flex items-start gap-2.5 rounded-lg bg-amber-500/10 px-3.5 py-3 text-sm text-amber-500">
-                            <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+                            <i class="sym sym-warning mt-0.5 shrink-0" aria-hidden="true"></i>
                             <p class="leading-snug">
                                 {{ (tested.provider.pullsModels ? 'admin.ai.probe.missing_model' : 'admin.ai.probe.missing_model_listed')|trans({ '%models%': missing|join(', ') }) }}
                             </p>
@@ -145,7 +145,7 @@ poll would empty a field mid-word.
                     {% endif %}
                 {% else %}
                     <div role="alert" class="flex items-start gap-2.5 rounded-lg alert-danger px-3.5 py-3 text-sm text-danger">
-                        <i class="fa-solid fa-plug-circle-xmark mt-0.5 shrink-0" aria-hidden="true"></i>
+                        <i class="sym sym-disconnected mt-0.5 shrink-0" aria-hidden="true"></i>
                         <p class="leading-snug break-words">
                             {{ ('admin.ai.probe.' ~ probe.reason)|trans(probe.placeholders) }}
                         </p>
@@ -179,7 +179,7 @@ poll would empty a field mid-word.
                            already has plenty. #}
                         <details class="group/headers" {{ (settings.headers is not null or not form.headers.vars.valid) ? 'open' : '' }}>
                             <summary class="inline-flex items-center gap-2 cursor-pointer list-none text-[13px] font-medium text-ink-soft hover:text-ink">
-                                <i class="fa-solid fa-chevron-right w-3 text-[10px] text-ink-faint transition-transform group-open/headers:rotate-90" aria-hidden="true"></i>
+                                <i class="sym sym-chevron-right w-3 text-[10px] text-ink-faint transition-transform group-open/headers:rotate-90" aria-hidden="true"></i>
                                 {{ 'admin.ai.headers.summary'|trans }}
                             </summary>
                             <div class="mt-4 space-y-5">
@@ -238,8 +238,8 @@ poll would empty a field mid-word.
                                            btn-quiet transition-colors cursor-pointer
                                            disabled:opacity-50 disabled:cursor-not-allowed">
                                 {# Each icon is WRAPPED, and the wrapper is what
-                                   gets hidden. Font Awesome's own rule sets
-                                   `display: var(--fa-display, inline-block)` on
+                                   gets hidden. the icon's own rule sets
+                                   `display: inline-block` (.sym) on
                                    the <i>, which beats the `hidden` attribute's
                                    UA `display: none` — so hiding the <i>
                                    directly leaves both icons on screen at once,
@@ -247,10 +247,10 @@ poll would empty a field mid-word.
                                    losing to `.inline-block`. A bare <span> has
                                    no display rule of its own and obeys. #}
                                 <span data-admin--ai-warmup-target="icon">
-                                    <i class="fa-solid fa-fire text-xs" aria-hidden="true"></i>
+                                    <i class="sym sym-warm-up text-xs" aria-hidden="true"></i>
                                 </span>
                                 <span data-admin--ai-warmup-target="spinner" hidden>
-                                    <i class="fa-solid fa-circle-notch fa-spin text-xs" aria-hidden="true"></i>
+                                    <i class="sym sym-loading sym-spin text-xs" aria-hidden="true"></i>
                                 </span>
                                 <span data-admin--ai-warmup-target="label">{{ 'admin.ai.warmup.button'|trans }}</span>
                             </button>
@@ -295,7 +295,7 @@ poll would empty a field mid-word.
 
                                 <details class="group/search-headers" {{ (settings.embeddingHeaders is not null or not form.embeddingHeaders.vars.valid) ? 'open' : '' }}>
                                     <summary class="inline-flex items-center gap-2 cursor-pointer list-none text-[13px] font-medium text-ink-soft hover:text-ink">
-                                        <i class="fa-solid fa-chevron-right w-3 text-[10px] text-ink-faint transition-transform group-open/search-headers:rotate-90" aria-hidden="true"></i>
+                                        <i class="sym sym-chevron-right w-3 text-[10px] text-ink-faint transition-transform group-open/search-headers:rotate-90" aria-hidden="true"></i>
                                         {{ 'admin.ai.headers.summary'|trans }}
                                     </summary>
                                     <div class="mt-4 space-y-5">
@@ -403,14 +403,14 @@ poll would empty a field mid-word.
                         <button type="submit"
                                 formaction="{{ path('app_admin_ai_test') }}"
                                 class="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-sm font-medium btn-quiet transition-colors cursor-pointer">
-                            <i class="fa-solid fa-plug text-xs" aria-hidden="true"></i>
+                            <i class="sym sym-integration text-xs" aria-hidden="true"></i>
                             {{ 'admin.ai.test'|trans }}
                         </button>
 
                         <button type="submit"
                                 class="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-sm font-medium
                                        text-accent-ink bg-accent hover:bg-accent-strong transition-colors cursor-pointer">
-                            <i class="fa-solid fa-floppy-disk text-xs" aria-hidden="true"></i>
+                            <i class="sym sym-save text-xs" aria-hidden="true"></i>
                             {{ 'admin.ai.save'|trans }}
                         </button>
                     </div>
@@ -451,7 +451,7 @@ poll would empty a field mid-word.
 
         <div data-admin--ai-status-target="panel">
             <div class="py-8 text-center text-sm text-ink-faint">
-                <i class="fa-solid fa-circle-notch fa-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
+                <i class="sym sym-loading sym-spin mr-2" aria-hidden="true"></i>{{ 'admin.loading'|trans }}
             </div>
         </div>
     </div>

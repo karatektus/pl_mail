@@ -14,7 +14,7 @@ final readonly class AdminSection
         public string  $groupKey,
         /** Translation key of its name in the tree, e.g. 'admin.nav.sender_pictures'. */
         public string  $labelKey,
-        /** FontAwesome classes, e.g. 'fa-solid fa-key'. */
+        /** Icon classes, e.g. 'sym sym-key'. */
         public string  $icon,
         /** Translation key of the other words ⌘K finds it by, or null for its name alone. */
         public ?string $keywordsKey,
