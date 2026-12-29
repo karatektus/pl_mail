@@ -96,6 +96,85 @@ final class CharsetHelper
     ];
 
     /**
+     * Multi-byte CJK charset labels that legacy mail clients sometimes place
+     * directly in raw 8-bit headers without RFC 2047 encoding, mapped to the
+     * superset converter name mbstring accepts.
+     *
+     * Older Tencent/QQ and Coremail systems routinely declare `gb2312` on the
+     * body while emitting GBK/GB18030 bytes in both body and headers, so the
+     * Chinese labels map to `GB18030`.
+     *
+     * @var array<string, string>
+     */
+    private const array LEGACY_MULTIBYTE_CHARSETS = [
+        'gb2312'         => 'GB18030',
+        'gbk'            => 'GB18030',
+        'gb18030'        => 'GB18030',
+        'euc-cn'         => 'GB18030',
+        'x-gbk'          => 'GB18030',
+        'cp936'          => 'GB18030',
+        'big5'           => 'BIG-5',
+        'cp950'          => 'BIG-5',
+        'shift_jis'      => 'SJIS-win',
+        'sjis'           => 'SJIS-win',
+        'x-sjis'         => 'SJIS-win',
+        'windows-31j'    => 'SJIS-win',
+        'cp932'          => 'SJIS-win',
+        'euc-jp'         => 'EUC-JP',
+        'euc-kr'         => 'EUC-KR',
+        'cp949'          => 'UHC',
+        'ks_c_5601-1987' => 'UHC',
+    ];
+
+    /**
+     * Canonical mbstring name if `$charset` is a known legacy multi-byte CJK
+     * charset; null for everything else (including undeclared, UTF-8, and all
+     * single-byte charsets).
+     */
+    public static function legacyMultibyteCharset(?string $charset): ?string
+    {
+        $normalized = strtolower(trim((string) $charset, " \t\n\r\0\x0B\"'"));
+
+        return self::LEGACY_MULTIBYTE_CHARSETS[$normalized] ?? null;
+    }
+
+    /**
+     * Decode an unencoded raw 8-bit header value using the message body's
+     * declared legacy multi-byte charset, or return null to keep normal handling.
+     *
+     * Deliberately strict so Western, UTF-8 and RFC 2047 headers are never
+     * altered:
+     *  - the body must explicitly declare a charset in LEGACY_MULTIBYTE_CHARSETS;
+     *  - the raw header must contain no RFC 2047 encoded word (`=?`);
+     *  - the raw bytes must contain 8-bit data that is NOT valid UTF-8;
+     *  - the raw bytes must strictly validate in the target multi-byte charset.
+     */
+    public static function decodeLegacyMultibyteHeader(string $bytes, ?string $bodyCharset): ?string
+    {
+        $target = self::legacyMultibyteCharset($bodyCharset);
+
+        if (null === $target || '' === $bytes || str_contains($bytes, '=?')) {
+            return null;
+        }
+
+        if (1 !== preg_match('/[\x80-\xFF]/', $bytes) || true === mb_check_encoding($bytes, 'UTF-8')) {
+            return null;
+        }
+
+        if (false === mb_check_encoding($bytes, $target)) {
+            return null;
+        }
+
+        try {
+            $converted = mb_convert_encoding($bytes, 'UTF-8', $target);
+        } catch (ValueError) {
+            return null;
+        }
+
+        return self::ensureUtf8((string) $converted);
+    }
+
+    /**
      * A declared charset under the name the converters know it by.
      *
      * A directional Hebrew or Arabic label becomes the charset it is written
