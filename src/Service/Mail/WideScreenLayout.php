@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Service\Mail;
 
 /**
- * A mail's wide-screen rules, applied where the frame is wide enough.
+ * A mail's width-responsive rules, applied where the frame's width matches.
  *
  * WideScreenRules leaves each element the declarations it gets from a
- * minimum-width media query, in `data-plmail-wide`. This numbers those
- * elements and puts a `<style>` in front of the body with one media query per
- * element and width, so the browser switches the desktop layout on in a wide
- * reading pane and leaves the phone layout on a phone, as the sender meant.
+ * minimum-width query in `data-plmail-wide` and from a maximum-width query in
+ * `data-plmail-narrow`. This numbers those elements and puts a `<style>` in
+ * front of the body with one media query per element and width, so mobile-first
+ * templates gain their desktop layout in a wide reading pane and desktop-first
+ * templates collapse to their mobile layout on a phone or narrow pane.
  *
  * The declarations come from the sender, who can also write the attribute into
  * the mail themselves, so carries() is asked again here for each one. They
@@ -30,17 +31,35 @@ final class WideScreenLayout
 
     public static function apply(string $html): string
     {
-        if (!str_contains($html, WideScreenRules::ATTRIBUTE . '="')) {
+        $hasWide   = str_contains($html, WideScreenRules::ATTRIBUTE . '="');
+        $hasNarrow = str_contains($html, WideScreenRules::NARROW_ATTRIBUTE . '="');
+
+        if (!$hasWide && !$hasNarrow) {
             return $html;
         }
 
-        $css   = '';
+        $css    = '';
+        $marked = $html;
+
+        if ($hasWide) {
+            $marked = self::applyAttribute($marked, WideScreenRules::ATTRIBUTE, 'data-plmail-w', 'min-width', $css);
+        }
+
+        if ($hasNarrow) {
+            $marked = self::applyAttribute($marked, WideScreenRules::NARROW_ATTRIBUTE, 'data-plmail-n', 'max-width', $css);
+        }
+
+        return '' === $css ? $html : '<style>' . $css . '</style>' . $marked;
+    }
+
+    private static function applyAttribute(string $html, string $sourceAttribute, string $markerAttribute, string $feature, string &$css): string
+    {
         $count = 0;
 
         $marked = preg_replace_callback(
-            '/\b' . WideScreenRules::ATTRIBUTE . '="([^"]*)"/',
-            static function (array $match) use (&$css, &$count): string {
-                $rules = self::rules(html_entity_decode($match[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'), $count);
+            '/\b' . $sourceAttribute . '="([^"]*)"/',
+            static function (array $match) use ($markerAttribute, $feature, &$css, &$count): string {
+                $rules = self::rules(html_entity_decode($match[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'), $count, $markerAttribute, $feature);
 
                 if ('' === $rules) {
                     return $match[0];
@@ -48,12 +67,12 @@ final class WideScreenLayout
 
                 $css .= $rules;
 
-                return $match[0] . ' data-plmail-w="' . $count++ . '"';
+                return $match[0] . ' ' . $markerAttribute . '="' . $count++ . '"';
             },
             $html,
         );
 
-        return null === $marked || '' === $css ? $html : '<style>' . $css . '</style>' . $marked;
+        return null === $marked ? $html : $marked;
     }
 
     /**
@@ -75,7 +94,7 @@ final class WideScreenLayout
             && 1 !== preg_match(self::LEFT_OUT_VALUE, $value);
     }
 
-    private static function rules(string $attribute, int $index): string
+    private static function rules(string $attribute, int $index, string $markerAttribute, string $feature): string
     {
         $css = '';
 
@@ -100,7 +119,7 @@ final class WideScreenLayout
             }
 
             if ([] !== $declarations) {
-                $css .= '@media (min-width:' . (int) $px . 'px){[data-plmail-w="' . $index . '"]{' . implode(';', $declarations) . '}}';
+                $css .= '@media (' . $feature . ':' . (int) $px . 'px){[' . $markerAttribute . '="' . $index . '"]{' . implode(';', $declarations) . '}}';
             }
         }
 

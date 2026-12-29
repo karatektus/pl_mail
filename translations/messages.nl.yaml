@@ -3864,6 +3864,9 @@ message:
             original_from: 'Origineel · %source%'
             translation: '%language% · AI'
         tag: AI-vertaling
+    zoom:
+        actual: 'Ware grootte'
+        fit: 'Passend maken'
 mercure:
     status:
         connected: 'Live-updates actief'

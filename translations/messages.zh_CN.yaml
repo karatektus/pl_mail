@@ -3892,6 +3892,9 @@ message:
             original_from: '原文 · %source%'
             translation: '%language% · AI'
         tag: 'AI 翻译'
+    zoom:
+        actual: '实际大小'
+        fit: '适应宽度'
 mercure:
     status:
         connected: '实时更新已启用'

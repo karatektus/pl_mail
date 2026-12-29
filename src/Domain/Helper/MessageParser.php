@@ -83,17 +83,20 @@ final class MessageParser
         );
 
         [$reaction, $attachments] = self::reactionOf($message, $attachments);
+        $bodyCharset              = self::declaredMultibyteCharsetOf($message);
+        $rawSubject               = self::unfolded((string) $message->getHeader('Subject')?->getRawValue());
 
         return new ParsedMessage(
             raw:           $raw,
-            headers:       self::headersOf($message),
+            headers:       self::headersOf($message, $bodyCharset),
             messageId:     self::raw($message, 'Message-ID'),
             subject:       MimeHeaderHelper::recoverSplitUtf8(self::raw($message, 'Subject'))
+                ?? CharsetHelper::decodeLegacyMultibyteHeader($rawSubject, $bodyCharset)
                 ?? CharsetHelper::ensureUtf8((string) $message->getSubject()),
-            from:          self::addressesOf($message, 'From')[0] ?? null,
-            to:            self::addressesOf($message, 'To'),
-            cc:            self::addressesOf($message, 'Cc'),
-            bcc:           self::addressesOf($message, 'Bcc'),
+            from:          self::addressesOf($message, 'From', $bodyCharset)[0] ?? null,
+            to:            self::addressesOf($message, 'To', $bodyCharset),
+            cc:            self::addressesOf($message, 'Cc', $bodyCharset),
+            bcc:           self::addressesOf($message, 'Bcc', $bodyCharset),
             date:          self::dateOf($date),
             hasDateHeader: null !== $date && '' !== trim($date->getRawValue()),
             inReplyTo:     self::raw($message, 'In-Reply-To'),
@@ -211,13 +214,15 @@ final class MessageParser
      *
      * @return array<string, string|list<string>>
      */
-    private static function headersOf(IMessage $message): array
+    private static function headersOf(IMessage $message, ?string $bodyCharset = null): array
     {
         $headers = [];
 
         foreach ($message->getAllHeaders() as $header) {
-            $name  = $header->getName();
-            $value = CharsetHelper::ensureUtf8(MimeHeaderHelper::decode($header->getRawValue()));
+            $name     = $header->getName();
+            $rawValue = $header->getRawValue();
+            $value    = CharsetHelper::decodeLegacyMultibyteHeader($rawValue, $bodyCharset)
+                ?? CharsetHelper::ensureUtf8(MimeHeaderHelper::decode($rawValue));
 
             if (false === array_key_exists($name, $headers)) {
                 $headers[$name] = $value;
@@ -245,12 +250,24 @@ final class MessageParser
      *
      * @return list<ParsedAddress>
      */
-    private static function addressesOf(IMessage $message, string $name): array
+    private static function addressesOf(IMessage $message, string $name, ?string $bodyCharset = null): array
     {
         $header = $message->getHeader($name);
 
         if (false === $header instanceof AddressHeader) {
             return [];
+        }
+
+        // Raw CJK bytes are decoded before the addresses are read, not after:
+        // the address parser takes a backslash in a quoted name as an escape,
+        // and 0x5C is the second byte of many GBK, Shift_JIS and Big5
+        // characters (表, 許), so reading first loses a byte nothing can put
+        // back. Read as UTF-8, the same name parses as any raw UTF-8 one does.
+        $decoded = CharsetHelper::decodeLegacyMultibyteHeader($header->getRawValue(), $bodyCharset);
+
+        if (null !== $decoded) {
+            $reread = AddressHeader::from($name, self::unfolded($decoded));
+            $header = $reread instanceof AddressHeader ? $reread : $header;
         }
 
         $addresses = [];
@@ -263,6 +280,55 @@ final class MessageParser
         }
 
         return $addresses;
+    }
+
+    /**
+     * A raw header value unfolded (RFC 5322 §2.2.3: the line break goes, the
+     * whitespace after it stays) and trimmed, as the parser's own decoded
+     * values come.
+     */
+    private static function unfolded(string $value): string
+    {
+        return trim((string) preg_replace('/\r?\n(?=[ \t])/', '', $value));
+    }
+
+    /**
+     * The first explicit legacy multi-byte CJK charset declared on a body part
+     * (or on the message root), or null if none is declared.
+     */
+    private static function declaredMultibyteCharsetOf(IMessage $message): ?string
+    {
+        for ($index = 0; $index < $message->getTextPartCount(); ++$index) {
+            $part = $message->getTextPart($index);
+
+            if (null === $part) {
+                continue;
+            }
+
+            $charset = self::charsetOf($part);
+
+            if (null !== CharsetHelper::legacyMultibyteCharset($charset)) {
+                return $charset;
+            }
+        }
+
+        for ($index = 0; $index < $message->getHtmlPartCount(); ++$index) {
+            $part = $message->getHtmlPart($index);
+
+            if (null === $part) {
+                continue;
+            }
+
+            $charset = self::charsetOf($part);
+
+            if (null !== CharsetHelper::legacyMultibyteCharset($charset)) {
+                return $charset;
+            }
+        }
+
+        $rootCharset = self::charsetOf($message);
+
+        return null !== CharsetHelper::legacyMultibyteCharset($rootCharset) ? $rootCharset : null;
     }
 
     /**

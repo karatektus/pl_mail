@@ -7792,10 +7792,28 @@ html[data-list-star="always"] [data-row-star] {
         row-gap: 0.125rem;
     }
 
-    /* 3rem = the avatar (2.25rem) and the header's gap (0.75rem). */
+    /* 3rem = the avatar (2.25rem) and the header's gap (0.75rem). Below sm,
+       the avatar is 1.75rem and the gap is 0.5rem (2.25rem total). */
     .thread-message-meta {
         flex: 0 0 100%;
         padding-left: 3rem;
+    }
+
+    @media (max-width: 639px) {
+        .thread-message-head {
+            row-gap: 0;
+        }
+
+        .thread-message-meta {
+            padding-left: 2.25rem;
+        }
+
+        .thread-message-meta > button,
+        .thread-message-meta [data-mail--message-actions-target="trigger"],
+        .view-choices-head button {
+            height: 1.75rem;
+            padding-block: 0.25rem;
+        }
     }
 
     .thread-message-date {
@@ -7824,6 +7842,29 @@ html[data-list-star="always"] [data-row-star] {
         height: 1px;
         overflow: hidden;
         clip-path: inset(50%);
+    }
+}
+
+/* Mobile reading focus (< md): when a conversation or message is open on a
+   phone, let the reading sheet take the full viewport instead of stacking the
+   global topbar, workspace pane tabs, and outer card gutters above the thread
+   toolbar. Back and every message action live in the thread toolbar itself,
+   and closing the message restores the full shell immediately. */
+@media (max-width: 767px) {
+    .shell-frame:has(.layout-pane[data-tab-current] > .layout-card[data-reading-open]) {
+        padding: env(safe-area-inset-top, 0px) 0 0 0;
+        gap: 0;
+    }
+
+    .shell-frame:has(.layout-pane[data-tab-current] > .layout-card[data-reading-open]) > .shell-topbar,
+    .shell-frame:has(.layout-pane[data-tab-current] > .layout-card[data-reading-open]) .layout-tabs {
+        display: none;
+    }
+
+    .shell-frame:has(.layout-pane[data-tab-current] > .layout-card[data-reading-open]) .layout-card[data-reading-open] {
+        border-radius: 0;
+        border-width: 0;
+        box-shadow: none;
     }
 }
 

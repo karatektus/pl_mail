@@ -4227,6 +4227,9 @@ message:
             original_from: 'Original · %source%'
             translation: '%language% · AI'
         tag: 'AI translation'
+    zoom:
+        actual: 'Actual size'
+        fit: 'Fit to width'
 
 mercure:
     status:

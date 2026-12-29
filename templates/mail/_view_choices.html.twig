@@ -135,4 +135,16 @@ date, with the links alone.
             </div>
         {% endif %}
     </div>
+    <button type="button"
+            hidden
+            data-mail--message-frame-target="zoom"
+            data-action="mail--message-frame#toggleZoom"
+            data-testid="zoom-toggle"
+            data-label-fit="{{ 'message.zoom.fit'|trans }}"
+            data-label-actual="{{ 'message.zoom.actual'|trans }}"
+            aria-pressed="false"
+            class="flex w-fit items-center gap-1.5 font-medium text-ink-muted hover:text-ink cursor-pointer">
+        <i data-mail--message-frame-target="zoomIcon" class="fa-solid fa-compress text-[11px]" aria-hidden="true"></i>
+        <span data-mail--message-frame-target="zoomLabel">{{ 'message.zoom.fit'|trans }}</span>
+    </button>
 </div>

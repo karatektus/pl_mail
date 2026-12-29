@@ -22,6 +22,7 @@ use App\Repository\Mail\Message\MessageRepository;
 use App\Repository\Mail\SenderException\SenderExceptionRepository;
 use App\Repository\User\User\UserRepository;
 use App\Service\Label\LabelResolver;
+use App\Service\Mail\MailBodySanitizer;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -76,8 +77,10 @@ final class SeedRenderingCommand extends Command
     public const string SUBJECT_FETCHABLE = 'E2E Fetchable Image';
     public const string SUBJECT_QUOTED    = 'E2E Quoted Reply';
     public const string SUBJECT_TABLE     = 'E2E Commit Table';
-    public const string SUBJECT_FORWARD   = 'E2E Outlook Forward';
-    public const string SUBJECT_DESIGNED  = 'E2E Designed Newsletter';
+    public const string SUBJECT_FORWARD    = 'E2E Outlook Forward';
+    public const string SUBJECT_DESIGNED   = 'E2E Designed Newsletter';
+    public const string SUBJECT_FIXED_WIDE = 'E2E Fixed 600px Mail';
+    public const string SUBJECT_RESPONSIVE = 'E2E Responsive Desktop-First Mail';
 
     /**
      * Markers the collapse-quoted-text spec keys off: the sender's new line must
@@ -149,6 +152,7 @@ final class SeedRenderingCommand extends Command
         #[Autowire('%kernel.environment%')]
         private readonly string                  $environment,
         private readonly SenderExceptionRepository $senderExceptions,
+        private readonly MailBodySanitizer         $bodySanitizer,
     ) {
         parent::__construct();
     }
@@ -178,7 +182,18 @@ final class SeedRenderingCommand extends Command
 
         $account = $this->account($user);
 
-        foreach ([self::SUBJECT_REMOTE, self::SUBJECT_PHISH, self::SUBJECT_LONG, self::SUBJECT_FETCHABLE, self::SUBJECT_QUOTED, self::SUBJECT_TABLE, self::SUBJECT_FORWARD, self::SUBJECT_DESIGNED] as $subject) {
+        foreach ([
+            self::SUBJECT_REMOTE,
+            self::SUBJECT_PHISH,
+            self::SUBJECT_LONG,
+            self::SUBJECT_FETCHABLE,
+            self::SUBJECT_QUOTED,
+            self::SUBJECT_TABLE,
+            self::SUBJECT_FORWARD,
+            self::SUBJECT_DESIGNED,
+            self::SUBJECT_FIXED_WIDE,
+            self::SUBJECT_RESPONSIVE,
+        ] as $subject) {
             $this->removePreviousSeed($account, $subject);
         }
 
@@ -282,6 +297,30 @@ final class SeedRenderingCommand extends Command
             when:     $now->modify('-6 minutes'),
         );
 
+        $fixedWide = $this->seedMessage(
+            account:  $account,
+            user:     $user,
+            label:    $inbox,
+            subject:  self::SUBJECT_FIXED_WIDE,
+            fromName: 'E2E Fixed Layout',
+            fromAddr: 'fixed@e2e.test',
+            html:     $this->fixedWideBody(),
+            when:     $now->modify('-7 minutes'),
+        );
+
+        $responsive = $this->seedMessage(
+            account:  $account,
+            user:     $user,
+            label:    $inbox,
+            subject:  self::SUBJECT_RESPONSIVE,
+            fromName: 'E2E Responsive Layout',
+            fromAddr: 'responsive@e2e.test',
+            html:     '',
+            raw:      $this->responsiveDesktopFirstBody(),
+            when:     $now->modify('-8 minutes'),
+        );
+        $this->bodySanitizer->sanitize($responsive);
+
         $this->entityManager->flush();
 
         $this->attach($long);
@@ -289,7 +328,7 @@ final class SeedRenderingCommand extends Command
         $accountId = (int) $account->id;
         $threadIds = [];
 
-        foreach ([$remote, $phish, $long, $fetchable, $quoted, $forward, $table, $designed] as $message) {
+        foreach ([$remote, $phish, $long, $fetchable, $quoted, $forward, $table, $designed, $fixedWide, $responsive] as $message) {
             $this->stateManager->recordCreated($accountId, JmapObjectType::Email, (string) $message->id);
 
             if (null !== $message->thread) {
@@ -495,6 +534,33 @@ final class SeedRenderingCommand extends Command
             . '<p style="background-color:#222222;color:#eeeeee;padding:14px">Dark footer</p>'
             . '</div></div>'
             . '<div style="display:none">' . str_repeat('&#847;&zwnj;&nbsp;', 200) . '</div>';
+    }
+
+    /** A non-responsive 600px table email, for fit-to-width scaling on narrow frames (#1325). */
+    private function fixedWideBody(): string
+    {
+        return '<table width="600" style="width: 600px; border-collapse: collapse;">'
+            . '<tbody><tr>'
+            . '<td style="width: 300px; padding: 16px; border: 1px solid #ccc;">Left fixed column</td>'
+            . '<td style="width: 300px; padding: 16px; border: 1px solid #ccc;">Right fixed column</td>'
+            . '</tr></tbody></table>';
+    }
+
+    /** A desktop-first email whose mobile layout lives in `@media (max-width: 600px)` (#1325). */
+    private function responsiveDesktopFirstBody(): string
+    {
+        return '<html><head><style>'
+            . '.shell{width:600px}'
+            . '.col{display:table-cell;width:300px;padding:12px}'
+            . '@media only screen and (max-width:600px){'
+            . '.shell{width:100% !important}'
+            . '.col{display:block !important;width:100% !important;box-sizing:border-box}'
+            . '}'
+            . '</style></head><body>'
+            . '<div class="shell" style="width:600px">'
+            . '<div class="col">First responsive column</div>'
+            . '<div class="col">Second responsive column</div>'
+            . '</div></body></html>';
     }
 
     private function seedMessage(

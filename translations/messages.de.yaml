@@ -4213,6 +4213,9 @@ message:
             original_from: 'Original · %source%'
             translation: '%language% · KI'
         tag: 'KI-Übersetzung'
+    zoom:
+        actual: 'Originalgröße'
+        fit: 'Anpassen'
 
 mercure:
     status:

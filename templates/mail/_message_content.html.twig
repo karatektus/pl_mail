@@ -3,8 +3,8 @@
 <div class="mail-sheet flex flex-col flex-1 min-h-0">
 
 {# The list toolbar's height — see the note on the toolbar in _thread_content. #}
-<div class="px-4 py-1 border-b border-line">
-<div class="flex items-center gap-2 min-h-[var(--pane-header-h)]">
+<div class="px-2 sm:px-4 py-0.5 sm:py-1 border-b border-line shrink-0">
+<div class="flex items-center gap-2 min-h-10 sm:min-h-[var(--pane-header-h)]">
     <button
         type="button"
         data-action="click->mail--mail-pane#close"
@@ -29,23 +29,23 @@
        exactly one per click — and it is a fade rather than the conversation's
        rise because there is only one thing here, and a page-sized surface that
        travels reads as the pane sliding rather than as a mail appearing. #}
-    <div data-enter="fade" data-message-view class="w-full px-4 md:px-6 py-5">
+    <div data-enter="fade" data-message-view class="w-full px-2.5 sm:px-4 md:px-6 py-2.5 sm:py-5">
 
-        <h1 class="text-xl font-semibold text-ink mb-4">
+        <h1 class="text-base sm:text-xl leading-snug font-semibold text-ink mb-2.5 sm:mb-4">
             {{ message.subject ?: ('thread.no_subject'|trans) }}
         </h1>
 
         {# Sticky within this pane's scroller (H-14) — same reasoning as the
            conversation view: sender and date stay put while the mail moves.
            min-w-0 on the inner column is the recipient line's truncation. #}
-        <div data-message-head class="flex items-start justify-between border-b border-line pb-4 mb-4 sticky top-0 z-10 bg-surface pt-1 -mt-1">
+        <div data-message-head class="flex items-start justify-between border-b border-line pb-2.5 mb-2.5 sm:pb-4 sm:mb-4 sticky top-0 z-10 bg-surface pt-1 -mt-1">
             <div class="min-w-0">
                 <p class="text-sm font-medium text-ink">
                     {{ message.fromName ?: message.fromAddress }}
                 </p>
                 {# As readable as the name above it, and allowed to wrap rather
                    than truncate: see _thread_message for why. #}
-                <p class="text-sm text-ink break-all">
+                <p class="text-xs sm:text-sm text-ink break-all">
                     {{ message.fromAddress }}
                 </p>
                 {% include 'mail/_reply_to_elsewhere.html.twig' with { message: message } only %}
