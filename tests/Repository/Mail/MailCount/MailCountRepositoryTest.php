@@ -176,14 +176,22 @@ final class MailCountRepositoryTest extends KernelTestCase
         self::assertSame(2, $emailBadges->countUnreadForStarred($this->user));
     }
 
-    public function testJmapCountsEveryLabelledEmailAndConversationTheBinIncluded(): void
+    /**
+     * What Email/query lists in each Mailbox: every label but the bin leaves
+     * out the mail in the bin (#1329), as the web lists do.
+     */
+    public function testJmapCountsEveryLabelledEmailAndConversationOutsideTheBin(): void
     {
         $labels = self::getContainer()->get(MessageLabelRepository::class);
         $emails = $labels->countEmailsPerLabelForAccount((int) $this->account->id);
         $byHand = $this->connection->fetchAllAssociativeIndexed(
-            'SELECT ml.label_id, COUNT(*) AS total, COUNT(*) FILTER (WHERE m.seen_at IS NULL) AS unread
-               FROM message_label ml JOIN message m ON m.id = ml.message_id
-              WHERE m.account_id = :account GROUP BY ml.label_id',
+            "SELECT ml.label_id, COUNT(*) AS total, COUNT(*) FILTER (WHERE m.seen_at IS NULL) AS unread
+               FROM message_label ml JOIN message m ON m.id = ml.message_id JOIN label l ON l.id = ml.label_id
+              WHERE m.account_id = :account
+                AND (l.role = 'trash' OR NOT EXISTS (
+                     SELECT 1 FROM message_label bml JOIN label bl ON bl.id = bml.label_id
+                      WHERE bml.message_id = m.id AND bl.role = 'trash'))
+              GROUP BY ml.label_id",
             ['account' => $this->account->id],
         );
 
@@ -195,7 +203,7 @@ final class MailCountRepositoryTest extends KernelTestCase
 
         $threads = $labels->countThreadsPerLabelForAccount((int) $this->account->id);
 
-        self::assertSame(['total' => 2, 'unread' => 2], $threads[(int) $this->receipts->id] ?? null, 'Receipts: the live and the binned conversation');
+        self::assertSame(['total' => 1, 'unread' => 1], $threads[(int) $this->receipts->id] ?? null, 'Receipts: the live conversation, not the binned one');
     }
 
     public function testAfterEveryKindOfWriteTheCountersAreWhatARecountGives(): void
