@@ -53,11 +53,11 @@ self-contained: no {% extends %}, no block dependencies.
    the reading pane put them side by side. A wrapper for the row rather than a
    min-height on the bar, because the bar's border counts toward its own
    height and the list's row carries none. #}
-<div class="px-3 py-1 border-b border-line shrink-0">
+<div class="px-1.5 sm:px-3 py-0.5 sm:py-1 border-b border-line shrink-0">
 {# Wraps because words on the buttons (#459) can be wider than the pane. No
    subject in this row: it is the heading right below, and the buttons need the
    room. #}
-<div class="flex flex-wrap items-center gap-1 min-h-[var(--pane-header-h)]">
+<div class="flex flex-wrap items-center gap-0.5 sm:gap-1 min-h-10 sm:min-h-[var(--pane-header-h)]">
     <button
         type="button"
         data-action="click->mail--mail-pane#close"
@@ -70,7 +70,7 @@ self-contained: no {% extends %}, no block dependencies.
     </button>
 
     <div
-        class="flex flex-wrap items-center gap-1"
+        class="flex flex-wrap items-center gap-0.5 sm:gap-1"
         data-controller="mail--message-actions"
         data-mail--message-actions-entity-id-value="{{ subjectId }}"
         data-mail--message-actions-entity-type-value="{{ subjectType }}"
@@ -265,7 +265,7 @@ self-contained: no {% extends %}, no block dependencies.
        element that holds both the control (in the subject row) and the card
        (below the insight strip), and it is present on every open. See
        _thread_summary, which stamps the attributes and owns the vocabulary. #}
-    <div class="w-full px-4 md:px-6 py-5"{{ thread_summary.root(thread) }}>
+    <div class="w-full px-2.5 sm:px-4 md:px-6 pt-2 pb-4 sm:py-5"{{ thread_summary.root(thread) }}>
 
         {# Wraps (#886): the subject asks for 20rem and grows into whatever is
            left. Where the pane cannot give it 20rem beside the count and the
@@ -274,10 +274,10 @@ self-contained: no {% extends %}, no block dependencies.
            into a column a few letters wide, broken inside words. The pane's
            width decides this, not the screen's, since a workspace can make
            the reading pane narrow on a desktop too. #}
-        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-2 mb-6">
+        <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 sm:gap-x-3 sm:gap-y-2 mb-2 sm:mb-6">
             {# data-thread-subject: mail--encrypted-message puts a subject it
                decrypted here when the outside only said "..." (RFC 9788). #}
-            <h1 class="text-xl font-semibold text-ink min-w-0 flex-[1_1_20rem] break-words" data-thread-subject>
+            <h1 class="text-base sm:text-xl leading-snug font-semibold text-ink min-w-0 flex-[1_1_14rem] sm:flex-[1_1_20rem] break-words" data-thread-subject>
                 {{ subject.subject ?: ('thread.no_subject'|trans) }}
             </h1>
             {# The messages shown, not thread.messageCount: a conversation
