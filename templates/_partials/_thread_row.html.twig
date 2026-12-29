@@ -915,7 +915,7 @@ be a worse regression than the one this feature fixes.
                                                 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent' %}
                             {% set chipFace %}
                                 <i class="fa-regular {{ chip.icon }} text-[11px] text-ink-faint" aria-hidden="true"></i>
-                                <span class="truncate">{{ chip.filename ?: 'attachment' }}</span>
+                                <span class="truncate" title="{{ chip.filename ?: 'attachment' }}">{{ chip.filename ?: 'attachment' }}</span>
                             {% endset %}
                             {% if chip.previewKind is not null %}
                                 <button type="button"

@@ -1826,6 +1826,9 @@ attachment:
         text_label: '넣을 텍스트(예: 날짜)'
         today: '오늘 날짜'
     preview:
+        document_empty: '이 문서는 비어 있습니다.'
+        document_failed: '이 파일은 여기에서 표시할 수 없습니다. 다운로드는 가능합니다.'
+        document_truncated: '앞부분만 표시하고 있습니다. 전체를 보려면 파일을 다운로드하세요.'
         download: 다운로드
         download_unlocked: '잠금 해제된 파일 다운로드'
         failed: 'PDF를 열지 못했습니다. 다운로드는 가능합니다.'
@@ -1839,6 +1842,8 @@ attachment:
             open: 열기
             prompt: '비밀번호로 보호된 PDF입니다. 여기서 읽으려면 비밀번호를 입력하세요.'
             wrong: '비밀번호가 맞지 않습니다. 다시 입력하세요.'
+        sheet_empty: '이 시트는 비어 있습니다.'
+        sheets: '시트'
         untitled: 첨부파일
         zoom_in: 확대
         zoom_out: 축소

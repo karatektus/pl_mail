@@ -1,0 +1,255 @@
+{#
+mail/_document_preview.html.twig
+─────────────────────────────────────────────────────────────────────────────
+Reading a Word, Excel, OpenDocument, RTF, CSV or text attachment without
+downloading it. The PDF reader's and the media viewer's sibling.
+
+Unlike those two, the file was read on the server (DocumentPreviewer says
+why), and `preview` is what came of it: running text (TextDocument), one
+sheet of a workbook (Workbook) or plain text (PlainText) — or null when the
+file could not be read, which says so and leaves the download link as the way
+out.
+
+EVERYTHING HERE IS ESCAPED
+──────────────────────────
+No `|raw` in this file, and there must never be one. Every word comes from the
+attachment, and Twig's escaping is the whole of the reason a document's own
+text cannot become markup on plMail's origin. The two values that reach a
+`style` attribute — colours — and the one that reaches an `href` — links —
+were checked when the DTOs were built (Run::colour(), Run::link()).
+
+THE PAGE IS PAPER
+─────────────────
+White, with dark ink, in every theme, like the PDF reader's pages. The
+documents were written for paper, and their own colours — a yellow
+highlight, a dark-blue heading, a grey header row — only read on it.
+
+WHITESPACE
+──────────
+A paragraph is `white-space: pre-wrap`, so the tabs and line breaks the
+readers keep are drawn; that also means any whitespace the TEMPLATE puts
+between runs would be drawn. The paragraph and run macros are therefore
+written with `{%-`/`-%}` trimming throughout. Reformat them carefully.
+
+SWITCHING SHEETS
+────────────────
+Each tab is a link back to this route with `sheet`, inside the modal frame,
+so Turbo swaps the frame and only that sheet is read. ui--modal-fill
+reconnects on the swap and puts back the remembered size.
+#}
+{% import _self as doc %}
+
+{% macro run(run, part) -%}
+    {%- if run.image -%}
+        <img src="{{ path('app_mail_attachment_document_image', { id: part.id, name: run.image }) }}"
+             alt="" loading="lazy" decoding="async"
+             data-controller="ui--broken-image" data-action="error->ui--broken-image#remove"
+             class="inline-block max-w-full h-auto align-bottom">
+    {%- else -%}
+        {%- set decoration = [run.underline ? 'underline', run.strike ? 'line-through']|filter(v => v)|join(' ') -%}
+        {%- set style = (run.color ? 'color:' ~ run.color ~ ';') ~ (run.highlight ? 'background-color:' ~ run.highlight ~ ';') ~ (decoration ? 'text-decoration-line:' ~ decoration ~ ';') -%}
+        {%- set classes = [run.bold ? 'font-bold', run.italic ? 'italic', run.position ? 'text-[0.75em]', run.position == 'super' ? 'align-super', run.position == 'sub' ? 'align-sub']|filter(v => v)|join(' ') -%}
+        {%- if run.href -%}<a href="{{ run.href }}" target="_blank" rel="noopener noreferrer nofollow" class="text-[#1a56db] underline">{%- endif -%}
+        {%- if style or classes -%}<span{% if classes %} class="{{ classes }}"{% endif %}{% if style %} style="{{ style }}"{% endif %}>{{ run.text }}</span>{%- else -%}{{ run.text }}{%- endif -%}
+        {%- if run.href -%}</a>{%- endif -%}
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro paragraph(block, part) -%}
+    {%- import _self as doc -%}
+    {%- set sizes = { 1: 'text-[1.6em] font-bold mt-6 mb-3', 2: 'text-[1.35em] font-bold mt-5 mb-2', 3: 'text-[1.15em] font-bold mt-4 mb-2', 4: 'font-bold mt-3 mb-1', 5: 'font-bold mt-3 mb-1', 6: 'font-semibold italic mt-3 mb-1' } -%}
+    {%- set tag = block.heading > 0 ? 'h' ~ block.heading : 'p' -%}
+    {%- set indent = block.marker is not null ? (block.level + 1) * 1.75 : block.level * 1.75 -%}
+    {%- set style = (block.align ? 'text-align:' ~ block.align ~ ';') ~ (indent > 0 ? 'padding-left:' ~ indent ~ 'em;') ~ (block.marker is not null ? 'text-indent:-1.75em;' : '') -%}
+    <{{ tag }} class="whitespace-pre-wrap break-words min-h-[1lh] {{ block.heading > 0 ? sizes[block.heading] : 'mb-2' }}"{% if style %} style="{{ style }}"{% endif %}>
+        {%- if block.marker is not null -%}<span class="inline-block min-w-[1.75em] pr-1 indent-0">{{ block.marker }}</span>{%- endif -%}
+        {%- for run in block.runs -%}{{ doc.run(run, part) }}{%- endfor -%}
+    </{{ tag }}>
+{%- endmacro %}
+
+{% macro blocks(blocks, part) %}
+    {% import _self as doc %}
+    {% for block in blocks %}
+        {% if block is null %}
+            {# A page break: the document's pages, one after another. #}
+            <hr class="my-8 border-0 border-t border-dashed border-[#c9c9c9]">
+        {% elseif block.rows is defined %}
+            <div class="my-3 overflow-x-auto">
+                <table class="border-collapse">
+                    <tbody>
+                        {% for row in block.rows %}
+                            <tr>
+                                {% for cell in row %}
+                                    <td{% if cell.colspan > 1 %} colspan="{{ cell.colspan }}"{% endif %}{% if cell.rowspan > 1 %} rowspan="{{ cell.rowspan }}"{% endif %}
+                                        class="border border-[#c9c9c9] px-2 pt-1 align-top [&>*:last-child]:mb-1"
+                                        {% if cell.fill %}style="background-color:{{ cell.fill }}"{% endif %}>
+                                        {{ doc.blocks(cell.blocks, part) }}
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            {{ doc.paragraph(block, part) }}
+        {% endif %}
+    {% endfor %}
+{% endmacro %}
+
+<turbo-frame id="modal" class="flex-1 min-h-0 flex flex-col">
+    <div class="flex-1 min-h-0 flex flex-col" data-controller="ui--modal-fill" data-document-preview="{{ format.value }}">
+
+        {# ── Toolbar ─────────────────────────────────────────────────────── #}
+        {# The same shape as the PDF reader's, for the same reasons: Fill
+           window for a wide sheet, and its own close button for when the
+           dialog's title row is hidden by it. #}
+        <div class="shrink-0 flex items-center gap-3 border-b border-line px-4 py-2 group-data-[filled]/modal:py-1">
+            <i class="fa-solid {{ format.icon }} text-ink-muted shrink-0" aria-hidden="true"></i>
+
+            <span class="truncate text-sm font-medium text-ink" title="{{ part.filename }}">
+                {{ part.filename ?: 'attachment.preview.untitled'|trans }}
+            </span>
+
+            <div class="ml-auto flex items-center gap-1 shrink-0">
+                {# Both the query parameter and the attribute — see
+                   _attachment_preview's download link for why it takes two. #}
+                <a href="{{ path('app_mail_attachment', { id: part.id, download: 1 }) }}"
+                   download="{{ part.filename ?: 'attachment' }}"
+                   data-turbo="false"
+                   aria-label="{{ 'attachment.preview.download'|trans }}"
+                   title="{{ 'attachment.preview.download'|trans }}"
+                   class="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted
+                          hover:bg-hover hover:text-ink transition-colors">
+                    <i class="fa-solid fa-download text-xs" aria-hidden="true"></i>
+                </a>
+
+                <button type="button"
+                        data-ui--modal-fill-target="toggle"
+                        data-action="ui--modal-fill#toggle"
+                        aria-pressed="false"
+                        aria-label="{{ 'attachment.preview.fill_window'|trans }}"
+                        title="{{ 'attachment.preview.fill_window'|trans }}"
+                        class="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted
+                               hover:bg-hover hover:text-ink transition-colors cursor-pointer max-md:hidden">
+                    <span class="group-data-[filled]/modal:hidden"><i class="fa-solid fa-expand text-xs" aria-hidden="true"></i></span>
+                    <span class="hidden group-data-[filled]/modal:inline"><i class="fa-solid fa-compress text-xs" aria-hidden="true"></i></span>
+                </button>
+
+                <button type="button"
+                        data-action="ui--modal#close"
+                        aria-label="{{ 'modal.close'|trans }}"
+                        class="hidden h-8 w-8 items-center justify-center rounded-lg text-ink-muted
+                               hover:bg-hover hover:text-ink transition-colors cursor-pointer
+                               group-data-[filled]/modal:flex">
+                    <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+
+        {% set truncated = preview is not null and (preview.kind == 'workbook' ? preview.sheet.truncated : preview.truncated) %}
+
+        {% if truncated %}
+            <p data-document-truncated
+               class="shrink-0 flex items-center gap-2 border-b border-line bg-sunken px-4 py-1.5 text-xs text-ink-muted">
+                <i class="fa-solid fa-scissors text-[10px]" aria-hidden="true"></i>
+                {{ 'attachment.preview.document_truncated'|trans }}
+            </p>
+        {% endif %}
+
+        {% if preview is null %}
+
+            <div class="flex-1 min-h-0 flex items-center justify-center bg-sunken/40 p-4">
+                <p class="py-12 text-sm text-ink-faint" aria-live="polite">
+                    {{ 'attachment.preview.document_failed'|trans }}
+                </p>
+            </div>
+
+        {% elseif preview.kind == 'document' %}
+
+            <div class="flex-1 min-h-0 overflow-auto bg-sunken/40 p-4 max-sm:p-0">
+                {# Roughly an A4 page's measure at reading size. #}
+                <article data-document-page
+                         class="mx-auto max-w-[52rem] min-h-full bg-white text-[#1f1f1f] shadow-sm rounded-sm
+                                px-14 py-12 max-sm:px-5 max-sm:py-6 text-[15px] leading-relaxed [tab-size:4]">
+                    {% if preview.blocks is empty %}
+                        <p class="text-[#767676]">{{ 'attachment.preview.document_empty'|trans }}</p>
+                    {% endif %}
+                    {{ doc.blocks(preview.blocks, part) }}
+                </article>
+            </div>
+
+        {% elseif preview.kind == 'workbook' %}
+
+            {% set sheet = preview.sheet %}
+            {# Excel's column width is in characters of its default font;
+               seven pixels each is what that font measures at 100 %. #}
+            <div class="flex-1 min-h-0 overflow-auto bg-white" data-document-sheet>
+                {% if sheet.isEmpty %}
+                    <p class="p-12 text-center text-sm text-[#767676]">{{ 'attachment.preview.sheet_empty'|trans }}</p>
+                {% else %}
+                    <table class="border-separate border-spacing-0 text-[13px] text-[#1f1f1f]">
+                        <thead>
+                            <tr>
+                                <th class="sticky top-0 left-0 z-20 min-w-10 bg-[#f3f3f3] border-r border-b border-[#d4d4d4]"></th>
+                                {% for index, width in sheet.columns %}
+                                    <th scope="col"
+                                        class="sticky top-0 z-10 bg-[#f3f3f3] border-r border-b border-[#d4d4d4] px-2 py-0.5 font-normal text-[11px] text-[#5f5f5f]"
+                                        style="min-width:{{ width ? max(24, (width * 7)|round) : 64 }}px">{{ sheet.letter(index) }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for number in sheet.rowNumbers %}
+                                {% set row = sheet.rows[number] ?? {} %}
+                                <tr>
+                                    <th scope="row"
+                                        class="sticky left-0 z-10 bg-[#f3f3f3] border-r border-b border-[#d4d4d4] px-2 py-0.5 text-right font-normal text-[11px] text-[#5f5f5f] tabular-nums">{{ number }}</th>
+                                    {% for index in sheet.columns|keys %}
+                                        {% set cell = row[index] ?? null %}
+                                        {% if cell is null %}
+                                            <td class="border-r border-b border-[#e6e6e6]"></td>
+                                        {% elseif not cell.covered %}
+                                            {% set style = (cell.color ? 'color:' ~ cell.color ~ ';') ~ (cell.fill ? 'background-color:' ~ cell.fill ~ ';') %}
+                                            <td{% if cell.colspan > 1 %} colspan="{{ cell.colspan }}"{% endif %}{% if cell.rowspan > 1 %} rowspan="{{ cell.rowspan }}"{% endif %}
+                                                class="border-r border-b border-[#e6e6e6] px-2 py-0.5 whitespace-pre max-w-[28rem] overflow-hidden text-ellipsis align-bottom
+                                                       {{ cell.numeric ? 'tabular-nums' }} {{ cell.bold ? 'font-bold' }} {{ cell.italic ? 'italic' }}
+                                                       {{ { left: 'text-left', center: 'text-center', right: 'text-right' }[cell.alignment] }}"
+                                                {% if style %}style="{{ style }}"{% endif %}
+                                                {% if cell.text|length > 40 %}title="{{ cell.text }}"{% endif %}>{{ cell.text }}</td>
+                                        {% endif %}
+                                    {% endfor %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% endif %}
+            </div>
+
+            {% if preview.sheetNames|length > 1 %}
+                {# At the foot, where a spreadsheet keeps them. #}
+                <nav aria-label="{{ 'attachment.preview.sheets'|trans }}"
+                     class="shrink-0 flex items-center gap-1 overflow-x-auto border-t border-line bg-sunken px-2 py-1">
+                    {% for name in preview.sheetNames %}
+                        <a href="{{ path('app_mail_attachment_preview', { id: part.id, sheet: loop.index0 }) }}"
+                           data-turbo-frame="modal"
+                           {% if loop.index0 == preview.current %}aria-current="page"{% endif %}
+                           class="shrink-0 whitespace-nowrap rounded-md px-3 py-1 text-xs transition-colors
+                                  {{ loop.index0 == preview.current ? 'bg-surface text-ink font-medium shadow-sm' : 'text-ink-muted hover:bg-hover hover:text-ink' }}">
+                            {{- name ?: '—' -}}
+                        </a>
+                    {% endfor %}
+                </nav>
+            {% endif %}
+
+        {% else %}
+
+            <div class="flex-1 min-h-0 overflow-auto bg-sunken/40 p-4 max-sm:p-0">
+                <pre data-document-text
+                     class="mx-auto max-w-[60rem] min-h-full bg-white text-[#1f1f1f] shadow-sm rounded-sm p-8 max-sm:p-4
+                            font-mono text-[13px] leading-relaxed whitespace-pre-wrap break-words [tab-size:4]">{{ preview.text }}</pre>
+            </div>
+
+        {% endif %}
+    </div>
+</turbo-frame>

@@ -1850,6 +1850,9 @@ attachment:
         text_label: 'Tekst om te plaatsen, zoals een datum'
         today: 'Datum van vandaag'
     preview:
+        document_empty: 'Dit document is leeg.'
+        document_failed: 'Dit bestand kan hier niet worden weergegeven. Je kunt het nog wel downloaden.'
+        document_truncated: 'Alleen het begin wordt getoond. Download het bestand om alles te zien.'
         download: Downloaden
         download_unlocked: 'Ontgrendeld downloaden'
         failed: 'Deze pdf kon niet worden geopend. Je kunt hem nog wel downloaden.'
@@ -1863,6 +1866,8 @@ attachment:
             open: Openen
             prompt: 'Deze pdf is beveiligd met een wachtwoord — voer het in om hem hier te lezen.'
             wrong: 'Dat wachtwoord opende hem niet. Probeer het opnieuw.'
+        sheet_empty: 'Dit werkblad is leeg.'
+        sheets: 'Werkbladen'
         untitled: Bijlage
         zoom_in: Inzoomen
         zoom_out: Uitzoomen

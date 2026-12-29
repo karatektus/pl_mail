@@ -2028,6 +2028,9 @@ attachment:
         text_label: 'Texte à placer, par exemple une date'
         today: 'Date du jour'
     preview:
+        document_empty: 'Ce document est vide.'
+        document_failed: 'Ce fichier ne peut pas être affiché ici. Vous pouvez toujours le télécharger.'
+        document_truncated: 'Seul le début est affiché. Téléchargez le fichier pour tout voir.'
         download: Télécharger
         download_unlocked: 'Télécharger déverrouillé'
         failed: Ce PDF n’a pas pu être ouvert. Vous pouvez toujours le télécharger.
@@ -2041,6 +2044,8 @@ attachment:
             open: "Ouvrir"
             prompt: "Ce PDF est protégé par un mot de passe — saisissez-le pour le lire ici."
             wrong: "Ce mot de passe ne l’a pas ouvert. Réessayez."
+        sheet_empty: 'Cette feuille est vide.'
+        sheets: 'Feuilles'
         untitled: Pièce jointe
         zoom_in: Zoom avant
         zoom_out: Zoom arrière

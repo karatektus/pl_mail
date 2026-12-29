@@ -2030,6 +2030,9 @@ attachment:
         text_label: 'Text zum Einsetzen, etwa ein Datum'
         today: 'Heutiges Datum'
     preview:
+        document_empty: 'Dieses Dokument ist leer.'
+        document_failed: 'Diese Datei kann hier nicht angezeigt werden. Du kannst sie trotzdem herunterladen.'
+        document_truncated: 'Es wird nur der Anfang angezeigt. Lade die Datei herunter, um alles zu sehen.'
         download: Herunterladen
         download_unlocked: 'Entsperrt herunterladen'
         failed: Dieses PDF konnte nicht geöffnet werden. Du kannst es trotzdem herunterladen.
@@ -2043,6 +2046,8 @@ attachment:
             open: "Öffnen"
             prompt: "Dieses PDF ist mit einem Passwort geschützt — gib es ein, um es hier zu lesen."
             wrong: "Mit diesem Passwort ließ es sich nicht öffnen. Versuch es noch einmal."
+        sheet_empty: 'Dieses Tabellenblatt ist leer.'
+        sheets: 'Tabellenblätter'
         untitled: Anhang
         zoom_in: Vergrößern
         zoom_out: Verkleinern

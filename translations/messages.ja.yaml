@@ -1867,6 +1867,9 @@ attachment:
         text_label: '配置するテキスト（日付など）'
         today: '今日の日付'
     preview:
+        document_empty: 'この文書は空です。'
+        document_failed: 'このファイルはここでは表示できません。ダウンロードは引き続きできます。'
+        document_truncated: '先頭部分のみ表示しています。すべて見るにはファイルをダウンロードしてください。'
         download: 'ダウンロード'
         download_unlocked: 'ロックを解除してダウンロード'
         failed: 'このPDFを開けませんでした。ダウンロードは引き続きできます。'
@@ -1880,6 +1883,8 @@ attachment:
             open: "開く"
             prompt: "このPDFはパスワードで保護されています。ここで読むにはパスワードを入力してください。"
             wrong: "このパスワードでは開けませんでした。もう一度お試しください。"
+        sheet_empty: 'このシートは空です。'
+        sheets: 'シート'
         untitled: '添付ファイル'
         zoom_in: '拡大'
         zoom_out: '縮小'

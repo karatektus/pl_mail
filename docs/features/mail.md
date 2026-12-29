@@ -514,7 +514,7 @@ row is laid out depends on how wide the list is.
 | **One-line rows** | When a row puts the sender, the subject and the preview on one line. **As soon as they fit** from a list of medium width, the way Gmail's list reads, with slightly tighter rows; **Only on wide lists** from a very wide one; **Never**. Narrower than that a row stacks: three lines on a phone, the sender and subject over the preview in between |
 | **Density** | How much room a row takes: **Follow** the density set under Appearance, or **Comfortable**, **Cosy**, **Compact** or **Dense** for the list alone. See [Density](appearance.md#density-and-giving-a-pane-its-own) |
 | **Preview** | What a row shows of the message: **None**, **After the subject** on the subject's own line, **One line** or **Two lines** under it. A one-line row shows the preview after the subject; with **Two lines** it wraps once, and the row is taller |
-| **Attachments** | **Hidden**, a **Paperclip**, or **Chips**: up to three files named under the preview, then "+N". A chip opens the viewer for a PDF, picture or video and downloads anything else |
+| **Attachments** | **Hidden**, a **Paperclip**, or **Chips**: up to three files named under the preview, then "+N". A chip opens the viewer for a PDF, picture, video, document, spreadsheet or text file and downloads anything else |
 | **Labels** | **Before the subject** as chips, as **Dots** in the label's colour (its name shows on hover), on their **Own line**, or **Hidden** |
 | **Sender** | **Everyone** who wrote in the conversation, or the **Latest** sender alone. In Sent and Drafts a row names the recipients either way. A conversation holding a draft you have not sent ends the names in a red **Draft**, and its preview is the draft's, as in Gmail |
 | **Date** | **Smart** — the time today, the day this year, the full date before that — or **Date and time** on every row |
@@ -1616,6 +1616,33 @@ given is not possible — the reader asks you to open the PDF first.
 **Save to** on an attachment pushes it out to a connected service — see
 [Files and integrations](integrations.md). This works for Gmail and Microsoft messages whose
 attachment has never touched plMail's disk; it is materialised on first access.
+
+### Documents, spreadsheets and text
+
+**Word, Excel, OpenDocument, RTF, CSV and text files open in a viewer** too: `.docx`, `.xlsx`,
+`.odt`, `.ods`, `.rtf`, `.csv` and `.tsv`, and plain text of any kind — `.txt`, a log, Markdown,
+JSON, a calendar or contact file as its source. A document is drawn as a page, with its headings,
+bold and italic, colours, lists, tables, links and pictures; a spreadsheet as a grid with column
+letters and row numbers, its values shown the way the spreadsheet showed them — dates as dates,
+amounts with their currency, percentages — and a tab for each sheet at the foot. A formula shows
+its result, as it does in the spreadsheet itself. **Fill window** works as it does for a PDF, which
+helps with a wide sheet.
+
+The file is read by plMail on your server, not in your browser, and nothing is sent anywhere else.
+What reaches your browser is a page plMail wrote, with every word of the file in it as plain text,
+so nothing in a document — no macro, no script, no link that is not a web or mail address — can do
+anything. Fonts and type sizes are not carried over: the page is set in plMail's own type, so it
+reads the same whatever fonts the sender had. Headers, footers, footnotes, comments, charts and
+spreadsheet pictures are left out.
+
+**What the viewer cannot show it says so**, and the download button is still there. That is the case
+for the old Word and Excel formats (`.doc`, `.xls`), which stay downloads, for a file that turns out
+not to be what its name says, and for one over 32 MB. A long document shows its first 5,000
+paragraphs, and a sheet its first 1,000 rows and 100 columns, with a line above saying it is the
+beginning; download the file for the rest.
+
+A file name too long for its chip is cut short; hold the pointer over it to read the whole name.
+A chip uses the width the row has before it cuts anything.
 
 ## Composing
 

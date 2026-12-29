@@ -73,7 +73,7 @@ console to say why. Turbo leaves a link carrying `download` to the browser.
             data-ui--modal-size-value="full"
             data-ui--modal-src-value="{{ path('app_mail_attachment_preview', { id: part.id }) }}"
             data-ui--modal-title-value="{{ part.filename ?: 'attachment.preview.untitled'|trans }}"
-            class="inline-flex items-center gap-2 {{ hasPreview ? 'p-1.5 pr-3' : 'px-3 py-2' }} text-xs
+            class="inline-flex min-w-0 items-center gap-2 {{ hasPreview ? 'p-1.5 pr-3' : 'px-3 py-2' }} text-xs
                    text-ink-soft hover:bg-hover transition-colors cursor-pointer text-left
                    {{ radius }} focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
         {{ chip.face(part, hasPreview) }}
@@ -92,9 +92,21 @@ console to say why. Turbo leaves a link carrying `download` to the browser.
              data-action="error->ui--broken-image#remove"
              class="w-8 h-8 shrink-0 rounded object-cover bg-sunken">
     {% else %}
-        <i class="fa-solid fa-paperclip text-[11px]" aria-hidden="true"></i>
+        <i class="fa-solid fa-paperclip text-[11px] shrink-0" aria-hidden="true"></i>
     {% endif %}
-    <span class="truncate max-w-[12rem]">{{ part.filename ?: 'attachment' }}</span>
+    {# NO WIDTH OF ITS OWN. The name takes the room the row has and is cut
+       only when even a whole row is too narrow for it: the chip is
+       `max-w-full`, and every box between it and this span is `min-w-0`, so
+       the flex items can shrink below their content instead of overflowing.
+       A long name therefore wraps onto a line of its own before it is cut.
+       A fixed 12rem cap used to sit here, and cut names in a
+       pane with plenty of room beside them.
+
+       The title is how a name that is cut is still read. Set on every chip,
+       not only the cut ones: whether it is cut depends on the pane's width,
+       the font and the zoom, and a tooltip repeating a short name costs
+       nothing. #}
+    <span class="truncate min-w-0" title="{{ part.filename ?: 'attachment' }}">{{ part.filename ?: 'attachment' }}</span>
 {% endmacro %}
 
 {% import _self as chip %}
@@ -103,7 +115,7 @@ console to say why. Turbo leaves a link carrying `download` to the browser.
 
     <a href="{{ path('app_mail_attachment', { id: part.id }) }}?download=1"
        download="{{ downloadName }}"
-       class="inline-flex items-center gap-2 {{ hasPreview ? 'p-1.5 pr-3' : 'px-3 py-2' }} rounded-lg text-xs
+       class="inline-flex min-w-0 max-w-full items-center gap-2 {{ hasPreview ? 'p-1.5 pr-3' : 'px-3 py-2' }} rounded-lg text-xs
               bg-sunken border border-line text-ink-soft hover:bg-hover transition-colors
               focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
         {{ chip.face(part, hasPreview) }}
@@ -119,9 +131,9 @@ console to say why. Turbo leaves a link carrying `download` to the browser.
        it. Clicking "Save to…" opened a menu nobody could see or press, which
        is what "saving to a provider does nothing" was. Clipping now belongs to
        the inner box, positioning to the outer one. #}
-    <div class="relative inline-flex" {% if targets is not empty %}data-controller="ui--dropdown"{% endif %}>
+    <div class="relative inline-flex min-w-0 max-w-full" {% if targets is not empty %}data-controller="ui--dropdown"{% endif %}>
 
-        <div class="inline-flex items-stretch rounded-lg bg-sunken border border-line overflow-hidden">
+        <div class="inline-flex min-w-0 max-w-full items-stretch rounded-lg bg-sunken border border-line overflow-hidden">
             {% if previewKind is not null %}
                 {{ chip.previewFace(part, hasPreview, 'rounded-l-lg') }}
 
@@ -133,14 +145,14 @@ console to say why. Turbo leaves a link carrying `download` to the browser.
                    download="{{ downloadName }}"
                    aria-label="{{ 'attachment.download_named'|trans({ '%name%': downloadName }) }}"
                    title="{{ 'attachment.preview.download'|trans }}"
-                   class="flex items-center px-2 border-l border-line text-ink-faint hover:text-ink hover:bg-hover transition-colors
+                   class="flex shrink-0 items-center px-2 border-l border-line text-ink-faint hover:text-ink hover:bg-hover transition-colors
                           {{ targets is empty ? 'rounded-r-lg' }} focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
                     <i class="fa-solid fa-download text-[11px]" aria-hidden="true"></i>
                 </a>
             {% else %}
                 <a href="{{ path('app_mail_attachment', { id: part.id }) }}?download=1"
                    download="{{ downloadName }}"
-                   class="inline-flex items-center gap-2 {{ hasPreview ? 'p-1.5 pr-3' : 'px-3 py-2' }} text-xs text-ink-soft hover:bg-hover transition-colors
+                   class="inline-flex min-w-0 items-center gap-2 {{ hasPreview ? 'p-1.5 pr-3' : 'px-3 py-2' }} text-xs text-ink-soft hover:bg-hover transition-colors
                           rounded-l-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
                     {{ chip.face(part, hasPreview) }}
                 </a>
@@ -150,7 +162,7 @@ console to say why. Turbo leaves a link carrying `download` to the browser.
                 <button type="button"
                         data-action="click->ui--dropdown#toggle"
                         aria-label="{{ 'message.save_to'|trans }}"
-                        class="px-2 border-l border-line text-ink-faint hover:text-ink hover:bg-hover transition-colors
+                        class="shrink-0 px-2 border-l border-line text-ink-faint hover:text-ink hover:bg-hover transition-colors
                                rounded-r-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
                     <i class="fa-solid fa-cloud-arrow-up text-[11px]" aria-hidden="true"></i>
                 </button>
