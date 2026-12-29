@@ -3900,6 +3900,9 @@ message:
             original_from: '原文 · %source%'
             translation: '%language% · AI'
         tag: 'AI翻訳'
+    zoom:
+        actual: '実際のサイズ'
+        fit: '幅に合わせる'
 
 mercure:
     status:

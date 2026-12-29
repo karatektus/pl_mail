@@ -579,6 +579,56 @@ class MessageBackfillRepository extends ServiceEntityRepository
     }
 
     /**
+     * Messages whose original has a media query asking for a maximum width:
+     * the set the narrow-screen repair walks so desktop-first emails gain
+     * their mobile layout rules (#1325).
+     *
+     * The width has to be in the query itself, between `@media` and its `{`.
+     * Looking for `max-width` anywhere in a body that also says `@media`
+     * would take in nearly every newsletter, since `max-width:600px` is the
+     * usual inline style on a mail's outer table, and the repair would
+     * re-sanitize most of the mailbox for rules it does not have. A prelude
+     * that only mentions the width in a query that still stays out (print,
+     * mixed min and max) is in the set too, which only costs it a sanitizing
+     * that arrives at the same copy.
+     *
+     * Raw SQL because DQL has no `~*`; ids, and findByIds() for the entities.
+     *
+     * @return list<int>
+     */
+    public function findIdsWithMaxWidthMediaQuery(int $afterId, int $limit): array
+    {
+        return array_map('intval', $this->getEntityManager()->getConnection()->fetchFirstColumn(
+            'SELECT m.id ' . self::MAX_WIDTH_MEDIA_QUERY . ' AND m.id > :afterId ORDER BY m.id LIMIT :batch',
+            ['maxWidthQuery' => self::MAX_WIDTH_PRELUDE, 'afterId' => $afterId, 'batch' => $limit],
+            ['afterId' => Types::INTEGER, 'batch' => Types::INTEGER],
+        ));
+    }
+
+    /** Counted through the same condition, so the total and the walk agree. */
+    public function countWithMaxWidthMediaQuery(): int
+    {
+        return (int) $this->getEntityManager()->getConnection()->fetchOne(
+            'SELECT COUNT(m.id) ' . self::MAX_WIDTH_MEDIA_QUERY,
+            ['maxWidthQuery' => self::MAX_WIDTH_PRELUDE],
+        );
+    }
+
+    /**
+     * `@media`, then anything but the block's opening brace, then a maximum
+     * width in any of the spellings WideScreenRules reads: `max-width`,
+     * `max-device-width`, or a Level 4 range `width <` / `width <=`.
+     */
+    private const string MAX_WIDTH_PRELUDE = '@media[^{]*(max-(device-)?width|width\s*<)';
+
+    /** Shared so the count and the walk can never disagree about the set. */
+    private const string MAX_WIDTH_MEDIA_QUERY = <<<'SQL'
+        FROM message m
+        WHERE m.body_html IS NOT NULL
+          AND m.body_html ~* :maxWidthQuery
+        SQL;
+
+    /**
      * Messages whose sanitized body shows an Outlook conditional-comment
      * marker as text — the set the conditional-comment repair has to walk.
      *

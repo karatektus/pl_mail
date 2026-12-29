@@ -4086,6 +4086,9 @@ message:
             original_from: "Th' original · %source%"
             translation: "%language% · th' oracle"
         tag: "Th' oracle's translation"
+    zoom:
+        actual: 'True size'
+        fit: 'Fit to deck'
 
 mercure:
     status:

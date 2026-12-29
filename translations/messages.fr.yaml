@@ -4239,6 +4239,9 @@ message:
             original_from: 'Original · %source%'
             translation: '%language% · IA'
         tag: 'Traduction IA'
+    zoom:
+        actual: 'Taille réelle'
+        fit: 'Ajuster à la largeur'
 
 mercure:
     status:
