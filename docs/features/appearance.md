@@ -297,8 +297,9 @@ someone. Links to the older `/settings?section=…` addresses open the first pag
 exactly as it was written — nothing is translated, and nothing is rewritten.
 
 plMail ships **English**, **Deutsch**, **Français**, **简体中文** (Simplified Chinese), **日本語**
-(Japanese), **한국어** (Korean), **Nederlands** (Dutch), **Русский** (Russian) and **Pirate English**.
-Changing it reloads the page rather than patching it, because every string on screen has to be re-rendered.
+(Japanese), **한국어** (Korean), **Nederlands** (Dutch), **Русский** (Russian) and **Pirate
+English**. Changing it reloads the page rather than patching it, because every string on screen has
+to be re-rendered.
 
 The same section carries **Time zone**, which decides the clock times and dates you are shown. It
 too rewrites nothing — the same instant is simply read on your own clock — and it can be left on the
@@ -310,9 +311,9 @@ calendar chip, the agenda, the day grid's hour axis — because a setting honour
 not in one reads as a bug rather than as an option.
 
 Its default is **Follow your language**, which is what everyone is on until they change it: German,
-French, Simplified Chinese, Japanese, Korean, Dutch and Russian read 14:30, English reads 2:30 pm. That is a
-real state and not a value in disguise — leave it there and switching language switches the clock
-with it. Choosing one of the two explicitly pins it, whatever the language later becomes.
+French, Simplified Chinese, Japanese, Korean, Dutch and Russian read 14:30, English reads 2:30 pm.
+That is a real state and not a value in disguise — leave it there and switching language switches
+the clock with it. Choosing one of the two explicitly pins it, whatever the language later becomes.
 
 Below that, **Show the time** puts the current time somewhere you can see it while reading mail:
 
