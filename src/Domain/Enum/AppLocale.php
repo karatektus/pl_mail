@@ -19,6 +19,7 @@ enum AppLocale: string
     case Japanese = 'ja';
     case Korean = 'ko';
     case Dutch = 'nl';
+    case Portuguese = 'pt_PT';
     case Russian = 'ru';
     case Pirate = 'en_PI';
 
@@ -35,6 +36,7 @@ enum AppLocale: string
             self::Japanese => '日本語',
             self::Korean => '한국어',
             self::Dutch => 'Nederlands',
+            self::Portuguese => 'Português (Portugal)',
             self::Russian => 'Русский',
             self::Pirate => 'Pirate English',
         };
@@ -53,6 +55,7 @@ enum AppLocale: string
             self::Japanese => '🇯🇵',
             self::Korean => '🇰🇷',
             self::Dutch => '🇳🇱',
+            self::Portuguese => '🇵🇹',
             self::Russian => '🇷🇺',
             self::Pirate => '🏴‍☠️',
         };

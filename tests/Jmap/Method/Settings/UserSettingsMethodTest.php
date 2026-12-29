@@ -58,7 +58,7 @@ final class UserSettingsMethodTest extends JmapTestCase
         $translator = self::getContainer()->get(TranslatorInterface::class);
         self::assertInstanceOf(\Symfony\Component\Translation\TranslatorBagInterface::class, $translator);
 
-        foreach (['en', 'de', 'fr', 'ja', 'ko', 'nl', 'ru', 'zh_CN', 'en_PI'] as $locale) {
+        foreach (['en', 'de', 'fr', 'ja', 'ko', 'nl', 'pt_PT', 'ru', 'zh_CN', 'en_PI'] as $locale) {
             $messages = $translator->getCatalogue($locale);
 
             foreach (self::getContainer()->get(SettingsCatalogue::class)->settings() as $setting) {
@@ -83,7 +83,7 @@ final class UserSettingsMethodTest extends JmapTestCase
      */
     public function testNoTextReachesTheAppsWithAnUnfilledPlaceholder(): void
     {
-        foreach (['en', 'de', 'fr', 'ja', 'ko', 'nl', 'ru', 'zh_CN', 'en_PI'] as $locale) {
+        foreach (['en', 'de', 'fr', 'ja', 'ko', 'nl', 'pt_PT', 'ru', 'zh_CN', 'en_PI'] as $locale) {
             $this->user->locale = $locale;
 
             foreach ($this->get()['list'] as $setting) {

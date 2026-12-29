@@ -5987,7 +5987,7 @@ settings:
             integrations: "nextcloud dropbox диск drive onedrive immich paperless облако cloud webdav"
             label_view: "по учётным записям группировка общий папки боковая панель by account grouped merged folders sidebar"
             labels: "папки теги непрочитанные вся почта folders tags unread all mail"
-            language: "язык локаль русский английский немецкий французский китайский японский корейский нидерландский locale russian english german french chinese japanese korean dutch"
+            language: "язык локаль русский английский немецкий французский китайский японский корейский нидерландский португальский locale russian english german french chinese japanese korean dutch portuguese"
             libravatar: 'libravatar аватар изображение фото доступ публичный профиль avatar picture photo share public profile'
             list_content: 'вложения значки скрепка файлы метки отправитель дата время число ответ отвечено attachments chips paperclip labels'
             list_layout: 'строки одна строка компактно плотно превью фрагмент столбиком ширина rows one line compact dense preview'

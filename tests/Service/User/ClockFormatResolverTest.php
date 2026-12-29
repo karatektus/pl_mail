@@ -61,6 +61,8 @@ final class ClockFormatResolverTest extends TestCase
         $dutch = new User();
         $dutch->locale = 'nl';
 
+        $portuguese = new User();
+        $portuguese->locale = 'pt_PT';
         $russian = new User();
         $russian->locale = 'ru';
 
@@ -70,6 +72,7 @@ final class ClockFormatResolverTest extends TestCase
         self::assertSame(ClockFormat::TwentyFour, $this->resolver()->resolve($chinese), 'Simplified Chinese writes 14:30, as CLDR does for zh');
         self::assertSame(ClockFormat::TwentyFour, $this->resolver()->resolve($korean));
         self::assertSame(ClockFormat::TwentyFour, $this->resolver()->resolve($dutch), 'Dutch writes 14:30, never 2 PM');
+        self::assertSame(ClockFormat::TwentyFour, $this->resolver()->resolve($portuguese));
         self::assertSame(ClockFormat::TwentyFour, $this->resolver()->resolve($russian), 'Russian writes 14:30, never 2 PM');
     }
 
