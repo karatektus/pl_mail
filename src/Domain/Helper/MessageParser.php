@@ -84,7 +84,7 @@ final class MessageParser
 
         [$reaction, $attachments] = self::reactionOf($message, $attachments);
         $bodyCharset              = self::declaredMultibyteCharsetOf($message);
-        $rawSubject               = (string) $message->getHeader('Subject')?->getRawValue();
+        $rawSubject               = self::unfolded((string) $message->getHeader('Subject')?->getRawValue());
 
         return new ParsedMessage(
             raw:           $raw,
@@ -258,25 +258,38 @@ final class MessageParser
             return [];
         }
 
-        $rawHeader = $header->getRawValue();
-        $decodeRaw = null !== CharsetHelper::decodeLegacyMultibyteHeader($rawHeader, $bodyCharset);
+        // Raw CJK bytes are decoded before the addresses are read, not after:
+        // the address parser takes a backslash in a quoted name as an escape,
+        // and 0x5C is the second byte of many GBK, Shift_JIS and Big5
+        // characters (表, 許), so reading first loses a byte nothing can put
+        // back. Read as UTF-8, the same name parses as any raw UTF-8 one does.
+        $decoded = CharsetHelper::decodeLegacyMultibyteHeader($header->getRawValue(), $bodyCharset);
+
+        if (null !== $decoded) {
+            $reread = AddressHeader::from($name, self::unfolded($decoded));
+            $header = $reread instanceof AddressHeader ? $reread : $header;
+        }
+
         $addresses = [];
 
         foreach ($header->getAddresses() as $address) {
-            $displayName = $address->getName();
-
-            if (true === $decodeRaw && '' !== $displayName) {
-                $bytes       = mb_convert_encoding($displayName, 'ISO-8859-1', 'UTF-8');
-                $displayName = CharsetHelper::decodeLegacyMultibyteHeader($bytes, $bodyCharset) ?? $displayName;
-            }
-
             $addresses[] = new ParsedAddress(
-                CharsetHelper::ensureUtf8($displayName),
+                CharsetHelper::ensureUtf8($address->getName()),
                 CharsetHelper::ensureUtf8($address->getEmail()),
             );
         }
 
         return $addresses;
+    }
+
+    /**
+     * A raw header value unfolded (RFC 5322 §2.2.3: the line break goes, the
+     * whitespace after it stays) and trimmed, as the parser's own decoded
+     * values come.
+     */
+    private static function unfolded(string $value): string
+    {
+        return trim((string) preg_replace('/\r?\n(?=[ \t])/', '', $value));
     }
 
     /**

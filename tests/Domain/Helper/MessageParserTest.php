@@ -328,6 +328,85 @@ final class MessageParserTest extends TestCase
         self::assertSame('微信团队', AddressHelper::name($message->from->name ?? ''));
     }
 
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function rawCjkNames(): iterable
+    {
+        yield 'GBK'                    => ['GB18030', 'gbk', '邮箱管理员'];
+        // The second bytes of 乗 (GBK), 表 (Shift_JIS) and 許功蓋 (Big5) are
+        // 0x5C, a backslash, which a quoted name read before decoding loses.
+        yield 'GBK, a 0x5C byte'       => ['GB18030', 'gbk', '张乗明'];
+        yield 'Shift_JIS, a 0x5C byte' => ['SJIS-win', 'shift_jis', '山田表示'];
+        yield 'Big5, 0x5C bytes'       => ['BIG-5', 'big5', '許功蓋'];
+    }
+
+    /**
+     * A raw CJK display name, quoted or not, reads whole, and the address
+     * beside it stays what it was.
+     */
+    #[DataProvider('rawCjkNames')]
+    public function testRawCjkDisplayNamesSurviveTheAddressParser(string $encoding, string $declared, string $name): void
+    {
+        $raw = mb_convert_encoding($name, $encoding, 'UTF-8');
+
+        foreach (["\"{$raw}\"", $raw] as $written) {
+            $message = MessageParser::parse(
+                "From: {$written} <sender@example.test>\r\n"
+                . "Subject: x\r\n"
+                . "Content-Type: text/plain; charset={$declared}\r\n"
+                . "Content-Transfer-Encoding: 8bit\r\n\r\n"
+                . "hi\r\n",
+            );
+
+            self::assertSame($name, $message->from?->name, $written);
+            self::assertSame('sender@example.test', $message->from->address);
+        }
+    }
+
+    /**
+     * Several raw names in one header each keep their own address.
+     */
+    public function testSeveralRawGbkRecipientsAreReadApart(): void
+    {
+        $first  = mb_convert_encoding('张三', 'GB18030', 'UTF-8');
+        $second = mb_convert_encoding('李四', 'GB18030', 'UTF-8');
+
+        $message = MessageParser::parse(
+            "From: sender@example.test\r\n"
+            . "To: \"{$first}\" <zhang@example.test>, {$second} <li@example.test>\r\n"
+            . "Subject: x\r\n"
+            . "Content-Type: text/plain; charset=gbk\r\n"
+            . "Content-Transfer-Encoding: 8bit\r\n\r\n"
+            . "hi\r\n",
+        );
+
+        self::assertSame(
+            [['张三', 'zhang@example.test'], ['李四', 'li@example.test']],
+            array_map(static fn ($to): array => [$to->name, $to->address], $message->to),
+        );
+    }
+
+    /**
+     * A raw subject folded onto a second line comes back on one, as the
+     * parser's own subjects do.
+     */
+    public function testAFoldedRawGbkSubjectIsUnfolded(): void
+    {
+        $first  = mb_convert_encoding('好友生日提醒服务', 'GB18030', 'UTF-8');
+        $second = mb_convert_encoding('邮箱管理员', 'GB18030', 'UTF-8');
+
+        $message = MessageParser::parse(
+            "From: sender@example.test\r\n"
+            . "Subject: {$first}\r\n {$second}\r\n"
+            . "Content-Type: text/plain; charset=gbk\r\n"
+            . "Content-Transfer-Encoding: 8bit\r\n\r\n"
+            . "hi\r\n",
+        );
+
+        self::assertSame('好友生日提醒服务 邮箱管理员', $message->subject);
+    }
+
     private function onlyAttachment(string $partHeaders, string $body = 'JVBERi0xLjcNCg=='): ParsedPart
     {
         $message = MessageParser::parse(
