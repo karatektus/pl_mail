@@ -1875,6 +1875,13 @@ attachment:
         text_label: '要放置的文本，例如日期'
         today: '今天的日期'
     preview:
+        archive_empty: '此压缩包为空。'
+        archive_encrypted: '受密码保护'
+        archive_modified: '修改时间'
+        archive_name: '名称'
+        archive_size: '大小'
+        archive_summary: '%count% 个文件，%size%|%count% 个文件，%size%'
+        archive_summary_partial: '至少 %count% 个文件，%size%|至少 %count% 个文件，%size%'
         document_empty: '此文档为空。'
         document_failed: '无法在此显示该文件。你仍可下载它。'
         document_truncated: '仅显示开头部分。下载文件以查看全部内容。'
@@ -1884,6 +1891,7 @@ attachment:
         fill_window: '填满窗口'
         loading: 正在打开…
         media_failed: "无法在此显示该文件。你仍可下载它。"
+        notes: '备注'
         password:
             cancel: "取消"
             declined: "此 PDF 受密码保护。你仍可下载它。"
@@ -1893,6 +1901,8 @@ attachment:
             wrong: "此密码无法打开它，请重试。"
         sheet_empty: '此工作表为空。'
         sheets: '工作表'
+        slide: '幻灯片 %number%'
+        slide_empty: '此幻灯片上没有文字。'
         untitled: 附件
         zoom_in: 放大
         zoom_out: 缩小

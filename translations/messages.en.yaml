@@ -2019,6 +2019,13 @@ attachment:
         text_label: 'Text to place, such as a date'
         today: 'Today''s date'
     preview:
+        archive_empty: 'This archive is empty.'
+        archive_encrypted: 'Password-protected'
+        archive_modified: 'Modified'
+        archive_name: 'Name'
+        archive_size: 'Size'
+        archive_summary: '%count% file, %size%|%count% files, %size%'
+        archive_summary_partial: 'At least %count% file, %size%|At least %count% files, %size%'
         document_empty: 'This document is empty.'
         document_failed: 'This file could not be shown here. You can still download it.'
         document_truncated: 'Showing the beginning only. Download the file to see all of it.'
@@ -2028,6 +2035,7 @@ attachment:
         fill_window: 'Fill window'
         loading: Opening…
         media_failed: This file could not be shown here. You can still download it.
+        notes: 'Notes'
         password:
             cancel: "Cancel"
             declined: "This PDF is protected with a password. You can still download it."
@@ -2037,6 +2045,8 @@ attachment:
             wrong: "That password did not open it. Try again."
         sheet_empty: 'This sheet is empty.'
         sheets: 'Sheets'
+        slide: 'Slide %number%'
+        slide_empty: 'No text on this slide.'
         untitled: Attachment
         zoom_in: Zoom in
         zoom_out: Zoom out

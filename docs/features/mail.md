@@ -514,7 +514,7 @@ row is laid out depends on how wide the list is.
 | **One-line rows** | When a row puts the sender, the subject and the preview on one line. **As soon as they fit** from a list of medium width, the way Gmail's list reads, with slightly tighter rows; **Only on wide lists** from a very wide one; **Never**. Narrower than that a row stacks: three lines on a phone, the sender and subject over the preview in between |
 | **Density** | How much room a row takes: **Follow** the density set under Appearance, or **Comfortable**, **Cosy**, **Compact** or **Dense** for the list alone. See [Density](appearance.md#density-and-giving-a-pane-its-own) |
 | **Preview** | What a row shows of the message: **None**, **After the subject** on the subject's own line, **One line** or **Two lines** under it. A one-line row shows the preview after the subject; with **Two lines** it wraps once, and the row is taller |
-| **Attachments** | **Hidden**, a **Paperclip**, or **Chips**: up to three files named under the preview, then "+N". A chip opens the viewer for a PDF, picture, video, document, spreadsheet or text file and downloads anything else |
+| **Attachments** | **Hidden**, a **Paperclip**, or **Chips**: up to three files named under the preview, then "+N". A chip opens the viewer for a PDF, picture, video, document, spreadsheet, presentation, text file or archive and downloads anything else |
 | **Labels** | **Before the subject** as chips, as **Dots** in the label's colour (its name shows on hover), on their **Own line**, or **Hidden** |
 | **Sender** | **Everyone** who wrote in the conversation, or the **Latest** sender alone. In Sent and Drafts a row names the recipients either way. A conversation holding a draft you have not sent ends the names in a red **Draft**, and its preview is the draft's, as in Gmail |
 | **Date** | **Smart** — the time today, the day this year, the full date before that — or **Date and time** on every row |
@@ -1617,7 +1617,7 @@ given is not possible — the reader asks you to open the PDF first.
 [Files and integrations](integrations.md). This works for Gmail and Microsoft messages whose
 attachment has never touched plMail's disk; it is materialised on first access.
 
-### Documents, spreadsheets and text
+### Documents, spreadsheets, presentations and archives
 
 **Word, Excel, OpenDocument, RTF, CSV and text files open in a viewer** too: `.docx`, `.xlsx`,
 `.odt`, `.ods`, `.rtf`, `.csv` and `.tsv`, and plain text of any kind — `.txt`, a log, Markdown,
@@ -1640,6 +1640,22 @@ for the old Word and Excel formats (`.doc`, `.xls`), which stay downloads, for a
 not to be what its name says, and for one over 32 MB. A long document shows its first 5,000
 paragraphs, and a sheet its first 1,000 rows and 100 columns, with a line above saying it is the
 beginning; download the file for the rest.
+
+**Presentations** (`.pptx`, `.odp`) open as the text of their slides, one card per slide: the title,
+the bullet points, text boxes, tables and pictures, and the speaker notes under each. It is what the
+slides say, not how they look — no layouts, backgrounds or animation. Hidden slides are left out and
+the others keep their numbers. Charts and SmartArt are not shown.
+
+**An archive shows what is inside it** — `.zip`, `.rar`, `.tar`, `.tar.gz` and `.tgz`: its folders
+and files as a tree, with each file's size and date, and how many files there are and how much they
+hold unpacked. Nothing is unpacked to do this — the list is read from the archive's table of contents
+or file headers — so even an archive with a password lists, with a padlock on the files it protects.
+Only a RAR archive made with "encrypt file names" shows nothing but that it is password-protected.
+A `.tar.gz` has no table of contents and has to be decompressed to be listed; a very large one is
+listed up to a point and says "at least" in front of its totals. The extra `__MACOSX` folder and
+`.DS_Store` files that a Mac adds are left out. Files cannot be opened one by one from the list;
+download the archive for that. `.7z`, `.tar.bz2` and `.tar.xz` archives and the old PowerPoint format
+(`.ppt`) stay downloads.
 
 A file name too long for its chip is cut short; hold the pointer over it to read the whole name.
 A chip uses the width the row has before it cuts anything.

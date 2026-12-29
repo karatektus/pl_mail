@@ -2,8 +2,9 @@ import { test, expect, type Page } from "./support/test";
 import { seed } from "./support/config";
 
 /**
- * Word, Excel, OpenDocument, RTF, CSV and text attachments open in the
- * document viewer, and their chips still download.
+ * Word, Excel, PowerPoint, OpenDocument, RTF, CSV and text attachments open
+ * in the document viewer, a zip archive shows its listing, and their chips
+ * still download.
  *
  * The readers are PHPUnit's (tests/Service/Mail/Document) and the escaping
  * AttachmentDocumentPreviewTest's. What only a browser can check is here: the
@@ -88,6 +89,50 @@ test.describe("the document viewer", () => {
             await page.keyboard.press("Escape");
             await expect(page.locator(MODAL)).not.toContainText(text);
         }
+    });
+
+    test("a presentation opens as one card per slide, with its notes", async ({ page }) => {
+        await openAttachmentThread(page);
+
+        await page.getByRole("button", { name: /e2e-deck\.pptx/ }).click();
+
+        const slides = page.locator(`${MODAL} [data-document-slide]`);
+        await expect(slides).toHaveCount(2);
+        await expect(slides.first().getByRole("heading", { level: 2 })).toHaveText("Launch plan");
+        await expect(slides.first()).toContainText("Mention the budget.");
+        // The hidden slide 2 is skipped, and the last keeps its own number.
+        await expect(slides.last()).toHaveAttribute("aria-label", "Slide 3");
+
+        await page.keyboard.press("Escape");
+        await page.getByRole("button", { name: /e2e-deck\.odp/ }).click();
+        await expect(page.locator(`${MODAL} [data-document-slide]`).first()).toContainText("Roadmap");
+    });
+
+    test("a zip archive shows what is inside it", async ({ page }) => {
+        await openAttachmentThread(page);
+
+        await page.getByRole("button", { name: /e2e-files\.zip/ }).click();
+
+        const listing = page.locator(`${MODAL} [data-document-archive]`);
+        await expect(listing).toContainText("6 files");
+        await expect(listing).toContainText("february.pdf");
+        await expect(listing).toContainText("Password-protected");
+        await expect(listing).not.toContainText("__MACOSX");
+    });
+
+    test("a tar.gz and a rar list the same way", async ({ page }) => {
+        await openAttachmentThread(page);
+
+        await page.getByRole("button", { name: /e2e-site\.tar\.gz/ }).click();
+        const tar = page.locator(`${MODAL} [data-document-archive]`);
+        await expect(tar).toContainText("5 files");
+        await expect(tar).toContainText("Ärger.txt");
+
+        await page.keyboard.press("Escape");
+        await page.getByRole("button", { name: /e2e-photos\.rar/ }).click();
+        const rar = page.locator(`${MODAL} [data-document-archive]`);
+        await expect(rar).toContainText("beach.jpg");
+        await expect(rar).toContainText("Password-protected");
     });
 
     test("the chip's download half still downloads", async ({ page }) => {

@@ -2030,6 +2030,13 @@ attachment:
         text_label: 'Text zum Einsetzen, etwa ein Datum'
         today: 'Heutiges Datum'
     preview:
+        archive_empty: 'Dieses Archiv ist leer.'
+        archive_encrypted: 'Passwortgeschützt'
+        archive_modified: 'Geändert'
+        archive_name: 'Name'
+        archive_size: 'Größe'
+        archive_summary: '%count% Datei, %size%|%count% Dateien, %size%'
+        archive_summary_partial: 'Mindestens %count% Datei, %size%|Mindestens %count% Dateien, %size%'
         document_empty: 'Dieses Dokument ist leer.'
         document_failed: 'Diese Datei kann hier nicht angezeigt werden. Du kannst sie trotzdem herunterladen.'
         document_truncated: 'Es wird nur der Anfang angezeigt. Lade die Datei herunter, um alles zu sehen.'
@@ -2039,6 +2046,7 @@ attachment:
         fill_window: 'Fenster füllen'
         loading: Wird geöffnet…
         media_failed: Diese Datei kann hier nicht angezeigt werden. Du kannst sie trotzdem herunterladen.
+        notes: 'Notizen'
         password:
             cancel: "Abbrechen"
             declined: "Dieses PDF ist mit einem Passwort geschützt. Du kannst es trotzdem herunterladen."
@@ -2048,6 +2056,8 @@ attachment:
             wrong: "Mit diesem Passwort ließ es sich nicht öffnen. Versuch es noch einmal."
         sheet_empty: 'Dieses Tabellenblatt ist leer.'
         sheets: 'Tabellenblätter'
+        slide: 'Folie %number%'
+        slide_empty: 'Kein Text auf dieser Folie.'
         untitled: Anhang
         zoom_in: Vergrößern
         zoom_out: Verkleinern

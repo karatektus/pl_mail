@@ -1,4 +1,4 @@
-<!-- translated-from: features/mail.md sha1:34f66157b4da3dd991756373b40bde7861c4fc3d -->
+<!-- translated-from: features/mail.md sha1:fc8ef4b48b19742d83a5d2d4c2c2380189bc6b40 -->
 
 # Mail
 
@@ -572,7 +572,7 @@ der Breite der Liste ab.
 | **Einzeilige Darstellung** | Wann eine Zeile Absender, Betreff und Vorschau in eine Zeile setzt. **Sobald sie passt** ab mittlerer Listenbreite, wie bei Gmail, mit etwas engeren Zeilen; **Nur bei breiten Listen** ab einer sehr breiten; **Nie**. Schmaler wird die Zeile gestapelt: drei Zeilen auf dem Handy, dazwischen Absender und Betreff über der Vorschau |
 | **Dichte** | Wie viel Platz eine Zeile bekommt: die Dichte aus der Darstellung **übernehmen**, oder **Komfortabel**, **Gemütlich**, **Kompakt** oder **Dicht** nur für die Liste. Siehe [Dichte](appearance.md#dichte-und-wie-ein-bereich-seine-eigene-bekommt) |
 | **Vorschau** | Was eine Zeile von der Nachricht zeigt: **Keine**, **Hinter dem Betreff** in dessen eigener Zeile, **Eine Zeile** oder **Zwei Zeilen** darunter. Eine einzeilige Zeile zeigt die Vorschau hinter dem Betreff; bei **Zwei Zeilen** bricht sie einmal um, und die Zeile wird höher |
-| **Anhänge** | **Ausgeblendet**, eine **Büroklammer** oder **Chips**: bis zu drei Dateien mit Namen unter der Vorschau, dann „+N“. Ein Chip öffnet den Betrachter für PDF, Bild, Video, Dokument, Tabelle oder Textdatei und lädt alles andere herunter |
+| **Anhänge** | **Ausgeblendet**, eine **Büroklammer** oder **Chips**: bis zu drei Dateien mit Namen unter der Vorschau, dann „+N“. Ein Chip öffnet den Betrachter für PDF, Bild, Video, Dokument, Tabelle, Präsentation, Textdatei oder Archiv und lädt alles andere herunter |
 | **Labels** | **Vor dem Betreff** als Chips, als **Punkte** in der Farbe des Labels (der Name erscheint beim Überfahren), in einer **Eigenen Zeile** oder **Ausgeblendet** |
 | **Absender** | **Alle**, die in der Unterhaltung geschrieben haben, oder nur der **Zuletzt** schreibende. In Gesendet und Entwürfe nennt eine Zeile so oder so die Empfänger. Liegt in einer Unterhaltung ein Entwurf, den du noch nicht gesendet hast, enden die Namen mit einem roten **Entwurf**, und die Vorschau ist die des Entwurfs, wie bei Gmail |
 | **Datum** | **Intelligent** — heute die Uhrzeit, in diesem Jahr der Tag, davor das ganze Datum — oder **Datum und Uhrzeit** in jeder Zeile |
@@ -1774,7 +1774,7 @@ Leser bittet dich, das PDF zuerst zu öffnen.
 Microsoft-Nachrichten, deren Anhang nie plMails Platte berührt hat; er wird beim ersten Zugriff
 materialisiert.
 
-### Dokumente, Tabellen und Text
+### Dokumente, Tabellen, Präsentationen und Archive
 
 **Word-, Excel-, OpenDocument-, RTF-, CSV- und Textdateien öffnen sich ebenfalls in einem
 Betrachter**: `.docx`, `.xlsx`, `.odt`, `.ods`, `.rtf`, `.csv` und `.tsv`, dazu reiner Text jeder Art
@@ -1798,6 +1798,23 @@ den alten Word- und Excel-Formaten (`.doc`, `.xls`), die Downloads bleiben, bei 
 nicht ist, was ihr Name sagt, und bei einer über 32 MB. Ein langes Dokument zeigt seine ersten
 5.000 Absätze, ein Blatt seine ersten 1.000 Zeilen und 100 Spalten, mit einer Zeile darüber, dass
 es der Anfang ist; den Rest hat der Download.
+
+**Präsentationen** (`.pptx`, `.odp`) öffnen sich als Text ihrer Folien, eine Karte je Folie: Titel,
+Aufzählungspunkte, Textfelder, Tabellen und Bilder, darunter die Notizen. Gezeigt wird, was auf den
+Folien steht, nicht wie sie aussehen — keine Layouts, Hintergründe oder Animationen. Ausgeblendete
+Folien fehlen, die anderen behalten ihre Nummern. Diagramme und SmartArt werden nicht angezeigt.
+
+**Ein Archiv zeigt, was drin ist** — `.zip`, `.rar`, `.tar`, `.tar.gz` und `.tgz`: seine Ordner und
+Dateien als Baum, mit Größe und Datum jeder Datei, dazu wie viele Dateien es sind und wie viel sie
+entpackt fassen. Entpackt wird dafür nichts — die Liste stammt aus dem Inhaltsverzeichnis oder den
+Dateiköpfen des Archivs —, deshalb lässt sich auch ein Archiv mit Passwort auflisten, mit einem
+Schloss an den geschützten Dateien. Nur ein RAR-Archiv mit „Dateinamen verschlüsseln“ zeigt nichts
+außer dem Hinweis, dass es passwortgeschützt ist. Ein `.tar.gz` hat kein Inhaltsverzeichnis und muss
+zum Auflisten entpackt werden; ein sehr großes wird bis zu einer Grenze gelistet und schreibt
+„mindestens“ vor seine Summen. Den zusätzlichen Ordner `__MACOSX` und die `.DS_Store`-Dateien, die
+ein Mac anlegt, blendet die Liste aus. Einzelne Dateien lassen sich aus der Liste nicht öffnen; dafür
+lädst du das Archiv herunter. `.7z`-, `.tar.bz2`- und `.tar.xz`-Archive und das alte PowerPoint-Format
+(`.ppt`) bleiben Downloads.
 
 Ein Dateiname, der zu lang für seinen Chip ist, wird gekürzt; halte den Zeiger darüber, um ihn ganz
 zu lesen. Ein Chip nutzt die Breite, die die Zeile hat, bevor er etwas kürzt.

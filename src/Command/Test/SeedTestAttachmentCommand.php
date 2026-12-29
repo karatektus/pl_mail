@@ -98,6 +98,11 @@ final class SeedTestAttachmentCommand extends Command
         'e2e-stock.ods'   => 'application/vnd.oasis.opendocument.spreadsheet',
         'e2e-letter.rtf'  => 'application/rtf',
         'e2e-export.csv'  => 'application/vnd.ms-excel',
+        'e2e-deck.pptx'   => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        'e2e-deck.odp'    => 'application/vnd.oasis.opendocument.presentation',
+        'e2e-files.zip'   => 'application/zip',
+        'e2e-site.tar.gz' => 'application/gzip',
+        'e2e-photos.rar'  => 'application/vnd.rar',
     ];
 
     /** 1×1 opaque PNG — enough for an <img> to report a natural size. */
@@ -260,6 +265,11 @@ final class SeedTestAttachmentCommand extends Command
                 'odt'   => SampleDocuments::odt(),
                 'ods'   => SampleDocuments::ods(),
                 'rtf'   => SampleDocuments::rtf(),
+                'pptx'  => SampleDocuments::pptx(),
+                'odp'   => SampleDocuments::odp(),
+                'zip'   => SampleDocuments::archive(),
+                'gz'    => SampleDocuments::tar(true),
+                'rar'   => SampleDocuments::rar5(),
                 default => SampleDocuments::csv(),
             };
 

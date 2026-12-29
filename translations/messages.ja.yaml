@@ -1867,6 +1867,13 @@ attachment:
         text_label: '配置するテキスト（日付など）'
         today: '今日の日付'
     preview:
+        archive_empty: 'このアーカイブは空です。'
+        archive_encrypted: 'パスワード保護'
+        archive_modified: '更新日時'
+        archive_name: '名前'
+        archive_size: 'サイズ'
+        archive_summary: '%count% 個のファイル、%size%|%count% 個のファイル、%size%'
+        archive_summary_partial: '%count% 個以上のファイル、%size%|%count% 個以上のファイル、%size%'
         document_empty: 'この文書は空です。'
         document_failed: 'このファイルはここでは表示できません。ダウンロードは引き続きできます。'
         document_truncated: '先頭部分のみ表示しています。すべて見るにはファイルをダウンロードしてください。'
@@ -1876,6 +1883,7 @@ attachment:
         fill_window: 'ウィンドウいっぱいに表示'
         loading: '開いています…'
         media_failed: 'このファイルは、ここでは表示できません。ダウンロードは引き続きできます。'
+        notes: 'ノート'
         password:
             cancel: "キャンセル"
             declined: "このPDFはパスワードで保護されています。ダウンロードは引き続きできます。"
@@ -1885,6 +1893,8 @@ attachment:
             wrong: "このパスワードでは開けませんでした。もう一度お試しください。"
         sheet_empty: 'このシートは空です。'
         sheets: 'シート'
+        slide: 'スライド %number%'
+        slide_empty: 'このスライドにはテキストがありません。'
         untitled: '添付ファイル'
         zoom_in: '拡大'
         zoom_out: '縮小'

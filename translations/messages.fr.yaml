@@ -2028,6 +2028,13 @@ attachment:
         text_label: 'Texte à placer, par exemple une date'
         today: 'Date du jour'
     preview:
+        archive_empty: 'Cette archive est vide.'
+        archive_encrypted: 'Protégée par mot de passe'
+        archive_modified: 'Modifié'
+        archive_name: 'Nom'
+        archive_size: 'Taille'
+        archive_summary: '%count% fichier, %size%|%count% fichiers, %size%'
+        archive_summary_partial: 'Au moins %count% fichier, %size%|Au moins %count% fichiers, %size%'
         document_empty: 'Ce document est vide.'
         document_failed: 'Ce fichier ne peut pas être affiché ici. Vous pouvez toujours le télécharger.'
         document_truncated: 'Seul le début est affiché. Téléchargez le fichier pour tout voir.'
@@ -2037,6 +2044,7 @@ attachment:
         fill_window: 'Remplir la fenêtre'
         loading: Ouverture…
         media_failed: Ce fichier ne peut pas être affiché ici. Vous pouvez toujours le télécharger.
+        notes: 'Notes'
         password:
             cancel: "Annuler"
             declined: "Ce PDF est protégé par un mot de passe. Vous pouvez toujours le télécharger."
@@ -2046,6 +2054,8 @@ attachment:
             wrong: "Ce mot de passe ne l’a pas ouvert. Réessayez."
         sheet_empty: 'Cette feuille est vide.'
         sheets: 'Feuilles'
+        slide: 'Diapositive %number%'
+        slide_empty: 'Aucun texte sur cette diapositive.'
         untitled: Pièce jointe
         zoom_in: Zoom avant
         zoom_out: Zoom arrière

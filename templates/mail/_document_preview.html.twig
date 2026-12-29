@@ -1,12 +1,14 @@
 {#
 mail/_document_preview.html.twig
 ─────────────────────────────────────────────────────────────────────────────
-Reading a Word, Excel, OpenDocument, RTF, CSV or text attachment without
-downloading it. The PDF reader's and the media viewer's sibling.
+Reading a Word, Excel, PowerPoint, OpenDocument, RTF, CSV or text attachment,
+or looking into a zip archive, without downloading it. The PDF reader's and
+the media viewer's sibling.
 
 Unlike those two, the file was read on the server (DocumentPreviewer says
 why), and `preview` is what came of it: running text (TextDocument), one
-sheet of a workbook (Workbook) or plain text (PlainText) — or null when the
+sheet of a workbook (Workbook), plain text (PlainText), a presentation's
+slides (SlideDeck) or an archive's listing (ArchiveListing) — or null when the
 file could not be read, which says so and leaves the download link as the way
 out.
 
@@ -38,6 +40,15 @@ so Turbo swaps the frame and only that sheet is read. ui--modal-fill
 reconnects on the swap and puts back the remembered size.
 #}
 {% import _self as doc %}
+
+{# Bytes as the larger unit that keeps the number short. #}
+{% macro size(bytes) -%}
+    {%- if bytes < 1024 -%}{{ bytes }} B
+    {%- elseif bytes < 1048576 -%}{{ (bytes / 1024)|round }} KB
+    {%- elseif bytes < 1073741824 -%}{{ (bytes / 1048576)|round(1) }} MB
+    {%- else -%}{{ (bytes / 1073741824)|round(1) }} GB
+    {%- endif -%}
+{%- endmacro %}
 
 {% macro run(run, part) -%}
     {%- if run.image -%}
@@ -241,6 +252,102 @@ reconnects on the swap and puts back the remembered size.
                     {% endfor %}
                 </nav>
             {% endif %}
+
+        {% elseif preview.kind == 'slides' %}
+
+            {# One card per slide, in the slide show's order: the text of the
+               slides, not a picture of them (PptxReader says why). The
+               number is the slide's own, so a hidden slide skipped leaves a
+               gap rather than renumbering the rest. #}
+            <div class="flex-1 min-h-0 overflow-auto bg-sunken/40 p-4 max-sm:p-0">
+                <div class="mx-auto max-w-[52rem] flex flex-col gap-4 max-sm:gap-2" data-document-slides>
+                    {% if preview.slides is empty %}
+                        <p class="py-12 text-center text-sm text-ink-faint">{{ 'attachment.preview.document_empty'|trans }}</p>
+                    {% endif %}
+                    {% for slide in preview.slides %}
+                        {% set label = 'attachment.preview.slide'|trans({ '%number%': slide.number }) %}
+                        <section data-document-slide aria-label="{{ label }}"
+                                 class="bg-white text-[#1f1f1f] shadow-sm rounded-sm px-10 py-8 max-sm:px-5 max-sm:py-5
+                                        text-[15px] leading-relaxed [tab-size:4]">
+                            <p class="mb-3 text-[11px] font-medium uppercase tracking-wide text-[#8a8a8a] tabular-nums">{{ label }}</p>
+                            {% if slide.title is not empty %}
+                                <h2 class="mb-3 text-[1.4em] font-bold leading-snug">
+                                    {%- for paragraph in slide.title -%}
+                                        {%- if not loop.first %}<br>{% endif -%}
+                                        {%- for run in paragraph.runs %}{{ doc.run(run, part) }}{% endfor -%}
+                                    {%- endfor -%}
+                                </h2>
+                            {% endif %}
+                            {{ doc.blocks(slide.blocks, part) }}
+                            {% if slide.isEmpty %}
+                                <p class="italic text-[#767676]">{{ 'attachment.preview.slide_empty'|trans }}</p>
+                            {% endif %}
+                            {% if slide.notes is not empty %}
+                                <div data-document-notes class="mt-5 border-t border-[#e6e6e6] pt-3 text-[13px] text-[#555]">
+                                    <p class="mb-1 text-[11px] font-medium uppercase tracking-wide text-[#8a8a8a]">{{ 'attachment.preview.notes'|trans }}</p>
+                                    {{ doc.blocks(slide.notes, part) }}
+                                </div>
+                            {% endif %}
+                        </section>
+                    {% endfor %}
+                </div>
+            </div>
+
+        {% elseif preview.kind == 'archive' %}
+
+            {# A listing, not a document: drawn in the app's own colours. The
+               files cannot be opened or saved one by one from here — that
+               would mean extracting, which ZipReader never does. #}
+            <div class="flex-1 min-h-0 overflow-auto bg-surface" data-document-archive>
+                <p class="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-surface px-4 py-2 text-xs text-ink-muted">
+                    {# A .tar.gz that stopped at its unpack budget only knows a
+                       floor for its totals (TarReader). #}
+                    <span>{{ (preview.complete ? 'attachment.preview.archive_summary' : 'attachment.preview.archive_summary_partial')|trans({ '%count%': preview.files, '%size%': doc.size(preview.size) }) }}</span>
+                    {% if preview.encrypted %}
+                        <span class="inline-flex items-center gap-1 text-ink-soft">
+                            <i class="fa-solid fa-lock text-[10px]" aria-hidden="true"></i>
+                            {{ 'attachment.preview.archive_encrypted'|trans }}
+                        </span>
+                    {% endif %}
+                </p>
+                {% if preview.entries is empty %}
+                    <p class="p-12 text-center text-sm text-ink-faint">{{ 'attachment.preview.archive_empty'|trans }}</p>
+                {% else %}
+                    <table class="w-full text-sm">
+                        <thead class="sr-only">
+                            <tr>
+                                <th scope="col">{{ 'attachment.preview.archive_name'|trans }}</th>
+                                <th scope="col">{{ 'attachment.preview.archive_size'|trans }}</th>
+                                <th scope="col">{{ 'attachment.preview.archive_modified'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in preview.entries %}
+                                <tr class="border-b border-line/60 hover:bg-hover/50" {% if entry.isFolder %}data-archive-folder{% endif %}>
+                                    <td class="w-full max-w-0 py-1.5 pr-3" style="padding-left:{{ 1 + entry.depth * 1.25 }}rem">
+                                        <span class="flex min-w-0 items-center gap-2" title="{{ entry.path }}">
+                                            <i class="fa-solid {{ entry.isFolder ? 'fa-folder text-accent' : 'fa-file text-ink-faint' }} w-4 shrink-0 text-center text-xs" aria-hidden="true"></i>
+                                            <span class="truncate {{ entry.isFolder ? 'font-medium text-ink' : 'text-ink-soft' }}">{{ entry.name }}</span>
+                                            {% if entry.encrypted %}
+                                                <i class="fa-solid fa-lock shrink-0 text-[10px] text-ink-faint"
+                                                   title="{{ 'attachment.preview.archive_encrypted'|trans }}" aria-label="{{ 'attachment.preview.archive_encrypted'|trans }}"></i>
+                                            {% endif %}
+                                        </span>
+                                    </td>
+                                    <td class="whitespace-nowrap px-3 py-1.5 text-right text-xs text-ink-muted tabular-nums">
+                                        {{- entry.isFolder ? '' : doc.size(entry.size) -}}
+                                    </td>
+                                    <td class="whitespace-nowrap py-1.5 pl-3 pr-4 text-right text-xs text-ink-faint tabular-nums max-sm:hidden">
+                                        {%- if entry.modified -%}
+                                            {{ entry.modified|intl_date('dMMMy') }}, {{ entry.modified|date(clock.time) }}
+                                        {%- endif -%}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% endif %}
+            </div>
 
         {% else %}
 

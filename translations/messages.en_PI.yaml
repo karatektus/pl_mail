@@ -1936,6 +1936,13 @@ attachment:
         text_label: 'Words to set down, like a date'
         today: 'This day''s date'
     preview:
+        archive_empty: 'This chest be empty.'
+        archive_encrypted: 'Locked with a secret word'
+        archive_modified: 'Last touched'
+        archive_name: 'Name'
+        archive_size: 'Heft'
+        archive_summary: '%count% piece o'' cargo, %size%|%count% pieces o'' cargo, %size%'
+        archive_summary_partial: 'At least %count% piece o'' cargo, %size%|At least %count% pieces o'' cargo, %size%'
         document_empty: 'Not a scratch o'' ink on this parchment.'
         document_failed: 'This parchment won''t show itself here. Ye can still haul it aboard.'
         document_truncated: 'Only the first leagues be shown. Haul the file aboard to see the whole voyage.'
@@ -1945,6 +1952,7 @@ attachment:
         fill_window: 'Fill the spyglass'
         loading: Unrollin'…
         media_failed: This cargo won't show itself here. Ye can still haul it aboard.
+        notes: 'Captain''s notes'
         password:
             cancel: "Belay that"
             declined: "This scroll be sealed with a password. Ye can still haul it aboard."
@@ -1954,6 +1962,8 @@ attachment:
             wrong: "That password didn't break the seal. Try again, matey."
         sheet_empty: 'This ledger page be bare.'
         sheets: 'Ledger pages'
+        slide: 'Chart %number%'
+        slide_empty: 'Not a word on this chart.'
         untitled: Cargo
         zoom_in: Closer
         zoom_out: Further off
