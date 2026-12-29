@@ -136,7 +136,7 @@ final class ImapConnection implements DeadlineClosable
      *
      * @throws ImapAuthenticationException when the server refuses the credentials
      */
-    public function authenticate(ImapCredentials $credentials): void
+    public function authenticate(ImapCredentials $credentials, ?string $clientVersion = null): void
     {
         if (true === $this->isAuthenticated) {
             return;
@@ -159,6 +159,8 @@ final class ImapConnection implements DeadlineClosable
         $this->capabilities = null !== $result->code('CAPABILITY')
             ? self::capabilityList($result->code('CAPABILITY'))
             : $this->fetchCapabilities();
+
+        $this->identify($clientVersion);
     }
 
     /**
@@ -451,6 +453,42 @@ final class ImapConnection implements DeadlineClosable
         $result = $this->command('CAPABILITY');
 
         return self::capabilityList($result->untagged('CAPABILITY')[0]->data ?? []);
+    }
+
+    /**
+     * Send RFC 2971 client identification when the server advertises support.
+     *
+     * NetEase 163/126 and other Coremail servers accept LOGIN and advertise
+     * `ID` (and `X-CM-EXT-1`), then reject SELECT with "NO SELECT Unsafe Login"
+     * until the client has identified itself. A server that advertises the
+     * extension but refuses ID leaves the connection usable (see the class
+     * docblock), so NO/BAD is ignored while transport errors still propagate.
+     */
+    private function identify(?string $clientVersion): void
+    {
+        if (false === $this->supports('ID') && false === $this->supports('X-CM-EXT-1')) {
+            return;
+        }
+
+        $fields = [
+            ImapArgument::string('name'),
+            ImapArgument::string('plMail'),
+        ];
+
+        if (null !== $clientVersion && '' !== $clientVersion) {
+            $fields[] = ImapArgument::string('version');
+            $fields[] = ImapArgument::string($clientVersion);
+        }
+
+        $fields[] = ImapArgument::string('vendor');
+        $fields[] = ImapArgument::string('plMail');
+
+        try {
+            $this->command('ID', ImapArgument::list($fields));
+        } catch (ImapCommandException) {
+            // Non-fatal: the server declined ID, and a NO/BAD leaves the
+            // connection usable for the commands that follow.
+        }
     }
 
     /**
